@@ -167,9 +167,16 @@ const RULES: Record<string, string[]> = {
   "dialect+use": ["dialect", "use"], "dialect+project+": ["dialect", "project+"], "dialect+listed": ["dialect", "listed"],
   "dialect+listed, marked": ["dialect", "listed, marked"]
 };
-const pairs = new Map<string, Set<string>>(Object.keys(RULES).map((rule) => [rule, new Set<string>()]));
+const pairs = new Map<string, Set<string>>([...Object.keys(RULES), "built"].map((rule) => [rule, new Set<string>()]));
 const why = new Map<string, string>();
+// "built": the reader's own rule, `sqlCreators` with the bounds `sqlDatabases.ts` reads, given the same texts.
+const { projectScripts } = await import(pathToFileURL(path.join(REPO, "packages/engine/src/live-docs/sqlDatabases.ts")).href);
+const listedByProducts = new Map<string, string>();
+for (const project of walk(root, [], /\.sqlproj$/iu).sort()) for (const script of projectScripts(project, fs.readFileSync(path.join(root, project), "utf8"), files)) if (!listedByProducts.has(script)) listedByProducts.set(script, project);
+const builtBounds = { projectOf: (file: string) => listedByProducts.get(file) };
 for (const use of uses) {
+  const built = openings.sqlCreators(use.bound.map((object) => ({ sourcePath: object.file })), use.file, builtBounds);
+  for (const object of built.linked) { const pair = `${use.file} > ${object.sourcePath}`; pairs.get("built")!.add(pair); if (!why.has(pair)) why.set(pair, use.raw); }
   const creators = [...new Set(use.bound.map((object) => object.file))];
   if (creators.includes(use.file)) continue;
   for (const [rule, filters] of Object.entries(RULES)) {

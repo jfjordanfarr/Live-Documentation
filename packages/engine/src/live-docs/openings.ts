@@ -1295,12 +1295,37 @@ export const SQL_SEVERAL_CREATORS = "names several scripts create, left unlinked
  * a script's text says which database it runs on, so a name several scripts create, as another engine's setup, an
  * archived version or a migration's copy does, may be any of theirs, and the line drawn to each is mostly false:
  * measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/
- * README.md), where it is also said which true lines this leaves undrawn.
+ * README.md), where it is also said which true lines this leaves undrawn. Given the database projects of the scan
+ * (`bounds`), a name several scripts create is drawn, from a script a project lists, to the one creator its own
+ * project lists when no other project lists one ({@link sameDatabase}).
  */
-export function sqlCreators<Declared extends { sourcePath: string }>(bound: Declared[], thisFile: string): { linked: Declared[]; several: boolean } {
+export function sqlCreators<Declared extends { sourcePath: string }>(bound: Declared[], thisFile: string, bounds?: SqlScriptBounds): { linked: Declared[]; several: boolean } {
   if (bound.some((object) => object.sourcePath === thisFile)) return { linked: [], several: false };
-  const files = new Set(bound.map((object) => object.sourcePath));
-  return files.size > 1 ? { linked: [], several: true } : { linked: bound, several: false };
+  const files = [...new Set(bound.map((object) => object.sourcePath))];
+  if (files.length <= 1) return { linked: bound, several: false };
+  const left = bounds ? sameDatabase(files, thisFile, bounds) : files;
+  return left.length === 1 ? { linked: bound.filter((object) => object.sourcePath === left[0]), several: false } : { linked: [], several: true };
+}
+
+/** What the scan's text says of a script's database: the SQL Server database project (`.sqlproj`) that lists it, if one does. */
+export interface SqlScriptBounds {
+  projectOf(file: string): string | undefined;
+}
+
+/**
+ * Of the scripts that create a name a script uses, the one its database holds, where the text says it: a database
+ * project is one database, as SQL Server's tools build it, so a script a project lists uses the object as its own
+ * project's script creates it, when exactly one of the creators is listed by a project and that project is the
+ * script's own. A migration, a scratch copy or another engine's setup beside the project is then not the object the
+ * project's script uses; and where another project lists a creator too, or the script is in no project, the text does
+ * not say, and the caller draws none. Measured on 2026-12-04, with the bounds weighed and not built
+ * (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md).
+ */
+function sameDatabase(files: string[], thisFile: string, bounds: SqlScriptBounds): string[] {
+  const mine = bounds.projectOf(thisFile);
+  if (mine === undefined) return files;
+  const listed = files.filter((file) => bounds.projectOf(file) !== undefined);
+  return listed.length === 1 && bounds.projectOf(listed[0]) === mine ? listed : files;
 }
 
 /** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */

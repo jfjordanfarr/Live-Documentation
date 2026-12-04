@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T07:34:34.666Z
+- Generated At: 2026-12-04T08:27:37.121Z
 
 ## Authored
 ### Purpose
@@ -434,8 +434,8 @@ Why a script's name is left undrawn when two or more other scripts create what i
 
 #### `sqlCreators` {#symbol-sqlcreators}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1300)
-- Parameters: `bound`: `Declared`[]
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1302)
+- Parameters: `bound`: `Declared`[]; `bounds`: [`SqlScriptBounds`](#symbol-sqlscriptbounds)
 
 ##### `sqlCreators` — Summary
 The scripts a script's name is drawn to, of the objects it binds to ({@link bindSqlName}): none when the script itself
@@ -445,25 +445,34 @@ exactly one other script creates it; and none when two or more other scripts do,
 a script's text says which database it runs on, so a name several scripts create, as another engine's setup, an
 archived version or a migration's copy does, may be any of theirs, and the line drawn to each is mostly false:
 measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/
-README.md), where it is also said which true lines this leaves undrawn.
+README.md), where it is also said which true lines this leaves undrawn. Given the database projects of the scan
+(`bounds`), a name several scripts create is drawn, from a script a project lists, to the one creator its own
+project lists when no other project lists one ({@link sameDatabase}).
+
+#### `SqlScriptBounds` {#symbol-sqlscriptbounds}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1311)
+
+##### `SqlScriptBounds` — Summary
+What the scan's text says of a script's database: the SQL Server database project (`.sqlproj`) that lists it, if one does.
 
 #### `SQL_STRING_VERB` {#symbol-sql_string_verb}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1307)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1332)
 
 ##### `SQL_STRING_VERB` — Summary
 The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1313)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1338)
 
 ##### `SqlStringObjects (interface)` — Summary
 The objects a string of SQL names: those the scan declares, and the names as written of those it does not.
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1326)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1351)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -477,7 +486,7 @@ module's, so a one-part name binds as a loose script's does, to `dbo`'s object (
 
 #### `procedureByName` {#symbol-procedurebyname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1351)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1376)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 

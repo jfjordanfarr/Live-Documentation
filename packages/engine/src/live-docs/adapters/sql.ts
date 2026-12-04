@@ -24,6 +24,7 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
 import { bindSqlName, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
+import { sqlScriptBounds } from "../sqlDatabases";
 import type { LanguageAdapter } from "./index";
 
 /** Language adapter for SQL scripts: created objects as symbols, named objects as dependencies. */
@@ -46,17 +47,22 @@ export const sqlAdapter: LanguageAdapter = {
     const contract   = new Map<string, Set<string>>();
     const unresolved = new Set<string>();
     const several    = new Set<string>();
-    for (const reference of [...references, ...types]) {
+    const uses = [...references, ...types].map((reference) => {
       // A type lives apart from the other objects: a parameter's, a variable's or a column's type names a type, any other use any other object.
       const type    = reference.verb === SQL_TYPE_VERB;
       const matches = [
         ...(symbolIndex ? matchSqlObject(reference.name, symbolIndex, type).map((object) => ({ name: object.name, parts: object.parts, sourcePath: object.location.sourcePath })) : []),
         ...own.filter((created) => created.type === type && sqlNameMatches(reference.name, created))
       ];
-      const bound = bindSqlName(reference, matches);
+      return { reference, type, bound: bindSqlName(reference, matches) };
+    });
+    // The database projects of the scan, read once a run, and only when a name several scripts create asks for them.
+    const doubtful = uses.some(({ bound }) => new Set(bound.map((object) => object.sourcePath)).size > 1);
+    const bounds   = doubtful ? await sqlScriptBounds(workspaceRoot, fileIndex) : undefined;
+    for (const { reference, type, bound } of uses) {
       // A type the scan does not create is kept by no name: it may be the engine's own ({@link SQL_TYPE_VERB}).
       if (bound.length === 0 && !type) unresolved.add(reference.raw);
-      const creators = sqlCreators(bound, thisFile);
+      const creators = sqlCreators(bound, thisFile, bounds);
       if (creators.several) several.add(reference.raw);
       for (const object of creators.linked) {
         const bucket = reference.name.linked ? contract : source;

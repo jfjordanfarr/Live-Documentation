@@ -177,6 +177,60 @@ describe("sqlAdapter", () => {
     for (const file of ["SqlServer/Setup.sql", "MySql/Setup.sql", "Audit.sql", "Report.sql", "Caller.sql"]) expect(results.get(file)?.notices).toBeUndefined();
   });
 
+  /** Writes the files, then reads every script as the generator does, with a file index so that projects are found. */
+  async function readWorkspace(files: Record<string, string>): Promise<(file: string) => Promise<string[]>> {
+    for (const file of Object.keys(files)) await fs.mkdir(path.dirname(path.join(workspaceRoot, file)), { recursive: true });
+    for (const [file, text] of Object.entries(files)) await fs.writeFile(path.join(workspaceRoot, file), text, "utf8");
+    const fileIndex = new Set(Object.keys(files));
+    const symbolIndex: WorkspaceSymbolIndex = new Map();
+    for (const file of Object.keys(files).filter((name) => name.endsWith(".sql"))) {
+      const result = await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex });
+      for (const symbol of result?.symbols ?? []) symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { liveDocPath: "d", sourcePath: file, anchor: "", kind: symbol.kind }]);
+    }
+    return async (file) => ((await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex, symbolIndex }))?.dependencies ?? [])
+      .map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+  }
+
+  it("draws a name several scripts create, from a script a database project lists, to the one its own project lists", async () => {
+    // The whole Bitwarden repository's shape, a SQL Server database project beside its migrations and another engine's
+    // scripts, read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
+    // sql-database-bounds/README.md).
+    const lines = await readWorkspace({
+      "Db/Db.sqlproj":              "<Project DefaultTargets=\"Build\">\n  <Sdk Name=\"Microsoft.Build.Sql\" />\n  <ItemGroup><Build Remove=\"Scratch/**\" /></ItemGroup>\n</Project>",
+      "Db/Tables/Orders.sql":       "CREATE TABLE [dbo].[Orders] ([Id] INT NOT NULL);\nGO",
+      "Db/Scratch/Orders.sql":      "CREATE TABLE [dbo].[Orders] ([Id] INT NOT NULL, [Old] INT);\nGO",
+      "Db/Procs/ListOrders.sql":    "CREATE PROCEDURE [dbo].[ListOrders] AS SELECT [Id] FROM [dbo].[Orders];\nGO",
+      "Migrations/2020_Orders.sql": "CREATE TABLE [dbo].[Orders] ([Id] INT NOT NULL);\nGO",
+      "Migrations/2021_Totals.sql": "ALTER TABLE [dbo].[Orders] ADD [Total] INT;\nGO",
+      "MySql/Init.sql":             "CREATE TABLE `Orders` (`Id` INT NOT NULL) ENGINE=InnoDB;",
+      "MySql/Helper.sql":           "UPDATE `Orders` SET `Id` = `Id`;"
+    });
+    // The project lists its table and not the scratch copy it removes: its procedure uses the table it holds.
+    expect(await lines("Db/Procs/ListOrders.sql")).toEqual(["Db/Tables/Orders.sql dbo.Orders"]);
+    // A script no project lists may run on another database, or another engine's: the text does not say.
+    expect(await lines("Migrations/2021_Totals.sql")).toEqual([]);
+    expect(await lines("MySql/Helper.sql")).toEqual([]);
+  });
+
+  it("draws nothing from a project's script when another project lists a creator too, or its own lists none", async () => {
+    // The independent review's case of two projects, and tSQLt's projects, one a folder each, where the tests' folder
+    // holds a stray copy of a procedure the source's project creates.
+    const lines = await readWorkspace({
+      "App/App.sqlproj":             "<Project><Sdk Name=\"Microsoft.Build.Sql\" /><ItemGroup><Build Remove=\"Migrations/**\" /></ItemGroup></Project>",
+      "App/Procs/ListOrders.sql":    "CREATE PROCEDURE dbo.ListOrders AS SELECT Id FROM dbo.Orders;\nGO",
+      "App/Migrations/001.sql":      "CREATE TABLE dbo.Orders (Id INT NOT NULL);\nGO",
+      "Reporting/Reporting.sqlproj": "<Project><Sdk Name=\"Microsoft.Build.Sql\" /></Project>",
+      "Reporting/Tables/Orders.sql": "CREATE TABLE dbo.Orders (Id INT NOT NULL, Total MONEY);\nGO",
+      "Source/Source.sqlproj":       "<Project><Sdk Name=\"Microsoft.Build.Sql\" /></Project>",
+      "Source/AssertNotEquals.sql":  "CREATE PROCEDURE tSQLt.AssertNotEquals AS RETURN 0;\nGO",
+      "Tests/Tests.sqlproj":         "<Project><Sdk Name=\"Microsoft.Build.Sql\" /></Project>",
+      "Tests/AssertNotEquals.sql":   "CREATE PROCEDURE tSQLt.AssertNotEquals AS RETURN 0;\nGO",
+      "Tests/SomeTests.class.sql":   "CREATE PROCEDURE SomeTests.[test it] AS EXEC tSQLt.AssertNotEquals;\nGO"
+    });
+    expect(await lines("App/Procs/ListOrders.sql")).toEqual([]);
+    expect(await lines("Tests/SomeTests.class.sql")).toEqual([]);
+  });
+
   it("publishes types and sequences, and draws a parameter's or a variable's type to its type and a next value to its sequence", async () => {
     // Bitwarden's table types, as a procedure takes one and as a variable is declared with one, and eShop's sequences.
     const results = await readScripts({

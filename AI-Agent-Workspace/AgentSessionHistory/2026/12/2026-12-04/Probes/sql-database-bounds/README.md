@@ -1,0 +1,82 @@
+# What in a SQL script's text bounds its database: three candidates measured, one built
+
+Historical: a measurement of 2026-12-04, made by a builder (Claude Opus 5.5, label `sql`) for the root (Claude Fable 5.2), on a worktree reset to `7fb4525cb`. It is the second milestone of [the record of SQL scripts that create the same names](../sql-own-creations/README.md). That milestone's rule leaves a name two or more other scripts create unlinked, and it costs true lines wherever a project keeps several copies of one name: the whole Bitwarden repository, a database project beside its migrations, fell from 11,269 SQL lines to 11. The design held since 2026-11-21, "a dialect and a database for each SQL script", is what would win those lines back. This record measures what the text gives for it. No source text of any corpus is in this folder: paths, names, counts and line numbers only.
+
+## In short
+
+- **Built**, in the sentence a colleague would be told: *a script a SQL Server database project lists uses the one creator its own project lists, when no other project lists one.* Everywhere else, a name several scripts create stays unlinked and counted, as before. The rule is `sameDatabase` in `openings.ts`; the projects are read by `packages/engine/src/live-docs/sqlDatabases.ts`.
+- **What it wins back:** the whole Bitwarden repository goes from 11 lines to 1,550. That is every one of the 1,539 lines its database project draws when it is scanned alone. No line is drawn on any other corpus, and no hand-read false line is drawn.
+- **Measured and not built:**
+  - **A dialect read from each script's own syntax.** It won back 13 true lines on mojoPortal and 13 on Bitwarden, and drew no false line on any real corpus. The independent review then drew 11 false lines with it in made SQL, in two kinds:
+    - marks misread: a column named `Engine` or `Delimiter`, a `/` alone on an arithmetic line, nested comments, `--` inside a string, a backslash in a T-SQL string;
+    - flaws in the rule itself: engines meeting through a mark two engines share, an unmarked creator winning by elimination, any project's script standing for any script.
+  - **A migration drawn to its project's script** ("the project is the database as it now stands"). It won back about 2,450 true lines on Bitwarden. But nothing in a script's text says it runs on the project's database rather than a sample or another engine's: the review drew a sample database's report and an SQL CE upgrade to a project's table.
+  - **`USE`.** It gives nothing: no corpus names a real database in it, only `master`, `tempdb` and placeholders.
+- **The coordinator's question, answered by the reading.** When a database project's script and migrations create one name, the true line from the project's own scripts is the one to the project's script. From a migration, the project's script is also true by the hand reading: the six read lines all hold.
+  - The guess "the project is the database as it now stands" is right about what the lines mean.
+  - What is missing is any fact in the migration's text that ties it to that project.
+  - So migrations stay unlinked and counted until such a fact is read, and that is the larger design's next piece (see [Next](#next)).
+
+## The instruments
+
+- [bounds.mts](bounds.mts) reads every `.sql` file of a folder with the checkout's reader. For every use of a name that two or more other scripts create, it applies each candidate bound in turn. It counts the file pairs each would draw and lists every pair one adds, for reading by hand. Its `built` rule calls the product's own `sqlCreators` and `projectScripts`.
+- [bitwarden-whole.readings.json](bitwarden-whole.readings.json) holds the hand reading of the whole Bitwarden repository, committed before the mend (`8e10cc38a`): six true lines and four false ones. mojoPortal's two new readings are in the standing run's `scripts/real-repositories/expectations/mojoportal.lines.json`.
+
+## The candidates, and what each draws
+
+File pairs drawn between SQL scripts. "Today" is the first milestone's rule; each other column adds one bound to it:
+
+| Corpus | Today | dialect | project (own) | listed (any project) | dialect + listed, for SQL Server scripts | **own project, no other (built)** |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| tSQLt (9 `.sqlproj`, one a folder) | 675 | 675 | 682 | 675 | 675 | **675** |
+| mojoPortal (four engines, a folder each) | 0 | 13 | 0 | 0 | 13 | **0** |
+| dbatools, DNN, utPLSQL, BlogEngine, eShop | as today | as today | as today | as today | as today | **as today** |
+| Bitwarden `src/Sql` alone | 1,539 | 1,539 | 1,539 | 1,539 | 1,539 | **1,539** |
+| Bitwarden, the whole repository | 11 | 24 | 1,550 | 4,046 | 4,012 | **1,550** |
+
+### What each candidate drew, read by hand
+
+- **Own project** on tSQLt draws 7 lines, 5 of them false by the first milestone's hand reading:
+  - four test classes drawn to `Tests/tSQLt.AssertNotEquals.ssp.sql`, a stray copy in the tests' folder that the build leaves out (`Build/tSQLt_BuildTests.ps1` takes only `*.class.sql`);
+  - one experiment drawn to another experiment's copy of `tSQLt.TestResult`.
+  - tSQLt's nine SDK-style projects each take a folder whole, so a project's glob there is an editor's folder, not a deployment.
+  - **Requiring that no other project list a creator** removes all seven: `Source.sqlproj` lists the other copy.
+- **Listed by any project** draws, on Bitwarden, every migration to the project's script (true by the reading) and also 16 lines from MySQL and SQLite helper scripts to SQL Server's tables, which are false: another engine.
+- **Dialect** draws mojoPortal's 13 lines from an engine's upgrades to that engine's create script, and Bitwarden's 7 from migrations to the initial migration's `dbo.U2f` (a table the project no longer holds) and 6 among MySQL's scripts. All 26 are true by the reading.
+- **Dialect plus listed for SQL Server scripts** was the candidate first built (not merged). It held every hand reading of both milestones, and the standing run's 13 to 28 readings a corpus. It drew no false line on the reviewer's sweep of all eight cached repositories.
+
+## The independent review, and why the smaller rule was built
+
+One subagent of the builder's tier was given the code and the rule's sentences and none of these conclusions. It made 11 false lines in made SQL and found none in real SQL:
+
+- **Six were marks misread by a pattern over text:**
+  - a column named `Engine` compared with `=`;
+  - a column named `Delimiter` on its own line;
+  - a `/` alone on a line of T-SQL arithmetic;
+  - a nested block comment, legal in T-SQL and PostgreSQL;
+  - `--` inside a string (`PRINT '-----'`, common in T-SQL), which hid a `GO`;
+  - a backslash in a T-SQL string read as an escape.
+- **Five broke the rule itself:**
+  - backticks (MySQL or SQLite) and brackets (SQL Server or SQLite) let a MySQL and a SQL Server script meet through SQLite;
+  - a creator with no marks won by elimination once the marked ones were dropped;
+  - any project's script stood for a script of another project;
+  - every SQL Server script outside a project, a sample database's or an SQL Server Compact setup's, adopted the project's database.
+
+By the brief's stop rule, a guarantee broken by that many means is not mended piece by piece. The simplest rule that needs none of those guarantees was built instead. It reads only the projects' XML, and only for a script a project lists. Every one of the 11 cases draws no line under it. The shapes of the rule-level cases are now tests in `adapters/sql.test.ts`: two projects, a migration outside the project, another engine's script, and tSQLt's stray copy. The cost against the candidate is said plainly: mojoPortal's 13 lines and Bitwarden's 2,462 migration lines stay unlinked and counted.
+
+## Where the true lines are now
+
+| Hand reading | Read | Drawn by the built rule |
+| --- | --- | --- |
+| Bitwarden whole, true | 6 (4 migrations to the project's script, 1 migration to the initial migration, 1 MySQL helper to MySQL's schema) | **0**: a script no project lists is in no database the text names |
+| Bitwarden whole, false | 4 (MySQL and SQLite helpers to SQL Server's or MySQL's tables) | 0 |
+| mojoPortal, expected | 2 new (an upgrade to its own engine's create script) | 0, as before |
+| tSQLt, BlogEngine, dbatools | as the first milestone read them | unchanged |
+
+What a person is told is unchanged: "names several scripts create, left unlinked: N", at the end of a run and in the standing run's table. On the whole Bitwarden repository that number falls from 4,064 to the names the migrations and helper scripts use.
+
+## Next
+
+- **A dialect read from the reader's own tokens**, so that comments, strings, nested comments and backslashes are the tokenizer's matter, not a pattern's. A script would be taken as one engine's only when its marks name that engine alone. A creator with no marks would be no candidate at all, rather than a winner by elimination. That is what would win back mojoPortal's 13 and the like. It is a second measured design, to be reviewed again before it is built.
+- **What ties a migration to its database.** Bitwarden's `util/Migrator` is a C# project that runs `DbScripts` against the database whose project is `src/Sql`; that tie is in the C# project's text, not in any script. It belongs with the readers of C# and the census of how code names SQL.
+- **One joining rule for every reader that binds a SQL name** (the brief's item 2), held until `census` lands: see this builder's handback.
