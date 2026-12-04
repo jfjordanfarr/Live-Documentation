@@ -287,8 +287,8 @@ export function startHops(layout: SpatialLayout, tuning: Pick<ForceGraphTuning, 
  * a click on which opens it. Off draws no bubble, so at zero nothing one step away would stand, nothing would say what
  * is held back, and a click could not grow the picture. In the structure layout a hop is a step of containment, and zero
  * around a file is the file and its folder's hub, which stand at hop 0 together, so no bubble stands at the frontier and
- * nothing a press opens; the layout a repository with no declared entry starts in would collapse to two spheres at one
- * click on a file. So in both the smallest picture is one hop, whose last hop is dimmed and grows or opens by a click.
+ * nothing a press opens; the layout every fresh 3D visit starts in (since 2026-12-04; before, any repository with no
+ * declared entry) would collapse to two spheres at one click on a file. So in both the smallest picture is one hop, whose last hop is dimmed and grows or opens by a click.
  */
 export function leastHopsDrawn(groupWrappers: GroupWrappers, layout: SpatialLayout): number {
   return groupWrappers === "off" || layout === "structure" ? 1 : 0;
