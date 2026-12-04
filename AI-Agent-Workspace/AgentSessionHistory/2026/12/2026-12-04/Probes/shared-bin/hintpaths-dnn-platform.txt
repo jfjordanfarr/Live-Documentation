@@ -1,0 +1,43 @@
+{
+ "corpus": "dnn-platform",
+ "projects": 84,
+ "solutions": 5,
+ "projectsWithHintPath": 4,
+ "hintPaths": 4,
+ "hintUsesProperty": 0,
+ "byPath": {
+  "one": 3,
+  "several": 0,
+  "none": 1
+ },
+ "byPathOneAmongSeveralByName": 0,
+ "pathNone": {
+  "nameOne": 1,
+  "nameSeveral": 0,
+  "nameNone": 0
+ },
+ "pathNoneNameOne": {
+  "inScan": 0,
+  "notInScan": 1
+ },
+ "pathNoneNameSeveral": {
+  "nearestOne": 0,
+  "solutionOne": 0,
+  "solutionNone": 0,
+  "solutionSeveral": 0
+ },
+ "nameNone": {
+  "inScan": 0,
+  "underPackages": 0,
+  "other": 0
+ },
+ "disagreements": {
+  "pathOneNearestElsewhere": 0,
+  "pathOneSolutionElsewhere": 0,
+  "pathOneOutsideItsSolutions": 0
+ }
+}
+PATH-ONE	DNN Platform/Modules/DDRMenu/DotNetNuke.Modules.DDRMenu.csproj	DotNetNuke.WebControls	..\..\Controls\DotNetNuke.WebControls\bin\DotNetNuke.WebControls.dll	DNN Platform/Controls/DotNetNuke.WebControls/bin/DotNetNuke.WebControls.dll	absent	path=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj	name=1	nearest=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj	solution=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj
+PATH-ONE	DNN Platform/Modules/HTML/DotNetNuke.Modules.Html.csproj	DotNetNuke.WebControls	..\..\Controls\DotNetNuke.WebControls\bin\DotNetNuke.WebControls.dll	DNN Platform/Controls/DotNetNuke.WebControls/bin/DotNetNuke.WebControls.dll	absent	path=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj	name=1	nearest=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj	solution=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj
+NAME-ONE	DNN Platform/Providers/AuthenticationProviders/DotNetNuke.Authentication.Facebook/DotNetNuke.Authentication.Facebook.csproj	DotNetNuke.Instrumentation	..\..\..\DotNetNuke.Instrumentation\bin\DotNetNuke.Instrumentation.dll	DNN Platform/DotNetNuke.Instrumentation/bin/DotNetNuke.Instrumentation.dll	absent	path=-	name=1	nearest=DNN Platform/DotNetNuke.Instrumentation/DotNetNuke.Instrumentation.csproj	solution=DNN Platform/DotNetNuke.Instrumentation/DotNetNuke.Instrumentation.csproj	outputs=DNN Platform/DotNetNuke.Instrumentation/DotNetNuke.Instrumentation.csproj [bin] post-build copy
+PATH-ONE	DNN Platform/Website/DotNetNuke.Website.csproj	DotNetNuke.WebControls	..\Controls\DotNetNuke.WebControls\bin\DotNetNuke.WebControls.dll	DNN Platform/Controls/DotNetNuke.WebControls/bin/DotNetNuke.WebControls.dll	absent	path=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj	name=1	nearest=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj	solution=DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke.WebControls.vbproj

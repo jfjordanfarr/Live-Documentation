@@ -1,0 +1,163 @@
+{
+ "corpus": "mojoportal",
+ "projects": 25,
+ "solutions": 2,
+ "projectsWithHintPath": 5,
+ "hintPaths": 124,
+ "hintUsesProperty": 0,
+ "byPath": {
+  "one": 0,
+  "several": 0,
+  "none": 124
+ },
+ "byPathOneAmongSeveralByName": 0,
+ "pathNone": {
+  "nameOne": 0,
+  "nameSeveral": 0,
+  "nameNone": 124
+ },
+ "pathNoneNameOne": {
+  "inScan": 0,
+  "notInScan": 0
+ },
+ "pathNoneNameSeveral": {
+  "nearestOne": 0,
+  "solutionOne": 0,
+  "solutionNone": 0,
+  "solutionSeveral": 0
+ },
+ "nameNone": {
+  "inScan": 32,
+  "underPackages": 92,
+  "other": 0
+ },
+ "disagreements": {
+  "pathOneNearestElsewhere": 0,
+  "pathOneSolutionElsewhere": 0,
+  "pathOneOutsideItsSolutions": 0
+ }
+}
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	log4net	..\..\..\packages\log4net.3.3.1\lib\net462\log4net.dll	packages/log4net.3.3.1/lib/net462/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	Microsoft.CodeAnalysis	..\..\..\packages\Microsoft.CodeAnalysis.Common.5.0.0\lib\netstandard2.0\Microsoft.CodeAnalysis.dll	packages/Microsoft.CodeAnalysis.Common.5.0.0/lib/netstandard2.0/Microsoft.CodeAnalysis.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	Microsoft.CodeAnalysis.CSharp	..\..\..\packages\Microsoft.CodeAnalysis.CSharp.5.0.0\lib\netstandard2.0\Microsoft.CodeAnalysis.CSharp.dll	packages/Microsoft.CodeAnalysis.CSharp.5.0.0/lib/netstandard2.0/Microsoft.CodeAnalysis.CSharp.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	Microsoft.CodeAnalysis.Scripting	..\..\..\packages\Microsoft.CodeAnalysis.Scripting.Common.5.0.0\lib\netstandard2.0\Microsoft.CodeAnalysis.Scripting.dll	packages/Microsoft.CodeAnalysis.Scripting.Common.5.0.0/lib/netstandard2.0/Microsoft.CodeAnalysis.Scripting.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	Microsoft.CodeDom.Providers.DotNetCompilerPlatform	..\..\..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0\lib\net472\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll	packages/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0/lib/net472/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	Microsoft.Web.Infrastructure	..\..\..\packages\Microsoft.Web.Infrastructure.2.0.0\lib\net40\Microsoft.Web.Infrastructure.dll	packages/Microsoft.Web.Infrastructure.2.0.0/lib/net40/Microsoft.Web.Infrastructure.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	Newtonsoft.Json	..\..\..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll	packages/Newtonsoft.Json.13.0.4/lib/net45/Newtonsoft.Json.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	Newtonsoft.Json.Bson	..\..\..\packages\Newtonsoft.Json.Bson.1.0.3\lib\net45\Newtonsoft.Json.Bson.dll	packages/Newtonsoft.Json.Bson.1.0.3/lib/net45/Newtonsoft.Json.Bson.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Buffers	..\..\..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll	packages/System.Buffers.4.6.1/lib/net462/System.Buffers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Collections.Immutable	..\..\..\packages\System.Collections.Immutable.10.0.2\lib\net462\System.Collections.Immutable.dll	packages/System.Collections.Immutable.10.0.2/lib/net462/System.Collections.Immutable.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.ComponentModel.Annotations	..\..\..\packages\System.ComponentModel.Annotations.5.0.0\lib\net461\System.ComponentModel.Annotations.dll	packages/System.ComponentModel.Annotations.5.0.0/lib/net461/System.ComponentModel.Annotations.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.IO.Pipelines	..\..\..\packages\System.IO.Pipelines.10.0.2\lib\net462\System.IO.Pipelines.dll	packages/System.IO.Pipelines.10.0.2/lib/net462/System.IO.Pipelines.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Memory	..\..\..\packages\System.Memory.4.6.3\lib\net462\System.Memory.dll	packages/System.Memory.4.6.3/lib/net462/System.Memory.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Net.Http.Formatting	..\..\..\packages\Microsoft.AspNet.WebApi.Client.6.0.0\lib\net45\System.Net.Http.Formatting.dll	packages/Microsoft.AspNet.WebApi.Client.6.0.0/lib/net45/System.Net.Http.Formatting.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Numerics.Vectors	..\..\..\packages\System.Numerics.Vectors.4.6.1\lib\net462\System.Numerics.Vectors.dll	packages/System.Numerics.Vectors.4.6.1/lib/net462/System.Numerics.Vectors.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Reflection.Metadata	..\..\..\packages\System.Reflection.Metadata.10.0.2\lib\net462\System.Reflection.Metadata.dll	packages/System.Reflection.Metadata.10.0.2/lib/net462/System.Reflection.Metadata.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Runtime.CompilerServices.Unsafe	..\..\..\packages\System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\System.Runtime.CompilerServices.Unsafe.dll	packages/System.Runtime.CompilerServices.Unsafe.6.1.2/lib/net462/System.Runtime.CompilerServices.Unsafe.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Text.Encoding.CodePages	..\..\..\packages\System.Text.Encoding.CodePages.10.0.2\lib\net462\System.Text.Encoding.CodePages.dll	packages/System.Text.Encoding.CodePages.10.0.2/lib/net462/System.Text.Encoding.CodePages.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Threading.Tasks.Extensions	..\..\..\packages\System.Threading.Tasks.Extensions.4.6.3\lib\net462\System.Threading.Tasks.Extensions.dll	packages/System.Threading.Tasks.Extensions.4.6.3/lib/net462/System.Threading.Tasks.Extensions.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Web.Helpers	..\..\..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.Helpers.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.Helpers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Web.Http	..\..\..\packages\Microsoft.AspNet.WebApi.Core.5.3.0\lib\net45\System.Web.Http.dll	packages/Microsoft.AspNet.WebApi.Core.5.3.0/lib/net45/System.Web.Http.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Web.Http.WebHost	..\..\..\packages\Microsoft.AspNet.WebApi.WebHost.5.3.0\lib\net45\System.Web.Http.WebHost.dll	packages/Microsoft.AspNet.WebApi.WebHost.5.3.0/lib/net45/System.Web.Http.WebHost.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Web.Mvc	..\..\..\packages\Microsoft.AspNet.Mvc.5.3.0\lib\net45\System.Web.Mvc.dll	packages/Microsoft.AspNet.Mvc.5.3.0/lib/net45/System.Web.Mvc.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Web.Razor	..\..\..\packages\Microsoft.AspNet.Razor.3.3.0\lib\net45\System.Web.Razor.dll	packages/Microsoft.AspNet.Razor.3.3.0/lib/net45/System.Web.Razor.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Web.WebPages	..\..\..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Web.WebPages.Deployment	..\..\..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.Deployment.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.Deployment.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexiUI.csproj	System.Web.WebPages.Razor	..\..\..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.Razor.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.Razor.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Antlr3.Runtime	..\packages\Antlr3.Runtime.3.5.1\lib\net40-client\Antlr3.Runtime.dll	packages/Antlr3.Runtime.3.5.1/lib/net40-client/Antlr3.Runtime.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Argotic.Common	..\_libs\argotic\Argotic.Common.dll	_libs/argotic/Argotic.Common.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Argotic.Core	..\_libs\argotic\Argotic.Core.dll	_libs/argotic/Argotic.Core.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Argotic.Extensions	..\_libs\argotic\Argotic.Extensions.dll	_libs/argotic/Argotic.Extensions.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	AspNet.ScriptManager.jQuery	..\packages\AspNet.ScriptManager.jQuery.3.7.1\lib\net45\AspNet.ScriptManager.jQuery.dll	packages/AspNet.ScriptManager.jQuery.3.7.1/lib/net45/AspNet.ScriptManager.jQuery.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	AspNet.ScriptManager.jQuery.UI.Combined	..\packages\AspNet.ScriptManager.jQuery.UI.Combined.1.13.2\lib\net45\AspNet.ScriptManager.jQuery.UI.Combined.dll	packages/AspNet.ScriptManager.jQuery.UI.Combined.1.13.2/lib/net45/AspNet.ScriptManager.jQuery.UI.Combined.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	CSSFriendly	..\_libs\CSSFriendly.dll	_libs/CSSFriendly.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Google.GData.Analytics	..\_libs\gdata-1-9\Google.GData.Analytics.dll	_libs/gdata-1-9/Google.GData.Analytics.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Google.GData.Client	..\_libs\gdata-1-9\Google.GData.Client.dll	_libs/gdata-1-9/Google.GData.Client.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Google.GData.Extensions	..\_libs\gdata-1-9\Google.GData.Extensions.dll	_libs/gdata-1-9/Google.GData.Extensions.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	HtmlAgilityPack	..\packages\HtmlAgilityPack.1.12.4\lib\Net45\HtmlAgilityPack.dll	packages/HtmlAgilityPack.1.12.4/lib/Net45/HtmlAgilityPack.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	HtmlDiff	..\_libs\HtmlDiff.dll	_libs/HtmlDiff.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	IdentityModel	..\packages\IdentityModel.7.0.0\lib\net472\IdentityModel.dll	packages/IdentityModel.7.0.0/lib/net472/IdentityModel.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Ionic.Zip	..\packages\DotNetZip.Original.2025.2.15\lib\netstandard2.0\Ionic.Zip.dll	packages/DotNetZip.Original.2025.2.15/lib/netstandard2.0/Ionic.Zip.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	log4net	..\packages\log4net.3.3.1\lib\net462\log4net.dll	packages/log4net.3.3.1/lib/net462/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Lucene.Net	..\_libs\Apache-Lucene.Net-3.0.3\Lucene.Net.dll	_libs/Apache-Lucene.Net-3.0.3/Lucene.Net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Lucene.Net.Contrib.Analyzers	..\_libs\Apache-Lucene.Net-3.0.3\Lucene.Net.Contrib.Analyzers.dll	_libs/Apache-Lucene.Net-3.0.3/Lucene.Net.Contrib.Analyzers.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Lucene.Net.Contrib.Highlighter	..\_libs\Apache-Lucene.Net-3.0.3\Lucene.Net.Contrib.Highlighter.dll	_libs/Apache-Lucene.Net-3.0.3/Lucene.Net.Contrib.Highlighter.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	MetaDataExtractor	..\_libs\MetaDataExtractor.dll	_libs/MetaDataExtractor.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.ApplicationServer.Caching.Client	..\_libs\Azure\Microsoft.ApplicationServer.Caching.Client.dll	_libs/Azure/Microsoft.ApplicationServer.Caching.Client.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.ApplicationServer.Caching.Core	..\_libs\Azure\Microsoft.ApplicationServer.Caching.Core.dll	_libs/Azure/Microsoft.ApplicationServer.Caching.Core.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.Bcl.AsyncInterfaces	..\packages\Microsoft.Bcl.AsyncInterfaces.10.0.2\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll	packages/Microsoft.Bcl.AsyncInterfaces.10.0.2/lib/net462/Microsoft.Bcl.AsyncInterfaces.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.Bcl.TimeProvider	..\packages\Microsoft.Bcl.TimeProvider.10.0.2\lib\net462\Microsoft.Bcl.TimeProvider.dll	packages/Microsoft.Bcl.TimeProvider.10.0.2/lib/net462/Microsoft.Bcl.TimeProvider.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.CodeDom.Providers.DotNetCompilerPlatform	..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0\lib\net472\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll	packages/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0/lib/net472/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.Extensions.Logging.Abstractions	..\packages\Microsoft.Extensions.Logging.Abstractions.8.0.2\lib\net462\Microsoft.Extensions.Logging.Abstractions.dll	packages/Microsoft.Extensions.Logging.Abstractions.8.0.2/lib/net462/Microsoft.Extensions.Logging.Abstractions.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.IdentityModel.Abstractions	..\packages\Microsoft.IdentityModel.Abstractions.8.15.0\lib\net472\Microsoft.IdentityModel.Abstractions.dll	packages/Microsoft.IdentityModel.Abstractions.8.15.0/lib/net472/Microsoft.IdentityModel.Abstractions.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.IdentityModel.JsonWebTokens	..\packages\Microsoft.IdentityModel.JsonWebTokens.8.15.0\lib\net472\Microsoft.IdentityModel.JsonWebTokens.dll	packages/Microsoft.IdentityModel.JsonWebTokens.8.15.0/lib/net472/Microsoft.IdentityModel.JsonWebTokens.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.IdentityModel.Logging	..\packages\Microsoft.IdentityModel.Logging.8.15.0\lib\net472\Microsoft.IdentityModel.Logging.dll	packages/Microsoft.IdentityModel.Logging.8.15.0/lib/net472/Microsoft.IdentityModel.Logging.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.IdentityModel.Tokens	..\packages\Microsoft.IdentityModel.Tokens.8.15.0\lib\net472\Microsoft.IdentityModel.Tokens.dll	packages/Microsoft.IdentityModel.Tokens.8.15.0/lib/net472/Microsoft.IdentityModel.Tokens.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.ScriptManager.MSAjax	..\packages\Microsoft.AspNet.ScriptManager.MSAjax.5.0.0\lib\net45\Microsoft.ScriptManager.MSAjax.dll	packages/Microsoft.AspNet.ScriptManager.MSAjax.5.0.0/lib/net45/Microsoft.ScriptManager.MSAjax.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.ScriptManager.WebForms	..\packages\Microsoft.AspNet.ScriptManager.WebForms.5.0.0\lib\net45\Microsoft.ScriptManager.WebForms.dll	packages/Microsoft.AspNet.ScriptManager.WebForms.5.0.0/lib/net45/Microsoft.ScriptManager.WebForms.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.Web.DistributedCache	..\_libs\Azure\Microsoft.Web.DistributedCache.dll	_libs/Azure/Microsoft.Web.DistributedCache.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.Web.Infrastructure	..\packages\Microsoft.Web.Infrastructure.2.0.0\lib\net40\Microsoft.Web.Infrastructure.dll	packages/Microsoft.Web.Infrastructure.2.0.0/lib/net40/Microsoft.Web.Infrastructure.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.Web.Preview	..\_libs\Microsoft.Web.Preview.dll	_libs/Microsoft.Web.Preview.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.WindowsFabric.Common	..\_libs\Azure\Microsoft.WindowsFabric.Common.dll	_libs/Azure/Microsoft.WindowsFabric.Common.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Microsoft.WindowsFabric.Data.Common	..\_libs\Azure\Microsoft.WindowsFabric.Data.Common.dll	_libs/Azure/Microsoft.WindowsFabric.Data.Common.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Mono.Security	..\_libs\mono\Mono.Security.dll	_libs/mono/Mono.Security.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Newtonsoft.Json	..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll	packages/Newtonsoft.Json.13.0.4/lib/net45/Newtonsoft.Json.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Newtonsoft.Json.Bson	..\packages\Newtonsoft.Json.Bson.1.0.3\lib\net45\Newtonsoft.Json.Bson.dll	packages/Newtonsoft.Json.Bson.1.0.3/lib/net45/Newtonsoft.Json.Bson.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Recaptcha	..\_libs\Recaptcha.dll	_libs/Recaptcha.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	SanitizerProviders	..\_libs\ajaxtoolkit-jan2013\AjaxControlToolkit.Binary.NET4\SanitizerProviders\SanitizerProviders.dll	_libs/ajaxtoolkit-jan2013/AjaxControlToolkit.Binary.NET4/SanitizerProviders/SanitizerProviders.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	Subkismet	..\_libs\Subkismet.dll	_libs/Subkismet.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Buffers	..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll	packages/System.Buffers.4.6.1/lib/net462/System.Buffers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.CodeDom	..\packages\System.CodeDom.10.0.2\lib\net462\System.CodeDom.dll	packages/System.CodeDom.10.0.2/lib/net462/System.CodeDom.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Diagnostics.DiagnosticSource	..\packages\System.Diagnostics.DiagnosticSource.10.0.2\lib\net462\System.Diagnostics.DiagnosticSource.dll	packages/System.Diagnostics.DiagnosticSource.10.0.2/lib/net462/System.Diagnostics.DiagnosticSource.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.IO.Pipelines	..\packages\System.IO.Pipelines.10.0.2\lib\net462\System.IO.Pipelines.dll	packages/System.IO.Pipelines.10.0.2/lib/net462/System.IO.Pipelines.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Memory	..\packages\System.Memory.4.6.3\lib\net462\System.Memory.dll	packages/System.Memory.4.6.3/lib/net462/System.Memory.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Net.Http.Formatting	..\packages\Microsoft.AspNet.WebApi.Client.6.0.0\lib\net45\System.Net.Http.Formatting.dll	packages/Microsoft.AspNet.WebApi.Client.6.0.0/lib/net45/System.Net.Http.Formatting.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Numerics.Vectors	..\packages\System.Numerics.Vectors.4.6.1\lib\net462\System.Numerics.Vectors.dll	packages/System.Numerics.Vectors.4.6.1/lib/net462/System.Numerics.Vectors.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Runtime.CompilerServices.Unsafe	..\packages\System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\System.Runtime.CompilerServices.Unsafe.dll	packages/System.Runtime.CompilerServices.Unsafe.6.1.2/lib/net462/System.Runtime.CompilerServices.Unsafe.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Security.AccessControl	..\packages\System.Security.AccessControl.6.0.1\lib\net461\System.Security.AccessControl.dll	packages/System.Security.AccessControl.6.0.1/lib/net461/System.Security.AccessControl.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Security.Permissions	..\packages\System.Security.Permissions.10.0.2\lib\net462\System.Security.Permissions.dll	packages/System.Security.Permissions.10.0.2/lib/net462/System.Security.Permissions.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Security.Principal.Windows	..\packages\System.Security.Principal.Windows.5.0.0\lib\net461\System.Security.Principal.Windows.dll	packages/System.Security.Principal.Windows.5.0.0/lib/net461/System.Security.Principal.Windows.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Text.Encoding.CodePages	..\packages\System.Text.Encoding.CodePages.10.0.2\lib\net462\System.Text.Encoding.CodePages.dll	packages/System.Text.Encoding.CodePages.10.0.2/lib/net462/System.Text.Encoding.CodePages.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Text.Encodings.Web	..\packages\System.Text.Encodings.Web.10.0.2\lib\net462\System.Text.Encodings.Web.dll	packages/System.Text.Encodings.Web.10.0.2/lib/net462/System.Text.Encodings.Web.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Text.Json	..\packages\System.Text.Json.10.0.2\lib\net462\System.Text.Json.dll	packages/System.Text.Json.10.0.2/lib/net462/System.Text.Json.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Threading.Tasks.Extensions	..\packages\System.Threading.Tasks.Extensions.4.6.3\lib\net462\System.Threading.Tasks.Extensions.dll	packages/System.Threading.Tasks.Extensions.4.6.3/lib/net462/System.Threading.Tasks.Extensions.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.Helpers	..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.Helpers.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.Helpers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.Http	..\packages\Microsoft.AspNet.WebApi.Core.5.3.0\lib\net45\System.Web.Http.dll	packages/Microsoft.AspNet.WebApi.Core.5.3.0/lib/net45/System.Web.Http.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.Http.WebHost	..\packages\Microsoft.AspNet.WebApi.WebHost.5.3.0\lib\net45\System.Web.Http.WebHost.dll	packages/Microsoft.AspNet.WebApi.WebHost.5.3.0/lib/net45/System.Web.Http.WebHost.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.Mvc	..\packages\Microsoft.AspNet.Mvc.5.3.0\lib\net45\System.Web.Mvc.dll	packages/Microsoft.AspNet.Mvc.5.3.0/lib/net45/System.Web.Mvc.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.Optimization	..\packages\Microsoft.AspNet.Web.Optimization.1.1.3\lib\net40\System.Web.Optimization.dll	packages/Microsoft.AspNet.Web.Optimization.1.1.3/lib/net40/System.Web.Optimization.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.Razor	..\packages\Microsoft.AspNet.Razor.3.3.0\lib\net45\System.Web.Razor.dll	packages/Microsoft.AspNet.Razor.3.3.0/lib/net45/System.Web.Razor.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.WebPages	..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.WebPages.Deployment	..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.Deployment.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.Deployment.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	System.Web.WebPages.Razor	..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.Razor.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.Razor.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	TimelineNet	..\_libs\TimelineNet.dll	_libs/TimelineNet.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	WebGrease	..\packages\WebGrease.1.6.0\lib\WebGrease.dll	packages/WebGrease.1.6.0/lib/WebGrease.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	ZedGraph	..\_libs\ZedGraph\ZedGraph.dll	_libs/ZedGraph/ZedGraph.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	Web/mojoPortal.Web.csproj	ZedGraph.Web	..\_libs\ZedGraph\ZedGraph.Web.dll	_libs/ZedGraph/ZedGraph.Web.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Business/mojoPortal.Business.csproj	Novell.Directory.Ldap	..\_libs\Novell.Directory.Ldap.dll	_libs/Novell.Directory.Ldap.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	Argotic.Common	..\_libs\argotic\Argotic.Common.dll	_libs/argotic/Argotic.Common.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	Argotic.Core	..\_libs\argotic\Argotic.Core.dll	_libs/argotic/Argotic.Core.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	Argotic.Extensions	..\_libs\argotic\Argotic.Extensions.dll	_libs/argotic/Argotic.Extensions.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	HtmlDiff	..\_libs\HtmlDiff.dll	_libs/HtmlDiff.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	log4net	..\packages\log4net.3.3.1\lib\net462\log4net.dll	packages/log4net.3.3.1/lib/net462/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	Microsoft.CodeDom.Providers.DotNetCompilerPlatform	..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0\lib\net472\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll	packages/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0/lib/net472/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	Microsoft.Web.Infrastructure	..\packages\Microsoft.Web.Infrastructure.2.0.0\lib\net40\Microsoft.Web.Infrastructure.dll	packages/Microsoft.Web.Infrastructure.2.0.0/lib/net40/Microsoft.Web.Infrastructure.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	Newtonsoft.Json	..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll	packages/Newtonsoft.Json.13.0.4/lib/net45/Newtonsoft.Json.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	Newtonsoft.Json.Bson	..\packages\Newtonsoft.Json.Bson.1.0.3\lib\net45\Newtonsoft.Json.Bson.dll	packages/Newtonsoft.Json.Bson.1.0.3/lib/net45/Newtonsoft.Json.Bson.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Buffers	..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll	packages/System.Buffers.4.6.1/lib/net462/System.Buffers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.IO.Pipelines	..\packages\System.IO.Pipelines.10.0.2\lib\net462\System.IO.Pipelines.dll	packages/System.IO.Pipelines.10.0.2/lib/net462/System.IO.Pipelines.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Memory	..\packages\System.Memory.4.6.3\lib\net462\System.Memory.dll	packages/System.Memory.4.6.3/lib/net462/System.Memory.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Net.Http.Formatting	..\packages\Microsoft.AspNet.WebApi.Client.6.0.0\lib\net45\System.Net.Http.Formatting.dll	packages/Microsoft.AspNet.WebApi.Client.6.0.0/lib/net45/System.Net.Http.Formatting.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Numerics.Vectors	..\packages\System.Numerics.Vectors.4.6.1\lib\net462\System.Numerics.Vectors.dll	packages/System.Numerics.Vectors.4.6.1/lib/net462/System.Numerics.Vectors.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Runtime.CompilerServices.Unsafe	..\packages\System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\System.Runtime.CompilerServices.Unsafe.dll	packages/System.Runtime.CompilerServices.Unsafe.6.1.2/lib/net462/System.Runtime.CompilerServices.Unsafe.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Threading.Tasks.Extensions	..\packages\System.Threading.Tasks.Extensions.4.6.3\lib\net462\System.Threading.Tasks.Extensions.dll	packages/System.Threading.Tasks.Extensions.4.6.3/lib/net462/System.Threading.Tasks.Extensions.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Web.Helpers	..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.Helpers.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.Helpers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Web.Http	..\packages\Microsoft.AspNet.WebApi.Core.5.3.0\lib\net45\System.Web.Http.dll	packages/Microsoft.AspNet.WebApi.Core.5.3.0/lib/net45/System.Web.Http.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Web.Http.WebHost	..\packages\Microsoft.AspNet.WebApi.WebHost.5.3.0\lib\net45\System.Web.Http.WebHost.dll	packages/Microsoft.AspNet.WebApi.WebHost.5.3.0/lib/net45/System.Web.Http.WebHost.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Web.Mvc	..\packages\Microsoft.AspNet.Mvc.5.3.0\lib\net45\System.Web.Mvc.dll	packages/Microsoft.AspNet.Mvc.5.3.0/lib/net45/System.Web.Mvc.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Web.Razor	..\packages\Microsoft.AspNet.Razor.3.3.0\lib\net45\System.Web.Razor.dll	packages/Microsoft.AspNet.Razor.3.3.0/lib/net45/System.Web.Razor.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Web.WebPages	..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Web.WebPages.Deployment	..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.Deployment.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.Deployment.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Features.UI/mojoPortal.Features.UI.csproj	System.Web.WebPages.Razor	..\packages\Microsoft.AspNet.WebPages.3.3.0\lib\net45\System.Web.WebPages.Razor.dll	packages/Microsoft.AspNet.WebPages.3.3.0/lib/net45/System.Web.WebPages.Razor.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Web.Controls/mojoPortal.Web.Controls.csproj	MetaDataExtractor	..\_libs\MetaDataExtractor.dll	_libs/MetaDataExtractor.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	mojoPortal.Web.Controls/mojoPortal.Web.Controls.csproj	Subkismet	..\_libs\Subkismet.dll	_libs/Subkismet.dll	in-scan	path=-	name=0	nearest=-	solution=-
