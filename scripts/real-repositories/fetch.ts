@@ -42,6 +42,69 @@ const KEPT_ENVIRONMENT = /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC
  * nothing changed or added, and otherwise removed and fetched again.
  */
 export async function fetchCorpus(corpus: { name: string; url: string; commit: string }, cache: string): Promise<FetchOutcome> {
+  return withFetchLock(cache, () => fetchUnlocked(corpus, cache));
+}
+
+/** The file of the cache that one fetch at a time holds, naming its process: {@link withFetchLock}. */
+const FETCH_LOCK = "fetch.lock";
+/** How long a lock may stand before it is taken for one its holder left behind, whatever process it names. */
+const STALE_LOCK_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * Runs a fetch while holding the cache's lock, so that no two processes (or two calls of one) fetch into one cache at
+ * once: until 2026-12-04 two standing runs of one cache, started minutes apart, each found the other's half-made
+ * checkout "not as fetched" and removed it under the other's git (ENOTEMPTY, then "unable to get current working
+ * directory"), and both shared the cache's git home. The lock is a file made only if it is not there (`wx`), holding
+ * the process's id; a lock whose process no longer runs on this machine, or older than {@link STALE_LOCK_MS}, is taken
+ * as left behind and removed. Another fetch waits for it, a second at a time.
+ */
+export async function withFetchLock<T>(cache: string, fetch: () => Promise<T>): Promise<T> {
+  await fs.mkdir(cache, { recursive: true });
+  const lock = path.join(cache, FETCH_LOCK);
+  for (;;) {
+    try {
+      const handle = await fs.open(lock, "wx");
+      await handle.writeFile(`${process.pid}\n`);
+      await handle.close();
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if (await lockLeftBehind(lock)) {
+        await fs.rm(lock, { force: true });
+        continue;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+  try {
+    return await fetch();
+  } finally {
+    await fs.rm(lock, { force: true });
+  }
+}
+
+/** True for a lock whose process no longer runs, or that has stood longer than {@link STALE_LOCK_MS}. */
+async function lockLeftBehind(lock: string): Promise<boolean> {
+  let text: string;
+  let modified: number;
+  try {
+    text = await fs.readFile(lock, "utf8");
+    modified = (await fs.stat(lock)).mtimeMs;
+  } catch {
+    return false;
+  }
+  if (Date.now() - modified > STALE_LOCK_MS) return true;
+  const pid = Number.parseInt(text.trim(), 10);
+  if (!Number.isInteger(pid) || pid <= 0) return Date.now() - modified > 5000;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ESRCH";
+  }
+}
+
+async function fetchUnlocked(corpus: { name: string; url: string; commit: string }, cache: string): Promise<FetchOutcome> {
   const started = performance.now();
   const folder = path.join(cache, corpus.name);
   const seconds = (): number => (performance.now() - started) / 1000;
