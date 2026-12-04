@@ -17,4 +17,17 @@ describe("withoutXmlComments", () => {
     expect(withoutXmlComments("<a/><!-- <b/>").trimEnd()).toBe("<a/>");
     expect(withoutXmlComments("<e><![CDATA[ <!-- kept --> ]]></e><!-- gone -->").trimEnd()).toBe("<e><![CDATA[ <!-- kept --> ]]></e>");
   });
+
+  it("reads a file of many CDATA sections and one comment at its end in one pass (an independent review's case: 40,000 took 77 s)", () => {
+    const text = "<C><![CDATA[x]]></C>".repeat(40_000) + "<!-- e -->";
+    const start = Date.now();
+    const result = withoutXmlComments(text);
+    expect(Date.now() - start).toBeLessThan(5_000);
+    expect(result.endsWith("<![CDATA[x]]></C>          ")).toBe(true);
+  });
+
+  it("finds each CDATA section among many comments, before, between and after them", () => {
+    const text = "<!-- a --><x/><!-- b --><e><![CDATA[ <!-- c --> ]]></e><!-- d --><f><![CDATA[<!-- e -->]]></f><!-- f -->";
+    expect(withoutXmlComments(text).replace(/ +/gu, " ")).toBe(" <x/> <e><![CDATA[ <!-- c --> ]]></e> <f><![CDATA[<!-- e -->]]></f> ");
+  });
 });

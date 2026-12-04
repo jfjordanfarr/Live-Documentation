@@ -135,6 +135,8 @@ export const LIVE_DOCUMENTATION_SOURCE_EXTENSIONS: readonly string[] = [
   ".cs", ".aspx", ".ascx", ".master", ".ashx", ".asmx", ".asax", ".svc", ".cshtml", ".razor",
   // .NET configuration, project and solution files
   ".config", ".csproj", ".vbproj", ".fsproj", ".sln", ".slnx",
+  // .NET data access designers: typed DataSets, LINQ to SQL and Entity Framework models
+  ".xsd", ".dbml", ".edmx",
   ".css",
   ".go",
   ".html", ".htm",

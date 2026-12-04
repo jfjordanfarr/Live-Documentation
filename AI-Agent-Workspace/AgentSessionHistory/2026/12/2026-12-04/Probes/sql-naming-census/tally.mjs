@@ -19,7 +19,10 @@ function verdictOf(place) {
     if (position === "-Query") return "certain, not built";
     return "plausible";
   }
-  if (/^typed DataSet|^LINQ to SQL|^EDMX|^NHibernate/u.test(form)) return "certain, not built";
+  // The designer files were read the same day, after this census (builder `designers`, Probes/designer-files/README.md);
+  // NHibernate's mappings were not.
+  if (/^typed DataSet|^LINQ to SQL|^EDMX/u.test(form)) return process.env.DESIGNERS_READ === "1" ? "certain, read today" : "certain, not built";
+  if (/^NHibernate/u.test(form)) return "certain, not built";
   if (form === "a .sql path" || form === ".config: a value that is a name the scan creates") return "plausible";
   return "not knowable";
 }
