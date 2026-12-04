@@ -6,7 +6,7 @@ import type { ArrivalFraming, CameraFraming, CutCounted, StepFraming } from "../
 import { ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S } from "../../packages/explorer/src/client/views/localView/camera-intent";
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
 import { choose } from "./search-bar";
-import { AT_READING_SIZE, loadGraph, localMapSettled } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, EVERY_CARD, loadGraph, localMapSettled } from "./still-picture";
 
 /**
  * The 2D camera follows the intent a gesture declares (2026-11-19). A step from inside the map keeps the camera's scale
@@ -20,7 +20,12 @@ import { AT_READING_SIZE, loadGraph, localMapSettled } from "./still-picture";
  * node"). Read on this repository's `pathfind.ts`, the owner's picture, and the estate's `PaymentsContext.cs`, whose
  * neighbours all fit. A case whose subject is a step, the following camera or the cut counted, and not the arrival,
  * arrives at reading size and says so (`AT_READING_SIZE`, still-picture.ts).
+ *
+ * Every case asks for every connected file a card (`EVERY_CARD`): the owner's picture of `pathfind.ts` is nineteen
+ * connected files, which Pin That Many Use folds since its N became sixteen (2026-12-04), its history folder then closed
+ * and counted rather than drawn with its cells; the cases are about how the camera frames that picture.
  */
+test.beforeEach(async ({ page }) => { await askEveryCard(page); });
 
 const SUBJECT = "packages/engine/src/live-docs/pathfind.ts";
 const HISTORY = "packages/engine/src/live-docs/history";
@@ -33,7 +38,7 @@ interface Box { left: number; top: number; right: number; bottom: number }
 async function visit(browser: Browser, address: string, arrival?: ArrivalFraming, reducedMotion: "reduce" | "no-preference" = "no-preference") {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, ...(arrival ? { arrival } : {}) } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0, ...(arrival ? { arrival } : {}) } } })
   });
   const page = await context.newPage();
   await page.goto(address);
@@ -203,7 +208,7 @@ test("a symbol chosen in the search still pulls back, and the frame it ends on h
   // neighbourhood, and after the pull-back the row stood outside the view. Where a row was asked for, the frame holds it.
   const context = await browser.newContext({ viewport: { width: 952, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
   });
   const page = await context.newPage();
   await page.goto(`/?view=local&mode=2d&node=${encodeURIComponent("packages/engine/src/config/liveDocumentationConfig.ts")}`);
@@ -229,7 +234,7 @@ test("the frame the default arrival ends on holds what was asked: the subject's 
   for (const [file, height] of [["packages/explorer/src/client/views/localView/branches.ts", 720], [SUBJECT, 800]] as const) {
     const context = await browser.newContext({ viewport: { width: 1280, height }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
     });
     const page = await context.newPage();
     await page.goto(`/?view=local&node=${encodeURIComponent(file)}`);
@@ -260,7 +265,7 @@ async function frameLog(page: Page): Promise<LoggedFrame[]> {
 async function visitLogged(browser: Browser, address: string, localMap: Record<string, string | number>, reducedMotion: "reduce" | "no-preference" = "no-preference") {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, ...localMap } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0, ...localMap } } })
   });
   await context.addInitScript(() => {
     const log: Array<{ k: number; look: string; t: number; arrival: string | null }> = (window as unknown as { frameLog: typeof log }).frameLog = [];
@@ -538,7 +543,7 @@ const ROW = "PaymentService/Data/PostPaymentRow.cs";
 async function visitFraming(browser: Browser, address: string, framing: CameraFraming) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, step: "least", framing } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, step: "least", framing } } })
   });
   const page = await context.newPage();
   await page.goto(address);
@@ -670,7 +675,7 @@ test("following, the continuing search's rearrangement never zooms in and keeps 
   for (const framing of ["hand", "follows"] as const) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 6, framing } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 6, framing } } })
     });
     const page = await context.newPage();
     await page.goto(link(ESTATE, pins, subject));
@@ -719,7 +724,7 @@ test("following, pins that cannot all be framed leave the oldest out, always fra
 async function visitStep(browser: Browser, step: StepFraming, cutCounted: CutCounted = "off") {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step, cutCounted } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step, cutCounted } } })
   });
   const page = await context.newPage();
   await page.goto(`/?view=local&node=${encodeURIComponent(SUBJECT)}`);
@@ -777,7 +782,7 @@ test("Step, With Its Lines: Data opened inside the estate's PaymentService is fr
   test.setTimeout(120_000);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step: "lines" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step: "lines" } } })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -866,7 +871,7 @@ test("a link carries Step: a fresh browser opens the link's choice", async ({ br
 test("a folder chosen in the search stands whole in the frame, not centred on its name with the window's upper half empty", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow" } } })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -889,7 +894,7 @@ test("a folder chosen in the search that no frame holds is entered at its label 
   test.setTimeout(120_000);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow" } } })
   });
   const page = await context.newPage();
   await page.goto(`/?view=local&mode=2d&node=${encodeURIComponent(SUBJECT)}`);
