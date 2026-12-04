@@ -75,6 +75,31 @@ By the brief's stop rule, a guarantee broken by that many means is not mended pi
 
 What a person is told is unchanged: "names several scripts create, left unlinked: N", at the end of a run and in the standing run's table. On the whole Bitwarden repository that number falls from 4,064 to the names the migrations and helper scripts use.
 
+## Callers outside SQL: a database's history against alternatives
+
+This was measured after `be751065f`. There, the one joining rule (`soleCreator`: to the one script that creates a name, and to none when two or more do) broke 30 of Appleseed's hand-read procedure joins. Appleseed keeps its install and its versioned upgrades side by side, each creating the procedure again.
+
+[callers.mts](callers.mts) reads a scan made with every creator joined (a measurement switch, never committed). It sorts each name that code outside SQL is joined to two or more scripts for: do the creators' texts mark one engine or several, and do they stand in one folder or several?
+
+| Corpus | Names joined to several scripts | Creators | Lines "every creator" draws |
+| --- | ---: | --- | ---: |
+| Appleseed | 140 | one engine (SQL Server), in one folder (92) or several (48: `Setup/Scripts` and the modules' `install.sql`) | 363 |
+| BugNET | 204 | one engine; 152 partly unmarked, the unmarked ones being `BugNET.Database.sqlproj`'s scripts | 689 |
+| mojoPortal | 327 | engines differ, one folder each | 1,521 |
+| BlogEngine | 3 | engines differ (MySQL, SQL Server, SQL CE) | 60 |
+| Subtext, eShop, WebsitePanel's trunk, DNN | 0 | none | 0 |
+
+What each reading does:
+- **Every creator** (`main` since 2026-12-03): true on Appleseed and BugNET, and false on mojoPortal and BlogEngine wherever the caller's engine differs from the script's. Most of mojoPortal's 1,521 lines are such (the hand reading committed as `88e1cfb34`: the MySQL data layer to SQL Server's script).
+- **None** (merged): keeps Appleseed's 30 hand-read joins broken (363 lines), and BugNET's 689 lines undrawn.
+- **The best rule found:** "every creator, when each is known to be written for one and the same engine, by its own marks or by a SQL Server project listing it; else none". It was built and not shipped; it is kept as [same-engine-history.patch](same-engine-history.patch).
+  - On the standing run it held every reading: Appleseed 47 joined and none broken, mojoPortal's new false line not drawn, BlogEngine and Subtext unchanged.
+  - **The independent review then found it drawing false lines in real code.** WebsitePanel's whole export keeps ten Releases and Branches beside `Trunk`, each a complete copy of the product with its own `Database/install_db.sql`. The trunk's `Sources/WebsitePanel.EnterpriseServer/Code/Data/DataProvider.cs`, line 2103, is joined to all eleven; ten of those lines are false. That one file has 694 such lines, and every one of the repository's 489 multi-creator names is joined across copies.
+  - The review also made the rule fail in made code: two solutions' identical scripts; two database projects, which the rule made one engine; SQL Server Compact read as SQL Server; a three-part name in another database; an archived copy; and an unmarked PostgreSQL script under an SDK project.
+  - **The cause is one:** the same engine is not the same database.
+
+**So no rule that tells a sequence from alternatives was found that the text supports.** Neither the engine, the folder (BlogEngine's archive is one folder; Appleseed spans several) nor a project (Appleseed and WebsitePanel have none) does it. What does tell them apart in every case read is which copy of the product the caller belongs to: the solution or project tree that holds both the C# and the script. WebsitePanel's trunk `DataProvider.cs` and the trunk's `Database/install_db.sql` sit under one `Trunk/`; each Release's under its own folder. That is the C# reader's project reach, extended to the scripts a solution's folder holds. It is the next measurement, not built.
+
 ## Next
 
 - **A dialect read from the reader's own tokens**, so that comments, strings, nested comments and backslashes are the tokenizer's matter, not a pattern's. A script would be taken as one engine's only when its marks name that engine alone. A creator with no marks would be no candidate at all, rather than a winner by elimination. That is what would win back mojoPortal's 13 and the like. It is a second measured design, to be reviewed again before it is built.
