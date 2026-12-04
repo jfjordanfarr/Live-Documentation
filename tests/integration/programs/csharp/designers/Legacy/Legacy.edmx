@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx">
+  <edmx:Runtime>
+    <edmx:ConceptualModels>
+      <csdl:Schema Namespace="LegacyModel" Alias="Self" xmlns:csdl="http://schemas.microsoft.com/ado/2006/04/edm">
+        <csdl:EntityContainer Name="LegacyEntities">
+          <csdl:EntitySet Name="Orders" EntityType="LegacyModel.LegacyOrder" />
+          <csdl:FunctionImport Name="GetOrder" />
+        </csdl:EntityContainer>
+        <csdl:EntityType Name="LegacyOrder">
+          <csdl:Key>
+            <csdl:PropertyRef Name="OrderId" />
+          </csdl:Key>
+          <csdl:Property Name="OrderId" Type="Int32" Nullable="false" />
+        </csdl:EntityType>
+      </csdl:Schema>
+    </edmx:ConceptualModels>
+    <edmx:StorageModels>
+      <ssdl:Schema Namespace="LegacyModel.Store" Alias="Self" xmlns:ssdl="http://schemas.microsoft.com/ado/2006/04/edm/ssdl" Provider="System.Data.SqlClient" ProviderManifestToken="2005">
+        <ssdl:EntityContainer Name="dbo">
+          <ssdl:EntitySet Name="Orders" EntityType="LegacyModel.Store.Orders" />
+        </ssdl:EntityContainer>
+        <ssdl:EntityType Name="Orders">
+          <ssdl:Key>
+            <ssdl:PropertyRef Name="OrderId" />
+          </ssdl:Key>
+          <ssdl:Property Name="OrderId" Type="int" Nullable="false" />
+        </ssdl:EntityType>
+        <ssdl:Function Name="usp_GetOrder" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <ssdl:Parameter Name="OrderId" Type="int" Mode="In" />
+        </ssdl:Function>
+      </ssdl:Schema>
+    </edmx:StorageModels>
+    <edmx:Mappings>
+      <msl:Mapping Space="C-S" xmlns:msl="urn:schemas-microsoft-com:windows:storage:mapping:CS">
+        <msl:EntityContainerMapping StorageEntityContainer="dbo" CdmEntityContainer="LegacyEntities">
+          <msl:EntitySetMapping Name="Orders" StoreEntitySet="Orders" TypeName="LegacyModel.LegacyOrder">
+            <msl:ScalarProperty Name="OrderId" ColumnName="OrderId" />
+          </msl:EntitySetMapping>
+          <msl:FunctionImportMapping FunctionImportName="GetOrder" FunctionName="LegacyModel.Store.usp_GetOrder" />
+        </msl:EntityContainerMapping>
+      </msl:Mapping>
+    </edmx:Mappings>
+  </edmx:Runtime>
+</edmx:Edmx>
