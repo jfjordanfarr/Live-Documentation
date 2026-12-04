@@ -138,7 +138,7 @@ test("a closed folder's count is held at its name's size from afar, and pressed 
   // Out to the connections look's last press, where the count had stood at a few px.
   const map = page.locator("#map-container");
   for (let presses = 0; presses < 8 && await map.getAttribute("data-look") !== "connections"; presses += 1) {
-    await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+    await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
     await localMapSettled(page);
   }
   expect(await map.getAttribute("data-look")).toBe("connections");
