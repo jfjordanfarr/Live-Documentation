@@ -1,6 +1,6 @@
 # Internal Tooling Reference
 
-_Current as of 2026-11-27._
+_Current as of 2026-12-04._
 
 ## Metadata
 
@@ -17,12 +17,17 @@ Commands used to **develop** Live Documentation, as opposed to using it. Adopter
 
 Runs, in order:
 
-1. `verify`: ESLint, `tsc` for the packages, a type-check of the test suites, the Vitest `unit` and `integration` projects, documentation link enforcement
-2. Live Docs regeneration (`live-docs:generate`)
-3. Live Docs lint (`livedocs -- --skip-generate`)
-4. SlopCop markdown, asset and symbol audits
+1. The Live Docs pipeline (`livedocs`): regeneration, then the Live Docs lint. As `npm run ci-check` it runs `livedocs -- --check`, which fails when the committed mirror differs from the source instead of rewriting it.
+2. `verify`: ESLint, `tsc` for the packages, a type-check of the test suites, the Vitest `unit` and `integration` projects, documentation link enforcement
+3. SlopCop markdown, asset and symbol audits
 
 Flags: `--e2e` appends `npm run test:e2e`, which builds the suite's bundles and runs the Playwright suite; `--skip-git-status` skips the clean-tree check, which is what CI does as `npm run ci-check`.
+
+Every command runs from a fresh checkout after `npm ci`, with nothing built first: `tsx` and the type-checks find each workspace package through the `paths` of `tsconfig.base.json`, which send its name to its source. A package left out of them is found through its manifest instead, whose `dist/` only a build makes, and a working copy built once hides it; `scripts/workspace-sources.test.ts` holds every import of a workspace package to a mapping onto its source. That was the stored form's case from 2026-11-22 until 2026-12-04, and every push to `main` from 2026-11-29 failed CI and the Pages build on it ([the probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/public-ci-red/README.md)).
+
+### After a push: `npm run ci:status`
+
+GitHub runs CI, the Pages build and CodeQL on every push to `main`, and nothing here is told what they found. After the owner pushes, read them: `npm run ci:status` asks GitHub which commit `main` is at and says, for each workflow run of that commit, green, RED or still running, with each red job's failed steps and failure annotations, how long `main` has been red and its last green push. `npm run ci:status -- <commit>` reads another commit. It needs no credentials (GitHub's public API allows about sixty unauthenticated calls an hour from one address; a report takes three to eight). The jobs' logs need credentials; the failed step's command is the one to run on a fresh checkout to see its error. Exit codes: 0 green, 1 red, 2 nothing red but something unfinished, cancelled or not started yet, 3 GitHub could not be asked. The Pages build runs for up to three hours on a cold history, so it may still be running when CI has finished; read it again later rather than waiting on it.
 
 The gate stops at its first red stage, so the stages after it have not run. When that stage is red for a reason apart from the change (a deadline on a slow machine), run the rest one by one (`npm run livedocs`, `lint`, `test:unit`, `test:integration`, `test:e2e`) before landing further work on top; a handful of browser files chosen by hand is not the suite. On 2026-11-13 rounds were landed on browser files chosen by hand, the gate then stopped at a unit deadline before its browser stage, and two more rounds landed on top; the suite, run that night, showed that an afternoon's round had broken the Local Map's layout search. A command started in the background reports its own end; a wait written as `until ! pgrep -f "<its command>"` finds its own shell and never ends (fourteen of them ran for ten hours that day).
 
