@@ -17,10 +17,10 @@ import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, UNREAD_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
-import { chevronMarkup, COUNTED_ROOM, HANDLE_LINE } from "./directory-handle";
+import { chevronMarkup, COUNTED_ROOM, HANDLE_FLOOR, HANDLE_INDENT, HANDLE_LINE } from "./directory-handle";
 import type { ColumnRole } from "./types";
 import { NODE_HUB } from "./wire-gathering";
-import { countOf } from "./word-seams";
+import { countOf, seamsOf } from "./word-seams";
 
 /** The values a fresh card reads while it is built. The wrapper may survive a render, but its card is rebuilt. */
 export interface CardPresentation {
@@ -361,7 +361,17 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   const room = document.createElement("span");
   room.className = "local-directory-closed__room";
   room.setAttribute("aria-hidden", "true");
-  box.append(name, count, room, more, held);
+  // The box is as wide as its name's widest unbreakable piece needs at the floor's size, after the held chevron
+  // (2026-12-04): a name breaks only where it has a break (a separator, a hump of case, a dot; word-seams.ts), never
+  // inside a piece, so that "Entities" no longer stood as "Entitie / s" from the connections look out. Laid out unseen,
+  // no taller than nothing, at the min-content width of its pieces, so it widens the box and draws nothing.
+  const floor = document.createElement("span");
+  floor.className = "local-directory-closed__floor";
+  floor.setAttribute("aria-hidden", "true");
+  floor.style.setProperty("--closed-floor", String(HANDLE_FLOOR));
+  floor.style.setProperty("--closed-indent", String(HANDLE_INDENT));
+  for (const piece of seamsOf(closed.name)) floor.append(Object.assign(document.createElement("span"), { textContent: piece }), " ");
+  box.append(name, count, room, more, held, floor);
   // A box that counts its connected files keeps room down for its name and the counts' own line at every look, so that
   // counts its name leaves no room beside stand inside it (directory-handle.ts's COUNTED_ROOM, 2026-12-04).
   if (closed.joined) {

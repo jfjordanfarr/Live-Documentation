@@ -688,6 +688,15 @@ span.local-disclosure { cursor: default; }
 .local-directory-closed__name > .local-directory-chevron { margin-top: 1.5px; color: var(--text-panel-muted); }
 .local-directory-closed:hover .local-directory-closed__name > .local-directory-chevron { color: var(--state-selected); }
 .local-directory-closed__text { min-width: 0; overflow-wrap: break-word; }
+/* The box's width for its name's widest unbreakable piece at the floor's held size, after the held chevron's indent
+   (card-factory.ts, 2026-12-04): laid out at no height, unseen, at the min-content width of its pieces, each kept whole,
+   with a pixel to spare against the canvas's measure of the same text. */
+.local-directory-closed__floor {
+    display: block; width: min-content; height: 0; overflow: hidden; visibility: hidden;
+    padding-left: calc(var(--closed-indent, 16) * var(--closed-floor, 2.2) * 1px); padding-right: 2px;
+    font-size: calc(13px * var(--closed-floor, 2.2)); font-weight: 600; line-height: 0;
+}
+.local-directory-closed__floor > span { display: inline-block; white-space: pre; }
 .local-directory-closed__count { margin-top: 4px; padding-left: 16px; font-size: 11px; }
 /* More stands on the name's line at the box's right, as on a file card (the owner's rule of 2026-11-07: a row is never
    given to a lone control); the name leaves it its room. The row it had under the count keeps its height, so the box
