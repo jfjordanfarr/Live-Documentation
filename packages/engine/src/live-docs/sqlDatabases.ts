@@ -1,8 +1,6 @@
 /**
  * What the scan's text says of the database a SQL script runs on, for a name several scripts create (`sqlCreators`
- * in `openings.ts`): the SQL Server database project (`.sqlproj`, read as text) that lists it. Read once per run. The
- * readers outside SQL take the same projects, with the scan's solutions, for a procedure several scripts create that
- * their code runs (`sqlCallerPlace`, `soleCreator` in `openings.ts`).
+ * in `openings.ts`): the SQL Server database project (`.sqlproj`, read as text) that lists it. Read once per run.
  *
  * A database project lists its scripts as SQL Server's tools build them: an SDK-style project (`Microsoft.Build.Sql`)
  * every `.sql` file under its folder but those its `<Build Remove>` and `<None Include>` take out, with its
@@ -13,10 +11,9 @@
  */
 import path from "../tooling/enginePath";
 import { readSourceText, throwIfMachineFailure } from "../tooling/sourceText";
-import { solutionIndex } from "./adapters/dotnetSolutions";
 import { withoutXmlComments } from "./adapters/dotnetXml";
 import type { WorkspaceFileIndex } from "./adapters/index";
-import { sqlTokens, type SqlCallerPlace, type SqlScriptBounds } from "./openings";
+import { sqlTokens, type SqlScriptBounds } from "./openings";
 
 const runs = new WeakMap<WorkspaceFileIndex, Promise<SqlScriptBounds>>();
 
@@ -29,16 +26,6 @@ export function sqlScriptBounds(workspaceRoot: string, fileIndex: WorkspaceFileI
     runs.set(fileIndex, pending);
   }
   return pending;
-}
-
-/**
- * Where a file of a reader outside SQL stands, for a name several scripts create (`soleCreator` in `openings.ts`): the
- * scan's database projects and its solutions, each read once per run. Undefined without a file index.
- */
-export async function sqlCallerPlace(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, file: string): Promise<SqlCallerPlace | undefined> {
-  if (!fileIndex) return undefined;
-  const [bounds, solutions] = await Promise.all([sqlScriptBounds(workspaceRoot, fileIndex), solutionIndex(workspaceRoot, fileIndex)]);
-  return { file, bounds, shareSolution: (left, right) => solutions.shareSolution(left, right), projectOf: (path) => solutions.projectOf(path) };
 }
 
 async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<SqlScriptBounds> {

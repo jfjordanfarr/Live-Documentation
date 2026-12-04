@@ -19,6 +19,7 @@ Historical: a measurement of 2026-12-04, made by a builder (Claude Opus 5.5, lab
 - **Later the same day, for callers outside SQL:**
   - The caller's product as a bound was measured and failed its bar (the fifth milestone).
   - [Whether products write down their scripts' run order](#whether-products-write-down-the-order-their-scripts-run-in-seventh-milestone) was counted (the seventh): each product writes its own, and only one of nineteen in a file the text can follow.
+  - [Built, reviewed and taken back, the eighth](#a-procedure-several-scripts-create-joined-to-the-one-a-database-project-lists-eighth-milestone): a procedure or function code runs, which several scripts create, joined to the one creator a database project lists among those the caller's solution holds. The review broke its one guarantee twice, so by the stop rule it stands on the branch `sql-trial-project-creator`, not in the product.
   - A project's own list of its files was measured and is kept as a trial on a branch (the sixth). [Its section](#a-projects-own-list-of-its-files-as-the-tie-measured-sixth-milestone) also answers what the trail from code to a database's history needs to arrive at: the last script the installer runs.
 
 ## The instruments
@@ -343,6 +344,63 @@ What my eye says, from the stills:
 - The history belongs to the procedure, not to the caller: "created before in 3 scripts", on the joined script's symbol in the reader panel, opened on request.
 - Lines from the caller to every earlier script are what made the seventeen-line card unreadable.
 - Where nothing written settles which is in force (Appleseed's 29 re-creations without a drop, BugNET's three paths), "one of these" is the honest form, and a line would be a guess.
+
+## A procedure several scripts create, joined to the one a database project lists (eighth milestone)
+
+Built on `0674693b2`, from the coordinator's sentence: *a caller whose name several scripts create is joined to the one creator a database project lists, when exactly one does; the others are its history*. Hand readings were committed first (`9b21eb780`), the rule after (`a6f8063a9`), the review's mend (`db75ea26d`). **The second review broke the same guarantee by other means, so by the stop rule the rule was taken back out of the product** (the next commit restores the code of `9b21eb780`) and stands on the branch `sql-trial-project-creator` at `db75ea26d`, for the coordinator to choose.
+
+**The rule as built on the trial branch, in one sentence:** *a caller outside SQL that names a procedure or function two or more scripts create is joined to the one creator a SQL Server database project lists, among the creators that share a solution with the caller, and to none when no creator shares its solution, when two are listed, or when an unlisted creator stands in the caller's own project.* It lives in `soleCreator` (`openings.ts`), so the C#, PowerShell and designer readers gain it together; each reads where its file stands (`sqlCallerPlace` in `sqlDatabases.ts`: the database projects and the solutions, once a run) only when the file names SQL.
+
+**The guarantee it needs, and why the text does not give it.** The rule takes every creator a database project does not list as that project's history. Both rounds of the review broke that by showing another product's own script in the same place: first through a fallback to every creator, then through a solution that holds both products (or an unrelated solution above them, which `solutionsOf` gives a file in no listed project). The last layout the second round found (one solution listing a database project of product A and two C# projects of product B, one of them holding B's own script) is the same text as Bitwarden's: one solution listing a database project, the callers' project and a project that holds scripts creating the same names. No reading of the text tells the two apart; a rule that joins Bitwarden's 185 joins that layout too.
+
+### What the measurement changed in the brief
+
+[project-creator.mts](project-creator.mts) applies readings of the rule to a scan made with every creator joined (the switch, never committed).
+
+- **"Which project, where there are several."** The coordinator's shape, among the listed creators those that share a solution first and else every listed one, and the reading that looks at every creator's solution first, drew the same joins on every corpus. They differ on a made case: a caller whose own product creates the name outside any project, beside another product's project. On two copies of Bitwarden side by side (each copy its callers, its database project, its migrations and its own solution file), every one of 386 names joined its own copy.
+- **Tables and views are not joined.** On Bitwarden's whole repository the rule joins 228 names: 185 procedures and functions and 43 tables. Of the tables, 28 are named by the Entity Framework migrations for MySQL, PostgreSQL and SQLite, whose tables those migrations make without any script; a line to SQL Server's table is false. The text says nothing of a caller's engine there (the migrations' projects reference Entity Framework, which references every provider), and a table's name stands in every database a product keeps. A procedure stands only where a script creates it. So the rule takes procedures and functions only. The cost: 15 true table lines on Bitwarden and 44 tables and views on BugNET stay unlinked (two of them held as known misses in the oracles).
+- **The review broke the fallback.** The reviewer (below) joined a caller to another product's project in six layouts. The fallback to every creator where none shares the caller's solution was removed, and an unlisted creator in the caller's own project now stops the join. The real corpora are unchanged by it.
+
+### Numbers by corpus
+
+Names code outside SQL is joined to two or more scripts for, before (every one left unlinked, as the product stands) and with the trial's rule (joined to the project's script):
+
+| Corpus | Names | Joined after | Left unlinked after | Why |
+| --- | ---: | ---: | ---: | --- |
+| Bitwarden, whole (a new corpus) | 228 | 185 | 43 | tables; 28 of them other engines' |
+| BugNET | 204 | 155 | 49 | tables and views, and one name no project lists |
+| Two copies of Bitwarden's callers, project and migrations | 386 | 368 | 18 | tables; every join to its own copy |
+| Appleseed, mojoPortal, BlogEngine, tSQLt, WebsitePanel | 140, 327, 3, 1, as measured before | 0 | all | no database project, or two |
+
+**The oracles, held by the standing run** (in the product they stay as committed before the rule, every new line "expected"; with the trial's rule, by `--only bitwarden-whole --only bugnet --strict`):
+- Bitwarden whole: 21 lines read by hand. With the rule, 17 procedures drawn as read; 2 tables expected and still undrawn (known misses of the kind bound); 2 false lines from other engines' migrations not drawn.
+- BugNET: 8 lines added. With the rule, 6 procedures drawn as read; a table and a view expected and undrawn.
+- BugNET's procedure oracle: its 59 known misses stay known misses. Each place is a call whose own file holds only a constant's name; the rule now joins `SqlDataProviderConstants.cs`, which holds the name, to the project's script (the 6 lines above), one step away from the place. For 50 of the 59 the hand reading named every creator (the project's script, the install script and the upgrades), for 6 the project's script alone and for 3 the project's and the install script; the rule's script is one the hand named in every case, so the two readings do not disagree. Neither is changed.
+- Appleseed and every other oracle: unchanged.
+
+### The independent review
+
+One subagent of my tier (Claude Opus 5.5) was given the code, the sentence and none of these conclusions.
+- **First pass:** one false line, shown in six layouts, all one cause: the fallback to every creator joined a caller to another product's database project when its own product's script stood outside any project, outside its solution's folder, in no solution at all, or (through one solution holding both products) inside its own project. Mended as above, with three of the layouts as cases that must join none. A minor one: `EXEC` of a name a project creates as a function joins the function (procedure and function are one class here, as a single creator already was).
+- **Suspected, not shown:** a database project abandoned while migrations go on would be joined though stale. That the project is the database as it now stands is how a repository is kept, not a fact its text states; the rule's comment says so.
+- **Second pass, on the mend:** the six layouts join none. Four new ones draw the same false line: a solution over both products with the caller's own script outside its project (g); an unrelated solution above both products, from C# (h) and PowerShell (i); a solution listing A's database project and two of B's projects, one holding B's script (j). Costs it said rather than hid: a caller in the Migrator's own project, beside the Migrator's scripts, joins none (l); a database-only repository with no solution joins none (m).
+- **The stop rule.** One guarantee broken twice by different means: I stopped mending and measured the simplest designs that might not need it. *Explicit listing*: every creator, and the caller, must stand in a project a solution names (no nearest solution above), a creator in no listed project stops the join, and creators of other solutions only are set aside as copies. It keeps every real join (Bitwarden 185, BugNET 155, the side-by-side copies 368, by [project-creator.mts](project-creator.mts)'s `explicitBuilt`) and refuses g, h and i, but not j, which is Bitwarden's own shape. So it too needs the guarantee, and the only design that needs none is the product's: none, or the census's "one of these". Layouts g and h are now cases in `csharp.test.ts` that must join none, beside the first round's; j is not, since it would forbid Bitwarden's join by text alone.
+
+### An ALTER, and what the trail shows of it
+
+The SQL reader reads `ALTER PROCEDURE x` in a script that does not create `x` as a use: a line from the altering script to the one script that creates `x`, which is true, and none where several do. A person following the trail from a caller arrives at the creating script; the script that changed the definition since stands one step further, as a file that uses it. [alter-count.py](alter-count.py) counts what counting an ALTER as creating would cost: names created by one script today that would become "several" are 23 on Appleseed, 20 on BugNET, 3 on tSQLt and 0 on Bitwarden whole; names already several and altered elsewhere are 16, 99 and 5. I would change nothing in the joining: an ALTER as a creator would lose those lines where no database project settles them (Appleseed has none). What would help is on the creating script's symbol, "altered in N scripts", the owner's question with "also created in".
+
+### SQL under another extension
+
+[other-extensions.py](other-extensions.py) counts what reading as SQL the files that hold SQL under another name would bring:
+
+| Corpus | Files | What names them one by one | Objects they create | Created by two or more of them |
+| --- | ---: | --- | ---: | ---: |
+| DNN | 299 `.SqlDataProvider` | 51 by their module's `.dnn` manifest; the core's 247 by `Upgrade.GetUpgradeScripts`, which sorts a folder | 1,372 (1,102 procedures) | 1,077 |
+| News-Articles | 229 `.SqlDataProvider` | 228 by its `.dnn` manifest | 113 | 113 |
+| mojoPortal | 1,780 `.config` under `Schema*Scripts` | 1,023 listed as content by a project; the installer sorts each engine's folder (`Setup/Default.aspx.cs`) | 1,352 | 1,049 |
+
+A DNN manifest's `<script type="Install|UnInstall|Upgrade">` is a statement in the text that the file is a SQL script; mojoPortal's is only its installer's code. DNN's scripts write `{databaseOwner}{objectQualifier}` before each name, which a reader would have to read as nothing. Of the 2,837 objects, 2,239 are created by two or more of the files (every upgrade re-creates them, and mojoPortal keeps one folder per engine), and none of the three keeps a database project: read as SQL today, they would add about 2,200 names left unlinked and few lines.
 
 ## Next
 

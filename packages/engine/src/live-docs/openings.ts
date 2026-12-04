@@ -1444,59 +1444,13 @@ function sqlStatementsOf(text: string): string | undefined {
 const SQL_STRING_HOLE = "__live_documentation_hole__";
 
 /**
- * Where a reader outside SQL stands, for a name several scripts create: its own file, the scan's SQL Server database
- * projects ({@link SqlScriptBounds}), and whether two files share a solution (`shareSolution` in
- * `adapters/dotnetSolutions.ts`). Built by `sqlCallerPlace` in `sqlDatabases.ts`.
- */
-export interface SqlCallerPlace {
-  file: string;
-  bounds: SqlScriptBounds;
-  shareSolution(left: string, right: string): boolean;
-  /** The project a file belongs to, as its folder (`projectOf` in `adapters/dotnetSolutions.ts`). */
-  projectOf(file: string): string | undefined;
-}
-
-/** What code runs by its name, a procedure or a function: it stands only in a database whose script creates it. */
-const RUN_BY_NAME: ReadonlySet<string> = new Set(["procedure", "sql-function"]);
-
-/**
  * Of the objects a name in a source language's code binds to, those of the one script that creates it, by the rule the
  * SQL reader draws its own names by ({@link sqlCreators}), so that every reader joins a SQL name one way: none, and
  * `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
- * Code that is no SQL script creates no SQL object, so the script's own bounds do not apply to it; given where the code
- * stands (`place`), a procedure or function several scripts create is joined to the one a database project lists of
- * those its solution holds ({@link projectCreator}).
+ * Code that is no SQL script creates no SQL object and is in no database project, so neither of those bounds applies.
  */
-export function soleCreator(declared: DeclaredSqlObject[], place?: SqlCallerPlace): { linked: DeclaredSqlObject[]; several: boolean } {
-  const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
-  if (chosen.several && place && declared.every((object) => RUN_BY_NAME.has(object.location.kind))) {
-    const listed = projectCreator(declared.map((object) => object.location.sourcePath), place);
-    if (listed !== undefined) return { linked: declared.filter((object) => object.location.sourcePath === listed), several: false };
-  }
+export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSqlObject[]; several: boolean } {  const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
   return { linked: chosen.linked.map(({ object }) => object), several: chosen.several };
-}
-
-/**
- * Of the scripts that create a procedure or function code runs, the one a SQL Server database project lists, which is the
- * database as it now stands; the others (the migrations, upgrades and install scripts that made it) are its history, and
- * are not joined. Only the creators that share a solution with the caller count, the solution being the text that says
- * one system holds both, so that a copy of the product beside it, or another product, is not; a caller in no solution
- * with any creator joins none. Of those, exactly one must be listed by a database project, and none stand in the caller's
- * own project unlisted (the caller's own product creating the name outside any project), or none is chosen. That the
- * project is the database as it now stands, and its history kept in step, is how a repository is kept, not a fact its
- * text states: true on Bitwarden for 184 of 184 names compared, and BugNET's project differs from its upgrades' last
- * definition for 35 of 160. A table's or a view's name is not chosen so: it stands in every database a product keeps,
- * whichever engine, and an ORM's migrations make other engines' tables without any script (28 false lines on Bitwarden
- * when it was). Measured on 2026-12-04, the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/
- * 2026-12-04/Probes/sql-database-bounds/README.md, where an independent review joined a caller to another product's
- * project through a fallback to every creator, since removed.
- */
-function projectCreator(files: string[], place: SqlCallerPlace): string | undefined {
-  const near = [...new Set(files)].filter((file) => place.shareSolution(place.file, file));
-  const own = place.projectOf(place.file);
-  const listed = near.filter((file) => place.bounds.projectsOf(file).length > 0);
-  if (own !== undefined && near.some((file) => !listed.includes(file) && place.projectOf(file) === own)) return undefined;
-  return listed.length === 1 ? listed[0] : undefined;
 }
 
 /**
@@ -1521,7 +1475,7 @@ export interface SqlStringObjects {
  * fragment ({@link sqlStatementsOf}): English that holds "from" or "update" names nothing. A name in a string is no
  * module's, so a one-part name binds as a loose script's does, to `dbo`'s object ({@link bindSqlName}).
  */
-export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: WorkspaceSymbolIndex | undefined, place?: SqlCallerPlace): SqlStringObjects | undefined {
+export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: WorkspaceSymbolIndex | undefined): SqlStringObjects | undefined {
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
   const statements = sqlStatementsOf(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""));
   if (statements === undefined) return undefined;
@@ -1541,7 +1495,7 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
       if (before === undefined) objects.unresolved.push(reference.raw);
       continue;
     }
-    const creators = soleCreator(declared, place);
+    const creators = soleCreator(declared);
     if (creators.several) objects.several.push(reference.raw);
     objects.declared.push(...creators.linked);
   }
@@ -1558,16 +1512,16 @@ const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[\p{L}_@#][\p{L}\p{N}_@#$]*)(?:\s*\.\s*(?
  * string that names no procedure, several, or one two or more scripts create, is none: most such strings are no
  * procedure's, and nothing is kept of them.
  */
-export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined, place?: SqlCallerPlace): DeclaredSqlObject[] {
-  return procedureCreators(text, index, place).linked;
+export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined): DeclaredSqlObject[] {
+  return procedureCreators(text, index).linked;
 }
 
 /** The name, as written, of the one procedure a plain string names when two or more scripts create it, which {@link procedureByName} joins to none: for the reader to say ({@link sqlSeveralNotice}). */
-export function procedureCreatedBySeveral(text: string, index: WorkspaceSymbolIndex | undefined, place?: SqlCallerPlace): string | undefined {
-  return procedureCreators(text, index, place).several ? text.trim() : undefined;
+export function procedureCreatedBySeveral(text: string, index: WorkspaceSymbolIndex | undefined): string | undefined {
+  return procedureCreators(text, index).several ? text.trim() : undefined;
 }
 
-function procedureCreators(raw: string, index: WorkspaceSymbolIndex | undefined, place?: SqlCallerPlace): { linked: DeclaredSqlObject[]; several: boolean } {
+function procedureCreators(raw: string, index: WorkspaceSymbolIndex | undefined): { linked: DeclaredSqlObject[]; several: boolean } {
   // A name is read as written, the spaces about it aside, as `procedureNameKept` reads it.
   const text = raw.trim();
   if (!index || !PROCEDURE_NAME.test(text)) return { linked: [], several: false };
@@ -1575,7 +1529,7 @@ function procedureCreators(raw: string, index: WorkspaceSymbolIndex | undefined,
   const name     = sqlObjectName(text.replace(/\s*\.\s*(?![^[]*\])/gu, "."));
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
   const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
-  return procedures.size === 1 ? soleCreator(declared, place) : { linked: [], several: false };
+  return procedures.size === 1 ? soleCreator(declared) : { linked: [], several: false };
 }
 
 /**

@@ -109,10 +109,8 @@ import {
   sqlObjectName,
   sqlSeveralNotice,
   sqlStringObjects,
-  type SqlCallerPlace,
   type SqlObjectName
 } from "../openings";
-import { sqlCallerPlace } from "../sqlDatabases";
 import { readDirectives, resolveDirectivePath } from "./aspnet";
 import { extractDynamicDependencies, type ConfigReference, type ResolvedTypeTarget } from "./csharp.dependencies";
 import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
@@ -2841,8 +2839,7 @@ function toDependencies(
   reach: ProjectReach,
   fileIndex: WorkspaceFileIndex | undefined,
   symbolIndex: WorkspaceSymbolIndex | undefined,
-  solutions: SolutionIndex,
-  sqlPlace: SqlCallerPlace | undefined
+  solutions: SolutionIndex
 ): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
   const narrow   = narrowFor(thisFile, reach);
   const seen     = withProjectUsings(facts, thisFile, table, reach);
@@ -2918,7 +2915,7 @@ function toDependencies(
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import" as const }));
 
-  dependencies.push(...contractDependencies(seen, thisFile, table, narrow, fileIndex, symbolIndex, noticed, sqlPlace));
+  dependencies.push(...contractDependencies(seen, thisFile, table, narrow, fileIndex, symbolIndex, noticed));
   // A service contract's line to a file the file's other contracts already reach is one line, its names together.
   const contracts = serviceContractDependencies(facts, thisFile, symbolIndex, solutions);
   for (const entry of contracts.dependencies) {
@@ -2971,9 +2968,7 @@ function contractDependencies(
   narrow: Narrow,
   fileIndex: WorkspaceFileIndex | undefined,
   symbolIndex: WorkspaceSymbolIndex | undefined,
-  noticed: Map<string, SourceNotice>,
-  /** Where the file stands, for a procedure several scripts create (`soleCreator` in `openings.ts`). */
-  sqlPlace: SqlCallerPlace | undefined
+  noticed: Map<string, SourceNotice>
 ): DependencyEntry[] {
   const byTarget = new Map<string, Set<string>>();
   /**
@@ -3020,7 +3015,7 @@ function contractDependencies(
   // name in it read only as `ownConstantValue` allows; any other name is a hole, and a name a hole touches no name.
   for (const use of facts.sqlUses) {
     const pieces = use.parts.map((part) => ("literal" in part ? part.literal : ownConstantValue(part.chain, use.scope, facts) ?? null));
-    const named  = sqlStringObjects(pieces, symbolIndex, sqlPlace);
+    const named  = sqlStringObjects(pieces, symbolIndex);
     for (const target of named?.declared ?? []) link(target.location.sourcePath, target.name);
     for (const raw of named?.several ?? []) sayUnlinked(raw);
     // A name nothing declares is kept only from a string with no hole: an interpolated sentence of English
@@ -3034,13 +3029,12 @@ function contractDependencies(
     if (text) objects.push({ name: sqlObjectName(text), raw: text, kinds: use.kinds });
   }
   // The by-name rule: a plain string that is, whole, the name of exactly one procedure the scan holds, bound as a name in
-  // a C# string is. The one script that creates that procedure is joined; when two or more do, the one a database project
-  // lists, and none when no one does. A string that names none, or several, draws
+  // a C# string is. The one script that creates that procedure is joined, none when two or more do. A string that names none, or several, draws
   // nothing; where the code says outright that it runs a procedure (not a constant, whose place says nothing of what it
   // is), a name nothing of the scan is called is kept as written, so that a map of several scans can match it.
   for (const text of new Set(facts.procedureNames)) {
-    for (const target of procedureByName(text, symbolIndex, sqlPlace)) link(target.location.sourcePath, target.name);
-    const several = procedureCreatedBySeveral(text, symbolIndex, sqlPlace);
+    for (const target of procedureByName(text, symbolIndex)) link(target.location.sourcePath, target.name);
+    const several = procedureCreatedBySeveral(text, symbolIndex);
     if (several !== undefined) sayUnlinked(several);
   }
   for (const text of new Set(facts.procedureCommands)) {
@@ -3055,7 +3049,7 @@ function contractDependencies(
       continue;
     }
     // Joined to the one script that creates it, as every reader joins a SQL name (`soleCreator` in `openings.ts`).
-    const chosen = soleCreator(declared, sqlPlace);
+    const chosen = soleCreator(declared);
     for (const target of chosen.linked) link(target.location.sourcePath, target.name);
     if (chosen.several) sayUnlinked(object.raw);
   }
@@ -3237,10 +3231,7 @@ export const csharpAdapter: LanguageAdapter = {
     const content  = readableText(await readSourceText(absolutePath, fileIndex), facts.writtenLines);
     const reach    = await projectReach(workspaceRoot, fileIndex);
     // `resolved.notices` says why each type name left unlinked has no link, for the run to count at its end.
-    // Where the file stands among the scan's database projects and solutions, read only when it names SQL at all.
-    const namesSql = facts.sqlUses.length > 0 || facts.tableUses.length > 0 || facts.procedureNames.length > 0;
-    const sqlPlace = namesSql ? await sqlCallerPlace(workspaceRoot, fileIndex, thisFile) : undefined;
-    const resolved = toDependencies(facts, thisFile, content, table, reach, fileIndex, symbolIndex, await solutionIndex(workspaceRoot, fileIndex), sqlPlace);
+    const resolved = toDependencies(facts, thisFile, content, table, reach, fileIndex, symbolIndex, await solutionIndex(workspaceRoot, fileIndex));
     // A documentation reference is resolved as a name in code is, from the file with what its project sees.
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);

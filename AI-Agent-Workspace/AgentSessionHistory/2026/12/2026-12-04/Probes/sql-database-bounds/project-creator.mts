@@ -49,6 +49,11 @@ const folderOf = (file: string): string => (file.includes("/") ? file.slice(0, f
 const read = await readScan(new Uint8Array(fs.readFileSync(fpk)));
 if (!read.ok) throw new Error(read.reason);
 const last = (name: string): string => name.split(".").pop()!.replace(/^\[|\]$/gu, "").toLowerCase();
+// The kind of each object a script creates, by its file and last name part: the built rule joins only a procedure or a function.
+const kinds = new Map<string, string>();
+for (const file of read.value.files as Array<{ codePath: string; symbols: Array<{ name: string; kind: string }> }>) {
+  for (const symbol of file.symbols ?? []) kinds.set(`${file.codePath} :: ${last(symbol.name)}`, symbol.kind);
+}
 const groups = new Map<string, { caller: string; targets: Set<string> }>();
 for (const file of read.value.files as Array<{ codePath: string; dependencies: Array<{ label: string; link?: string; symbols?: string[] }> }>) {
   if (/\.sql$/iu.test(file.codePath)) continue;
@@ -85,7 +90,29 @@ const solutionOnly = (caller: string, creators: string[]): string[] => {
   return near.filter((file) => bounds.projectsOf(file).length > 0);
 };
 
-const result = { corpus: root, names: 0, candidates: 0, listedFirst: { joined: 0, several: 0 }, callerFirst: { joined: 0, several: 0 }, solutionOnly: { joined: 0, several: 0 }, differ: 0 };
+// A reading measured after the second review (2026-12-04): every creator, and the caller, must stand in a project one
+// solution lists by name (no nearest-solution-above for a file in no listed project), and exactly one creator be listed
+// by a database project.
+const listedProject = (file: string): string | undefined => {
+  const project = solutions.projectOf(file);
+  return project !== undefined && solutions.solutions.some((solution: { projects: string[] }) => solution.projects.includes(project)) ? project : undefined;
+};
+const explicitOnly = (caller: string, creators: string[]): string[] => {
+  const own = listedProject(caller);
+  if (own === undefined) return [];
+  const shared = (file: string): boolean => {
+    const project = listedProject(file);
+    return project !== undefined && solutions.solutions.some((solution: { projects: string[] }) => solution.projects.includes(own) && solution.projects.includes(project));
+  };
+  // A creator in no project a solution lists may be anyone's: none is chosen. A creator in a listed project of another
+  // solution only is another system's copy, and set aside.
+  if (creators.some((file) => listedProject(file) === undefined)) return [];
+  creators = creators.filter(shared);
+  if (creators.some((file) => bounds.projectsOf(file).length === 0 && solutions.projectOf(file) === own)) return [];
+  return creators.filter((file) => bounds.projectsOf(file).length > 0);
+};
+
+const result = { corpus: root, names: 0, candidates: 0, listedFirst: { joined: 0, several: 0 }, callerFirst: { joined: 0, several: 0 }, solutionOnly: { joined: 0, several: 0 }, built: { joined: 0, several: 0 }, explicitBuilt: { joined: 0, several: 0 }, differ: 0 };
 const lines: string[] = [];
 for (const [key, group] of [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
   if (group.targets.size < 2) continue;
@@ -98,6 +125,12 @@ for (const [key, group] of [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 
   result.callerFirst[b.length === 1 ? "joined" : "several"] += 1;
   const c = solutionOnly(group.caller, creators);
   result.solutionOnly[c.length === 1 ? "joined" : "several"] += 1;
+  // As built: the solution-only reading, for a name every creator of which makes a procedure or a function.
+  const name = key.split(" :: ")[1];
+  const runs = creators.every((file) => ["procedure", "sql-function"].includes(kinds.get(`${file} :: ${name}`) ?? ""));
+  result.built[runs && c.length === 1 ? "joined" : "several"] += 1;
+  const e = explicitOnly(group.caller, creators);
+  result.explicitBuilt[runs && e.length === 1 ? "joined" : "several"] += 1;
   if ((a.length === 1 ? a[0] : "") !== (b.length === 1 ? b[0] : "")) result.differ += 1;
   lines.push(`${key}\n    listed-first: ${a.length === 1 ? a[0] : `several (${a.length})`}\n    caller-first: ${b.length === 1 ? b[0] : `several (${b.length})`}\n    of: ${creators.join(", ")}`);
 }

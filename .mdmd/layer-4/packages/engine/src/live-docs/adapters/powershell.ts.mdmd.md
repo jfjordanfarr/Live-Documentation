@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/powershell.ts`
-- Generated At: 2026-12-04T18:24:11.286Z
+- Generated At: 2026-12-04T18:42:13.529Z
 
 ## Authored
 ### Purpose
@@ -37,7 +37,7 @@ The PowerShell adapter: parses `.ps1`, `.psm1` and `.psd1` with the engine's own
 ### Public Symbols
 #### `analyzePowerShellSource` {#symbol-analyzepowershellsource}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2246)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2245)
 
 ##### `analyzePowerShellSource` — Summary
 Analyzes one PowerShell file from its text, without the generator: a
@@ -48,7 +48,7 @@ what it names and the root module it declares. Paths are resolved against
 
 #### `powershellAdapter` {#symbol-powershelladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2326)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2321)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `powershellAdapter` — Summary
@@ -79,13 +79,11 @@ Language adapter for PowerShell (`.ps1`, `.psm1`, `.psd1`): published functions 
 - [`coreTypes.ReExportedSymbolInfo`](../coreTypes.ts.mdmd.md#symbol-reexportedsymbolinfo) (type-only)
 - [`coreTypes.SourceNotice`](../coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`coreTypes.WorkspaceSymbolIndex`](../coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
-- [`openings.SqlCallerPlace`](../openings.ts.mdmd.md#symbol-sqlcallerplace) (type-only)
 - [`openings.procedureByName`](../openings.ts.mdmd.md#symbol-procedurebyname)
 - [`openings.procedureCreatedBySeveral`](../openings.ts.mdmd.md#symbol-procedurecreatedbyseveral)
 - [`openings.procedureNameKept`](../openings.ts.mdmd.md#symbol-procedurenamekept)
 - [`openings.sqlSeveralNotice`](../openings.ts.mdmd.md#symbol-sqlseveralnotice)
 - [`openings.sqlStringObjects`](../openings.ts.mdmd.md#symbol-sqlstringobjects-function)
-- [`sqlDatabases.sqlCallerPlace`](../sqlDatabases.ts.mdmd.md#symbol-sqlcallerplace)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)

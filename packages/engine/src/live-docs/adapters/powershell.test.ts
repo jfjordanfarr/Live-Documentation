@@ -996,40 +996,4 @@ describe("a PowerShell script's SQL names that several scripts create", () => {
     expect(analysis.dependencies.filter((entry) => entry.resolvedPath?.endsWith(".sql"))).toEqual([]);
     expect(analysis.notices?.filter((notice) => notice.reason === "names several scripts create, left unlinked").map((notice) => notice.subject)).toEqual(["dbo.Orders", "usp_Purge"]);
   });
-
-  it("joins a procedure several scripts create to the one a database project lists, and a table to none", async () => {
-    // The rule every reader takes from `soleCreator` (the eighth milestone of the sql-database-bounds record, 2026-12-04).
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "powershell-sql-project-"));
-    try {
-      const files: Record<string, string> = {
-        // One solution holds the database project, and the script and the upgrade by standing in its folder.
-        "Product.sln": "Microsoft Visual Studio Solution File, Format Version 12.00\nProject(\"{00000000-0000-0000-0000-000000000000}\") = \"Db\", \"Db\\Db.sqlproj\", \"{00000000-0000-0000-0000-000000000001}\"\nEndProject",
-        "Db/Db.sqlproj": "<Project Sdk=\"Microsoft.Build.Sql/0.1.12-preview\"></Project>",
-        "Db/usp_Purge.sql": "CREATE PROCEDURE dbo.usp_Purge AS SELECT 1;",
-        "Db/Orders.sql": "CREATE TABLE dbo.Orders (Id INT);",
-        "Upgrades/upgrade.sql": "CREATE PROCEDURE dbo.usp_Purge AS SELECT 0;\nGO\nCREATE TABLE dbo.Orders (Id INT);"
-      };
-      for (const [file, text] of Object.entries(files)) {
-        await fs.mkdir(path.join(root, path.dirname(file)), { recursive: true });
-        await fs.writeFile(path.join(root, file), text);
-      }
-      const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
-      const symbolIndex = new Map([
-        ["dbo.Orders", [at("Db/Orders.sql", "table"), at("Upgrades/upgrade.sql", "table")]],
-        ["dbo.usp_Purge", [at("Db/usp_Purge.sql", "procedure"), at("Upgrades/upgrade.sql", "procedure")]]
-      ]);
-      const content = [
-        "Invoke-Sqlcmd -Query \"SELECT Id FROM dbo.Orders\"",
-        "$command = New-Object System.Data.SqlClient.SqlCommand",
-        "$command.CommandType = [System.Data.CommandType]::StoredProcedure",
-        "$command.CommandText = \"usp_Purge\""
-      ].join("\n");
-      const fileIndex = new Set([...Object.keys(files), "purge.ps1"]);
-      const analysis = await analyzePowerShellSource({ content, absolutePath: path.join(root, "purge.ps1"), workspaceRoot: root, fileIndex, symbolIndex });
-      expect(analysis.dependencies.filter((entry) => entry.resolvedPath?.endsWith(".sql")).map((entry) => entry.resolvedPath)).toEqual(["Db/usp_Purge.sql"]);
-      expect(analysis.notices?.filter((notice) => notice.reason === "names several scripts create, left unlinked").map((notice) => notice.subject)).toEqual(["dbo.Orders"]);
-    } finally {
-      await fs.rm(root, { recursive: true, force: true });
-    }
-  });
 });

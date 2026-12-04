@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sqlDatabases.ts`
-- Generated At: 2026-12-04T18:24:12.379Z
+- Generated At: 2026-12-04T18:42:15.219Z
 
 ## Authored
 ### Purpose
@@ -22,24 +22,15 @@ Reads the SQL Server database projects (`.sqlproj`) of a scan as text, once a ru
 ### Public Symbols
 #### `sqlScriptBounds` {#symbol-sqlscriptbounds}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L24)
+- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L21)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./adapters/index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `sqlScriptBounds` — Summary
 The database projects of the run's workspace and the scripts each lists; a run with no file index lists none.
 
-#### `sqlCallerPlace` {#symbol-sqlcallerplace}
-- Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L38)
-- Parameters: `fileIndex`: [`WorkspaceFileIndex`](./adapters/index.ts.mdmd.md#symbol-workspacefileindex)
-
-##### `sqlCallerPlace` — Summary
-Where a file of a reader outside SQL stands, for a name several scripts create (`soleCreator` in `openings.ts`): the
-scan's database projects and its solutions, each read once per run. Undefined without a file index.
-
 #### `sqlcmdIncludes` {#symbol-sqlcmdincludes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L93)
+- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L80)
 
 ##### `sqlcmdIncludes` — Summary
 The workspace paths a script runs with SQLCMD's `:r path` (`:r .\Data.Roles.sql`, `:r "..\Seed Data\Users.sql"`), each
@@ -48,7 +39,7 @@ read relative to the script's own folder, as SQL Server's database projects reso
 
 #### `projectScripts` {#symbol-projectscripts}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L127)
+- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L114)
 
 ##### `projectScripts` — Summary
 The scripts of `scripts` a database project at `project`, of the given text, lists: an item's path is the project's
@@ -58,10 +49,8 @@ attribute is read in double quotes or single, as MSBuild reads both.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dotnetSolutions.solutionIndex`](./adapters/dotnetSolutions.ts.mdmd.md#symbol-solutionindex-function)
 - [`dotnetXml.withoutXmlComments`](./adapters/dotnetXml.ts.mdmd.md#symbol-withoutxmlcomments)
 - [`index.WorkspaceFileIndex`](./adapters/index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
-- [`openings.SqlCallerPlace`](./openings.ts.mdmd.md#symbol-sqlcallerplace) (type-only)
 - [`openings.SqlScriptBounds`](./openings.ts.mdmd.md#symbol-sqlscriptbounds) (type-only)
 - [`openings.sqlTokens`](./openings.ts.mdmd.md#symbol-sqltokens)
 - [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)

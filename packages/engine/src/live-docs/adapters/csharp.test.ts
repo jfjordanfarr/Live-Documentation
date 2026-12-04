@@ -1708,40 +1708,6 @@ describe("csharpAdapter", () => {
         ...projects.flatMap((project, index) => [`Project("{00000000-0000-0000-0000-000000000000}") = "P${index}", "${project}", "{00000000-0000-0000-0000-00000000000${index}}"`, "EndProject"])
       ];
 
-      it("joins a procedure the project and its migrations create to the project's script alone, and says nothing", async () => {
-        // Bitwarden's shape: a SQL Server database project as the database now stands, a Migrator's dated scripts as its history.
-        await write("Product.sln", solution(["Db\\Db.sqlproj", "App\\App.csproj"]));
-        await write("Db/Db.sqlproj", sqlProject);
-        await write("Db/Procs/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
-        await write("Migrator/DbScripts/2021-01-01_00_Ship.sql", ["CREATE OR ALTER PROCEDURE dbo.Ship AS SELECT 0;"]);
-        await write("App/App.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
-        const callerPath = await write("App/Orders.cs", caller("[dbo].[Ship]"));
-        const symbolIndex = new Map([procedure("dbo.Ship", "Db/Procs/Ship.sql")]);
-        symbolIndex.set("dbo.Ship", [...symbolIndex.get("dbo.Ship")!, ...procedure("dbo.Ship", "Migrator/DbScripts/2021-01-01_00_Ship.sql")[1]]);
-
-        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
-
-        expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier)).toEqual(["Db/Procs/Ship.sql"]);
-        expect(result?.notices).toBeUndefined();
-      });
-
-      it("joins each copy of a product to its own project's script, by the solution it shares", async () => {
-        for (const copy of ["A", "B"]) {
-          await write(`${copy}/Product.sln`, solution(["Db\\Db.sqlproj", "App\\App.csproj"]));
-          await write(`${copy}/Db/Db.sqlproj`, sqlProject);
-          await write(`${copy}/Db/Ship.sql`, ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
-          await write(`${copy}/Migrator/Ship.sql`, ["CREATE OR ALTER PROCEDURE dbo.Ship AS SELECT 0;"]);
-          await write(`${copy}/App/App.csproj`, ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
-          await write(`${copy}/App/Orders.cs`, caller("Ship"));
-        }
-        const symbolIndex = new Map([["Ship", ["A/Db/Ship.sql", "A/Migrator/Ship.sql", "B/Db/Ship.sql", "B/Migrator/Ship.sql"].flatMap((file) => procedure("Ship", file)[1])]]);
-
-        for (const copy of ["A", "B"]) {
-          const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, `${copy}/App/Orders.cs`), workspaceRoot, fileIndex: written, symbolIndex });
-          expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier)).toEqual([`${copy}/Db/Ship.sql`]);
-        }
-      });
-
       it("joins none when two database projects list a creator and no solution tells them apart", async () => {
         await write("Db1/Db1.sqlproj", sqlProject);
         await write("Db1/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
@@ -1774,8 +1740,8 @@ describe("csharpAdapter", () => {
         expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
       });
 
-      // The independent review of the rule, 2026-12-04: a fallback to every creator, where none shared the caller's
-      // solution, joined each of these to another product's project.
+      // The independent review of the rule tried on 2026-12-04 (kept on the branch sql-trial-project-creator): a fallback
+      // to every creator, where none shared the caller's solution, joined each of these to another product's project.
       it.each([
         ["the caller's product has no solution", ["ProductB/App/App.csproj"], "ProductB/Database/Ship.sql"],
         ["no solution stands anywhere", [], "ProductB/install.sql"]
@@ -1786,6 +1752,26 @@ describe("csharpAdapter", () => {
         await write("ProductA/Db/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
         await write(ownScript, ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
         const callerPath = await write(extra.length > 0 ? "ProductB/App/Orders.cs" : "ProductB/Orders.cs", caller("Ship"));
+        const symbolIndex = new Map([["Ship", [...procedure("Ship", "ProductA/Db/Ship.sql")[1], ...procedure("Ship", ownScript)[1]]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
+      });
+
+      // The same review's second round, against the trial mended: a solution over both products, or an unrelated one above
+      // the caller's product, made another product's project "share a solution" with the caller.
+      it.each([
+        ["one solution lists both products and the caller's own script stands outside its project", ["All.sln", ["ProductA\\Db\\Db.sqlproj", "ProductB\\App\\App.csproj"]], "ProductB/db/Ship.sql", "ProductB/App/Orders.cs"],
+        ["an unrelated solution stands above both products", ["Tools.sln", ["Tools\\Tools.csproj"]], "ProductB/install.sql", "ProductB/Orders.cs"]
+      ] as Array<[string, [string, string[]], string, string]>)("joins none to another product's database project when %s", async (_title, [solutionFile, listed], ownScript, callerFile) => {
+        await write(solutionFile, solution(listed));
+        for (const project of listed.filter((item) => item.endsWith(".csproj"))) await write(project.replace(/\\/gu, "/"), ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        await write("ProductA/Db/Db.sqlproj", sqlProject);
+        await write("ProductA/Db/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write(ownScript, ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
+        const callerPath = await write(callerFile, caller("Ship"));
         const symbolIndex = new Map([["Ship", [...procedure("Ship", "ProductA/Db/Ship.sql")[1], ...procedure("Ship", ownScript)[1]]]]);
 
         const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
