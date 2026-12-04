@@ -1,0 +1,625 @@
+{
+ "total": {
+  "places": 3898,
+  "before": 1658,
+  "after": 2073,
+  "certain, not built": 137,
+  "plausible": 1677,
+  "not knowable": 0
+ },
+ "rows": {
+  "frapper": {
+   "places": 48,
+   "before": 1,
+   "after": 12,
+   "certain, not built": 0,
+   "plausible": 36,
+   "not knowable": 0,
+   "byForm": {
+    "a bare name (elsewhere)": {
+     "places": 36,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "a bare name (a call that passes CommandType.StoredProcedure elsewhere)": {
+     "places": 9,
+     "before": 0,
+     "after": 9,
+     "verdict": "certain, read today"
+    },
+    "a bare name (a call that passes commandType: CommandType.StoredProcedure)": {
+     "places": 2,
+     "before": 0,
+     "after": 2,
+     "verdict": "certain, read today"
+    },
+    "SQL with a verb": {
+     "places": 1,
+     "before": 1,
+     "after": 1,
+     "verdict": "certain, read today"
+    }
+   }
+  },
+  "entlib-daab": {
+   "places": 2623,
+   "before": 1203,
+   "after": 1606,
+   "certain, not built": 0,
+   "plausible": 1017,
+   "not knowable": 0,
+   "byForm": {
+    "a bare name (elsewhere)": {
+     "places": 1017,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "SQL with a verb": {
+     "places": 1112,
+     "before": 1112,
+     "after": 1112,
+     "verdict": "certain, read today"
+    },
+    "a bare name (GetStoredProcCommand()": {
+     "places": 403,
+     "before": 0,
+     "after": 403,
+     "verdict": "certain, read today"
+    },
+    "a bare name (a string constant)": {
+     "places": 1,
+     "before": 1,
+     "after": 1,
+     "verdict": "certain, read today"
+    },
+    "a bare name (after CommandType.StoredProcedure)": {
+     "places": 90,
+     "before": 90,
+     "after": 90,
+     "verdict": "certain, read today"
+    }
+   }
+  },
+  "semantic-logging": {
+   "places": 27,
+   "before": 11,
+   "after": 11,
+   "certain, not built": 0,
+   "plausible": 14,
+   "not knowable": 0,
+   "byForm": {
+    "a bare name (elsewhere)": {
+     "places": 14,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "a bare name (a string constant)": {
+     "places": 3,
+     "before": 1,
+     "after": 1,
+     "verdict": "certain, read today"
+    },
+    "SQL with a verb": {
+     "places": 10,
+     "before": 10,
+     "after": 10,
+     "verdict": "certain, read today"
+    }
+   }
+  },
+  "telerik-academy": {
+   "places": 63,
+   "before": 15,
+   "after": 15,
+   "certain, not built": 39,
+   "plausible": 9,
+   "not knowable": 0,
+   "byForm": {
+    "SQL with a verb": {
+     "places": 15,
+     "before": 15,
+     "after": 15,
+     "verdict": "certain, read today"
+    },
+    "a bare name (elsewhere)": {
+     "places": 5,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "a bare name (Entity Framework's call)": {
+     "places": 4,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "EDMX storage model: <Function>": {
+     "places": 5,
+     "before": 0,
+     "after": 0,
+     "verdict": "certain, not built"
+    },
+    "EDMX storage model: <EntitySet>": {
+     "places": 34,
+     "before": 0,
+     "after": 0,
+     "verdict": "certain, not built"
+    }
+   }
+  },
+  "vs-docs": {
+   "places": 22,
+   "before": 8,
+   "after": 8,
+   "certain, not built": 3,
+   "plausible": 3,
+   "not knowable": 0,
+   "byForm": {
+    "EDMX storage model: <EntitySet>": {
+     "places": 3,
+     "before": 0,
+     "after": 0,
+     "verdict": "certain, not built"
+    },
+    "SQL with a verb": {
+     "places": 8,
+     "before": 4,
+     "after": 4,
+     "verdict": "certain, read today"
+    },
+    "a bare name (a command's constructor)": {
+     "places": 8,
+     "before": 4,
+     "after": 4,
+     "verdict": "certain, read today"
+    },
+    "a bare name (elsewhere)": {
+     "places": 3,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    }
+   }
+  },
+  "prime-world": {
+   "places": 408,
+   "before": 74,
+   "after": 74,
+   "certain, not built": 95,
+   "plausible": 238,
+   "not knowable": 0,
+   "byForm": {
+    "SQL with a verb": {
+     "places": 16,
+     "before": 16,
+     "after": 16,
+     "verdict": "certain, read today"
+    },
+    "a bare name (elsewhere)": {
+     "places": 238,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "a bare name (CommandText =)": {
+     "places": 42,
+     "before": 41,
+     "after": 41,
+     "verdict": "certain, read today"
+    },
+    "typed DataSet: a procedure's <CommandText> (xsd)": {
+     "places": 42,
+     "before": 0,
+     "after": 0,
+     "verdict": "certain, not built"
+    },
+    "a bare name (a command's constructor)": {
+     "places": 17,
+     "before": 17,
+     "after": 17,
+     "verdict": "certain, read today"
+    },
+    "LINQ to SQL .dbml: <Table Name>": {
+     "places": 33,
+     "before": 0,
+     "after": 0,
+     "verdict": "certain, not built"
+    },
+    "LINQ to SQL .dbml: <Function Name>": {
+     "places": 20,
+     "before": 0,
+     "after": 0,
+     "verdict": "certain, not built"
+    }
+   }
+  },
+  "nhibernate": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "sql-server-samples": {
+   "places": 422,
+   "before": 183,
+   "after": 184,
+   "certain, not built": 0,
+   "plausible": 238,
+   "not knowable": 0,
+   "byForm": {
+    ".config: a value that is a name the scan creates": {
+     "places": 6,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "a bare name (elsewhere)": {
+     "places": 232,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "SQL with a verb": {
+     "places": 174,
+     "before": 174,
+     "after": 174,
+     "verdict": "certain, read today"
+    },
+    "a bare name (CommandText =)": {
+     "places": 1,
+     "before": 1,
+     "after": 1,
+     "verdict": "certain, read today"
+    },
+    "a bare name (a command's constructor)": {
+     "places": 9,
+     "before": 8,
+     "after": 9,
+     "verdict": "certain, read today"
+    }
+   }
+  },
+  "sqlwatch": {
+   "places": 62,
+   "before": 38,
+   "after": 38,
+   "certain, not built": 0,
+   "plausible": 24,
+   "not knowable": 0,
+   "byForm": {
+    "SQL with a verb": {
+     "places": 38,
+     "before": 38,
+     "after": 38,
+     "verdict": "certain, read today"
+    },
+    "a bare name (elsewhere)": {
+     "places": 24,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    }
+   }
+  },
+  "dbops": {
+   "places": 50,
+   "before": 11,
+   "after": 11,
+   "certain, not built": 0,
+   "plausible": 39,
+   "not knowable": 0,
+   "byForm": {
+    "SQL with a verb": {
+     "places": 11,
+     "before": 11,
+     "after": 11,
+     "verdict": "certain, read today"
+    },
+    "a bare name (elsewhere)": {
+     "places": 39,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    }
+   }
+  },
+  "tigertoolbox": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "tsqlt": {
+   "places": 20,
+   "before": 19,
+   "after": 19,
+   "certain, not built": 0,
+   "plausible": 1,
+   "not knowable": 0,
+   "byForm": {
+    "a bare name (CommandText =)": {
+     "places": 3,
+     "before": 3,
+     "after": 3,
+     "verdict": "certain, read today"
+    },
+    "a bare name (elsewhere)": {
+     "places": 1,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "SQL with a verb": {
+     "places": 16,
+     "before": 16,
+     "after": 16,
+     "verdict": "certain, read today"
+    }
+   }
+  },
+  "dba-database": {
+   "places": 2,
+   "before": 1,
+   "after": 1,
+   "certain, not built": 0,
+   "plausible": 1,
+   "not knowable": 0,
+   "byForm": {
+    "SQL with a verb": {
+     "places": 1,
+     "before": 1,
+     "after": 1,
+     "verdict": "certain, read today"
+    },
+    "a bare name (a dbatools or SMO parameter)": {
+     "places": 1,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    }
+   }
+  },
+  "dbachecks": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "cisl": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "r-services-samples": {
+   "places": 86,
+   "before": 66,
+   "after": 66,
+   "certain, not built": 0,
+   "plausible": 20,
+   "not knowable": 0,
+   "byForm": {
+    "a bare name (elsewhere)": {
+     "places": 20,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "SQL with a verb": {
+     "places": 66,
+     "before": 66,
+     "after": 66,
+     "verdict": "certain, read today"
+    }
+   }
+  },
+  "frk": {
+   "places": 29,
+   "before": 23,
+   "after": 23,
+   "certain, not built": 0,
+   "plausible": 6,
+   "not knowable": 0,
+   "byForm": {
+    "a bare name (elsewhere)": {
+     "places": 6,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "SQL with a verb": {
+     "places": 23,
+     "before": 23,
+     "after": 23,
+     "verdict": "certain, read today"
+    }
+   }
+  },
+  "rcm-powershell": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "lowlydba-sqlserver": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "actionpacks": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "sitecore-docker": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "sqlserverdsc": {
+   "places": 0,
+   "before": 0,
+   "after": 0,
+   "certain, not built": 0,
+   "plausible": 0,
+   "not knowable": 0,
+   "byForm": {}
+  },
+  "dbatools": {
+   "places": 36,
+   "before": 5,
+   "after": 5,
+   "certain, not built": 0,
+   "plausible": 31,
+   "not knowable": 0,
+   "byForm": {
+    "a bare name (elsewhere)": {
+     "places": 31,
+     "before": 0,
+     "after": 0,
+     "verdict": "plausible"
+    },
+    "SQL with a verb": {
+     "places": 5,
+     "before": 5,
+     "after": 5,
+     "verdict": "certain, read today"
+    }
+   }
+  }
+ },
+ "forms": {
+  "a bare name (elsewhere)": {
+   "places": 1666,
+   "before": 0,
+   "after": 0,
+   "verdict": "plausible"
+  },
+  "a bare name (a call that passes CommandType.StoredProcedure elsewhere)": {
+   "places": 9,
+   "before": 0,
+   "after": 9,
+   "verdict": "certain, read today"
+  },
+  "a bare name (a call that passes commandType: CommandType.StoredProcedure)": {
+   "places": 2,
+   "before": 0,
+   "after": 2,
+   "verdict": "certain, read today"
+  },
+  "SQL with a verb": {
+   "places": 1496,
+   "before": 1492,
+   "after": 1492,
+   "verdict": "certain, read today"
+  },
+  "a bare name (GetStoredProcCommand()": {
+   "places": 403,
+   "before": 0,
+   "after": 403,
+   "verdict": "certain, read today"
+  },
+  "a bare name (a string constant)": {
+   "places": 4,
+   "before": 2,
+   "after": 2,
+   "verdict": "certain, read today"
+  },
+  "a bare name (after CommandType.StoredProcedure)": {
+   "places": 90,
+   "before": 90,
+   "after": 90,
+   "verdict": "certain, read today"
+  },
+  "a bare name (Entity Framework's call)": {
+   "places": 4,
+   "before": 0,
+   "after": 0,
+   "verdict": "plausible"
+  },
+  "EDMX storage model: <Function>": {
+   "places": 5,
+   "before": 0,
+   "after": 0,
+   "verdict": "certain, not built"
+  },
+  "EDMX storage model: <EntitySet>": {
+   "places": 37,
+   "before": 0,
+   "after": 0,
+   "verdict": "certain, not built"
+  },
+  "a bare name (a command's constructor)": {
+   "places": 34,
+   "before": 29,
+   "after": 30,
+   "verdict": "certain, read today"
+  },
+  "a bare name (CommandText =)": {
+   "places": 46,
+   "before": 45,
+   "after": 45,
+   "verdict": "certain, read today"
+  },
+  "typed DataSet: a procedure's <CommandText> (xsd)": {
+   "places": 42,
+   "before": 0,
+   "after": 0,
+   "verdict": "certain, not built"
+  },
+  "LINQ to SQL .dbml: <Table Name>": {
+   "places": 33,
+   "before": 0,
+   "after": 0,
+   "verdict": "certain, not built"
+  },
+  "LINQ to SQL .dbml: <Function Name>": {
+   "places": 20,
+   "before": 0,
+   "after": 0,
+   "verdict": "certain, not built"
+  },
+  ".config: a value that is a name the scan creates": {
+   "places": 6,
+   "before": 0,
+   "after": 0,
+   "verdict": "plausible"
+  },
+  "a bare name (a dbatools or SMO parameter)": {
+   "places": 1,
+   "before": 0,
+   "after": 0,
+   "verdict": "plausible"
+  }
+ }
+}
