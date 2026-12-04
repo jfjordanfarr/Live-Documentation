@@ -1,0 +1,41 @@
+// Where one evaluation of the owner's picture goes, at the seed and at rest, at each size, and how far the opening angle
+// moves the picture's rest. Not a test. Usage: tsx .measure-layouts/split.ts <data> <address>
+import { readFileSync } from "node:fs";
+
+import { easeSpatialLayout, spatialFieldOf, type SpatialLink, type SpatialNode } from "../packages/explorer/src/client/views/forceGraphLayout";
+import { savedPicture, seatedPrefix } from "../scripts/layout-lab/approximation";
+
+const data = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const picture = savedPicture(data, readFileSync(process.argv[3], "utf8").trim());
+type Field = ReturnType<typeof spatialFieldOf>;
+/** Medians of interleaved runs, so that a change in the machine's load falls on every variant alike. */
+function medians(variants: Record<string, Field>, positions: Float64Array, runs = 21): Record<string, number> {
+  const out = new Float64Array(positions.length), times: Record<string, number[]> = {};
+  for (const name in variants) { variants[name].forces(positions, out); times[name] = []; }
+  for (let k = 0; k < runs; k++) for (const name in variants) { const t = performance.now(); variants[name].forces(positions, out); times[name].push(performance.now() - t); }
+  return Object.fromEntries(Object.entries(times).map(([name, list]) => [name, list.sort((a, b) => a - b)[runs >> 1]]));
+}
+function split(label: string, nodes: readonly SpatialNode[], links: readonly SpatialLink[]): void {
+  const positions = Float64Array.from(nodes.flatMap(node => [node.x!, node.y!, node.z!]));
+  const field = (change: object): Field => spatialFieldOf(nodes, links, { ...picture.tuning, ...change }, picture.layout);
+  const m = medians({ exact: field({ approximation: 0 }), tree03: field({ approximation: 0.3 }), tree05: field({ approximation: 0.5 }),
+    treeOverlaps: field({ approximation: 0.3, charge: 0 }), exactRepulsion: field({ approximation: 0, collisionStiffness: 0 }), treeRepulsion03: field({ approximation: 0.3, collisionStiffness: 0 }) }, positions);
+  console.log(`SPLIT ${label} ${nodes.length}: exact ${m.exact.toFixed(2)} | tree 0.3 ${m.tree03.toFixed(2)} (overlaps ${m.treeOverlaps.toFixed(2)}, repulsion ${m.treeRepulsion03.toFixed(2)}) | tree 0.5 ${m.tree05.toFixed(2)} | exact repulsion alone ${m.exactRepulsion.toFixed(2)}; tree overlaps + exact repulsion ${(m.treeOverlaps + m.exactRepulsion).toFixed(2)} ms`);
+}
+for (const count of (process.env.COUNTS ?? "250,500,750,1000,1307,1811").split(",").map(Number)) {
+  const seat = seatedPrefix(picture, Math.min(count, picture.nodes.length));
+  split("seed", seat.nodes, seat.links);
+  const rest = easeSpatialLayout(seat.nodes, seat.links, picture.tuning, picture.layout, { maxTicks: 3000 });
+  split(`rest(${rest.still ? "still" : "not still"} ${rest.ticks})`, rest.nodes, rest.links);
+  if (count !== 1307) continue;
+  // The drift: the same seat eased to rest at each opening angle; how far each sphere ends from the exact sum's rest.
+  const ends = new Map<number, SpatialNode[]>();
+  for (const approximation of [0, 0.3, 0.4, 0.5]) ends.set(approximation, easeSpatialLayout(seat.nodes, seat.links, { ...picture.tuning, approximation }, picture.layout, { maxTicks: 3000 }).nodes);
+  const exact = ends.get(0)!, xs = exact.map(node => node.x!), ys = exact.map(node => node.y!), zs = exact.map(node => node.z!);
+  const diagonal = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), Math.max(...zs) - Math.min(...zs));
+  for (const approximation of [0.3, 0.4, 0.5]) {
+    const byId = new Map(ends.get(approximation)!.map(node => [node.id, node]));
+    const apart = exact.map(node => { const other = byId.get(node.id)!; return Math.hypot(other.x! - node.x!, other.y! - node.y!, other.z! - node.z!) / diagonal; }).sort((a, b) => a - b);
+    console.log(`DRIFT from the exact sum's rest, approximation ${approximation}: median ${apart[apart.length >> 1].toExponential(2)}, worst ${apart[apart.length - 1].toExponential(2)} of the diagonal`);
+  }
+}

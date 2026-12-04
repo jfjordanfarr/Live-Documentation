@@ -1,0 +1,50 @@
+browser-lane: waiting behind parse, scale, census
+browser-lane: layouts holds the lane (waited 393.7 s, cap 300 s)
+SETTLE flow 0.1s substeps=107 arriving=true busy=true building=shown spheres=67 drawsPerS=34.1 draws=6 undrawn=0 largestMovePx=NaN movedOverHalfPx=0
+SETTLE flow 0.9s substeps=125 arriving=true busy=true building=shown spheres=441 drawsPerS=24.9 draws=25 undrawn=0 largestMovePx=199.95 movedOverHalfPx=67
+SETTLE flow 1.8s substeps=142 arriving=true busy=true building=shown spheres=815 drawsPerS=20.6 draws=43 undrawn=0 largestMovePx=211.57 movedOverHalfPx=441
+SETTLE flow 2.7s substeps=152 arriving=true busy=true building=shown spheres=1079 drawsPerS=10.7 draws=53 undrawn=0 largestMovePx=118.61 movedOverHalfPx=815
+SETTLE flow 3.6s substeps=159 arriving=true busy=true building=shown spheres=1277 drawsPerS=7.4 draws=60 undrawn=0 largestMovePx=0.00 movedOverHalfPx=0
+SETTLE flow 4.9s substeps=177 arriving=true busy=true building= spheres=1308 drawsPerS=6.5 draws=68 undrawn=0 largestMovePx=174.57 movedOverHalfPx=1277
+SETTLE flow 5.9s substeps=197 arriving=true busy=true building= spheres=1308 drawsPerS=12.6 draws=81 undrawn=0 largestMovePx=330.74 movedOverHalfPx=1308
+SETTLE flow 6.9s substeps=221 arriving=true busy=true building= spheres=1308 drawsPerS=15.2 draws=96 undrawn=0 largestMovePx=216.20 movedOverHalfPx=1307
+SETTLE flow 7.9s substeps=245 arriving=true busy=true building= spheres=1308 drawsPerS=14.6 draws=111 undrawn=0 largestMovePx=123.45 movedOverHalfPx=1305
+SETTLE flow 9.2s substeps=270 arriving=true busy=true building= spheres=1308 drawsPerS=12.1 draws=127 undrawn=0 largestMovePx=74.98 movedOverHalfPx=1304
+SETTLE flow 10.6s substeps=289 arriving=true busy=true building= spheres=1308 drawsPerS=11.4 draws=142 undrawn=0 largestMovePx=39.37 movedOverHalfPx=1298
+SETTLE flow 12.0s substeps=311 arriving=true busy=true building= spheres=1308 drawsPerS=10.7 draws=157 undrawn=0 largestMovePx=47.16 movedOverHalfPx=1301
+SETTLE flow 13.5s substeps=329 arriving=true busy=true building= spheres=1308 drawsPerS=8.9 draws=171 undrawn=0 largestMovePx=38.58 movedOverHalfPx=1292
+SETTLE flow 15.2s substeps=351 arriving=true busy=true building= spheres=1308 drawsPerS=8.8 draws=186 undrawn=0 largestMovePx=32.34 movedOverHalfPx=1288
+SETTLE flow 16.6s substeps=369 arriving=true busy=true building= spheres=1308 drawsPerS=9.7 draws=199 undrawn=0 largestMovePx=33.18 movedOverHalfPx=1284
+SETTLE flow 17.7s substeps=393 arriving=true busy=true building= spheres=1308 drawsPerS=15.8 draws=217 undrawn=0 largestMovePx=28.17 movedOverHalfPx=1277
+SETTLE flow 18.7s substeps=413 arriving=true busy=true building= spheres=1308 drawsPerS=16.6 draws=234 undrawn=0 largestMovePx=23.64 movedOverHalfPx=1257
+SETTLE flow 19.7s substeps=431 arriving=true busy=true building= spheres=1308 drawsPerS=16.7 draws=250 undrawn=0 largestMovePx=17.05 movedOverHalfPx=1236
+SETTLE flow 20.6s substeps=451 arriving=true busy=true building= spheres=1308 drawsPerS=16.1 draws=265 undrawn=0 largestMovePx=13.15 movedOverHalfPx=1214
+SETTLE flow 21.7s substeps=470 arriving=true busy=true building= spheres=1308 drawsPerS=15.2 draws=281 undrawn=0 largestMovePx=12.44 movedOverHalfPx=1240
+SETTLE flow 22.7s substeps=490 arriving=true busy=true building= spheres=1308 drawsPerS=14.7 draws=296 undrawn=0 largestMovePx=12.10 movedOverHalfPx=1262
+SETTLE flow 23.7s substeps=511 arriving=true busy=true building= spheres=1308 drawsPerS=15.0 draws=311 undrawn=0 largestMovePx=11.23 movedOverHalfPx=1245
+SETTLE flow 24.8s substeps=533 arriving=true busy=true building= spheres=1308 drawsPerS=15.0 draws=327 undrawn=0 largestMovePx=10.98 movedOverHalfPx=1246
+SETTLE flow 25.8s substeps=553 arriving=true busy=true building= spheres=1308 drawsPerS=14.5 draws=342 undrawn=0 largestMovePx=8.89 movedOverHalfPx=1227
+SETTLE flow 26.9s substeps=573 arriving=true busy=true building= spheres=1308 drawsPerS=13.5 draws=357 undrawn=0 largestMovePx=10.58 movedOverHalfPx=1244
+SETTLE flow 28.0s substeps=592 arriving=true busy=true building= spheres=1308 drawsPerS=14.2 draws=372 undrawn=0 largestMovePx=11.62 movedOverHalfPx=1243
+SETTLE flow 29.1s substeps=613 arriving=true busy=true building= spheres=1308 drawsPerS=14.7 draws=388 undrawn=0 largestMovePx=13.33 movedOverHalfPx=1211
+SETTLE flow 30.1s substeps=635 arriving=true busy=true building= spheres=1308 drawsPerS=13.9 draws=403 undrawn=0 largestMovePx=17.43 movedOverHalfPx=1230
+SETTLE flow 31.3s substeps=655 arriving=true busy=true building= spheres=1308 drawsPerS=13.6 draws=419 undrawn=0 largestMovePx=16.70 movedOverHalfPx=1196
+SETTLE flow 32.3s substeps=675 arriving=true busy=true building= spheres=1308 drawsPerS=11.8 draws=431 undrawn=0 largestMovePx=19.45 movedOverHalfPx=1205
+SETTLE flow 33.4s substeps=697 arriving=true busy=true building= spheres=1308 drawsPerS=14.1 draws=446 undrawn=0 largestMovePx=20.65 movedOverHalfPx=1219
+SETTLE flow 34.5s substeps=725 arriving=true busy=true building= spheres=1308 drawsPerS=14.9 draws=462 undrawn=0 largestMovePx=21.08 movedOverHalfPx=1238
+SETTLE flow 35.5s substeps=749 arriving=true busy=true building= spheres=1308 drawsPerS=14.9 draws=477 undrawn=0 largestMovePx=16.64 movedOverHalfPx=1227
+SETTLE flow 36.6s substeps=767 arriving=true busy=true building= spheres=1308 drawsPerS=13.8 draws=492 undrawn=0 largestMovePx=10.16 movedOverHalfPx=1185
+SETTLE flow 37.7s substeps=785 arriving=true busy=true building= spheres=1308 drawsPerS=13.3 draws=507 undrawn=0 largestMovePx=8.29 movedOverHalfPx=1178
+SETTLE flow 38.7s substeps=804 arriving=true busy=true building= spheres=1308 drawsPerS=14.4 draws=521 undrawn=0 largestMovePx=8.93 movedOverHalfPx=1194
+SETTLE flow 39.6s substeps=828 arriving=true busy=true building= spheres=1308 drawsPerS=16.0 draws=536 undrawn=0 largestMovePx=8.08 movedOverHalfPx=1177
+SETTLE flow 40.6s substeps=846 arriving=false busy=true building= spheres=1308 drawsPerS=16.9 draws=552 undrawn=11 largestMovePx=2.59 movedOverHalfPx=448
+SETTLE flow 41.5s substeps=864 arriving=false busy=true building= spheres=1308 drawsPerS=11.1 draws=562 undrawn=27 largestMovePx=0.81 movedOverHalfPx=10
+SETTLE flow 42.5s substeps=885 arriving=false busy=true building= spheres=1308 drawsPerS=15.5 draws=578 undrawn=43 largestMovePx=1.35 movedOverHalfPx=97
+SETTLE flow 43.3s substeps=902 arriving=false busy=true building= spheres=1308 drawsPerS=12.0 draws=588 undrawn=56 largestMovePx=0.85 movedOverHalfPx=39
+SETTLE flow 44.2s substeps=924 arriving=false busy=true building= spheres=1308 drawsPerS=3.3 draws=591 undrawn=77 largestMovePx=0.48 movedOverHalfPx=0
+SETTLE flow 45.0s substeps=948 arriving=false busy=true building= spheres=1308 drawsPerS=6.2 draws=596 undrawn=101 largestMovePx=0.26 movedOverHalfPx=0
+SETTLE flow 45.8s substeps=956 arriving=false busy=false building= spheres=1308 drawsPerS=6.2 draws=601 undrawn=108 largestMovePx=0.27 movedOverHalfPx=0
+SETTLE TAIL from visibly still to rest the spheres moved, on the screen: largest 0.39 px, over a quarter pixel 40; last draw before rest at 45828
+SETTLE END flow rest=45828 visiblyStillFrom=44215 | 1,819 files, 10,224 references, 1,761 dependencies outside the scan · 1,152 of 1,819 files shown
+  1 passed (50.6s)
+browser-lane: released after 52.4 s, exit 0

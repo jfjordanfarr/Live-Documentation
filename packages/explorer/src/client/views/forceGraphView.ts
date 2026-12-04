@@ -82,6 +82,7 @@ import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./fo
 import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, hopsDrawn, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
 import { bodySteps, pictureVeils, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, veiledUnits, type BodyBuilding, type DirectoryShell, type Spoke,
   type StructureCell } from "./forceGraphShells";
+import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
 import { spatialSizeScale } from "./forceGraphSizing";
 import { BURST, burstProgress, ringedSpheres, wrappedSeeds, wrapperHull, type GroupShape, type WrapperHull } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
@@ -330,6 +331,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let reportedUnshown = -1;
   let pictureRevision = 0;
   let motionRevision = 0;
+  /** The places last drawn for a change of the motion's, whether a change has been held back since, and how many were. */
+  let drawnPlaces: ShownPlaces | null = null;
+  let motionHeld = false;
+  let motionUndrawn = 0;
   let placedNames = "";
   let attentionSettings = "";
   let focusedId: string | null = null;
@@ -953,7 +958,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       physicsMs = performance.now() - physicsAt;
       // Arrived: back to the frame budget for the rest of the way to stillness.
       if (afterAct && motion.pace < ARRIVED_PACE) afterAct = false;
-      if (motion.revision !== motionRevision) { motionRevision = motion.revision; pictureChanged(); }
+      // A change of place no person can see is not drawn (2026-12-04, `forceGraphShown.ts`): drawn once some sphere stands a
+      // quarter of a pixel from where it was last drawn, and once more when the motion comes to rest.
+      if (motion.revision !== motionRevision) {
+        motionRevision = motion.revision;
+        const nodes = instance.graphData().nodes;
+        if (visiblyMoved(drawnPlaces, nodes, (x, y, z) => instance.graph2ScreenCoords(x, y, z))) { drawnPlaces = shownPlaces(nodes); motionHeld = false; pictureChanged(); }
+        else { motionHeld = true; motionUndrawn++; }
+      }
+      // How many of the motion's changes of place were too small to draw, a count for whoever reads the page.
+      const undrawn = String(motionUndrawn);
+      if (requireElement("graph-svg").dataset.motionUndrawn !== undrawn) requireElement("graph-svg").dataset.motionUndrawn = undrawn;
       // How many substeps the motion has taken, a settle's own measure, which no longer counts in frames (2026-11-19).
       const substeps = String(Math.floor(motion.evaluations));
       const container = requireElement("graph-svg");
@@ -962,6 +977,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const arrivingNow = String(afterAct);
       if (container.dataset.motionArriving !== arrivingNow) container.dataset.motionArriving = arrivingNow;
     }
+    // At rest, whatever stopped the motion, the places it held back are drawn once: the picture at rest is where it stands.
+    if (motionHeld && !simulationRunning) { drawnPlaces = shownPlaces(instance.graphData().nodes); motionHeld = false; pictureChanged(); }
     ready = true;
     requireElement("graph-svg").setAttribute("aria-busy", String(simulationRunning || packing.size > 0));
     frameDirectory();

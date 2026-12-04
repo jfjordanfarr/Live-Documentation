@@ -170,6 +170,13 @@ Where each is held: the 2D press, hold and menu in `views/localView/controller.t
 - Checked by: `views/forceGraphLayout.test.ts` ("the motion's part of a frame while the picture arrives"); `tests/e2e/force-graph-arrival.spec.ts`.
 - Status: holds since 2026-12-03. Fifteen frames a second and half a second are starting values for the owner's eye; on software WebGL the picture draws at about half its frames a second while it arrives.
 
+**The 3D picture is drawn again for a move a person can see, and once more at rest.** (*Response time*, from the other side: a frame no one could tell from the last is time taken from the motion and from the hand.)
+- Rule: while the motion runs, a change of the spheres' places is drawn once some sphere stands a quarter of a pixel or more on the screen from where it was last drawn, measured with the camera in force, so that small moves add up and none is lost; a smaller change is held back and counted. When the motion comes to rest the picture is drawn once more, so that it stands exactly where the motion left it. The camera, a hover, a fade and every other change draw as before.
+- Why: the owner's picture with `tests` opened in Flow (1,307 spheres) moved under half a pixel in every half second from 53.6 s and was said at rest at 63.4 s, drawing some twelve times a second between, each draw of a change no one could see, on a machine where a draw costs most of a frame ([the measurement](../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/3d-in-software/README.md)).
+- Where: `views/forceGraphShown.ts` (`VISIBLE_SHIFT_PX`, `visiblyMoved`); `views/forceGraphView.ts` (`animateFocus`, `data-motion-undrawn`).
+- Checked by: `views/forceGraphShown.test.ts`; `tests/e2e/force-graph-rest-draws.spec.ts` ("a settle draws a change of place only when a person can see it …").
+- Status: holds since 2026-12-04. A file's name, placed each frame from where its sphere is, may stand up to a quarter of a pixel from the sphere drawn until the next draw.
+
 **While the 3D map builds, its nodes take no hover and no click; a press made then is dropped, not kept.**
 - Why: owner's decision of 2026-11-15 ([building measurements](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/building-map/README.md)): a click on a sphere that has moved under a still pointer acts on the wrong thing.
 - Where: `views/forceGraphBuilding.ts`; `views/forceGraphView.ts:2072-2077`.

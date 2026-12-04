@@ -69,3 +69,14 @@ Root ruled from the amber-press pictures above that the lit 3D button, pressed w
 | `cue-estate-after-3d.jpg` | The same press, now. The picture is Flow with Flow pressed: the file's partners, `Contracts` and `Data`, are drawn with their wires. Before the change, the same press showed `estate-structure-4b-pressed.jpg`, Structure with no reference drawn. |
 
 On this repository the same link to `branch-renderer.ts` no longer lights the cue on the merged state, so its press stays in Structure, as it should. The likely cause, not yet confirmed: Pin That Many Use became the 2D default (`369bbc402`), and the pinned picture now draws no returning connection.
+
+## One press, both layouts: `tests` opened (evening)
+
+The owner's picture: `tests` opened, one hop, every Display switch on, at 1440 by 900 on the host's graphics card, each still at rest. Taken on the branch with the settle's draws mended (`a94857e4d`), through the lane, on this repository's bundle.
+
+| File | What it shows |
+| --- | --- |
+| `owner-press-tests-structure.jpg` | Structure, at rest in 6.8 s: 27 spheres and 13 files. `tests` stands under the scan root on its containment line, its children drawn as bubbles (`integration · 894` the largest) and its own loose files beside it; `packages · 584` and `AI-Agent-Workspace · 219` stand by the root. |
+| `owner-press-tests-flow.jpg` | Flow, at rest in 30.4 s (45.8 s in the settle's own probe on a busier lane): 1,308 spheres, 1,152 files. Every file under `tests` and each file one hop from them, drawn as a cloud of references; no body and no name in the picture says `tests` (only the search field above it does), and no file is named. |
+
+A person who opens `tests` in Structure asked what `tests` holds and was shown that: the folder in its place in the tree with what it holds. The same press in Flow was answered as every file inside `tests` and every file one reference from them, a picture of a thousand files in which the folder they opened cannot be found.

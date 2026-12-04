@@ -21,23 +21,30 @@ test(`the owner's picture settles in ${LAYOUT}`, async ({ page }) => {
   let previous = new Map<string, { x: number; y: number }>();
   let lastFrames = await page.evaluate(() => (window as unknown as { renderedFrames: number }).renderedFrames);
   let lastAt = Date.now();
-  let restAt: number | null = null, visiblyStillAt: number | null = null;
+  let restAt: number | null = null, visiblyStillAt: number | null = null, lastDrawAt: number | null = null;
+  let stillPlaces: Map<string, { x: number; y: number }> | null = null;
   while (Date.now() - began < SECONDS * 1000) {
     const nodes = await renderedNodes(page);
     const now = Date.now();
     const facts = await page.evaluate(() => {
       const map = document.getElementById("graph-svg")!;
       return { substeps: Number(map.dataset.motionSubsteps ?? 0), arriving: map.dataset.motionArriving, busy: map.getAttribute("aria-busy"), building: map.dataset.building ?? "",
-        frames: (window as unknown as { renderedFrames: number }).renderedFrames, stats: document.querySelector("#stats-line")?.textContent ?? "" };
+        frames: (window as unknown as { renderedFrames: number }).renderedFrames, stats: document.querySelector("#stats-line")?.textContent ?? "", undrawn: map.dataset.motionUndrawn ?? "" };
     });
     const moves = nodes.map(node => { const was = previous.get(node.id); return was ? Math.hypot(node.x - was.x, node.y - was.y) : Infinity; }).filter(Number.isFinite);
     const largest = moves.length ? Math.max(...moves) : NaN;
     const moving = moves.filter(move => move > 0.5).length;
     const fps = (facts.frames - lastFrames) / ((now - lastAt) / 1000);
-    console.log(`SETTLE ${LAYOUT} ${((now - began) / 1000).toFixed(1)}s substeps=${facts.substeps} arriving=${facts.arriving} busy=${facts.busy} building=${facts.building} spheres=${nodes.length} drawsPerS=${fps.toFixed(1)} largestMovePx=${largest.toFixed(2)} movedOverHalfPx=${moving}`);
-    if (visiblyStillAt === null && moves.length && largest < 0.5 && !facts.building) visiblyStillAt = now - began;
-    if (largest >= 0.5) visiblyStillAt = null;
-    if (facts.busy === "false" && !facts.building) { restAt = now - began; break; }
+    console.log(`SETTLE ${LAYOUT} ${((now - began) / 1000).toFixed(1)}s substeps=${facts.substeps} arriving=${facts.arriving} busy=${facts.busy} building=${facts.building} spheres=${nodes.length} drawsPerS=${fps.toFixed(1)} draws=${facts.frames} undrawn=${facts.undrawn} largestMovePx=${largest.toFixed(2)} movedOverHalfPx=${moving}`);
+    if (visiblyStillAt === null && moves.length && largest < 0.5 && !facts.building) { visiblyStillAt = now - began; stillPlaces = new Map(nodes.map(node => [node.id, { x: node.x, y: node.y }])); }
+    if (largest >= 0.5) { visiblyStillAt = null; stillPlaces = null; }
+    if (facts.frames !== lastFrames) lastDrawAt = now - began;
+    if (facts.busy === "false" && !facts.building) {
+      restAt = now - began;
+      const since = stillPlaces ? nodes.map(node => { const was = stillPlaces!.get(node.id); return was ? Math.hypot(node.x - was.x, node.y - was.y) : 0; }) : [];
+      console.log(`SETTLE TAIL from visibly still to rest the spheres moved, on the screen: largest ${since.length ? Math.max(...since).toFixed(2) : "n/a"} px, over a quarter pixel ${since.filter(move => move >= 0.25).length}; last draw before rest at ${lastDrawAt}`);
+      break;
+    }
     previous = new Map(nodes.map(node => [node.id, { x: node.x, y: node.y }]));
     lastFrames = facts.frames; lastAt = now;
     await page.waitForTimeout(500);
