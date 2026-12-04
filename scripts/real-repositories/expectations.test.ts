@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { StoredFile } from "@live-documentation/stored-form";
 
-import { checkProcedures, resolveDocLink, type ProcedureOracle } from "./expectations";
+import { checkLines, checkProcedures, resolveDocLink, type LineOracle, type ProcedureOracle } from "./expectations";
 
 function file(codePath: string, dependencies: Array<{ label: string; link?: string; symbols?: string[] }>): StoredFile {
   return { codePath, layer: 4, entries: [], authored: "", symbols: [], dependencies: dependencies.map((dependency) => ({ qualifiers: [], ...dependency })) };
@@ -43,5 +43,46 @@ describe("checkProcedures", () => {
     const missed: ProcedureOracle = { ...oracle, sample: oracle.sample.slice(0, 2), knownMisses: [{ why: "through a lambda", ids: "all" }] };
     const verdict = checkProcedures(missed, [file("App/Data.cs", [{ label: "x", link: "../Db/dbo.GetOrder.sql.md", symbols: ["GetOrder"] }])]);
     expect(verdict).toMatchObject({ joined: 1, knownMisses: 1, knownMissesJoined: ["made-001"], broken: [], knownMissWhy: "through a lambda" });
+  });
+});
+
+describe("checkLines", () => {
+  const lines: LineOracle = {
+    repository: "made",
+    sampled: "by hand",
+    lines: [
+      { from: "Web/Page.aspx", to: "Web/Page.aspx.cs", truth: "true", at: "Web/Page.aspx:1 CodeBehind" },
+      { from: "Web/Page.aspx.cs", to: "Lib/Orders.cs", truth: "true", at: "Web/Page.aspx.cs:12 new Orders()" },
+      { from: "Db/Setup.sql", to: "Db/Old/Setup.sql", truth: "false", at: "Db/Setup.sql:3 creates its own Orders", why: "both create Orders" },
+      { from: "Db/Upgrade.sql", to: "Db/Old/Setup.sql", truth: "false", at: "Db/Upgrade.sql:1" },
+      { from: "Lib/Orders.cs", to: "Svc/Orders.asmx.cs", truth: "expected", at: "Lib/Orders.cs:9 the SOAP proxy", why: "a proxy to its service" },
+      { from: "Lib/Orders.cs", to: "Db/Setup.sql", truth: "expected", at: "Lib/Orders.cs:20", why: "a prefixed procedure name" }
+    ]
+  };
+
+  it("counts true lines held, false lines still drawn and expected lines still missing, and breaks a true line gone", () => {
+    const verdict = checkLines(lines, [
+      file("Web/Page.aspx", [{ label: "Page.aspx", link: "Page.aspx.cs.md" }]),
+      file("Web/Page.aspx.cs", [{ label: "Orders" }]),
+      file("Db/Setup.sql", [{ label: "Setup.Orders", link: "Old/Setup.sql.md#symbol-orders" }]),
+      file("Db/Upgrade.sql", []),
+      file("Lib/Orders.cs", [{ label: "Setup.GetOrder", link: "../Db/Setup.sql.md#symbol-getorder" }])
+    ]);
+    expect(verdict).toEqual({
+      lines: 6,
+      held: 1,
+      falseDrawn: 1,
+      expectedMissing: 1,
+      outOfDate: [
+        { from: "Db/Upgrade.sql", to: "Db/Old/Setup.sql", truth: "false" },
+        { from: "Lib/Orders.cs", to: "Db/Setup.sql", truth: "expected" }
+      ],
+      broken: [{ from: "Web/Page.aspx.cs", to: "Lib/Orders.cs", at: "Web/Page.aspx.cs:12 new Orders()" }]
+    });
+  });
+
+  it("does not take a line to another file of the same name in another folder for the line read", () => {
+    const verdict = checkLines({ ...lines, lines: [lines.lines[1]] }, [file("Web/Page.aspx.cs", [{ label: "Orders", link: "../Other/Orders.cs.md" }])]);
+    expect(verdict.broken).toHaveLength(1);
   });
 });

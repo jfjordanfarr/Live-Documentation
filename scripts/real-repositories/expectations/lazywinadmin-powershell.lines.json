@@ -1,0 +1,20 @@
+{
+ "repository": "lazywinadmin-powershell",
+ "sampled": "no line was drawn, so none was sampled; lines a colleague expects, read by hand, that the scan of 2026-12-04 did not draw",
+ "lines": [
+  {
+   "from": "_Profiles/Microsoft.PowerShell_profile.ps1",
+   "to": "_Profiles/functions/show-object.ps1",
+   "truth": "expected",
+   "at": "Microsoft.PowerShell_profile.ps1:103 names functions/Show-Object.ps1",
+   "why": "a dot-source by a path built with Join-Path from the script's own folder; the case differs"
+  },
+  {
+   "from": "_Profiles/Microsoft.PowerShell_profile.ps1",
+   "to": "_Profiles/functions/connect-office365.ps1",
+   "truth": "expected",
+   "at": "Microsoft.PowerShell_profile.ps1:104 names functions/Connect-Office365.ps1",
+   "why": "a dot-source by a path built with Join-Path from the script's own folder; the case differs"
+  }
+ ]
+}

@@ -1,7 +1,8 @@
 /**
  * What the standing run holds a corpus to, beyond finishing: for a corpus with an oracle of the places its C# names a
  * stored procedure (`expectations/<name>.procedures.json`, each place read by hand in the source), whether the scan's
- * stored form joins each place's file to a file that creates the procedure, by the procedure's name.
+ * stored form joins each place's file to a file that creates the procedure, by the procedure's name; and for a corpus
+ * with lines read by hand (`expectations/<name>.lines.json`, since 2026-12-04), whether each is drawn as it was read.
  *
  * The oracles were drawn and read on 2026-12-03 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/
  * csharp-to-procedures/README.md). Their truth is never trimmed to fit the reader: a place the reader is known to miss
@@ -87,6 +88,68 @@ export function resolveDocLink(folder: string, link: string): string {
 function lastPart(name: string): string {
   const parts = name.replace(/ \([^()]*\)$/u, "").split(".");
   return parts[parts.length - 1].replace(/^\[|\]$/gu, "").toLowerCase();
+}
+
+/**
+ * One line between two files of a corpus, read by hand in the source (2026-12-04, AI-Agent-Workspace/
+ * AgentSessionHistory/2026/12/2026-12-04/Probes/wild-and-legacy/README.md):
+ * - `true`: a line the map drew, chosen at random, and a use in the source;
+ * - `false`: a line the map drew that is no use of the other file, said as a false line while the map draws it;
+ * - `expected`: a use in the source that a colleague expects a line for and the map did not draw, said as a known miss
+ *   with why while it stays undrawn.
+ */
+export interface LinePlace {
+  from: string;
+  to: string;
+  truth: "true" | "false" | "expected";
+  /** Where the source shows it, `file:line`, and what is there. */
+  at: string;
+  why?: string;
+}
+
+/** A corpus's lines read by hand. */
+export interface LineOracle {
+  repository: string;
+  /** How the drawn lines were chosen. */
+  sampled: string;
+  lines: LinePlace[];
+}
+
+/** What the scan drew, held to the lines read by hand. */
+export interface LineVerdict {
+  lines: number;
+  /** True lines still drawn. */
+  held: number;
+  /** False lines the map still draws: said, never dropped from the oracle. */
+  falseDrawn: number;
+  /** Expected lines still undrawn: the known misses. */
+  expectedMissing: number;
+  /** False lines no longer drawn, and expected lines now drawn: the oracle is out of date, and says so. */
+  outOfDate: Array<{ from: string; to: string; truth: LinePlace["truth"] }>;
+  /** True lines no longer drawn. */
+  broken: Array<{ from: string; to: string; at: string }>;
+}
+
+/** Holds a scan's stored form to a corpus's lines read by hand. A line is drawn when `from` links any dependency to `to`. */
+export function checkLines(oracle: LineOracle, files: readonly StoredFile[]): LineVerdict {
+  const links = linksOf(files);
+  const drawn = (place: LinePlace): boolean => (links.get(place.from) ?? []).some((link) => link.to === place.to);
+  const verdict: LineVerdict = { lines: oracle.lines.length, held: 0, falseDrawn: 0, expectedMissing: 0, outOfDate: [], broken: [] };
+  for (const place of oracle.lines) {
+    const isDrawn = drawn(place);
+    if (place.truth === "true") {
+      if (isDrawn) verdict.held += 1;
+      else verdict.broken.push({ from: place.from, to: place.to, at: place.at });
+    } else if (place.truth === "false") {
+      if (isDrawn) verdict.falseDrawn += 1;
+      else verdict.outOfDate.push({ from: place.from, to: place.to, truth: place.truth });
+    } else if (isDrawn) {
+      verdict.outOfDate.push({ from: place.from, to: place.to, truth: place.truth });
+    } else {
+      verdict.expectedMissing += 1;
+    }
+  }
+  return verdict;
 }
 
 /** Holds a scan's stored form to a corpus's procedure oracle. */

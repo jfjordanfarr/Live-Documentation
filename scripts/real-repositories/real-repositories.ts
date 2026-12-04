@@ -19,10 +19,16 @@ import { optionValue, runCommand, typedPath, UsageError } from "../live-docs/cli
 import { SAMPLE_MILLISECONDS } from "./child";
 import { readCorpusList, type Corpus, type CorpusList } from "./corpora";
 import pinned from "./corpora.json";
-import type { ProcedureOracle } from "./expectations";
+import type { LineOracle, ProcedureOracle } from "./expectations";
 import appleseedProcedures from "./expectations/appleseed.procedures.json";
+import bitwardenSqlLines from "./expectations/bitwarden-sql.lines.json";
+import blogengineLines from "./expectations/blogengine.lines.json";
 import bugnetProcedures from "./expectations/bugnet.procedures.json";
+import eshopModernizingLines from "./expectations/eshop-modernizing.lines.json";
+import lazywinadminPowershellLines from "./expectations/lazywinadmin-powershell.lines.json";
+import newsArticlesLines from "./expectations/news-articles.lines.json";
 import subtextProcedures from "./expectations/subtext.procedures.json";
+import websitepanelTrunkLines from "./expectations/websitepanel-trunk.lines.json";
 import { fetchCorpus, gitVersion, headOf, pathsChanged } from "./fetch";
 import { scanFolder, STRANGER_COMMANDS } from "./scan";
 import { cutMessage, renderTable, type CorpusResult, type RunReport } from "./table";
@@ -212,7 +218,8 @@ async function runCorpus(corpus: Corpus, list: CorpusList, cache: string, haveGi
   console.log(`[real-repositories] ${corpus.name}: ${corpus.commit.slice(0, 12)} of ${corpus.url} ${fetched.fromCache ? "was in the cache unchanged" : `fetched in ${fetched.seconds.toFixed(1)} s`}; scanning ${workspace}`);
   try {
     const procedures = procedureOracle(corpus.name);
-    const facts = await scanFolder(workspace, { checkout: CHECKOUT, runFolder: path.join(cache, "runs", corpus.name), limits: list.limits, ...(procedures ? { procedures } : {}) });
+    const lines = Object.hasOwn(LINE_ORACLES, corpus.name) ? LINE_ORACLES[corpus.name] : undefined;
+    const facts = await scanFolder(workspace, { checkout: CHECKOUT, runFolder: path.join(cache, "runs", corpus.name), limits: list.limits, ...(procedures ? { procedures } : {}), ...(lines ? { lines } : {}) });
     const changed = await pathsChanged(fetched.folder, cache);
     return {
       ...row,
@@ -231,6 +238,16 @@ const PROCEDURE_ORACLES: Readonly<Record<string, ProcedureOracle>> = {
   appleseed: appleseedProcedures as unknown as ProcedureOracle,
   bugnet:    bugnetProcedures as unknown as ProcedureOracle,
   subtext:   subtextProcedures as unknown as ProcedureOracle
+};
+
+/** Each corpus's lines read by hand in the source, `expectations/<name>.lines.json`, by the corpus's name, where it has them. */
+const LINE_ORACLES: Readonly<Record<string, LineOracle>> = {
+  "bitwarden-sql":           bitwardenSqlLines as LineOracle,
+  blogengine:                blogengineLines as LineOracle,
+  "eshop-modernizing":       eshopModernizingLines as LineOracle,
+  "lazywinadmin-powershell": lazywinadminPowershellLines as LineOracle,
+  "news-articles":           newsArticlesLines as LineOracle,
+  "websitepanel-trunk":      websitepanelTrunkLines as LineOracle
 };
 
 /** The corpus's oracle of procedure places, `expectations/<name>.procedures.json`, when it has one. */

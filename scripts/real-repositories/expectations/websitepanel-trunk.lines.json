@@ -1,0 +1,161 @@
+{
+ "repository": "websitepanel-trunk",
+ "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw",
+ "lines": [
+  {
+   "from": "Sources/Tools/WebsitePanel.LocalizationToolkit/Controls/TopLogoControl.Designer.cs",
+   "to": "Sources/Tools/WebsitePanel.LocalizationToolkit/Controls/ProgressIcon.cs",
+   "truth": "true",
+   "at": "TopLogoControl.Designer.cs:35 names ProgressIcon"
+  },
+  {
+   "from": "Sources/WebsitePanel.Products.HostingAddon/HostingAddon.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer/Code/Ecommerce/ServiceController.cs",
+   "truth": "true",
+   "at": "HostingAddon.cs:138 names ServiceController"
+  },
+  {
+   "from": "Sources/WebsitePanel.Providers.Mail.SmarterMail5/SmarterMail5.cs",
+   "to": "Sources/WebsitePanel.Providers.Base/Mail/MailAlias.cs",
+   "truth": "true",
+   "at": "SmarterMail5.cs:846 names MailAlias"
+  },
+  {
+   "from": "Sources/WebsitePanel.Server.Utils/FileUtils.cs",
+   "to": "Sources/WebsitePanel.Server.Utils/SystemSID.cs",
+   "truth": "true",
+   "at": "FileUtils.cs:137 names SystemSID"
+  },
+  {
+   "from": "Sources/WebsitePanel.Server/BlackBerry.asmx.cs",
+   "to": "Sources/WebsitePanel.Providers.Base/ResultObjects/ResultObject.cs",
+   "truth": "true",
+   "at": "BlackBerry.asmx.cs:54 names ResultObject"
+  },
+  {
+   "from": "Sources/WebsitePanel.Server/WebServer.asmx.cs",
+   "to": "Sources/WebsitePanel.Providers.Base/Web/IWebServer.cs",
+   "truth": "true",
+   "at": "WebServer.asmx.cs:55 names IWebServer"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/UserControls/PlanDomainOption.ascx.designer.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/Code/Framework/ManualContextValidator.cs",
+   "truth": "true",
+   "at": "PlanDomainOption.ascx.designer.cs:74 names ManualContextValidator"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ExchangeServer/OrganizationHome.ascx.designer.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/QuotaViewer.ascx.designer.cs",
+   "truth": "true",
+   "at": "OrganizationHome.ascx.designer.cs:131 names QuotaViewer"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/MSSQL_EditDatabase.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/CollapsiblePanel.ascx",
+   "truth": "true",
+   "at": "MSSQL_EditDatabase.ascx:2 names CollapsiblePanel"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/MailEnable_EditForwarding.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/MailEnable_EditForwarding.ascx.cs",
+   "truth": "true",
+   "at": "MailEnable_EditForwarding.ascx:1 names ascx"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/PowerDNS_Settings.ascx.designer.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/EditDomainsList.ascx.cs",
+   "truth": "true",
+   "at": "PowerDNS_Settings.ascx.designer.cs:383 names EditDomainsList"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/SqlBackupDatabase.ascx.cs",
+   "to": "Sources/WebsitePanel.WebPortal/Code/PortalUtils.cs",
+   "truth": "true",
+   "at": "SqlBackupDatabase.ascx.cs:155 names PortalUtils"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserAccountEditDetails.ascx.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/Utils.cs",
+   "truth": "true",
+   "at": "UserAccountEditDetails.ascx.cs:62 names Utils"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/PasswordPolicyEditor.ascx.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/WebsitePanelControlBase.cs",
+   "truth": "true",
+   "at": "PasswordPolicyEditor.ascx.cs:43 names WebsitePanelControlBase"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserCreateSpace.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/UsernameControl.ascx",
+   "truth": "true",
+   "at": "UserCreateSpace.ascx:3 names UsernameControl"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/UserControls/Breadcrumb.ascx.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/UserControls/Breadcrumb.ascx.designer.cs",
+   "truth": "true",
+   "at": "Breadcrumb.ascx.cs:46 names litSpaceName"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VdcCreateServer.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/PasswordControl.ascx",
+   "truth": "true",
+   "at": "VdcCreateServer.ascx:5 names PasswordControl"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VpsDetailsAddPrivateAddress.ascx.designer.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/UserControls/Breadcrumb.ascx.cs",
+   "truth": "true",
+   "at": "VpsDetailsAddPrivateAddress.ascx.designer.cs:26 names Breadcrumb"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VpsDetailsEditConfiguration.ascx.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Helpers/VirtualMachinesHelper.cs",
+   "truth": "true",
+   "at": "VpsDetailsEditConfiguration.ascx.cs:143 names VirtualMachinesHelper"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VpsMoveServer.ascx.designer.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/UserControls/Breadcrumb.ascx.cs",
+   "truth": "true",
+   "at": "VpsMoveServer.ascx.designer.cs:26 names Breadcrumb"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "truth": "expected",
+   "at": "ES.cs:144 names the proxy type esPackages",
+   "why": "the portal's project references the proxies' assembly as a DLL in a shared Bin folder (HintPath), not as a project"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+   "truth": "expected",
+   "at": "PackagesProxy.cs:1122 names the service's SOAP namespace and the operation GetMyPackages",
+   "why": "a generated SOAP proxy is not joined to the ASMX service it was made from"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer/Code/OperatingSystems/OperatingSystemController.cs",
+   "to": "Sources/WebsitePanel.Server.Client/OperatingSystemProxy.cs",
+   "truth": "expected",
+   "at": "OperatingSystemController.cs:54 names the proxy type OperatingSystem",
+   "why": "the enterprise server's project references the server's proxies as a DLL in a shared Bin folder"
+  },
+  {
+   "from": "Sources/WebsitePanel.Providers.Mail.MailEnable/MailEnable.vb",
+   "to": "Sources/WebsitePanel.Providers.Base/Mail/IMailServer.cs",
+   "truth": "expected",
+   "at": "MailEnable.vb:42 names IMailServer",
+   "why": "no reader reads VB.NET"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/PasswordControl.ascx.cs",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Scripts/RandomPassword.js",
+   "truth": "expected",
+   "at": "PasswordControl.ascx.cs:68 names the web resource RandomPassword.js",
+   "why": "a script embedded as a web resource is named by its dotted resource name"
+  }
+ ]
+}

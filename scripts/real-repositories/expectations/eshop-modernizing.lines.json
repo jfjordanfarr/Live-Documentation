@@ -1,0 +1,147 @@
+{
+ "repository": "eshop-modernizing",
+ "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw",
+ "lines": [
+  {
+   "from": "eShopLegacyMVCSolution/eShopLegacyMVC.sln",
+   "to": "eShopLegacyMVCSolution/src/eShopLegacyMVC/eShopLegacyMVC.csproj",
+   "truth": "true",
+   "at": "eShopLegacyMVC.sln:6 names eShopLegacyMVC"
+  },
+  {
+   "from": "eShopLegacyMVCSolution/src/eShopLegacyMVC/Models/Infrastructure/CatalogDBInitializer.cs",
+   "to": "eShopLegacyMVCSolution/src/eShopLegacyMVC/Models/CatalogItem.cs",
+   "truth": "true",
+   "at": "CatalogDBInitializer.cs:167 names CatalogItem"
+  },
+  {
+   "from": "eShopLegacyNTier/src/eShopWCFService/CatalogService.svc",
+   "to": "eShopLegacyNTier/src/eShopWCFService/CatalogService.svc.cs",
+   "truth": "true",
+   "at": "CatalogService.svc:1 names svc"
+  },
+  {
+   "from": "eShopLegacyNTier/src/eShopWCFService/Models/Infrastructure/CatalogDBInitializer.cs",
+   "to": "eShopLegacyNTier/src/eShopWCFService/EntityModel.cs",
+   "truth": "true",
+   "at": "CatalogDBInitializer.cs:11 names EntityModel"
+  },
+  {
+   "from": "eShopLegacyNTier/src/eShopWCFService/Models/Infrastructure/PreconfiguredData.cs",
+   "to": "eShopLegacyNTier/src/eShopWCFService/Models/CatalogType.cs",
+   "truth": "true",
+   "at": "PreconfiguredData.cs:54 names CatalogType"
+  },
+  {
+   "from": "eShopLegacyNTier/src/eShopWinForms/Controllers/ICatalogView.cs",
+   "to": "eShopLegacyNTier/src/eShopWinForms/Controllers/CatalogController.cs",
+   "truth": "true",
+   "at": "ICatalogView.cs:72 names CatalogController"
+  },
+  {
+   "from": "eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/Global.asax.cs",
+   "to": "eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/App_Start/BundleConfig.cs",
+   "truth": "true",
+   "at": "Global.asax.cs:33 names BundleConfig"
+  },
+  {
+   "from": "eShopModernizedMVCSolution/src/eShopModernizedMVC/Models/CatalogDBContext.cs",
+   "to": "eShopModernizedMVCSolution/src/eShopModernizedMVC/App_Start/SqlAccessTokenProvider.cs",
+   "truth": "true",
+   "at": "CatalogDBContext.cs:9 names ISqlConnectionFactory"
+  },
+  {
+   "from": "eShopModernizedNTier/src/eShopWCFService/CatalogServiceClient.cs",
+   "to": "eShopModernizedNTier/src/eShopWCFService/Models/CatalogItem.cs",
+   "truth": "true",
+   "at": "CatalogServiceClient.cs:16 names CatalogItem"
+  },
+  {
+   "from": "eShopModernizedNTier/src/eShopWCFService/CatalogServiceClient.cs",
+   "to": "eShopModernizedNTier/src/eShopWCFService/Models/CatalogType.cs",
+   "truth": "true",
+   "at": "CatalogServiceClient.cs:41 names CatalogType"
+  },
+  {
+   "from": "eShopModernizedNTier/src/eShopWCFService/EntityModel.cs",
+   "to": "eShopModernizedNTier/src/eShopWCFService/Models/CatalogBrand.cs",
+   "truth": "true",
+   "at": "EntityModel.cs:18 names CatalogBrand"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Catalog/PicUploader.asmx.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Services/IImageService.cs",
+   "truth": "true",
+   "at": "PicUploader.asmx.cs:38 names IImageService"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Content/base.css",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/fonts/Montserrat-Regular.ttf",
+   "truth": "true",
+   "at": "base.css:4 names Montserrat-Regular"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Global.asax.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/App_Start/BundleConfig.cs",
+   "truth": "true",
+   "at": "Global.asax.cs:34 names BundleConfig"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Global.asax.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Modules/ApplicationModule.cs",
+   "truth": "true",
+   "at": "Global.asax.cs:77 names ApplicationModule"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/CatalogDBContext.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/CatalogItem.cs",
+   "truth": "true",
+   "at": "CatalogDBContext.cs:14 names CatalogItem"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/CatalogDBInitializer.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/App_Start/CatalogConfiguration.cs",
+   "truth": "true",
+   "at": "CatalogDBInitializer.cs:27 names CatalogConfiguration"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Modules/ApplicationModule.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/App_Start/SqlAccessTokenProvider.cs",
+   "truth": "true",
+   "at": "ApplicationModule.cs:66 names AppSettingsSqlConnectionFactory"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Modules/ApplicationModule.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Services/ICatalogService.cs",
+   "truth": "true",
+   "at": "ApplicationModule.cs:26 names ICatalogService"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Services/CatalogServiceMock.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/CatalogItem.cs",
+   "truth": "true",
+   "at": "CatalogServiceMock.cs:11 names CatalogItem"
+  },
+  {
+   "from": "eShopLegacyNTier/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs",
+   "to": "eShopLegacyNTier/src/eShopWCFService/ICatalogService.cs",
+   "truth": "expected",
+   "at": "Reference.cs:498 names the contract ICatalogService",
+   "why": "a generated WCF service reference is not joined to the service contract it was made from"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/CatalogDBInitializer.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/dbo.catalog_hilo.Sequence.sql",
+   "truth": "expected",
+   "at": "CatalogDBInitializer.cs:17 names the script by its path, with backslashes",
+   "why": "a file named by its path in a C# string is not joined"
+  },
+  {
+   "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/CatalogItemHiLoGenerator.cs",
+   "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/dbo.catalog_hilo.Sequence.sql",
+   "truth": "expected",
+   "at": "CatalogItemHiLoGenerator.cs:19 names the sequence catalog_hilo",
+   "why": "the SQL reader gives a CREATE SEQUENCE no symbol"
+  }
+ ]
+}
