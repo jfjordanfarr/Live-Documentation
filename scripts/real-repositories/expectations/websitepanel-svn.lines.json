@@ -1,0 +1,27 @@
+{
+ "repository": "websitepanel-svn",
+ "sampled": "lines from code to SQL read by hand on 2026-12-04 by builder sql, before any bound of a caller's product was built (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the whole export keeps Trunk beside seven Releases and three Branches, each a whole copy of the product with its own Database/install_db.sql; a line from Trunk's code is true to Trunk's script and false to any other copy's",
+ "lines": [
+  {
+   "from": "WebsitePanel/Trunk/Sources/WebsitePanel.EnterpriseServer/Code/Data/DataProvider.cs",
+   "to": "WebsitePanel/Trunk/Database/install_db.sql",
+   "truth": "expected",
+   "at": "DataProvider.cs:2103 runs the procedure AddExchangeOrganization, created at install_db.sql:7137",
+   "why": "a name several scripts create (every copy of the product creates it), left unlinked since root's ruling of 2026-12-04"
+  },
+  {
+   "from": "WebsitePanel/Trunk/Sources/WebsitePanel.EnterpriseServer/Code/Data/DataProvider.cs",
+   "to": "WebsitePanel/Releases/1.1.3/Database/install_db.sql",
+   "truth": "false",
+   "at": "DataProvider.cs:2103 runs AddExchangeOrganization, which release 1.1.3's own copy of the database creates at install_db.sql:6343",
+   "why": "another copy of the product: Trunk's code never meets a release's database"
+  },
+  {
+   "from": "WebsitePanel/Trunk/Sources/WebsitePanel.EnterpriseServer/Code/Data/DataProvider.cs",
+   "to": "WebsitePanel/Branches/1.2.0/Database/install_db.sql",
+   "truth": "false",
+   "at": "DataProvider.cs:2103 runs AddExchangeOrganization, which branch 1.2.0's own copy creates at install_db.sql:7137",
+   "why": "another copy of the product"
+  }
+ ]
+}

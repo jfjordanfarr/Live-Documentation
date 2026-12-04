@@ -212,6 +212,18 @@ describe("sqlAdapter", () => {
     expect(await lines("MySql/Helper.sql")).toEqual([]);
   });
 
+  it("takes a script two projects list for each one's, so that its own project is either", async () => {
+    // The independent review of the joining rule, 2026-12-04: the script was taken for the first project's alone.
+    const lines = await readWorkspace({
+      "Db/A.sqlproj":          "<Project ToolsVersion=\"4.0\"><ItemGroup><Build Include=\"Procs\\List.sql\" /></ItemGroup></Project>",
+      "Db/B.sqlproj":          "<Project ToolsVersion=\"4.0\"><ItemGroup><Build Include=\"Procs\\List.sql\" /><Build Include=\"Tables\\Orders.sql\" /></ItemGroup></Project>",
+      "Db/Procs/List.sql":     "CREATE PROCEDURE dbo.List AS SELECT Id FROM dbo.Orders;\nGO",
+      "Db/Tables/Orders.sql":  "CREATE TABLE dbo.Orders (Id INT);\nGO",
+      "Migrations/001.sql":    "CREATE TABLE dbo.Orders (Id INT);\nGO"
+    });
+    expect(await lines("Db/Procs/List.sql")).toEqual(["Db/Tables/Orders.sql dbo.Orders"]);
+  });
+
   it("draws nothing from a project's script when another project lists a creator too, or its own lists none", async () => {
     // The independent review's case of two projects, and tSQLt's projects, one a folder each, where the tests' folder
     // holds a stray copy of a procedure the source's project creates.

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/openings.test.ts`
-- Generated At: 2026-12-04T07:27:21.633Z
+- Generated At: 2026-12-04T13:52:40.568Z
 
 ## Authored
 ### Purpose
@@ -34,6 +34,7 @@ _No public symbols detected_
 - [`openings.matchSqlObject`](./openings.ts.mdmd.md#symbol-matchsqlobject)
 - [`openings.parseRouteSymbol`](./openings.ts.mdmd.md#symbol-parseroutesymbol)
 - [`openings.procedureByName`](./openings.ts.mdmd.md#symbol-procedurebyname)
+- [`openings.procedureCreatedBySeveral`](./openings.ts.mdmd.md#symbol-procedurecreatedbyseveral)
 - [`openings.procedureNameKept`](./openings.ts.mdmd.md#symbol-procedurenamekept)
 - [`openings.routeSegments`](./openings.ts.mdmd.md#symbol-routesegments)
 - [`openings.routeSymbolName`](./openings.ts.mdmd.md#symbol-routesymbolname)

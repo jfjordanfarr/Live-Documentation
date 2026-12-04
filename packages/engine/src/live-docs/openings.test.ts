@@ -11,6 +11,7 @@ import {
   matchSqlObject,
   parseRouteSymbol,
   procedureByName,
+  procedureCreatedBySeveral,
   procedureNameKept,
   routeSegments,
   routesMatch,
@@ -140,6 +141,65 @@ describe("database objects", () => {
       "FROM dbo.fn_Range",
       "JOIN dbo.Defs",
       "JOIN dbo.Mods"
+    ]);
+  });
+
+  it("reads no MySQL # comment, no FROM of TRIM, EXTRACT, SUBSTRING or IS DISTINCT FROM, and no REVOKE's principal as an object", () => {
+    // The first independent review's older faults, 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/
+    // Probes/sql-own-creations/README.md): each was a name drawn that the code does not make.
+    const script = [
+      "# no longer: DELETE FROM users;",
+      "SELECT TRIM(' ' FROM Tags) FROM dbo.Posts;",
+      "SELECT EXTRACT(YEAR FROM placed_at), SUBSTRING(name FROM 1 FOR 3) FROM dbo.Orders;",
+      "SELECT Id FROM dbo.Lines l WHERE l.Title IS DISTINCT FROM Tags;",
+      "REVOKE SELECT ON dbo.Orders FROM Reporting;",
+      "SELECT 1 FROM #work;"
+    ].join("\n");
+    expect(sqlReferences(script).map((reference) => `${reference.verb} ${reference.raw}`)).toEqual([
+      "FROM dbo.Posts",
+      "FROM dbo.Orders",
+      "FROM dbo.Lines"
+    ]);
+  });
+
+  it("keeps reading after a REVOKE … TO, past a PostgreSQL # operator, and an UPDATE's alias in a parenthesised join, as the review of the mends found", () => {
+    // The independent review of 2026-12-04's mends: each case a reading the mend itself lost or made.
+    const script = [
+      "REVOKE EXECUTE ON dbo.p TO Bob",
+      "SELECT * FROM dbo.Users",
+      "SELECT a # b FROM dbo.Boxes",
+      "UPDATE c SET a = 1 FROM (dbo.Orders o JOIN dbo.Customers c ON o.c = c.id)",
+      "INSERT INTO dbo.Audit SELECT * FROM (DELETE FROM Shipments OUTPUT deleted.* WHERE id = 1) d;",
+      "SELECT * FROM dbo.Lines x JOIN (dbo.Items i JOIN dbo.Shipments s ON i.o = s.id) ON x.i = i.id"
+    ].join("\n");
+    expect(sqlReferences(script).map((reference) => `${reference.verb} ${reference.raw}`)).toEqual([
+      "FROM dbo.Users",
+      "FROM dbo.Boxes",
+      "FROM dbo.Orders",
+      "JOIN dbo.Customers",
+      "INSERT INTO dbo.Audit",
+      "DELETE FROM Shipments",
+      "FROM dbo.Lines",
+      "JOIN dbo.Items",
+      "JOIN dbo.Shipments"
+    ]);
+  });
+
+  it("reads PostgreSQL's public schema as a schema, and an UPDATE's or DELETE's target past a subquery's FROM", () => {
+    const script = [
+      "CREATE TABLE public.users (id integer NOT NULL);",
+      "SELECT id FROM public.users;",
+      "DELETE FROM Orders WHERE Id IN (SELECT Id FROM archive.Orders);",
+      "UPDATE Stock SET Id = x.Id FROM dbo.Items i CROSS APPLY (SELECT TOP 1 Id FROM dbo.Moves Stock) x;"
+    ].join("\n");
+    expect(sqlDeclarations(script).map((declaration) => `${declaration.kind} ${declaration.name}`)).toEqual(["table public.users"]);
+    expect(sqlReferences(script).map((reference) => `${reference.verb} ${reference.raw}`)).toEqual([
+      "FROM public.users",
+      "DELETE FROM Orders",
+      "FROM archive.Orders",
+      "UPDATE Stock",
+      "FROM dbo.Items",
+      "FROM dbo.Moves"
     ]);
   });
 
@@ -668,6 +728,17 @@ describe("a procedure named by a plain string (procedureByName)", () => {
     expect(procedureNameKept("#work", index)).toBeUndefined();
     expect(procedureNameKept("usp missing", index)).toBeUndefined();
     expect(procedureNameKept("usp_Missing", undefined)).toBeUndefined();
+  });
+
+  it("joins a procedure's name written with spaces about it, or in letters beyond ASCII, as the SQL reader joins it", () => {
+    // The independent review of the joining rule, 2026-12-04: `"GetUser "` and `"usp_Bestellübersicht"` were neither
+    // joined nor kept, and nothing was said.
+    const named: WorkspaceSymbolIndex = new Map([...index, ["dbo.usp_Bestellübersicht", [at("Database/usp_Bestellübersicht.sql", "procedure")]]]);
+    expect(procedureByName(" [sales].[GetOrder] ", named).map((object) => object.location.sourcePath)).toEqual(["Database/sales.GetOrder.sql"]);
+    expect(procedureByName("usp_Bestellübersicht", named).map((object) => object.location.sourcePath)).toEqual(["Database/usp_Bestellübersicht.sql"]);
+    expect(procedureCreatedBySeveral(" GetOrder ", named)).toBe("GetOrder");
+    // Spaces about the dot, which the by-name pattern takes, are no part of a name.
+    expect(procedureByName("sales . GetOrder", named).map((object) => object.location.sourcePath)).toEqual(["Database/sales.GetOrder.sql"]);
   });
 
   it("joins nothing for a table, a name in no bound schema, a name with more than the name, or no index", () => {

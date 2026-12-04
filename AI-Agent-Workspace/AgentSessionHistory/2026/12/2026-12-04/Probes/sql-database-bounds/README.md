@@ -114,6 +114,40 @@ What each reading does:
 - **Hand readings first:** Appleseed's and BugNET's oracles as they stand, a seeded draw on the WebsitePanel export (it runs out of heap whole, so its folders one at a time), and mojoPortal's.
 - **What the measurement must say:** where a product keeps its scripts outside the solution's folder, the tree does not hold them and the name stays unlinked. How common that is in the owner's estate is the number that decides whether this rule is worth its machinery.
 
+## The caller's product as a database's bound, measured (fifth milestone)
+
+I measured the paragraph above against the bar it set, on `1074dad90`, and **did not build it: no reading clears the bar.** [trees.mts](trees.mts) applies two readings of "the caller's own product" to every name code outside SQL is joined to two or more scripts. The input is a scan made with every creator joined. Each reading is a second fact beside the engine:
+- **solution:** a file's product is the folder of the nearest `.sln` or `.slnx` above it, else of the nearest project;
+- **nearest:** the creators sharing the longest folder path with the caller.
+
+Either way, the counted creators are joined when all are written for one engine and at most one database project lists them. [outside-solutions.py](outside-solutions.py) counts the scripts that stand under no solution's folder.
+
+| Corpus | Names joined to several | solution: names / lines | nearest: names / lines | Names none of whose creators stand in the caller's solution folder |
+| --- | ---: | ---: | ---: | ---: |
+| Appleseed | 140 | 140 / 363 (all 30 oracle rows back, none to a file the oracle does not name) | 140 / 360 (all 30 back) | 0 |
+| BugNET | 204 | 204 / 689 | 204 / 689 | 0 |
+| mojoPortal | 327 | 0 | 51 / 65, each a data layer to its own engine's script (true) | 0 |
+| BlogEngine | 3 | 0 | 0 | 0 |
+| eShop, Subtext, DNN, WebsitePanel's trunk | 0 | 0 | 0 | 0 |
+| WebsitePanel, the whole export | 2,222 | **0**: every script stands outside every solution's folder | 2,222 / 2,336: the trunk to the trunk's `install_db.sql` (true), but **121 false lines** (the installer's own branch to every copy of the product) | 2,222 |
+
+Scripts under no solution's folder, every corpus:
+- WebsitePanel's whole export: 52 of 52 (`Database/` stands beside `Sources/`, which holds the `.sln`);
+- its trunk: 5 of 5;
+- tSQLt: 281 of 281;
+- dbatools and utPLSQL: all (no solution);
+- Subtext: 1 of 14;
+- Appleseed, BugNET, mojoPortal, BlogEngine, eShop, DNN and Bitwarden (a `.slnx` at its root): 0.
+
+Against the bar:
+- **solution** brings back Appleseed's 30 joins and BugNET's lines, and joins nothing across mojoPortal's engines. **It fails WebsitePanel**, joining the trunk to nothing rather than to its own script, because that product keeps its scripts beside the solution's folder, not under it.
+  - It draws none of the second review's made cases. That is only because those cases have no solution. With a solution above them, SQL Server Compact read as SQL Server, a three-part name in another database, and an unmarked PostgreSQL script under an SDK project would each draw a false line, as they did against the engine rule.
+- **nearest** passes WebsitePanel's trunk and mojoPortal, but draws 121 false lines on the whole export. It also fails the made SQL Server Compact case outright.
+
+**A solution read by its folder, not its list.** A solution lists projects, not scripts. A script belongs to a solution only through a database project it lists, which `sqlDatabases.ts` already reads, or by standing in its folder. So this reading takes the folder, and says so for `proxies`, who is reading a solution as a contract's bound. One reading of a solution in the engine would be: its folder for what stands in it, and its list for the projects it builds.
+
+**What would clear the bar:** the tie between a product's code and its scripts written somewhere in the text. On WebsitePanel it is the installer's and build's own files, which name `Database\install_db.sql` relative to the product; on Bitwarden it is the Migrator project. That is the C# and build readers' territory.
+
 ## Next
 
 - **A dialect read from the reader's own tokens**, so that comments, strings, nested comments and backslashes are the tokenizer's matter, not a pattern's. A script would be taken as one engine's only when its marks name that engine alone. A creator with no marks would be no candidate at all, rather than a winner by elimination. That is what would win back mojoPortal's 13 and the like. It is a second measured design, to be reviewed again before it is built.

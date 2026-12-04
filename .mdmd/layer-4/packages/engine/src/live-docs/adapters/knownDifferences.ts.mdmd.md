@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/knownDifferences.ts`
-- Generated At: 2026-12-04T13:34:36.687Z
+- Generated At: 2026-12-04T14:59:04.995Z
 
 ## Authored
 ### Purpose
@@ -43,7 +43,7 @@ grammar's own, a file the compiler parses whole and the grammar does not, each l
 
 #### `heldToLedger` {#symbol-heldtoledger}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L161)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L152)
 
 ##### `heldToLedger` — Summary
 Runs a case's check, held to the ledger: a listed case's check must fail, and one that passes throws, saying that
@@ -51,7 +51,7 @@ the case is no longer wrong and is to be taken out of the ledger; an unlisted ca
 
 #### `listedButNotRun` {#symbol-listedbutnotrun}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L176)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L167)
 
 ##### `listedButNotRun` — Summary
 The cases the ledger lists for a test file that the file has not run through {@link heldToLedger}.

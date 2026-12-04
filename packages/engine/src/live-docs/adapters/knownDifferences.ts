@@ -35,14 +35,6 @@ export interface KnownCause {
  */
 export const KNOWN_CAUSES: readonly KnownCause[] = [
   {
-    cause: "SQL, PostgreSQL's schema public: the reader takes PUBLIC for T-SQL's reserved word, so `CREATE TABLE public.t` declares nothing and `FROM public.t` names nothing.",
-    truth: "PostgreSQL reserves no `public`; its default schema is named so (PostgreSQL's \"The Public Schema\"), and pg_dump writes it before every name.",
-    corpora: "The reviewer counted mojoPortal's 13 PostgreSQL install scripts: 0 declarations, 517 when the schema is written quoted; a plain search finds `public.` before a name 100 times in 3 files.",
-    cases: [
-      "openings.test.ts > database objects in PostgreSQL's and MySQL's spellings > reads a name in PostgreSQL's schema `public`"
-    ]
-  },
-  {
     cause: "SQL, PostgreSQL's dollar-quoted strings: the reader lexes `$$ … $$` as SQL, so an apostrophe in it opens a string that runs on, and a function's body, a dollar-quoted string, is read as statements.",
     truth: "PostgreSQL's \"Dollar-Quoted String Constants\": \"no characters inside a dollar-quoted string are ever escaped\"; the body is one string.",
     corpora: "A plain search finds a dollar quote 160 times in 8 .sql files (mojoPortal's PostgreSQL scripts).",
@@ -68,11 +60,10 @@ export const KNOWN_CAUSES: readonly KnownCause[] = [
     ]
   },
   {
-    cause: "SQL, MySQL's comments: `#` to the line's end, which the reader reads as the start of T-SQL's temporary name, and `/*! … */`, which MySQL runs and the reader drops.",
-    truth: "MySQL's \"Comments\": \"From a # character to the end of the line\"; \"/*! MySQL-specific code */ … MySQL Server parses and executes the code within the comment\".",
-    corpora: "A plain search finds a `#` comment line once in 1 .sql file and no `/*!`.",
+    cause: "SQL, MySQL's executable comment: `/*! … */`, which MySQL runs and the reader drops. (A `#` comment that a space or the line's end follows has been read as a comment since 2026-12-04.)",
+    truth: "MySQL's \"Comments\": \"/*! MySQL-specific code */ … MySQL Server parses and executes the code within the comment\".",
+    corpora: "A plain search finds no `/*!`.",
     cases: [
-      "openings.test.ts > database objects in PostgreSQL's and MySQL's spellings > reads nothing after MySQL's `#` comment",
       "openings.test.ts > database objects in PostgreSQL's and MySQL's spellings > reads what MySQL's executable comment holds, as mysqldump writes a view"
     ]
   },

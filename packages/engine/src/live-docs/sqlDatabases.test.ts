@@ -10,4 +10,13 @@ describe("the scripts a SQL Server database project lists", () => {
     const old = "<Project ToolsVersion=\"4.0\"><ItemGroup><Build Include=\"Tables\\E.sql\" /></ItemGroup></Project>";
     expect([...projectScripts("Old/Old.sqlproj", old, scripts)]).toEqual(["Old/Tables/E.sql"]);
   });
+
+  it("finds an item linked from outside the project's folder, and an attribute in single quotes", () => {
+    // The independent review of the joining rule, 2026-12-04: both were read as listed by no project.
+    const scripts = ["Shared/Orders.sql", "Db/Procs/List.sql", "Db/Procs/Other.sql"];
+    const text = "<Project ToolsVersion=\"4.0\"><ItemGroup><Build Include=\"..\\Shared\\Orders.sql\"><Link>Tables\\Orders.sql</Link></Build><Build Include='Procs\\List.sql' /></ItemGroup></Project>";
+    expect([...projectScripts("Db/Db.sqlproj", text, scripts)].sort()).toEqual(["Db/Procs/List.sql", "Shared/Orders.sql"]);
+    // An item that climbs above the workspace's root names a script outside the scan, never one inside it.
+    expect([...projectScripts("Db/Db.sqlproj", "<Project><ItemGroup><Build Include=\"..\\..\\Shared\\Orders.sql\" /></ItemGroup></Project>", scripts)]).toEqual([]);
+  });
 });
