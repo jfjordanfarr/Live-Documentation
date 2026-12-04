@@ -912,6 +912,38 @@ describe("csharpAdapter", () => {
         expect(await routesOf("Site/Api/ClassedController.cs")).toEqual(["GET api/classed/{id} @5", "DELETE api/classed/{id} @6"]);
       });
 
+      // The independent review of 2026-12-04 found the class's `Route` joined as ASP.NET Core joins it.
+      it("puts Web API 2's prefix before the class's route, lets an action's own route replace it, and takes no class for a controller without the name", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/orders\")] [Route(\"{id?}\")]",
+          "public class OrdersController : ApiController",
+          "{",
+          "    public string GetOrders() => \"\";",
+          "    [Route(\"{id}/details\")] public string GetDetails(int id) => \"\";",
+          "    [Route(\"~/api/all-orders\")] public string Everything() => \"\";",
+          "}",
+          "[Route(\"api\")] public class CatalogController2 : ApiController { [HttpGet] public string Index() => \"\"; }"
+        ]);
+
+        expect(await routesOf("Site/Api/OrdersController.cs")).toEqual(["GET api/orders/{id} @5", "GET api/orders/{id}/details @6", "POST api/all-orders @7"]);
+      });
+
+      it("puts MVC 5's area prefix before the route prefix, and answers any method where no attribute names one", async () => {
+        await write("Site/Areas/Admin/RolesController.cs", [
+          "using System.Web.Mvc;",
+          "[RouteArea(\"Administration\", AreaPrefix = \"Admin\")] [RoutePrefix(\"Roles\")] [Route(\"{action=Index}\")]",
+          "public class RolesController : Controller",
+          "{",
+          "    public ActionResult Index() => null;",
+          "    [HttpPost] [Route(\"save/{id}\")] public ActionResult Save(int id) => null;",
+          "}",
+          "[RouteArea(AreaName)] public class AboutController : Controller { [Route(\"about\")] public ActionResult Get() => null; }"
+        ]);
+
+        expect(await routesOf("Site/Areas/Admin/RolesController.cs")).toEqual(["Admin/Roles/Index @5", "POST Admin/Roles/save/{id} @6"]);
+      });
+
       it("reads no route whose path is not a plain string, and no prefix as a path of its own", async () => {
         await write("Site/Api/UnwrittenController.cs", [
           "using System.Web.Http;",
@@ -932,7 +964,6 @@ describe("csharpAdapter", () => {
           "config.Routes.MapHttpRoute(\"Named\", \"api/named/{id}\", new { controller = \"Things\", id = RouteParameter.Optional });",
           "config.Routes.MapHttpRoute(\"Constrained\", \"api/{controller}/c/{id}\", new { id = RouteParameter.Optional }, new { id = @\"\\d+\" });",
           "config.Routes.MapHttpRoute(name: \"Handled\", routeTemplate: \"api/{controller}/h\", defaults: null, constraints: null, handler: new Handler());",
-          "config.Routes.MapHttpRoute(\"Built\", Prefix + \"/{controller}\");",
           "config.Routes.MapHttpRoute(\"Valued\", \"api/{controller}/v/{id}\", new { id = 1 });",
           "config.Routes.MapHttpRoute(\"NoController\", \"api/plain/{id}\");",
           "// config.Routes.MapHttpRoute(\"Commented\", \"api/{controller}/commented\");",
@@ -941,6 +972,37 @@ describe("csharpAdapter", () => {
         await write("Site/Api/ThingsController.cs", ["using System.Web.Http;", "public class ThingsController : ApiController", "{", "    public string Get() => \"\";", "}"]);
 
         expect(await routesOf("Site/Api/ThingsController.cs")).toEqual(["GET api/Things/read @4"]);
+      });
+
+      // Web API 2 takes a URL by the first registration that matches it, and the order across files is not in the text.
+      it("leaves a path another registration of the project, or an attribute route, could take; and all of them beside a template it cannot read", async () => {
+        await registration("Site",
+          "config.Routes.MapHttpRoute(\"DefaultApi\", \"api/{controller}/{id}\", new { id = RouteParameter.Optional });",
+          "config.Routes.MapHttpRoute(\"Admin\", \"api/admin/{controller}\");",
+          "config.Routes.MapHttpRoute(\"WithAction\", \"api/{controller}/{action}/{id}\", new { id = RouteParameter.Optional });");
+        await write("Site/App_Start/RouteConfig.cs", ["public static class RouteConfig { public static void Register(System.Web.Routing.RouteCollection routes) { routes.IgnoreRoute(\"{resource}.axd/{*pathInfo}\"); routes.MapRoute(\"Default\", \"x/{controller}/{action}/{id}\", new { action = \"Index\", id = UrlParameter.Optional }); } }"]);
+        await write("Site/Api/ValuesController.cs", ["using System.Web.Http;", "public class ValuesController : ApiController", "{", "    public string Get() => \"\";", "    public string GetById(int id) => \"\";", "}"]);
+        await write("Site/Api/ElsewhereController.cs", ["using System.Web.Http;", "public class ElsewhereController : ApiController", "{", "    [HttpGet] [Route(\"api/values/{id}/{page?}\")] public string Page(int id) => \"\";", "}"]);
+
+        // `api/Values` alone: `api/admin/{controller}` needs three segments and `{resource}.axd` takes no `api`. Every
+        // three-segment path the two `api/` registrations share; `api/Values/{action}/{id}` the attribute route may take.
+        expect(await routesOf("Site/Api/ValuesController.cs")).toEqual(["GET api/Values @4"]);
+      });
+
+      it("needs a `[FromUri]` or `[ModelBinder]` value of a simple type among the route's values, as a plain one", async () => {
+        await registration("Site", "config.Routes.MapHttpRoute(\"DefaultApi\", \"api/{controller}/{id}\", new { id = RouteParameter.Optional });");
+        await write("Site/Api/FromUriController.cs", ["using System.Web.Http;", "public class FromUriController : ApiController", "{", "    public string Get([FromUri] int id) => \"\";", "    public string Post([ModelBinder] int id) => \"\";", "}"]);
+
+        expect(await routesOf("Site/Api/FromUriController.cs")).toEqual(["GET api/FromUri/{id} @4", "POST api/FromUri/{id} @5"]);
+      });
+
+      it("serves no convention route beside a registration whose template it cannot read, which may take any URL first", async () => {
+        await registration("Site",
+          "config.Routes.MapHttpRoute(\"DefaultApi\", \"api/{controller}/{id}\", new { id = RouteParameter.Optional });",
+          "config.Routes.MapHttpRoute(\"Built\", Prefix + \"/{controller}\");");
+        await write("Site/Api/ValuesController.cs", ["using System.Web.Http;", "public class ValuesController : ApiController", "{", "    public string Get() => \"\";", "}"]);
+
+        expect(await routesOf("Site/Api/ValuesController.cs")).toEqual([]);
       });
 
       it("reads no class Web API 2 would not take for a controller", async () => {
@@ -958,7 +1020,9 @@ describe("csharpAdapter", () => {
           "public class Outer { public class NestedController : ApiController { public string Get() => \"\"; } }"
         ]);
 
-        expect(await routesOf("Site/Api/Others.cs")).toEqual(["GET api/lowercase @9", "GET api/Nested @10"]);
+        // A nested controller is visible to Web API 2 only if every type around it is public, and a partial one may be made
+        // abstract by another part: neither is read.
+        expect(await routesOf("Site/Api/Others.cs")).toEqual(["GET api/lowercase @9"]);
       });
 
       it("joins a page's script and a client's call to the controller that answers it, by the routes it serves", async () => {
@@ -1016,7 +1080,8 @@ describe("csharpAdapter", () => {
 
       const { symbols } = await analyze("Api/OddController.cs");
 
-      expect(symbols.filter((symbol) => symbol.kind === "route").map((symbol) => symbol.name)).toEqual(INHERITED.map((_, index) => `api/odd/${index}`));
+      // Web API 2 lets an action no verb attribute names answer the method its name starts with, else POST.
+      expect(symbols.filter((symbol) => symbol.kind === "route").map((symbol) => symbol.name)).toEqual(INHERITED.map((_, index) => `POST api/odd/${index}`));
     });
 
     it("reads no HTTP call from a method named after a property every object inherits, and does not throw", async () => {

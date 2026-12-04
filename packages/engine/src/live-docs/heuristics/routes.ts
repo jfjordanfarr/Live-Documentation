@@ -105,7 +105,7 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
   // fetch(url, { method })
   if (isName(callee, "fetch") || (ts.isPropertyAccessExpression(callee) && isName(callee.expression, "window") && callee.name.text === "fetch")) {
     const url = urlText(first);
-    return url === undefined ? undefined : { method: propertyText(second, "method") ?? "GET", url };
+    return url === undefined ? undefined : { method: second === undefined ? "GET" : writtenMethod(second, ["method"]), url };
   }
 
   if (ts.isPropertyAccessExpression(callee)) {
@@ -127,7 +127,7 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
       }
       if (member === "ajax") {
         const url = propertyText(first, "url");
-        return url === undefined ? undefined : { method: propertyText(first, "type") ?? propertyText(first, "method") ?? "GET", url };
+        return url === undefined ? undefined : { method: writtenMethod(first, ["type", "method"]), url };
       }
     }
 
@@ -141,10 +141,30 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
   // axios({ url, method })
   if (isName(callee, "axios")) {
     const url = propertyText(first, "url");
-    return url === undefined ? undefined : { method: propertyText(first, "method") ?? "GET", url };
+    return url === undefined ? undefined : { method: writtenMethod(first, ["method"]), url };
   }
 
   return undefined;
+}
+
+/**
+ * The HTTP method an options object writes, in upper case, as the server compares it: GET where the object is written
+ * whole and names none; unknown where it names one the script computes, or the object is not written whole (a variable,
+ * a spread, a shorthand property), since the method may be any (the independent review of 2026-12-04 found
+ * `fetch(url, options)` with a POST joined to a GET route).
+ */
+function writtenMethod(node: ts.Expression | undefined, names: readonly string[]): string | undefined {
+  if (!node || !ts.isObjectLiteralExpression(node)) return undefined;
+  let method: string | undefined = "GET";
+  for (const property of node.properties) {
+    if (ts.isSpreadAssignment(property) || !property.name || ts.isComputedPropertyName(property.name)) return undefined;
+    const name = ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name) || ts.isNumericLiteral(property.name) ? property.name.text : undefined;
+    if (name === undefined || !names.includes(name)) continue;
+    const value = ts.isPropertyAssignment(property) && ts.isStringLiteralLike(property.initializer) ? property.initializer.text : undefined;
+    if (value === undefined || !isHttpMethod(value)) return undefined;
+    method = value.toUpperCase();
+  }
+  return method;
 }
 
 function isName(node: ts.Node, name: string): boolean {

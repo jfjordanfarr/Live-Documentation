@@ -32,7 +32,7 @@ for (const file of files) {
   if (served.length === 0) continue;
   servers += 1;
   routes += served.length;
-  for (const symbol of served) if (!/ ./u.test(symbol.name)) empty.push(`${file.codePath}: "${symbol.name}"`);
+  for (const symbol of served) if (symbol.name === "" || symbol.name.endsWith(" ")) empty.push(`${file.codePath}: "${symbol.name}"`);
   if (rest.includes("--symbols")) console.log(`${file.codePath}: ${served.map((symbol) => symbol.name).join(", ")}`);
 }
 console.log(`files serving routes: ${servers}; route symbols: ${routes}; routes of an empty path: ${empty.length}${empty.length > 0 ? `\n  ${empty.join("\n  ")}` : ""}`);

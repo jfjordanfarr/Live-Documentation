@@ -153,6 +153,36 @@ export function expandRouteTemplate(template: string, optional: ReadonlySet<stri
   return forms;
 }
 
+/**
+ * Whether some URL path could match both route shapes, each a template's segments as written (`api`, `{id}`, `{*rest}`,
+ * `{resource}.axd`): segment by segment, a whole parameter matches anything, a segment mixing text and a parameter
+ * matches what its text allows, and two literals only each other, without case; a catch-all at the end takes the rest.
+ */
+export function routeShapesOverlap(left: readonly string[], right: readonly string[]): boolean {
+  const catchAll = (segments: readonly string[]) => segments.length > 0 && /^\{\*/u.test(segments[segments.length - 1]);
+  const leftOpen = catchAll(left);
+  const rightOpen = catchAll(right);
+  const leftFixed = leftOpen ? left.length - 1 : left.length;
+  const rightFixed = rightOpen ? right.length - 1 : right.length;
+  if (!leftOpen && !rightOpen && leftFixed !== rightFixed) return false;
+  if (leftOpen && !rightOpen && rightFixed < leftFixed) return false;
+  if (rightOpen && !leftOpen && leftFixed < rightFixed) return false;
+  for (let index = 0; index < Math.min(leftFixed, rightFixed); index += 1) {
+    if (!segmentsOverlap(left[index], right[index])) return false;
+  }
+  return true;
+}
+
+function segmentsOverlap(left: string, right: string): boolean {
+  const whole = (segment: string) => /^\{[^{}]*\}$/u.test(segment);
+  const mixed = (segment: string) => !whole(segment) && segment.includes("{");
+  if (whole(left) || whole(right) || (mixed(left) && mixed(right))) return true;
+  const pattern = (segment: string) => new RegExp(`^${segment.split(/\{[^{}]*\}/u).map((part) => part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join(".+")}$`, "iu");
+  if (mixed(left)) return pattern(left).test(right);
+  if (mixed(right)) return pattern(right).test(left);
+  return left.toLowerCase() === right.toLowerCase();
+}
+
 /** Reads a route symbol's name back into a pattern. */
 export function parseRouteSymbol(name: string): RoutePattern {
   const space = name.indexOf(" ");
