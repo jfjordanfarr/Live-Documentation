@@ -25,7 +25,18 @@ export const ROUTE_KIND = "route";
 /** The kind of a symbol that is an address a service listens on. */
 export const ADDRESS_KIND = "address";
 /** The kinds of symbols a database script declares. */
-export const SQL_OBJECT_KINDS: ReadonlySet<string> = new Set(["procedure", "table", "view", "sql-function"]);
+export const SQL_OBJECT_KINDS: ReadonlySet<string> = new Set(["procedure", "table", "view", "sql-function", "sequence", "sql-type"]);
+/** The kind of a database's type (`CREATE TYPE`), named apart from a source language's type alias. */
+export const SQL_TYPE_KIND = "sql-type";
+/**
+ * The verb of a reference that is a type a parameter or a variable is declared with. Such a name is drawn to the type a
+ * script creates and is otherwise kept by no name, unlike a table's: SQL Server's own types (`INT`, `sysname`,
+ * `hierarchyid`) and another engine's are written as any other, and nothing in the text tells them from a type the scan
+ * lacks.
+ */
+export const SQL_TYPE_VERB = "TYPE";
+/** The verb of a reference that takes a sequence's next value. */
+export const SQL_SEQUENCE_VERB = "NEXT VALUE FOR";
 /** The kinds of the symbol a project file publishes: what the project builds. */
 export const PROJECT_KINDS: ReadonlySet<string> = new Set(["library", "program", "web"]);
 /** The kind of the symbol a package manifest publishes. */
@@ -311,10 +322,13 @@ export function sqlObjectName(raw: string): SqlObjectName {
   return { parts: named.slice(-2).filter((part) => part !== "").map((part) => part.toLowerCase()), linked: parts.length === 4 };
 }
 
-/** The kind of a `CREATE` statement, as a symbol kind. A SQL function is `sql-function`, so that it is never mistaken for a function of a source language. */
+/**
+ * The kind of a `CREATE` statement, as a symbol kind. A SQL function is `sql-function` and a SQL type `sql-type`, so that
+ * neither is ever mistaken for a function or a type alias of a source language.
+ */
 function sqlKind(keyword: string): string {
   const lower = keyword.toLowerCase();
-  return lower === "proc" ? "procedure" : lower === "function" ? "sql-function" : lower;
+  return lower === "proc" ? "procedure" : lower === "function" ? "sql-function" : lower === "type" ? SQL_TYPE_KIND : lower;
 }
 
 /**
@@ -404,8 +418,17 @@ function makesTemporaryObject(modifiers: readonly string[]): boolean {
   return modifiers.some((modifier) => modifier === "TEMP" || modifier === "TEMPORARY") && !modifiers.includes("GLOBAL");
 }
 
-/** The kinds of `CREATE` a script's symbols are made from. */
-const SQL_DECLARED_KINDS: ReadonlySet<string> = new Set(["PROCEDURE", "PROC", "TABLE", "VIEW", "FUNCTION"]);
+/**
+ * The kinds of `CREATE` a script's symbols are made from: a procedure, a table, a view, a function, a sequence, and a
+ * type (T-SQL's table type and alias type, Oracle's object and collection types, PostgreSQL's composite and enum types).
+ */
+const SQL_DECLARED_KINDS: ReadonlySet<string> = new Set(["PROCEDURE", "PROC", "TABLE", "VIEW", "FUNCTION", "SEQUENCE", "TYPE"]);
+
+/**
+ * The kinds of object a module's body may create when it runs, which are then no object the script creates: a table, a
+ * type and a sequence. T-SQL lets no procedure, function, view or trigger be created but first in its batch.
+ */
+const SQL_KINDS_A_BODY_CREATES: ReadonlySet<string> = new Set(["TABLE", "TYPE", "SEQUENCE"]);
 
 /**
  * The kinds of module whose body is statements. In T-SQL each must be the
@@ -414,6 +437,12 @@ const SQL_DECLARED_KINDS: ReadonlySet<string> = new Set(["PROCEDURE", "PROC", "T
  * the script.
  */
 const SQL_MODULES_WITH_BODIES: ReadonlySet<string> = new Set(["PROCEDURE", "PROC", "FUNCTION", "TRIGGER"]);
+
+/** The kinds of module whose parameters T-SQL declares after its name, each `@name [AS] type`. */
+const SQL_MODULES_WITH_PARAMETERS: readonly string[] = ["PROCEDURE", "PROC", "FUNCTION"];
+
+/** The words at which a list of declared variables or parameters ends, at its own depth: the body or the next statement begins. */
+const SQL_DECLARATIONS_END: ReadonlySet<string> = new Set([...SQL_STATEMENT_STARTS, "AS", "RETURNS", "FOR"]);
 
 /** The kinds of module an `ALTER` redefines; the `ALTER` uses the module, and where the script itself creates it, stands for its definition. */
 const SQL_ALTERED_MODULES: readonly string[] = ["PROCEDURE", "PROC", "FUNCTION", "VIEW", "TRIGGER"];
@@ -651,6 +680,64 @@ function readCall(tokens: SqlToken[], start: number): { parts: string[]; end: nu
   return name && name.parts.length >= 2 && isSymbol(tokens[name.end], "(") ? name : undefined;
 }
 
+/**
+ * The types of the variables a list declares from `start` on: a module's parameters, read from just past its name
+ * (`@ids [dbo].[GuidIdArray] READONLY`, `(@id INT, @at DATETIME2(7))`), or a `DECLARE`'s variables (`DECLARE @ids AS
+ * dbo.GuidIdArray, @n INT`). Each variable that opens the list or follows one of its commas declares the type named
+ * after it, after an `AS` too. The list ends, at its own depth, at a `;`, at the parenthesis that closes it, or at a word
+ * that begins the module's body or the next statement (an `AS` that follows no variable, `RETURNS`, `WITH`, `FOR`, or
+ * any word a statement begins with). A built-in type (`INT`, `sysname`) is read as any other name; it binds to no type a
+ * script creates, and a type's name that binds to none is kept by no name ({@link SQL_TYPE_VERB}).
+ */
+function declaredTypes(tokens: SqlToken[], start: number): Array<{ parts: string[]; end: number }> {
+  const types: Array<{ parts: string[]; end: number }> = [];
+  let depth = 0;
+  for (let at = start; at < tokens.length; at += 1) {
+    const token = tokens[at];
+    if (isSymbol(token, "(")) { depth += 1; continue; }
+    if (isSymbol(token, ")")) { if ((depth -= 1) < 0) break; continue; }
+    if (depth > 1) continue;
+    if (depth === 0 && (isSymbol(token, ";") || (token.kind === "word" && SQL_DECLARATIONS_END.has(token.value.toUpperCase()) && tokens[at - 1]?.kind !== "variable"))) break;
+    if (token.kind !== "variable" || (at !== start && !isSymbol(tokens[at - 1], ",") && !isSymbol(tokens[at - 1], "("))) continue;
+    const typeAt = isWord(tokens[at + 1], "AS") ? at + 2 : at + 1;
+    // A table variable, `DECLARE @t TABLE (…)`, declares its columns' types.
+    if (isWord(tokens[typeAt], "TABLE") && isSymbol(tokens[typeAt + 1], "(")) types.push(...columnTypes(tokens, typeAt + 1));
+    const type = readName(tokens, typeAt);
+    if (type) types.push(type);
+  }
+  return types;
+}
+
+/** The words that open an item of a table's definition that is no column: a constraint, a key, an index or a period. */
+const SQL_TABLE_ITEMS_NOT_COLUMNS: readonly string[] = ["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "INDEX", "KEY", "PERIOD"];
+
+/**
+ * The types of the columns a table's definition declares, in the parentheses opening at `open` (`CREATE TABLE t (…)`,
+ * `CREATE TYPE t AS TABLE (…)`, `DECLARE @t TABLE (…)`): each item at the list's own depth that is a column, its name
+ * and then its type. A built-in type is read as any other name, and binds to no type a script creates.
+ */
+function columnTypes(tokens: SqlToken[], open: number): Array<{ parts: string[]; end: number }> {
+  const types: Array<{ parts: string[]; end: number }> = [];
+  const close = groupEnd(tokens, open) - 1;
+  for (let at = open + 1; at < close; at = itemEnd(tokens, at, close) + 1) {
+    if (isWord(tokens[at], ...SQL_TABLE_ITEMS_NOT_COLUMNS) || (tokens[at]?.kind !== "word" && tokens[at]?.kind !== "name")) continue;
+    const type = readName(tokens, at + 1);
+    if (type) types.push(type);
+  }
+  return types;
+}
+
+/** The index of the comma that ends the item of a parenthesised list starting at `start`, or of the list's `close`. */
+function itemEnd(tokens: SqlToken[], start: number, close: number): number {
+  let depth = 0;
+  for (let at = start; at < close; at += 1) {
+    if (isSymbol(tokens[at], "(")) depth += 1;
+    else if (isSymbol(tokens[at], ")")) depth -= 1;
+    else if (depth === 0 && isSymbol(tokens[at], ",")) return at;
+  }
+  return close;
+}
+
 /** The index just past the parenthesised group opening at `open`. */
 function groupEnd(tokens: SqlToken[], open: number): number {
   let depth = 0;
@@ -793,22 +880,24 @@ export interface SqlReference {
  * IMMEDIATE` executes a string, which is not read), reads (`FROM`, `JOIN`,
  * `APPLY`, a `MERGE`'s `USING`), writes (`INSERT`, `UPDATE`, `DELETE`,
  * `MERGE`, with or without `INTO` and `FROM`), truncates or alters, what a
- * foreign key `REFERENCES`, and every function it calls by a name of two or
- * more parts. A name is no object of the database, and makes no reference,
+ * foreign key `REFERENCES`, the sequences whose next value it takes, and
+ * every function it calls by a name of two or more parts; and, apart, the
+ * types its parameters, variables and columns are declared with, which bind
+ * to types alone. A name is no object of the database, and makes no reference,
  * when it is a temporary table (`#name`), a common table expression of its
  * batch, a cursor a `FETCH … FROM` reads, a service a `BEGIN DIALOG … FROM`
  * names, as an `UPDATE`'s or a `DELETE`'s target a table source of the
  * statement's own `FROM`, or the engine's own: a name in a system schema, a
  * built-in table function, or a method of the `xml` type.
  */
-export function readSql(text: string): { declarations: SqlDeclaration[]; references: SqlReference[] } {
-  const read: SqlReading = { declarations: [], references: [], alters: new Map() };
+export function readSql(text: string): { declarations: SqlDeclaration[]; references: SqlReference[]; types: SqlReference[] } {
+  const read: SqlReading = { declarations: [], references: [], types: [], alters: new Map() };
   readSqlText(text, { offset: 0, inBody: false }, read);
   for (const declaration of read.declarations) {
     const altered = read.alters.get(alteredKey(declaration.name));
     if (!declaration.inBody && altered !== undefined && altered > declaration.line) declaration.line = altered;
   }
-  return { declarations: read.declarations, references: read.references };
+  return { declarations: read.declarations, references: read.references, types: read.types };
 }
 
 /**
@@ -841,6 +930,8 @@ function alteredKey(written: string): string {
 interface SqlReading {
   declarations: SqlDeclaration[];
   references: SqlReference[];
+  /** The types its parameters, variables and columns are declared with, built-in ones among them, read apart ({@link SQL_TYPE_VERB}). */
+  types: SqlReference[];
   alters: Map<string, number>;
 }
 
@@ -902,7 +993,7 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
       if (target && parts.length === 1 && statementSources(tokens, at).has(last.toLowerCase())) return;
       const raw = sqlWrittenName(place.server ? onServer(place.server, parts) : parts);
       const bindsBy = moduleSchema !== undefined && !SQL_DDL_VERBS.has(verb) ? { moduleSchema } : {};
-      references.push({ verb, name: sqlObjectName(raw), raw, ...bindsBy });
+      (verb === SQL_TYPE_VERB ? into.types : references).push({ verb, name: sqlObjectName(raw), raw, ...bindsBy });
     };
     /** Reads an executed string's text, which runs where the statement that executes it runs, or on the server named. */
     const execute = (literal: { text: string; line: number }, server?: string): void => {
@@ -921,12 +1012,15 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         while (isWord(tokens[at], ...CREATE_MODIFIERS) || (isWord(tokens[at], "NO") && isWord(tokens[at + 1], "FORCE"))) modifiers.push(tokens[at++].value.toUpperCase());
         if (isWord(tokens[at], "ASYMMETRIC", "SYMMETRIC")) at += 1;
         const kind = tokens[at]?.kind === "word" ? tokens[at].value.toUpperCase() : "";
+        // Oracle's `CREATE TYPE BODY t` gives the body of a type its spec created, no object of its own.
+        const body = kind === "TYPE" && isWord(tokens[at + 1], "BODY");
+        if (body) at += 1;
         // SQLite's, PostgreSQL's and MySQL's `IF NOT EXISTS` stands between the kind and the name; T-SQL writes none.
         const named = isWord(tokens[at + 1], "IF") && isWord(tokens[at + 2], "NOT") && isWord(tokens[at + 3], "EXISTS") ? at + 4 : at + 1;
         const name = readName(tokens, named);
         if (!name) continue;
-        if (SQL_DECLARED_KINDS.has(kind) && !name.parts[name.parts.length - 1].startsWith("#") && !makesTemporaryObject(modifiers) && !place.server) {
-          declarations.push({ kind: sqlKind(kind), name: sqlWrittenName(name.parts), line: token.line + place.offset, inBody: place.inBody || (kind === "TABLE" && inBody) });
+        if (SQL_DECLARED_KINDS.has(kind) && !body && !name.parts[name.parts.length - 1].startsWith("#") && !makesTemporaryObject(modifiers) && !place.server) {
+          declarations.push({ kind: sqlKind(kind), name: sqlWrittenName(name.parts), line: token.line + place.offset, inBody: place.inBody || (SQL_KINDS_A_BODY_CREATES.has(kind) && inBody) });
         }
         // A trigger written with its timing before its table, as SQLite, MySQL, PostgreSQL and Oracle write one
         // (`CREATE TRIGGER t AFTER INSERT ON x …`), opens no body that the rest of the script stands in: in none of
@@ -934,6 +1028,10 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         // name, runs to the end of its batch, as every T-SQL module does.
         if (SQL_MODULES_WITH_BODIES.has(kind) && (kind !== "TRIGGER" || isWord(tokens[name.end], "ON"))) inBody = true;
         if (SQL_MODULES_WITH_BODIES.has(kind) || kind === "VIEW") moduleSchema = moduleSchemaOf(kind, name, tokens);
+        if (SQL_MODULES_WITH_PARAMETERS.includes(kind)) for (const type of declaredTypes(tokens, name.end)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
+        // A table's columns, and a table type's (`CREATE TYPE t AS TABLE (…)`), declare their types.
+        const columns = kind === "TABLE" ? name.end : kind === "TYPE" && isWord(tokens[name.end], "AS") && isWord(tokens[name.end + 1], "TABLE") ? name.end + 2 : -1;
+        if (columns >= 0 && isSymbol(tokens[columns], "(")) for (const type of columnTypes(tokens, columns)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
         // A virtual table's `USING` names the module that makes it, SQLite's `fts5` or `rtree`, no table.
         if (modifiers.includes("VIRTUAL") && isWord(tokens[name.end], "USING") && isNameToken(tokens[name.end + 1])) {
           index = (isSymbol(tokens[name.end + 2], "(") ? groupEnd(tokens, name.end + 2) : name.end + 2) - 1;
@@ -948,8 +1046,13 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         if (!name) continue;
         refer("ALTER", name.parts, name.end, false);
         moduleSchema = moduleSchemaOf(tokens[index + 1].value.toUpperCase(), name, tokens);
+        if (isWord(tokens[index + 1], ...SQL_MODULES_WITH_PARAMETERS)) for (const type of declaredTypes(tokens, name.end)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
         if (!place.inBody && !place.server) into.alters.set(alteredKey(sqlWrittenName(name.parts)), token.line + place.offset);
         index = name.end - 1;
+        continue;
+      }
+      if (word === "DECLARE") {
+        for (const type of declaredTypes(tokens, index + 1)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
         continue;
       }
       if (word === "OPENQUERY" && isSymbol(tokens[index + 1], "(") && isNameToken(tokens[index + 2]) && isSymbol(tokens[index + 3], ",")) {
@@ -1005,6 +1108,10 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
       } else if ((word === "TRUNCATE" || word === "ALTER") && isWord(tokens[at], "TABLE")) {
         verb = `${word} TABLE`;
         at += 1;
+      } else if (word === "NEXT" && isWord(tokens[at], "VALUE") && isWord(tokens[at + 1], "FOR")) {
+        // T-SQL's, and the SQL standard's, next value of a sequence.
+        verb = SQL_SEQUENCE_VERB;
+        at += 2;
       }
       if (verb) {
         const name = readName(tokens, at);
@@ -1071,8 +1178,12 @@ export function sqlNameMatches(name: SqlObjectName, declared: SqlObjectName): bo
   return last === name.parts[0];
 }
 
-/** The declared objects a name matches, by {@link sqlNameMatches}. */
-export function matchSqlObject(name: SqlObjectName, index: WorkspaceSymbolIndex): DeclaredSqlObject[] {
+/**
+ * The declared objects a name matches, by {@link sqlNameMatches}: the types when `type` is set, the other objects when
+ * not. SQL Server keeps types (`sys.types`) apart from tables, views, procedures, functions and sequences
+ * (`sys.objects`), so a table and a type may share a name, and a parameter's type names the type alone.
+ */
+export function matchSqlObject(name: SqlObjectName, index: WorkspaceSymbolIndex, type = false): DeclaredSqlObject[] {
   let byName = sqlObjectsByNameCache.get(index);
   if (!byName) {
     byName = new Map();
@@ -1082,7 +1193,8 @@ export function matchSqlObject(name: SqlObjectName, index: WorkspaceSymbolIndex)
     }
     sqlObjectsByNameCache.set(index, byName);
   }
-  return (byName.get(name.parts[name.parts.length - 1]) ?? []).filter((object) => sqlNameMatches(name, { parts: object.parts, linked: false }));
+  return (byName.get(name.parts[name.parts.length - 1]) ?? [])
+    .filter((object) => (object.location.kind === SQL_TYPE_KIND) === type && sqlNameMatches(name, { parts: object.parts, linked: false }));
 }
 
 /**
@@ -1150,6 +1262,9 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
   const objects: SqlStringObjects = { declared: [], unresolved: [] };
   for (const reference of sqlReferences(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""))) {
+    // A sequence's next value, read in scripts since 2026-12-04, is not yet read in a source language's strings: whether
+    // it is is for the readers of those languages to settle.
+    if (reference.verb === SQL_SEQUENCE_VERB) continue;
     if (reference.raw.toLowerCase().includes(SQL_STRING_HOLE)) continue;
     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
     if (declared.length === 0) objects.unresolved.push(reference.raw);

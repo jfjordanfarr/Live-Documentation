@@ -1,10 +1,12 @@
 /**
  * SQL scripts (`.sql`).
  *
- * The procedures, tables, views and functions a script creates are its public
- * symbols; a table a procedure's body creates when it runs is not. The
- * objects it names after `FROM`, `JOIN`, `INSERT`, `EXEC` and their kin, and
- * the functions it calls, are its dependencies, matched by name to the
+ * The procedures, tables, views, functions, sequences and types a script
+ * creates are its public symbols; a table a procedure's body creates when it
+ * runs is not. The objects it names after `FROM`, `JOIN`, `INSERT`, `EXEC`
+ * and their kin, the functions it calls, the sequences whose next value it
+ * takes and the types its parameters and variables are declared with are its
+ * dependencies, matched by name to the
  * scripts that create them, a one-part name bound as T-SQL binds it (its
  * module's schema, then `dbo`). A name the script creates itself is its own
  * and draws no line; a name exactly one other script creates is drawn to it;
@@ -21,7 +23,7 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
-import { bindSqlName, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
+import { bindSqlName, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
 import type { LanguageAdapter } from "./index";
 
 /** Language adapter for SQL scripts: created objects as symbols, named objects as dependencies. */
@@ -32,25 +34,28 @@ export const sqlAdapter: LanguageAdapter = {
     const content  = await readSourceText(absolutePath, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
 
-    const { declarations, references } = readSql(content);
+    const { declarations, references, types } = readSql(content);
     const symbols: PublicSymbolEntry[] = declarations.filter((declaration) => !declaration.inBody).map((declaration) => ({
       name:     declaration.name,
       kind:     declaration.kind,
       location: { line: declaration.line, character: 1 }
     }));
 
-    const own        = declarations.map((declaration) => ({ name: declaration.name, ...sqlObjectName(declaration.name), sourcePath: thisFile }));
+    const own        = declarations.map((declaration) => ({ name: declaration.name, ...sqlObjectName(declaration.name), sourcePath: thisFile, type: declaration.kind === SQL_TYPE_KIND }));
     const source     = new Map<string, Set<string>>();
     const contract   = new Map<string, Set<string>>();
     const unresolved = new Set<string>();
     const several    = new Set<string>();
-    for (const reference of references) {
+    for (const reference of [...references, ...types]) {
+      // A type lives apart from the other objects: a parameter's, a variable's or a column's type names a type, any other use any other object.
+      const type    = reference.verb === SQL_TYPE_VERB;
       const matches = [
-        ...(symbolIndex ? matchSqlObject(reference.name, symbolIndex).map((object) => ({ name: object.name, parts: object.parts, sourcePath: object.location.sourcePath })) : []),
-        ...own.filter((created) => sqlNameMatches(reference.name, created))
+        ...(symbolIndex ? matchSqlObject(reference.name, symbolIndex, type).map((object) => ({ name: object.name, parts: object.parts, sourcePath: object.location.sourcePath })) : []),
+        ...own.filter((created) => created.type === type && sqlNameMatches(reference.name, created))
       ];
       const bound = bindSqlName(reference, matches);
-      if (bound.length === 0) unresolved.add(reference.raw);
+      // A type the scan does not create is kept by no name: it may be the engine's own ({@link SQL_TYPE_VERB}).
+      if (bound.length === 0 && !type) unresolved.add(reference.raw);
       const creators = sqlCreators(bound, thisFile);
       if (creators.several) several.add(reference.raw);
       for (const object of creators.linked) {

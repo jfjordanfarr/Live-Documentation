@@ -177,6 +177,61 @@ describe("sqlAdapter", () => {
     for (const file of ["SqlServer/Setup.sql", "MySql/Setup.sql", "Audit.sql", "Report.sql", "Caller.sql"]) expect(results.get(file)?.notices).toBeUndefined();
   });
 
+  it("publishes types and sequences, and draws a parameter's or a variable's type to its type and a next value to its sequence", async () => {
+    // Bitwarden's table types, as a procedure takes one and as a variable is declared with one, and eShop's sequences.
+    const results = await readScripts({
+      "GuidIdArray.sql":  "CREATE TYPE [dbo].[GuidIdArray] AS TABLE ([Id] UNIQUEIDENTIFIER NOT NULL);",
+      "Phone.sql":        "CREATE TYPE dbo.Phone FROM NVARCHAR(20) NOT NULL;",
+      "GuidIdArrayTable.sql": "CREATE TABLE dbo.GuidIdArray (Id INT);",
+      "catalog_hilo.sql": "CREATE SEQUENCE [dbo].[catalog_hilo] AS [bigint] START WITH 1 INCREMENT BY 10;",
+      "ReadMany.sql":     [
+        "CREATE PROCEDURE [dbo].[Cipher_ReadManyByIds]",
+        "    @Ids AS [dbo].[GuidIdArray] READONLY,",
+        "    @Owner dbo.Phone = NULL,",
+        "    @Count INT OUTPUT",
+        "AS",
+        "BEGIN",
+        "    DECLARE @More AS [dbo].[GuidIdArray], @Name sysname;",
+        "    SELECT NEXT VALUE FOR dbo.catalog_hilo;",
+        "    SELECT @Count = COUNT(*) FROM @Ids;",
+        "END"
+      ].join("\n"),
+      "Seed.sql":         "DECLARE @Ids dbo.GuidIdArray;\nINSERT INTO @Ids VALUES (NEWID());\nSELECT * FROM dbo.GuidIdArray;"
+    });
+    const symbols = (file: string) => (results.get(file)?.symbols ?? []).map((symbol) => `${symbol.kind} ${symbol.name} @${symbol.location?.line}`);
+    const lines   = (file: string) => (results.get(file)?.dependencies ?? []).map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+
+    expect(symbols("GuidIdArray.sql")).toEqual(["sql-type dbo.GuidIdArray @1"]);
+    expect(symbols("Phone.sql")).toEqual(["sql-type dbo.Phone @1"]);
+    expect(symbols("catalog_hilo.sql")).toEqual(["sequence dbo.catalog_hilo @1"]);
+    expect(lines("ReadMany.sql")).toEqual(["catalog_hilo.sql dbo.catalog_hilo", "GuidIdArray.sql dbo.GuidIdArray", "Phone.sql dbo.Phone"]);
+    // The table of the type's name is another object: a variable's type is the type, a FROM the table.
+    expect(lines("Seed.sql")).toEqual(["GuidIdArray.sql dbo.GuidIdArray", "GuidIdArrayTable.sql dbo.GuidIdArray"]);
+    expect(results.get("Seed.sql")?.dependencies.map((dependency) => dependency.resolvedPath)).toEqual(["GuidIdArray.sql", "GuidIdArrayTable.sql"]);
+  });
+
+  it("draws a column's type to its type, in a table, a table type and a table variable, and keeps no name for a type nothing creates", async () => {
+    const results = await readScripts({
+      "Phone.sql":    "CREATE TYPE dbo.Phone FROM NVARCHAR(20) NOT NULL;",
+      "Contact.sql":  "CREATE TABLE dbo.Contact (Id INT NOT NULL, Mobile dbo.Phone NULL, CONSTRAINT PK_Contact PRIMARY KEY (Id));",
+      "Contacts.sql": "CREATE TYPE dbo.Contacts AS TABLE (Mobile dbo.Phone);",
+      "Load.sql":     "DECLARE @t TABLE (Mobile dbo.Phone, Home dbo.Landline);\nSELECT Mobile FROM @t;"
+    });
+    const lines = (file: string) => (results.get(file)?.dependencies ?? []).map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+    expect(lines("Contact.sql")).toEqual(["Phone.sql dbo.Phone"]);
+    expect(lines("Contacts.sql")).toEqual(["Phone.sql dbo.Phone"]);
+    expect(lines("Load.sql")).toEqual(["Phone.sql dbo.Phone"]);
+  });
+
+  it("gives no symbol to Oracle's type body, nor to a type or sequence a procedure's body creates when it runs", async () => {
+    const results = await readScripts({
+      "ut_varchar2_list.sql": "CREATE OR REPLACE TYPE ut_varchar2_list AS TABLE OF VARCHAR2(4000);\n/\nCREATE OR REPLACE TYPE BODY ut_runner AS MEMBER FUNCTION f RETURN NUMBER IS BEGIN RETURN 1; END; END;\n/",
+      "Tests.sql":            "CREATE PROCEDURE Tests.[test it] AS\nBEGIN\n  CREATE TYPE Tests.TestType FROM INT;\n  CREATE SEQUENCE Tests.Numbers;\nEND;"
+    });
+    expect(results.get("ut_varchar2_list.sql")?.symbols.map((symbol) => `${symbol.kind} ${symbol.name}`)).toEqual(["sql-type ut_varchar2_list"]);
+    expect(results.get("Tests.sql")?.symbols.map((symbol) => `${symbol.kind} ${symbol.name}`)).toEqual(["procedure Tests.test it"]);
+  });
+
   it("publishes tables, views and functions, with brackets off", async () => {
     const scriptPath = path.join(workspaceRoot, "schema.sql");
     await fs.writeFile(scriptPath, [

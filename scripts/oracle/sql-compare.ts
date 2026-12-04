@@ -27,10 +27,11 @@
  *   - a type lives apart from the other objects, as SQL Server keeps types
  *     (`sys.types`) apart from tables, views, procedures, functions and
  *     sequences (`sys.objects`): a type's use binds to a type, any other use
- *     to any other object. A type's use that binds to no type of the folder is
- *     set aside, since SQL Server's own types (`sysname`, `hierarchyid`,
- *     `geography`) are written as any other and the parser tells them from the
- *     built-in ones only by name;
+ *     to any other object. A type's use that binds to no type of the folder
+ *     makes no line and keeps no name, and is set aside: SQL Server's own
+ *     types (`sysname`, `hierarchyid`, `geography`) and another engine's
+ *     (Oracle's `VARCHAR2`, in a table the parser reads) are written as any
+ *     other, and a reader of text cannot tell them from one the folder lacks;
  *   - a string the script executes (`EXEC('…')`, `sp_executesql N'…'`,
  *     `OPENQUERY(server, '…')`) is read when every part of it is written out,
  *     as the parser reads it: what it creates is the script's when the string
@@ -382,7 +383,7 @@ function expectations(record: ScriptDomRecord, graded: string[], reported: Reado
       const bound   = bindName(reference, [...candidates(reference), ...own.filter((object) => sameSpace(reference, object))]);
       if (bound.some((object) => object.file === file)) { count("the file's own"); continue; }
       if (new Set(bound.map((object) => object.file)).size > 1) { count("created by several other files"); continue; }
-      if (bound.length === 0 && reference.how === "type") { count("a type the folder does not create"); continue; }
+      if (bound.length === 0 && reference.how === "type") { count("a type no file of the folder creates"); continue; }
       const made: Line[] = bound.length > 0
         ? bound.map((object) => linkLine(object.file, object.name, reference.name.server !== undefined))
         : [keptLine(parts)];
