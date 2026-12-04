@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { closedFamily, fitHandle, fitParentPath, HANDLE_AIR, HANDLE_HOLD, HANDLE_LINE, HANDLE_FLOOR, HANDLE_STRIP, handleParts, handleReach, inEverySibling, stripColumns, wholeAtSeams, type ClosedSibling, type StripBox } from "./directory-handle";
+import { closedFamily, countPressHeight, fitHandle, fitParentPath, HANDLE_AIR, HANDLE_HOLD, HANDLE_LINE, HANDLE_FLOOR, HANDLE_STRIP, handleParts, handleReach, inEverySibling, stripColumns, wholeAtSeams, type ClosedSibling, type StripBox } from "./directory-handle";
 import type { HeldRoom } from "./held-lines";
 import { LOOK_SCALES } from "./ladder-steps";
 import { seamsOf } from "./word-seams";
@@ -215,6 +215,16 @@ describe("the closed boxes of one parent at a far look", () => {
     expect(closedFamily([counted("history", 240)], overview, floor, 8).boxes[0]).toEqual(after);
     // A box without counts is held as before.
     expect(closedFamily([sibling("history", 240)], floor, floor, 8).boxes[0].counts).toBeUndefined();
+  });
+
+  it("presses a held count over 24 px on the screen at the look's farthest zoom, within its box, never under 24 units", () => {
+    // At 2.2 and a farthest ratio of 0.285 a unit is 0.627 px: 38.3 units make 24 px, in a box of 120 units.
+    expect(countPressHeight(2.2, 0.285, 120) * 2.2 * 0.285).toBeCloseTo(24, 6);
+    // A box of 66 units holds 30 units at 2.2: the area stops at the box.
+    expect(countPressHeight(2.2, 0.285, 66)).toBeCloseTo(30, 6);
+    // Where a unit is a pixel or more, the area is the 24 units it is at reading size.
+    expect(countPressHeight(3.6, 0.3, 200)).toBe(24);
+    expect(countPressHeight(2.2, 0.285, 20)).toBe(24);
   });
 
   it("is nothing for no boxes", () => {

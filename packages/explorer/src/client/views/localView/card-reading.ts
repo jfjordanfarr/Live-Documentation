@@ -12,10 +12,10 @@ import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
 import type { DescriptionsZoomedOut, InspectionTarget } from "../../types";
 import { drawClosedSkin, drawHeldLooks } from "./card-factory";
 import { CELLS } from "./closed-looks";
-import { CLOSED_COUNT_PAD, CLOSED_COUNTS_BETWEEN, CLOSED_FOOT, closedFamily, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
+import { CLOSED_COUNT_PAD, CLOSED_COUNTS_BETWEEN, CLOSED_FOOT, closedFamily, countPressHeight, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
 import { chooseHeldHeader, chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
 import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount, type HeadBand } from "./ladder-rooms";
-import { FIRST_STEP, LAST_STEP, ladderScales, LOOK_BANDS, LOOK_SCALES, type LadderResistances, type ZoomLook } from "./ladder-steps";
+import { FIRST_STEP, LAST_STEP, ladderScales, LOOK_BANDS, LOOK_SCALES, overviewEdge, STEP_RATIO, type LadderResistances, type ZoomLook } from "./ladder-steps";
 import { onLayoutGrid } from "./layout-grid";
 import { oneLineName } from "./name-cut";
 import { COMPACT_AIR, filesNameScale, OVERVIEW_FILES_ATTRIBUTE, pinnedRowScales, wholeNameScale } from "./overview-files";
@@ -964,7 +964,9 @@ function closedBoxWrites(boxes: readonly HTMLElement[]): RoomWrite[] {
       family.forEach(({ box, held, left, top, cells, room }, index) => {
         const { scale, lines, under, counts } = drawn.boxes[index];
         writes.push([held, `data-lines-look-${look}`, lines.join("\n")], [box, `--closed-scale-${look}`, scale.toFixed(3)]);
-        if (counts) writes.push([box, `--closed-counts-y-${look}`, counts.top.toFixed(2)]);
+        // The counts' press area: 24 px on the screen at the look's farthest zoom, within the box.
+        if (counts) writes.push([box, `--closed-counts-y-${look}`, counts.top.toFixed(2)],
+          [box, `--closed-counts-hit-${look}`, countPressHeight(scale, look === "connections" ? overviewEdge() : STEP_RATIO ** -LAST_STEP, box.clientHeight).toFixed(2)]);
         // The skin with cells (2026-11-13) holds its cells at its name's scale in the room below the held name, down to
         // the air above the box's foot; drawHeldLooks draws them from this room, or none where the family draws none.
         if (cells) writes.push([box, `data-cells-${look}`, drawn.cells

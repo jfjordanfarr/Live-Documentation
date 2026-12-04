@@ -212,6 +212,19 @@ export interface ClosedSibling {
 
 /** The air between a closed box's held name and its counts on a line they share, in the name's own units. */
 export const CLOSED_COUNTS_GAP = 8;
+/** The least height of a count's press area on the screen, in CSS px: WCAG 2.2's 24 (the owner, 2026-12-01). */
+export const COUNT_PRESS = 24;
+
+/**
+ * A held count's press area down, in the name's own units (2026-12-04): 24 px on the screen at the farthest zoom the
+ * look holds it at, where a look holds the count at `scale` and the zoom's ratio to the reading scale is at least
+ * `farthest`; never less than 24 units, and never taller than the box, `boxHeight` in the map's units, so that it
+ * reaches over nothing of its neighbours. Laid out of flow, it grows no box.
+ */
+export function countPressHeight(scale: number, farthest: number, boxHeight: number): number {
+  return Math.max(COUNT_PRESS, Math.min(COUNT_PRESS / (scale * farthest), boxHeight / scale));
+}
+
 /** A held count's padding either side of its digits, in the name's own units (reading.css draws the same). */
 export const CLOSED_COUNT_PAD = 4;
 /** The air between a box's two counts, in the name's own units (reading.css draws the same). */
