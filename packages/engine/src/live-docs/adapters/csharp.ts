@@ -215,8 +215,11 @@ interface FileFacts {
   routeUses:      RouteUse[];
   /** String expressions that read like SQL: they may name procedures and tables. */
   sqlUses:        StringUse[];
-  /** Tables named by `Table` attributes, schema first when given. */
-  tableUses:      StringUse[];
+  /**
+   * Objects named by mapping attributes, schema first when given: Entity Framework's `[Table]`, bound to an object of
+   * any kind, and LINQ to SQL's `[Table(Name=…)]` and `[Function(Name=…)]`, bound to the kinds they name (`kinds`).
+   */
+  tableUses:      Array<StringUse & { kinds?: ReadonlySet<string> }>;
   /** The program's entry point: top-level statements, or a static `Main`. Top-level statements are the entry even beside a `Main`, as they are to the compiler. */
   program?:       ProgramEntry;
   /** Where the file's comments lie (`rangesOf`), so that the patterns of `csharp.dependencies` read the text with them written over. */
@@ -451,6 +454,11 @@ interface DeclaredAttribute {
   positional: SyntaxNode[];
   named:      Map<string, SyntaxNode>;
 }
+
+/** The kinds of database object a LINQ to SQL attribute's name binds to: a `Table` a table or view, a `Function` a procedure, or a function where it is composable. */
+const LINQ_TABLE_KINDS: ReadonlySet<string> = new Set(["table", "view"]);
+const LINQ_PROCEDURE_KINDS: ReadonlySet<string> = new Set(["procedure"]);
+const LINQ_FUNCTION_KINDS: ReadonlySet<string> = new Set(["sql-function"]);
 
 function attributesOf(node: SyntaxNode): DeclaredAttribute[] {
   const attributes: DeclaredAttribute[] = [];
@@ -937,7 +945,9 @@ class FileExtractor {
       } else if (attribute.name === "Table") {
         const table  = literalOf(attribute.positional[0]);
         const schema = literalOf(attribute.named.get("Schema"));
+        const mapped = this.linqToSqlName(attribute);
         if (table) this.facts.tableUses.push({ parts: [{ literal: schema ? `${schema}.${table}` : table }], scope: inner });
+        else if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped }], scope: inner, kinds: LINQ_TABLE_KINDS });
       }
     }
 
@@ -1023,6 +1033,11 @@ class FileExtractor {
           ...parameterReferences(node.childForFieldName("parameters"))
         ];
         if (nameNode && published) this.recordRoutes(node, nameNode.text, owner);
+        for (const attribute of attributesOf(node)) {
+          const mapped = attribute.name === "Function" ? this.linqToSqlName(attribute) : undefined;
+          const composable = attribute.named.get("IsComposable")?.text.trim() === "true";
+          if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped }], scope, kinds: composable ? LINQ_FUNCTION_KINDS : LINQ_PROCEDURE_KINDS });
+        }
         if (nameNode?.text === "Main" && modifiers.has("static")) this.facts.program ??= { symbol: "Main", line: nameNode.startPosition.row + 1 };
         break;
       }
@@ -1062,6 +1077,19 @@ class FileExtractor {
       if (child.type === "modifier") continue;
       this.visitExpression(child, scope);
     }
+  }
+
+  /**
+   * The name a LINQ to SQL mapping attribute gives (`[Table(Name = "dbo.X")]` on a class, `[Function(Name = "dbo.usp_X")]`
+   * on a method): its `Name`, a string literal, where the attribute is LINQ to SQL's, written in
+   * `System.Data.Linq.Mapping` or in a file that opens that namespace. Entity Framework's `[Table("X")]` gives its name
+   * by place, and is read where `[Table]` is; another library's `Function` or `Table` is not LINQ to SQL's.
+   */
+  private linqToSqlName(attribute: DeclaredAttribute): string | undefined {
+    const written = (attribute.node.childForFieldName("name")?.text ?? "").replace(/\s+/gu, "").replace(/^global::/u, "");
+    const qualified = written.includes(".");
+    if (qualified ? !written.startsWith("System.Data.Linq.Mapping.") : !this.facts.usings.includes("System.Data.Linq.Mapping")) return undefined;
+    return wholeLiteral(attribute.named.get("Name"));
   }
 
   /** The routes an action serves: its verb attributes and `Route` templates under the controller's prefix. */
@@ -2314,10 +2342,10 @@ function contractDependencies(
     // (`$"Please wait while {x} is sent from page {n}"`) reads like SQL around its holes, and its words are no names.
     if (pieces.every((piece) => piece !== null)) for (const raw of named?.unresolved ?? []) unresolved.add(raw);
   }
-  const objects: Array<{ name: SqlObjectName; raw: string }> = [];
+  const objects: Array<{ name: SqlObjectName; raw: string; kinds?: ReadonlySet<string> }> = [];
   for (const use of facts.tableUses) {
     const text = ownText(use, undefined);
-    if (text) objects.push({ name: sqlObjectName(text), raw: text });
+    if (text) objects.push({ name: sqlObjectName(text), raw: text, kinds: use.kinds });
   }
   // The by-name rule: a plain string that is, whole, the name of exactly one procedure the scan holds, bound as a name in
   // a C# string is. Each script that creates that procedure is joined. A string that names none, or several, draws
@@ -2327,7 +2355,7 @@ function contractDependencies(
   }
   for (const object of objects) {
     // A name in a C# string is no module's, so a one-part name binds as a loose script's does: to `dbo`'s object.
-    const declared = bindSqlName({ name: object.name }, symbolIndex ? matchSqlObject(object.name, symbolIndex) : []);
+    const declared = bindSqlName({ name: object.name }, symbolIndex ? matchSqlObject(object.name, symbolIndex).filter((match) => !object.kinds || object.kinds.has(match.location.kind)) : []);
     if (declared.length === 0) {
       unresolved.add(object.raw);
       continue;

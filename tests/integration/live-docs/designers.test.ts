@@ -21,11 +21,15 @@ const FIXTURE = path.resolve(__dirname, "../programs/csharp/designers");
 
 interface Expected {
   files: Record<string, {
-    symbols: Array<{ name: string; kind: string }>;
+    /** What the file offers; left out for a C# file, whose symbols are the C# reader's. */
+    symbols?: Array<{ name: string; kind: string }>;
     joins: Array<{ to: string; object: string; why: string }>;
     names: Array<{ name: string; why: string }>;
   }>;
 }
+
+/** A C# file of the fixture: only its lines to a script and its names kept by contract are held here, its type links being the C# reader's. */
+const isCode = (file: string): boolean => file.endsWith(".cs");
 
 const quiet = { info: () => undefined, warn: () => undefined, error: (message: string) => console.error(message) };
 
@@ -53,19 +57,19 @@ describe("designer files to the database objects they name", () => {
   };
 
   it("reads every designer file of the fixture and offers what its designer shows", () => {
-    const offered = Object.fromEntries(designers.map((file) => [file, graph.files[file].symbols.map((symbol) => ({ name: symbol.name, kind: symbol.kind })).sort((a, b) => a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind))]));
-    const wanted = Object.fromEntries(designers.map((file) => [file, [...expected.files[file].symbols].sort((a, b) => a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind))]));
+    const offered = Object.fromEntries(designers.filter((file) => expected.files[file].symbols !== undefined).map((file) => [file, graph.files[file].symbols.map((symbol) => ({ name: symbol.name, kind: symbol.kind })).sort((a, b) => a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind))]));
+    const wanted = Object.fromEntries(designers.filter((file) => expected.files[file].symbols !== undefined).map((file) => [file, [...expected.files[file].symbols!].sort((a, b) => a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind))]));
     expect(offered).toEqual(wanted);
   });
 
   it("joins each designer file to the objects it names, by the script that creates each, and to nothing else", () => {
-    const joined = Object.fromEntries(designers.map((file) => [file, [...new Set(graph.files[file].edges.filter((edge) => edge.to !== undefined).map((edge) => `${edge.to} ${objectOf(edge.label, edge.to!)} ${edge.basis ?? "source"}`))].sort()]));
+    const joined = Object.fromEntries(designers.map((file) => [file, [...new Set(graph.files[file].edges.filter((edge) => edge.to !== undefined && (!isCode(file) || edge.to.endsWith(".sql"))).map((edge) => `${edge.to} ${objectOf(edge.label, edge.to!)} ${edge.basis ?? "source"}`))].sort()]));
     const wanted = Object.fromEntries(designers.map((file) => [file, [...new Set(expected.files[file].joins.map((join) => `${join.to} ${join.object} contract`))].sort()]));
     expect(joined).toEqual(wanted);
   });
 
   it("keeps each name nothing in the scan creates as a name with no wire, and keeps no other name", () => {
-    const names = Object.fromEntries(designers.map((file) => [file, graph.files[file].edges.filter((edge) => edge.to === undefined).map((edge) => `${edge.label} ${edge.basis ?? "source"}`).sort()]));
+    const names = Object.fromEntries(designers.map((file) => [file, graph.files[file].edges.filter((edge) => edge.to === undefined && (!isCode(file) || edge.basis === "contract")).map((edge) => `${edge.label} ${edge.basis ?? "source"}`).sort()]));
     const wanted = Object.fromEntries(designers.map((file) => [file, expected.files[file].names.map((entry) => `${entry.name} contract`).sort()]));
     expect(names).toEqual(wanted);
   });
