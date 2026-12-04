@@ -176,6 +176,10 @@ The independent census of every file of a read kind ([bytes-census.py](bytes-cen
 - eShop `eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/CatalogItemHiLoGenerator.cs`, line 19: Entity Framework's `SqlQuery` asking the next value of `catalog_hilo`, a sequence in `Models/Infrastructure/dbo.catalog_hilo.Sequence.sql`.
 - The lazywinadmin profile's dot-sources (above) are the PowerShell reader's.
 
+## Verified
+
+`npm run safe:commit` at load 8 to 60: Live Docs, lint, build and the tests' type-check passed; the unit stage failed 5 of 4,345 cases, each a timed case in `forceGraphLayout.test.ts`, `worldMap/layout.test.ts` and `leaveOutModel.test.ts`, none of them in code this record changed, and the three files then passed alone (91 of 91). The gate stops at its first failing stage, so the rest was run by hand: integration 650 passed and 2 timed out (`cli-twin.test.ts`, which then passed alone, 3 of 3; `history-tree-forward.test.ts`, a 300 s case about history, not run again); the markdown, asset and symbol audits passed. The standing run's own tests and the route reader's: 66 of 66.
+
 ## Not done in this milestone
 
 - **The page on the whole export.** The command line runs out of its 2 GiB heap on 45,252 files; whether the page's tab does, and where, was not walked. A walk on the card with the list untouched was queued and stopped before it began, to hand this back within the hour. It is the first thing to measure next: it answers whether a person who drops such a checkout and presses Scan meets a crash.
