@@ -259,84 +259,78 @@ describe("csharpAdapter: SOAP service contracts", () => {
       });
     });
 
-    it("writes a name as XML does, and reads a raw string and a contract on a class", async () => {
-      await write("Service/Spaced.asmx", ["<%@ WebService Language=\"C#\" Class=\"Spaced\" %>"]);
+    it("reads a raw string, a contract on a class and an empty name as none, and declares nothing for a name XML would have to escape", async () => {
+      await write("Service/Spaced.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"Names.cs\" Class=\"Spaced\" %>"]);
+      await write("Service/Empty.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"Names.cs\" Class=\"Empty\" %>"]);
       await write("Service/Names.cs", [
         "[ServiceContract(Namespace = \"urn:d8\")] public interface @IEight { }",
         "[WebService(Name = \"My Service\", Namespace = \"urn:d10\")] public class Spaced : WebService { [WebMethod] public int A() { return 1; } }",
-        "[ServiceContract(Namespace = \"\"\"urn:d3\"\"\")] public class Ajax { [OperationContract] public int B() { return 1; } }"
+        "[ServiceContract(Namespace = \"\"\"urn:d3\"\"\")] public class Ajax { [OperationContract] public int B() { return 1; } }",
+        "[WebService(Name = \"\", Namespace = \"urn:c01\")] public class Empty : WebService { }",
+        "[ServiceContract(Name = \"A_x0020_B\", Namespace = \"urn:c03\")] public interface IEscaped { }"
       ]);
-      expect(await declared("Service/Names.cs")).toEqual(["{urn:d8}IEight @1", "{urn:d10}My_x0020_ServiceSoap @2", "{urn:d3}Ajax @3"]);
+      expect(await declared("Service/Names.cs")).toEqual(["{urn:d8}IEight @1", "{urn:d3}Ajax @3", "{urn:c01}EmptySoap @4"]);
     });
 
-    it("gives the door to the half of a partial class the `.asmx` names as its code-behind, and to a class an `.asmx` names with no code-behind by the project they share", async () => {
-      await write("Web/Orders.asmx.cs", ["[WebService(Namespace = \"urn:shop\")] public partial class Orders : WebService { }"]);
-      await write("Web/Orders.Methods.cs", ["public partial class Orders { [WebMethod] public int Count() { return 0; } }"]);
-      await asmxFile("Web/Orders.asmx.cs", "Orders");
-      await write("Site/Site.csproj", ["<Project />"]);
-      await write("Site/App_Code/Billing.cs", ["namespace Shop { [WebService(Namespace = \"urn:shop\")] public class Billing : WebService { } }"]);
-      await write("Site/Billing.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Billing, Shop\" %>"]);
-      expect(await declared("Web/Orders.asmx.cs")).toEqual(["{urn:shop}OrdersSoap @1"]);
-      expect(await declared("Web/Orders.Methods.cs")).toEqual([]);
-      expect(await declared("Site/App_Code/Billing.cs")).toEqual(["{urn:shop}BillingSoap @1"]);
-    });
-
-    it("draws the `.asmx` file to the class that gives its door wherever it stands, and keeps by name, and says, a class that gives none", async () => {
-      await write("Web/Web.csproj", ["<Project />"]);
-      await write("Web/Orders.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Services.Orders, Shop.Services\" %>"]);
-      await write("Services/Services.csproj", ["<Project />"]);
-      await write("Services/Orders.cs", ["namespace Shop.Services { [WebService(Namespace = \"urn:shop\")] public class Orders : WebService { } }"]);
-      await write("Web/Gone.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Gone\" %>"]);
-      await write("Web/Twice.asmx", ["<%@ WebService Language=\"C#\" Class=\"Twice\" %>"]);
-      await write("a/Twice.cs", ["public class Twice : WebService { }"]);
-      await write("b/Twice.cs", ["public class Twice : WebService { }"]);
-      await write("Web/Konst.asmx", ["<%@ WebService Language=\"C#\" Class=\"Konst\" %>"]);
-      await write("Web/Konst.cs", ["[WebService(Namespace = Names.Shop)] public class Konst : WebService { }"]);
+    describe("the class an `.asmx` names, in the code-behind it names, and nowhere else (the stop rule, after the ASMX rule's second review)", () => {
       const read = async (file: string) => {
         const result = await aspNetMarkupAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: written });
         return { lines: result?.dependencies.map((entry) => entry.resolvedPath ?? `kept ${entry.specifier}`), notices: result?.notices ?? [] };
       };
-      expect(await read("Web/Orders.asmx")).toEqual({ lines: ["Services/Orders.cs"], notices: [] });
-      expect(await read("Web/Gone.asmx")).toEqual({ lines: ["kept Shop.Gone"], notices: [{ reason: ASMX_REASONS.none, subject: "Shop.Gone" }] });
-      expect(await read("Web/Twice.asmx")).toEqual({ lines: ["kept Twice"], notices: [{ reason: ASMX_REASONS.several, subject: "Twice" }] });
-      expect(await read("Web/Konst.asmx")).toEqual({ lines: ["kept Konst"], notices: [{ reason: ASMX_REASONS.unread, subject: "Konst" }] });
-    });
 
-    describe("what the third review of 2026-12-04 found lost or claimed falsely, and now holds", () => {
-      it("a partial class's door stands on the half that carries [WebService], with its name, whichever half the `.asmx` names", async () => {
-        await write("Web/P.asmx.cs", ["public partial class P : WebService { [WebMethod] public int X() { return 1; } }"]);
-        await write("Web/P.Meta.cs", ["[WebService(Namespace = \"urn:partial\", Name = \"Pee\")] public partial class P { }"]);
-        await asmxFile("Web/P.asmx.cs", "P");
-        await write("Web/Q.a.cs", ["public partial class Q : WebService { [WebMethod] public int X() { return 1; } }"]);
-        await write("Web/Q.b.cs", ["[WebService(Namespace = \"urn:q\")] public partial class Q { }"]);
-        await write("Web/Q.asmx", ["<%@ WebService Language=\"C#\" Class=\"Q\" %>"]);
-        expect([await declared("Web/P.asmx.cs"), await declared("Web/P.Meta.cs")]).toEqual([[], ["{urn:partial}PeeSoap @1"]]);
-        expect([await declared("Web/Q.a.cs"), await declared("Web/Q.b.cs")]).toEqual([[], ["{urn:q}QSoap @1"]]);
-      });
-
-      it("finds the class an `.asmx` names in another project, as an assembly-qualified `Class` means, and a nested one written `Outer+Inner`", async () => {
+      it("gives a door to the class in the code-behind, nested ones written `Outer+Inner`, and keeps by name and says every other", async () => {
         await write("Web/Web.csproj", ["<Project />"]);
-        await write("Web/Orders.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Services.Orders, Shop.Services\" %>"]);
         await write("Web/N.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"N.asmx.cs\" Class=\"Ns.Outer+Inner\" %>"]);
         await write("Web/N.asmx.cs", ["namespace Ns { public class Outer { [WebService(Namespace = \"urn:n\")] public class Inner : WebService { } } }"]);
+        // An assembly-qualified class with no code-behind, the class in another project: the third milestone joined it; no longer.
+        await write("Web/Orders.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Services.Orders, Shop.Services\" %>"]);
         await write("Services/Services.csproj", ["<Project />"]);
         await write("Services/Orders.cs", ["namespace Shop.Services { [WebService(Namespace = \"urn:shop\")] public class Orders : WebService { } }"]);
-        expect(await declared("Services/Orders.cs")).toEqual(["{urn:shop}OrdersSoap @1"]);
-        expect(await declared("Web/N.asmx.cs")).toEqual(["{urn:n}InnerSoap @1"]);
-      });
-
-      it("looks past a code-behind that does not declare the class, and gives no door where two classes of the name stand apart", async () => {
-        await write("Web/Web.csproj", ["<Project />"]);
+        // A code-behind that declares no such class (a stale copy declares it elsewhere in the project).
         await write("Web/S.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"S.asmx.cs\" Class=\"Ns.S\" %>"]);
         await write("Web/S.asmx.cs", ["namespace Ns { public class Helper { } }"]);
         await write("Web/Real/S.cs", ["namespace Ns { [WebService(Namespace = \"urn:s\")] public class S : WebService { } }"]);
-        await write("site/Svc.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"~/App_Code/Svc.cs\" Class=\"Svc\" %>"]);
-        await write("site/App_Code/Svc.cs", ["[WebService(Namespace = \"urn:site\")] public class Svc : WebService { }"]);
-        await write("tools/Tool.cs", ["[WebService(Namespace = \"urn:tool\")] public class Svc : WebService { }"]);
-        expect(await declared("Web/Real/S.cs")).toEqual(["{urn:s}SSoap @1"]);
-        expect([await declared("site/App_Code/Svc.cs"), await declared("tools/Tool.cs")]).toEqual([[], []]);
+        // A contract written as a constant.
+        await write("Web/Konst.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"Konst.cs\" Class=\"Konst\" %>"]);
+        await write("Web/Konst.cs", ["[WebService(Namespace = Names.Shop)] public class Konst : WebService { }"]);
+
+        expect(await declared("Web/N.asmx.cs")).toEqual(["{urn:n}InnerSoap @1"]);
+        expect(await read("Web/N.asmx")).toEqual({ lines: ["Web/N.asmx.cs"], notices: [] });
+        expect([await declared("Services/Orders.cs"), await declared("Web/Real/S.cs")]).toEqual([[], []]);
+        expect(await read("Web/Orders.asmx")).toEqual({ lines: ["kept Shop.Services.Orders"], notices: [{ reason: ASMX_REASONS.noCodeBehind, subject: "Shop.Services.Orders" }] });
+        expect(await read("Web/S.asmx")).toEqual({ lines: ["Web/S.asmx.cs", "kept Ns.S"], notices: [{ reason: ASMX_REASONS.none, subject: "Ns.S" }] });
+        expect(await read("Web/Konst.asmx")).toEqual({ lines: ["Web/Konst.cs", "kept Konst"], notices: [{ reason: ASMX_REASONS.unread, subject: "Konst" }] });
       });
 
+      it("gives no door to a partial class whose code-behind half carries no [WebService], or whose other half is a proxy or a WCF contract (the second review's a01, f06, f07)", async () => {
+        await write("Web/P.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"P.asmx.cs\" Class=\"P\" %>"]);
+        await write("Web/P.asmx.cs", ["public partial class P : WebService { [WebMethod] public int X() { return 1; } }"]);
+        await write("Web/P.Attr.cs", ["[WebService(Name = K.N, Namespace = \"http://a01/\")] public partial class P { }"]);
+        await write("Web/F.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"F.asmx.cs\" Class=\"F\" %>"]);
+        await write("Web/F.asmx.cs", ["public partial class F { }"]);
+        await write("Web/F.More.cs", ["public partial class F : System.Web.Services.Protocols.SoapHttpClientProtocol { }"]);
+        await write("Web/H.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"H.asmx.cs\" Class=\"H\" %>"]);
+        await write("Web/H.asmx.cs", ["[WebService(Namespace = \"urn:h\")] public partial class H : WebService { }"]);
+        await write("Web/H.More.cs", ["public partial class H { [WebMethod] public int X() { return 1; } }"]);
+        for (const file of ["Web/P.asmx.cs", "Web/P.Attr.cs", "Web/F.asmx.cs", "Web/F.More.cs"]) expect(await declared(file)).toEqual([]);
+        expect((await read("Web/P.asmx")).notices).toEqual([{ reason: ASMX_REASONS.partial, subject: "P" }]);
+        expect([await declared("Web/H.asmx.cs"), await declared("Web/H.More.cs")]).toEqual([["{urn:h}HSoap @1"], []]);
+      });
+
+      it("draws no `.asmx` written in VB, or holding its own class, to a C# class of the name elsewhere (the second review's e02, e03)", async () => {
+        await write("vb/vb.vbproj", ["<Project />"]);
+        await write("vb/Svc.asmx", ["<%@ WebService Language=\"VB\" CodeBehind=\"Svc.asmx.vb\" Class=\"E02.Svc\" %>"]);
+        await write("vb/Svc.asmx.vb", ["Namespace E02", "Public Class Svc", "End Class", "End Namespace"]);
+        await write("inline/Svc.asmx", ["<%@ WebService Language=\"C#\" Class=\"E02.Svc\" %>", "namespace E02 { public class Svc : System.Web.Services.WebService { } }"]);
+        await write("cs/cs.csproj", ["<Project />"]);
+        await write("cs/Svc.cs", ["namespace E02 { [WebService(Namespace = \"http://e02/\")] public class Svc : WebService { } }"]);
+        expect(await declared("cs/Svc.cs")).toEqual([]);
+        expect((await read("vb/Svc.asmx")).lines).toEqual(["vb/Svc.asmx.vb", "kept E02.Svc"]);
+        expect((await read("inline/Svc.asmx")).lines).toEqual(["kept E02.Svc"]);
+      });
+    });
+
+    describe("what the third review of 2026-12-04 found, as the rule now stands", () => {
       it("reads a binding's arguments in their places when one names its parameter in place (`name: \"…\", \"urn:…\"`)", async () => {
         await service("EnterpriseServer/esPackages.asmx.cs", "esPackages", `[WebService(Namespace = "${ES}")]`);
         await write("Client/NonTrailing.cs", asmxProxy("NonTrailing", `[WebServiceBinding(name: "esPackagesSoap", "${ES}")]`, "SoapHttpClientProtocol"));

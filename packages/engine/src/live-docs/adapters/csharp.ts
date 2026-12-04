@@ -114,7 +114,6 @@ import {
 import { readDirectives, resolveDirectivePath } from "./aspnet";
 import { extractDynamicDependencies, type ConfigReference, type ResolvedTypeTarget } from "./csharp.dependencies";
 import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
-import { nearestProjectFolder } from "./dotnetPaths";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
 import { solutionIndex, type SolutionIndex } from "./dotnetSolutions";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
@@ -317,14 +316,14 @@ const HTTP_CLIENT_METHODS: ReadonlyMap<string, string> = new Map([
 const CONTROLLER_BASES = new Set(["ApiController", "Controller", "ControllerBase"]);
 
 /**
- * A name as XML writes it, as .NET's `XmlConvert.EncodeLocalName` does a WCF contract's or an ASMX service's name: each
- * character a name may not hold written `_xHHHH_`, so that `My Service` is `My_x0020_Service`.
+ * True for a contract's or a service's name XML writes as it stands: ASCII letters, digits, `_`, `.` and `-`, a letter or
+ * `_` first, and no `_xHHHH_`. Any other name .NET writes through `XmlConvert.EncodeLocalName`, whose rules (XML's NCName
+ * of the fourth edition, its own escape of `_x`, surrogate pairs) two reviews of 2026-12-04 found a simple imitation
+ * getting wrong; such a name declares nothing, and a proxy's, which the generator wrote already escaped, is read as
+ * written (the fourth milestone of `Probes/service-proxies/README.md`).
  */
-function xmlLocalName(name: string): string {
-  return Array.from(name).map((char, index) => {
-    const valid = index === 0 ? /[\p{L}_]/u : /[\p{L}\p{N}_.-]/u;
-    return valid.test(char) ? char : `_x${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}_`;
-  }).join("");
+function isPlainXmlName(name: string): boolean {
+  return /^[A-Za-z_][A-Za-z0-9_.-]*$/u.test(name) && !/_x[0-9A-Fa-f]{4}_/u.test(name);
 }
 
 /** The bases of a generated ASMX proxy: .NET's `SoapHttpClientProtocol`, and WSE 2's and 3's `WebServicesClientProtocol`. */
@@ -1484,16 +1483,14 @@ class FileExtractor {
   /**
    * The SOAP service contract a type declares, or the ones a generated proxy names, by the rule in three sentences of
    * the probe of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md),
-   * each name written as `openings.ts` writes it (`serviceContractName`), as XML writes a name (`xmlLocalName`):
+   * each name written as `openings.ts` writes it (`serviceContractName`), a name XML would escape declaring nothing (`isPlainXmlName`):
    * - an interface or a class with `[ServiceContract]` declares its `Name` (else the type's name) in its `Namespace`
    *   (else `http://tempuri.org/`); one the generator marked `[GeneratedCode]` is a client's copy, and names it
    *   instead;
-   * - a class an `.asmx` file's directive names (`<%@ WebService Class="…" CodeBehind="…" %>`) is an ASMX service, and
-   *   declares its `[WebService]` `Name` (else the class's name) followed by `Soap`, in its `[WebService]` `Namespace`
-   *   (else `http://tempuri.org/`): the attribute is read here, for every class (`DeclaredType.asmx`), and the door
-   *   given where an `.asmx` names the class (`asmxServices`, `asmxDoors`). Since the third milestone of 2026-12-04; before,
-   *   a class with a non-static `[WebMethod]` of its own was taken for one, which two reviews broke (a page, an abstract
-   *   base, a partial half, inherited methods, an attribute under `#if`);
+   * - a class an `.asmx` file's directive names, in the code-behind file it names (`<%@ WebService Class="…"
+   *   CodeBehind="…" %>`), is an ASMX service, and declares its `[WebService]` `Name` (else, or when empty, the class's
+   *   name) followed by `Soap`, in its `[WebService]` `Namespace` (else `http://tempuri.org/`): the attribute is read here,
+   *   for every class (`DeclaredType.asmx`), and the door given where an `.asmx` names the class (`asmxServices`);
    * - a class deriving from `SoapHttpClientProtocol` or WSE's `WebServicesClientProtocol` is an ASMX proxy, and names
    *   each `[WebServiceBinding]`'s `Name` in its `Namespace`.
    * Each value is a string literal written in the attribute. One written otherwise, a constant or an expression, is not
@@ -1534,8 +1531,10 @@ class FileExtractor {
     if (contract && (declared.kind === "interface" || declared.kind === "class")) {
       const name      = argument(contract, "Name");
       const namespace = argument(contract, "Namespace");
-      if (name === null || namespace === null || (name === undefined && declared.arity > 0)) return;
-      const written = serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, xmlLocalName(name ?? typeName));
+      // An empty `Name` is no name: WCF and ASMX then take the type's (the second review of the ASMX rule, its c01).
+      const named = name === "" ? undefined : name;
+      if (named === null || namespace === null || (named === undefined && declared.arity > 0) || !isPlainXmlName(named ?? typeName)) return;
+      const written = serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, named ?? typeName);
       if (attributes.some((attribute) => attribute.name === "GeneratedCode")) this.facts.contractUses.push(written);
       else declared.serviceContracts.push({ name: written, ...at(contract) });
       return;
@@ -1553,8 +1552,9 @@ class FileExtractor {
     const service   = attributes.find((attribute) => attribute.name === "WebService");
     const name      = service ? argument(service, "Name") : undefined;
     const namespace = service ? argument(service, "Namespace") : undefined;
-    if (name === null || namespace === null) return;
-    declared.asmx = { name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${xmlLocalName(name ?? typeName)}Soap`), ...at(service), attributed: service !== undefined };
+    const named = name === "" ? undefined : name;
+    if (named === null || namespace === null || !isPlainXmlName(named ?? typeName)) return;
+    declared.asmx = { name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${named ?? typeName}Soap`), ...at(service), attributed: service !== undefined };
   }
 
   /** A string expression that reads like SQL is kept, to be folded and searched for the objects it names. */
@@ -3073,8 +3073,10 @@ export interface AsmxService {
 
 /** Why the class an `.asmx` names gives no door. */
 export const ASMX_REASONS = {
-  none:     "ASMX services whose class no C# file of the scan declares, left without a door",
-  several:  "ASMX services whose class two or more classes of the scan could be, left without a door",
+  noCodeBehind: "ASMX services whose .asmx names no code-behind file of the scan (none written, one not found, or the class written in the .asmx itself), left without a door",
+  none:     "ASMX services whose code-behind declares no class of the name, left without a door",
+  several:  "ASMX services whose code-behind declares two classes of the name, left without a door",
+  partial:  "ASMX services whose class is partial and carries no [WebService] in its code-behind, left without a door",
   unread:   "ASMX services whose class gives no contract of its own (a [WebService] name or namespace written otherwise than as a string, a proxy, a WCF contract), left without a door"
 } as const;
 
@@ -3088,15 +3090,18 @@ const asmxCache = new WeakMap<WorkspaceFileIndex, Promise<AsmxServices>>();
 
 /**
  * The ASMX services the scan's `.asmx` files name, read once per run, each a door on the class it names: the directive's
- * `Class` (an assembly after a comma dropped, CLR's `Outer+Inner` read as `Outer.Inner`), found among the scan's classes
- * that are no proxy. Where the class is: in the code-behind the directive names (`CodeBehind`, resolved as the ASP.NET
- * reader resolves a directive's path) when it declares the class; else in the `.asmx`'s project; else anywhere in the scan,
- * as `Class="Ns.X, Assembly"` names a class of another assembly. Several classes of the name where it is looked for, not
- * the halves of one partial class, give no door. A partial class's door stands on the half that carries `[WebService]`,
- * else on the code-behind's, else on the first by path, and its name is read from the attribute wherever it stands. An
- * `.asmx` is ASP.NET's own word that the class answers SOAP at that address; a class no `.asmx` names serves none,
- * whatever methods it marks (the third milestone of 2026-12-04, and the third review's partial, nested, stale and
- * assembly-qualified cases).
+ * `Class` (an assembly after a comma dropped, CLR's `Outer+Inner` read as `Outer.Inner`), *in the code-behind file the
+ * directive names* (`CodeBehind`, resolved as the ASP.NET reader resolves a directive's path), and nowhere else. A
+ * directive with no code-behind of the scan, a code-behind that declares no class of the name or two, a class that gives
+ * no contract of its own, and a partial class whose code-behind half carries no `[WebService]` give no door, each said
+ * (`ASMX_REASONS`). An `.asmx` is ASP.NET's own word that the class answers SOAP at that address; a class no `.asmx`
+ * names serves none, whatever methods it marks.
+ *
+ * The simplest form, after the stop rule: the third milestone of 2026-12-04 looked for the class past its code-behind
+ * (the `.asmx`'s project, then the whole scan) and gathered a partial class's halves, and two reviews broke "no false
+ * door" by different means (a partial half's constant name, a VB or inline `.asmx` drawn to a C# class of another
+ * project); this form needs no search, and on every real `.asmx` read (WebsitePanel's 161 branches' and the samples')
+ * gives the same doors.
  */
 function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, table: TypeTable): Promise<AsmxServices> {
   if (!fileIndex) return Promise.resolve({ doors: new Map<string, DeclaredRoute[]>(), byAsmx: new Map<string, AsmxService[]>() });
@@ -3106,7 +3111,6 @@ function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | und
       const doors: AsmxDoors = new Map();
       const byAsmx = new Map<string, AsmxService[]>();
       const say = (asmx: string, service: AsmxService): void => { byAsmx.set(asmx, [...(byAsmx.get(asmx) ?? []), service]); };
-      const projectOf = (file: string): string => nearestProjectFolder(file, fileIndex) ?? "";
       const placed = new Set<string>();
       for (const file of Array.from(fileIndex).filter((candidate) => /\.asmx$/iu.test(candidate)).sort(compareText)) {
         let text: string;
@@ -3120,27 +3124,23 @@ function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | und
         for (const directive of readDirectives(text, "webservice").filter((candidate) => candidate.name === "webservice")) {
           const written = directive.attributes.get("class")?.split(",")[0]?.trim().replace(/\+/gu, ".");
           if (!written) continue;
-          const named = (table.byQualifiedName.get(written) ?? []).filter((record) => record.type.kind === "class");
-          const candidates = named.filter((record) => record.type.asmx !== undefined);
-          if (candidates.length === 0) {
-            say(file, { className: written, unlinked: named.length === 0 ? ASMX_REASONS.none : ASMX_REASONS.unread });
-            continue;
-          }
           const codeBehind = directive.attributes.get("codebehind")?.trim();
           const resolved = codeBehind ? await resolveDirectivePath(codeBehind, file, workspaceRoot, fileIndex) : undefined;
-          const behind = resolved && "file" in resolved ? resolved.file : undefined;
-          const near = (project: string) => candidates.filter((record) => projectOf(record.file) === project);
-          const group = behind !== undefined && candidates.some((record) => record.file === behind) ? near(projectOf(behind))
-            : near(projectOf(file)).length > 0 ? near(projectOf(file)) : candidates;
-          // The halves of one partial class, in one project, are one class; any other two of the name are two classes.
-          const one = group.length === 1 || (group.every((record) => record.type.partial) && new Set(group.map((record) => projectOf(record.file))).size === 1);
-          if (!one) {
-            say(file, { className: written, unlinked: ASMX_REASONS.several });
+          if (!resolved || !("file" in resolved)) {
+            say(file, { className: written, unlinked: ASMX_REASONS.noCodeBehind });
             continue;
           }
-          const ordered = [...group].sort((left, right) => compareText(left.file, right.file));
-          const carrier = ordered.find((record) => record.type.asmx!.attributed) ?? ordered.find((record) => record.file === behind) ?? ordered[0];
-          const { attributed: _attributed, ...door } = carrier.type.asmx!;
+          const declared = (table.byQualifiedName.get(written) ?? []).filter((record) => record.file === resolved.file && record.type.kind === "class");
+          if (declared.length !== 1) {
+            say(file, { className: written, unlinked: declared.length === 0 ? ASMX_REASONS.none : ASMX_REASONS.several });
+            continue;
+          }
+          const carrier = declared[0];
+          if (carrier.type.asmx === undefined || (carrier.type.partial && !carrier.type.asmx.attributed)) {
+            say(file, { className: written, unlinked: carrier.type.asmx === undefined ? ASMX_REASONS.unread : ASMX_REASONS.partial });
+            continue;
+          }
+          const { attributed: _attributed, ...door } = carrier.type.asmx;
           say(file, { className: written, file: carrier.file, contract: door.name });
           const key = `${carrier.file}\u0000${written}`;
           if (placed.has(key)) continue;
