@@ -241,6 +241,16 @@ The mojoPortal lowercase qualified name (`"mojoPortal.Web.Caching.MemoryCacheAda
   - DNN's 2 reflection lines now expected and missing (held so with the reason), by the trade above.
   - No other true line lost.
 
+**The standing run, whole**, `npm run proof:real-repositories -- --strict` at `130ce8186`, all nineteen corpora, with a cache folder of its own: exit 0, no strict finding.
+- Every corpus held to lines read by hand lost no true line:
+  - WebsitePanel trunk 50 true drawn and 11 false undrawn;
+  - WCF samples 6 and 6;
+  - mojoPortal 9 false undrawn;
+  - WebsitePanel's branches 4 true and 3 false undrawn;
+  - DNN's two reflection lines expected, as above.
+- The three procedure oracles broke no place.
+- WebsitePanel's whole export finished this time, in 902 s at a peak of 2,053 MiB.
+
 ## Not this builder's, read for root
 
 **Review-2's `Binary/Site/Report.cs`:** its `SqlCommand` binds, since the shared Bin rule, to `Lib.Data.SqlCommand` (`LoggedCommand.cs`), the workspace's own class. The procedure rule still draws the line to `dbo.BinaryCommandProc` that the case forbids. The rule reads a string "where a command's text is set" (`new …Command("…")` in a member that writes `CommandType.StoredProcedure`) and does not ask what the command's type binds to.
