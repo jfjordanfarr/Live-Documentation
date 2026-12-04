@@ -1,0 +1,68 @@
+total 34.29 s
+    6.95 s  (idle) :0
+    6.20 s  (garbage collector) :0
+    2.52 s  (program) :0
+    1.91 s  linkNames scanner/live-documentation-scanner.html:29196
+    1.36 s  graphFileOf scanner/live-documentation-scanner.html:29823
+-- a stretch of 7289 ms busy:
+      7289 ms  (root)
+      5465 ms  openExplorerWith
+      5465 ms  openFromFpkBytes
+      5432 ms  mountExplorerBundle
+      5432 ms  onOpenExplorer
+      5424 ms  startExplorer
+      2780 ms  renderCurrentView
+      2772 ms  render
+      2761 ms  drawScene
+      2749 ms  renderBranches
+      2012 ms  dressCards
+      2009 ms  unconnectedOf
+      2009 ms  rowPresentation
+      1990 ms  unconnectedSymbols
+      1984 ms  (anon)
+      1859 ms  explorerGraphOf
+      1760 ms  (garbage collector)
+       731 ms  addLink2
+       574 ms  exploreWith
+       574 ms  explorationOf
+       562 ms  exploreBranches
+       518 ms  buildSelfLoopEdges
+       344 ms  searchIndexOf
+       343 ms  directoriesOf2
+       335 ms  touch
+       276 ms  publicSymbolsExtendedOf
+       136 ms  directoryIndex
+       123 ms  marbleCounts
+       119 ms  createForceGraphView
+       117 ms  layoutStarts
+-- a stretch of 1109 ms busy:
+      1111 ms  (root)
+       788 ms  (garbage collector)
+       255 ms  hydrateStoredScan
+       241 ms  file
+       219 ms  graphFileOf
+       179 ms  (anon)
+       115 ms  get
+        88 ms  walkSymbol
+        71 ms  landing
+        68 ms  (program)
+        53 ms  linkNames
+        34 ms  list
+        29 ms  id
+        29 ms  str
+        20 ms  items
+        20 ms  walkFacts
+        20 ms  walkFile
+        20 ms  decodeChunk
+        20 ms  decodeKept
+        20 ms  fileAt
+        16 ms  percentDecoded2
+        15 ms  varint
+        13 ms  isIndex
+        12 ms  update
+        11 ms  step
+        11 ms  said
+        11 ms  normalizedPath
+        10 ms  push
+         8 ms  walkType
+         7 ms  byte
