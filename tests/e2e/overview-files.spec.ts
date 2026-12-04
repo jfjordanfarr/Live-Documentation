@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { choose } from "./search-bar";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
 
 /**
  * Files only at the farthest zoom (Tuning → 2D Layout → Zoomed Out Fully, a trial for the owner's eye of 2026-11-13; the
@@ -133,8 +133,10 @@ for (const [what, pins] of [
     // Files only means files and what the person pinned by name (2026-11-15): until then a symbol pinned by name drew no
     // row and no wire of its own at this look, and nothing on the map said which symbol was pinned.
     test.setTimeout(240_000);
+    // Every connected file a card (EVERY_CARD): renderBranches is used by many files, and folded by Pin That Many Use
+    // (the default since 2026-12-04) its own wires lead to closed folders, where no wire is drawn.
     await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
     });
     await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: branchRenderer, pinSet: { entries: [...pins] } })}`);
     await page.locator(`.node-card[data-id="${branchRenderer}"]`).waitFor({ timeout: 60_000 });
