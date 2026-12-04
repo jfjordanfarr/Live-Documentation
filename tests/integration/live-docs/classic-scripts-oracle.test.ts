@@ -1,13 +1,16 @@
 /**
  * The JavaScript reader's classic scripts held to the TypeScript compiler's binder, on a site made to hold every trap
- * of scope this reader must not fall into (`fixtures/classic-scripts`, its README lists them).
+ * of scope a reader of them must not fall into (`fixtures/classic-scripts`, its README lists them).
  *
- * The rule (`classicScripts.ts`, measured on 2026-12-04, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/
- * Probes/classic-scripts/README.md): a classic script's use of a name no scope of its own declares is drawn to the one
- * other classic script of the workspace that declares the name at its own level; a name two or more declare, or the
- * browser gives every script, is drawn nowhere. `scripts/oracle/classic-scripts.ts` writes the rule again over what
- * the compiler binds; its answer for this site is committed (`expected/oracle.json`), and the hand reading of the same
- * site is written out below, so that a change to the oracle, the reader or the rule shows here.
+ * The rule measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/classic-scripts/
+ * README.md): a classic script's use of a name no scope of its own declares is drawn to the one other classic script of
+ * the workspace that declares the name at its own level; a name two or more declare, or the browser gives every script,
+ * is drawn nowhere. `scripts/oracle/classic-scripts.ts` writes the rule over what the compiler binds; its answer for
+ * this site is committed (`expected/oracle.json`), and the hand reading of the same site is written out below. The
+ * reader offers each classic script's globals as its symbols and draws none of these uses: on real code the rule drew
+ * false lines an independent review found, by means no reading of the scripts alone can mend (a page's inline script,
+ * alternative builds of one library), so drawing them waits on the owner's choice. The oracle's lines are held here as
+ * the reader's known misses, each one, so that a change to the oracle, the reader or the rule shows.
  */
 import * as fs from "node:fs";
 import path from "node:path";
@@ -41,10 +44,18 @@ describe("classic scripts against the compiler's binder", () => {
     ]);
   });
 
-  it("the reader draws what the compiler's reading draws, name for name, and nothing else", async () => {
+  it("the reader draws none of the rule's lines: each is a known miss, and it draws nothing else between scripts", async () => {
     const oracle = oracleLines(FIXTURE, files);
     const reader = await readerLines(FIXTURE, files, oracle.classic);
-    expect(differences(oracle.lines, reader)).toEqual([]);
+    expect(differences(oracle.lines, reader)).toEqual([
+      "site/js/own-copy.js -> site/js/common.js : settings",
+      "site/js/page.js -> site/js/common.js : VERSION",
+      "site/js/page.js -> site/js/common.js : Widget",
+      "site/js/page.js -> site/js/common.js : apiRoot",
+      "site/js/page.js -> site/js/common.js : bumpCounter",
+      "site/js/page.js -> site/js/common.js : firstRetry",
+      "site/js/page.js -> site/js/common.js : settings"
+    ]);
     expect(differences(reader, oracle.lines)).toEqual([]);
   }, 60_000);
 

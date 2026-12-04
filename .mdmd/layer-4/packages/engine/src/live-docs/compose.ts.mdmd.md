@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/compose.ts`
-- Generated At: 2026-12-03T18:02:53.623Z
+- Generated At: 2026-12-04T06:07:39.121Z
 
 ## Authored
 ### Purpose
@@ -63,7 +63,7 @@ Composes the `Public Symbols` section of a Live Doc.
 
 #### `composeDependencies` {#symbol-composedependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L611)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L613)
 - Returns: [`Dependency`](./document.ts.mdmd.md#symbol-dependency)[]
 
 ##### `composeDependencies` — Summary
@@ -87,7 +87,7 @@ its own even when a source-observed dependency names the same file.
 
 #### `composeCitedBy` {#symbol-composecitedby}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L816)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L818)
 - Returns: [`CitedBy`](./document.ts.mdmd.md#symbol-citedby)[]
 
 ##### `composeCitedBy` — Summary
@@ -104,7 +104,7 @@ engine's rule, `citingDocuments`.
 
 #### `composeEntries` {#symbol-composeentries}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L851)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L853)
 - Returns: [`Entry`](./document.ts.mdmd.md#symbol-entry)[]
 
 ##### `composeEntries` — Summary
@@ -134,7 +134,7 @@ no line here.
 
 #### `anchorReExports` {#symbol-anchorreexports}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L920)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L922)
 
 ##### `anchorReExports` — Summary
 A file's re-exports in the order its doc writes them, by name, each with its anchor: its name's anchor, and where it
@@ -148,7 +148,7 @@ a re-export lands on the heading it names.
 
 #### `composeReExports` {#symbol-composereexports}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L931)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L933)
 - Returns: [`ReExport`](./document.ts.mdmd.md#symbol-reexport)[]
 
 ##### `composeReExports` — Summary

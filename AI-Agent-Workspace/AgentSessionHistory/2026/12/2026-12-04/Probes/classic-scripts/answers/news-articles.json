@@ -1,0 +1,19 @@
+{
+ "folder": "news-articles",
+ "scripts": 9,
+ "classic": 9,
+ "nearMisses": {
+  "severalDeclare": 0,
+  "throughGlobalObject": 0,
+  "browserNameDeclared": 0
+ },
+ "lines": [
+  {
+   "from": "Includes/Uploader/handlers.00.07.61.js",
+   "to": "Includes/Uploader/swfupload.00.07.61.js",
+   "names": [
+    "SWFUpload"
+   ]
+  }
+ ]
+}

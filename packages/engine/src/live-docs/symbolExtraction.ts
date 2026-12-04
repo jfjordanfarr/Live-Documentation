@@ -10,6 +10,8 @@
 
 import ts from "typescript";
 
+import path from "../tooling/enginePath";
+import { isClassicScript, scriptGlobals } from "./classicScripts";
 import type { PublicSymbolEntry, TypeReference } from "./coreTypes";
 import {
   hasExportModifier,
@@ -60,6 +62,16 @@ export function inferScriptKind(extension: string): ts.ScriptKind {
  * @returns A location-sorted list of exported symbols suitable for Live Doc rendering.
  */
 export function collectExportedSymbols(sourceFile: ts.SourceFile): PublicSymbolEntry[] {
+  // A classic script exports nothing; what it offers the page is what it declares at its own level (2026-12-04).
+  if (isClassicScript(sourceFile, path.extname(sourceFile.fileName).toLowerCase())) {
+    return scriptGlobals(sourceFile).map((global) => ({
+      name: global.name,
+      kind: global.kind,
+      isGlobal: true,
+      documentation: extractJsDocDocumentation(global.statement),
+      location: global.location
+    }));
+  }
   const collected: PublicSymbolEntry[] = [];
   const bindingOf = typeBindings(sourceFile);
 

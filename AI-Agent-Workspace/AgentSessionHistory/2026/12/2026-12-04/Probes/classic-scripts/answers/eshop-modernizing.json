@@ -1,0 +1,11 @@
+{
+ "folder": "eshop-modernizing",
+ "scripts": 195,
+ "classic": 88,
+ "nearMisses": {
+  "severalDeclare": 244,
+  "throughGlobalObject": 38,
+  "browserNameDeclared": 0
+ },
+ "lines": []
+}

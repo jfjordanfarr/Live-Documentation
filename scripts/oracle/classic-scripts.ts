@@ -3,10 +3,13 @@
  * Grades the JavaScript reader's reading of classic scripts on a whole folder against the TypeScript compiler's own
  * binder.
  *
- * The rule the reader draws by (`packages/engine/src/live-docs/classicScripts.ts`, measured on 2026-12-04): a classic
- * script's use of a name that no scope of its own declares is drawn to the one other classic script of the workspace
- * that declares the name at its own level; a name two or more other scripts declare is drawn nowhere, nor a name the
- * browser itself gives every script. Here the rule is written a second time over what the compiler says:
+ * The rule measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/classic-scripts/
+ * README.md): a classic script's use of a name that no scope of its own declares is drawn to the one other classic
+ * script of the workspace that declares the name at its own level; a name two or more other scripts declare is drawn
+ * nowhere, nor a name the browser itself gives every script. The reader offers classic scripts' globals and does not
+ * draw by this rule until the owner chooses (an independent review found false lines on real code that no reading of
+ * the scripts alone mends); on a branch that draws by it, this grades the drawing. Here the rule is written over what
+ * the compiler says:
  *
  *   classic   a `.js` file the compiler binds as neither an ES module nor CommonJS (its `externalModuleIndicator` and
  *             `commonJsModuleIndicator`, set as it binds the whole folder as one program);

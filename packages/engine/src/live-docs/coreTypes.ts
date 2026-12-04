@@ -143,6 +143,9 @@ export interface ResolvedSymbolLocation {
   /** True when the file re-exports the symbol rather than declaring it. */
   isReExport?: boolean;
 
+  /** True for a classic script's global, which another script reaches by its name alone (`classicScripts.ts`). */
+  isGlobal?: boolean;
+
   /** The line the symbol is declared at, which tells it from a namesake of the same file, an overload. */
   line?: number;
 
@@ -284,6 +287,9 @@ export interface PublicSymbolEntry {
 
   /** True when the file only re-exports the symbol from elsewhere and declares nothing itself. */
   isReExport?: boolean;
+
+  /** True for a name a browser's classic script declares at its own level, which every script of the page can name (`classicScripts.ts`). */
+  isGlobal?: boolean;
 
   /** Source location where the symbol is defined. */
   location?: LocationInfo;

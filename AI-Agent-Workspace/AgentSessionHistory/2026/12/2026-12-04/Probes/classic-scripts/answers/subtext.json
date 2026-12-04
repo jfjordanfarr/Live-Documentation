@@ -1,0 +1,74 @@
+{
+ "folder": "subtext",
+ "scripts": 109,
+ "classic": 109,
+ "nearMisses": {
+  "severalDeclare": 592,
+  "throughGlobalObject": 35,
+  "browserNameDeclared": 3
+ },
+ "lines": [
+  {
+   "from": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_flash/fck_flash.js",
+   "to": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/common/fck_dialog_common.js",
+   "names": [
+    "GetAttribute",
+    "GetE",
+    "OpenFileBrowser",
+    "SetAttribute",
+    "ShowE"
+   ]
+  },
+  {
+   "from": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_image/fck_image.js",
+   "to": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/common/fck_dialog_common.js",
+   "names": [
+    "GetAttribute",
+    "GetE",
+    "OpenFileBrowser",
+    "SetAttribute",
+    "ShowE"
+   ]
+  },
+  {
+   "from": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_link/fck_link.js",
+   "to": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/common/fck_dialog_common.js",
+   "names": [
+    "GetE",
+    "OpenFileBrowser",
+    "SetAttribute",
+    "ShowE"
+   ]
+  },
+  {
+   "from": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_universalkey/multihexa.js",
+   "to": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_universalkey/data.js",
+   "names": [
+    "Maj",
+    "Min"
+   ]
+  },
+  {
+   "from": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_universalkey/multihexa.js",
+   "to": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_universalkey/diacritic.js",
+   "names": [
+    "dia"
+   ]
+  },
+  {
+   "from": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_universalkey/multihexa.js",
+   "to": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/dialog/fck_universalkey/dialogue.js",
+   "names": [
+    "afficher",
+    "rechercher"
+   ]
+  },
+  {
+   "from": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/js/fckeditorcode_ie.js",
+   "to": "src/Subtext.Web/aspx/Providers/BlogEntryEditor/FCKeditor/editor/js/fckeditorcode_gecko.js",
+   "names": [
+    "GECKO_BOGUS"
+   ]
+  }
+ ]
+}
