@@ -100,6 +100,20 @@ What each reading does:
 
 **So no rule that tells a sequence from alternatives was found that the text supports.** Neither the engine, the folder (BlogEngine's archive is one folder; Appleseed spans several) nor a project (Appleseed and WebsitePanel have none) does it. What does tell them apart in every case read is which copy of the product the caller belongs to: the solution or project tree that holds both the C# and the script. WebsitePanel's trunk `DataProvider.cs` and the trunk's `Database/install_db.sql` sit under one `Trunk/`; each Release's under its own folder. That is the C# reader's project reach, extended to the scripts a solution's folder holds. It is the next measurement, not built.
 
+**Root's ruling, 2026-12-04 (the owner's to reverse).** A caller outside SQL whose name two or more scripts create is joined to none. The cost is said plainly: on a layout of install and upgrade scripts the trail from code to database is not drawn, 363 true lines on Appleseed and 689 on BugNET.
+- Appleseed's 30 hand-read joins stay in its procedure oracle as known misses, each with that reason.
+- Every reader now says such a name as the SQL reader does: the C# reader, the PowerShell reader and the designer readers. The run counts them under one reason, "names several scripts create, left unlinked".
+- `npm run proof:real-repositories -- --strict` exits 2 when an oracle says a place broken or a true line lost.
+
+**What I would measure next.** For each name that code outside SQL uses and two or more scripts create, read whether exactly one of the creating scripts shares the tree of the caller's own product. That tree is the folder of the nearest solution (`.sln`) above the caller, or failing one, the C# project's folder. Read it together with the engine, as a second fact and not a substitute: of the creators inside that tree, join every one when all are written for one engine (one database's history); join none when they are written for two, or when none or more than one copy of the product's tree holds them.
+- **The bar:**
+  - Appleseed's 30 joins come back, and BugNET's provider scripts with its database project.
+  - WebsitePanel's whole export joins its trunk only to the trunk's `install_db.sql`.
+  - mojoPortal's data layers still join nothing across engines.
+  - Every one of the second review's made cases draws nothing: two solutions' copies, two projects, SQL Server Compact, a three-part name, an archived copy.
+- **Hand readings first:** Appleseed's and BugNET's oracles as they stand, a seeded draw on the WebsitePanel export (it runs out of heap whole, so its folders one at a time), and mojoPortal's.
+- **What the measurement must say:** where a product keeps its scripts outside the solution's folder, the tree does not hold them and the name stays unlinked. How common that is in the owner's estate is the number that decides whether this rule is worth its machinery.
+
 ## Next
 
 - **A dialect read from the reader's own tokens**, so that comments, strings, nested comments and backslashes are the tokenizer's matter, not a pattern's. A script would be taken as one engine's only when its marks name that engine alone. A creator with no marks would be no candidate at all, rather than a winner by elimination. That is what would win back mojoPortal's 13 and the like. It is a second measured design, to be reviewed again before it is built.
