@@ -6,7 +6,7 @@ import { captureFromPage } from "../../scripts/layout-lab/capture";
 import { baselineConfig, driftOf, evaluate, layOut, type CycleSearch, type CycleTerms } from "../../scripts/layout-lab/evaluate";
 import { loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
-import { AT_READING_SIZE, arriveAtReadingSize, localMapSettled, localRetainUrl } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, arriveAtReadingSize, EVERY_CARD, localMapSettled, localRetainUrl } from "./still-picture";
 
 /**
  * The layout lab's model of the page, held to the page: a capture of each deck
@@ -15,7 +15,13 @@ import { AT_READING_SIZE, arriveAtReadingSize, localMapSettled, localRetainUrl }
  * height, the placement measure and the picture's size that the page gives.
  * A drift here means the card model has fallen behind the stylesheet, or
  * Pretext has disagreed with the browser on a text.
+ *
+ * Every case asks for the picture with every connected file a card (`EVERY_CARD`), the 2D map's default until
+ * 2026-12-04: the lab models cards, and no folder closed and counted by Pin That Many Use, which is the default since
+ * then and folds the repository's scopes (their pins join over a hundred files). The lab holds no twin of that picture.
  */
+test.beforeEach(async ({ page }) => { await askEveryCard(page); });
+
 for (const run of DECK_SCOPES) {
   test(`the layout lab reproduces the page to the pixel: ${run.bundle}, ${run.scopeName}`, async ({ page }) => {
     // The repository's two scopes are pictures of 114 and 132 cards, and their work is the page drawing one (5 to 6 s),
@@ -35,7 +41,7 @@ for (const run of DECK_SCOPES) {
     // wires stand, which since 2026-11-22 is during the shipped arrival's rest, with the easing to another look still
     // to come under it. Held at reading size, as this file's other cases are; this is for what the capture reads and
     // was not seen to change the case's time.
-    await arriveAtReadingSize(page);
+    await arriveAtReadingSize(page, false, EVERY_CARD);
     await page.setViewportSize({ width: 1600, height: 1000 });
     await page.goto(localRetainUrl(run.base, run.scope));
     const capture = await captureFromPage(page, run);
@@ -60,7 +66,7 @@ for (const run of DECK_SCOPES) {
     expect(chosen.starts, "the ranking's order and every seeded start were tried").toBeGreaterThanOrEqual(1 + seeds);
     expect(["ranked", "previous", ...Array.from({ length: seeds }, (_, i) => `seed ${i + 1}`)]).toContain(chosen.start);
     // The ranking's order alone, with no restarts, for comparison.
-    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, orderStarts: 0, searchStarts: 0 } } }) });
+    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, orderStarts: 0, searchStarts: 0 } } }) });
     await page.goto(localRetainUrl(run.base, run.scope));
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 15_000 });
     const ranked = await readRoot();
@@ -77,7 +83,7 @@ for (const run of [DECK_SCOPES[0], DECK_SCOPES[3]]) {
     await page.setViewportSize({ width: 1600, height: 1000 });
     // Both loads of this case are the growing composition, whose reading text it studies; Card Text defaults to fixed slots since 2026-11-05.
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardText: "grow" } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardText: "grow" } } })
     });
     await page.goto(localRetainUrl(run.base, run.scope));
     const capture = await captureFromPage(page, run);
@@ -86,7 +92,7 @@ for (const run of [DECK_SCOPES[0], DECK_SCOPES[3]]) {
     const predicted = layOut(capture, graph, run, config);
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
-      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardMaxWidth: 400, cardText: "grow" } } })
+      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardMaxWidth: 400, cardText: "grow" } } })
     });
     await page.goto(localRetainUrl(run.base, run.scope));
     const narrower = await captureFromPage(page, run);
@@ -107,7 +113,7 @@ async function cycleTrials(page: Page, file: string): Promise<{ walked: CycleSea
   const capture = await captureFromPage(page, run);
   const lab = evaluate(capture, await loadBundleGraph(run), run, baselineConfig());
   expect(driftOf(capture, lab), "the lab's first draw is the page's").toEqual([]);
-  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 1, searchPatience: 1 } } }) });
+  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 1, searchPatience: 1 } } }) });
   await page.goto(localRetainUrl(run.base, run.scope));
   await localMapSettled(page, 120_000);
   const trials = await page.evaluate(() => JSON.parse(document.querySelector<HTMLElement>("#map-container .local-placed")!.dataset.searchCycleTrials ?? "[]") as Array<{ predicted: CycleTerms; adopted: boolean }>);
@@ -161,7 +167,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     const run = DECK_SCOPES[0];
     // Both loads are the growing composition, whose reading geometry this studies (Card Text defaults to fixed slots since 2026-11-05).
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardText: "grow" } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardText: "grow" } } })
     });
     await page.goto(localRetainUrl(run.base, run.scope));
     const capture = await captureFromPage(page, run);
@@ -178,7 +184,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     const predicted = layOut(capture, graph, run, config);
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
-      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardMaxWidth: 225, cardText: "grow" } } })
+      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardMaxWidth: 225, cardText: "grow" } } })
     });
     await page.goto(localRetainUrl(run.base, run.scope));
     const narrower = await captureFromPage(page, run);
@@ -204,7 +210,7 @@ test("indented code in a reading block preserves whitespace in the capture and n
   });
   // Both loads are the growing composition, whose reading block this studies (Card Text defaults to fixed slots since 2026-11-05).
   await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardText: "grow" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardText: "grow" } } })
   });
   await page.goto(localRetainUrl(run.base, run.scope));
   const capture = await captureFromPage(page, run), graph = await loadBundleGraph(run);
@@ -213,7 +219,7 @@ test("indented code in a reading block preserves whitespace in the capture and n
   const config = { ...baselineConfig(), cardMaxWidth: 400 };
   const predicted = layOut(capture, graph, run, config);
   await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardMaxWidth: 400, cardText: "grow" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardMaxWidth: 400, cardText: "grow" } } })
   });
   await page.goto(localRetainUrl(run.base, run.scope));
   expect(driftOf(await captureFromPage(page, run), predicted)).toEqual([]);

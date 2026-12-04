@@ -19,6 +19,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { compressToEncodedURIComponent } from "lz-string";
 
+import type { LayoutSettings } from "../../packages/explorer/src/client/layout-presets";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
@@ -157,17 +158,37 @@ export const AT_READING_SIZE = { arrival: "reading" } as const;
  * presses what only the picture at reading size holds. The caller says in a line what that is. `shippedSearch` leaves the
  * continuing search as the product ships it, for a spec that runs without the suite's stored state.
  */
-export async function arriveAtReadingSize(page: Page, shippedSearch = false): Promise<void> {
+export async function arriveAtReadingSize(page: Page, shippedSearch = false, tuning: Record<string, unknown> = {}): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...(shippedSearch ? {} : { searchStarts: 0 }), ...AT_READING_SIZE } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...(shippedSearch ? {} : { searchStarts: 0 }), ...AT_READING_SIZE, ...tuning } } })
   });
 }
 
 export const localMapUrl = (base: string, file: string): string => `${base}?view=local&node=${encodeURIComponent(file)}`;
 
 /** The address of the Local Map with every file of the set retained whole, the first as the subject, at the view's own fit. */
-export function localRetainUrl(base: string, files: readonly string[]): string {
-  return `${base}?s=${compressToEncodedURIComponent(JSON.stringify({ v: 1, w: "map", n: files[0], p: files.map(n => ({ n, s: "*" })) }))}`;
+export function localRetainUrl(base: string, files: readonly string[], layout?: LayoutSettings): string {
+  return `${base}?s=${compressToEncodedURIComponent(JSON.stringify({ v: 1, w: "map", n: files[0], p: files.map(n => ({ n, s: "*" })), ...(layout ? { l: layout } : {}) }))}`;
+}
+
+/**
+ * The 2D map's tuning for a picture with every connected file a card, as it drew every pin before Pin That Many Use
+ * became its default (2026-12-04): the picture the layout lab models, which holds no folder closed by a pin's fold. A
+ * case writes it into the stored tuning; the lab's own browser, which has none, into the address.
+ */
+export const EVERY_CARD = { hubPins: "cards" } as const;
+
+/**
+ * Before the page starts, {@link EVERY_CARD} added to whatever tuning is stored then. Registered before a case's own
+ * stored tuning, it is overwritten by it, which then carries {@link EVERY_CARD} itself.
+ */
+export async function askEveryCard(page: Page): Promise<void> {
+  await page.addInitScript(({ key, version, every }) => {
+    const stored = JSON.parse(localStorage.getItem(key) ?? "null") as { version?: number; tuning?: { localMap?: Record<string, unknown> } } | null;
+    const state = stored ?? { version };
+    state.tuning = { ...state.tuning, localMap: { ...state.tuning?.localMap, ...every } };
+    localStorage.setItem(key, JSON.stringify(state));
+  }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION, every: EVERY_CARD });
 }
 
 export const forceGraphUrl = (base: string, file: string): string => `${base}?view=local&mode=3d&node=${encodeURIComponent(file)}`;

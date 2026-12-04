@@ -18,7 +18,7 @@ import path from "node:path";
 import { LAYOUT_PRESETS, type LayoutPreset } from "../../packages/explorer/src/client/layout-presets";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { ExplorerFilters, UnconnectedRows } from "../../packages/explorer/src/client/types";
-import { localRetainUrl } from "../../tests/e2e/still-picture";
+import { EVERY_CARD, localRetainUrl } from "../../tests/e2e/still-picture";
 import { TEXT_TOLERANCE, titleHeight, type TitleRoom } from "./card-model";
 import type { ReadingFlow } from "./reading-model";
 import { admitCompiledFunctions, ORIGIN, serveBundle, type ScopeRun } from "./scopes";
@@ -189,7 +189,8 @@ export async function captureScope(run: ScopeRun, preset: LayoutPreset = "relaxe
     await serveBundle(page);
     // A capture is of the first paint: the continuing search is off, so the page keeps the picture it first drew.
     await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...LAYOUT_PRESETS[preset].localMap, searchStarts: 0 } } }) });
-    await page.goto(`${ORIGIN}${localRetainUrl(run.base, run.scope)}`);
+    // The lab models every connected file a card, not the folders Pin That Many Use closes by default (2026-12-04).
+    await page.goto(`${ORIGIN}${localRetainUrl(run.base, run.scope, { localMap: EVERY_CARD })}`);
     return await captureFromPage(page, run);
   } finally {
     await browser.close();
