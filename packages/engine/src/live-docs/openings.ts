@@ -1394,6 +1394,15 @@ function sameDatabase(files: string[], thisFile: string, bounds: SqlScriptBounds
   return listed.length === 1 && bounds.projectsOf(listed[0]).some((project) => mine.includes(project)) ? listed : files;
 }
 
+/**
+ * The kind a name kept as written says it names (`KEPT_NAME_KINDS`), by the verb that names it: an EXEC runs a
+ * procedure, a call by a name of two parts a function, `NEXT VALUE FOR` takes a sequence's value; FROM, JOIN and the
+ * writes may name a table, a view or a table-valued function alike, any of a database's objects.
+ */
+export function sqlKeptKind(verb: string): string {
+  return verb === "EXEC" || verb === "EXECUTE" ? "procedure" : verb === "CALL" ? "sql-function" : verb === SQL_SEQUENCE_VERB ? "sequence" : DATABASE_OBJECT_KIND;
+}
+
 /** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */
 export const SQL_STRING_VERB = /\b(?:EXEC(?:UTE)?|INSERT\s+INTO|DELETE\s+FROM|UPDATE|FROM|JOIN|MERGE\s+INTO|TRUNCATE\s+TABLE)\s/iu;
 
@@ -1451,6 +1460,8 @@ export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSq
 export interface SqlStringObjects {
   declared:   DeclaredSqlObject[];
   unresolved: string[];
+  /** The kind each name of `unresolved` names, by its verb ({@link sqlKeptKind}); any object where two verbs disagree. */
+  kinds:      Map<string, string>;
   several:    string[];
 }
 
@@ -1468,7 +1479,7 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
   const statements = sqlStatementsOf(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""));
   if (statements === undefined) return undefined;
-  const objects: SqlStringObjects = { declared: [], unresolved: [], several: [] };
+  const objects: SqlStringObjects = { declared: [], unresolved: [], kinds: new Map(), several: [] };
   for (const reference of sqlReferences(statements)) {
     // A sequence's next value, read in scripts since 2026-12-04, is not yet read in a source language's strings: whether
     // it is is for the readers of those languages to settle.
@@ -1477,7 +1488,13 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
     // An empty name (`FROM [` before a hole) or a format's placeholder (`INSERT INTO [{0}]`) names nothing.
     if (reference.name.parts.length === 0 || /[{}]/u.test(reference.raw)) continue;
     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
-    if (declared.length === 0) { objects.unresolved.push(reference.raw); continue; }
+    if (declared.length === 0) {
+      const kind = sqlKeptKind(reference.verb);
+      const before = objects.kinds.get(reference.raw);
+      objects.kinds.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
+      if (before === undefined) objects.unresolved.push(reference.raw);
+      continue;
+    }
     const creators = soleCreator(declared);
     if (creators.several) objects.several.push(reference.raw);
     objects.declared.push(...creators.linked);

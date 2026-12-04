@@ -1385,7 +1385,7 @@ describe("csharpAdapter", () => {
       expect(result?.dependencies).toEqual([
         { specifier: "Database/archive.sql", resolvedPath: "Database/archive.sql", symbols: ["archive.OrdersKept"], kind: "import", basis: "contract" },
         { specifier: "Database/procs.sql",   resolvedPath: "Database/procs.sql",   symbols: ["CountOrders"],        kind: "import", basis: "contract" },
-        { specifier: "PurgeOrders",          symbols: [], kind: "import", basis: "contract", opening: "database-object" }
+        { specifier: "PurgeOrders",          symbols: [], kind: "import", basis: "contract", opening: "procedure" }
       ]);
     });
 

@@ -23,18 +23,9 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
-import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEQUENCE_VERB, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
+import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlKeptKind, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
 import { sqlScriptBounds } from "../sqlDatabases";
 import type { LanguageAdapter } from "./index";
-
-/**
- * The kind a name kept as written says it names (`KEPT_NAME_KINDS` in `openings.ts`), by the verb that names it: an EXEC
- * runs a procedure, a call by a name of two parts a function, `NEXT VALUE FOR` takes a sequence's value; FROM, JOIN and
- * the writes may name a table, a view or a table-valued function alike, any of a database's objects.
- */
-function keptKind(verb: string): string {
-  return verb === "EXEC" || verb === "EXECUTE" ? "procedure" : verb === "CALL" ? "sql-function" : verb === SQL_SEQUENCE_VERB ? "sequence" : DATABASE_OBJECT_KIND;
-}
 
 /** Language adapter for SQL scripts: created objects as symbols, named objects as dependencies. */
 export const sqlAdapter: LanguageAdapter = {
@@ -73,7 +64,7 @@ export const sqlAdapter: LanguageAdapter = {
     for (const { reference, type, bound } of uses) {
       // A type the scan does not create is kept by no name: it may be the engine's own ({@link SQL_TYPE_VERB}).
       if (bound.length === 0 && !type) {
-        const kind = keptKind(reference.verb);
+        const kind = sqlKeptKind(reference.verb);
         const before = unresolved.get(reference.raw);
         unresolved.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
       }

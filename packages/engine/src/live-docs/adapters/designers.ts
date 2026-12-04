@@ -112,7 +112,7 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
     if ("sql" in use) {
       const named = sqlStringObjects([use.sql], index);
       declared.push(...(named?.declared ?? []));
-      unresolved.push(...(named?.unresolved ?? []).map((name) => ({ name, kind: DATABASE_OBJECT_KIND })));
+      unresolved.push(...(named?.unresolved ?? []).map((name) => ({ name, kind: named?.kinds.get(name) ?? DATABASE_OBJECT_KIND })));
       several.push(...(named?.several ?? []));
       continue;
     }

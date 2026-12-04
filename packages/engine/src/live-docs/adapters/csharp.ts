@@ -2977,7 +2977,7 @@ function contractDependencies(
     for (const raw of named?.several ?? []) sayUnlinked(raw);
     // A name nothing declares is kept only from a string with no hole: an interpolated sentence of English
     // (`$"Please wait while {x} is sent from page {n}"`) reads like SQL around its holes, and its words are no names.
-    if (pieces.every((piece) => piece !== null)) for (const raw of named?.unresolved ?? []) keep(raw, DATABASE_OBJECT_KIND);
+    if (pieces.every((piece) => piece !== null)) for (const raw of named?.unresolved ?? []) keep(raw, named?.kinds.get(raw) ?? DATABASE_OBJECT_KIND);
   }
   const objects: Array<{ name: SqlObjectName; raw: string; kinds?: ReadonlySet<string> }> = [];
   for (const use of facts.tableUses) {
