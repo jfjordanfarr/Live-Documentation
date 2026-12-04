@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T10:17:34.875Z
+- Generated At: 2026-12-04T13:20:02.366Z
 
 ## Authored
 ### Purpose
@@ -32,27 +32,28 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 - The same night, before that, the constant folding went back to what it was before the rules, keeping only the stop at a same-named member that is no constant. A `using` inside a namespace came to name its namespace from there outward, as C# looks it up ([section 12](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#12-the-by-name-rule-a-procedures-name-as-a-plain-string)).
 - Since 2026-12-04 the by-name rule's places where a command's text is set grew by a census of how real code, legacy code included, names SQL ([the census](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md), asked for in [the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)): any plain string given to a call that also passes `CommandType.StoredProcedure`, wherever it stands (Dapper's `commandType:`, a helper given the name before the type), where before only the argument written right after it was read; and the argument of Enterprise Library's `GetStoredProcCommand`. Across the 483 calls passing the type in the census's C#, none gives two plain names, so reading every plain string of the call reads the same strings as reading its one name. The binding moved to `procedureByName` in `openings.ts`, shared with the PowerShell reader. A file's top-level statements are now read as the one method they compile into: the census met a minimal web program of SQL Server's samples whose `new SqlCommand("usp_PlaceBet", …)`, set to run a stored procedure, stood outside every member and was not read.
 - Since 2026-12-04 a procedure named where the code says it runs one (not a constant) and created by nothing of the scan is kept as written, so that a scan of code without its database still says which procedures it calls ([the census, section 10](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md#10-a-procedures-name-kept-where-the-code-says-it-runs-one)); from a call that passes the type, only when it is the call's one plain string. A concatenation is read once, whole: an adversarial review found its strings read again one by one, so that `"EXEC dbo.usp_Report" + period` drew a line to `usp_Report` (section 11).
+- Since 2026-12-04 a controller's routes are read from its route attributes alone, by a rule measured against ASP.NET Web API 2 itself and three independent reviews ([the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-api-routes/README.md), asked for in [the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)): *an action's routes are its own `[Route]` templates (or ASP.NET Core's `[HttpGet("t")]`), or, with none, the class's `[Route]`; a bare verb attribute is no route; whose rules join them is the framework whose namespace the route attributes are read from (written on them, through an alias, or opened by a `using` in scope, a project's `global using`s among them), and where that is not one, a route is drawn only where every framework the text leaves open would give the same path, its method open* (`attributeRoutes`, `actionPaths`, `routeContext`). Until that day a bare `[HttpPut]` gave a route of an empty path (BlogEngine's `LookupsController` carried "PUT "), and a class `[Route]` under a `[RoutePrefix]` lost the prefix. Web API 2's convention routes (`MapHttpRoute`) were read for part of the day and taken out by the root's ruling, since what one serves depends on registrations the text may not show; the reading stays in history at commit `7456bfd8c`. Only a public, concrete, non-generic class whose enclosing types are public serves, and only its public instance actions; a part of a partial class draws no route unless it writes the class's route attributes itself, or no part does (Rock's dual-targeted `v2` controllers gave fifteen routes without their prefix). A call named like an `HttpClient` method is read only on something the file declares as an `HttpClient` (`clientOf`, `httpClientNames`), or on `new HttpClient()`; a URL with a host of its own is joined only away from the caller's home.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1819)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1972)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2592)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2747)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2620)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2775)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -60,7 +61,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2631)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2786)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary

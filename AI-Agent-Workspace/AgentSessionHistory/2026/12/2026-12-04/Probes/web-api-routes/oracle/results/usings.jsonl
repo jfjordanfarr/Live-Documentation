@@ -1,0 +1,11 @@
+{"request":"GET api/orders","status":200,"controller":"Case.OrdersController","answeredBy":"Case.OrdersController.Get","detail":""}
+{"request":"GET api/orders/5/lines","status":200,"controller":"Case.OrdersController","answeredBy":"Case.OrdersController.GetLines","detail":""}
+{"request":"POST api/orders/lookup","status":200,"controller":"Case.OrdersController","answeredBy":"Case.OrdersController.Lookup","detail":""}
+{"request":"POST api/orders/run","status":200,"controller":"Case.OrdersController","answeredBy":"Case.OrdersController.Run","detail":""}
+{"request":"GET api/items/5","status":200,"controller":"Case.ItemsController","answeredBy":"Case.ItemsController.GetItem","detail":""}
+{"request":"GET api/parts/recent","status":200,"controller":"Case.PartsController","answeredBy":"Case.PartsController.GetRecent","detail":""}
+{"request":"GET api/orders/api/orders/5/lines","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/orders/api/orders/5/lines'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}
+{"request":"GET api/orders/lookup","status":405,"controller":"Case.OrdersController","answeredBy":null,"detail":"{\"Message\":\"The requested resource does not support http method 'GET'.\"}"}
+{"request":"GET api/orders/run","status":405,"controller":"Case.OrdersController","answeredBy":null,"detail":"{\"Message\":\"The requested resource does not support http method 'GET'.\"}"}
+{"request":"GET 5","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/5'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}
+{"request":"GET api/parts/5","status":200,"controller":"Case.PartsController","answeredBy":"Case.PartsController.GetPart","detail":""}
