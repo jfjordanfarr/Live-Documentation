@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/stored-scan.test.ts`
-- Generated At: 2026-12-04T17:18:43.703Z
+- Generated At: 2026-12-04T18:05:18.925Z
 
 ## Authored
 ### Purpose
@@ -21,7 +21,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@live-documentation/stored-form` - `Scan`, `graphOf`, `readScan`, `writeScan`
+- `@live-documentation/stored-form` - `CHUNK`, `Scan`, `graphOf`, `readScan`, `writeScan`
 - `node:crypto` - `createHash`
 - [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`errors.ExplorerRefusal`](./errors.ts.mdmd.md#symbol-explorerrefusal)
@@ -35,5 +35,5 @@ _No public symbols detected_
 - [`stored-scan.serializeSelfContainedHtml`](./stored-scan.ts.mdmd.md#symbol-serializeselfcontainedhtml)
 - [`graph.STEPS_A_FILE`](../shared/graph.ts.mdmd.md#symbol-steps_a_file)
 - [`graph.explorerGraphOf`](../shared/graph.ts.mdmd.md#symbol-explorergraphof)
-- `vitest` - `describe`, `expect`, `it`
+- `vitest` - `describe`, `expect`, `it`, `vi`
 <!-- LIVE-DOC:END Dependencies -->

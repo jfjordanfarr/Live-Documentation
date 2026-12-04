@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { graphOf, readScan, writeScan, type Scan } from "@live-documentation/stored-form";
+import { CHUNK, graphOf, readScan, writeScan, type Scan } from "@live-documentation/stored-form";
 
 import { explorerGraphOf, STEPS_A_FILE } from "../shared/graph";
 import { ExplorerRefusal } from "./errors";
@@ -237,29 +237,46 @@ describe("hydrateStoredScan", () => {
     expect(written.ok).toBe(true);
     if (!written.ok) return;
 
+    // A clock that has always run past a slice when it is read, so that every chance of a turn is taken.
+    let clock = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 60));
     const steps: Array<[number, number]> = [];
-    const hydrated = await hydrateStoredScan(written.value, { step: async (done, total) => void steps.push([done, total]) });
+    let hydrated;
+    try {
+      hydrated = await hydrateStoredScan(written.value, { step: (done, total) => void steps.push([done, total]) });
+    } finally {
+      now.mockRestore();
+    }
     const read = await readScan(written.value);
     if (!read.ok) throw new Error(read.reason);
     expect(JSON.stringify(hydrated.data.graph)).toBe(JSON.stringify(graphOf(read.value)));
     expect(hydrated.data.graph.files[name(1)].inbound).toEqual([name(0)]);
 
-    // A turn after each of the three sections, the work done never going back, and the whole said at the end.
-    expect(steps.length).toBeGreaterThanOrEqual(5);
+    // A turn after each of the three sections, said as the files they can hold; then every file, and the projection's
+    // steps; the work done never going back, and the share of the whole never going back either (it fell from the whole
+    // to nothing when the reading ended, until a review found it, 2026-12-04).
+    const read3 = 3 * CHUNK;
+    const whole = read3 + count + STEPS_A_FILE * count;
     expect(steps[0][0]).toBe(0);
-    expect(steps.slice(1, 4).map(([done]) => done)).toEqual([1, 2, 3]);
-    for (let i = 1; i < steps.length; i += 1) expect(steps[i][0]).toBeGreaterThanOrEqual(steps[i - 1][0]);
-    for (let i = 4; i < steps.length; i += 1) expect(steps[i][1]).toBe(3 + count + STEPS_A_FILE * count);
-    expect(steps[steps.length - 1]).toEqual([3 + count + STEPS_A_FILE * count, 3 + count + STEPS_A_FILE * count]);
+    expect(steps.slice(1, 4)).toEqual([[CHUNK, read3 + read3 + STEPS_A_FILE * read3], [2 * CHUNK, read3 + read3 + STEPS_A_FILE * read3], [read3, read3 + read3 + STEPS_A_FILE * read3]]);
+    for (let i = 1; i < steps.length; i += 1) {
+      expect(steps[i][0]).toBeGreaterThanOrEqual(steps[i - 1][0]);
+      expect(steps[i][0] / steps[i][1]).toBeGreaterThanOrEqual(steps[i - 1][0] / steps[i - 1][1]);
+    }
+    expect(steps.length).toBeGreaterThan(count);
+    expect(steps[steps.length - 1]).toEqual([whole, whole]);
 
     // The Explorer's projection, made in the same turns, is the one it makes itself, and is taken once: a second asking
-    // makes its own, since a view may write into what it is handed.
+    // makes its own, since a view may write into what it is handed. A file added to the graph after the opening shows
+    // which: the projection made in the turns does not hold it, and one made afresh does.
     const fresh = explorerGraphOf(graphOf(read.value) as unknown as LiveDocGraph);
+    const added = { ...hydrated.data.graph.files[name(0)], codePath: "src/added.ts", inbound: [], outbound: [], edges: [] };
+    hydrated.data.graph.files["src/added.ts"] = added;
     const taken = explorerGraphOf(hydrated.data.graph);
+    expect(taken.nodes.length).toBe(count);
     expect(JSON.stringify(taken)).toBe(JSON.stringify(fresh));
     const again = explorerGraphOf(hydrated.data.graph);
-    expect(again).not.toBe(taken);
-    expect(JSON.stringify(again)).toBe(JSON.stringify(fresh));
+    expect(again.nodes.length).toBe(count + 1);
   });
 
   it("throws ExplorerRefusal when the stored-form bytes are tampered or truncated", async () => {

@@ -434,7 +434,7 @@ Counted in the client source and the template on 2026-11-18: 236 `aria-` attribu
 - Why: the owner's decision of 2026-10-28 ([direction, Forces, motion and rest](../../../AI-Agent-Workspace/Memory/direction.md#forces-motion-and-rest)).
 - Where: the scanning page's scan runs in a worker made from the page's own script (`scan-worker.ts`, since 2026-12-04): one file is read in one piece, and a bundled script of a few megabytes held the page for 5.5 s on a slowed machine in "Connecting Files...", between the turns the engine gives between files.
 - Checked by: `tests/e2e/scanner-answers.spec.ts` bounds the scanning page's longest task while a large bundled script is scanned, slowed four times; the 3D specs bound time.
-- Status: holds for a scan. The stored form read back and the Explorer drawn ("Opening Map...") still run on the page's thread, in two steps.
+- Status: holds for a scan. Since 2026-12-04 the stored form read back, its graph and the Explorer's projection of it ("Opening Map...", and a saved scan opened) run on the page's thread in slices of 50 ms with a turn between them (`stored-scan.ts`, `explorerGraphInTurns` in `shared/graph.ts`): on WebsitePanel's whole export, on two cores slowed four times, the longest task fell from 59 s to 18 s. It does not yet hold for the Explorer's first picture, which is one task: those 18 s there, 2.3 s on the trunk (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`).
 
 ### 6.2 Transitions explain spatial change
 

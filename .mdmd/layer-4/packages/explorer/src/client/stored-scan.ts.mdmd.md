@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/stored-scan.ts`
-- Generated At: 2026-12-04T17:50:22.593Z
+- Generated At: 2026-12-04T18:05:18.946Z
 
 ## Authored
 ### Purpose
@@ -18,52 +18,51 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Sha
 ### Public Symbols
 #### `EmbeddedScanMeta` {#symbol-embeddedscanmeta}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L30)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L47)
 
 ##### `EmbeddedScanMeta` — Summary
 Metadata stored alongside an embedded stored-form scan in `#live-docs-scan-meta`.
 
 #### `STORED_SCAN_ELEMENT_ID` {#symbol-stored_scan_element_id}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L44)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L61)
 
 ##### `STORED_SCAN_ELEMENT_ID` — Summary
 DOM id of the non-executable data block holding base64-encoded stored-form bytes.
 
 #### `SCAN_META_ELEMENT_ID` {#symbol-scan_meta_element_id}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L47)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L64)
 
 ##### `SCAN_META_ELEMENT_ID` — Summary
 DOM id of the non-executable JSON block holding {@link EmbeddedScanMeta}.
 
 #### `bytesToBase64` {#symbol-bytestobase64}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L61)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L78)
 
 ##### `bytesToBase64` — Summary
 Encodes raw bytes to standard base64 in fixed-size chunks without spreading onto the call stack.
 
 #### `base64ToBytes` {#symbol-base64tobytes}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L78)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L95)
 
 ##### `base64ToBytes` — Summary
 Decodes standard base64 (ignoring ASCII whitespace) into a `Uint8Array` without using call-stack spreads.
 
 #### `hydrateStoredScan` {#symbol-hydratestoredscan}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L95)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L111)
 
 ##### `hydrateStoredScan` — Summary
 Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData}, the
-graph `graphOf` derives, made through {@link graphViewOf}. `step` is called between slices with the work done of
-the whole, and is the page's turn; without one each slice waits for a timer. Throws {@link ExplorerRefusal} when the
-bytes are refused.
+graph `graphOf` derives, made through {@link graphViewOf}. Between slices the page is given a turn, and `step` is told
+the work done of the whole, to draw it. Throws {@link ExplorerRefusal} when the bytes are refused.
 
 #### `readEmbeddedScan` {#symbol-readembeddedscan}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L170)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L190)
 
 ##### `readEmbeddedScan` — Summary
 Reads an embedded stored-form scan and its metadata from `#live-docs-stored-scan` and `#live-docs-scan-meta`, or
@@ -71,7 +70,7 @@ returns `null` when no embedded scan bytes are present.
 
 #### `serializeSelfContainedHtml` {#symbol-serializeselfcontainedhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L199)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L219)
 
 ##### `serializeSelfContainedHtml` — Summary
 Produces a complete self-contained HTML document from the startup pristine root clone: populates `#live-docs-stored-scan`
@@ -81,7 +80,7 @@ executable `<script>` text is never touched, every saved copy keeps the exact sa
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@live-documentation/stored-form` - `GraphFile`, `Scan`, `graphViewOf`, `readScan`
+- `@live-documentation/stored-form` - `CHUNK`, `GraphFile`, `Scan`, `graphViewOf`, `readScan`
 - [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`errors.ExplorerRefusal`](./errors.ts.mdmd.md#symbol-explorerrefusal)
 - [`graph.STEPS_A_FILE`](../shared/graph.ts.mdmd.md#symbol-steps_a_file)
