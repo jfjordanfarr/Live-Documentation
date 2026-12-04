@@ -1,0 +1,15 @@
+SPLIT seed 250: exact 1.07 | tree 0.3 2.15 (overlaps 1.08, repulsion 2.08) | tree 0.5 1.79 | exact repulsion alone 1.03; tree overlaps + exact repulsion 2.11 ms
+SPLIT rest(still 260) 250: exact 1.03 | tree 0.3 1.60 (overlaps 0.44, repulsion 1.57) | tree 0.5 1.34 | exact repulsion alone 1.06; tree overlaps + exact repulsion 1.51 ms
+SPLIT seed 500: exact 3.69 | tree 0.3 6.50 (overlaps 2.49, repulsion 6.75) | tree 0.5 5.10 | exact repulsion alone 3.60; tree overlaps + exact repulsion 6.09 ms
+SPLIT rest(still 323) 500: exact 2.99 | tree 0.3 3.70 (overlaps 0.76, repulsion 3.69) | tree 0.5 2.78 | exact repulsion alone 2.98; tree overlaps + exact repulsion 3.74 ms
+SPLIT seed 750: exact 6.60 | tree 0.3 10.29 (overlaps 3.32, repulsion 10.32) | tree 0.5 7.21 | exact repulsion alone 6.63; tree overlaps + exact repulsion 9.95 ms
+SPLIT rest(still 255) 750: exact 6.42 | tree 0.3 6.53 (overlaps 1.28, repulsion 6.50) | tree 0.5 4.58 | exact repulsion alone 6.52; tree overlaps + exact repulsion 7.80 ms
+SPLIT seed 1000: exact 11.71 | tree 0.3 15.71 (overlaps 4.44, repulsion 16.14) | tree 0.5 10.75 | exact repulsion alone 12.05; tree overlaps + exact repulsion 16.49 ms
+SPLIT rest(still 345) 1000: exact 11.20 | tree 0.3 10.40 (overlaps 1.48, repulsion 10.35) | tree 0.5 6.75 | exact repulsion alone 11.24; tree overlaps + exact repulsion 12.72 ms
+SPLIT seed 1307: exact 19.23 | tree 0.3 22.34 (overlaps 6.04, repulsion 21.26) | tree 0.5 14.09 | exact repulsion alone 18.89; tree overlaps + exact repulsion 24.93 ms
+SPLIT rest(still 278) 1307: exact 26.21 | tree 0.3 20.63 (overlaps 2.58, repulsion 18.82) | tree 0.5 13.92 | exact repulsion alone 27.77; tree overlaps + exact repulsion 30.35 ms
+DRIFT from the exact sum's rest, approximation 0.3: median 5.27e-4, worst 7.14e-3 of the diagonal
+DRIFT from the exact sum's rest, approximation 0.4: median 8.12e-4, worst 2.07e-2 of the diagonal
+DRIFT from the exact sum's rest, approximation 0.5: median 1.52e-3, worst 1.41e-2 of the diagonal
+SPLIT seed 1811: exact 33.53 | tree 0.3 33.03 (overlaps 8.07, repulsion 32.69) | tree 0.5 20.00 | exact repulsion alone 32.81; tree overlaps + exact repulsion 40.88 ms
+SPLIT rest(still 296) 1811: exact 31.73 | tree 0.3 18.66 (overlaps 2.40, repulsion 18.72) | tree 0.5 10.70 | exact repulsion alone 32.16; tree overlaps + exact repulsion 34.56 ms
