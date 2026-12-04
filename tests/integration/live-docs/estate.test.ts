@@ -124,8 +124,11 @@ describe("the estate scanned as seven things", () => {
       }
       // [Route("api/payments")] under [HttpPost] and [Route("api/payments/{paymentId}")] under [HttpGet] in both controllers; the
       // endpoint each service listens on in its App.config; CREATE TABLE and CREATE PROCEDURE in the SQL Server scripts and
-      // CREATE TABLE in the Oracle one.
+      // CREATE TABLE in the Oracle one; and since 2026-12-04 each WCF contract by its name in its namespace, its
+      // [ServiceContract(Namespace = ...)] in the shared contracts project.
       expect(openings).toEqual({
+        "Contracts/IPaymentHub.cs": ["{http://estate.example/payments/hub}IPaymentHub"],
+        "Contracts/IPaymentService.cs": ["{http://estate.example/payments/service}IPaymentService"],
         "Database/Oracle/CENTRAL.ACCOUNT.sql": ["CENTRAL.ACCOUNT"],
         "Database/SqlServer/dbo.Payment.sql": ["dbo.Payment"],
         "Database/SqlServer/dbo.usp_PostPayment.sql": ["dbo.usp_PostPayment"],

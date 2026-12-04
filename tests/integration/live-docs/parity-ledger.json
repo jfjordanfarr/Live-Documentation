@@ -2,7 +2,7 @@
   "about": "The parity ledger, 2026-11-22: one entry for each row of .mdmd/layer-2/parity.mdmd.md, whose table is printed from it (scripts/doc-tools/parity-table.ts). parity.test.ts runs each entry's command over the estate sample (`estate`) or a two-commit scripted repository with its history (`history`). An equivalent passes while its output holds every `expect` fragment; a gap passes while its output still holds its `symptom`, so that a mend which closes it fails the test until the row moves here in the same commit. A gap with no command is probed by the option its smallest design would take, refused today. `{first}` and `{last}` stand for the history's commits.",
   "rows": [
     { "section": "Knowledge Sources", "page": "Entry points by reason, what they reach, what nothing reaches, what is not read, what only tests reach", "agent": "`inspect --reachable` (`--json`)", "status": "yes",
-      "run": ["estate", "inspect", "--reachable"], "expect": ["Entry points: 14 files", "Unreachable from any entry: 5 files", "Reached only from tests"] },
+      "run": ["estate", "inspect", "--reachable"], "expect": ["Entry points: 16 files", "Unreachable from any entry: 5 files", "Reached only from tests"] },
     { "section": "Knowledge Sources", "page": "The disconnected groups and the lone files", "agent": "`inspect --groups` (`--json`)", "status": "yes",
       "run": ["estate", "inspect", "--groups"], "expect": ["36 files in 2 groups"] },
     { "section": "Knowledge Sources", "page": "\"Reachable from\" a file", "agent": "`inspect --from <file> --reachable`", "status": "yes",
