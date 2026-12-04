@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.serviceContracts.test.ts`
-- Generated At: 2026-12-04T06:08:42.855Z
+- Generated At: 2026-12-04T15:50:42.612Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,8 @@ _No public symbols detected_
 - `node:fs/promises`
 - `node:os`
 - `node:path`
+- [`aspnet.aspNetMarkupAdapter`](./aspnet.ts.mdmd.md#symbol-aspnetmarkupadapter)
+- [`csharp.ASMX_REASONS`](./csharp.ts.mdmd.md#symbol-asmx_reasons)
 - [`csharp.SERVICE_CONTRACT_REASONS`](./csharp.ts.mdmd.md#symbol-service_contract_reasons)
 - [`csharp.csharpAdapter`](./csharp.ts.mdmd.md#symbol-csharpadapter)
 - [`coreTypes.ResolvedSymbolLocation`](../coreTypes.ts.mdmd.md#symbol-resolvedsymbollocation) (type-only)

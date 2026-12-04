@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
-- Generated At: 2026-12-04T13:36:47.646Z
+- Generated At: 2026-12-04T15:50:44.558Z
 
 ## Authored
 ### Purpose
@@ -26,10 +26,25 @@ The estate's graph: the scans a board names, one graph per folder scanned alone,
 ##### `EstateScan` — Summary
 One scan of the estate: the folder it covers and the graph its docs derive.
 
+#### `EstateUnjoined` {#symbol-estateunjoined}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L45)
+
+##### `EstateUnjoined` — Summary
+A name a file of one scan keeps, that two or more files of the other scans serve, and so joined to none.
+
+#### `EstateGraph` {#symbol-estategraph}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L56)
+- Extends: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
+
+##### `EstateGraph` — Summary
+The estate's graph: the scans' graphs as one, and what its join left unjoined for the readers' rule of one creator.
+
 #### `deriveEstateGraph` {#symbol-deriveestategraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L64)
-- Returns: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L81)
+- Returns: [`EstateGraph`](#symbol-estategraph)
 - Parameters: `scans`: [`EstateScan`](#symbol-estatescan)[]; `location`: [`DocLocation`](./graph.ts.mdmd.md#symbol-doclocation)
 
 ##### `deriveEstateGraph` — Summary
@@ -44,7 +59,7 @@ Joins the scans of an estate into one graph.
 
 #### `contains` {#symbol-contains}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L209)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L238)
 
 ##### `contains` — Summary
 True when `inner` is the same folder as `outer` or lies inside it; the empty folder is the root and contains everything.
