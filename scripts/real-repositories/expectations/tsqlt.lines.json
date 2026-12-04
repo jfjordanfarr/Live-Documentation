@@ -1,0 +1,77 @@
+{
+ "repository": "tsqlt",
+ "sampled": "SQL lines the scan of 2026-12-04 drew, chosen by sql-rules.mts (seed 20261204) from each of its classes (a name the script creates itself; a name several other scripts create; a name one other script creates) and read by hand in the source (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md). Source/BuildOrder.txt lists the scripts the build puts in tSQLt; Source/testoutput.sql and Experiments/ are not among them",
+ "lines": [
+  {
+   "from": "Source/tSQLt.class.sql",
+   "to": "Experiments/CaptureTestExecTimes.sql",
+   "truth": "false",
+   "at": "tSQLt.class.sql:3 creates tSQLt.TestResult; the experiment creates its own, line 19",
+   "why": "a script uses what it creates itself"
+  },
+  {
+   "from": "Source/testoutput.sql",
+   "to": "Source/tSQLt.CaptureOutputLog.tbl.sql",
+   "truth": "false",
+   "at": "testoutput.sql:38 creates tSQLt.CaptureOutputLog and line 47 inserts into it",
+   "why": "a script uses what it creates itself"
+  },
+  {
+   "from": "Source/Run_Methods.sql",
+   "to": "Experiments/CaptureTestExecTimes.sql",
+   "truth": "false",
+   "at": "Run_Methods.sql:292 inserts into tSQLt.TestResult, which the build creates in tSQLt.class.sql:3; the experiment's own copy is line 19",
+   "why": "an experiment's copy of the table, which the build never runs"
+  },
+  {
+   "from": "Tests/Run_Methods_Tests.class.sql",
+   "to": "Source/testoutput.sql",
+   "truth": "false",
+   "at": "Run_Methods_Tests.class.sql:411 executes tSQLt.CaptureOutput, which the build creates in tSQLtCLR_CreateProcs.sql:48",
+   "why": "a scratch script's copy of the procedure, which the build never runs"
+  },
+  {
+   "from": "Tests/Run_Methods_Tests.class.sql",
+   "to": "Source/tSQLtCLR_CreateProcs.sql",
+   "truth": "true",
+   "at": "Run_Methods_Tests.class.sql:411 executes tSQLt.CaptureOutput, created at tSQLtCLR_CreateProcs.sql:48 (and again in testoutput.sql:51)"
+  },
+  {
+   "from": "Source/tSQLt.Fail.ssp.sql",
+   "to": "Source/tSQLt.class.sql",
+   "truth": "true",
+   "at": "tSQLt.Fail.ssp.sql:26 reads tSQLt.TestResult, created at tSQLt.class.sql:3 (and again in Experiments/CaptureTestExecTimes.sql:19)"
+  },
+  {
+   "from": "TestUtil/tSQLt_testutil.class.sql",
+   "to": "Source/tSQLt.TableToText.ssp.sql",
+   "truth": "true",
+   "at": "tSQLt_testutil.class.sql:506 executes tSQLt.TableToText, created at tSQLt.TableToText.ssp.sql:5 (and again in testoutput.sql)"
+  },
+  {
+   "from": "Tests/ExpectExceptionTests.class.sql",
+   "to": "Source/tSQLt.AssertNotEquals.ssp.sql",
+   "truth": "true",
+   "at": "ExpectExceptionTests.class.sql:305 executes tSQLt.AssertNotEquals, created at tSQLt.AssertNotEquals.ssp.sql:4, which BuildOrder.txt lists (and again in Tests/tSQLt.AssertNotEquals.ssp.sql)"
+  },
+  {
+   "from": "Tests/ExpectExceptionTests.class.sql",
+   "to": "Tests/tSQLt.AssertNotEquals.ssp.sql",
+   "truth": "false",
+   "at": "ExpectExceptionTests.class.sql:305 executes tSQLt.AssertNotEquals, which the build creates from Source/tSQLt.AssertNotEquals.ssp.sql",
+   "why": "a copy of the procedure in the tests' folder, which BuildOrder.txt does not list"
+  },
+  {
+   "from": "Tests/AssertObjectExistsTests.class.sql",
+   "to": "Source/tSQLt.AssertObjectExists.ssp.sql",
+   "truth": "true",
+   "at": "AssertObjectExistsTests.class.sql:11 executes tSQLt.AssertObjectExists, created at tSQLt.AssertObjectExists.ssp.sql:4, and nowhere else"
+  },
+  {
+   "from": "Source/tSQLt.Private_MarkSchemaAsTestClass.ssp.sql",
+   "to": "Source/tSQLt.Private_NewTestClassList.tbl.sql",
+   "truth": "true",
+   "at": "tSQLt.Private_MarkSchemaAsTestClass.ssp.sql:21 inserts into tSQLt.Private_NewTestClassList, created at tSQLt.Private_NewTestClassList.tbl.sql:3, and nowhere else"
+  }
+ ]
+}

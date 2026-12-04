@@ -1,0 +1,38 @@
+{
+ "repository": "dbatools",
+ "sampled": "SQL lines the scan of 2026-12-04 drew among the maintenance solution's scripts (bin/maintenancesolution: one script an object, and MaintenanceSolution.sql and its Azure twin, which create them all again), chosen by sql-rules.mts (seed 20261204) from each of its classes and read by hand in the source (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)",
+ "lines": [
+  {
+   "from": "bin/maintenancesolution/MaintenanceSolution.sql",
+   "to": "bin/maintenancesolution/DatabaseBackup.sql",
+   "truth": "false",
+   "at": "MaintenanceSolution.sql:406 creates dbo.DatabaseBackup and line 409 alters it",
+   "why": "a script uses what it creates itself"
+  },
+  {
+   "from": "bin/maintenancesolution/MaintenanceSolution.sql",
+   "to": "bin/maintenancesolution/CommandExecute.sql",
+   "truth": "false",
+   "at": "MaintenanceSolution.sql creates dbo.CommandExecute itself",
+   "why": "a script uses what it creates itself"
+  },
+  {
+   "from": "bin/maintenancesolution/DatabaseBackup.sql",
+   "to": "bin/maintenancesolution/CommandExecute.sql",
+   "truth": "true",
+   "at": "DatabaseBackup.sql:509 asks for CommandExecute.sql by name and executes dbo.CommandExecute, created at CommandExecute.sql:7 (and again in MaintenanceSolution.sql and its Azure twin)"
+  },
+  {
+   "from": "bin/maintenancesolution/DatabaseIntegrityCheck.sql",
+   "to": "bin/maintenancesolution/CommandLog.sql",
+   "truth": "true",
+   "at": "DatabaseIntegrityCheck.sql:1151 reads dbo.CommandLog, created at CommandLog.sql:7 (and again in MaintenanceSolution.sql and its Azure twin)"
+  },
+  {
+   "from": "bin/maintenancesolution/DatabaseBackup.sql",
+   "to": "bin/maintenancesolution/Queue.sql",
+   "truth": "true",
+   "at": "DatabaseBackup.sql reads dbo.Queue, created at Queue.sql:7, and in no other script"
+  }
+ ]
+}
