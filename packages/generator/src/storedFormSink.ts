@@ -257,7 +257,8 @@ export interface StoredFormCollector {
   size(): number;
   /**
    * Writes every file still held, in UTF-8 {@link comparePaths} order, and returns the finished bytes and head. A file
-   * the writer refused, whenever it was met, fails the finish, as it did when every file waited for it.
+   * the writer refused, or one the collector could not place (a path given twice, or one it was not told to expect),
+   * whenever it was met, fails the finish, as it did when every file waited for it.
    */
   finish(onProgress?: (done: number, total: number) => void): Promise<StoredFormCollectorResult>;
 }
@@ -306,14 +307,16 @@ export function createStoredFormCollector(head: ScanHead, options: StoredFormCol
     }
     return queue;
   };
+  // A file it cannot place is refused as the writer refuses one, for `finish` to throw: two files of one path (two
+  // names that one normalized path collapses, `a\b.ts` and `a/b.ts` on Linux) failed the run there when every file
+  // waited for it, and fail it there still.
+  const refuse = (message: string): Promise<void> => {
+    refusal ??= { error: new Error(message) };
+    return queue;
+  };
   const arrive = (codePath: string, file: StoredFile | undefined): Promise<void> => {
-    if (options.paths && !isExpected.has(codePath)) {
-      throw new Error(`The stored form was not told to expect ${JSON.stringify(codePath)}.`);
-    }
-    if (came.has(codePath)) {
-      if (file) throw new Error(`The stored form was given ${JSON.stringify(codePath)} twice.`);
-      return queue;
-    }
+    if (options.paths && !isExpected.has(codePath)) return refuse(`The stored form was not told to expect ${JSON.stringify(codePath)}.`);
+    if (came.has(codePath)) return file ? refuse(`The stored form was given ${JSON.stringify(codePath)} twice.`) : queue;
     came.add(codePath);
     if (file) {
       held.set(codePath, file);
@@ -323,9 +326,9 @@ export function createStoredFormCollector(head: ScanHead, options: StoredFormCol
   };
 
   return {
-    add: (doc, docPath) => arrive(doc.codePath, liveDocToStoredFile(doc, docPath, head.location)),
-    addStoredFile: (file) => arrive(file.codePath, file),
-    pass: (codePath) => arrive(codePath, undefined),
+    add: async (doc, docPath) => arrive(doc.codePath, liveDocToStoredFile(doc, docPath, head.location)),
+    addStoredFile: async (file) => arrive(file.codePath, file),
+    pass: async (codePath) => arrive(codePath, undefined),
     size: () => collected,
     async finish(onProgress) {
       const rest = [...held.values()].sort((a, b) => comparePaths(a.codePath, b.codePath));

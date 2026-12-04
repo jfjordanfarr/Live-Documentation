@@ -241,7 +241,19 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     const streamed = await streaming.finish();
     expect(Buffer.compare(Buffer.from(streamed.bytes), Buffer.from(held.bytes))).toBe(0);
 
-    expect(() => createStoredFormCollector(head, { paths: ["a.ts"] }).add(docOf("b.ts"))).toThrow("was not told to expect");
+    // A file it cannot place fails the finish, as the writer's refusal of a file out of order did when every file waited.
+    const unexpected = createStoredFormCollector(head, { paths: ["a.ts"] });
+    await unexpected.add(docOf("b.ts"));
+    await expect(unexpected.finish()).rejects.toThrow("was not told to expect");
+    const twice = createStoredFormCollector(head, { paths: ["a.ts", "b.ts"] });
+    await twice.add(docOf("a.ts"));
+    await twice.add(docOf("a.ts"));
+    await twice.add(docOf("b.ts"));
+    await expect(twice.finish()).rejects.toThrow("given \"a.ts\" twice");
+    const twiceHeld = createStoredFormCollector(head);
+    await twiceHeld.add(docOf("a.ts"));
+    await twiceHeld.add(docOf("a.ts"));
+    await expect(twiceHeld.finish()).rejects.toThrow("given \"a.ts\" twice");
   });
 
   it("sorts non-BMP filenames in canonical UTF-8 comparePaths order rather than UTF-16 order", async () => {
