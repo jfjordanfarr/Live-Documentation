@@ -76,7 +76,7 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
     const markup = withoutMarkupComments(content, razor);
     const scripts = await resolveScriptDependencies(markup, razor, thisFile, workspaceRoot, fileIndex);
     const directives = await resolveDirectiveDependencies(content, thisFile, extension, workspaceRoot, fileIndex);
-    const managed = razor ? { dependencies: [], notices: [] } : await resolveScriptManagerReferences(markup, thisFile, workspaceRoot, fileIndex);
+    const managed = SCRIPT_MANAGER_PAGES.has(extension) ? await resolveScriptManagerReferences(content, thisFile, workspaceRoot, fileIndex) : { dependencies: [], notices: [] };
     const dependencies: DependencyEntry[] = [
       ...scripts.dependencies,
       ...directives.dependencies,
@@ -233,31 +233,71 @@ async function resolveDirectiveDependencies(
   return { dependencies, notices };
 }
 
-/** A ScriptManager's `<asp:ScriptReference>` or `<asp:ServiceReference>`, the tag read without regard to case as the page parser reads it. */
-const SCRIPT_MANAGER_REFERENCE = /<asp:(?:ScriptReference|ServiceReference)\b([^>]*)>/giu;
-const PATH_ATTRIBUTE = /\bPath\s*=\s*(?:"([^"]*)"|'([^']*)')/iu;
+/** The markup files a ScriptManager stands in: pages, user controls and master pages. A handler's or service's file holds code after its directive. */
+const SCRIPT_MANAGER_PAGES: ReadonlySet<string> = new Set([".aspx", ".ascx", ".master"]);
+
+/** A server ScriptManager or proxy's start tag, and the tags of its references, read without regard to case as the page parser reads them. */
+const SCRIPT_MANAGER_START = /<asp:(ScriptManager|ScriptManagerProxy)\b([^>]*)>/giu;
+const SCRIPT_MANAGER_REFERENCE = /<asp:(ScriptReference|ServiceReference)\b([^>]*)>/giu;
+const COMPOSITE_SCRIPT = /<CompositeScript\b([^>]*)>([\s\S]*?)<\/CompositeScript\s*>/giu;
+
+/** A tag's attributes by name in lower case, each its value as written, read attribute by attribute. */
+function tagAttributes(text: string): Map<string, string> {
+  const attributes = new Map<string, string>();
+  for (const match of text.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>/]+))/gu)) {
+    attributes.set(match[1].toLowerCase(), match[2] ?? match[3] ?? match[4] ?? "");
+  }
+  return attributes;
+}
 
 /**
- * The scripts and services a Web Forms page's `<asp:ScriptManager>` (or `ScriptManagerProxy`) names by `Path`: *a page is
- * joined to the script or service its ScriptManager names by `Path`, resolved as a directive's path is* (`~/` the web
- * application's root). A `ServiceReference` is the page's word that its script calls that ASMX or WCF service through the
- * proxy ASP.NET AJAX makes of it, which is how WebsitePanel's skins and Appleseed's masters reach their services; a
- * `ScriptReference` a script the page loads. A reference by `Name` (an assembly's resource), a path the server writes
- * (`<%= … %>`), and one inside a comment, which the browser never runs, are not read (the census of 2026-12-04:
- * AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md).
+ * The scripts and services a Web Forms page's server ScriptManager (or `ScriptManagerProxy`) names by `Path`: *a page,
+ * user control or master page is joined to the service its server ScriptManager names by `Path`, and to the script it
+ * names by `Path` alone, resolved as a directive's path is* (`~/` the web application's root). A `ServiceReference` is
+ * the page's word that its script calls that ASMX or WCF service through the proxy ASP.NET AJAX makes of it, which is how
+ * WebsitePanel's skins and Appleseed's masters reach their services; a `ScriptReference` a script the page loads. As
+ * ASP.NET's own source gives it (System.Web.Extensions, read by the independent review of 2026-12-04):
+ * - a script reference with a `Name`, or a `ScriptMode` other than `Auto` or `Release`, may be fetched as its debug
+ *   version (`app.debug.js`), so it is not read; nor one inside a `CompositeScript` with a `Path` of its own, which is
+ *   fetched alone;
+ * - a reference counts only inside a ScriptManager or proxy marked `runat="server"` (the page parser sends any other as
+ *   text), and not inside a server comment, a code block (`<% %>`) or a server `<script>`, which hold code; an HTML
+ *   comment does not hide a server control, which still writes its scripts at the form's start;
+ * - a path the server writes (`<%= … %>`) is not read
+ * (the census: AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md).
  */
 async function resolveScriptManagerReferences(
-  markup: string,
+  content: string,
   thisFile: string,
   workspaceRoot: string,
   fileIndex: WorkspaceFileIndex | undefined
 ): Promise<{ dependencies: DependencyEntry[]; notices: SourceNotice[] }> {
   const dependencies: DependencyEntry[] = [];
   const notices: SourceNotice[] = [];
-  for (const match of markup.matchAll(SCRIPT_MANAGER_REFERENCE)) {
-    const attribute = PATH_ATTRIBUTE.exec(match[1]);
-    const written = (attribute?.[1] ?? attribute?.[2])?.trim();
-    if (!written || written.includes("<%")) continue;
+  // Server code written over: comments and server scripts in spaces, code blocks in NULs, so that a value the server writes
+  // (`Path="<%= Root %>/app.js"`) is seen to hold one.
+  const markup = content
+    .replace(/<%--[\s\S]*?--%>/gu, inSpaces)
+    .replace(/<%[\s\S]*?%>/gu, (block) => block.replace(/[^\r\n]/gu, "\u0000"))
+    .replace(/<script\b[^>]*\brunat\s*=\s*["']?server["']?[^>]*>[\s\S]*?<\/script\s*>/giu, inSpaces);
+  const references: string[] = [];
+  for (const start of markup.matchAll(SCRIPT_MANAGER_START)) {
+    if (tagAttributes(start[2]).get("runat")?.toLowerCase() !== "server" || /\/\s*$/u.test(start[2])) continue;
+    const from = start.index + start[0].length;
+    const close = markup.slice(from).search(new RegExp(`</asp:${start[1]}\\s*>`, "iu"));
+    if (close === -1) continue;
+    // What a CompositeScript with a Path of its own lists is not fetched.
+    const inside = markup.slice(from, from + close).replace(COMPOSITE_SCRIPT, (whole, attributes: string) => (tagAttributes(attributes).has("path") ? inSpaces(whole) : whole));
+    for (const reference of inside.matchAll(SCRIPT_MANAGER_REFERENCE)) {
+      const attributes = tagAttributes(reference[2]);
+      const written = attributes.get("path")?.trim();
+      if (!written || written.includes("\u0000")) continue;
+      const mode = attributes.get("scriptmode")?.toLowerCase();
+      if (reference[1].toLowerCase() === "scriptreference" && (attributes.has("name") || (mode !== undefined && mode !== "auto" && mode !== "release"))) continue;
+      references.push(written);
+    }
+  }
+  for (const written of references) {
     const resolved = await resolveDirectivePath(written, thisFile, workspaceRoot, fileIndex);
     if ("file" in resolved) {
       dependencies.push(fileDependency(resolved.file));
