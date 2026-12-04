@@ -1,0 +1,3797 @@
+{
+ "about": "The comparison of 2026-12-04 (english-rules.mts) on the readers' own assembled strings, 37 repositories (the census's 21 clones and the standing run's 16 corpora; first written as 39). Counts per candidate; for F3, built, every line and every kept name it drops, read by hand. Paths and names only.",
+ "totals": {
+  "today": {
+   "lines": 2527,
+   "lost": 0,
+   "kept": 726,
+   "keptLost": 0
+  },
+  "A": {
+   "lines": 1911,
+   "lost": 616,
+   "kept": 469,
+   "keptLost": 257
+  },
+  "B": {
+   "lines": 2447,
+   "lost": 80,
+   "kept": 586,
+   "keptLost": 140
+  },
+  "C": {
+   "lines": 2032,
+   "lost": 495,
+   "kept": 488,
+   "keptLost": 238
+  },
+  "F1": {
+   "lines": 2032,
+   "lost": 495,
+   "kept": 478,
+   "keptLost": 248
+  },
+  "F2": {
+   "lines": 2454,
+   "lost": 73,
+   "kept": 516,
+   "keptLost": 210
+  },
+  "F3": {
+   "lines": 2454,
+   "lost": 73,
+   "kept": 503,
+   "keptLost": 223
+  },
+  "A+B": {
+   "lines": 1904,
+   "lost": 623,
+   "kept": 468,
+   "keptLost": 258
+  },
+  "C+B": {
+   "lines": 2025,
+   "lost": 502,
+   "kept": 484,
+   "keptLost": 242
+  }
+ },
+ "repositories": {
+  "dbops": {
+   "today": {
+    "lines": 72,
+    "linesLost": 0,
+    "kept": 5,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 72,
+    "kept": 4,
+    "keptLost": 1
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 72,
+    "kept": 5,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 72,
+    "kept": 4,
+    "keptLost": 1
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 72,
+    "kept": 4,
+    "keptLost": 1
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 72,
+    "kept": 4,
+    "keptLost": 1
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 72,
+    "kept": 4,
+    "keptLost": 1
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 72,
+    "kept": 4,
+    "keptLost": 1
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 72,
+    "kept": 4,
+    "keptLost": 1
+   },
+   "strings": 121
+  },
+  "frapper": {
+   "today": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 1,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "B": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "C": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "F1": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "F2": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "F3": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "A+B": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "C+B": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "strings": 2
+  },
+  "dbachecks": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 104
+  },
+  "sqlwatch": {
+   "today": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 28,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 86
+  },
+  "tigertoolbox": {
+   "today": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 5
+  },
+  "sqlserverdsc": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 360
+  },
+  "cisl": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 3
+  },
+  "dba-database": {
+   "today": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 1
+  },
+  "actionpacks": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 99
+  },
+  "r-services-samples": {
+   "today": {
+    "lines": 54,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 53,
+    "linesLost": 1,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 54,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 54,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 54,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 54,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 54,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 53,
+    "linesLost": 1,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 54,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 105
+  },
+  "frk": {
+   "today": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 22,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 27
+  },
+  "rcm-powershell": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 20
+  },
+  "lowlydba-sqlserver": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 1,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 1
+   },
+   "strings": 4
+  },
+  "sitecore-docker": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 134
+  },
+  "sql-server-samples": {
+   "today": {
+    "lines": 258,
+    "linesLost": 0,
+    "kept": 39,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 255,
+    "linesLost": 3,
+    "kept": 20,
+    "keptLost": 19
+   },
+   "B": {
+    "lines": 257,
+    "linesLost": 1,
+    "kept": 27,
+    "keptLost": 12
+   },
+   "C": {
+    "lines": 257,
+    "linesLost": 1,
+    "kept": 20,
+    "keptLost": 19
+   },
+   "F1": {
+    "lines": 257,
+    "linesLost": 1,
+    "kept": 20,
+    "keptLost": 19
+   },
+   "F2": {
+    "lines": 257,
+    "linesLost": 1,
+    "kept": 27,
+    "keptLost": 12
+   },
+   "F3": {
+    "lines": 257,
+    "linesLost": 1,
+    "kept": 27,
+    "keptLost": 12
+   },
+   "A+B": {
+    "lines": 255,
+    "linesLost": 3,
+    "kept": 20,
+    "keptLost": 19
+   },
+   "C+B": {
+    "lines": 257,
+    "linesLost": 1,
+    "kept": 20,
+    "keptLost": 19
+   },
+   "strings": 407
+  },
+  "entlib-daab": {
+   "today": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 21,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 18,
+    "keptLost": 3
+   },
+   "B": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 21,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 20,
+    "keptLost": 1
+   },
+   "F1": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 18,
+    "keptLost": 3
+   },
+   "F2": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 18,
+    "keptLost": 3
+   },
+   "F3": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 18,
+    "keptLost": 3
+   },
+   "A+B": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 18,
+    "keptLost": 3
+   },
+   "C+B": {
+    "lines": 366,
+    "linesLost": 0,
+    "kept": 20,
+    "keptLost": 1
+   },
+   "strings": 646
+  },
+  "semantic-logging": {
+   "today": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 13,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 11
+   },
+   "B": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 11,
+    "keptLost": 2
+   },
+   "C": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 11
+   },
+   "F1": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 11
+   },
+   "F2": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 4,
+    "keptLost": 9
+   },
+   "F3": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 11
+   },
+   "A+B": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 11
+   },
+   "C+B": {
+    "lines": 9,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 11
+   },
+   "strings": 35
+  },
+  "prime-world": {
+   "today": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 2
+   },
+   "B": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 2
+   },
+   "C": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 2
+   },
+   "F1": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 2
+   },
+   "F2": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 2
+   },
+   "F3": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 2
+   },
+   "A+B": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 2
+   },
+   "C+B": {
+    "lines": 8,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 2
+   },
+   "strings": 14
+  },
+  "telerik-academy": {
+   "today": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 5,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 3
+   },
+   "B": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 3
+   },
+   "C": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 4,
+    "keptLost": 1
+   },
+   "F1": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 3
+   },
+   "F2": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 3
+   },
+   "F3": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 3
+   },
+   "A+B": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 3
+   },
+   "C+B": {
+    "lines": 16,
+    "linesLost": 0,
+    "kept": 2,
+    "keptLost": 3
+   },
+   "strings": 25
+  },
+  "vs-docs": {
+   "today": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 3,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 3
+   },
+   "B": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 3
+   },
+   "C": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 3
+   },
+   "F1": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 3
+   },
+   "F2": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 3
+   },
+   "F3": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 3
+   },
+   "A+B": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 3
+   },
+   "C+B": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 3
+   },
+   "strings": 7
+  },
+  "nhibernate": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 17,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 12,
+    "keptLost": 5
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 17,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 12,
+    "keptLost": 5
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 12,
+    "keptLost": 5
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 15,
+    "keptLost": 2
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 12,
+    "keptLost": 5
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 12,
+    "keptLost": 5
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 12,
+    "keptLost": 5
+   },
+   "strings": 54
+  },
+  "dbatools": {
+   "today": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 2,
+    "linesLost": 2,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 2,
+    "linesLost": 2,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 4,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 1929
+  },
+  "tsqlt": {
+   "today": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 14,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 16
+  },
+  "azurestack-tools": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 72
+  },
+  "al-go": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 313
+  },
+  "mojoportal": {
+   "today": {
+    "lines": 1528,
+    "linesLost": 0,
+    "kept": 378,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 1002,
+    "linesLost": 526,
+    "kept": 323,
+    "keptLost": 55
+   },
+   "B": {
+    "lines": 1528,
+    "linesLost": 0,
+    "kept": 354,
+    "keptLost": 24
+   },
+   "C": {
+    "lines": 1118,
+    "linesLost": 410,
+    "kept": 333,
+    "keptLost": 45
+   },
+   "F1": {
+    "lines": 1118,
+    "linesLost": 410,
+    "kept": 333,
+    "keptLost": 45
+   },
+   "F2": {
+    "lines": 1528,
+    "linesLost": 0,
+    "kept": 357,
+    "keptLost": 21
+   },
+   "F3": {
+    "lines": 1528,
+    "linesLost": 0,
+    "kept": 351,
+    "keptLost": 27
+   },
+   "A+B": {
+    "lines": 1002,
+    "linesLost": 526,
+    "kept": 323,
+    "keptLost": 55
+   },
+   "C+B": {
+    "lines": 1118,
+    "linesLost": 410,
+    "kept": 333,
+    "keptLost": 45
+   },
+   "strings": 2535
+  },
+  "bugnet": {
+   "today": {
+    "lines": 38,
+    "linesLost": 0,
+    "kept": 14,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 32,
+    "linesLost": 6,
+    "kept": 3,
+    "keptLost": 11
+   },
+   "B": {
+    "lines": 38,
+    "linesLost": 0,
+    "kept": 6,
+    "keptLost": 8
+   },
+   "C": {
+    "lines": 32,
+    "linesLost": 6,
+    "kept": 3,
+    "keptLost": 11
+   },
+   "F1": {
+    "lines": 32,
+    "linesLost": 6,
+    "kept": 3,
+    "keptLost": 11
+   },
+   "F2": {
+    "lines": 38,
+    "linesLost": 0,
+    "kept": 4,
+    "keptLost": 10
+   },
+   "F3": {
+    "lines": 38,
+    "linesLost": 0,
+    "kept": 3,
+    "keptLost": 11
+   },
+   "A+B": {
+    "lines": 32,
+    "linesLost": 6,
+    "kept": 3,
+    "keptLost": 11
+   },
+   "C+B": {
+    "lines": 32,
+    "linesLost": 6,
+    "kept": 3,
+    "keptLost": 11
+   },
+   "strings": 48
+  },
+  "appleseed": {
+   "today": {
+    "lines": 95,
+    "linesLost": 0,
+    "kept": 47,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 89,
+    "linesLost": 6,
+    "kept": 13,
+    "keptLost": 34
+   },
+   "B": {
+    "lines": 88,
+    "linesLost": 7,
+    "kept": 27,
+    "keptLost": 20
+   },
+   "C": {
+    "lines": 89,
+    "linesLost": 6,
+    "kept": 15,
+    "keptLost": 32
+   },
+   "F1": {
+    "lines": 89,
+    "linesLost": 6,
+    "kept": 13,
+    "keptLost": 34
+   },
+   "F2": {
+    "lines": 95,
+    "linesLost": 0,
+    "kept": 13,
+    "keptLost": 34
+   },
+   "F3": {
+    "lines": 95,
+    "linesLost": 0,
+    "kept": 13,
+    "keptLost": 34
+   },
+   "A+B": {
+    "lines": 82,
+    "linesLost": 13,
+    "kept": 13,
+    "keptLost": 34
+   },
+   "C+B": {
+    "lines": 82,
+    "linesLost": 13,
+    "kept": 14,
+    "keptLost": 33
+   },
+   "strings": 493
+  },
+  "subtext": {
+   "today": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 18,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 7,
+    "keptLost": 11
+   },
+   "B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 16,
+    "keptLost": 2
+   },
+   "C": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 7,
+    "keptLost": 11
+   },
+   "F1": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 7,
+    "keptLost": 11
+   },
+   "F2": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 7,
+    "keptLost": 11
+   },
+   "F3": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 7,
+    "keptLost": 11
+   },
+   "A+B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 7,
+    "keptLost": 11
+   },
+   "C+B": {
+    "lines": 1,
+    "linesLost": 0,
+    "kept": 7,
+    "keptLost": 11
+   },
+   "strings": 48
+  },
+  "websitepanel-trunk": {
+   "today": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 69,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 42,
+    "keptLost": 27
+   },
+   "B": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 49,
+    "keptLost": 20
+   },
+   "C": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 42,
+    "keptLost": 27
+   },
+   "F1": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 42,
+    "keptLost": 27
+   },
+   "F2": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 42,
+    "keptLost": 27
+   },
+   "F3": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 42,
+    "keptLost": 27
+   },
+   "A+B": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 42,
+    "keptLost": 27
+   },
+   "C+B": {
+    "lines": 2,
+    "linesLost": 0,
+    "kept": 42,
+    "keptLost": 27
+   },
+   "strings": 162
+  },
+  "blogengine": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 9,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 9
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 4,
+    "keptLost": 5
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 9
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 9
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 9
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 9
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 9
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 9
+   },
+   "strings": 248
+  },
+  "lazywinadmin-powershell": {
+   "today": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F1": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F2": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "F3": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "A+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "C+B": {
+    "lines": 0,
+    "linesLost": 0,
+    "kept": 0,
+    "keptLost": 0
+   },
+   "strings": 19
+  },
+  "dnn-platform": {
+   "today": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 84,
+    "keptLost": 0
+   },
+   "A": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 23,
+    "keptLost": 61
+   },
+   "B": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 47,
+    "keptLost": 37
+   },
+   "C": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 26,
+    "keptLost": 58
+   },
+   "F1": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 22,
+    "keptLost": 62
+   },
+   "F2": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 23,
+    "keptLost": 61
+   },
+   "F3": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 22,
+    "keptLost": 62
+   },
+   "A+B": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 22,
+    "keptLost": 62
+   },
+   "C+B": {
+    "lines": 3,
+    "linesLost": 0,
+    "kept": 25,
+    "keptLost": 59
+   },
+   "strings": 299
+  }
+ },
+ "f3": {
+  "linesDropped": [
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/mysql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/oracle-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/postgresql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/sqlserver-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/1.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "functions/Get-DBOConfig.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/2.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/mysql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/oracle-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/1.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Add-DBOBuild.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/2.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/mysql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/oracle-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/1.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Export-DBOConfig.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/2.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/mysql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/oracle-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/1.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/common/Get-DBOConfig.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/2.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/mysql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/oracle-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/1.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Install-DBOPackage.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/2.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/mysql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/mysql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/oracle-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/oracle-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/postgresql-tests/transactional-failure/2.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/success/1.sql",
+    "object": "a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/1.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "dbops",
+    "from": "tests/functional/Invoke-DBOQuery.Tests.ps1",
+    "to": "tests/etc/sqlserver-tests/transactional-failure/2.sql",
+    "object": "dbo.a",
+    "reading": "false: an English test name or log message holding 'from a', to a test table named a"
+   },
+   {
+    "repository": "sql-server-samples",
+    "from": "samples/demos/belgrade-product-catalog-demo/Controllers/ProductController.cs",
+    "to": "samples/demos/SQLDW/free-trial-lab/CTAS.sql",
+    "object": "dbo.Time",
+    "reading": "false: an English log message holding 'from time', to a table named Time"
+   }
+  ],
+  "keptNamesDropped": [
+   {
+    "repository": "dbops",
+    "file": "src/dbops-tests/UpgradeDatabaseScenarios.cs",
+    "name": "Oops",
+    "reading": "a table's name in a test's deliberately misspelled query (slect)"
+   },
+   {
+    "repository": "frapper",
+    "file": "Frapper.Web/Frapper.Web/Controllers/UserProfileController.cs",
+    "name": "Successfully",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "lowlydba-sqlserver",
+    "file": "tests/integration/targets/setup_sqlserver_test_plugins/module_utils/_Ansible.Basic.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/features/sql-management-objects/src/ConnectionHelpers.cs",
+    "name": "test",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/AzureSqlGettingStartedSamples/csharp/Unix-based/AzureSqlEFSample/Program.cs",
+    "name": "C#",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/AzureSqlGettingStartedSamples/csharp/Unix-based/AzureSqlSample/Program.cs",
+    "name": "operations.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/AzureSqlGettingStartedSamples/csharp/Unix-based/AzureSqlSample/Program_KeyVault.cs",
+    "name": "operations.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/AzureSqlGettingStartedSamples/csharp/Windows/AzureSqlSample/Program.cs",
+    "name": "operations.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/AzureSqlGettingStartedSamples/csharp/Windows/AzureSqlSample/Program_KeyVault.cs",
+    "name": "operations.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/c#/RHEL/SqlServerEFSample/Program.cs",
+    "name": "C#",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/c#/SLES/SqlServerEFSample/Program.cs",
+    "name": "C#",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/c#/Ubuntu/SqlServerEFSample/Program.cs",
+    "name": "C#",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/c#/Windows/SqlServerEFSample/Program.cs",
+    "name": "C#",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/c#/Windows/SqlServerSample/Program.cs",
+    "name": "operations.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "sql-server-samples",
+    "file": "samples/tutorials/c#/macOS/SqlServerEFSample/Program.cs",
+    "name": "C#",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "entlib-daab",
+    "file": "BVT/Data.BVT/SqlCeDatabaseFixtures/ExecuteDataSetFixture.cs",
+    "name": "dataset.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "entlib-daab",
+    "file": "source/Src/Data.SqlServer/SqlDatabase.cs",
+    "name": "arbitrary",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "entlib-daab",
+    "file": "source/Src/Data/Database.cs",
+    "name": "arbitrary",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "BVT/SLAB.Tests/ProcessToSample/Program.cs",
+    "name": "process",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "BVT/SLAB.Tests/SemanticLogging.InProc.Tests/Extensibility/CustomSinkFixture.cs",
+    "name": "formatter",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "BVT/SLAB.Tests/SemanticLogging.InProc.Tests/TestObjects/CustomFormatter.cs",
+    "name": "formatter",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "BVT/SLAB.Tests/SemanticLogging.OutProc.Tests/End2End/End2EndFixtureBase.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "BVT/SLAB.Tests/SemanticLogging.OutProc.Tests/SamplingFixture.cs",
+    "name": "process",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "BVT/SLAB.Tests/SemanticLogging.OutProc.Tests/ServiceConfiguration/ReconfigFixture.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "BVT/SLAB.Tests/SemanticLogging.OutProc.Tests/ServiceConfiguration/TraceEventServiceConfigFixture.cs",
+    "name": "assembly",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "source/Src/SemanticLogging.WindowsAzure/Sinks/CloudEventEntry.cs",
+    "name": "EventWrittenEventArgs.Opcode",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "source/Src/SemanticLogging/GlobalSuppressions.cs",
+    "name": "EventWrittenEventArgs.Opcode",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "source/Src/SemanticLogging/ObservableEventListener.cs",
+    "name": "base",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "semantic-logging",
+    "file": "source/Tests/SemanticLogging.Tests/UsingEventListener/FlatFileEventListenerTests.cs",
+    "name": "TestEventSource",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "prime-world",
+    "file": "pw/branches/r1117/Tools/Billing/ZzimaProject/TestPLandGUI/AdminUI/DAL/Filter.cs",
+    "name": "amount",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "prime-world",
+    "file": "pw/branches/r1117/Tools/Billing/ZzimaProject/TestPLandGUI/AdminUI/DAL/Filter.cs",
+    "name": "date",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "telerik-academy",
+    "file": "Databases/17. Processing XML in .NET/04. Delete data from XML/Properties/AssemblyInfo.cs",
+    "name": "XML",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "telerik-academy",
+    "file": "Databases/17. Processing XML in .NET/04. Delete data from XML/Properties/AssemblyInfo.cs",
+    "name": "data",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "telerik-academy",
+    "file": "Databases/17. Processing XML in .NET/08. Extract Albums from XML/Properties/AssemblyInfo.cs",
+    "name": "XML",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "vs-docs",
+    "file": "docs/data-tools/codesnippet/CSharp/how-to-save-dataset-changes-to-a-database_1.cs",
+    "name": "failed",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "vs-docs",
+    "file": "docs/data-tools/codesnippet/CSharp/how-to-save-dataset-changes-to-a-database_1.cs",
+    "name": "successful",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "vs-docs",
+    "file": "docs/data-tools/codesnippet/CSharp/how-to-save-dataset-changes-to-a-database_3.cs",
+    "name": "process",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "nhibernate",
+    "file": "src/NHibernate.Test/SessionCacheTest.cs",
+    "name": "System.Object",
+    "reading": "an entity of NHibernate's own query language (HQL), not SQL"
+   },
+   {
+    "repository": "nhibernate",
+    "file": "src/NHibernate.Test/SqlTest/Query/NativeSQLQueriesFixture.cs",
+    "name": "DB",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "nhibernate",
+    "file": "src/NHibernate.Test/SqlTest/Query/NativeSQLQueriesFixture.cs",
+    "name": "cache",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "nhibernate",
+    "file": "src/NHibernate.Test/SqlTest/Query/SelfReferencingCollectionLoadTest.cs",
+    "name": "Item",
+    "reading": "an entity of NHibernate's own query language (HQL), not SQL"
+   },
+   {
+    "repository": "nhibernate",
+    "file": "src/NHibernate.Test/TestCase.cs",
+    "name": "System.Object",
+    "reading": "an entity of NHibernate's own query language (HQL), not SQL"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Plugins/SuperFlexi/SuperFlexiUI/SuperFlexi/Edit.aspx.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Plugins/SuperFlexi/SuperFlexiUI/SuperFlexi/Import.aspx.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Admin/ContentManager.aspx.cs",
+    "name": "ip",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Admin/ContentPublishDialog.aspx.cs",
+    "name": "ip",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Admin/ContentPublishDialog.aspx.cs",
+    "name": "page",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Admin/ManageUsers.aspx.cs",
+    "name": "ip",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Admin/ModulePermissions.aspx.cs",
+    "name": "ip",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Admin/ServerInformation.aspx.cs",
+    "name": "mojoportal.com",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Components/BannedIPBlockingHttpModule.cs",
+    "name": "banned",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Components/CacheHelper.cs",
+    "name": "cache",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Components/CacheHelper.cs",
+    "name": "loading",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Components/Caching/CacheProvider.cs",
+    "name": "cache.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Components/SiteUtils.cs",
+    "name": "SiteSettings.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Components/SiteUtils.cs",
+    "name": "skin",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Components/WindowsLive.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Components/mojoMembershipProvider.cs",
+    "name": "ip",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Controllers/FileManager/FileUploadController.cs",
+    "name": "provider",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "Web/Global.asax.cs",
+    "name": "cache",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Data.pgsql/DBLetterInfo.cs",
+    "name": "mp_letterInfo",
+    "reading": "a table's name by intent: an UPDATE fragment whose SET is in the next appended string"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Features.UI/Blog/metaweblogapi.ashx.cs",
+    "name": "ip",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Features.UI/Blog/metaweblogapi.ashx.cs",
+    "name": "provider",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Features.UI/Blog/metaweblogapi.ashx.cs",
+    "name": "site",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Features.UI/ContactForm/ContactForm.ascx.cs",
+    "name": "address",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Features.UI/XmlXsl/XmlModule.ascx.cs",
+    "name": "breaking",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Web.Framework/Crypto/CryptoHelper.cs",
+    "name": "config",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Web.Framework/WebUtils.cs",
+    "name": "serverAndPort",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "mojoportal",
+    "file": "mojoPortal.Web.Framework/WebUtils.cs",
+    "name": "web.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/BugNET.Common/IsEmail.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/BugNET.Tests/ComplexTests/ComplexIssueTest.cs",
+    "name": "Unit",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/BugNET.Tests/IssueTests.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/BugNET_WAP/Account/UserProfile.aspx.cs",
+    "name": "error",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/BugNET_WAP/Install/Install.aspx.cs",
+    "name": "Forms",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/BugNET_WAP/Install/Install.aspx.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/BugNET_WAP/Install/Install.aspx.cs",
+    "name": "account",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/BugNET_WAP/Old_App_Code/UIL/DownloadAttachment.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssueQuery.cs",
+    "name": "how",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/LumiSoft.Net/IMAP/Server/IMAP_Server.cs",
+    "name": "your",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "bugnet",
+    "file": "src/LumiSoft.Net/POP3/Server/POP3_Server.cs",
+    "name": "your",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/BLL/MergeEngine.cs",
+    "name": "backward",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/BLL/MergeEngine.cs",
+    "name": "forward",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/UsersDb.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Design/ThemeManager.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Helpers/ADHelper.cs",
+    "name": "domain",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Helpers/MDFHelper.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Localization/LanguageSwitcher.ascx.cs",
+    "name": "portal",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs",
+    "name": "true",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs",
+    "name": "true",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Service/ServiceHelper.cs",
+    "name": "URL",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Modules/RegisterFull.ascx.cs",
+    "name": "original",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework/Content/Charts/BarGraph.cs",
+    "name": "Y",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework/UI/AddEditItemPage.cs",
+    "name": "Appleseed.Framework.UI.SecurePage",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework/UI/AddItemPage.cs",
+    "name": "Appleseed.Framework.UI.SecurePage",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework/UI/EditItemPage.cs",
+    "name": "Appleseed.Framework.UI.SecurePage",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework/UI/PropertyPage.cs",
+    "name": "Appleseed.Framework.UI.SecurePage",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework/UI/ViewItemPage.cs",
+    "name": "Appleseed.Framework.UI.SecurePage",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/ContentAPI/Content.Data/SQLWrapper/WrapFactory.cs",
+    "name": "base",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/PortableAreas/Password/Controllers/PasswordRecoveryController.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/PortableAreas/SelfUpdater/Controllers/InstallationController.cs",
+    "name": "feed",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/PortableAreas/SelfUpdater/Controllers/UpdatesController.cs",
+    "name": "feed",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/Projects/PortableAreas/SelfUpdater/Initializer.cs",
+    "name": "applied",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/AddModule/Viewer.ascx.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/ChangePassword.aspx.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/ChangePassword.aspx.cs",
+    "name": "your",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/AdminConnectedSources/SearchAdminSettingsModule.ascx.cs",
+    "name": "setting.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/PageFriendlyURL/PageFriendlyURL.ascx.cs",
+    "name": "Page",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Pages/PageLayout.aspx.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/SignIn/SignInPage.aspx.cs",
+    "name": "settings",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/SignIn/Signin.ascx.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/SignIn/Signin.ascx.cs",
+    "name": "using",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/SignIn/SigninCool.ascx.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "appleseed",
+    "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/SignIn/SigninCool.ascx.cs",
+    "name": "using",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/Subtext.Framework/Exceptions/BlogHiddenException.cs",
+    "name": "it",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/Subtext.Framework/XmlRpc/IWordPressAPI.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/Subtext.Web/Controls/Captcha/CaptchaControl.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/Subtext.Web/aspx/Admin/Configure.aspx.cs",
+    "name": "failed.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/Subtext.Web/aspx/Admin/EditGalleries.aspx.cs",
+    "name": "your",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/Subtext.Web/aspx/Admin/Syndication.aspx.cs",
+    "name": "failed.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/Subtext.Web/aspx/Install/Step02_ConfigureHost.aspx.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/UnitTests.Subtext/Framework/Components/TrackbackTests/TrackbackCreation.cs",
+    "name": "storage.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/UnitTests.Subtext/Framework/Services/CommentFilterTests.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/UnitTests.Subtext/Framework/Text/RemoveCommentsTests.cs",
+    "name": "",
+    "reading": "false: an empty name"
+   },
+   {
+    "repository": "subtext",
+    "file": "src/UnitTests.Subtext/Scripting/TemplateParameterParseTests.cs",
+    "name": "subtext_Config",
+    "reading": "a test's garbled template text"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/Tools/WebsitePanel.Import.Enterprise/Program.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/Tools/WebsitePanel.LocalizationToolkit/Program.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/Tools/WebsitePanel.PasswordEncoder/MainForm.Designer.cs",
+    "name": "Enterprise",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.EnterpriseServer/Code/Ecommerce/Helpers.cs",
+    "name": "www.ecb.int",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.EnterpriseServer/Code/Ecommerce/Provisioning/ServiceProvisioningBase.cs",
+    "name": "service",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.EnterpriseServer/Code/Packages/PackageController.cs",
+    "name": "package",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.EnterpriseServer/Code/WebAppGallery/WebAppGalleryController.cs",
+    "name": "website",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.DNS.PowerDNS/PowerDNS.cs",
+    "name": "Power",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.HostedSolution/Exchange2007.cs",
+    "name": "mail",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail2/SmarterMail2.cs",
+    "name": "mail",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail2/SmarterMail2.cs",
+    "name": "mailAlias",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail2/SmarterMail2.cs",
+    "name": "mailbox",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail3/SmarterMail3.cs",
+    "name": "mailbox",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail5/SmarterMail5.cs",
+    "name": "mail",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail5/SmarterMail5.cs",
+    "name": "mailAlias",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail5/SmarterMail5.cs",
+    "name": "mailbox",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail6/SmarterMail6.cs",
+    "name": "mail",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail6/SmarterMail6.cs",
+    "name": "mailAlias",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail6/SmarterMail6.cs",
+    "name": "mailbox",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail7/SmarterMail7.cs",
+    "name": "mail",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail7/SmarterMail7.cs",
+    "name": "mailAlias",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Mail.SmarterMail7/SmarterMail7.cs",
+    "name": "mailbox",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.SharePoint.Sps30/Sps30Remote.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Virtualization.HyperV/HyperV.cs",
+    "name": "WebsitePanel",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Web.IIS70/SSL/SSLModuleService.cs",
+    "name": "X509Store",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Providers.Web.IIs60/WebApplicationGallery.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "websitepanel-trunk",
+    "file": "Sources/WebsitePanel.Server.Utils/SecurityUtils.cs",
+    "name": "system",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.Core/Blog.cs",
+    "name": "could",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.Core/Blog.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.Core/Data/ViewModels/BlogRollVM.cs",
+    "name": "BlogRoll",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.Core/Providers/DbProvider/DbBlogProvider.cs",
+    "name": "BlogGenerator.CopyTemplateBlogFolder.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.Core/Providers/DbProvider/DbBlogProvider.cs",
+    "name": "newBlog.CopyExistingBlogFolderToNewBlogFolder.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.Core/Services/FileSystem/FileSystemUtilities.cs",
+    "name": "operation",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.Core/Services/Security/Right.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.Core/Web/BlogCulture.cs",
+    "name": "App_Data",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "blogengine",
+    "file": "BlogEngine/BlogEngine.NET/Custom/Extensions/SimpleCaptcha/SimpleCaptcha.cs",
+    "name": "your",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "Build/Tasks/CreateGitHubPullRequest.cs",
+    "name": "bug",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "Build/Tasks/SetVersion.cs",
+    "name": "Git",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "Build/Tasks/SetVersion.cs",
+    "name": "SolutionInfo.cs",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "Build/Tasks/SetVersion.cs",
+    "name": "using",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "Build/Tasks/SetVersion.cs",
+    "name": "version",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AdoNetAppender.cs",
+    "name": "ConnectionString",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AdoNetAppender.cs",
+    "name": "ConnectionStrings",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+    "name": "log",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/FileAppender.cs",
+    "name": "here",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/RollingFileAppender.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/TelnetAppender.cs",
+    "name": "",
+    "reading": "false: an empty name"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/XmlConfigurator.cs",
+    "name": "URI",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/XmlConfiguratorAttribute.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Core/DefaultRepositorySelector.cs",
+    "name": "",
+    "reading": "false: an empty name"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Core/DefaultRepositorySelector.cs",
+    "name": "AppSettings",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Core/DefaultRepositorySelector.cs",
+    "name": "assembly",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggerManager.cs",
+    "name": "",
+    "reading": "false: an empty name"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/Hierarchy/XmlHierarchyConfigurator.cs",
+    "name": "",
+    "reading": "false: an empty name"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/Hierarchy/XmlHierarchyConfigurator.cs",
+    "name": "mode",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/Hierarchy/XmlHierarchyConfigurator.cs",
+    "name": "parent.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/OptionConverter.cs",
+    "name": "Enum",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/SystemInfo.cs",
+    "name": "assembly",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/TypeConverters/ConversionNotSupportedException.cs",
+    "name": "type",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Web.Client/LoggerMessages.cs",
+    "name": "web.config",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHelper.cs",
+    "name": "DnnWebViewPage",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHtmlHelper.cs",
+    "name": "DnnWebViewPage",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnUrlHelper.cs",
+    "name": "DnnWebViewPage",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/DotNetNuke.Web.Razor/RazorEngine.cs",
+    "name": "DotNetNukeWebPage.",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Library/Data/SqlDataProvider.cs",
+    "name": "dbo.sysobjects",
+    "reading": "the catalog's compatibility view, in a lowercase fragment"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Library/Entities/Urls/TabIndexController.cs",
+    "name": "appearing",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Library/Entities/Users/Social/RelationshipControllerImpl.cs",
+    "name": "Portal",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Library/LoggerMessages.cs",
+    "name": "container",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Library/LoggerMessages.cs",
+    "name": "service",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Library/UI/Modules/ModuleInstanceContext.cs",
+    "name": "PreRenderComplete",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Library/UI/Modules/ModuleInstanceContext.cs",
+    "name": "[Page.RegisterAsyncTask()]",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Library/UI/WebControls/CaptchaControl.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/CoreMessaging/LoggerMessages.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/CoreMessaging/LoggerMessages.cs",
+    "name": "consult",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/CoreMessaging/Services/MessagingServiceController.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/CoreMessaging/Services/MessagingServiceController.cs",
+    "name": "consult",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/CoreMessaging/Services/SubscriptionsController.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/DnnExportImport/Components/Common/Util.cs",
+    "name": "System.String",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/DnnExportImport/Components/Services/PagesExportService.cs",
+    "name": "Tab",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/Groups/Properties/AssemblyInfo.cs",
+    "name": "DotNetNuke",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Modules/Journal/Properties/AssemblyInfo.cs",
+    "name": "DotNetNuke",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Objects/EditorConfig.cs",
+    "name": "MS",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Objects/EditorConfig.cs",
+    "name": "ad",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Objects/EditorConfig.cs",
+    "name": "config.format_p",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Objects/EditorConfig.cs",
+    "name": "free",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Tests/DNN.Integration.Test.Framework/WebApiConnector.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Tests/DotNetNuke.Tests.Authentication/FacebookUserDataTests.cs",
+    "name": "first_name",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Tests/DotNetNuke.Tests.Authentication/GoogleUserDataTests.cs",
+    "name": "family_name",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Tests/DotNetNuke.Tests.Authentication/GoogleUserDataTests.cs",
+    "name": "given_name",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Tests/DotNetNuke.Tests.Authentication/LiveUserDataTests.cs",
+    "name": "first_name",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Tests/DotNetNuke.Tests.Authentication/LiveUserDataTests.cs",
+    "name": "last_name",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Tests/DotNetNuke.Tests.Core/Controllers/Portal/PortalTemplateIOTests.cs",
+    "name": "a",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Tests/DotNetNuke.Tests.Utilities/Constants.cs",
+    "name": "Name",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DNN Platform/Website/Install/Install.aspx.cs",
+    "name": "Scripts",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/ExtensionsController.cs",
+    "name": "Service",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/LoggerMessages.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/PagesController.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   },
+   {
+    "repository": "dnn-platform",
+    "file": "DotNetNuke.BulkInstall/DotNetNuke.BulkInstall.DeployClient.Tests/InstallerTests.cs",
+    "name": "the",
+    "reading": "false: a word of an English message, a path or a type"
+   }
+  ]
+ }
+}

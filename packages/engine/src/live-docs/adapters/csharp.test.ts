@@ -929,6 +929,123 @@ describe("csharpAdapter", () => {
       ]);
     });
 
+    // A statement where a statement begins (the sql-naming-census record of 2026-12-04, section 9): a statement's verb
+    // counts only at the string's start, a line's start, or after `;`, a bracket, a quote or a keyword that ends a clause;
+    // the string's clauses are read only when one counts, or when the string is a query's fragment beginning with FROM, a
+    // JOIN, WHERE or UNION in capitals. English that holds "from" or "update" names nothing, and keeps no name.
+    it("reads a statement only where a statement begins, and a query's fragment only when it begins as one", async () => {
+      await write("Shop/Messages.cs", [
+        "using System;",
+        "using System.Text;",
+        "[assembly: System.Reflection.AssemblyTitle(\"04. Delete data from XML\")]",
+        "namespace Shop {",
+        "  class Messages {",
+        "    void Log(ILogger logger, DateTime when) { logger.LogError(\"Error while trying to restore product from time {DateModified}\", when); }",
+        "    void Show() { Notify(\"Update successful\"); Notify(\"from process\"); Notify(\"Connect and demo Create, Read, Update and Delete operations.\"); }",
+        "    void Run() { Notify(\"Could not update mailbox\"); Notify(\"Please execute the job\"); }",
+        "    string Insert(string table) { return string.Format(\"INSERT INTO [{0}] VALUES (1)\", table); }",
+        "    string Sheet(string sheet) { return \"SELECT * FROM [\" + sheet + \"]\"; }",
+        "    string Query() {",
+        "      var sql = new StringBuilder();",
+        "      sql.Append(\"SELECT o.Id, l.Amount \");",
+        "      sql.Append(\"FROM Orders o \");",
+        "      sql.Append(\"LEFT JOIN Lines l ON l.OrderId = o.Id \");",
+        "      sql.Append(\"from Archive a \");",
+        "      return sql.ToString();",
+        "    }",
+        "    string Union(string text) { text += \" UNION ALL SELECT * FROM Refunds\"; return text; }",
+        "    string Lower() { return \"select count(*) from Customers where 1 = 1\"; }",
+        "    string Guarded() { return \"IF EXISTS (SELECT 1 FROM Orders) EXEC dbo.CountOrders\"; }",
+        "    void Notify(string text) { }",
+        "  }",
+        "}"
+      ]);
+      const located = (name: string, kind = "table"): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: `Database/${name}.sql`, anchor: `symbol-${name.toLowerCase()}`, kind }]];
+      const symbolIndex = new Map<string, ResolvedSymbolLocation[]>([
+        located("dbo.Time"), located("dbo.process"), located("dbo.operations"), located("dbo.Orders"), located("dbo.Lines"), located("dbo.Archive"),
+        located("dbo.Refunds"), located("dbo.Customers"), located("dbo.CountOrders", "procedure"), located("dbo.data"), located("dbo.job")
+      ]);
+
+      const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Shop/Messages.cs"), workspaceRoot, fileIndex: written, symbolIndex });
+
+      // The lowercase fragment `from Archive a` is no fragment by the rule, and a script that holds a statement's pieces
+      // in capitals is read; no English line, and no name kept from English, an empty name or a placeholder.
+      expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier).sort()).toEqual([
+        "Database/dbo.CountOrders.sql", "Database/dbo.Customers.sql", "Database/dbo.Lines.sql", "Database/dbo.Orders.sql", "Database/dbo.Refunds.sql"
+      ]);
+    });
+
+    // The adversarial review of 2026-12-04 (the sql-naming-census record, section 10): each false line or name it made,
+    // mended, as a plain case; what the rules cannot tell from the text, as known faults below.
+    describe("the adversarial review of 2026-12-04", () => {
+      const located = (name: string, kind = "table"): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: `Database/${name}.sql`, anchor: `symbol-${name.toLowerCase()}`, kind }]];
+      const contract = async (file: string, lines: string[], index: Map<string, ResolvedSymbolLocation[]>) => {
+        await write(file, lines);
+        const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: written, symbolIndex: index });
+        return (result?.dependencies ?? []).filter((entry) => entry.basis === "contract").map((entry) => entry.specifier).sort();
+      };
+
+      it("reads a string joined with + once, whole, so that a name a value touches is no name and no piece is read alone", async () => {
+        expect(await contract("Shop/Joined.cs", [
+          "namespace Shop { class Joined {",
+          "  string Report(string period) { return \"EXEC dbo.usp_Report\" + period; }",
+          "  string ByYear(int year) { return \"SELECT * FROM Orders_\" + year; }",
+          "  string InSchema(string table) { return \"SELECT * FROM dbo.\" + table; }",
+          "  string Recent() { return \"WITH recent AS (SELECT Id FROM dbo.Orders) \" + \"SELECT * FROM recent\"; }",
+          "} }"
+        ], new Map([located("dbo.usp_Report", "procedure"), located("dbo.usp_ReportDaily", "procedure"), located("dbo.Orders")]))).toEqual(["Database/dbo.Orders.sql"]);
+      });
+
+      it("never reads a verb put out of sight as the name of the verb before it", async () => {
+        expect(await contract("Shop/Usage.cs", ["namespace Shop { class Usage { string Text() { return \"Update Delete set\"; } } }"], new Map())).toEqual([]);
+      });
+
+      it("keeps no reserved word, and from a call that passes the type no name but its only plain string", async () => {
+        expect(await contract("Shop/Calls.cs", [
+          "using System.Data;",
+          "using System.Data.SqlClient;",
+          "namespace Shop { class Calls {",
+          "  void Configure(SqlConnection conn) {",
+          "    var cmd = new SqlCommand(\"sp_configure\", conn) { CommandType = CommandType.StoredProcedure };",
+          "    cmd.CommandType = CommandType.Text;",
+          "    cmd.CommandText = \"RECONFIGURE\";",
+          "  }",
+          "  void Orders(IDbConnection conn) { conn.Query<Order, Customer, Order>(\"usp_GetOrders\", Map, splitOn: \"CustomerId\", commandType: CommandType.StoredProcedure); }",
+          "  void Save(Db db) { db.Execute(\"ReportingDb\", \"usp_Save\", CommandType.StoredProcedure); }",
+          "} }"
+        ], new Map([located("dbo.usp_Save", "procedure")]))).toEqual(["Database/dbo.usp_Save.sql", "sp_configure"]);
+        // `sp_configure`, SQL Server's own procedure, is kept, as the code names it as a command's text; `usp_GetOrders`
+        // beside Dapper's `splitOn: "CustomerId"` is not, the cost of keeping no name from a call of two plain strings.
+      });
+
+      // Known faults: shapes the text alone does not tell from SQL. Each lists what it draws or keeps today.
+      const faults: Array<[string, string[], Map<string, ResolvedSymbolLocation[]>]> = [
+        ["a sentence that begins as a statement would (\"Select a file from the list\", \"Delete from cart?\", \"Execute command failed\")",
+          ["namespace Shop { class F1 { void Show() { Say(\"Select a file from the list\"); Say(\"Delete from cart?\"); Say(\"Execute command failed\"); } void Say(string s) { } } }"], new Map()],
+        ["English with a verb after a quote or a bracket (\"Press \\\"Update\\\" to set the value from Settings\", \"Error (delete from Users failed)\")",
+          ["namespace Shop { class F2 { void Show() { Say(\"Press \\\"Update\\\" to set the value from Settings\"); Say(\"Error (delete from Users failed)\"); } void Say(string s) { } } }"], new Map([located("dbo.Settings"), located("dbo.Users")])],
+        ["query languages that look like SQL: WMI's, Cosmos DB's, Salesforce's, JPQL",
+          ["namespace Shop { class F3 { string[] Q = { \"SELECT * FROM Win32_Process\", \"SELECT * FROM c WHERE c.id = @id\", \"SELECT Id FROM Account\", \"SELECT c FROM Customer c\" }; } }"], new Map()],
+        ["another dialect's syntax: EXTRACT(YEAR FROM column)",
+          ["namespace Shop { class F4 { string Q = \"SELECT EXTRACT(YEAR FROM placed_at) FROM orders\"; } }"], new Map([located("dbo.orders")])],
+        ["a constant naming a route that a procedure shares, and one procedure two databases' scripts create",
+          ["namespace Shop { static class Routes { public const string Login = \"Login\"; } }"], new Map([located("dbo.Login", "procedure")])]
+      ];
+      faults.forEach(([name, lines, index], at) => {
+        it.fails(`a known fault: ${name}`, async () => {
+          expect(await contract(`Shop/Fault${at}.cs`, lines, index)).toEqual([]);
+        });
+      });
+    });
+
+    // The rule's known fault, met in no repository of the census: a sentence that begins with a statement's verb, as a
+    // statement would, is read as one ("Execute the stored procedures for the model" names `the`).
+    it.fails("a known fault: a sentence beginning with a statement's verb keeps a word of it as a name", async () => {
+      await write("Shop/Imperative.cs", ["namespace Shop { class Imperative { void Show() { Notify(\"Execute the stored procedures for the model\"); } void Notify(string text) { } } }"]);
+      const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Shop/Imperative.cs"), workspaceRoot, fileIndex: written, symbolIndex: new Map() });
+      expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+    });
+
     // The by-name rule, in one sentence: a C# file is joined to a stored procedure when the procedure's name stands as a
     // plain string where a command's text is set, or is the whole value of a string constant.
     it("joins a procedure's name standing as a plain string where a command's text is set, or as a string constant's whole value", async () => {

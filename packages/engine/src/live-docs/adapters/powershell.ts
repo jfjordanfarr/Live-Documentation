@@ -76,9 +76,14 @@
  * C# reader's by-name position: a PowerShell script is joined to a stored
  * procedure when the procedure's name, whole, is a command's text
  * (`$cmd.CommandText = 'usp_X'`) where the same function, or the script's own
- * level, sets a command to run a stored procedure (`procedureTexts`, bound by
+ * level, sets a command to run a stored procedure, or is the query of
+ * `Invoke-DbaQuery -CommandType StoredProcedure` (`procedureTexts`, bound by
  * `procedureByName`; AI-Agent-Workspace/AgentSessionHistory/2026/12/
- * 2026-12-04/Probes/sql-naming-census/README.md). Anywhere else a bare name is
+ * 2026-12-04/Probes/sql-naming-census/README.md); such a name nothing of the
+ * scan is called is kept as written, for a map of several scans to match. A
+ * string joined with `+` is read once, whole, a variable in it a hole. The
+ * shared reading takes a string as SQL only where it holds a statement where
+ * a statement begins, or a query's fragment. Anywhere else a bare name is
  * not read: measured on 2026-12-03, such strings in real scripts are allowed
  * values, comparisons and test expectations (AI-Agent-Workspace/
  * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
@@ -103,7 +108,7 @@ import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText"
 import { resolveArchetype } from "../archetype";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, SymbolDocumentationParameter } from "../core";
 import type { DeclaredEntry, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
-import { procedureByName, sqlStringObjects } from "../openings";
+import { procedureByName, procedureNameKept, sqlStringObjects } from "../openings";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { packageSymbols } from "./manifest";
 import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
@@ -302,6 +307,40 @@ function soleNode(node: SyntaxNode): SyntaxNode {
   return current;
 }
 
+/**
+ * A string joined with `+` to strings or values (`'EXEC usp_Report' + $Period`), read as one string: its strings' pieces
+ * in order, and a hole for each value, so that a name a value touches is no name, as inside one string. Undefined when
+ * the sum holds no string or another operator. `others` are the operands that are no string, to be walked for strings
+ * of their own.
+ */
+function concatenation(node: SyntaxNode): { pieces: Array<string | null>; others: SyntaxNode[] } | undefined {
+  if (node.children.some((child) => !child.isNamed && child.type !== "+")) return undefined;
+  const pieces: Array<string | null> = [];
+  const others: SyntaxNode[] = [];
+  let strings = false;
+  // Adjacent strings run together, as PowerShell joins them.
+  const append = (own: Array<string | null>): void => {
+    if (pieces.length > 0 && typeof pieces[pieces.length - 1] === "string" && typeof own[0] === "string") pieces[pieces.length - 1] += own.shift() as string;
+    pieces.push(...own);
+  };
+  for (const operand of node.namedChildren) {
+    const value = soleNode(operand);
+    const inner = value.type === "additive_expression" ? concatenation(value) : undefined;
+    if (value.type === "string_literal") {
+      strings = true;
+      append(stringPieces(value));
+    } else if (inner) {
+      strings = true;
+      append([...inner.pieces]);
+      others.push(...inner.others);
+    } else {
+      pieces.push(null);
+      others.push(operand);
+    }
+  }
+  return strings ? { pieces, others } : undefined;
+}
+
 /** Whether an assignment sets the member of that name, as `$cmd.CommandText = …` does; PowerShell's names ignore case. */
 function setsMember(assignment: SyntaxNode, member: string): boolean {
   const left = assignment.namedChildren.find((child) => child.type === "left_assignment_expression");
@@ -334,6 +373,23 @@ function procedureTexts(root: SyntaxNode): string[] {
     return node.namedChildren.some((child) => child.type !== "function_statement" && setsStoredProcedure(child));
   };
   const visit = (node: SyntaxNode, storedProcedure: boolean): void => {
+    // dbatools' `Invoke-DbaQuery -Query 'usp_X' -CommandType StoredProcedure` says the same of one command.
+    if (node.type === "command" && node.childForFieldName("command_name")?.text.toLowerCase() === "invoke-dbaquery") {
+      const elements = node.namedChildren.find((child) => child.type === "command_elements")?.namedChildren.filter((child) => child.type !== "command_argument_sep") ?? [];
+      const argument = (name: string): SyntaxNode | undefined => {
+        const at = elements.findIndex((element) => element.type === "command_parameter" && element.text.toLowerCase() === `-${name}`);
+        return at >= 0 && elements[at + 1]?.type !== "command_parameter" ? elements[at + 1] : undefined;
+      };
+      const type = argument("commandtype");
+      const typeValue = type ? soleNode(type) : undefined;
+      const typed = typeValue?.type === "string_literal" ? stringPieces(typeValue).join("") : typeValue?.text;
+      const query = argument("query");
+      const queryValue = query ? soleNode(query) : undefined;
+      if (typed?.toLowerCase() === "storedprocedure" && queryValue?.type === "string_literal") {
+        const pieces = stringPieces(queryValue);
+        if (pieces.length === 1 && pieces[0] !== null) texts.push(pieces[0]);
+      }
+    }
     if (node.type === "function_statement") {
       const body = node.namedChildren.find((child) => child.type === "script_block");
       if (body) visit(body, setsStoredProcedure(body));
@@ -1506,6 +1562,12 @@ async function extractFacts(content: string): Promise<FileFacts> {
     };
     const strings = (node: SyntaxNode): void => {
       if (node.type === "string_literal") { facts.strings.push(stringPieces(node)); return; }
+      const joined = node.type === "additive_expression" ? concatenation(node) : undefined;
+      if (joined) {
+        facts.strings.push(joined.pieces);
+        for (const operand of joined.others) strings(operand);
+        return;
+      }
       for (const child of node.namedChildren) strings(child);
     };
     strings(root);
@@ -2208,9 +2270,15 @@ function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: Work
     if (target.location.sourcePath === sourcePath) continue;
     byTarget.set(target.location.sourcePath, (byTarget.get(target.location.sourcePath) ?? new Set()).add(target.name));
   }
-  return Array.from(byTarget.entries())
-    .sort(([left], [right]) => compareText(left, right))
-    .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import" as const, basis: "contract" as const }));
+  // A procedure the script says it runs, which nothing of the scan is called, is kept as written, as C#'s are; a string
+  // of SQL keeps no name, since a script's messages are English.
+  const kept = new Set(facts.procedureTexts.map((text) => procedureNameKept(text, symbolIndex)).filter((name): name is string => name !== undefined));
+  return [
+    ...Array.from(byTarget.entries())
+      .sort(([left], [right]) => compareText(left, right))
+      .map(([file, symbols]): DependencyEntry => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import", basis: "contract" })),
+    ...Array.from(kept).sort(compareText).map((name): DependencyEntry => ({ specifier: name, symbols: [], kind: "import", basis: "contract" }))
+  ];
 }
 
 /**
