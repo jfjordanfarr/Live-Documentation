@@ -144,6 +144,41 @@
    "why": "the enterprise server's project references the server's proxies as a DLL in a shared Bin folder"
   },
   {
+   "from": "Sources/WebsitePanel.Server.Client/OperatingSystemProxy.cs",
+   "to": "Sources/WebsitePanel.Server/OperatingSystem.asmx.cs",
+   "truth": "expected",
+   "at": "OperatingSystemProxy.cs:55 names the binding OperatingSystemSoap in http://smbsaas/websitepanel/server/; OperatingSystem.asmx.cs:47 declares that namespace on the class OperatingSystem",
+   "why": "a generated SOAP proxy is not joined to the ASMX service it was made from (read 2026-12-04, Probes/service-proxies)"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer.Client/TasksProxy.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer/esTasks.asmx.cs",
+   "truth": "expected",
+   "at": "TasksProxy.cs:56 names the binding esTasksSoap in http://smbsaas/websitepanel/enterpriseserver; esTasks.asmx.cs:45 declares that namespace on the class esTasks",
+   "why": "a generated SOAP proxy is not joined to the ASMX service it was made from (read 2026-12-04, Probes/service-proxies)"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer.Client/OCSProxy.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer/esOCS.asmx.cs",
+   "truth": "expected",
+   "at": "OCSProxy.cs:59 names the binding esOCSSoap in http://tempuri.org/; esOCS.asmx.cs:40 declares that namespace on the class esOCS",
+   "why": "a generated SOAP proxy is not joined to the ASMX service it was made from (read 2026-12-04, Probes/service-proxies)"
+  },
+  {
+   "from": "Sources/WebsitePanel.Server.Client/OrganizationProxy.cs",
+   "to": "Sources/WebsitePanel.Server/Organizations.asmx.cs",
+   "truth": "expected",
+   "at": "OrganizationProxy.cs:58 names the binding OrganizationsSoap in http://tempuri.org/; Organizations.asmx.cs:43 declares that namespace on the class Organizations (the enterprise server's esOrganizations is another service)",
+   "why": "a generated SOAP proxy is not joined to the ASMX service it was made from (read 2026-12-04, Probes/service-proxies)"
+  },
+  {
+   "from": "Sources/WebsitePanel.Server.Client/DnsServerProxy.cs",
+   "to": "Sources/WebsitePanel.Server/DNSServer.asmx.cs",
+   "truth": "expected",
+   "at": "DnsServerProxy.cs:55 names the binding DNSServerSoap in http://smbsaas/websitepanel/server/; DNSServer.asmx.cs:43 declares that namespace on the class DNSServer",
+   "why": "a generated SOAP proxy is not joined to the ASMX service it was made from (read 2026-12-04, Probes/service-proxies)"
+  },
+  {
    "from": "Sources/WebsitePanel.Providers.Mail.MailEnable/MailEnable.vb",
    "to": "Sources/WebsitePanel.Providers.Base/Mail/IMailServer.cs",
    "truth": "expected",
