@@ -138,10 +138,13 @@ export interface BranchOptions {
 }
 
 /**
- * N, the most files joined to the pins that the hub trial draws as cards unasked: the most cards whose names stay
- * readable after Fit at 1280 by 800 on real pictures (root's ruling of 2026-12-03, measured in the milestone's record).
+ * N, the most files joined to the pins that Pin That Many Use draws as cards unasked: what a person reads at once, the
+ * cards the shipped arrival frames whole and readable at 1280 by 800, 14 to 18 on this repository and 9 to 15 on DNN
+ * Platform whatever the number connected (root's ruling of 2026-12-04 on the measurement in
+ * `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/pin-that-many-use/`; the owner's to reverse). The
+ * trial's first guess, 24, was set by Fit, which leaves no name readable at any number with every card a card.
  */
-export const HUB_LIMIT = 24;
+export const HUB_LIMIT = 16;
 
 /** The hub trial's dials: the most joined files drawn as cards unasked, and the directories whose joined files the person asked for. */
 export interface HubOptions {
