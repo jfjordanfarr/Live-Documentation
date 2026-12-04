@@ -34,8 +34,11 @@ const LONGEST_TASK_MS = 1_000;
 
 const USERS = { own: 120, app: 100, tools: 80 };
 const USED = 4;
-/** What makes the names of `src/app`'s folders long. */
-const LONG_NAME = "reconciliation-of-settlements";
+/**
+ * `src/app`'s ten folders, named as DNN Platform's are, short, so that closed and counted side by side their boxes are
+ * no wider than a box's least width, narrow for a name and its count held from afar (2026-12-04).
+ */
+const APP_FOLDERS = ["Entities", "Services", "Utilities", "Security", "Framework", "Providers", "Modules", "Lists", "Data", "Common"];
 
 let site = "", server: http.Server | null = null, base = "";
 
@@ -52,8 +55,7 @@ function makeProgram(): string {
   write("src/core/hub.ts", `${lib.map(part => `import { ${part} } from "../lib/${part}";`).join("\n")}\n\nexport function hub(): number {\n  return ${lib.map(part => `${part}()`).join(" + ")};\n}\n`);
   const user = (relative: string, toHub: string, name: string): void => write(relative, `import { hub } from "${toHub}";\n\nexport function ${name}(): number {\n  return hub();\n}\n`);
   for (let at = 0; at < USERS.own; at += 1) user(`src/core/near${at}.ts`, "./hub", `near${at}`);
-  // Folders with long names, so that closed and counted side by side their boxes are narrow for their names (2026-12-04).
-  for (let at = 0; at < USERS.app; at += 1) user(`src/app/feature${at % 10}-${LONG_NAME}/use${at}.ts`, "../../core/hub", `use${at}`);
+  for (let at = 0; at < USERS.app; at += 1) user(`src/app/${APP_FOLDERS[at % 10]}/use${at}.ts`, "../../core/hub", `use${at}`);
   for (let at = 0; at < USERS.tools; at += 1) user(`tools/tool${at}.ts`, "../src/core/hub", `tool${at}`);
   return root;
 }
@@ -123,7 +125,7 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   await expect(press).toHaveAttribute("aria-label", `Open connected: the ${USERS.app} files in src/app that use the pinned files`);
   await press.click();
   await localMapSettled(page);
-  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/feature"]')).toHaveCount(10);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(10);
   expect(await counted(page)).toEqual({ users: USERS.own + USERS.app + USERS.tools, used: USED });
   expect(await page.locator("#map-container .node-card[data-id]").count()).toBeLessThanOrEqual(HUB_LIMIT + 1);
 
@@ -136,7 +138,7 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   await fold.click();
   await localMapSettled(page);
   await expect(press).toHaveText(`+${USERS.app}`);
-  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/feature"]')).toHaveCount(0);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(0);
 });
 
 test("a closed folder's count is held at its name's size from afar, and pressed over 24 px at the connections look", async ({ page }) => {
@@ -194,16 +196,16 @@ const countFaults = (page: Page) => page.evaluate(() => {
   return faults;
 });
 
-test("no count stands outside its folder's box or over a name, where folders with long names stand closed side by side", async ({ page }) => {
+test("no count stands outside its folder's box or over a name, where folders of short names stand closed side by side in narrow boxes", async ({ page }) => {
   const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
     pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
   await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
   await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
   await localMapSettled(page);
-  // `src/app`'s part: its ten folders of long names closed and counted, side by side.
+  // `src/app`'s part: its ten folders closed and counted, side by side.
   await page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__users').click();
   await localMapSettled(page);
-  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/feature"]')).toHaveCount(10);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(10);
   const map = page.locator("#map-container");
   for (const at of ["the arrival", "Fit", "one press out from Fit"]) {
     if (at === "Fit") await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
