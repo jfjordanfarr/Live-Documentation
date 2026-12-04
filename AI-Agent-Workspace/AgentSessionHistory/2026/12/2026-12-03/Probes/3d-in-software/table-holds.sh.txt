@@ -1,0 +1,10 @@
+#!/bin/bash
+# Holds of the table, one lane ticket at a time, in turn: each argument "<picture> <cores>".
+D=/tmp/claude-1000/builder-cameras-1203
+cd /workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686
+for run in "$@"; do
+  set -- $run
+  node scripts/browser-lane.mjs --label cameras -- $D/table.sh "$1" "$2" > $D/lane-$1-$2.out 2>&1
+  grep "lane:" $D/lane-$1-$2.out | sed "s/^/[$1 $2] /" >> $D/lanes.txt
+done
+echo "ALL DONE" >> $D/table.txt

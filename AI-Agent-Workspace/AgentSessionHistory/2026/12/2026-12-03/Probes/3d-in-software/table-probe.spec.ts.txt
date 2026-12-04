@@ -1,0 +1,102 @@
+import { execSync } from "node:child_process";
+
+import { expect, test, type Browser, type Page } from "/workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686/node_modules/@playwright/test";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "/workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686/packages/explorer/src/client/persistence/compressed-url-state";
+import { observeGraph } from "/workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686/tests/e2e/force-graph-observation";
+
+/**
+ * The table of where a 3D frame goes, every variant of one picture in one hold under the same load: as built, the
+ * empty scene, the half buffer, no free spheres, then trial B (8x8 ball) and C (plain quad) in a working copy's build,
+ * then as built again to bracket the drift. Camera turned by the page each frame so that every frame is drawn.
+ */
+const PICTURE = process.env.PICTURE ?? "estate";
+const SECONDS = Number(process.env.SECONDS ?? 4);
+const pin = PICTURE === "dozen" ? "packages/explorer/src/client/views/forceGraphScope.ts" : "packages/explorer/src/client/views/forceGraphCamera.ts";
+const url = PICTURE === "estate" ? "/samples/estate/?view=local&mode=3d"
+  : PICTURE === "repo" ? "/?view=local&mode=3d"
+  : `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: pin,
+    layout: { forceGraph: { hops: 1 } }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
+
+type Child = { visible: boolean; userData: { spatialBatch?: { kind: string } } };
+type W = { renderedGraph: { scene: { children: Child[] }; camera: { position: { x: number; y: number; z: number; set(x: number, y: number, z: number): void } }; renderer: { render: (...a: unknown[]) => void; setPixelRatio(r: number): void; setSize(w: number, h: number): void; domElement: HTMLCanvasElement; info: { render: { calls: number; triangles: number } } } } };
+
+async function measure(page: Page): Promise<{ ms: number; fps: number; draws: number; calls: number; triangles: number }> {
+  return page.evaluate(async seconds => {
+    const w = window as unknown as W & { renders: number; calls: number[]; triangles: number[] };
+    const g = w.renderedGraph, cam = g.camera;
+    const r0 = w.renders; w.triangles = []; w.calls = [];
+    let frames = 0;
+    const start = performance.now();
+    const radius = Math.hypot(cam.position.x, cam.position.z);
+    let angle = Math.atan2(cam.position.x, cam.position.z);
+    await new Promise<void>(resolve => {
+      const tick = (now: number): void => {
+        frames++;
+        angle += 0.01; cam.position.set(Math.sin(angle) * radius, cam.position.y, Math.cos(angle) * radius);
+        if (now - start < seconds * 1000) requestAnimationFrame(tick); else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    const elapsed = (performance.now() - start) / 1000;
+    return { ms: 1000 * elapsed / Math.max(1, frames), fps: frames / elapsed, draws: w.renders - r0,
+      calls: w.calls.length ? Math.max(...w.calls) : 0, triangles: w.triangles.length ? Math.max(...w.triangles) : 0 };
+  }, SECONDS);
+}
+
+async function apply(page: Page, variant: string): Promise<void> {
+  await page.evaluate(variant => {
+    const w = window as unknown as W & { saved?: Map<Child, boolean>; drawEmpty?: boolean };
+    const g = w.renderedGraph;
+    w.saved ??= new Map(g.scene.children.map(c => [c, c.visible]));
+    for (const [c, v] of w.saved) c.visible = v;
+    w.drawEmpty = false;
+    const size = (): void => g.renderer.setSize(g.renderer.domElement.clientWidth, g.renderer.domElement.clientHeight);
+    g.renderer.setPixelRatio(1); size();
+    if (variant === "half") { g.renderer.setPixelRatio(0.5); size(); }
+    else if (variant === "empty") w.drawEmpty = true;
+    else if (variant === "nospheres") for (const c of g.scene.children) if (c.userData.spatialBatch?.kind === "nodes") c.visible = false;
+  }, variant);
+  await page.waitForTimeout(400);
+}
+
+async function open(browser: Browser, look: string): Promise<{ page: Page; loadSeconds: number; stats: string; close(): Promise<void> }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  if (look) await page.addInitScript(v => localStorage.setItem("r3d", v), look);
+  await observeGraph(page);
+  const began = Date.now();
+  await page.goto(url);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 200_000 });
+  const loadSeconds = (Date.now() - began) / 1000;
+  await page.mouse.move(40, 700);
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => {
+    const w = window as unknown as W & { renders: number; calls: number[]; triangles: number[]; drawEmpty?: boolean; emptyScene?: unknown };
+    w.renders = 0; w.triangles = []; w.calls = [];
+    const r = w.renderedGraph.renderer, original = r.render.bind(r);
+    w.emptyScene = new (w.renderedGraph.scene.constructor as new () => unknown)();
+    r.render = (...a: unknown[]) => { original(...(w.drawEmpty ? [w.emptyScene, a[1]] : a)); w.renders++; w.triangles.push(r.info.render.triangles); w.calls.push(r.info.render.calls); };
+  });
+  const stats = await page.evaluate(() => document.querySelector("#stats-line")?.textContent ?? "");
+  return { page, loadSeconds, stats, close: () => context.close() };
+}
+
+test(`the table: ${PICTURE}`, async ({ browser }) => {
+  test.setTimeout(285_000);
+  const cores = process.env.LIVE_DOCS_BROWSER_CORES ?? "every";
+  const held = execSync("for p in /proc/[0-9]*; do c=$(tr '\\0' ' ' < $p/cmdline 2>/dev/null); case \"$c\" in *headless_shell*|*chrome*) grep Cpus_allowed_list $p/status 2>/dev/null;; esac; done | sort | uniq -c", { shell: "/bin/bash" }).toString().replace(/\s+/g, " ").trim();
+  console.log(`TABLE ${PICTURE} | cores ${cores} | load ${execSync("cut -d' ' -f1-3 /proc/loadavg").toString().trim()} | browsers' cores: ${held}`);
+  const row = (look: string, variant: string, m: Awaited<ReturnType<typeof measure>>): void =>
+    console.log(`ROW ${PICTURE} ${cores} ${look || "built"} ${variant} | ${m.ms.toFixed(0)} ms ${m.fps.toFixed(1)} fps | ${m.draws} draws ${m.calls} calls ${m.triangles} triangles`);
+  for (const [look, variants] of [["", ["warm", "today", "empty", "half", "nospheres", "today"]], ["ball8", ["warm", "today"]], ["quad", ["warm", "today"]], ["", ["warm", "today"]]] as const) {
+    const opened = await open(browser, look);
+    console.log(`OPEN ${PICTURE} ${look || "built"} in ${opened.loadSeconds.toFixed(1)} s | ${opened.stats}`);
+    for (const variant of variants) {
+      await apply(opened.page, variant === "today" || variant === "warm" ? "" : variant);
+      row(look, variant, await measure(opened.page));
+    }
+    await opened.close();
+  }
+  console.log(`TABLE END ${PICTURE} | load ${execSync("cut -d' ' -f1-3 /proc/loadavg").toString().trim()}`);
+});
