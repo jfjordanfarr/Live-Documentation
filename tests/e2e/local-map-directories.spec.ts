@@ -22,7 +22,7 @@ import { AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStill, localRetain
 const ENGINE = "packages/engine/src";
 const CLIENT = "packages/explorer/src/client";
 /** The page's link for a directory opened with nothing pinned, in the layout named or, without one, as a link says nothing of it. */
-const opened = (directory: string, layout?: "flow" | "grid"): string => `/?s=${compressSnapshot({
+const opened = (directory: string, layout?: "flow" | "structure"): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([directory]),
   ...(layout ? { layout: { localMap: { directoryLayout: layout } } } : {})
 })}`;
@@ -47,7 +47,7 @@ async function settled(page: Page): Promise<void> {
 }
 
 /** Chooses how an opened directory stands for every page this test opens, beside the suite's own saved tuning. */
-async function chooseLayout(page: Page, layout: "flow" | "grid", hiddenFiles?: HiddenFilesLook): Promise<void> {
+async function chooseLayout(page: Page, layout: "flow" | "structure", hiddenFiles?: HiddenFilesLook): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: layout, ...(hiddenFiles ? { hiddenFiles } : null) } } })
   });
@@ -205,7 +205,7 @@ test("at the overview a closed directory opens by a click anywhere on its box an
   await expect(box(page, HISTORY).getByRole("button", { name: `Open ${HISTORY}`, exact: true })).toBeFocused();
 });
 
-for (const layout of ["flow", "grid"] as const) test(`a closed box opens in place, the membrane growing from the box while the picture moves, and its handle closes it back to a box (${layout})`, async ({ page }) => {
+for (const layout of ["flow", "structure"] as const) test(`a closed box opens in place, the membrane growing from the box while the picture moves, and its handle closes it back to a box (${layout})`, async ({ page }) => {
   await page.goto(opened(ENGINE, layout));
   await settled(page);
   const before = (await box(page, LIVE_DOCS).boundingBox())!;
@@ -241,7 +241,7 @@ for (const layout of ["flow", "grid"] as const) test(`a closed box opens in plac
   expect(compact).toBeGreaterThan(20);
   await expect(page.locator("#map-container .node-card .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(0);
-  if (layout === "grid") await expect(wires(page)).toHaveCount(0);
+  if (layout === "structure") await expect(wires(page)).toHaveCount(0);
   else expect(await wires(page).count()).toBeGreaterThan(0);
   // A compact card counts its collapsed public symbols on its disclosure pill(s) (4-case state machine since 2026-11-25:
   // `All +T` beside `Connected +C` when both buckets exist, or `+T connected` / `+T unconnected` when only one exists);
@@ -273,7 +273,7 @@ for (const layout of ["flow", "grid"] as const) test(`a closed box opens in plac
   await expect(page.locator("#map-container .local-directory-closed")).toHaveCount(4);
 });
 
-for (const layout of ["flow", "grid"] as const) test(`an encasing membrane counts what it hides, Open discloses it around pinned files, and no wire reaches a closed box (${layout})`, async ({ page }) => {
+for (const layout of ["flow", "structure"] as const) test(`an encasing membrane counts what it hides, Open discloses it around pinned files, and no wire reaches a closed box (${layout})`, async ({ page }) => {
   const graph = `${LIVE_DOCS}/graph.ts`;
   const builder = "packages/explorer/src/shared/staticBuilder.ts";
   // The count's words and the rule that a count is drawn whole or not at all are Hidden Files' Count, the default until
@@ -307,7 +307,7 @@ for (const layout of ["flow", "grid"] as const) test(`an encasing membrane count
   expect(await cards(page).count()).toBeGreaterThan(partyCards);
   await expect(page.locator("#map-container .node-card.branch-member .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(drawn);
-  if (layout === "grid") await expect(wires(page)).toHaveCount(drawn);
+  if (layout === "structure") await expect(wires(page)).toHaveCount(drawn);
   else expect(await wires(page).count()).toBeGreaterThan(drawn);
   await expect(box(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
   await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
@@ -401,7 +401,7 @@ const flowPicture = (page: Page) => page.evaluate(() => {
 test("with Opened Directory at Flow, a directory's files stand in the order of use, one line joins each pair, and a card counts only what is not drawn", async ({ page }) => {
   test.setTimeout(120_000);
   // The grid, one choice away: the same directory's cards with no line, each counting every connection it has.
-  await page.goto(opened(CLIENT, "grid"));
+  await page.goto(opened(CLIENT, "structure"));
   await settled(page);
   const grid = await flowPicture(page);
   expect(grid.lines).toHaveLength(0);
@@ -532,7 +532,7 @@ test("Opened Directory defaults to Grid, Flow is chosen in Tuning and travels in
   await expect(linesOf(page)).toHaveCount(0);
   await page.getByRole("button", { name: /^Layout tuning/ }).click();
   const control = page.locator("#tuning-directory-layout");
-  await expect(control).toHaveValue("grid");
+  await expect(control).toHaveValue("structure");
   // The default is offered first, Flow one choice away.
   await expect(control.locator("option")).toHaveText([/^Grid/u, /^Flow/u]);
   await control.selectOption("flow");
@@ -542,7 +542,7 @@ test("Opened Directory defaults to Grid, Flow is chosen in Tuning and travels in
   const flowCount = await linesOf(page).count();
   const flowLink = page.url();
   // A link made with the default says nothing of it.
-  await control.selectOption("grid");
+  await control.selectOption("structure");
   await settled(page);
   await expect(linesOf(page)).toHaveCount(0);
   expect(layoutOf(page.url())).toBeDefined();
@@ -559,7 +559,7 @@ test("Opened Directory defaults to Grid, Flow is chosen in Tuning and travels in
   await visitor.goto(gridLink);
   await settled(visitor);
   await expect(linesOf(visitor)).toHaveCount(0);
-  await expect(visitor.locator("#tuning-directory-layout")).toHaveValue("grid");
+  await expect(visitor.locator("#tuning-directory-layout")).toHaveValue("structure");
   await fresh.close();
 });
 

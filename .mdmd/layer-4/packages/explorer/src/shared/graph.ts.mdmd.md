@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
-- Generated At: 2026-11-22T07:12:56.906Z
+- Generated At: 2026-12-04T04:47:11.202Z
 
 ## Authored
 ### Purpose
@@ -33,7 +33,7 @@ Projects the graph into the Explorer's node-and-link payload.
 
 #### `documentedReferences` {#symbol-documentedreferences}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L172)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L171)
 
 ##### `documentedReferences` — Summary
 How many documented references the links carry between two files of the

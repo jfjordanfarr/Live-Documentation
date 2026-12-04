@@ -49,7 +49,7 @@ const LONE_DIRECTORY = "src/Models";
 test("whole overview finds isolated files and returns to the independent directory and pins", async ({ page }) => {
   test.setTimeout(90_000);
   await observeGraph(page);
-  await page.goto(`${LONE_SAMPLE}?view=local&mode=3d&dir=${LONE_DIRECTORY}&layout=connections`);
+  await page.goto(`${LONE_SAMPLE}?view=local&mode=3d&dir=${LONE_DIRECTORY}&layout=flow`);
   await settled(page);
   const before = await renderedNodes(page);
   const local = before.map(node => node.id).sort();
@@ -108,7 +108,7 @@ test("directory discovery survives a layout switch without opening or pinning it
   await hoverHub("directory:Database");
   await page.locator('.force-graph-label[data-node-id="directory:Database"]').click();
   await settled(page);
-  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  await page.getByRole("button", { name: "Flow", exact: true }).click();
   await settled(page);
   expect(currentSnapshot(page)).toMatchObject({ discovery: { kind: "directory", directory: "Database" }, openDirectories: new Set(), pinSet: { entries: [] }, selectedNodeId: null });
   const nodes = await renderedNodes(page);

@@ -119,23 +119,33 @@ test("the toolbar's groups stand parted by rules, each choice group with one cho
     rule: getComputedStyle(element).borderLeftWidth
   })));
   // The fit and the whole-or-local toggle are states, not choices; the Whole toggle stands where Compact and Relaxed stood until 2026-11-02.
-  expect(facts.map(group => group.buttons)).toEqual([["Fit current scope"], ["Whole", "Layout tuning"], ["2D", "3D"], ["Connections", "Structure"]]);
+  expect(facts.map(group => group.buttons)).toEqual([["Fit current scope"], ["Whole", "Layout tuning"], ["2D", "3D"], ["Structure", "Flow"]]);
   expect(facts.map(group => group.pressed)).toEqual([0, 0, 1, 1]);
   expect(facts.map(group => group.rule)).toEqual(["0px", "1px", "1px", "1px"]);
   await expect(page.locator(".scene-nav-info")).toHaveCount(0);
-  // Per-view independent layout buttons (2026-11-25): 2D shows Flow / Folder Grid (Folder Grid aria-disabled when no directory is open)
-  // while 3D keeps its own Connections / Structure beside Hops, and Mirror stands beside Fit in 2D alone.
+  // One pair of names and icons in both maps (2026-12-04), each map's pair its own (2026-11-25): 2D shows Structure / Flow
+  // (Structure aria-disabled when no directory is open) while 3D keeps its own beside Hops, the same two icons in each,
+  // and Mirror stands beside Fit in 2D alone.
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(page.locator(".local-placed")).toBeVisible();
   await expect(groups).toHaveCount(4);
   expect(await groups.evaluateAll(elements => elements.map(element => getComputedStyle(element).borderLeftWidth))).toEqual(["0px", "1px", "1px", "1px"]);
   expect(await groups.first().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Fit current scope", "Mirror the map"]);
-  expect(await groups.last().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Flow", "Folder Grid"]);
-  await expect(page.getByRole("button", { name: "Folder Grid", exact: true })).toHaveAttribute("aria-disabled", "true");
+  expect(await groups.last().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Structure", "Flow"]);
+  await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-disabled", "true");
+  const drawings = await page.locator(".perspective-controls button").evaluateAll(buttons => buttons
+    .filter(button => ["Structure", "Flow"].includes(button.getAttribute("aria-label") ?? ""))
+    .map(button => [button.getAttribute("aria-label"), button.querySelector("svg")!.innerHTML] as const));
+  for (const name of ["Structure", "Flow"]) {
+    const each = drawings.filter(([label]) => label === name).map(([, drawing]) => drawing);
+    expect(each, `${name}: one button in each map`).toHaveLength(2);
+    expect(each[0], `${name}: the same icon in both maps`).toBe(each[1]);
+  }
+  expect(drawings.find(([label]) => label === "Structure")![1], "Structure and Flow drawn apart").not.toBe(drawings.find(([label]) => label === "Flow")![1]);
 });
 
 /** Chooses how an opened directory stands for every page this test opens, beside the suite's own saved tuning. */
-async function chooseLayout(page: Page, layout: "flow" | "grid"): Promise<void> {
+async function chooseLayout(page: Page, layout: "flow" | "structure"): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: layout } } })
   });
@@ -187,9 +197,9 @@ async function expectConnectionsControls(page: Page, least: number): Promise<voi
   }
 }
 
-test("a card's connections outside the view are a framed control with the Pin glyph, legible, focusable, and change no box (grid)", async ({ page }) => {
+test("a card's connections outside the view are a framed control with the Pin glyph, legible, focusable, and change no box (structure)", async ({ page }) => {
   // The grid, one choice away since 2026-11-13: every card counts all its connections, and detailPanel.ts stands in the frame.
-  await chooseLayout(page, "grid");
+  await chooseLayout(page, "structure");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
   await page.locator(".local-placed").waitFor();

@@ -7,7 +7,7 @@
  * (../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-31/2026-10-31.1.record.md#turn-4)).
  *
  * With nothing asked about, each layout has a start: in Structure the scan root's hub, with its children one hop away
- * (the owner's "sane move"); in Connections the archipelago (2026-11-02): every group's seed, the most connected file
+ * (the owner's "sane move"); in Flow (called Connections until 2026-12-04) the archipelago (2026-11-02): every group's seed, the most connected file
  * of each disconnected component, the main structure one island among the rest and nothing grown, so that a click on
  * any seed pins it and grows its group by hops. The owner, asked whether islands should be reachable as landmarks:
  * "isn't the main structure an island too? ... Perhaps throw away the declared program start and just work off building
@@ -25,12 +25,10 @@ import type { ForceGraphTuning, GroupWrappers, SpatialLayout } from "../types";
 import type { SpatialLink, SpatialNode } from "./forceGraphLayout";
 import { under } from "./localView/directory-state";
 
-/** What the start reads of a node beyond its links: a hub's directory, a document's kind, a file's entry reasons. */
+/** What the start reads of a node beyond its links: a hub's directory, a document's kind. */
 export interface StartableNode extends SpatialNode {
   directoryPath?: string;
   archetype?: string;
-  /** The reasons the file's doc lists it as an entry, when it does (`declared`, `program`, `command`, ...). */
-  entryReasons?: readonly string[];
   codeRelativePath?: string;
 }
 
@@ -53,11 +51,6 @@ export function directoryMembersWithinHops<N extends StartableNode>(nodes: reado
   const scope = spatialScope(nodes, links, new Set([hub]), hops, link => link.kind === "containment");
   return new Set(nodes.filter(node => node.directoryPath === undefined && scope.hops.has(node.id)
     && under(node.codeRelativePath ?? node.id, directory)).map(node => node.id));
-}
-
-/** A fresh 3D visit starts from declared entries when present, otherwise from the directory structure. */
-export function defaultSpatialLayout(nodes: readonly Pick<StartableNode, "entryReasons">[]): SpatialLayout {
-  return nodes.some(node => node.entryReasons?.includes("declared")) ? "connections" : "structure";
 }
 
 /** The shown part of a picture: each shown sphere's hop from what was asked about, and the frontier's counts beyond. */
@@ -306,7 +299,7 @@ export function leastHopsDrawn(groupWrappers: GroupWrappers, layout: SpatialLayo
  * (`leastHopsDrawn`). The view and the headless layout lab draw at it, the start reads it (`startHops`), and the
  * toolbar's Hops and Tuning's Hops Shown read it, so that no control claims a picture the page does not draw. The choice
  * itself is not changed: it is what is saved and what a link carries, so that zero chosen with the wrappers Off or in
- * Structure is drawn at one hop and is zero again in Connections with a wrapper on. One to four hops are drawn as chosen.
+ * Structure is drawn at one hop and is zero again in Flow with a wrapper on. One to four hops are drawn as chosen.
  */
 export function hopsDrawn({ hops, groupWrappers }: Pick<ForceGraphTuning, "hops" | "groupWrappers">, layout: SpatialLayout): number {
   return Math.max(leastHopsDrawn(groupWrappers, layout), hops);

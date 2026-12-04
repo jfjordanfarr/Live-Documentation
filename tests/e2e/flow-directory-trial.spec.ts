@@ -63,20 +63,20 @@ async function joinedFiles(page: Page): Promise<Set<string>> {
     .flatMap(path => [path.dataset.sourceId ?? "", path.dataset.targetId ?? ""]).filter(Boolean)));
 }
 
-test("2D Flow/Folder Grid toolbar toggle syncs with Tuning, defaults calm in Grid, shows neutral indicator with exact count, and switches cleanly to Flow", async ({ page }) => {
+test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Structure, shows neutral indicator with exact count, and switches cleanly to Flow", async ({ page }) => {
   test.setTimeout(90_000);
   await seed2D(page, {});
 
-  // 1. Directory with zero files/connections: defaults to Folder Grid with Flow unlit; switching to Flow encodes it in URL.
+  // 1. Directory with zero files/connections: defaults to Structure with Flow unlit; switching to Flow encodes it in URL.
   await page.goto("/?view=local&dir=packages/engine/src");
   await settled2D(page);
   const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
-  const gridBtn = page.getByRole("button", { name: "Folder Grid", exact: true });
+  const gridBtn = page.getByRole("button", { name: "Structure", exact: true });
   await expect(flowBtn).toBeVisible();
   await expect(gridBtn).toBeVisible();
   await expect(gridBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#tuning-directory-layout")).toHaveValue("grid");
+  await expect(page.locator("#tuning-directory-layout")).toHaveValue("structure");
   await expect(page.locator("#map-connections")).toHaveAttribute("data-unshown-connections", "0");
   await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
 
@@ -93,7 +93,7 @@ test("2D Flow/Folder Grid toolbar toggle syncs with Tuning, defaults calm in Gri
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
   expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").layout?.localMap?.directoryLayout).toBeUndefined();
 
-  // 2. Estate root in default 2D Folder Grid: opening Portal stays calm (0 wires, 0 outside column shifts) and marks Flow with exact count (1).
+  // 2. Estate root in default 2D Structure: opening Portal stays calm (0 wires, 0 outside column shifts) and marks Flow with exact count (1).
   await page.goto(`/samples/estate/?s=${compressSnapshot({
     ...DEFAULT_SNAPSHOT,
     view: "map",
@@ -115,16 +115,16 @@ test("2D Flow/Folder Grid toolbar toggle syncs with Tuning, defaults calm in Gri
     if (id === "Portal" || id === "Estate.sln") continue;
     const after = afterPortal.get(id);
     expect(after, `surviving root box ${id}`).toBeDefined();
-    expect(after!.col, `${id} keeps its column in calm Folder Grid`).toBe(before.col);
+    expect(after!.col, `${id} keeps its column in calm Structure`).toBe(before.col);
   }
   // Portal vacated the last cell of row 1 (col 2), so Estate.sln slides into col 2 without collapsing the 3-col grid.
   expect(afterPortal.get("Estate.sln")?.col).toBe(2);
   expect(Math.max(...[...afterPortal.values()].map(v => v.col)) + 1, "3-column grid stays 3 columns").toBe(3);
   await expect(page.locator("#map-connections")).toHaveAttribute("data-unshown-connections", "1");
   await expect(flowBtn).toHaveClass(/has-unshown-connections/);
-  await expect(flowBtn).toHaveAttribute("title", "1 connection among shown files. Switch to Flow to arrange opened directories by them.");
+  await expect(flowBtn).toHaveAttribute("title", "1 connection among shown files. Switch to Flow to arrange by them.");
 
-  // 3. Connected folder (`scripts`) in 2D Folder Grid shows the neutral indicator with exact pair count and switches cleanly to Flow on press.
+  // 3. Connected folder (`scripts`) in 2D Structure shows the neutral indicator with exact pair count and switches cleanly to Flow on press.
   await page.goto(`/?s=${compressSnapshot({
     ...DEFAULT_SNAPSHOT,
     view: "map",
@@ -137,7 +137,7 @@ test("2D Flow/Folder Grid toolbar toggle syncs with Tuning, defaults calm in Gri
   const count = Number(countAttr);
   expect(count).toBeGreaterThan(3);
   await expect(flowBtn).toHaveClass(/has-unshown-connections/);
-  await expect(flowBtn).toHaveAttribute("title", `${count} connections among shown files. Switch to Flow to arrange opened directories by them.`);
+  await expect(flowBtn).toHaveAttribute("title", `${count} connections among shown files. Switch to Flow to arrange by them.`);
 
   await flowBtn.click();
   await settled2D(page);
@@ -155,7 +155,7 @@ test("2D Structure card hover highlights connected partner cards and fades unrel
     view: "map",
     perspective: "2d",
     openDirectories: new Set(["packages/explorer/src/client"]),
-    layout: { localMap: { directoryLayout: "grid" } }
+    layout: { localMap: { directoryLayout: "structure" } }
   })}`);
   await settled2D(page);
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
@@ -321,9 +321,9 @@ test("3D Structure bug fixes: hub hover submits zero ghost reference wires and l
   expect(restRefs.filter(link => link.visible)).toHaveLength(0);
   await expect(page.locator("#spatial-legend")).not.toContainText("References");
 
-  const connectionsBtn = page.getByRole("button", { name: "Connections", exact: true });
+  const connectionsBtn = page.getByRole("button", { name: "Flow", exact: true });
   await expect(connectionsBtn).toHaveClass(/has-unshown-connections/);
-  await expect(connectionsBtn).toHaveAttribute("title", `${restRefs.length} references among shown files. Switch to Connections to arrange by them.`);
+  await expect(connectionsBtn).toHaveAttribute("title", `${restRefs.length} connections among shown files. Switch to Flow to arrange by them.`);
 
   // Hover directory hub `directory:Database` and wait past pointer rest (350 ms).
   const nodes = await renderedNodes(page);
@@ -361,7 +361,7 @@ test("3D Structure Lines defaults to Hover + Path (0 resting pinned chords, hove
   await settled3D(page);
   await page.mouse.move(5, 5);
 
-  const connectionsBtn = page.getByRole("button", { name: "Connections", exact: true });
+  const connectionsBtn = page.getByRole("button", { name: "Flow", exact: true });
   await page.getByRole("button", { name: /^Layout tuning/ }).click();
   await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
   const select = page.locator("#tuning-force-structure-lines");
@@ -372,7 +372,7 @@ test("3D Structure Lines defaults to Hover + Path (0 resting pinned chords, hove
   expect(hoverFileRefs.filter(link => link.visible)).toHaveLength(0);
   await expect(page.locator("#spatial-legend")).not.toContainText("References");
   await expect(connectionsBtn).toHaveClass(/has-unshown-connections/);
-  await expect(connectionsBtn).toHaveAttribute("title", `${hoverFileRefs.length} references among shown files. Switch to Connections to arrange by them.`);
+  await expect(connectionsBtn).toHaveAttribute("title", `${hoverFileRefs.length} connections among shown files. Switch to Flow to arrange by them.`);
 
   // Switch to on-demand: draws Case 3 pinned references and shows References in legend.
   await select.selectOption("on-demand");

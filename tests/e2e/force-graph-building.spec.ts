@@ -20,7 +20,7 @@ import { loadGraph } from "./still-picture";
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const entry = `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", filters: { showTests: true, showAssets: false },
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
   layout: { forceGraph: { groupWrappers: "off", hops: 2, revealFrames: 240 } }
 })}`;
 
@@ -37,9 +37,9 @@ async function archipelago(page: Page): Promise<Sphere> {
   await expect.poll(async () => (await renderedNodes(page).catch(() => [])).length, { timeout: 60_000 }).toBeGreaterThan(10);
   await expect(map(page)).not.toHaveAttribute("data-building", /.*/, { timeout: 60_000 });
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
-  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", { groupWrappers: "off", hops: 2 }), pulls);
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
+  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow", { groupWrappers: "off", hops: 2 }), pulls);
   const [largest] = [...scope.groups.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const seed = (await renderedNodes(page)).find(node => node.id === largest[0])!;
   expect(seed, "the largest group's seed is drawn").toBeDefined();

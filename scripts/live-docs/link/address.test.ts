@@ -70,7 +70,7 @@ describe("parseLinkArgs", () => {
 
   it("refuses Hops the page does not offer, a layout and a switch value it does not know, an option twice, and words that are no option", () => {
     for (const hops of ["5", "-1", "1.5", "one"]) expect(() => parseLinkArgs(["--hops", hops])).toThrow(hops === "-1" ? "--hops takes a value." : "--hops takes a whole number from 0 to 4");
-    expect(() => parseLinkArgs(["--layout", "tree"])).toThrow("--layout takes connections or structure.");
+    expect(() => parseLinkArgs(["--layout", "tree"])).toThrow("--layout takes structure or flow.");
     expect(() => parseLinkArgs(["--tests", "off"])).toThrow("--tests takes shown or hidden.");
     expect(() => parseLinkArgs(["--subject", "src/a.ts", "--subject", "src/b.ts"])).toThrow("--subject is given twice; give it once.");
     expect(() => parseLinkArgs(["--hops", "1", "--hops", "2"])).toThrow("--hops is given twice");
@@ -137,9 +137,14 @@ describe("snapshotOf", () => {
     ]);
   });
 
-  it("in 3D carries the Hops the layout draws, the fewest when none is asked, and refuses fewer than it draws", () => {
-    expect(state("--pin", "src/a.ts", "--3d")).toMatchObject({ perspective: "3d", layout: "connections", hops: 0 });
+  it("in 3D opens in Structure as a fresh page does, carries the Hops the layout draws, the fewest when none is asked, and refuses fewer than it draws", () => {
+    expect(state("--pin", "src/a.ts", "--3d")).toMatchObject({ perspective: "3d", layout: "structure", hops: 1 });
+    expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow")).toMatchObject({ perspective: "3d", layout: "flow", hops: 0 });
+    // A fresh page's Tuning, Hops among it: Structure draws one at the least, and a press to Flow shows zero, as on a fresh page.
     expect(snapshot("--pin", "src/a.ts", "--3d").layout).toEqual(layoutSettingsOf(getDefaultTuning()));
+    expect(snapshot("--pin", "src/a.ts", "--3d", "--layout", "flow").layout).toEqual(layoutSettingsOf(getDefaultTuning()));
+    // A 2D link carries the same layout, for the press of its 3D button.
+    expect(snapshot("--pin", "src/a.ts").spatialLayout).toBe("structure");
     const fresh = getDefaultTuning();
     expect(snapshot("--pin", "src/a.ts", "--3d", "--hops", "2").layout, "the Hops asked, every other setting a fresh page's")
       .toEqual(layoutSettingsOf({ ...fresh, forceGraph: { ...fresh.forceGraph, hops: 2 } }));
@@ -212,20 +217,23 @@ describe("snapshotOf", () => {
     expect(() => parseLinkArgs(["--3d", "--pin", "src/a.ts", "--pop"])).toThrow("--pop takes a value.");
 
     // Popping a neighbour directory, a pinned directory, and the scan root all validate and round-trip through the URL.
-    const made = snapshot("--3d", "--open", "src", "--pop", "src", "--pop", "lib");
+    const made = snapshot("--3d", "--layout", "flow", "--open", "src", "--pop", "src", "--pop", "lib");
     expect([...(made.poppedDirectories ?? [])].sort()).toEqual(["lib", "src"]);
-    expect(state("--3d", "--open", "src", "--pop", "src", "--pop", "lib").popped).toEqual(["lib", "src"]);
+    expect(state("--3d", "--layout", "flow", "--open", "src", "--pop", "src", "--pop", "lib").popped).toEqual(["lib", "src"]);
     const read = decompressSnapshot(new URLSearchParams(addressOf(made).slice(1)).get("s")!);
     expect([...(read.poppedDirectories ?? [])].sort()).toEqual(["lib", "src"]);
-    expect(state("--3d", "--pin", "src/a.ts", "--pop", ".").popped).toEqual([""]);
+    expect(state("--3d", "--layout", "flow", "--pin", "src/a.ts", "--pop", ".").popped).toEqual([""]);
 
-    // Refusals: without --3d, in Structure layout, unknown directory, file instead of directory, duplicate --pop.
+    // Refusals: without --3d, in the Structure layout (named or by default), unknown directory, file instead of
+    // directory, duplicate --pop.
     expect(refusal("--pin", "src/a.ts", "--pop", "lib")).toBe("--pop opens bubbles in the 3D map only; add --3d, or leave it out for the 2D map.");
-    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "structure", "--pop", "lib"))
-      .toBe("--pop opens shells in the Connections layout only; open folders with --open in the Structure layout, or leave --layout out.");
-    expect(refusal("--pin", "src/a.ts", "--3d", "--pop", "nowhere")).toContain("hold no file or directory at nowhere");
-    expect(refusal("--pin", "src/a.ts", "--3d", "--pop", "src/b.ts")).toBe("src/b.ts is a file: pin it with --pin src/b.ts.");
-    expect(refusal("--pin", "src/a.ts", "--3d", "--pop", "lib", "--pop", "lib/")).toBe("--pop lib/ is named twice; name it once.");
+    for (const layout of [["--layout", "structure"], []]) {
+      expect(refusal("--pin", "src/a.ts", "--3d", ...layout, "--pop", "lib"))
+        .toBe("--pop opens bubbles in the Flow layout only; add --layout flow, or open folders with --open in the Structure layout.");
+    }
+    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "nowhere")).toContain("hold no file or directory at nowhere");
+    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "src/b.ts")).toBe("src/b.ts is a file: pin it with --pin src/b.ts.");
+    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "lib", "--pop", "lib/")).toBe("--pop lib/ is named twice; name it once.");
   });
 });
 

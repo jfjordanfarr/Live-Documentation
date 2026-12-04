@@ -20,7 +20,7 @@ function archipelago(): { nodes: StartableNode[]; links: SpatialLink[] } {
   return { nodes, links };
 }
 
-const pulls = (value: { kind?: string }): boolean => linkPulls(value, "connections");
+const pulls = (value: { kind?: string }): boolean => linkPulls(value, "flow");
 
 /** The signed distance of a point beyond each of the hull's triangle planes, the largest of them; within the hull it is at most zero. */
 function farthestBeyond(hull: WrapperHull, x: number, y: number, z: number): number {
@@ -39,7 +39,7 @@ function farthestBeyond(hull: WrapperHull, x: number, y: number, z: number): num
 describe("which groups are wrapped", () => {
   it("is every group the scope shows only by its seed, of two files or more, at the archipelago and beside a pin", () => {
     const { nodes, links } = archipelago();
-    const start = spatialScope(nodes, links, startOf(nodes, links, "connections", pulls), startHops("connections", tuning), pulls);
+    const start = spatialScope(nodes, links, startOf(nodes, links, "flow", pulls), startHops("flow", tuning), pulls);
     expect(wrappedSeeds(start.groups)).toEqual([...start.groups].filter(([, files]) => files >= 2).map(([seed]) => seed).sort());
     expect(wrappedSeeds(start.groups)).toEqual(["a/hub.ts", "b/y.ts", "c/p.ts"]);
     // The scope names each group's files with its count: what a wrapper is drawn around.
@@ -216,7 +216,7 @@ describe("where a wire meets a skin (2026-11-27)", () => {
 describe("the merged wrappers", () => {
   const { nodes, links } = archipelago();
   const padding = wrapperPadding(tuning);
-  const start = spatialScope(nodes, links, startOf(nodes, links, "connections", pulls), startHops("connections", tuning), pulls);
+  const start = spatialScope(nodes, links, startOf(nodes, links, "flow", pulls), startHops("flow", tuning), pulls);
   const seeds = wrappedSeeds(start.groups);
   const groupOf = (seed: string): StartableNode[] => nodes.filter(node => node.id.split("/")[0] === seed.split("/")[0]);
   const hulls = new Map(seeds.map(seed => [seed, wrapperHull(bodyShape(seed, groupOf(seed), tuning, seed), padding)]));

@@ -138,7 +138,7 @@ function connected(): { nodes: Array<StartableNode & { codeRelativePath: string 
 
 describe("a shell's wires", () => {
   const { nodes, links } = connected();
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
+  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const picture = (popped: ReadonlySet<string>) => shellPicture({ nodes, links, shown: new Set(["s1.ts", "s2.ts"]), hidden: HIDDEN, depth: 2, popped,
     beside: connectedNeighbours(nodes, links, pulls), bundles: link => link.kind !== "containment" });
 
@@ -226,7 +226,7 @@ describe("the horizon", () => {
   const links = [pair("app/s.ts", "x/a1.ts"), pair("app/s.ts", "x/a2.ts"), pair("x/a1.ts", "y/b1.ts"), pair("x/a2.ts", "y/b2.ts"),
     pair("y/b1.ts", "z/c1.ts"), pair("app/s.ts", "w/d1.ts"), pair("app/s.ts", "related:notes.md", "cited-by")];
   const all = [...nodes, doc];
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
+  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const beside = connectedNeighbours(all, links, pulls);
   const hidden = [...ids.slice(1), doc.id];
   const shown = new Set(["app/s.ts"]);

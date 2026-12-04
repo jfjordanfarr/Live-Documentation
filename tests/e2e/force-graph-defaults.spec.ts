@@ -60,7 +60,7 @@ const DEFAULT_HOPS = 0;
 
 for (const layout of ["structure", "connections"] as const) {
   // With nothing asked about, the start is the same at the default of zero as it was at one: the root with its children
-  // in Structure, the archipelago in Connections; so the default skin holds files either way.
+  // in Structure, the archipelago in Flow; so the default skin holds files either way.
   test(`a fresh ${layout} arrival draws Skin and its contained files at the default of zero hops`, async ({ page }) => {
     await observeGraph(page);
     await page.goto(entry(layout));

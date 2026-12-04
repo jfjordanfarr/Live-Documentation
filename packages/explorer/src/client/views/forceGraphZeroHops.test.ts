@@ -33,7 +33,7 @@ const pair = (source: string, target: string): FileConnection & { kind: string }
 const links = [pair(HUB, UTIL), pair(HUB, VIEW), pair(HUB, PANEL), pair(HUB, A), pair(HUB, B), pair(HUB, ONE),
   pair(UTIL, DEEP), pair(DEEP, DEEPER), pair(VIEW, PANEL), pair(A, C), pair(VIEW, B), pair(ONE, PANEL), pair(X, Y)];
 const tuning = getDefaultTuning().forceGraph;
-const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections", tuning);
+const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow", tuning);
 const DEPTH = 1;
 
 /** The picture at zero hops, as the view draws it: free spheres and bubbles each with its hop, and the wires drawn. */
@@ -204,7 +204,7 @@ describe("the control", () => {
 });
 
 describe("the start at the default of zero hops", () => {
-  it("in Structure is still the root with its children, at least one level, and in Connections the archipelago", () => {
+  it("in Structure is still the root with its children, at least one level, and in Flow the archipelago", () => {
     const tree: StartableNode[] = [{ id: "directory:", publicSymbols: [], directoryPath: "" }, { id: "directory:src", publicSymbols: [], directoryPath: "src" },
       { id: "src/a.ts", publicSymbols: [], codeRelativePath: "src/a.ts" }, { id: "readme.md", publicSymbols: [], codeRelativePath: "readme.md" }];
     const contains = (source: string, target: string) => ({ source, target, count: 1, kind: "containment" });
@@ -217,8 +217,8 @@ describe("the start at the default of zero hops", () => {
       // The root and its children, never the root alone; the grandchild waits for a raised lever.
       expect(new Set(start.hops.keys()), groupWrappers).toEqual(new Set(["directory:", "directory:src", "readme.md"]));
       expect(startHops("structure", { hops: 3, groupWrappers })).toBe(3);
-      expect(startHops("connections", { ...defaults, groupWrappers })).toBe(0);
-      expect(startHops("connections", { hops: 3, groupWrappers })).toBe(0);
+      expect(startHops("flow", { ...defaults, groupWrappers })).toBe(0);
+      expect(startHops("flow", { hops: 3, groupWrappers })).toBe(0);
     }
   });
 });
@@ -228,14 +228,14 @@ describe("with Group Wrappers Off, and in the structure layout, the smallest pic
   // file and its folder's hub with nothing to open, so zero is drawn at one hop in either; in Connections with any
   // wrapper on, and at one to four hops whatever the layout and the wrappers, the hops are drawn as chosen.
   const drawn: Record<SpatialLayout, Record<GroupWrappers, readonly number[]>> = {
-    connections: { "off": [1, 1, 2, 3, 4], "skin": [0, 1, 2, 3, 4], "cloud": [0, 1, 2, 3, 4], "cloud-rim": [0, 1, 2, 3, 4] },
+    flow: { "off": [1, 1, 2, 3, 4], "skin": [0, 1, 2, 3, 4], "cloud": [0, 1, 2, 3, 4], "cloud-rim": [0, 1, 2, 3, 4] },
     structure: { "off": [1, 1, 2, 3, 4], "skin": [1, 1, 2, 3, 4], "cloud": [1, 1, 2, 3, 4], "cloud-rim": [1, 1, 2, 3, 4] }
   };
   const fewest: Record<SpatialLayout, Record<GroupWrappers, number>> = {
-    connections: { "off": 1, "skin": 0, "cloud": 0, "cloud-rim": 0 },
+    flow: { "off": 1, "skin": 0, "cloud": 0, "cloud-rim": 0 },
     structure: { "off": 1, "skin": 1, "cloud": 1, "cloud-rim": 1 }
   };
-  const layouts: readonly SpatialLayout[] = ["connections", "structure"];
+  const layouts: readonly SpatialLayout[] = ["flow", "structure"];
 
   it("draws each choice of Hops Shown under each layout and each choice of Group Wrappers", () => {
     for (const layout of layouts) expect(Object.keys(drawn[layout]).sort()).toEqual([...GROUP_WRAPPERS].sort());
@@ -244,7 +244,7 @@ describe("with Group Wrappers Off, and in the structure layout, the smallest pic
     }
   });
 
-  it("offers zero only in Connections with a wrapper on, and one at the least otherwise", () => {
+  it("offers zero only in Flow with a wrapper on, and one at the least otherwise", () => {
     for (const layout of layouts) for (const groupWrappers of GROUP_WRAPPERS) {
       expect(leastHopsDrawn(groupWrappers, layout), `${layout}, ${groupWrappers}`).toBe(fewest[layout][groupWrappers]);
     }
@@ -252,7 +252,7 @@ describe("with Group Wrappers Off, and in the structure layout, the smallest pic
 
   it("eases headlessly, as the page draws, the one-hop picture for zero chosen with the wrappers Off", () => {
     const shown = (hops: number, groupWrappers: GroupWrappers): string[] =>
-      easeSpatialLayout(nodes, links, { ...tuning, hops, groupWrappers }, "connections", { maxTicks: 0, reveal: { asked: new Set([A]) } }).nodes.map(node => node.id).sort();
+      easeSpatialLayout(nodes, links, { ...tuning, hops, groupWrappers }, "flow", { maxTicks: 0, reveal: { asked: new Set([A]) } }).nodes.map(node => node.id).sort();
     // A, its neighbours the hub and c, and the island's seed one past the hops.
     expect(shown(0, "off")).toEqual([A, C, HUB, X].sort());
     expect(shown(0, "off")).toEqual(shown(1, "off"));

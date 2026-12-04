@@ -24,7 +24,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const FULL = 0.94, FRONTIER_STRUCTURE = 0.4 * FULL, FRONTIER_CONNECTIONS = 0.36 * FULL;
 
 const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", layout: { forceGraph: { groupWrappers: "off", hops: 2 } }, filters: { showTests: true, showAssets: false }, ...extra
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { groupWrappers: "off", hops: 2 } }, filters: { showTests: true, showAssets: false }, ...extra
 })}`;
 
 async function settled(page: Page): Promise<void> {
@@ -77,7 +77,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   await observeGraph(page);
   await page.goto(entry());
   await rest("the archipelago enters", REST_SUBSTEPS.start);
-  const { asked, scope, files } = await expected(page, "connections", new Set());
+  const { asked, scope, files } = await expected(page, "flow", new Set());
   // This repository's references fall into many groups: one large structure, islands and lone files, each with a seed.
   expect(asked.size, "every group has a seed").toBeGreaterThan(10);
   expect(scope.hops.size, "nothing is grown around a seed").toBe(asked.size);
@@ -118,7 +118,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   await page.mouse.move(130, 700);
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-hovered-node", "false");
   await expect(page.locator(".force-graph-actions")).toBeHidden();
-  const grown = await expected(page, "connections", new Set([seed.id]));
+  const grown = await expected(page, "flow", new Set([seed.id]));
   const after = await shown(page);
   expect([...after.ids].sort(), "the pinned seed's hops, and the other seeds").toEqual([...grown.scope.hops.keys()].sort());
   const wires = await renderedLinks(page);
@@ -187,7 +187,7 @@ test("a pin is asked about: its hops are the picture, the hops lever narrows it,
   await observeGraph(page);
   await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } }));
   await settled(page);
-  const two = await expected(page, "connections", new Set([pin]));
+  const two = await expected(page, "flow", new Set([pin]));
   const pinned = await shown(page);
   expect([...pinned.ids].sort(), "the picture is the pin's two hops").toEqual([...two.scope.hops.keys()].sort());
   expect(pinned.alpha.get(pin)).toBeCloseTo(FULL, 2);
@@ -196,7 +196,7 @@ test("a pin is asked about: its hops are the picture, the hops lever narrows it,
   // One hop shown: the direct connections, as the frontier.
   await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] }, layout: { forceGraph: { groupWrappers: "off", hops: 1 } } }));
   await settled(page);
-  const one = await expected(page, "connections", new Set([pin]), 1);
+  const one = await expected(page, "flow", new Set([pin]), 1);
   const narrowed = await shown(page);
   expect([...narrowed.ids].sort(), "one hop around the pin").toEqual([...one.scope.hops.keys()].sort());
   expect(narrowed.counts.shown).toBeLessThan(pinned.counts.shown);
@@ -234,14 +234,14 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   await settled(page);
   const before = await shown(page);
   // A file at the pin's frontier, two hops out, with connections of its own beyond it.
-  const around = await expected(page, "connections", new Set([pin]));
+  const around = await expected(page, "flow", new Set([pin]));
   const frontierFile = [...around.scope.hops].filter(([id, hop]) => hop === 2 && (around.scope.beyond.get(id) ?? 0) > 0).map(([id]) => id).sort()[0];
   expect(frontierFile, "the pin's frontier has a file with more beyond it").toBeDefined();
   expect(before.alpha.get(frontierFile), "the file stands at the frontier before it is inspected").toBeCloseTo(FRONTIER_CONNECTIONS, 2);
   await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] }, inspection: { kind: "file", nodeId: frontierFile } }));
   await settled(page);
   const grown = await shown(page);
-  const both = await expected(page, "connections", new Set([pin, frontierFile]));
+  const both = await expected(page, "flow", new Set([pin, frontierFile]));
   expect([...grown.ids].sort(), "the picture is the pin's and the inspected file's hops").toEqual([...both.scope.hops.keys()].sort());
   expect(grown.alpha.get(frontierFile), "inspected, the file is shown in full").toBeCloseTo(FULL, 2);
   expect(grown.counts.shown).toBeGreaterThan(before.counts.shown);
@@ -262,6 +262,6 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   const members = graph.nodes.filter(node => node.id.startsWith("packages/explorer/src/client/views/") && (node.archetype || "").toLowerCase() !== "asset").map(node => node.id);
   const opened = await shown(page);
   for (const id of members) expect(opened.alpha.get(id), `${id} is in the open directory, shown whole`).toBeCloseTo(FULL, 2);
-  const directory = await expected(page, "connections", new Set(members));
+  const directory = await expected(page, "flow", new Set(members));
   expect([...opened.ids].sort(), "the directory's files and their hops").toEqual([...directory.scope.hops.keys()].sort());
 });

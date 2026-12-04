@@ -150,7 +150,7 @@ Where each is held: the 2D press, hold and menu in `views/localView/controller.t
 - Why: the owner, 2026-11-19: "release everything _except_ what I'm interacting with now"; two strengths of one gesture approved the same night. A step that releases many selections at once must be reversible (*user control and freedom*), and a change made away from the focus is told (WCAG 2.2 SC 4.1.3).
 - Where: `views/retained-state.ts` (`releaseOthers`, both strengths); `index.ts` (`othersCommands`, `releaseOthersOf`); `persistence/history.ts` (`stepWithinPlace`, the one entry within a place); `panels/pin-tray.ts` (an entry's More, shown only when it has something to offer).
 - Checked by: `views/retained-state.test.ts`, `persistence/history.test.ts`, `tests/e2e/others.spec.ts`.
-- Status: holds. Back does not restore the 3D Connections layout's pops, which are the view's own memory and not in the address.
+- Status: holds. Back does not restore the 3D Flow layout's pops, which are the view's own memory and not in the address.
 
 **Double activation is never the only route.**
 - Why: a double click has no equivalent on a keyboard and a double tap often zooms on a phone; the decision of 2026-10-15 removed it from the Local Map.

@@ -660,6 +660,13 @@ Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and 
 - **Checked by.** `closed-directory-looks.spec.ts`.
 - **Status.** Holds on the map. The bundled tree draws `▶` and `▼`, and the history dialog draws a CSS chevron: three signs for one act.
 
+**Rule: one arrangement, one name and one icon, in both maps.** How a picture is arranged is **Structure** (by its folders) or **Flow** (by the connections among its files) in the 2D map and the 3D map alike, each button drawn by one icon wherever it stands: Structure a folder and the two it holds on the straight elbows of a file tree, Flow one file offering to two on curved wires, left to right as the 2D map draws them. Structure stands first, as the default. Each map keeps its own choice.
+
+- **Why.** The owner, 2026-12-04 ([Turn 1 of the day's record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)): "take our 2D "Flow"/"Folder Grid" and 3D "Connections"/"Structure", and simply give them both the same icons in booth views and call them "Structure" and "Flow", with "Structure" as the default." Principle: consistency (Nielsen's fourth heuristic), one meaning to a sign, as one colour has one meaning. It also took one of the two meanings "connections" had on screen, the 2D map's middle zoom look keeping the other.
+- **Where.** `STRUCTURE_ICON` and `FLOW_ICON` in `panels/icon-button.ts`; the buttons in `index.ts`.
+- **Checked by.** `labels-and-controls.spec.ts` ("the toolbar's groups stand parted by rules…"): each name is one button in each map, drawn alike, and the two drawn apart.
+- **Status.** Holds since 2026-12-04.
+
 **Proposed rules, not yet the product's.**
 
 - **One icon family.** Every icon is a 24-grid line drawing in `currentColor` at one stroke weight, and is drawn from one module. No text glyph stands in for an icon.

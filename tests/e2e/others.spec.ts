@@ -188,7 +188,7 @@ test("a sphere's Unpin others keeps its file alone in 3D and the focus on the na
 test("a sphere inside a popped group can wrap that group again from its own menu", async ({ page }) => {
   test.setTimeout(90_000);
   await observeGraph(page);
-  await page.goto(sharedUrl({ perspective: "3d", spatialLayout: "connections", filters: { showTests: true, showAssets: false },
+  await page.goto(sharedUrl({ perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
     pinSet: { entries: [{ nodeId: PAYMENT, symbol: "*" }] } }, ESTATE));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   // Pop the first shell the picture names, by the keyboard on its name.

@@ -69,7 +69,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
    * Hops Shown reads the hops the picture is drawn at (`hopsDrawn`, 2026-11-27), as the toolbar's Hops does. With Group
    * Wrappers Off, and in the structure layout, zero is not offered: the range reads one where zero is chosen, its track
    * below one is faded as a control not offered is and the thumb does not rest there, and its sentence says why
-   * (`whyFewestHops`). The choice itself is kept, so zero is zero again in Connections with a wrapper on.
+   * (`whyFewestHops`). The choice itself is kept, so zero is zero again in Flow with a wrapper on.
    */
   const syncHops = (): void => {
     if (!hopsInput) return;

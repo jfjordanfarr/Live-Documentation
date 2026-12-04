@@ -68,10 +68,11 @@ function usage(): string {
     `                           directory.\n` +
     `How it is drawn:\n` +
     `  --3d                     The 3D Local Map (default: 2D, as a fresh page opens).\n` +
-    `  --layout <layout>        With --3d: connections (default) or structure.\n` +
-    `  --hops <n>               With --3d: the Hops shown, 0 to 4 (default: the fewest the layout draws, 0 for\n` +
-    `                           connections and 1 for structure, which draws no fewer).\n` +
-    `  --pop <directory>        With --3d (connections layout): pop a directory bubble open (. for the scan root).\n` +
+    `  --layout <layout>        With --3d: structure (default, by folder, as a fresh page opens) or flow (by the\n` +
+    `                           connections among the files).\n` +
+    `  --hops <n>               With --3d: the Hops shown, 0 to 4 (default: the fewest the layout draws, 1 for\n` +
+    `                           structure, which draws no fewer, and 0 for flow).\n` +
+    `  --pop <directory>        With --3d --layout flow: pop a directory bubble open (. for the scan root).\n` +
     `                           Repeat for more.\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: hidden).\n` +

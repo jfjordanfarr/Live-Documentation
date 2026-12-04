@@ -172,8 +172,8 @@ test("scroll zooms within each perspective; only the 2D and 3D buttons change it
   // with its first hop, the neighbourhood the 2D picture showed, and at most the subject's whole picture, since the rest
   // enters a share a frame (discovery, 2026-10-31; before, the whole picture's first three hundred spheres).
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
-  const scope = spatialScope(data.nodes, data.links, new Set([`${ROOT}helpers.ts`]), 1, link => linkPulls(link, "connections"));
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const scope = spatialScope(data.nodes, data.links, new Set([`${ROOT}helpers.ts`]), 1, link => linkPulls(link, "flow"));
   const neighbourhood = [...scope.hops.values()].filter(hop => hop <= 1).length;
   expect(neighbourhood).toBeGreaterThan(1);
   const carried = Number(await bridge.getAttribute("data-graph-files"));

@@ -16,7 +16,7 @@ import { retainedSubject, type ScopeRun } from "./scopes";
  */
 export function spatialReport(graph: ExplorerGraphPayload, run: ScopeRun, tuning: ForceGraphTuning, maxTicks = 20_000,
   filters: Pick<ExplorerFilters, "showTests" | "showAssets"> & Partial<Pick<ExplorerFilters, "showRelatedDocs" | "showCitingDocs">> = { showTests: true, showAssets: true },
-  relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "connections", whole = false) {
+  relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "flow", whole = false) {
   if (!run.scope.length) throw new Error("A spatial scope must name a retained file.");
   for (const file of run.scope) if (!graph.nodes.some(node => node.id === file)) throw new Error(`The bundle has no retained file ${JSON.stringify(file)}.`);
   const pins = scopePins(run);

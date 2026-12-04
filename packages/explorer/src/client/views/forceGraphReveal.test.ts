@@ -56,7 +56,7 @@ describe("the order a 3D picture is revealed in", () => {
   it("reaches only over the links the layout says connect, and ignores attention that is not in the picture", () => {
     const nodes = ["directory:src", "src/a", "src/b", "lib/c"].map(node);
     const links = [link("directory:src", "src/a", "containment"), link("directory:src", "src/b", "containment"), link("src/a", "lib/c")];
-    const connections = revealOrder(nodes, links, new Set(["src/a", "missing"]), edge => linkPulls(edge, "connections", tuning));
+    const connections = revealOrder(nodes, links, new Set(["src/a", "missing"]), edge => linkPulls(edge, "flow", tuning));
     expect(connections).toEqual(["src/a", "lib/c", "directory:src", "src/b"]);
     const structure = revealOrder(nodes, links, new Set(["src/a", "missing"]), edge => linkPulls(edge, "structure", tuning));
     expect(structure).toEqual(["src/a", "directory:src", "src/b", "lib/c"]);

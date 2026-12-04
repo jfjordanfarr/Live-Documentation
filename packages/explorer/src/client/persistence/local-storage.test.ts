@@ -128,9 +128,11 @@ describe("persisted 3D discovery defaults", () => {
     expect(restoreTuning("forceGraph", `{"groupWrappers":${saved},"hops":3}`).forceGraph).toMatchObject({ groupWrappers: "skin", hops: 3 });
   });
 
-  it("defaults directoryLayout to grid, flowAncestors to local, and structureLines to hover-file while preserving explicit choices (2026-11-25)", () => {
+  it("defaults directoryLayout to structure, flowAncestors to local, and structureLines to hover-file while preserving explicit choices (2026-11-25)", () => {
     const defaults = getDefaultTuning();
-    expect(defaults.localMap.directoryLayout).toBe("grid");
+    expect(defaults.localMap.directoryLayout).toBe("structure");
+    // Structure was called the grid until 2026-12-04, and was the default then too: a saved "grid" opens as it.
+    expect(restoreLocalMap('{"directoryLayout":"grid"}').directoryLayout).toBe("structure");
     expect(defaults.localMap.flowAncestors).toBe("local");
     expect(defaults.forceGraph.structureLines).toBe("hover-file");
     expect(restoreLocalMap('{"directoryLayout":"flow","flowAncestors":"whole-tree"}')).toMatchObject({
@@ -323,6 +325,13 @@ describe("remembered map subject and reader evidence", () => {
     scheduler.flush();
     vi.advanceTimersByTime(150);
     expect(readPersistedNav()?.inspection).toEqual({ kind: "file", nodeId: "src/c.ts" });
+  });
+
+  it("reads a place saved in the 3D layout called Connections until 2026-12-04 as Flow, and Structure as itself", () => {
+    saved.set(PERSISTED_NAV_KEY, JSON.stringify({ version: 1, perspective: "3d", spatialLayout: "connections" }));
+    expect(readPersistedNav()?.spatialLayout).toBe("flow");
+    saved.set(PERSISTED_NAV_KEY, JSON.stringify({ version: 1, perspective: "3d", spatialLayout: "structure" }));
+    expect(readPersistedNav()?.spatialLayout).toBe("structure");
   });
 
   it("reads old places with the reader closed and keeps valid navigation when the evidence shape is invalid", () => {

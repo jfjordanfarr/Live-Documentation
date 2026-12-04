@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-03T18:38:45.899Z
+- Generated At: 2026-12-04T04:46:56.175Z
 
 ## Authored
 ### Purpose
@@ -124,6 +124,8 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`frame.FRAME_KEY_ICON`](./panels/frame.ts.mdmd.md#symbol-frame_key_icon)
 - [`Frame`](./panels/frame.ts.mdmd.md#symbol-frame) (type-only)
 - [`frame.createFrame`](./panels/frame.ts.mdmd.md#symbol-createframe)
+- [`icon-button.FLOW_ICON`](./panels/icon-button.ts.mdmd.md#symbol-flow_icon)
+- [`icon-button.STRUCTURE_ICON`](./panels/icon-button.ts.mdmd.md#symbol-structure_icon)
 - [`icon-button.iconButton`](./panels/icon-button.ts.mdmd.md#symbol-iconbutton)
 - [`item-menu.ItemCommand`](./panels/item-menu.ts.mdmd.md#symbol-itemcommand) (type-only)
 - [`item-menu.createItemMenu`](./panels/item-menu.ts.mdmd.md#symbol-createitemmenu)
@@ -182,7 +184,6 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`types.PathDestination`](./types.ts.mdmd.md#symbol-pathdestination) (type-only)
 - [`types.SpatialLayout`](./types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`types.ViewName`](./types.ts.mdmd.md#symbol-viewname) (type-only)
-- [`forceGraphScope.defaultSpatialLayout`](./views/forceGraphScope.ts.mdmd.md#symbol-defaultspatiallayout)
 - [`forceGraphScope.hopsDrawn`](./views/forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
 - [`forceGraphScope.leastHopsDrawn`](./views/forceGraphScope.ts.mdmd.md#symbol-leasthopsdrawn)
 - [`forceGraphView.createForceGraphView`](./views/forceGraphView.ts.mdmd.md#symbol-createforcegraphview)

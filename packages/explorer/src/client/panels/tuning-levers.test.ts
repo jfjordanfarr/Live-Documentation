@@ -58,10 +58,10 @@ describe("tuning help", () => {
   });
 
   it("gives the reason that is true where zero is not offered, and none where it is", () => {
-    // In Structure its own reason, whatever the wrappers, Off among them; in Connections Off's, and none with a wrapper on.
+    // In Structure its own reason, whatever the wrappers, Off among them; in Flow Off's, and none with a wrapper on.
     for (const groupWrappers of GROUP_WRAPPERS) expect(whyFewestHops(groupWrappers, "structure"), groupWrappers).toBe(FEWEST_HOPS_IN_STRUCTURE);
-    expect(whyFewestHops("off", "connections")).toBe(FEWEST_HOPS_WITHOUT_WRAPPERS);
-    for (const groupWrappers of GROUP_WRAPPERS.filter(choice => choice !== "off")) expect(whyFewestHops(groupWrappers, "connections"), groupWrappers).toBeNull();
+    expect(whyFewestHops("off", "flow")).toBe(FEWEST_HOPS_WITHOUT_WRAPPERS);
+    for (const groupWrappers of GROUP_WRAPPERS.filter(choice => choice !== "off")) expect(whyFewestHops(groupWrappers, "flow"), groupWrappers).toBeNull();
   });
 
   it("leaves the sentences to the table: the template carries none of its own", () => {
