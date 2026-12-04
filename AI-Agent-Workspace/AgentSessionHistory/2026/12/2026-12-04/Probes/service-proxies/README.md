@@ -213,6 +213,17 @@ Written after root's brief of the evening (on `c42a30d9e`), which took the solut
 
 *Among the files that declare a contract a proxy names, those in a project a solution shares with the proxy's project; where that leaves none, every declarer; then exactly one, joined; several, said and counted.* The hand readings were committed before the rule (`81d533de5`): two corpora joined the standing run for them, `wcf-samples` (Microsoft's WCF samples, `framework/wcf`) and `websitepanel-branches` (the export's three branches, which finish where the whole export runs out of heap), and eShop's two clients gained the other solution's service as a line read false. The samples' readings were chosen among clients the scan draws no line from by a type's name: in most samples a generated client and every sample's service share one C# namespace, and the C# reader draws lines between them by the type's name (`Basic/Binding/Custom/Transport/CS/client/generatedClient.cs` draws 28 such lines to other samples), and the configuration reader links an `App.config`'s `contract="…"` to the declaring files of every sample; both would hide the contract's line, and both are findings handed to root.
 
+**Before and after, by corpus** (the stored forms of the standing run at `c42a30d9e` and at `35789d25c`, counted by [contract-lines.mts](contract-lines.mts); every contract line after read for whether it stays within its own sample or copy):
+
+| | Contract doors | Proxies joined before | Proxies joined after | Every line within its own sample or copy | Lines read by hand |
+| --- | ---: | ---: | ---: | --- | --- |
+| eShopModernizing | 3 | 0 | **2** | yes | the 2 expected lines drawn, the 2 false undrawn |
+| WCF samples | 220 | 94 | **136** | 136 of 136 | 3 expected drawn, 3 false undrawn, 2 true held; 2 clients still "several" (two services in one sample's solution) |
+| WebsitePanel's branches | 161 | 2 | **158** | 158 of 158 | 4 expected drawn, 3 false undrawn |
+| WebsitePanel's trunk | 53 | 52 | 52 | yes | 26 true held |
+
+The nine expected lines were brought to true by the protocol of `expectations.ts`. `npm run proof:real-repositories -- --strict`, all nineteen corpora at `35789d25c`: exit 0, no true line lost, no place broken; WebsitePanel's whole export ran out of its heap after 1,055 s, as before.
+
 ### What was silent, now said
 
 - **An `.asmx` whose class gives no door:** its own doc keeps the class by its name (a dependency line with no link), and the run says why, one of four reasons (`ASMX_REASONS` in `csharp.ts`): no code-behind of the scan; a code-behind that declares no class of the name, or two; a partial class whose code-behind half carries no `[WebService]`; a contract not written as a plain string, a proxy, a WCF contract. A person at the page meets the kept name on the `.asmx` file's card and in its doc; the run's reasons are said by the command line only, since the scanning page does not show the run's notices.

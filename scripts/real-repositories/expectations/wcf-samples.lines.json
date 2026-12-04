@@ -5,23 +5,20 @@
   {
    "from": "Basic/Discovery/Basic/CS/client/GeneratedClient.cs",
    "to": "Basic/Discovery/Basic/CS/service/CalculatorService.cs",
-   "truth": "expected",
-   "at": "GeneratedClient.cs:17 names {http://Microsoft.Samples.Discovery}ICalculatorService; CalculatorService.cs:11 declares it; Basic.sln lists client\\client.csproj and service\\service.csproj",
-   "why": "seven samples declare the contract, and the scan joins a proxy to one declarer only"
+   "truth": "true",
+   "at": "GeneratedClient.cs:17 names {http://Microsoft.Samples.Discovery}ICalculatorService; CalculatorService.cs:11 declares it; Basic.sln lists client\\client.csproj and service\\service.csproj; drawn since 2026-12-04 by the solution bound of a contract (Probes/service-proxies, fourth milestone)"
   },
   {
    "from": "Basic/Binding/WS/TransactionFlow/CS/client/generatedClient.cs",
    "to": "Basic/Binding/WS/TransactionFlow/CS/service/service.cs",
-   "truth": "expected",
-   "at": "generatedClient.cs:14 names {http://Microsoft.ServiceModel.Samples}ICalculator; service.cs:13 declares it; TransactionFlow.sln lists both projects",
-   "why": "twenty-four files of the samples declare the contract"
+   "truth": "true",
+   "at": "generatedClient.cs:14 names {http://Microsoft.ServiceModel.Samples}ICalculator; service.cs:13 declares it; TransactionFlow.sln lists both projects; drawn since 2026-12-04 by the solution bound of a contract (Probes/service-proxies, fourth milestone)"
   },
   {
    "from": "Basic/Services/Behaviors/Transactions/CS/client/generatedClient.cs",
    "to": "Basic/Services/Behaviors/Transactions/CS/service/service.cs",
-   "truth": "expected",
-   "at": "generatedClient.cs:14 names {http://Microsoft.ServiceModel.Samples}ICalculator; service.cs:15 declares it; Transactions.sln lists both projects",
-   "why": "twenty-four files of the samples declare the contract"
+   "truth": "true",
+   "at": "generatedClient.cs:14 names {http://Microsoft.ServiceModel.Samples}ICalculator; service.cs:15 declares it; Transactions.sln lists both projects; drawn since 2026-12-04 by the solution bound of a contract (Probes/service-proxies, fourth milestone)"
   },
   {
    "from": "Basic/Discovery/Basic/CS/client/GeneratedClient.cs",
