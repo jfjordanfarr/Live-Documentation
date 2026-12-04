@@ -52,8 +52,7 @@ export function inferRouteDependencies(params: {
   const external = new Set<string>();
   for (const call of calls) {
     const pattern: RoutePattern = { method: call.method, segments: routeSegments(call.url) };
-    // A URL of holes alone names nothing, as one the script computes whole: `fetch(\`${url}\`)`, or a page's
-    // `$.post("<%= Url %>")`, whose server expression is a hole (`adapters/scriptBlocks.ts`).
+    // A URL of holes alone names nothing, as one the script computes whole: `fetch(\`${url}\`)` is `fetch(url)` (2026-12-04).
     if (pattern.segments.every((segment) => /^\{[^}]*\}$/u.test(segment))) {
       continue;
     }

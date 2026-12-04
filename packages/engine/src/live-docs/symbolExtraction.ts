@@ -256,9 +256,11 @@ function typeBindings(sourceFile: ts.SourceFile): TypeBindingResolver {
   }
   return (node, name) => {
     const [root, ...tail] = name.split(".");
+    // A class's `extends` expression is a value, where its own type parameters are not in scope (the review of 2026-12-04).
+    const heritageValue = node.parent !== undefined && ts.isExpressionWithTypeArguments(node.parent) && node.parent.expression === node;
     let child = node;
     for (let scope: ts.Node | undefined = node; scope; child = scope, scope = scope.parent) {
-      const parameters = (scope as ts.Node & { typeParameters?: readonly ts.TypeParameterDeclaration[] }).typeParameters;
+      const parameters = heritageValue && ts.isClassLike(scope) ? undefined : (scope as ts.Node & { typeParameters?: readonly ts.TypeParameterDeclaration[] }).typeParameters;
       if (parameters?.some(parameter => parameter.name.text === root)
         || ts.isMappedTypeNode(scope) && scope.typeParameter.name.text === root) return { kind: "bound" };
       // An inferred name is bound in the true branch of its conditional, not in the false branch.
@@ -273,11 +275,12 @@ function typeBindings(sourceFile: ts.SourceFile): TypeBindingResolver {
         if (inferred) return { kind: "bound" };
       }
     }
+    // Declared by the file itself, exported or not: it is that declaration, whatever other files name the same
+    // (2026-12-04; before, an unexported local type was linked to a namesake another file exports). It wins over an
+    // import of the same name, which can then bring only a value (`import { Order }` beside `type Order = …`).
+    if (local.has(root)) return { kind: "local" };
     const imported = imports.get(root);
     if (!imported) {
-      // Declared by the file itself, exported or not: it is that declaration, whatever other files name the same
-      // (2026-12-04; before, an unexported local type was linked to a namesake another file exports).
-      if (local.has(root)) return { kind: "local" };
       // In a module, a name neither imported nor declared here is a global the language or an ambient declaration
       // gives, never another module's export, which only an import brings into reach.
       return isModule ? { kind: "global" } : undefined;

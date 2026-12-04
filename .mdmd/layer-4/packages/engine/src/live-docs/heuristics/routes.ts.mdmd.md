@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.ts`
-- Generated At: 2026-12-04T13:30:56.735Z
+- Generated At: 2026-12-04T14:01:04.620Z
 
 ## Authored
 ### Purpose
@@ -34,7 +34,7 @@ Finds the route calls in a script and resolves each to the file that serves it.
 
 #### `collectRouteCalls` {#symbol-collectroutecalls}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L94)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L93)
 - Returns: `RouteCall`[]
 - Parameters: `sourceFile`: `ts.SourceFile`
 

@@ -27,9 +27,9 @@ import { analyzeSourceFile } from "../sourceAnalysis";
 import { withoutMarkupComments } from "./aspnet";
 import { withoutCssComments } from "./css";
 import { withoutXmlComments } from "./dotnetXml";
+import { withoutHtmlComments } from "./html";
 import type { WorkspaceFileIndex } from "./index";
 import { heldToLedger, listedButNotRun } from "./knownDifferences";
-import { withoutHtmlComments } from "./markupText";
 import { writtenOver } from "./treeSitter";
 
 /** This test's name as the ledger of known differences (`KNOWN_CAUSES` in `knownDifferences.ts`) lists it. */

@@ -93,6 +93,11 @@ describe("inferRouteDependencies", () => {
     ]);
   });
 
+  it("keeps nothing of a URL made of holes alone, as of one the script computes whole", () => {
+    const sourceFile = parse("fetch(`${url}`); $.post(`${base}/${path}`, d); fetch(url);");
+    expect(inferRouteDependencies({ sourceFile, sourcePath: "Portal/Scripts/portal.js", fileIndex, symbolIndex })).toEqual([]);
+  });
+
   it("keeps a route nothing serves as an external dependency, and ignores a fetched file", () => {
     const sourceFile = parse("fetch(\"api/missing\"); fetch(\"./data.json\");");
 
