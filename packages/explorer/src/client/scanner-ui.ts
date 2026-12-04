@@ -20,6 +20,7 @@ import { hasReader, isMediaAsset } from "@live-documentation/engine/config/liveD
 import enginePath from "@live-documentation/engine/tooling/enginePath";
 import {
   actingLineCount,
+  asWalkedWhole,
   blocksOf,
   byKind,
   createLeaveOutSession,
@@ -30,6 +31,7 @@ import {
   type KeptFolderNode,
   type LeaveOutEntry,
   type LeaveOutEvaluation,
+  type LeaveOutGroup,
   type LeaveOutLineGroup,
   type LeaveOutSession,
   type LeaveOutSource
@@ -321,7 +323,7 @@ function svgIcon(name: IconName, large = false): SVGSVGElement {
 const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const countLabel = (n: number, one: string, many = `${one}s`): string =>
-  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+  `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 const isCodeKind = (kind: string): boolean => kind.startsWith(".") && hasReader(`file${kind}`);
 
@@ -343,7 +345,7 @@ export const KEPT_WORDS = {
   notReadShort: UNSUPPORTED.toLowerCase(),
   notReadWhy: (kind?: string): string =>
     UNREAD_SENTENCE(kind === undefined ? "these kinds of files" : kind.startsWith(".") ? `${kind} files` : `files named ${kind}`),
-  nothing: (n: number): string => `${n.toLocaleString("en-US")} with nothing to read`,
+  nothing: (n: number): string => `${n.toLocaleString()} with nothing to read`,
   nothingShort: "nothing to read",
   nothingWhy: "images, fonts and recordings: nothing in them for a reader"
 } as const;
@@ -494,6 +496,9 @@ interface FolderAdapter {
 
 /** How long the page's work may hold its thread before it gives the page a turn to answer and draw, in milliseconds. */
 const TURN_MS = 36;
+
+/** The least time between two parts of the leave-out screen's walk drawn while it goes, in milliseconds. */
+const PART_EVERY_MS = 400;
 
 /**
  * The page's one way of giving its thread back while it works: a function to await between steps, which yields once
@@ -966,7 +971,7 @@ async function createFileListAdapter(
 // Progress formatting (exact owner wording)
 // ============================================================================
 
-const counted = (n: number): string => n.toLocaleString("en-US");
+const counted = (n: number): string => n.toLocaleString();
 
 /**
  * The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -1026,13 +1031,19 @@ export const NOT_LOOKED_INSIDE = "folders not looked inside";
  * left out where they were counted; and, where it left folders out whole without listing them, those folders as a second
  * entry ("leave-out list, folders not looked inside"), since their files were never counted. Until 2026-12-03 a fixed
  * rule's detail was the left-out folders' paths.
+ *
+ * The counts are those the whole walk with the list as it stands would give (`asWalkedWhole`), never the walk's own: a
+ * folder the list leaves out whole is not looked inside, over a folder listed on demand, even where the leave-out
+ * screen had listed it before the list left it out. So the same folder and the same list give the same saved scan
+ * whatever the person did on the way (root, 2026-12-03); the screen goes on counting what it happens to know.
  */
-function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[] {
+function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined, lazy: boolean): LeftOut[] {
   if (!evaluation) return [];
   const entries: LeftOut[] = [];
-  const record = (reason: string, groups: ReadonlyArray<{ leftOut: number; folders: ReadonlyArray<{ files: number | null }> }>, detail: string): void => {
-    const files = groups.reduce((sum, group) => sum + group.leftOut, 0);
-    const unlisted = groups.reduce((sum, group) => sum + group.folders.filter((folder) => folder.files === null).length, 0);
+  const record = (reason: string, groups: ReadonlyArray<Pick<LeaveOutGroup, "files" | "folders" | "leftOut">>, detail: string): void => {
+    const whole = groups.map((group) => asWalkedWhole(group, lazy));
+    const files = whole.reduce((sum, group) => sum + group.files, 0);
+    const unlisted = whole.reduce((sum, group) => sum + group.notLookedInside, 0);
     if (files > 0) entries.push({ reason, count: files, detail });
     if (unlisted > 0) entries.push({ reason: `${reason}, ${NOT_LOOKED_INSIDE}`, count: unlisted, detail: countLabel(unlisted, "folder") });
   };
@@ -1528,19 +1539,53 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       }
     };
 
+    // Scan pressed before the walk under the list as it stands has ended: the press is kept, and the scan starts at the
+    // walk's end, from that walk (ruled 2026-12-03, by root, as the road builder proposed). Until then a press scanned at
+    // once with what it had, so a remembered list's lines left files out and the scan's record said nothing was.
+    let scanWaiting = false;
+    /** The walk's result for the list as it stands now, or undefined while that walk is still going. */
+    const settledResult = (): LeaveOutEvaluation | undefined => {
+      const snap = session.getState();
+      return latestResult !== undefined && latestResult.list === snap.list && latestResult.ignoreCase === snap.ignoreCase ? latestResult : undefined;
+    };
+    let walking: { list: string; ignoreCase: boolean } | undefined;
+
+    const startScan = (result: LeaveOutEvaluation): void => {
+      scanWaiting = false;
+      scanBtn.removeAttribute("aria-pressed");
+      void runScanWorkflow(adapter, result.list, result.ignoreCase, result);
+    };
+
     const evaluateAndRender = async (): Promise<void> => {
       const snap = session.getState();
       saveRememberedList(snap.list, snap.ignoreCase);
+      walking = { list: snap.list, ignoreCase: snap.ignoreCase };
+      let partShown = false;
       const evaluation = await session.evaluate({
         onProgress: () => {
           // The owner's words count files, from the first moment, on every road (until 2026-12-03 the handle's road said
           // "(1,146 folders)").
-          if (!latestResult) totalsEl.textContent = SCAN_WORDS.listing(adapter.filesListed());
+          if ((!latestResult && !partShown) || scanWaiting) totalsEl.textContent = SCAN_WORDS.listing(adapter.filesListed());
+        },
+        // The screen is shown, and can be used, while the walk goes: a suggestion taken, a line typed, an undo, each
+        // applies to the rest of the walk, which never enters what the list now leaves out (root, 2026-12-03). Not while
+        // Scan waits, whose line says what it waits for.
+        partialEveryMs: PART_EVERY_MS,
+        onPartial: (part) => {
+          if (scanWaiting) return;
+          partShown = true;
+          offersCache = null;
+          renderLeaveOut(part);
         }
       });
       if (evaluation.superseded) return;
+      walking = undefined;
       latestResult = evaluation;
+      // The suggestions, proposed over the folders listed so far while the walk went, over all of them at its end.
+      if (partShown) offersCache = null;
       renderLeaveOut(evaluation);
+      const settled = settledResult();
+      if (scanWaiting && settled !== undefined) startScan(settled);
     };
 
     const commitSessionEdit = (edit: () => void, fromTyping = false): void => {
@@ -1553,7 +1598,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const renderCodeBadge = (count: number): HTMLElement | null => {
       if (count <= 0) return null;
-      const label = `${count.toLocaleString("en-US")} look like your own code`;
+      const label = `${count.toLocaleString()} look like your own code`;
       return el(
         "span",
         {
@@ -1574,7 +1619,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const span = el("span", { class: "scanner-kinds" });
       top.forEach(([kind, n], index) => {
         if (index > 0) span.append(" \u00b7 ");
-        span.append(el("span", { class: isCodeKind(kind) ? undefined : "scanner-faded", text: `${kind} ${n.toLocaleString("en-US")}` }));
+        span.append(el("span", { class: isCodeKind(kind) ? undefined : "scanner-faded", text: `${kind} ${n.toLocaleString()}` }));
       });
       return span;
     };
@@ -1603,7 +1648,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         const moreBtn = el("button", {
           type: "button",
           class: "scanner-text-btn",
-          text: `${remaining.toLocaleString("en-US")} more not shown \u2014 show ${step}`
+          text: `${remaining.toLocaleString()} more not shown \u2014 show ${step}`
         });
         moreBtn.addEventListener("click", () => {
           shownCounts.set(key, shown + PAGE_SIZE);
@@ -2072,8 +2117,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         return el(
           "span",
           { class: "scanner-counts" },
-          el("span", { class: read > 0 ? "scanner-count-read" : undefined, text: read.toLocaleString("en-US") }),
-          rest > 0 ? el("span", { class: "scanner-faded", title: `${rest.toLocaleString("en-US")} more kept: ${KEPT_WORDS.notReadShort} or ${KEPT_WORDS.nothingShort}`, text: ` +${rest.toLocaleString("en-US")}` }) : null
+          el("span", { class: read > 0 ? "scanner-count-read" : undefined, text: read.toLocaleString() }),
+          rest > 0 ? el("span", { class: "scanner-faded", title: `${rest.toLocaleString()} more kept: ${KEPT_WORDS.notReadShort} or ${KEPT_WORDS.nothingShort}`, text: ` +${rest.toLocaleString()}` }) : null
         );
       };
       const folderRows = (node: KeptFolderNode, depth: number): HTMLLIElement[] =>
@@ -2134,7 +2179,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             { class: "scanner-row" },
             el("span", { class: "scanner-twisty-space" }),
             el("span", { class: "scanner-row-grow scanner-quiet", text: "At the top folder" }),
-            el("span", { class: "scanner-counts", text: result.root.looseKept.toLocaleString("en-US") })
+            el("span", { class: "scanner-counts", text: result.root.looseKept.toLocaleString() })
           )
         );
       }
@@ -2170,7 +2215,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           { class: `scanner-row${as === "read" ? "" : " scanner-faded"}`, "data-kept-as": as },
           el("span", { class: "scanner-row-grow scanner-code-path", text: kind }),
           as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "notRead" ? KEPT_WORDS.notReadWhy(kind) : KEPT_WORDS.nothingWhy, text: as === "notRead" ? KEPT_WORDS.notReadShort : KEPT_WORDS.nothingShort }),
-          el("span", { class: "scanner-counts", text: n.toLocaleString("en-US") }),
+          el("span", { class: "scanner-counts", text: n.toLocaleString() }),
           leaveKindBtn
         );
       });
@@ -2208,7 +2253,14 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           : null,
         renderCodeBadge(t.restCode)
       ];
-      totalsEl.replaceChildren(...totalParts.filter((part): part is string | Node => part !== null));
+      // While the walk goes, its counts are of the folders walked so far: the line keeps its words for listing at its
+      // head, and every count of the screen leans (`data-walk="going"`) until the walk ends.
+      const going = !result.ended;
+      totalsEl.replaceChildren(
+        ...(going ? [SCAN_WORDS.listing(adapter.filesListed()), " · "] : []),
+        ...totalParts.filter((part): part is string | Node => part !== null)
+      );
+      layout.dataset.walk = going ? "going" : "ended";
 
       undoBtn.disabled = !snap.canUndo;
       redoBtn.disabled = !snap.canRedo;
@@ -2228,7 +2280,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
       // How the listing went, for whoever measures the page (a probe, a builder): kept off the screen, where it was
       // workshop talk ("Walked lazily · 2,254 folder listings · 2923 ms") on the owner's screen until 2026-12-03.
-      layout.dataset.timings = `${adapter.source.lazy ? "lazy" : "browser"} ${result.timings.listings} ${Math.round(result.timings.totalMs)}`;
+      if (result.ended) layout.dataset.timings = `${adapter.source.lazy ? "lazy" : "browser"} ${result.timings.listings} ${Math.round(result.timings.totalMs)}`;
     };
 
     // Wire events
@@ -2323,9 +2375,20 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     });
 
     scanBtn.addEventListener("click", () => {
+      if (scanWaiting) return;
       flushTyping();
+      const settled = settledResult();
+      if (settled !== undefined) {
+        startScan(settled);
+        return;
+      }
+      // The walk under the list as it stands is still going: the press is kept, the button stands pressed, and the line
+      // says what it waits for, in its words for listing.
+      scanWaiting = true;
+      scanBtn.setAttribute("aria-pressed", "true");
+      totalsEl.textContent = SCAN_WORDS.listing(adapter.filesListed());
       const snap = session.getState();
-      void runScanWorkflow(adapter, snap.list, snap.ignoreCase, latestResult);
+      if (walking === undefined || walking.list !== snap.list || walking.ignoreCase !== snap.ignoreCase) void evaluateAndRender();
     });
 
     const layout = el(
@@ -2473,7 +2536,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     let lastPaint = 0;
 
     try {
-      const leftOut = summarizeLeftOut(evaluation);
+      const leftOut = summarizeLeftOut(evaluation, adapter.source.lazy);
       const result = await runLiveDocs({
         workspaceRoot: WORKSPACE_ROOT,
         host: adapter.host,

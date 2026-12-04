@@ -1,0 +1,719 @@
+{
+  "name": "scale",
+  "folder": "/tmp/claude-1000/builder-road-1203/copies/scale",
+  "renderer": "card",
+  "throttle": 4,
+  "startedAt": "2026-12-03T23:10:21.485Z",
+  "marks": {
+    "welcome": 6475,
+    "folderChosen": 6589,
+    "setInputFilesReturned": 6687,
+    "leaveOutReadySeenHere": 201793,
+    "leaveOutShown": 6809,
+    "leaveOutReady": 201791,
+    "leaveOutFirstPart": 7395
+  },
+  "notes": [],
+  "console": [],
+  "launch": {
+    "args": [
+      "--use-angle=gl-egl",
+      "--disable-gpu-compositing"
+    ],
+    "gallium": "d3d12"
+  },
+  "webglRenderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3090), OpenGL ES 3.1)",
+  "browserVersion": "149.0.7827.55",
+  "dragDispatchMs": [
+    6,
+    3,
+    12
+  ],
+  "walkTimings": "lazy 64504 192973",
+  "dropHandle": "directory",
+  "totalsChanges": [
+    [
+      6810,
+      "Listing Files... (0)"
+    ],
+    [
+      6861,
+      "Listing Files... (62)"
+    ],
+    [
+      6927,
+      "Listing Files... (143)"
+    ],
+    [
+      6949,
+      "Listing Files... (178)"
+    ],
+    [
+      6975,
+      "Listing Files... (198)"
+    ],
+    [
+      7004,
+      "Listing Files... (223)"
+    ],
+    [
+      7038,
+      "Listing Files... (260)"
+    ],
+    [
+      7066,
+      "Listing Files... (302)"
+    ],
+    [
+      7087,
+      "Listing Files... (342)"
+    ],
+    [
+      7112,
+      "Listing Files... (372)"
+    ],
+    [
+      7138,
+      "Listing Files... (414)"
+    ],
+    [
+      7160,
+      "Listing Files... (456)"
+    ],
+    [
+      7183,
+      "Listing Files... (498)"
+    ],
+    [
+      7206,
+      "Listing Files... (549)"
+    ],
+    [
+      7235,
+      "Listing Files... (582)"
+    ],
+    [
+      7395,
+      "Listing Files... (594) · 110 files will be read · 393 unsupported · 3 with nothing to read · 0 files left out"
+    ],
+    [
+      7875,
+      "Listing Files... (1,275) · 176 files will be read · 1,053 unsupported · 3 with nothing to read · 0 files left out"
+    ],
+    [
+      8369,
+      "Listing Files... (2,157) · 263 files will be read · 1,708 unsupported · 4 with nothing to read · 0 files left out"
+    ],
+    [
+      8869,
+      "Listing Files... (2,873) · 323 files will be read · 2,313 unsupported · 4 with nothing to read · 0 files left out"
+    ],
+    [
+      9386,
+      "Listing Files... (3,672) · 403 files will be read · 3,072 unsupported · 4 with nothing to read · 0 files left out"
+    ],
+    [
+      9925,
+      "Listing Files... (4,487) · 479 files will be read · 3,723 unsupported · 6 with nothing to read · 0 files left out"
+    ],
+    [
+      10467,
+      "Listing Files... (5,224) · 551 files will be read · 4,423 unsupported · 6 with nothing to read · 0 files left out"
+    ],
+    [
+      11034,
+      "Listing Files... (5,979) · 627 files will be read · 5,062 unsupported · 7 with nothing to read · 0 files left out"
+    ],
+    [
+      11640,
+      "Listing Files... (6,753) · 701 files will be read · 5,801 unsupported · 7 with nothing to read · 0 files left out"
+    ],
+    [
+      12286,
+      "Listing Files... (7,190) · 745 files will be read · 6,206 unsupported · 7 with nothing to read · 0 files left out"
+    ],
+    [
+      12885,
+      "Listing Files... (7,883) · 814 files will be read · 6,787 unsupported · 8 with nothing to read · 0 files left out"
+    ],
+    [
+      13544,
+      "Listing Files... (8,653) · 888 files will be read · 7,526 unsupported · 8 with nothing to read · 0 files left out"
+    ],
+    [
+      14240,
+      "Listing Files... (9,387) · 977 files will be read · 8,219 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      14902,
+      "Listing Files... (9,914) · 1,019 files will be read · 8,644 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      15595,
+      "Listing Files... (10,414) · 1,067 files will be read · 9,122 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      16358,
+      "Listing Files... (10,535) · 1,077 files will be read · 9,227 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      17217,
+      "Listing Files... (10,544) · 1,079 files will be read · 9,244 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      17997,
+      "Listing Files... (10,564) · 1,081 files will be read · 9,262 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      18654,
+      "Listing Files... (10,670) · 1,095 files will be read · 9,362 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      19353,
+      "Listing Files... (11,468) · 1,171 files will be read · 10,019 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      20068,
+      "Listing Files... (12,158) · 1,237 files will be read · 10,679 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      20783,
+      "Listing Files... (12,958) · 1,329 files will be read · 11,438 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      21498,
+      "Listing Files... (13,613) · 1,393 files will be read · 11,975 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      22282,
+      "Listing Files... (14,120) · 1,441 files will be read · 12,458 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      23011,
+      "Listing Files... (14,824) · 1,511 files will be read · 13,119 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      23794,
+      "Listing Files... (15,597) · 1,656 files will be read · 13,711 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      24667,
+      "Listing Files... (16,546) · 1,750 files will be read · 14,611 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      25434,
+      "Listing Files... (17,306) · 1,835 files will be read · 15,251 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      26243,
+      "Listing Files... (18,176) · 1,923 files will be read · 16,083 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      27058,
+      "Listing Files... (19,058) · 2,009 files will be read · 16,833 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      27848,
+      "Listing Files... (19,986) · 2,103 files will be read · 17,720 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      28689,
+      "Listing Files... (20,488) · 2,160 files will be read · 18,104 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      29509,
+      "Listing Files... (21,211) · 2,230 files will be read · 18,803 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      30367,
+      "Listing Files... (22,308) · 2,478 files will be read · 19,656 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      31243,
+      "Listing Files... (23,096) · 2,618 files will be read · 20,293 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      32151,
+      "Listing Files... (24,050) · 2,714 files will be read · 21,205 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      33032,
+      "Listing Files... (24,904) · 2,842 files will be read · 21,885 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      34097,
+      "Listing Files... (25,616) · 2,912 files will be read · 22,548 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      34976,
+      "Listing Files... (25,631) · 2,914 files will be read · 22,568 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      36024,
+      "Listing Files... (25,657) · 2,916 files will be read · 22,588 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      36999,
+      "Listing Files... (25,685) · 2,920 files will be read · 22,625 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      37911,
+      "Listing Files... (25,726) · 2,924 files will be read · 22,663 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      38819,
+      "Listing Files... (26,663) · 3,014 files will be read · 23,478 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      39735,
+      "Listing Files... (27,702) · 3,116 files will be read · 24,462 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      40687,
+      "Listing Files... (28,824) · 3,440 files will be read · 25,222 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      41660,
+      "Listing Files... (29,842) · 3,568 files will be read · 26,135 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      42665,
+      "Listing Files... (30,789) · 3,652 files will be read · 26,984 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      43741,
+      "Listing Files... (31,756) · 3,757 files will be read · 27,816 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      44797,
+      "Listing Files... (32,680) · 3,845 files will be read · 28,696 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      45869,
+      "Listing Files... (33,532) · 4,004 files will be read · 29,374 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      46979,
+      "Listing Files... (34,418) · 4,088 files will be read · 30,209 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      48124,
+      "Listing Files... (35,320) · 4,186 files will be read · 30,991 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      49193,
+      "Listing Files... (36,186) · 4,268 files will be read · 31,806 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      50293,
+      "Listing Files... (37,149) · 4,405 files will be read · 32,631 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      51399,
+      "Listing Files... (38,168) · 4,501 files will be read · 33,585 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      52576,
+      "Listing Files... (39,825) · 5,331 files will be read · 34,263 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      53841,
+      "Listing Files... (41,097) · 6,064 files will be read · 34,941 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      55092,
+      "Listing Files... (42,004) · 6,154 files will be read · 35,801 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      56317,
+      "Listing Files... (43,043) · 6,252 files will be read · 36,470 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      57546,
+      "Listing Files... (44,067) · 6,354 files will be read · 37,443 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      58791,
+      "Listing Files... (45,004) · 6,481 files will be read · 38,237 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      60062,
+      "Listing Files... (46,003) · 6,628 files will be read · 39,137 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      61369,
+      "Listing Files... (46,864) · 6,708 files will be read · 39,880 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      62746,
+      "Listing Files... (46,946) · 6,714 files will be read · 39,947 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      64128,
+      "Listing Files... (46,967) · 6,716 files will be read · 39,967 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      65417,
+      "Listing Files... (46,975) · 6,718 files will be read · 39,984 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      66705,
+      "Listing Files... (47,006) · 6,720 files will be read · 40,007 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      68052,
+      "Listing Files... (47,038) · 6,724 files will be read · 40,044 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      69366,
+      "Listing Files... (47,074) · 6,726 files will be read · 40,069 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      70693,
+      "Listing Files... (47,708) · 6,792 files will be read · 40,680 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      72067,
+      "Listing Files... (48,693) · 6,920 files will be read · 41,498 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      73464,
+      "Listing Files... (49,667) · 7,060 files will be read · 42,403 unsupported · 31 with nothing to read · 0 files left out"
+    ],
+    [
+      74873,
+      "Listing Files... (50,689) · 7,148 files will be read · 43,290 unsupported · 31 with nothing to read · 0 files left out"
+    ],
+    [
+      76306,
+      "Listing Files... (51,577) · 7,270 files will be read · 44,071 unsupported · 33 with nothing to read · 0 files left out"
+    ],
+    [
+      77769,
+      "Listing Files... (52,590) · 7,364 files will be read · 45,014 unsupported · 33 with nothing to read · 0 files left out"
+    ],
+    [
+      79238,
+      "Listing Files... (53,519) · 7,466 files will be read · 45,811 unsupported · 35 with nothing to read · 0 files left out"
+    ],
+    [
+      80727,
+      "Listing Files... (54,486) · 7,559 files will be read · 46,731 unsupported · 35 with nothing to read · 0 files left out"
+    ],
+    [
+      82297,
+      "Listing Files... (55,432) · 7,682 files will be read · 47,532 unsupported · 45 with nothing to read · 0 files left out"
+    ],
+    [
+      83828,
+      "Listing Files... (56,418) · 7,778 files will be read · 48,457 unsupported · 45 with nothing to read · 0 files left out"
+    ],
+    [
+      85404,
+      "Listing Files... (57,246) · 7,873 files will be read · 49,156 unsupported · 59 with nothing to read · 0 files left out"
+    ],
+    [
+      86978,
+      "Listing Files... (58,210) · 7,967 files will be read · 50,060 unsupported · 59 with nothing to read · 0 files left out"
+    ],
+    [
+      88528,
+      "Listing Files... (59,183) · 8,095 files will be read · 50,902 unsupported · 59 with nothing to read · 0 files left out"
+    ],
+    [
+      90110,
+      "Listing Files... (60,237) · 8,199 files will be read · 51,902 unsupported · 59 with nothing to read · 0 files left out"
+    ],
+    [
+      91687,
+      "Listing Files... (61,279) · 8,377 files will be read · 52,706 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      93352,
+      "Listing Files... (62,333) · 8,481 files will be read · 53,706 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      94980,
+      "Listing Files... (63,254) · 8,566 files will be read · 54,466 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      96654,
+      "Listing Files... (64,316) · 8,683 files will be read · 55,466 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      98317,
+      "Listing Files... (65,315) · 8,775 files will be read · 56,331 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      100006,
+      "Listing Files... (66,244) · 8,888 files will be read · 57,118 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      101688,
+      "Listing Files... (67,317) · 8,992 files will be read · 58,147 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      103434,
+      "Listing Files... (67,399) · 9,002 files will be read · 58,214 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      105101,
+      "Listing Files... (67,465) · 9,008 files will be read · 58,274 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      106884,
+      "Listing Files... (67,536) · 9,016 files will be read · 58,349 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      108625,
+      "Listing Files... (67,642) · 9,026 files will be read · 58,451 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      110341,
+      "Listing Files... (67,756) · 9,036 files will be read · 58,554 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      112044,
+      "Listing Files... (67,894) · 9,050 files will be read · 58,691 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      113774,
+      "Listing Files... (67,939) · 9,068 files will be read · 58,720 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      115519,
+      "Listing Files... (68,633) · 9,131 files will be read · 59,311 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      117243,
+      "Listing Files... (69,663) · 9,231 files will be read · 60,278 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      118993,
+      "Listing Files... (70,685) · 9,344 files will be read · 61,168 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      120761,
+      "Listing Files... (71,742) · 9,450 files will be read · 62,042 unsupported · 94 with nothing to read · 0 files left out"
+    ],
+    [
+      122549,
+      "Listing Files... (72,809) · 9,554 files will be read · 63,055 unsupported · 94 with nothing to read · 0 files left out"
+    ],
+    [
+      124431,
+      "Listing Files... (73,808) · 9,656 files will be read · 63,924 unsupported · 96 with nothing to read · 0 files left out"
+    ],
+    [
+      126240,
+      "Listing Files... (74,838) · 9,758 files will be read · 64,901 unsupported · 96 with nothing to read · 0 files left out"
+    ],
+    [
+      128104,
+      "Listing Files... (75,853) · 9,860 files will be read · 65,786 unsupported · 98 with nothing to read · 0 files left out"
+    ],
+    [
+      129965,
+      "Listing Files... (76,935) · 9,966 files will be read · 66,807 unsupported · 98 with nothing to read · 0 files left out"
+    ],
+    [
+      131866,
+      "Listing Files... (77,919) · 10,066 files will be read · 67,669 unsupported · 100 with nothing to read · 0 files left out"
+    ],
+    [
+      133827,
+      "Listing Files... (78,881) · 10,161 files will be read · 68,490 unsupported · 100 with nothing to read · 0 files left out"
+    ],
+    [
+      135742,
+      "Listing Files... (79,931) · 10,261 files will be read · 69,489 unsupported · 100 with nothing to read · 0 files left out"
+    ],
+    [
+      137709,
+      "Listing Files... (80,877) · 10,357 files will be read · 70,295 unsupported · 104 with nothing to read · 0 files left out"
+    ],
+    [
+      139663,
+      "Listing Files... (81,916) · 10,461 files will be read · 71,286 unsupported · 104 with nothing to read · 0 files left out"
+    ],
+    [
+      141690,
+      "Listing Files... (83,511) · 11,055 files will be read · 71,931 unsupported · 395 with nothing to read · 0 files left out"
+    ],
+    [
+      143904,
+      "Listing Files... (86,130) · 11,777 files will be read · 72,756 unsupported · 1,118 with nothing to read · 0 files left out"
+    ],
+    [
+      146157,
+      "Listing Files... (88,149) · 12,862 files will be read · 73,021 unsupported · 2,158 with nothing to read · 0 files left out"
+    ],
+    [
+      148525,
+      "Listing Files... (89,548) · 14,045 files will be read · 73,237 unsupported · 2,241 with nothing to read · 0 files left out"
+    ],
+    [
+      150935,
+      "Listing Files... (90,648) · 14,470 files will be read · 73,549 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      153420,
+      "Listing Files... (91,424) · 14,514 files will be read · 73,993 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      155904,
+      "Listing Files... (92,353) · 14,602 files will be read · 74,878 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      158392,
+      "Listing Files... (93,346) · 14,698 files will be read · 75,830 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      160851,
+      "Listing Files... (94,237) · 14,782 files will be read · 76,673 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      163433,
+      "Listing Files... (94,354) · 14,794 files will be read · 76,790 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      165929,
+      "Listing Files... (94,378) · 14,796 files will be read · 76,813 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      168434,
+      "Listing Files... (94,396) · 14,798 files will be read · 76,830 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      171110,
+      "Listing Files... (94,437) · 14,802 files will be read · 76,868 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      173784,
+      "Listing Files... (94,474) · 14,804 files will be read · 76,893 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      176343,
+      "Listing Files... (94,490) · 14,806 files will be read · 76,913 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      178906,
+      "Listing Files... (94,521) · 14,810 files will be read · 76,948 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      181399,
+      "Listing Files... (95,359) · 14,890 files will be read · 77,749 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      183959,
+      "Listing Files... (96,489) · 14,996 files will be read · 78,813 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      186469,
+      "Listing Files... (97,561) · 15,100 files will be read · 79,846 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      189006,
+      "Listing Files... (98,659) · 15,204 files will be read · 80,890 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      191553,
+      "Listing Files... (99,801) · 15,340 files will be read · 81,948 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      194217,
+      "Listing Files... (100,873) · 15,442 files will be read · 82,970 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      196818,
+      "Listing Files... (101,968) · 15,546 files will be read · 84,013 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      199445,
+      "Listing Files... (103,072) · 15,652 files will be read · 85,066 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      201791,
+      "15,696 files will be read · 85,505 unsupported · 2,333 with nothing to read · 0 files left out"
+    ]
+  ],
+  "leaveOut": {
+    "totals": "15,696 files will be read · 85,505 unsupported · 2,333 with nothing to read · 0 files left out",
+    "timings": "lazy 64504 192973",
+    "found": "Found 15 .tfignore files in this folder",
+    "offers": [
+      "What these folders hold48 lines · 92,606 files left out",
+      "GitHub's Visual Studio list85 lines · 92,676 files left out"
+    ],
+    "leftOutColumn": "Nothing is left out.",
+    "contrast": {
+      "totalsRead": {
+        "text": "15,696 files will be read",
+        "color": "rgb(255, 255, 255)",
+        "opacity": 1,
+        "background": "rgb(31, 31, 34)",
+        "seen": "rgb(255, 255, 255)",
+        "ratio": 16.44,
+        "fontSize": "13px"
+      },
+      "totalsFaded": {
+        "text": "· 85,505 unsupported",
+        "color": "rgb(147, 147, 147)",
+        "opacity": 1,
+        "background": "rgb(31, 31, 34)",
+        "seen": "rgb(147, 147, 147)",
+        "ratio": 5.35,
+        "fontSize": "13px"
+      },
+      "folderFaded": {
+        "text": "+72,987",
+        "color": "rgb(147, 147, 147)",
+        "opacity": 1,
+        "background": "rgb(30, 30, 30)",
+        "seen": "rgb(147, 147, 147)",
+        "ratio": 5.43,
+        "fontSize": "12px"
+      },
+      "kindRead": {
+        "text": ".ps1",
+        "color": "rgb(228, 228, 228)",
+        "opacity": 1,
+        "background": "rgb(30, 30, 30)",
+        "seen": "rgb(228, 228, 228)",
+        "ratio": 13.11,
+        "fontSize": "12px"
+      },
+      "kindFaded": null,
+      "kindFadedLabel": null
+    },
+    "byKind": [
+      ".ps18,244",
+      ".cs4,136",
+      ".js1,536",
+      ".jsx482",
+      ".config261",
+      ".css202",
+      ".html175",
+      ".ascx161",
+      ".json156",
+      ".ts89",
+      ".csproj82",
+      ".tsx71",
+      "62 more not shown — show 50"
+    ],
+    "totalsWithVisualStudio": "6,734 files will be read · 1,791 unsupported · 2,333 with nothing to read · 92,676 files left out62 look like your own code",
+    "totalsUsingFound": "13,206 files will be read · 61,505 unsupported · 2,333 with nothing to read · 26,490 files left out",
+    "listAfterTakingBack": "",
+    "totalsAfterTakingBack": "15,696 files will be read · 85,505 unsupported · 2,333 with nothing to read · 0 files left out"
+  },
+  "leaveOutStretch": {
+    "longTasks": 137,
+    "longTaskMsTotal": 139376,
+    "longestTaskMs": 2264,
+    "longestTaskAt": 191953,
+    "longestFrameGapMs": 2280,
+    "longestFrameGapAt": 191938,
+    "slowestAnswerMs": 2195,
+    "answersOver1s": 50
+  }
+}

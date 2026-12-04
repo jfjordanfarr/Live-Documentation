@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/leaveOutModel.test.ts`
-- Generated At: 2026-11-25T06:09:15.557Z
+- Generated At: 2026-12-03T22:53:42.088Z
 
 ## Authored
 ### Purpose
@@ -23,9 +23,13 @@ _No public symbols detected_
 ### Dependencies
 - [`enginePath.path`](./enginePath.ts.mdmd.md)
 - [`leaveOutModel.LeaveOutEntry`](./leaveOutModel.ts.mdmd.md#symbol-leaveoutentry) (type-only)
+- [`leaveOutModel.LeaveOutEvaluation`](./leaveOutModel.ts.mdmd.md#symbol-leaveoutevaluation) (type-only)
+- [`leaveOutModel.LeaveOutGroup`](./leaveOutModel.ts.mdmd.md#symbol-leaveoutgroup) (type-only)
+- [`leaveOutModel.LeaveOutSession`](./leaveOutModel.ts.mdmd.md#symbol-leaveoutsession) (type-only)
 - [`leaveOutModel.LeaveOutSource`](./leaveOutModel.ts.mdmd.md#symbol-leaveoutsource) (type-only)
 - [`leaveOutModel.OWN_OUTPUT`](./leaveOutModel.ts.mdmd.md#symbol-own_output)
 - [`leaveOutModel.actingLineCount`](./leaveOutModel.ts.mdmd.md#symbol-actinglinecount)
+- [`leaveOutModel.asWalkedWhole`](./leaveOutModel.ts.mdmd.md#symbol-aswalkedwhole)
 - [`leaveOutModel.blocksOf`](./leaveOutModel.ts.mdmd.md#symbol-blocksof)
 - [`leaveOutModel.byKind`](./leaveOutModel.ts.mdmd.md#symbol-bykind)
 - [`leaveOutModel.createFileHostLeaveOutSource`](./leaveOutModel.ts.mdmd.md#symbol-createfilehostleaveoutsource)

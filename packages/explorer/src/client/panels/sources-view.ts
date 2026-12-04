@@ -116,6 +116,8 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
     ? `<li><a class="sources-directory" href="?view=local&amp;mode=${perspective}&amp;dir=${encodeURIComponent(entry.name)}">${escapeHtml(entry.name)}</a><span class="sources-count">${entry.count.toLocaleString()}</span></li>`
     : `<li><span class="sources-directory">at the root</span><span class="sources-count">${entry.count.toLocaleString()}</span></li>`).join("");
   const extensions = shape.byExtension.map(entry => `${escapeHtml(entry.name || "no extension")} ${entry.count.toLocaleString()}`).join(", ");
+  // What was left out stands together, the files first and the connections to them after: a person reads how much was
+  // left out, then what of the kept code reaches it (root, 2026-12-03; History stood between them until then).
   return `
     <section class="sources-panel" data-section="bundle">
       <h2><span class="sources-title">This bundle</span></h2>
@@ -123,13 +125,13 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
       <div class="sources-row" data-row="scope"><span class="sources-row-label">Counts</span><span class="sources-row-value">${SCOPE_WORDS}</span></div>
       <div class="sources-row" data-row="files"><span class="sources-row-label">Files</span><span class="sources-row-value">${shape.files.toLocaleString()}: ${escapeHtml(archetypes)}</span></div>
       <div class="sources-row" data-row="references"><span class="sources-row-label">References between files</span><span class="sources-row-value">${shape.references.toLocaleString()}</span></div>
-      ${shape.leftOut.connections === 0 ? "" : `<div class="sources-row" data-row="left-out"><span class="sources-row-label">Left out</span><span class="sources-row-value">${escapeHtml(`${leftOutWords(shape.leftOut.connections)}, from ${plural(shape.leftOut.files, "file")}`)}</span></div>`}
-      ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
-      ${historyRow(history, scannedInPage)}
       ${(leftOut ?? []).map((entry) => {
     const { row, label, value } = scanLeftOutWords(entry);
     return `<div class="sources-row" data-row="${escapeHtml(row)}"><span class="sources-row-label">${escapeHtml(label)}</span><span class="sources-row-value">${escapeHtml(value)}</span></div>`;
   }).join("")}
+      ${shape.leftOut.connections === 0 ? "" : `<div class="sources-row" data-row="left-out"><span class="sources-row-label">Left out</span><span class="sources-row-value">${escapeHtml(`${leftOutWords(shape.leftOut.connections)}, from ${plural(shape.leftOut.files, "file")}`)}</span></div>`}
+      ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
+      ${historyRow(history, scannedInPage)}
       <h3><span class="sources-title">By directory</span></h3>
       <ul class="sources-counts">${directories}</ul>
       <h3><span class="sources-title">By extension</span></h3>

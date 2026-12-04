@@ -68,7 +68,7 @@ test.describe("self-contained scanning page on file://", () => {
       // Choose the copied fixture folder and verify the one-list leave-out screen.
       await page.setInputFiles("#scanner-folder-input", copy);
       await expect(page.locator("#scanner-leave-out")).toBeVisible({ timeout: 15_000 });
-      await expect(page.locator("#scanner-totals")).toContainText("will be read");
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended");
       const totalsBefore = (await page.locator("#scanner-totals").textContent()) ?? "";
 
       // Edit the list to exclude `Database/` and confirm counts update live.

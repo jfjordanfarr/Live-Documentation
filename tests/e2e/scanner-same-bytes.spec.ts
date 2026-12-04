@@ -24,7 +24,7 @@ async function scanOnce(page: Page, folder: string): Promise<Buffer> {
   await page.goto(pathToFileURL(SCANNER_HTML).href);
   await expect(page.locator("#scanner-shell")).toBeVisible();
   await page.setInputFiles("#scanner-folder-input", folder);
-  await expect(page.locator("#scanner-totals")).toContainText("will be read", { timeout: 30_000 });
+  await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 30_000 });
   await page.locator("#scanner-start-scan").click();
   await page.waitForFunction(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
   const base64 = await page.evaluate(() => {

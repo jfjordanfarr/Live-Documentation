@@ -113,6 +113,18 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     color: var(--text-on-selected);
 }
 
+/* While the leave-out screen's walk goes, its counts are of the folders walked so far: they lean until it ends. */
+.scanner-leave-out[data-walk="going"] :is(.scanner-totals, .scanner-counts, .scanner-count-read, .scanner-kinds, .scanner-offer-card-sub) {
+    font-style: italic;
+}
+
+/* Scan pressed before the folder's walk has ended stands pressed until the walk ends and the scan starts. */
+.scanner-btn--primary[aria-pressed="true"] {
+    box-shadow: inset 0 2px 5px rgba(var(--ground-shade-rgb), 0.45);
+    border-color: var(--text-strong);
+    cursor: progress;
+}
+
 .scanner-btn--accent {
     border-color: var(--role-offers);
     color: var(--role-offers);
