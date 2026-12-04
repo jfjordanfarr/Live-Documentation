@@ -78,12 +78,15 @@ test.describe("the scanning page answers all through a scan", () => {
     // thread as a click would.
     const slowest = { ms: 0, heading: "" };
     for (;;) {
-      const heading = (await page.locator("#scanner-progress-heading").textContent().catch(() => null)) ?? "";
-      if (heading.startsWith("Opening Map") || (await page.evaluate(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state)) === "explorer") break;
+      // One question, what the page is doing, timed from its asking: it waits for the page's thread as a click would.
       const asked = Date.now();
-      await page.evaluate(() => 0);
+      const now = await page.evaluate(() => ({
+        heading: document.querySelector("#scanner-progress-heading")?.textContent ?? "",
+        state: (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state ?? ""
+      }));
       const ms = Date.now() - asked;
-      if (ms > slowest.ms) Object.assign(slowest, { ms, heading });
+      if (now.heading.startsWith("Opening Map") || now.state === "explorer") break;
+      if (ms > slowest.ms) Object.assign(slowest, { ms, heading: now.heading });
       await page.waitForTimeout(250);
     }
     const tasks = (await page.evaluate(() => window.__tasks)).filter((task) => task.at >= pressed && !task.heading.startsWith("Opening Map"));
