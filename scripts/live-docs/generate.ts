@@ -423,7 +423,7 @@ async function main(): Promise<void> {
   // (`Unread Lines`): a file the reader could not read is never shown as one that declares and uses nothing (2026-12-04).
   const { unreadLines } = layer4Result;
   if (unreadLines.length > 0) {
-    console.log(`[live-docs] Lines a reader could not read, of which the docs say nothing, in ${files(unreadLines.length)}: ${unreadLines.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
+    console.log(`[live-docs] Partly read, so their docs name the lines their reader could not read: ${unreadLines.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
   }
 
   // What the readers said they left undrawn, a line a reason with its count; its subjects with --verbose.

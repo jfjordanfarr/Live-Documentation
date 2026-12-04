@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-facts.ts`
-- Generated At: 2026-12-03T20:04:10.205Z
+- Generated At: 2026-12-04T12:46:44.545Z
 
 ## Authored
 ### Purpose
@@ -74,28 +74,28 @@ What a walk along dependencies reaches from the entry points, or from the files 
 
 #### `SymbolsOfFile` {#symbol-symbolsoffile}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L107)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L113)
 
 ##### `SymbolsOfFile` — Summary
 A file's public symbols in one class.
 
 #### `SourcesFacts (interface)` {#symbol-sourcesfacts-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L114)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L120)
 
 ##### `SourcesFacts (interface)` — Summary
 Everything the panel shows that the graph alone can say.
 
 #### `SourcesFactsOptions` {#symbol-sourcesfactsoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L129)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L135)
 
 ##### `SourcesFactsOptions` — Summary
 What the facts are computed for.
 
 #### `sourcesFacts (function)` {#symbol-sourcesfacts-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L168)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L174)
 - Returns: [`SourcesFacts`](#symbol-sourcesfacts-interface)
 - Parameters: `graph`: [`LiveDocGraph`](../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `options`: [`SourcesFactsOptions`](#symbol-sourcesfactsoptions)
 
@@ -106,28 +106,36 @@ see.
 
 #### `UNSUPPORTED` {#symbol-unsupported}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L273)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L280)
 
 ##### `UNSUPPORTED` — Summary
 The word for the kind: the search row's badge, the 2D legend's hollow mark, and Knowledge Sources' heading.
 
+#### `PARTLY_READ` {#symbol-partly_read}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L286)
+
+##### `PARTLY_READ` — Summary
+Knowledge Sources' heading for the files whose reader could not read some of their lines, beside "Unsupported", as
+`inspect --reachable` says "Partly read" (2026-12-04): a file of a kind a reader reads, so not unsupported.
+
 #### `NOT_READ` {#symbol-not_read}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L276)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L289)
 
 ##### `NOT_READ` — Summary
 The card's word, where a read file's card says what it offers.
 
 #### `NOT_READ_COUNT` {#symbol-not_read_count}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L279)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L292)
 
 ##### `NOT_READ_COUNT` — Summary
 The count's words: at the scan root's place for its undrawn unsupported files and in the picker it opens.
 
 #### `UNREAD_SENTENCE` {#symbol-unread_sentence}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L286)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L299)
 
 ##### `UNREAD_SENTENCE` — Summary
 The sentence under the pointer and for assistive technology, for a person who never saw the scan (a colleague handed
@@ -136,7 +144,7 @@ tool, to the owner's taste (2026-12-03, by root): the fault is the tool's, not t
 
 #### `SHOW_UNREAD_FILES` {#symbol-show_unread_files}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L292)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L305)
 
 ##### `SHOW_UNREAD_FILES` — Summary
 The Display switch that draws or takes away, in the 2D map, the unsupported files no pin holds and no link joins;
@@ -144,7 +152,7 @@ taken away, they are counted in their folder's cells.
 
 #### `unreadReason` {#symbol-unreadreason}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L303)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L316)
 
 ##### `unreadReason` — Summary
 Whether a file was read, and when it was not, why, in words: null for a file a reader read (or an image, a font or a
@@ -157,7 +165,7 @@ nor an asset, which says nothing of whether it was read (2026-12-03).
 
 #### `leftOutWords` {#symbol-leftoutwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L316)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L329)
 
 ##### `leftOutWords` — Summary
 The words for a count of connections to files the scan left out, which the file's reader and Knowledge Sources say
@@ -166,7 +174,7 @@ the owner, 2026-12-03).
 
 #### `scanLeftOutWords` {#symbol-scanleftoutwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L326)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L339)
 
 ##### `scanLeftOutWords` — Summary
 The words for one entry of a scan's own record of what it left out (`ScanHead.leftOut`), with the row it stands in:
@@ -176,7 +184,7 @@ reasons: "leave-out list", "version control", "own output", each optionally foll
 
 #### `symbolCount` {#symbol-symbolcount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L340)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L353)
 
 ##### `symbolCount` — Summary
 How many symbols a list of files' classes holds in all.
@@ -187,6 +195,7 @@ How many symbols a list of files' classes holds in all.
 - [`liveDocumentationConfig.noReaderHandles`](../../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-noreaderhandles)
 - [`document.Entry`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-entry) (type-only)
 - [`document.entryWords`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-entrywords)
+- [`document.lineSpansWords`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-linespanswords)
 - [`graph.GraphFile`](../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`graph.LiveDocGraph`](../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graph.fileAt`](../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-fileat)

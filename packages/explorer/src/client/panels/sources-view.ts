@@ -28,7 +28,7 @@ import { escapeHtml } from "../graph-helpers";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
 import type { LocalMapPerspective, PathDestination } from "../types";
-import { leftOutWords, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
+import { leftOutWords, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
 
 /** Which documents the export takes: the Live Docs, the related markdown, or both. */
 export type DownloadBundleType = "live" | "related" | "all";
@@ -270,6 +270,11 @@ function renderUnreachable(config: SourcesViewConfig): string {
       <h3><span class="sources-title">${UNSUPPORTED}</span><span class="sources-count">${reach.unread.length.toLocaleString()}</span></h3>
       <div class="sources-files" data-list="unread">${reach.unread.length ? renderFileGroup(reach.unread, false) : '<p class="sources-empty">None.</p>'}</div>
       <p class="sources-note">No reader handles these kinds of file yet, so what reaches them, and what they reach, is unknown.</p>
+      <h3><span class="sources-title">${PARTLY_READ}</span><span class="sources-count">${reach.partlyRead.length.toLocaleString()}</span></h3>
+      <div class="sources-files" data-list="partly-read">${reach.partlyRead.length
+        ? `<ul class="sources-list">${reach.partlyRead.map(file => `<li>${fileButton(file.path)}<span class="sources-count" data-unread-lines>lines ${escapeHtml(file.lines)}</span></li>`).join("")}</ul>`
+        : '<p class="sources-empty">None.</p>'}</div>
+      <p class="sources-note">Their reader could not read the lines shown, so what those lines declare or use is unknown.</p>
       ${testsOnly}
     </section>`;
 }

@@ -19,7 +19,7 @@
  */
 
 import { noReaderHandles } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { entryWords, type Entry } from "@live-documentation/engine/live-docs/document";
+import { entryWords, lineSpansWords, type Entry } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
@@ -99,6 +99,12 @@ export interface Reach {
   unreachable: FileByArchetype[];
   /** The files no path from a start reaches whose kind no reader handles yet, in path order: not read, so neither reached nor unreachable. */
   unread: FileByArchetype[];
+  /**
+   * The files no path from a start reaches whose reader could not read some of their lines, in path order, each with
+   * those lines in words (`3-40, 52`), as `inspect --reachable` lists them: what those lines declare or use is unknown,
+   * so they are neither reached nor unreachable (since 2026-12-04).
+   */
+  partlyRead: Array<FileByArchetype & { lines: string }>;
   /** The files only a path from a test reaches, in path order; empty when the starts were asked for. */
   testsOnly: FileByArchetype[];
 }
@@ -257,6 +263,7 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
     reached: result.reached.map(file => ({ path: file.codePath, hops: file.hops })),
     unreachable: result.unreachable.map(classed),
     unread: result.unread.map(classed),
+    partlyRead: result.partlyRead.map(path => ({ ...classed(path), lines: lineSpansWords(fileAt(graph.files, path)?.unreadLines ?? []) })),
     testsOnly: result.testsOnly.map(classed)
   };
 }
@@ -271,6 +278,12 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
 
 /** The word for the kind: the search row's badge, the 2D legend's hollow mark, and Knowledge Sources' heading. */
 export const UNSUPPORTED = "Unsupported";
+
+/**
+ * Knowledge Sources' heading for the files whose reader could not read some of their lines, beside "Unsupported", as
+ * `inspect --reachable` says "Partly read" (2026-12-04): a file of a kind a reader reads, so not unsupported.
+ */
+export const PARTLY_READ = "Partly read";
 
 /** The card's word, where a read file's card says what it offers. */
 export const NOT_READ = "Not supported yet";
