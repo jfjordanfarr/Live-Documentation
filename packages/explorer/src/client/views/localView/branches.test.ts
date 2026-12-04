@@ -988,6 +988,9 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     expect(cardsOf(result)).toEqual(["src/app/a.ts", "src/app/b.ts", "src/core/hub.ts"]);
     expect([...result.closed.keys()].sort()).toEqual(["src/app/deep", "tools"]);
     holdsTheOracle(graph, result, ["src/core/hub.ts"]);
+    // Its handle counts what the press opened, drawn or not, the press that folds it back; no other directory's does.
+    expect(result.directories.get("src/app")!.asked).toEqual({ users: 3, used: 0 });
+    expect([...result.directories].filter(([, disclosure]) => disclosure.asked).map(([directory]) => directory)).toEqual(["src/app"]);
   });
 
   it("holds the oracle with two pins, one a hub", () => {

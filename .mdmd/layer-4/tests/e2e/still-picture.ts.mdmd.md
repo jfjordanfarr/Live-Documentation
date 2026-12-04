@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/still-picture.ts`
-- Generated At: 2026-11-24T11:19:18.712Z
+- Generated At: 2026-12-04T05:33:56.499Z
 
 ## Authored
 ### Purpose
@@ -44,25 +44,25 @@ Since the evening of 2026-11-22 the reading's hit test looks past the wires' own
 ### Public Symbols
 #### `READING_PX` {#symbol-reading_px}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L43)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L44)
 
 ##### `READING_PX` — Summary
 The smallest rendered font that counts as readable, in CSS pixels. A parameter of the deck, the same for every view.
 
 #### `Fact` {#symbol-fact}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L51)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L52)
 
 ##### `Fact` — Summary
 One reference between two files, in the graph's orientation: the consumer uses the provider's symbol.
 
 #### `factKey` {#symbol-factkey}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L61)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L62)
 
 #### `loadGraph` {#symbol-loadgraph}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L69)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L70)
 - Parameters: `page`: `Page`
 
 ##### `loadGraph` — Summary
@@ -70,7 +70,7 @@ The bundle a page serves, projected the way the client projects it.
 
 #### `factsInScope` {#symbol-factsinscope}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L79)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L80)
 - Returns: [`Fact`](#symbol-fact)[]
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload)
 
@@ -79,7 +79,7 @@ The references with both ends in the scope, merged by endpoints and symbols.
 
 #### `consumersOf` {#symbol-consumersof}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L109)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L110)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload)
 
 ##### `consumersOf` — Summary
@@ -87,7 +87,7 @@ The files that use `symbol` of `file`, the answer a journey must reach.
 
 #### `displayNames` {#symbol-displaynames}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L121)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L122)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `files`: `Iterable`
 
 ##### `displayNames` — Summary
@@ -95,7 +95,7 @@ For each file, its symbols' display names keyed by their normalized form, so a w
 
 #### `symbolCounts` {#symbol-symbolcounts}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L138)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L139)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload)
 
 ##### `symbolCounts` — Summary
@@ -103,7 +103,7 @@ How many public symbols each file has, the denominator of the symbols-shown meas
 
 #### `AT_READING_SIZE` {#symbol-at_reading_size}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L152)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L153)
 
 ##### `AT_READING_SIZE` — Summary
 The Local Map tuning of a case whose subject is not the arrival: the subject framed at reading size and left there
@@ -115,7 +115,7 @@ itself is read in `camera-intent.spec.ts`.
 
 #### `arriveAtReadingSize` {#symbol-arriveatreadingsize}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L160)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L161)
 - Parameters: `page`: `Page`
 
 ##### `arriveAtReadingSize` — Summary
@@ -126,22 +126,41 @@ continuing search as the product ships it, for a spec that runs without the suit
 
 #### `localMapUrl` {#symbol-localmapurl}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L166)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L167)
 
 #### `localRetainUrl` {#symbol-localretainurl}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L169)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L170)
+- Parameters: `layout`: [`LayoutSettings`](../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layoutsettings)
 
 ##### `localRetainUrl` — Summary
 The address of the Local Map with every file of the set retained whole, the first as the subject, at the view's own fit.
 
+#### `EVERY_CARD` {#symbol-every_card}
+- Type: const
+- Source: [source](../../../../tests/e2e/still-picture.ts#L179)
+
+##### `EVERY_CARD` — Summary
+The 2D map's tuning for a picture with every connected file a card, as it drew every pin before Pin That Many Use
+became its default (2026-12-04): the picture the layout lab models, which holds no folder closed by a pin's fold. A
+case writes it into the stored tuning; the lab's own browser, which has none, into the address.
+
+#### `askEveryCard` {#symbol-askeverycard}
+- Type: function
+- Source: [source](../../../../tests/e2e/still-picture.ts#L185)
+- Parameters: `page`: `Page`
+
+##### `askEveryCard` — Summary
+Before the page starts, {@link EVERY_CARD} added to whatever tuning is stored then. Registered before a case's own
+stored tuning, it is overwritten by it, which then carries {@link EVERY_CARD} itself.
+
 #### `forceGraphUrl` {#symbol-forcegraphurl}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L173)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L194)
 
 #### `localMapSettled` {#symbol-localmapsettled}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L184)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L205)
 - Parameters: `page`: `Page`
 
 ##### `localMapSettled` — Summary
@@ -155,7 +174,7 @@ took the empty container for rest let the perspective-copy case read the card mi
 
 #### `localMapStill` {#symbol-localmapstill}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L202)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L223)
 - Parameters: `page`: `Page`
 
 ##### `localMapStill` — Summary
@@ -167,19 +186,19 @@ wait; the frames remain for what no flag reports, a resize's reflow or a slow-fr
 
 #### `ViewReading` {#symbol-viewreading}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L232)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L253)
 
 ##### `ViewReading` — Summary
 How a view's DOM is read: where its wires, cards, rows and names are, and which way its wires are stamped.
 
 #### `LOCAL_MAP` {#symbol-local_map}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L263)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L284)
 - Returns: [`ViewReading`](#symbol-viewreading)
 
 #### `keepGrowingComposition` {#symbol-keepgrowingcomposition}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L300)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L321)
 
 ##### `keepGrowingComposition` — Summary
 Keep the growing card composition for a journey written on it (2026-11-05, when Card Text came to default to fixed
@@ -188,28 +207,28 @@ as a test that persists a Tuning change and reloads relies on.
 
 #### `WireReading` {#symbol-wirereading}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L311)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L332)
 
 ##### `WireReading` — Summary
 What the page reports about one wire.
 
 #### `CardReading` {#symbol-cardreading}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L353)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L374)
 
 ##### `CardReading` — Summary
 What the page reports about one card.
 
 #### `PictureReading` {#symbol-picturereading}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L366)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L387)
 
 ##### `PictureReading` — Summary
 What the page reports about the picture as a whole.
 
 #### `readPicture` {#symbol-readpicture}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L394)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L415)
 - Parameters: `page`: `Page`; `view`: [`ViewReading`](#symbol-viewreading)
 
 ##### `readPicture` — Summary
@@ -229,11 +248,11 @@ reading is the same to the last digit, which `still-picture-reference.spec.ts` h
 
 #### `LegibilityScore` {#symbol-legibilityscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L711)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L732)
 
 #### `scoreLegibility` {#symbol-scorelegibility}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L728)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L749)
 - Returns: [`LegibilityScore`](#symbol-legibilityscore)
 - Parameters: `picture`: [`PictureReading`](#symbol-picturereading)
 
@@ -242,11 +261,11 @@ Test 1 and test 5: the facts in scope against the wires drawn.
 
 #### `OcclusionScore` {#symbol-occlusionscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L759)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L780)
 
 #### `scoreOcclusion` {#symbol-scoreocclusion}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L767)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L788)
 - Returns: [`OcclusionScore`](#symbol-occlusionscore)
 - Parameters: `picture`: [`PictureReading`](#symbol-picturereading)
 
@@ -255,11 +274,11 @@ Test 2: wires that cross a card they do not end at.
 
 #### `ForeignScore` {#symbol-foreignscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L779)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L800)
 
 #### `scoreForeign` {#symbol-scoreforeign}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L791)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L812)
 - Returns: [`ForeignScore`](#symbol-foreignscore)
 - Parameters: `picture`: [`PictureReading`](#symbol-picturereading)
 
@@ -268,11 +287,11 @@ Test 16: wires drawn through a directory that holds neither of their ends, over 
 
 #### `LengthScore` {#symbol-lengthscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L803)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L824)
 
 #### `scoreLength` {#symbol-scorelength}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L815)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L836)
 - Returns: [`LengthScore`](#symbol-lengthscore)
 - Parameters: `picture`: [`PictureReading`](#symbol-picturereading)
 
@@ -281,18 +300,18 @@ Test 17: the total drawn length of the wires, the owner's reward for the Local M
 
 #### `wireLegible` {#symbol-wirelegible}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L824)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L845)
 
 ##### `wireLegible` — Summary
 The legibility of one wire by the deck's full definition.
 
 #### `ExpandedScore` {#symbol-expandedscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L835)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L856)
 
 #### `scoreExpanded` {#symbol-scoreexpanded}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L849)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L870)
 - Returns: [`ExpandedScore`](#symbol-expandedscore)
 - Parameters: `picture`: [`PictureReading`](#symbol-picturereading)
 
@@ -301,11 +320,11 @@ Tests 7 to 12 over one picture; `counts` is the graph's public symbol count per 
 
 #### `HiddenScore` {#symbol-hiddenscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L881)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L902)
 
 #### `scoreHiddenAmongDrawn` {#symbol-scorehiddenamongdrawn}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L889)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L910)
 - Returns: [`HiddenScore`](#symbol-hiddenscore)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `picture`: [`PictureReading`](#symbol-picturereading)
 
@@ -314,7 +333,7 @@ Test 13: test 5 with the scope widened to whatever the view drew.
 
 #### `scoreHops` {#symbol-scorehops}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L896)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L917)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `picture`: [`PictureReading`](#symbol-picturereading)
 
 ##### `scoreHops` — Summary
@@ -322,11 +341,11 @@ Which hops of a chain are legible: a hop is legible when any reference between i
 
 #### `ChurnScore` {#symbol-churnscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L905)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L926)
 
 #### `scoreChurn` {#symbol-scorechurn}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L917)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L938)
 - Returns: [`ChurnScore`](#symbol-churnscore)
 
 ##### `scoreChurn` — Summary
@@ -334,7 +353,7 @@ Test 14: what one gesture did to every card.
 
 #### `cardBoxes` {#symbol-cardboxes}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L940)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L961)
 - Parameters: `page`: `Page`; `view`: [`ViewReading`](#symbol-viewreading)
 
 ##### `cardBoxes` — Summary
@@ -342,11 +361,11 @@ The screen box of the first card of each file.
 
 #### `TextScore` {#symbol-textscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L953)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L974)
 
 #### `scoreText` {#symbol-scoretext}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L977)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L998)
 - Parameters: `page`: `Page`; `view`: [`ViewReading`](#symbol-viewreading)
 
 ##### `scoreText` — Summary
@@ -366,7 +385,7 @@ any text; a name the standard calls a fault is counted whatever found it.
 
 #### `panIntoView` {#symbol-panintoview}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1052)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1073)
 - Parameters: `page`: `Page`; `element`: `Locator`
 
 ##### `panIntoView` — Summary
@@ -376,7 +395,7 @@ shown, so a picture that outgrew the frame is reached by dragging (2026-10-16).
 
 #### `dragBy` {#symbol-dragby}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1066)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1087)
 - Parameters: `page`: `Page`; `view`: [`ViewReading`](#symbol-viewreading)
 
 ##### `dragBy` — Summary
@@ -384,11 +403,11 @@ Pans the view by dragging an empty spot of it with the mouse, as a person would;
 
 #### `RouteScore` {#symbol-routescore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1083)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1104)
 
 #### `scoreRoutes` {#symbol-scoreroutes}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1093)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1114)
 - Parameters: `page`: `Page`; `view`: [`ViewReading`](#symbol-viewreading)
 
 ##### `scoreRoutes` — Summary
@@ -396,11 +415,11 @@ Test 4: the shape of every wire across six pans by mouse, translation removed.
 
 #### `TourScore` {#symbol-tourscore}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1119)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1140)
 
 #### `runTour` {#symbol-runtour}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1140)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1161)
 - Parameters: `page`: `Page`; `view`: [`ViewReading`](#symbol-viewreading)
 
 ##### `runTour` — Summary
@@ -410,22 +429,22 @@ cards stand, so its readings leave out the sampling along the wires.
 
 #### `Journey` {#symbol-journey}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1176)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1197)
 
 #### `ChainJourney` {#symbol-chainjourney}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1193)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1214)
 
 ##### `ChainJourney` — Summary
 The chain scope's journey: from A's single-file state to a picture in which the hops are legible.
 
 #### `Box` {#symbol-box}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1209)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1230)
 
 #### `boxOf` {#symbol-boxof}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1217)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1238)
 - Parameters: `page`: `Page`
 
 ##### `boxOf` — Summary
@@ -433,18 +452,18 @@ The screen box of the first element the selector names, or null.
 
 #### `centerDistance` {#symbol-centerdistance}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1226)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1247)
 
 #### `Move` {#symbol-move}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1230)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1251)
 
 ##### `Move` — Summary
 What one move of a journey cost: the gestures it took, counting the pans that brought the target into the frame, and the short side of the target hit.
 
 #### `gesture` {#symbol-gesture}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1239)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1260)
 - Parameters: `page`: `Page`; `view`: [`ViewReading`](#symbol-viewreading)
 
 ##### `gesture` — Summary
@@ -453,7 +472,7 @@ target is inside the frame, each pan a gesture, then clicking its center. Report
 
 #### `legibleNames` {#symbol-legiblenames}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1262)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1283)
 - Parameters: `page`: `Page`; `view`: [`ViewReading`](#symbol-viewreading)
 
 ##### `legibleNames` — Summary
@@ -461,29 +480,29 @@ How many of the files' names are legible on their cards now: in frame, uncovered
 
 #### `backEnabled` {#symbol-backenabled}
 - Type: const
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1287)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1308)
 
 #### `Scoreboard` {#symbol-scoreboard}
 - Type: interface
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1291)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1312)
 
 #### `scoreboardTable` {#symbol-scoreboardtable}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1325)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1346)
 
 ##### `scoreboardTable` — Summary
 The scoreboard of one bundle as a markdown table, one row per view, one column per number the deck defines.
 
 #### `expandedTable` {#symbol-expandedtable}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1369)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1390)
 
 ##### `expandedTable` — Summary
 The expanded measures of one bundle as a second table, one row per view.
 
 #### `chainTable` {#symbol-chaintable}
 - Type: function
-- Source: [source](../../../../tests/e2e/still-picture.ts#L1401)
+- Source: [source](../../../../tests/e2e/still-picture.ts#L1422)
 
 ##### `chainTable` — Summary
 The chain journeys of one bundle as a table.
@@ -493,6 +512,7 @@ The chain journeys of one bundle as a table.
 ### Dependencies
 - `@playwright/test` - `Locator`, `Page` (type-only)
 - `lz-string` - `compressToEncodedURIComponent`
+- [`layout-presets.LayoutSettings`](../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layoutsettings) (type-only)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
 - [`symbolAnchors.normalizeSymbolIdentifier`](../../packages/explorer/src/client/views/symbolAnchors.ts.mdmd.md#symbol-normalizesymbolidentifier)

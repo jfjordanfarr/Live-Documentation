@@ -100,6 +100,14 @@ export function farthestRatioOf(look: Exclude<ZoomLook, "overview">): number {
   return STEP_RATIO ** -LOOK_LAST_PRESSES[look === "connections" ? 0 : 1];
 }
 
+/**
+ * The zoom ratio below which the overview look is drawn from any look: its edge, where a camera coming out from the
+ * connections look enters it. Closer, up to the edge's margin, a camera already in the overview stays there.
+ */
+export function overviewEdge(): number {
+  return LOOK_EDGES[0];
+}
+
 /** The ladder's band each look draws with: the stylesheet's rules for that band say what has left. */
 export const LOOK_BANDS: Readonly<Record<ZoomLook, LadderBand>> = { reading: "reading", connections: "far", overview: "overview" };
 

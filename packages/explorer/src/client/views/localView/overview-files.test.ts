@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { filesNameScale, heldIndex, overviewFilesShown, pinnedRowScales, rowsFrame, wholeNameScale } from "./overview-files";
+import { overviewEdge, zoomLook } from "./ladder-steps";
+import { filesNameScale, fitChoice, heldIndex, OVERVIEW_NEAREST, overviewFilesShown, pinnedRowScales, rowsFrame, wholeNameScale } from "./overview-files";
 
 describe("files only at the overview look (the trial of 2026-11-13)", () => {
   const files = { zoomLooks: "three", cardText: "slot", overviewFiles: "files" } as const;
@@ -76,5 +77,35 @@ describe("files only at the overview look (the trial of 2026-11-13)", () => {
     expect(rowsFrame(content, { width: 1849, height: 1748 }, null)).toBe(content);
     // A compact picture is never framed smaller than it stands.
     expect(rowsFrame(content, { width: 1849, height: 801 }, { width: 1800, height: 700 })).toEqual(content);
+  });
+
+  it("has Fit frame the picture that the zoom it chooses draws, rows or files only, the same from either layout", () => {
+    // A frame of 1000 by 600 at reading scale 1: the ratio that frames a box whole, at most its ceiling.
+    const ratioOf = (box: { width: number; height: number }, ceiling: number): number => Math.min(ceiling, 1000 / box.width, 600 / box.height);
+    const at = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height });
+    // A pinned card of a hundred rows: 1800 by 6000 with its rows, framed at 0.1, the overview, which draws 1800 by 700.
+    const rows = { width: 1800, height: 6000 }, files = { width: 1800, height: 700 };
+    let asked = 0;
+    const filesOnly = (): { width: number; height: number } => { asked += 1; return files; };
+    // Shown with its rows: the compact picture is asked for and framed, no closer than just inside the overview.
+    const fromRows = fitChoice(at(10, 20, 1800, 6000), rows, rows, filesOnly, ratioOf, "connections");
+    expect(fromRows).toEqual({ box: at(10, 20, 1800, 700), ceiling: OVERVIEW_NEAREST });
+    expect(asked).toBe(1);
+    expect(zoomLook(ratioOf(fromRows.box, fromRows.ceiling), "connections")).toBe("overview");
+    // Shown with files only, the same box: a second press frames it again.
+    expect(fitChoice(at(10, 20, 1800, 700), files, rows, () => files, ratioOf, "overview")).toEqual(fromRows);
+    // A picture whose rows frame at the connections look is framed with its rows, from either layout, and the compact
+    // picture's size is never asked for.
+    const small = { width: 1200, height: 1500 }, smallFiles = { width: 1200, height: 500 };
+    asked = 0;
+    expect(fitChoice(at(0, 0, 1200, 1500), small, small, filesOnly, ratioOf, "connections")).toEqual({ box: at(0, 0, 1200, 1500), ceiling: 1 });
+    expect(asked).toBe(0);
+    expect(fitChoice(at(0, 0, 1200, 500), smallFiles, small, () => smallFiles, ratioOf, "overview")).toEqual({ box: at(0, 0, 1200, 1500), ceiling: 1 });
+    // Where files only is not the overview's drawing, the picture with its rows is framed whatever the zoom.
+    expect(fitChoice(at(10, 20, 1800, 6000), rows, rows, () => null, ratioOf, "connections")).toEqual({ box: at(10, 20, 1800, 6000), ceiling: 1 });
+    // The edge's margin answers as the camera will: a ratio just closer than the edge stays the overview from it.
+    const edge = overviewEdge(), near = { width: 1000 / (edge * 1.05), height: 100 };
+    expect(fitChoice(at(0, 0, near.width, 100), near, near, () => near, ratioOf, "overview").ceiling).toBe(OVERVIEW_NEAREST);
+    expect(fitChoice(at(0, 0, near.width, 100), near, near, () => near, ratioOf, "connections").ceiling).toBe(1);
   });
 });

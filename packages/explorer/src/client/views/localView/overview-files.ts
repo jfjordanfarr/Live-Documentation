@@ -13,7 +13,7 @@
  * @module overview-files
  */
 
-import { LOOK_SCALES, type ZoomLook } from "./ladder-steps";
+import { LOOK_SCALES, overviewEdge, zoomLook, type ZoomLook } from "./ladder-steps";
 
 /** The container's attribute that says the overview draws files only, read by the stylesheet and the wires. */
 export const OVERVIEW_FILES_ATTRIBUTE = "data-overview-files";
@@ -92,6 +92,50 @@ export function rowsFrame<Box extends { left: number; top: number; width: number
   const width = content.width + Math.max(0, rows.width - shown.width), height = content.height + Math.max(0, rows.height - shown.height);
   return { ...content, width, height, ...("right" in content ? { right: content.left + width } : null), ...("bottom" in content ? { bottom: content.top + height } : null) };
 }
+
+/**
+ * A picture's box from the content measured of the picture shown, for the other of the two layouts: the same top left,
+ * grown or shrunk by what the other picture has more or less than the one shown. `rowsFrame` grows only, since it was
+ * asked of the compact picture alone; this goes either way.
+ */
+function pictureBox<Box extends { left: number; top: number; width: number; height: number }>(content: Box, shown: PictureSize, picture: PictureSize): Box {
+  const width = Math.max(1, content.width + picture.width - shown.width), height = Math.max(1, content.height + picture.height - shown.height);
+  return { ...content, width, height, ...("right" in content ? { right: content.left + width } : null), ...("bottom" in content ? { bottom: content.top + height } : null) };
+}
+
+/** What Fit frames: a box, and the closest scale it may frame it at, as a ratio of the reading scale. */
+export interface FitChoice<Box> {
+  box: Box;
+  /** The closest zoom, against the reading scale: 1, reading size, or just inside the overview look where files only must stay drawn. */
+  ceiling: number;
+}
+
+/**
+ * What Fit frames, so that the picture it frames is the picture drawn at the zoom it chooses (2026-12-04): Fit framed
+ * the picture with its rows whatever zoom that came to (`rowsFrame`, 2026-11-13), and where that zoom is the overview
+ * look, which draws files only, the compact picture stood small inside a frame its rows would have filled. A pinned file
+ * of a hundred rows left the picture a third of the frame or less (DNN Platform's `Globals.cs`, this repository's
+ * `types.ts`, `2026-12-03/Screenshots/pin-on-a-hub/`).
+ *
+ * The rule: the picture with its rows is framed where the zoom that frames it draws rows (`look` is the look shown, so
+ * that the edge's margin answers as the camera will). Where that zoom is the overview look, the compact picture is
+ * framed instead, at most as close as the overview look's nearest zoom, so that it is still the overview, and files only,
+ * that stands in the frame. Either way the zoom chosen draws the picture framed, so a second press frames it again,
+ * as the 2026-11-13 rule asked. `files` gives the compact picture's size, asked only where it is needed: null where files
+ * only is not the overview's drawing, when the content is framed as it is.
+ */
+export function fitChoice<Box extends { left: number; top: number; width: number; height: number }>(
+  content: Box, shown: PictureSize, rows: PictureSize, files: () => PictureSize | null, ratioOf: (box: Box, ceiling: number) => number, look: ZoomLook
+): FitChoice<Box> {
+  const rowsBox = pictureBox(content, shown, rows);
+  const drawsRows = zoomLook(ratioOf(rowsBox, 1), look) !== "overview";
+  const compact = drawsRows ? null : files();
+  if (!compact) return { box: rowsBox, ceiling: 1 };
+  return { box: pictureBox(content, shown, compact), ceiling: OVERVIEW_NEAREST };
+}
+
+/** The nearest zoom, against the reading scale, that every look reaches the overview at: a hair inside its edge. */
+export const OVERVIEW_NEAREST = overviewEdge() * 0.999;
 
 /** A box on screen, as `getBoundingClientRect` gives it. */
 export interface ScreenBox {

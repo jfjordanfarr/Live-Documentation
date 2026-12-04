@@ -1,0 +1,24 @@
+== n10 cards packages/engine/src/live-docs/history/codec.ts
+arrival {"cards":10,"inFrame":10,"readable":10,"minPx":9.6,"medianPx":9.6,"closed":0,"counts":[],"look":"connections"}
+fit {"cards":10,"inFrame":10,"readable":0,"minPx":8.3,"medianPx":8.3,"closed":0,"counts":[],"look":"connections"}
+== n10 folders packages/engine/src/live-docs/history/codec.ts
+arrival {"cards":10,"inFrame":10,"readable":10,"minPx":9.6,"medianPx":9.6,"closed":0,"counts":[],"look":"connections"}
+fit {"cards":10,"inFrame":10,"readable":0,"minPx":8.3,"medianPx":8.3,"closed":0,"counts":[],"look":"connections"}
+== n20 cards packages/engine/src/live-docs/pathfind.ts
+arrival {"cards":20,"inFrame":15,"readable":15,"minPx":9.6,"medianPx":9.6,"closed":0,"counts":[],"look":"connections"}
+fit {"cards":20,"inFrame":20,"readable":0,"minPx":8.1,"medianPx":8.1,"closed":0,"counts":[],"look":"overview"}
+== n20 folders packages/engine/src/live-docs/pathfind.ts
+arrival {"cards":20,"inFrame":15,"readable":15,"minPx":9.6,"medianPx":9.6,"closed":0,"counts":[],"look":"connections"}
+fit {"cards":20,"inFrame":20,"readable":0,"minPx":8.1,"medianPx":8.1,"closed":0,"counts":[],"look":"overview"}
+== n30 cards packages/explorer/src/shared/staticExplorerData.ts
+arrival {"cards":31,"inFrame":14,"readable":14,"minPx":12.5,"medianPx":12.5,"closed":0,"counts":[],"look":"connections"}
+fit {"cards":31,"inFrame":31,"readable":0,"minPx":5.4,"medianPx":7.6,"closed":0,"counts":[],"look":"overview"}
+== n30 folders packages/explorer/src/shared/staticExplorerData.ts
+arrival {"cards":4,"inFrame":4,"readable":4,"minPx":16.8,"medianPx":16.8,"closed":4,"counts":["+12 16.7px area 39x31 hit true","+2 16.7px area 31x31 hit true","+5 16.7px area 31x31 hit true","+8 16.7px area 31x31 hit true"],"look":"connections"}
+fit {"cards":4,"inFrame":4,"readable":4,"minPx":16.8,"medianPx":16.8,"closed":4,"counts":["+12 16.7px area 39x31 hit true","+2 16.7px area 31x31 hit true","+5 16.7px area 31x31 hit true","+8 16.7px area 31x31 hit true"],"look":"connections"}
+== n40 cards packages/engine/src/live-docs/core.ts
+arrival {"cards":41,"inFrame":18,"readable":18,"minPx":9.6,"medianPx":9.6,"closed":0,"counts":[],"look":"connections"}
+fit {"cards":41,"inFrame":41,"readable":0,"minPx":7.1,"medianPx":7.1,"closed":0,"counts":[],"look":"overview"}
+== n40 folders packages/engine/src/live-docs/core.ts
+arrival {"cards":8,"inFrame":8,"readable":8,"minPx":9.6,"medianPx":9.6,"closed":5,"counts":["+26 9.5px area 22x18 hit true","+1 9.5px area 18x18 hit true","+1 9.5px area 18x18 hit true","+2 9.5px area 18x18 hit true","+3 9.5px area 18x18 hit false","+1 9.5px area 18x18 hit false"],"look":"connections"}
+fit {"cards":8,"inFrame":8,"readable":0,"minPx":8.4,"medianPx":8.4,"closed":5,"counts":["+26 8.4px area 19x16 hit true","+1 8.4px area 15x16 hit true","+1 8.4px area 15x16 hit true","+2 8.4px area 15x16 hit true","+3 8.4px area 15x16 hit true","+1 8.4px area 15x16 hit true"],"look":"connections"}

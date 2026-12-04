@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/verify.ts`
-- Generated At: 2026-11-22T07:12:57.676Z
+- Generated At: 2026-12-04T05:33:45.728Z
 
 ## Authored
 ### Purpose
@@ -36,7 +36,7 @@ Renders a configuration in the page with the tuning seeded and reads it with the
 
 #### `compareTable` {#symbol-comparetable}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/verify.ts#L65)
+- Source: [source](../../../../scripts/layout-lab/verify.ts#L66)
 - Parameters: `lab`: [`Signals`](./signals.ts.mdmd.md#symbol-signals); `page`: [`Verification`](#symbol-verification)
 
 ##### `compareTable` — Summary
@@ -54,6 +54,7 @@ The lab's and the page's numbers side by side.
 - [`scopes.admitCompiledFunctions`](./scopes.ts.mdmd.md#symbol-admitcompiledfunctions)
 - [`scopes.serveBundle`](./scopes.ts.mdmd.md#symbol-servebundle)
 - [`Signals`](./signals.ts.mdmd.md#symbol-signals) (type-only)
+- [`still-picture.EVERY_CARD`](../../tests/e2e/still-picture.ts.mdmd.md#symbol-every_card)
 - [`still-picture.LOCAL_MAP`](../../tests/e2e/still-picture.ts.mdmd.md#symbol-local_map)
 - [`still-picture.displayNames`](../../tests/e2e/still-picture.ts.mdmd.md#symbol-displaynames)
 - [`still-picture.localRetainUrl`](../../tests/e2e/still-picture.ts.mdmd.md#symbol-localretainurl)

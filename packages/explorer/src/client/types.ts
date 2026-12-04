@@ -245,8 +245,6 @@ export interface LocalMapTuning {
   overviewFiles: OverviewFiles;
   /** What a pin on a file that many use draws: every joined file a card, or folders past a measured number (a trial). */
   hubPins: HubPins;
-  /** Where the scan root's undrawn files stand: at the picture's foot, or on its handle line at the head (a trial). */
-  rootFiles: RootFiles;
   /**
    * With fixed slots and the three looks, what a described row keeps of its description in the connections look,
    * alternatives for the owner's eye (2026-11-13 and 2026-11-15): "hidden", the default, nothing; "first-line", its
@@ -685,17 +683,11 @@ export const OVERVIEW_FILES: readonly OverviewFiles[] = ["files", "keep"];
  */
 export type HubPins = "cards" | "folders";
 
-/** Every Pin That Many Use choice, in the order the control offers them, the default first. */
-export const HUB_PINS: readonly HubPins[] = ["cards", "folders"];
-
 /**
- * Where the 2D map's scan root says what of its own it does not draw (a trial of 2026-12-03): at the picture's foot, as
- * built, or on the root's own handle line at the picture's head, named, as every drawn folder's handle carries its cells.
+ * Every Pin That Many Use choice, in the order the control offers them, the default first: folders since 2026-12-04,
+ * the lever kept so that the owner has every card back until they have used folders as the default.
  */
-export type RootFiles = "foot" | "head";
-
-/** Every Scan Root's Files choice, in the order the control offers them, the default first. */
-export const ROOT_FILES: readonly RootFiles[] = ["foot", "head"];
+export const HUB_PINS: readonly HubPins[] = ["folders", "cards"];
 
 /**
  * What a described row keeps of its description in the connections look: nothing; its first line where its name leaves

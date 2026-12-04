@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-12-04T00:18:50.041Z
+- Generated At: 2026-12-04T05:33:37.477Z
 
 ## Authored
 ### Purpose
@@ -74,21 +74,21 @@ Only the facts and actions a card needs; navigation targets are looked up when t
 
 #### `ClosedStyle` {#symbol-closedstyle}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L74)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L72)
 
 ##### `ClosedStyle` — Summary
 How a closed directory's box is drawn: Tuning's three choices for it.
 
 #### `PIN_GLYPH` {#symbol-pin_glyph}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L81)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L79)
 
 ##### `PIN_GLYPH` — Summary
 The Pin glyph, a pushpin, in a 24-unit box: the card's Pin, a row's Pin and the card's reveal of its connections outside the view.
 
 #### `createNodeCard` {#symbol-createnodecard}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L96)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L94)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `node`: [`ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `columnRole`: [`ColumnRole`](./types.ts.mdmd.md#symbol-columnrole)
 
 ##### `createNodeCard` — Summary
@@ -104,7 +104,7 @@ The created card element
 
 #### `createClosedDirectory` {#symbol-createcloseddirectory}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L323)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L321)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `closed`: [`ClosedDirectory`](./branches.ts.mdmd.md#symbol-closeddirectory)
 
 ##### `createClosedDirectory` — Summary
@@ -121,7 +121,7 @@ file under it is at least encasing, so no wire ever reaches a closed box.
 
 #### `createJoinedCounts` {#symbol-createjoinedcounts}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L398)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L396)
 - Parameters: `joined`: [`JoinedCounts`](./branches.ts.mdmd.md#symbol-joinedcounts)
 
 ##### `createJoinedCounts` — Summary
@@ -131,7 +131,7 @@ pin's own folder among them (root, 2026-12-03: what is folded is counted on its 
 
 #### `drawClosedSkin` {#symbol-drawclosedskin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L427)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L428)
 
 ##### `drawClosedSkin` — Summary
 Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
@@ -140,14 +140,14 @@ initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
 
 #### `TAB_LIFT` {#symbol-tab_lift}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L439)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L440)
 
 ##### `TAB_LIFT` — Summary
 How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells.
 
 #### `drawTabs` {#symbol-drawtabs}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L510)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L511)
 
 ##### `drawTabs` — Summary
 The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
@@ -157,7 +157,7 @@ rounded outline without a step (the root's decision). The same outlines clip the
 
 #### `drawHeldLooks` {#symbol-drawheldlooks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L545)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L546)
 
 ##### `drawHeldLooks` — Summary
 The far looks' drawing of a skin with cells (2026-11-13): the cells are the look's other content beside the name, so
@@ -167,30 +167,32 @@ data-cells-<look>, "left top width height scale", the width and height in held u
 
 #### `HiddenCellActions` {#symbol-hiddencellactions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L622)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L623)
 
 ##### `HiddenCellActions` — Summary
 What a handle's marks do when pressed: a file's cell pins the file, a directory's skin opens the directory.
 
 #### `createRootUnread` {#symbol-createrootunread}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L647)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L650)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents)
 
 ##### `createRootUnread` — Summary
-The scan root's place for its own unread files that Display's Show Unread Files unticked leaves undrawn (2026-12-03):
-the root has no line of its own for the cells a drawn directory shows for what it holds and does not draw, so they
-stand here, at the picture's own foot (beneath everything, at its left edge, a band's room twice over above it, so
-that it reads as the whole picture's and not as the card above: root, 2026-12-03), with their count, and the same one
-trigger opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no
-tab, no outline, no name of our making where a folder's name would stand, since a folder the product made up is a lie
-about the disk (the owner, 2026-12-03). A count alone in the manner of a card's "+4 unconnected" was drawn beside it
-for the owner's eye and taken out: it read as the card's control above it, and the cells' line already fades past its
-width and keeps its count, however many files it holds.
+The scan root's line for its own files the picture does not draw (2026-12-03): its unread files that Display's Show
+Unread Files unticked leaves undrawn, and under Pin That Many Use its files connected to a pin that the budget leaves
+among its cells. The root has no handle of its own for the cells a drawn directory shows for what it holds and does
+not draw, so they stand on this line, at the picture's head, named "Scan root" as the top bar names the root, so that
+whose its files are is said as a folder's handle says whose its cells are; with their count, and the same one trigger
+opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no tab, no
+outline, since a folder the product made up is a lie about the disk (the owner, 2026-12-03). It stood at the
+picture's foot until 2026-12-04, where a stranger took it for the card above it; the head was tried beside it the day
+before and is the one form since the owner's "Agreed that at the head of the local map is preferable". A count alone in
+the manner of a card's "+4 unconnected" was drawn beside it for the owner's eye and taken out: it read as the card's
+control above it, and the cells' line already fades past its width and keeps its count, however many files it holds.
 
 #### `createHiddenCells` {#symbol-createhiddencells}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L692)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L687)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenCells` — Summary
@@ -204,7 +206,7 @@ whole line is held at the file names' size. What the marks are and do is {@link 
 
 #### `createHiddenField` {#symbol-createhiddenfield}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L729)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L724)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenField` — Summary
@@ -216,7 +218,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1051)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1046)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.

@@ -6,7 +6,7 @@ import { baselineConfig, driftOf, layOut } from "../../scripts/layout-lab/evalua
 import { refine } from "../../scripts/layout-lab/refine";
 import { loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
-import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localRetainUrl } from "./still-picture";
 
 /** The inspected generator/warehouse improvements and the actual browser-to-command competition, including its wires. */
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -19,7 +19,7 @@ test.use({ viewport: { width: 1600, height: 1000 } });
  */
 const NO_LEAST_GAIN = { searchLeastGain: 0 };
 
-async function tuning(page: Page, localMap: Record<string, number>): Promise<void> {
+async function tuning(page: Page, localMap: Record<string, unknown>): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...localMap } } })
   });
@@ -189,7 +189,8 @@ for (const run of runs) {
     page.on("pageerror", error => errors.push(error.message));
     const config = { ...baselineConfig(), membraneSimplicity: 50 };
     if (run.rowLevelness !== undefined) config.rowLevelness = run.rowLevelness;
-    await tuning(page, { searchStarts: 0, membraneSimplicity: 50, rowLevelness: config.rowLevelness, moveMs: 0 });
+    // The lab models every connected file a card, and no folder closed and counted by Pin That Many Use (2026-12-04).
+    await tuning(page, { ...EVERY_CARD, searchStarts: 0, membraneSimplicity: 50, rowLevelness: config.rowLevelness, moveMs: 0 });
     await page.goto(localRetainUrl(run.base, run.scope));
     const capture = await captureFromPage(page, run);
     const first = await picture(page);
@@ -200,7 +201,7 @@ for (const run of runs) {
     const expected = refine(capture, graph, run, config, settings);
     expect(expected.alignmentTried).toBeGreaterThan(0);
     if (run.adopts) expect(expected.alignmentAdopted).toBeGreaterThan(0);
-    await tuning(page, { ...settings, membraneSimplicity: 50, rowLevelness: config.rowLevelness, moveMs: 0 });
+    await tuning(page, { ...EVERY_CARD, ...settings, membraneSimplicity: 50, rowLevelness: config.rowLevelness, moveMs: 0 });
     await page.goto(localRetainUrl(run.base, run.scope));
     await page.locator(".local-placed").waitFor();
     await localMapSettled(page);
