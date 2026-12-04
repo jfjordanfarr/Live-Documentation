@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { retainedKey } from "../../packages/explorer/src/client/views/retained-state";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
+import { arriveAtReadingSize, askEveryCard, localMapSettled, panIntoView } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta";
 const SRC = `${ROOT}/src`;
@@ -116,6 +116,9 @@ test("directory bulk clearing preserves an outside pin and the inside file its r
   const directory = "packages/engine/src/live-docs";
   const inside = `${directory}/document.ts`;
   const outside = "packages/explorer/src/shared/staticBuilder.ts";
+  // Every connected file a card (EVERY_CARD): staticBuilder.ts joins nineteen files, and with the inside pins cleared,
+  // Pin That Many Use (the default since 2026-12-04) stands document.ts among live-docs' counted files, not as a card.
+  await askEveryCard(page);
   await page.goto(sharedUrl({ selectedNodeId: outside,
     pinSet: { entries: [{ nodeId: inside, symbol: "*" }, { nodeId: outside, symbol: "*" }] },
     openDirectories: new Set([directory, `${directory}/adapters`])

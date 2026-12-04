@@ -5,7 +5,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import type { HiddenFilesLook } from "../../packages/explorer/src/client/types";
 import { NOMINAL_CARD } from "../../packages/explorer/src/client/views/localView/directory-flow";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStill, localRetainUrl } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
  * Directories open and close inside the Local Map (the owner's grammar,
@@ -279,6 +279,10 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   // The count's words and the rule that a count is drawn whole or not at all are Hidden Files' Count, the default until
   // 2026-11-18 (Cells under name since), so this case chooses Count; hidden-file-cells.spec.ts reads the cells.
   await chooseLayout(page, layout, "count");
+  // Every connected file a card, where Open adds live-docs' other files around the cards the pins already drew and every
+  // wire stays: folded by Pin That Many Use (the default since 2026-12-04), Open also draws the connected files folded
+  // into live-docs' cells, with their wires, as a folder opened whole now does (branches.test.ts holds that).
+  await askEveryCard(page);
   await page.goto(localRetainUrl("/", [graph, builder]));
   await settled(page);
   await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });

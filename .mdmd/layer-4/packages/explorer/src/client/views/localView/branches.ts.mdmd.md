@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branches.ts`
-- Generated At: 2026-12-04T07:34:31.819Z
+- Generated At: 2026-12-04T11:21:10.450Z
 
 ## Authored
 ### Purpose
@@ -189,7 +189,7 @@ by side; and each drawn directory whose own joined files the budget left among i
 
 #### `foldHub` {#symbol-foldhub}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L335)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L336)
 - Returns: [`HubFold`](#symbol-hubfold)
 - Parameters: `input`: [`HubInput`](#symbol-hubinput)
 
@@ -206,19 +206,20 @@ to the pinned ones number at most N, nothing changes. Past N:
 - A directory whose joined files the person asked for (`openConnected`, a closed directory's counts pressed) is
   disclosed by the same rule one level down, with a budget of N of its own: its own joined files as cards while at
   most N, else among its cells; its subdirectories holding joined files closed, with their counts.
-- A directory opened whole is as before: its own files are its compact members, joined or not.
+- A directory opened whole draws its connected files as cards, wired to the pins, as before the fold, and its other
+  files as its compact members (2026-12-04: they had become members too, unwired, with their connected rows drawn).
 Pure: the caller removes `folded` from what it retains and draws `boxes` closed.
 
 #### `directoryIndex` {#symbol-directoryindex}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L395)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L397)
 
 ##### `directoryIndex` — Summary
 What every directory holds, from the graph's files: the files directly in it and its immediate subdirectories, each by path.
 
 #### `placeMembers` {#symbol-placemembers}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L421)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L423)
 - Parameters: `opened`: [`OpenDirectories`](./directory-state.ts.mdmd.md#symbol-opendirectories)
 
 ##### `placeMembers` — Summary
@@ -231,7 +232,7 @@ files fills the room its own files already take.
 
 #### `edgeKey` {#symbol-edgekey}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L454)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L456)
 - Parameters: `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `edgeKey` — Summary
@@ -239,7 +240,7 @@ One reference's identity: its two files, its two symbols and its kind.
 
 #### `buildBranches` {#symbol-buildbranches}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L470)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L472)
 - Returns: [`BranchGraph`](#symbol-branchgraph)
 - Parameters: `center`: [`ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `graph`: [`ExplorerGraphPayload`](../../../shared/types.ts.mdmd.md#symbol-explorergraphpayload); `pins`: [`PinSet`](../pin-state.ts.mdmd.md#symbol-pinset); `node`: [`ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `options`: [`BranchOptions`](#symbol-branchoptions)
 
@@ -257,7 +258,7 @@ one exploration; this runs both once.
 
 #### `exploreBranches` {#symbol-explorebranches}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L486)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L488)
 - Returns: [`Exploration`](#symbol-exploration)
 - Parameters: `center`: [`ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `graph`: [`ExplorerGraphPayload`](../../../shared/types.ts.mdmd.md#symbol-explorergraphpayload); `pins`: [`PinSet`](../pin-state.ts.mdmd.md#symbol-pinset); `node`: [`ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload)
 
@@ -269,7 +270,7 @@ it (2026-10-15); a picture entered by directory has no center.
 
 #### `arrangeExploration` {#symbol-arrangeexploration}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L791)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L793)
 - Returns: [`Exploration`](#symbol-exploration)
 - Parameters: `exploration`: [`Exploration`](#symbol-exploration); `shape`: [`FlowShape`](./directory-flow.ts.mdmd.md#symbol-flowshape)
 
@@ -278,7 +279,7 @@ The same exploration with its opened directories laid out in another flow shape;
 
 #### `orderExploration` {#symbol-orderexploration}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L803)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L805)
 - Returns: [`BranchGraph`](#symbol-branchgraph)
 - Parameters: `exploration`: [`Exploration`](#symbol-exploration); `options`: [`OrderOptions`](#symbol-orderoptions)
 
@@ -287,14 +288,14 @@ The exploration's third step: its columns ordered from the given start, with the
 
 #### `commonDirectory` {#symbol-commondirectory}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L897)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L899)
 
 ##### `commonDirectory` — Summary
 The deepest directory every given directory is in or under; "" when they share none.
 
 #### `membraneDirectory` {#symbol-membranedirectory}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L914)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L916)
 
 ##### `membraneDirectory` — Summary
 The membrane a file's directory belongs to when only `depth` levels below the common directory are membranes: the
@@ -302,14 +303,14 @@ directory cut to that many levels below the root, the root itself at zero, the d
 
 #### `compareSymbolNames` {#symbol-comparesymbolnames}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L942)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L944)
 
 ##### `compareSymbolNames` — Summary
 Alphabetical order of symbol names, case first set aside, then as the names compare.
 
 #### `rankBranches` {#symbol-rankbranches}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L962)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branches.ts#L964)
 - Returns: [`BranchRanking`](#symbol-branchranking)
 - Parameters: `nodes`: [`ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload)[]; `links`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)[]; `options`: [`RankingOptions`](#symbol-rankingoptions)
 

@@ -4,7 +4,7 @@ import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { LAST_STEP, STEP_RATIO } from "../../packages/explorer/src/client/views/localView/ladder-steps";
 import { GATHERED_WIDTH } from "../../packages/explorer/src/client/views/localView/wire-gathering";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
 
 /**
  * The overview band's wires and the farthest zoom (2026-11-06, the far bands' second milestone, after the owner's
@@ -24,10 +24,11 @@ test.use({ viewport: { width: 1440, height: 960 } });
 test.beforeEach(async ({ page }) => {
   // Files only is Zoomed Out Fully's default since 2026-11-15, a design change by the owner's eye and a comparison with the cards' rows drawn as bars.
   // This spec holds the overview of cards that keep their size, one gathered wire a pair and a pinned symbol's own wires,
-  // so it chooses that value rather than rely on the default.
+  // so it chooses that value rather than rely on the default; and on still-picture.ts's pairs with every connected file
+  // a card, which Pin That Many Use folds by default since 2026-12-04, so it asks for every card (EVERY_CARD).
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, overviewFiles: "keep" } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, overviewFiles: "keep" } } })
   });
 });
 

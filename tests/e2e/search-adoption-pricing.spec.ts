@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { FIVE_ESTATE } from "./scopes";
-import { AT_READING_SIZE, localMapSettled, localMapStill, localMapUrl, localRetainUrl } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localMapStill, localMapUrl, localRetainUrl } from "./still-picture";
 
 /**
  * The continuing search's adoptions priced from the page's kept answers (2026-11-30): the oracle under that change of
@@ -99,10 +99,12 @@ for (const picture of PICTURES) {
     // measured twice with the oracle on; a case draws eight to ten pictures.
     test.setTimeout(picture.repository ? 480_000 : 120_000);
     await page.setViewportSize({ width: 1800, height: 1100 });
+    // Every connected file a card (EVERY_CARD): the pictures whose adoptions are priced; folded by Pin That Many Use, the
+    // default since 2026-12-04, graph.ts's landing draws a few cards whose search adopts nothing.
     await page.addInitScript(({ key, value }) => {
       localStorage.setItem(key, value);
       (window as Window & { __localMapAdoptionOracle?: boolean }).__localMapAdoptionOracle = true;
-    }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...picture.search } } }) });
+    }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, ...picture.search } } }) });
     await page.goto(picture.address);
     await page.locator("#view-map.active .local-placed").waitFor({ state: "visible", timeout: 60_000 });
     await searched(page);

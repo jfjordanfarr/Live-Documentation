@@ -75,3 +75,48 @@ With folders of long names the boxes stood wide and the old code showed no fault
 | Folded, a count pressed after Fit, then zoomed in to the connections look | 1.0 s, 8 trials (twice) | 15 to 16 |
 
 **What ran "past 90 s" after a press was no search at work.** Fit now lands at the overview look, where files only is drawn and the search waits for the rows' picture by design (`searchAllowed` in `branch-renderer.ts`); the root's `data-search-status` says `running` all the while, with no trial tried (sampled every 3 s for 90 s: tried 0, next 9). Zoomed in, it ended within a second. The fold makes the search about a hundred times shorter than every card on this pin. That the status reads `running` while it waits is what a test's settle helper reads; it is reported, not changed.
+
+## Third milestone, the same day: the forty specs' reds sorted, names whole, and what the cue would count
+
+Historical, by the same builder, on `26b76ca63`, alone on the lane (load average 3 to 15).
+
+### The 26 red cases root's run found
+
+Every case below passed on this lane after the changes named. "Every card" means the case was written about a dense picture of this repository that Pin That Many Use folds by default, and now asks for every connected file a card by name (`EVERY_CARD` or `askEveryCard`, `tests/e2e/still-picture.ts`).
+
+| Case | Verdict | Change |
+| --- | --- | --- |
+| `first-draw-pricing` :86 | fault of the fold: a folder opened whole made its connected files unwired members, so no wire was priced | `2ab06fdf4` |
+| `local-map-directories` :276, both layouts | the same fault (34 connected rows drawn on unwired members); then about every card, where Open adds no wire | `2ab06fdf4`, then every card |
+| `hidden-file-cells` :85, :130, :154, :212, :252, :308 | every card: pathfind.ts (19 connected files) folds at sixteen, and history's cells stand in a closed box | every card |
+| `local-map-simplicity` :60, :116 | every card: generator.ts's membranes | every card |
+| `local-map-simplicity` :187 | passed alone; failed beside load | none |
+| `local-map-branches` :313, :497 | every card: the five files' 100+ wires and document.ts's rows | every card |
+| `wire-answers` :274, :443 | every card: still-picture.ts's dense wires | every card |
+| `zoom-looks` :348, :380 | every card: graph.ts's and the chain's card names | every card |
+| `local-map-overview-names` :52 | every card: types.ts's narrow neighbours' names (file cards, not folders) | every card |
+| `local-map-overview` :79 | every card: still-picture.ts's pairs at the overview | every card |
+| `overview-files` :132 | every card: renderBranches' users folded | every card |
+| `search-adoption-pricing` :97 | every card: graph.ts's landing, whose folded search adopts nothing | every card |
+| `local-map-pins` :115 | every card: staticBuilder.ts (19) folds document.ts into live-docs' count once the inside pins go | every card |
+| `camera-intent` :695, `layout-lab` :55 (chain), `local-map-path` :365 | passed alone; failed beside load | none |
+
+**Guarantees the default picture no longer exercises.** Every case marked "every card" now tests its guarantee on the every-card picture alone. On the folded picture nothing holds: the pricing oracles' wires (first draw, adoption), the wire's reach against controls, rows following their wires, the lanes' threading of skipped references, the simplicity slider's joins, the overview's gathered pairs and a pinned symbol's own wires at the overview, the far looks' standard for file names, and hidden-file cells on a handle beside a closed box. `hub-pins.spec.ts` holds the fold's own picture: its counts inside their boxes, over no name, names broken only between pieces, the press, the fold back and a press area. Which of the others want a case of their own on a folded picture is root's to rank.
+
+### Names whole
+
+From the connections look out a closed folder's name is held no smaller than the floor's size (2.2), and in a box of least width a one-piece name broke inside: "Entitie / s", "Securit / y", "Provid / ers". A box now lays out, unseen and at no height, its name's pieces (`word-seams.ts`) at the floor's size after the chevron's indent, at their min-content width, so it is as wide as its widest piece needs (`65a44cbf7`). The hub case holds that every closed name breaks only between its pieces at the arrival, after Fit and one press out. Before: [narrow-boxes-after.jpg](../../Screenshots/pin-that-many-use/narrow-boxes-after.jpg) (the second milestone's still). After: [names-whole-narrow.jpg](../../Screenshots/pin-that-many-use/names-whole-narrow.jpg): `Entities`, `Framework`, `Providers`, `Security`, `Utilities` whole, each box about a fifth wider. On DNN Platform after Fit ([names-whole-dnn.jpg](../../Screenshots/pin-that-many-use/names-whole-dnn.jpg)) the names already stood whole or broke at their seams (`DotNetNuke. / Web.Mvc`), and nothing changed in width.
+
+### What the cue would count if it counted what the pin has
+
+[cue.mts](cue.mts) explores a pin in Node with every card and folded and reads the ranking's back edges, the references that run against the left-to-right order before any layout; [cuepage.mts](cuepage.mts) reads the 3D button's cue on the page.
+
+| Pin | Every card: cards, references between them, back edges in the ranking | Folded: the same | The cue on the page, every card / folded |
+| --- | --- | --- | --- |
+| `branch-renderer.ts` | 33, 529, 13 | 5, 26, 0 | "8 connections run backward" / dark |
+| `types.ts` | 93, 1,566, 10 | 16, 125, 0 | not read |
+| `pathfind.ts` | 20, 236, 0 | 10, 68, 0 | not read |
+
+- **It is knowable from the graph, without the every-card layout.** The exploration with every card, ranking included, takes 21 to 40 ms in Node (median of five); the cost is not there. What took 60 to 165 s on `types.ts` was the every-card picture's layout and continuing search.
+- **It is not the same number.** The ranking's back edges (13 on `branch-renderer.ts`) are what the ranking leaves returning before the order step and the search choose the picture; the cue counts what the drawn picture returns (8). Counting what the pin has would light the cue on the folded picture with the ranking's number, which no picture drawn shows.
+- **So the question for the owner:** with folders closed by default, should the 3D button say "this pin's neighbourhood has returning connections" (known in tens of milliseconds, a number no 2D picture draws), or "this picture draws returning connections" (as now, dark on most folded pins)?

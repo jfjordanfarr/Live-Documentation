@@ -7,6 +7,7 @@ import path from "node:path";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { HUB_LIMIT } from "../../packages/explorer/src/client/views/localView/branches";
+import { seamsOf } from "../../packages/explorer/src/client/views/localView/word-seams";
 import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
 import { localMapSettled } from "./still-picture";
 
@@ -215,5 +216,20 @@ test("no count stands outside its folder's box or over a name, where folders of 
     // And none of the ten has had to let its count go: each name, broken onto two lines or not, keeps its count's line.
     expect(await page.locator('#map-container .local-directory-closed[data-directory^="src/app/"] .local-directory-joined .local-disclosure').evaluateAll(counts =>
       counts.filter(count => count instanceof HTMLElement && count.checkVisibility()).length), `the counts drawn at ${at}`).toBe(10);
+    // And every closed folder's name breaks only between its pieces (word-seams.ts), never inside one: "Entitie / s" was
+    // how the narrow boxes held these names from afar until 2026-12-04.
+    const look = await map.getAttribute("data-look");
+    if (look === "reading") continue;
+    const held = await page.locator("#map-container .local-directory-closed__held").evaluateAll((elements, look) => elements.map(element => ({
+      name: (element as HTMLElement).dataset.name ?? "", lines: (element.getAttribute(`data-lines-look-${look}`) ?? "").split("\n") })), look);
+    expect(held.length, "closed folders read").toBeGreaterThan(9);
+    for (const { name, lines } of held) {
+      if (lines.at(-1)?.endsWith("…")) continue;
+      const seams = new Set<number>(), cuts: number[] = [];
+      let end = 0, at = 0;
+      for (const piece of seamsOf(name)) seams.add(end += piece.length);
+      for (const line of lines.slice(0, -1)) cuts.push(at += line.length);
+      expect(cuts.filter(cut => !seams.has(cut)), `${name} at the ${look} look: broken only between its pieces, drawn ${JSON.stringify(lines)}`).toEqual([]);
+    }
   }
 });

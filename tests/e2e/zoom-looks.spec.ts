@@ -4,7 +4,7 @@ import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../pa
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { farLookNames, truncations } from "./design-audit";
 import { CHAIN_REPOSITORY } from "./scopes";
-import { AT_READING_SIZE, LOCAL_MAP, localMapStill, scoreText } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapStill, scoreText } from "./still-picture";
 
 /**
  * The zoom looks (Tuning → 2D Layout → Zoom Looks; the owner's hypothesis of 2026-11-08, "very very FEW breakpoints (2-3)
@@ -353,8 +353,9 @@ test("in the connections look every row's name stands inside its own button: who
   const six = ["committedLiveDocGraph", "sourcesFacts (function)", "resolveSymbolReference", "emitNeighbourResult", "emitReachableResult", "emitSymbolPathResult"];
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
   });
+  // Every connected file a card (EVERY_CARD): the names this case reads are cards of the picture Pin That Many Use folds by default since 2026-12-04.
   await page.goto(`/?view=local&node=${encodeURIComponent("packages/engine/src/live-docs/graph.ts")}`);
   await page.locator(".local-placed").waitFor();
   await still(page);
@@ -383,8 +384,9 @@ test("the far looks' standard for a name counts a shortened name apart, and stil
   // its row holds (2026-11-22): More at its held size leaves that name less room than it is wide, in any window.
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
   });
+  // Every connected file a card (EVERY_CARD): the names this case reads are cards of the picture Pin That Many Use folds by default since 2026-12-04.
   await page.goto(`/?view=local&node=${encodeURIComponent(CHAIN_REPOSITORY[0])}`);
   await page.locator(".local-placed").waitFor();
   await still(page);

@@ -5,7 +5,7 @@ import type { DirectionMarks, MapReads, WireAnswersChoice } from "../../packages
 import { REST_DWELL } from "../../packages/explorer/src/client/views/pointerRest";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { choose } from "./search-bar";
-import { AT_READING_SIZE, LOCAL_MAP, localMapSettled } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled } from "./still-picture";
 
 /**
  * The two wire trials of 2026-11-21, on strangers' top-ranked stumble, which way a line runs (the probe
@@ -275,9 +275,10 @@ test.describe("Wire Answers", () => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
     });
     const page = await context.newPage();
+    // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by default since 2026-12-04.
     await page.goto(`/?view=local&node=${encodeURIComponent("tests/e2e/still-picture.ts")}`);
     await page.locator(".local-placed").waitFor();
     await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections", { timeout: 20_000 });
@@ -444,9 +445,10 @@ test.describe("Wire Answers", () => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
     });
     const page = await context.newPage();
+    // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by default since 2026-12-04.
     await page.goto(`/?view=local&node=${encodeURIComponent("tests/e2e/still-picture.ts")}`);
     await page.locator(".local-placed").waitFor();
     await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections", { timeout: 20_000 });

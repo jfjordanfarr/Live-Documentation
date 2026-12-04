@@ -19,9 +19,14 @@ test.use({ viewport: { width: 1600, height: 1000 } });
  */
 const NO_LEAST_GAIN = { searchLeastGain: 0 };
 
+/**
+ * The cases' stored tuning, with every connected file a card: the membranes whose simplicity they weigh are those of
+ * generator.ts's picture with every card, which Pin That Many Use, the default since 2026-12-04, folds to a few cards
+ * and closed folders, where the slider has nothing to join.
+ */
 async function tuning(page: Page, localMap: Record<string, unknown>): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...localMap } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, ...localMap } } })
   });
 }
 
