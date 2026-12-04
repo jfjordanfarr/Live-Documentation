@@ -1,0 +1,14 @@
+{
+ "repository": "websitepanel-trunk",
+ "sampled": "the colleague's trail of 2026-12-04 (Probes/wild-and-legacy, Probes/service-proxies), UserDeleteUserAccount.ascx down to the procedure GetMyPackages, each step read by hand there; held with check-lines.mts",
+ "lines": [
+  { "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserDeleteUserAccount.ascx", "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserDeleteUserAccount.ascx.cs", "truth": "true", "at": "UserDeleteUserAccount.ascx:1, the CodeBehind directive" },
+  { "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserDeleteUserAccount.ascx.cs", "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs", "truth": "true", "at": "UserDeleteUserAccount.ascx.cs:55 names ES and the operation GetMyPackages" },
+  { "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs", "to": "Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs", "truth": "true", "at": "ES.cs:144 names the proxy type esPackages, reached by a HintPath into the shared Bin" },
+  { "from": "Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs", "to": "Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs", "truth": "true", "at": "PackagesProxy.cs:56 names the binding esPackagesSoap in the service's namespace" },
+  { "from": "Sources/WebsitePanel.EnterpriseServer/esPackages.asmx", "to": "Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs", "truth": "true", "at": "esPackages.asmx:1, the CodeBehind directive" },
+  { "from": "Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs", "to": "Sources/WebsitePanel.EnterpriseServer/Code/Packages/PackageController.cs", "truth": "true", "at": "esPackages.asmx.cs:162 names PackageController" },
+  { "from": "Sources/WebsitePanel.EnterpriseServer/Code/Packages/PackageController.cs", "to": "Sources/WebsitePanel.EnterpriseServer/Code/Data/DataProvider.cs", "truth": "true", "at": "PackageController.cs:284 names DataProvider" },
+  { "from": "Sources/WebsitePanel.EnterpriseServer/Code/Data/DataProvider.cs", "to": "Database/install_db.sql", "truth": "true", "at": "DataProvider.cs:1352 runs GetMyPackages behind the ObjectQualifier prefix; install_db.sql:20949 creates it (the file pair; whether the line carries this procedure is read apart)" }
+ ]
+}

@@ -26,9 +26,8 @@
   {
    "from": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs",
    "to": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
-   "truth": "expected",
-   "at": "ES.cs:149 names the proxy type esPackages; read by hand on 2026-12-04 by builder bin (Probes/shared-bin): the branch's WebsitePanel.WebPortal.csproj references the proxies by a HintPath to ..\\..\\Bin\\WebsitePanel.EnterpriseServer.Client.dll, which is the file the branch's own WebsitePanel.EnterpriseServer.Client.csproj builds (OutputPath ..\\..\\Bin\\), and no other copy's",
-   "why": "a reference to a DLL in a shared Bin folder, not to a project"
+   "truth": "true",
+   "at": "ES.cs:149 names the proxy type esPackages; read by hand on 2026-12-04 by builder bin (Probes/shared-bin): the branch's WebsitePanel.WebPortal.csproj references the proxies by a HintPath to ..\\..\\Bin\\WebsitePanel.EnterpriseServer.Client.dll, which is the file the branch's own WebsitePanel.EnterpriseServer.Client.csproj builds (OutputPath ..\\..\\Bin\\), and no other copy's; drawn since 2026-12-04 by the shared Bin rule, held on five copies side by side (Probes/shared-bin/copies.leave-out.txt), the whole export running out of heap"
   },
   {
    "from": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs",

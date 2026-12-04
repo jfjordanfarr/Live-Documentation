@@ -125,9 +125,8 @@
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
-   "truth": "expected",
-   "at": "ES.cs:144 names the proxy type esPackages",
-   "why": "the portal's project references the proxies' assembly as a DLL in a shared Bin folder (HintPath), not as a project"
+   "truth": "true",
+   "at": "ES.cs:144 names the proxy type esPackages; drawn since 2026-12-04 by the shared Bin rule: the portal's project references the proxies' assembly as a DLL in a shared Bin folder (HintPath), not as a project"
   },
   {
    "from": "Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
@@ -138,9 +137,8 @@
   {
    "from": "Sources/WebsitePanel.EnterpriseServer/Code/OperatingSystems/OperatingSystemController.cs",
    "to": "Sources/WebsitePanel.Server.Client/OperatingSystemProxy.cs",
-   "truth": "expected",
-   "at": "OperatingSystemController.cs:54 names the proxy type OperatingSystem",
-   "why": "the enterprise server's project references the server's proxies as a DLL in a shared Bin folder"
+   "truth": "true",
+   "at": "OperatingSystemController.cs:54 names the proxy type OperatingSystem; drawn since 2026-12-04 by the shared Bin rule: the enterprise server's project references the server's proxies as a DLL in a shared Bin folder"
   },
   {
    "from": "Sources/WebsitePanel.Server.Client/OperatingSystemProxy.cs",
@@ -175,100 +173,86 @@
   {
    "from": "Sources/Tools/WebsitePanel.Import.CsvBulk/ExchangeImport.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Common/BusinessErrorCodes.cs",
-   "truth": "expected",
-   "at": "ExchangeImport.cs:587 names BusinessErrorCodes; read by hand on 2026-12-04 from a sample of the names left unlinked as declared outside the project's reach (Probes/shared-bin)",
-   "why": "WebsitePanel.Import.CsvBulk.csproj references the assembly by a HintPath to ..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, the file WebsitePanel.EnterpriseServer.Base.csproj builds (OutputPath ..\\..\\Bin\\)"
+   "truth": "true",
+   "at": "ExchangeImport.cs:587 names BusinessErrorCodes; read by hand on 2026-12-04 from a sample of the names left unlinked as declared outside the project's reach (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.Import.CsvBulk.csproj references the assembly by a HintPath to ..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, the file WebsitePanel.EnterpriseServer.Base.csproj builds (OutputPath ..\\..\\Bin\\)"
   },
   {
    "from": "Sources/WebsitePanel.EnterpriseServer/Code/HostedSolution/CRMController.cs",
    "to": "Sources/WebsitePanel.Providers.Base/HostedSolution/CrmErrorCodes.cs",
-   "truth": "expected",
-   "at": "CRMController.cs:692 names CrmErrorCodes (Probes/shared-bin)",
-   "why": "WebsitePanel.EnterpriseServer.csproj references the assembly by a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
+   "truth": "true",
+   "at": "CRMController.cs:692 names CrmErrorCodes (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.EnterpriseServer.csproj references the assembly by a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.EnterpriseServer/Code/WebAppGallery/WebAppGalleryController.cs",
    "to": "Sources/WebsitePanel.Providers.Base/WebAppGallery/GalleryErrors.cs",
-   "truth": "expected",
-   "at": "WebAppGalleryController.cs:529 names GalleryErrors (Probes/shared-bin)",
-   "why": "a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
+   "truth": "true",
+   "at": "WebAppGalleryController.cs:529 names GalleryErrors (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.EnterpriseServer/Code/WebAppGallery/WebAppGalleryController.cs",
    "to": "Sources/WebsitePanel.Providers.Base/WebAppGallery/DeploymentParameter.cs",
-   "truth": "expected",
-   "at": "WebAppGalleryController.cs:584 names DeploymentParameterWellKnownTag (Probes/shared-bin)",
-   "why": "a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
+   "truth": "true",
+   "at": "WebAppGalleryController.cs:584 names DeploymentParameterWellKnownTag (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/Code/Helpers/StorehouseHelper.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/Service.cs",
-   "truth": "expected",
-   "at": "StorehouseHelper.cs:569 names HostingPackageSvc (Probes/shared-bin)",
-   "why": "WebsitePanel.Portal.Ecommerce.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, the file WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "StorehouseHelper.cs:569 names HostingPackageSvc (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.Portal.Ecommerce.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, the file WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/CustomersServices.ascx.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Users/UserRole.cs",
-   "truth": "expected",
-   "at": "CustomersServices.ascx.cs:83 names UserRole (Probes/shared-bin)",
-   "why": "a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "CustomersServices.ascx.cs:83 names UserRole (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/PP_Routine.aspx.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/CheckoutDetails.cs",
-   "truth": "expected",
-   "at": "PP_Routine.aspx.cs:51 names CheckoutDetails (Probes/shared-bin)",
-   "why": "a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "PP_Routine.aspx.cs:51 names CheckoutDetails (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/PaymentMethods/Offline_Payment.ascx.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/ContractSystem/Contract.cs",
-   "truth": "expected",
-   "at": "Offline_Payment.ascx.cs:64 names ContractAccount (Probes/shared-bin)",
-   "why": "a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "Offline_Payment.ascx.cs:64 names ContractAccount (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/SupportedPlugins/AuthorizeNet_Settings.ascx.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/KeyValueBunch.cs",
-   "truth": "expected",
-   "at": "AuthorizeNet_Settings.ascx.cs:73 names AuthNetSettings (Probes/shared-bin)",
-   "why": "a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "AuthorizeNet_Settings.ascx.cs:73 names AuthNetSettings (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/DomainsAddDomain.ascx.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Servers/DomainType.cs",
-   "truth": "expected",
-   "at": "DomainsAddDomain.ascx.cs:57 names DomainType (Probes/shared-bin)",
-   "why": "WebsitePanel.Portal.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "DomainsAddDomain.ascx.cs:57 names DomainType (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.Portal.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ExchangeServer/OrganizationUserSetupInstructions.ascx.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Packages/PackageInfo.cs",
-   "truth": "expected",
-   "at": "OrganizationUserSetupInstructions.ascx.cs:53 names PackageInfo (Probes/shared-bin)",
-   "why": "a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "OrganizationUserSetupInstructions.ascx.cs:53 names PackageInfo (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/SpaceSettingsEditor.ascx.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Packages/PackageSettings.cs",
-   "truth": "expected",
-   "at": "SpaceSettingsEditor.ascx.cs:76 names PackageSettings (Probes/shared-bin)",
-   "why": "a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "SpaceSettingsEditor.ascx.cs:76 names PackageSettings (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VpsDetailsEditConfiguration.ascx.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Base/Packages/Quotas.cs",
-   "truth": "expected",
-   "at": "VpsDetailsEditConfiguration.ascx.cs:109 names Quotas (Probes/shared-bin)",
-   "why": "a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+   "truth": "true",
+   "at": "VpsDetailsEditConfiguration.ascx.cs:109 names Quotas (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/WebApplicationGalleryParamControl.ascx.cs",
    "to": "Sources/WebsitePanel.Providers.Base/WebAppGallery/DeploymentParameter.cs",
-   "truth": "expected",
-   "at": "WebApplicationGalleryParamControl.ascx.cs:193 names DeploymentParameterWellKnownTag (Probes/shared-bin)",
-   "why": "WebsitePanel.Portal.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.Providers.Base.dll, which WebsitePanel.Providers.Base.csproj builds"
+   "truth": "true",
+   "at": "WebApplicationGalleryParamControl.ascx.cs:193 names DeploymentParameterWellKnownTag (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.Portal.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.Providers.Base.dll, which WebsitePanel.Providers.Base.csproj builds"
   },
   {
    "from": "Sources/WebsitePanel.EnterpriseServer/Code/Ecommerce/TaskEventHandlers/SendEmailNotification.cs",
