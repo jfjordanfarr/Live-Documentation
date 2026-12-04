@@ -1,0 +1,359 @@
+{
+ "name": "news-articles",
+ "renderer": "software",
+ "throttle": 4,
+ "startedAt": "2026-12-04T04:58:27.474Z",
+ "finishedAt": "2026-12-04T05:00:49.138Z",
+ "totalSeconds": 141.7,
+ "marks": {
+  "welcome": 18837,
+  "folderChosen": 19177,
+  "setInputFilesReturned": 19670,
+  "leaveOutReadySeenHere": 21901,
+  "leaveOutShown": 20026,
+  "leaveOutReady": 21807,
+  "leaveOutFirstPart": 21186,
+  "scanClicked": 24062,
+  "scanStateSeenHere": 126866,
+  "progressShown": 24262,
+  "listingFirst": 24262,
+  "readingFirst": 24741,
+  "savingFirst": 81521,
+  "saving100": 82246,
+  "explorerBar": 120803,
+  "mapPlaced": 120802,
+  "mapSettledSeenHere": 129944
+ },
+ "notes": [],
+ "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "browserVersion": "149.0.7827.55",
+ "walkTimings": "lazy 51 1464",
+ "leaveOutStretch": {
+  "longTasks": 4,
+  "longTaskMsTotal": 1242,
+  "longestTaskMs": 430,
+  "longestTaskAt": 20756,
+  "longestFrameGapMs": 451,
+  "longestFrameGapAt": 20736,
+  "slowestAnswerMs": 308,
+  "answersOver1s": 0
+ },
+ "scanEndState": "explorer",
+ "headingsCount": 667,
+ "headingLongestUnchangedMs": 1321,
+ "scanStretch": {
+  "longTasks": 32,
+  "longTaskMsTotal": 45127,
+  "longestTaskMs": 37945,
+  "longestTaskAt": 82919,
+  "longestFrameGapMs": 42548,
+  "longestFrameGapAt": 82894,
+  "slowestAnswerMs": 43670,
+  "answersOver1s": 2
+ },
+ "openingStretch": {
+  "longTasks": 14,
+  "longTaskMsTotal": 7893,
+  "longestTaskMs": 5943,
+  "longestTaskAt": 120865,
+  "longestFrameGapMs": 1441,
+  "longestFrameGapAt": 125442,
+  "slowestAnswerMs": 1437,
+  "answersOver1s": 1
+ },
+ "statsLine": "772 files, 111 references, 195 dependencies outside the scan",
+ "scanBar": "news-articles772 filesScanned locallySave CopyNew Scan",
+ "mapCards": 142,
+ "mapDirectories": 14,
+ "fpkBytes": 29990,
+ "memoryPeak": {
+  "pss": {
+   "value": 424,
+   "at": 137963
+  },
+  "rss": {
+   "value": 670,
+   "at": 137963
+  },
+  "rendererPss": {
+   "value": 274,
+   "at": 141456
+  },
+  "gpuPss": {
+   "value": 61,
+   "at": 137963
+  },
+  "heapUsed": {
+   "value": 22,
+   "at": 132698
+  },
+  "heapTotal": {
+   "value": 31,
+   "at": 28588
+  }
+ },
+ "slowestAnswers": [
+  {
+   "at": 83196,
+   "ms": 43670
+  },
+  {
+   "at": 135325,
+   "ms": 2029
+  },
+  {
+   "at": 127009,
+   "ms": 1437
+  },
+  {
+   "at": 54150,
+   "ms": 1204
+  },
+  {
+   "at": 26595,
+   "ms": 969
+  },
+  {
+   "at": 57160,
+   "ms": 905
+  },
+  {
+   "at": 130801,
+   "ms": 763
+  },
+  {
+   "at": 56156,
+   "ms": 747
+  },
+  {
+   "at": 140828,
+   "ms": 705
+  },
+  {
+   "at": 81690,
+   "ms": 562
+  }
+ ],
+ "leaveOut": {
+  "totals": "160 files will be read \u00b7 542 unsupported \u00b7 72 with nothing to read \u00b7 0 files left out",
+  "proposalText": "What these folders hold0 lines \u00b7 0 files left out",
+  "offers": [
+   "What these folders hold0 lines \u00b7 0 files left out",
+   "GitHub's Visual Studio list85 lines \u00b7 3 files left out"
+  ],
+  "found": "Found 1 .gitignore file in this folder"
+ },
+ "consoleErrors": 0,
+ "headingsSample": [
+  [
+   24262,
+   "Listing Files... (0)",
+   ""
+  ],
+  [
+   26422,
+   "Reading File Text... (224/772)",
+   "Includes/Lightbox/jquery-1.3.2.min.js"
+  ],
+  [
+   30277,
+   "Reading File Text... (293/772)",
+   "Print.aspx.designer.vb"
+  ],
+  [
+   31407,
+   "Reading File Text... (565/772)",
+   "Templates/Default/View.Item.html"
+  ],
+  [
+   32558,
+   "Reading File Text... (599/772)",
+   "Templates/JWPlayer/Listing.Header.html"
+  ],
+  [
+   33995,
+   "Reading File Text... (620/772)",
+   "Templates/Standard/Comment.Item.html"
+  ],
+  [
+   35195,
+   "Reading File Text... (655/772)",
+   "Templates/Standard/Rss.Comment.Footer.html"
+  ],
+  [
+   36330,
+   "Reading File Text... (679/772)",
+   "ViewAuthor.ascx.designer.vb"
+  ],
+  [
+   37606,
+   "Reading File Text... (737/772)",
+   "ucEditTags.ascx.designer.vb"
+  ],
+  [
+   39599,
+   "Connecting Files... (7/772)",
+   "API/MetaWebLog/MetaException.vb"
+  ],
+  [
+   40809,
+   "Connecting Files... (24/772)",
+   "App_LocalResources/LatestCommentsOptions.ascx.resx"
+  ],
+  [
+   41819,
+   "Connecting Files... (41/772)",
+   "App_LocalResources/ucApproveArticles.ascx.resx"
+  ],
+  [
+   43438,
+   "Connecting Files... (57/772)",
+   "App_LocalResources/ucNotAuthenticated.ascx.resx"
+  ],
+  [
+   45055,
+   "Connecting Files... (76/772)",
+   "Components/AuthorSortByType.vb"
+  ],
+  [
+   46455,
+   "Connecting Files... (93/772)",
+   "Components/CustomFields/CustomFieldType.vb"
+  ],
+  [
+   48210,
+   "Connecting Files... (110/772)",
+   "Components/Import/FeedController.vb"
+  ],
+  [
+   49314,
+   "Connecting Files... (130/772)",
+   "Components/RelatedType.vb"
+  ],
+  [
+   50533,
+   "Connecting Files... (154/772)",
+   "Components/Types/UrlModeType.vb"
+  ],
+  [
+   51643,
+   "Connecting Files... (179/772)",
+   "Images/Admin/Categories.gif"
+  ],
+  [
+   52694,
+   "Connecting Files... (199/772)",
+   "Images/Rating/stars-4-0.gif"
+  ],
+  [
+   53761,
+   "Connecting Files... (219/772)",
+   "Images/summary.png"
+  ],
+  [
+   58477,
+   "Connecting Files... (238/772)",
+   "Installs/NewsArticles.00.09.11.zip"
+  ],
+  [
+   59658,
+   "Connecting Files... (260/772)",
+   "LatestCommentsOptions.ascx.designer.vb"
+  ],
+  [
+   60642,
+   "Connecting Files... (281/772)",
+   "NewsArticles.ascx.designer.vb"
+  ],
+  [
+   61689,
+   "Connecting Files... (308/772)",
+   "Providers/DataProvider/SqlDataProvider/00.03.00.SqlDataProvider"
+  ],
+  [
+   62862,
+   "Connecting Files... (326/772)",
+   "Providers/DataProvider/SqlDataProvider/00.05.26.SqlDataProvider"
+  ],
+  [
+   63933,
+   "Connecting Files... (348/772)",
+   "Providers/DataProvider/SqlDataProvider/00.06.11.SqlDataProvider"
+  ],
+  [
+   65070,
+   "Connecting Files... (372/772)",
+   "Providers/DataProvider/SqlDataProvider/00.07.57.SqlDataProvider"
+  ],
+  [
+   66401,
+   "Connecting Files... (393/772)",
+   "Providers/DataProvider/SqlDataProvider/00.07.89.SqlDataProvider"
+  ],
+  [
+   67495,
+   "Connecting Files... (414/772)",
+   "Providers/FileProvider/CoreFileProvider.vb"
+  ],
+  [
+   68592,
+   "Connecting Files... (438/772)",
+   "SqlDataProvider/00.00.10.SqlDataProvider"
+  ],
+  [
+   69681,
+   "Connecting Files... (456/772)",
+   "SqlDataProvider/00.05.12.SqlDataProvider"
+  ],
+  [
+   70811,
+   "Connecting Files... (474/772)",
+   "SqlDataProvider/00.05.68.SqlDataProvider"
+  ],
+  [
+   71887,
+   "Connecting Files... (498/772)",
+   "SqlDataProvider/00.07.33.SqlDataProvider"
+  ],
+  [
+   73023,
+   "Connecting Files... (519/772)",
+   "SqlDataProvider/00.07.72.SqlDataProvider"
+  ],
+  [
+   74497,
+   "Connecting Files... (540/772)",
+   "SqlDataProvider/00.09.06.SqlDataProvider"
+  ],
+  [
+   75575,
+   "Connecting Files... (592/772)",
+   "Templates/JWPlayer/Images/11.gif"
+  ],
+  [
+   76949,
+   "Connecting Files... (664/772)",
+   "Templates/Standard/View.PageHeader.Html"
+  ],
+  [
+   78025,
+   "Connecting Files... (694/772)",
+   "Web References/wsStoryFeed/Reference.vb"
+  ],
+  [
+   79124,
+   "Connecting Files... (723/772)",
+   "ucEditCustomFields.ascx.vb"
+  ],
+  [
+   80376,
+   "Connecting Files... (746/772)",
+   "ucImportFeed.ascx.designer.vb"
+  ],
+  [
+   81572,
+   "Saving... (8%)",
+   ""
+  ]
+ ]
+}

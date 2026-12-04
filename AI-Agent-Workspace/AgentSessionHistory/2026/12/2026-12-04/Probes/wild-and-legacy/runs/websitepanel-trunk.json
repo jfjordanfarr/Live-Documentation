@@ -1,0 +1,354 @@
+{
+ "name": "websitepanel-trunk",
+ "renderer": "software",
+ "throttle": 4,
+ "startedAt": "2026-12-04T05:14:26.398Z",
+ "finishedAt": "2026-12-04T05:22:46.956Z",
+ "totalSeconds": 500.6,
+ "marks": {
+  "welcome": 9247,
+  "folderChosen": 9355,
+  "setInputFilesReturned": 9505,
+  "leaveOutReadySeenHere": 12337,
+  "leaveOutShown": 9667,
+  "leaveOutReady": 12307,
+  "leaveOutFirstPart": 10364,
+  "scanClicked": 13732,
+  "scanStateSeenHere": 483861,
+  "progressShown": 13846,
+  "listingFirst": 13846,
+  "readingFirst": 14400,
+  "savingFirst": 464661,
+  "saving100": 471770,
+  "explorerBar": 483632,
+  "mapPlaced": 483630,
+  "mapSettledSeenHere": 484923
+ },
+ "notes": [],
+ "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "browserVersion": "149.0.7827.55",
+ "walkTimings": "lazy 318 2204",
+ "leaveOutStretch": {
+  "longTasks": 4,
+  "longTaskMsTotal": 1375,
+  "longestTaskMs": 534,
+  "longestTaskAt": 11276,
+  "longestFrameGapMs": 536,
+  "longestFrameGapAt": 11275,
+  "slowestAnswerMs": 282,
+  "answersOver1s": 0
+ },
+ "scanEndState": "explorer",
+ "headingsCount": 3486,
+ "headingLongestUnchangedMs": 15316,
+ "scanStretch": {
+  "longTasks": 572,
+  "longTaskMsTotal": 97403,
+  "longestTaskMs": 13009,
+  "longestTaskAt": 289256,
+  "longestFrameGapMs": 15278,
+  "longestFrameGapAt": 82705,
+  "slowestAnswerMs": 14782,
+  "answersOver1s": 27
+ },
+ "openingStretch": {
+  "longTasks": 2,
+  "longTaskMsTotal": 322,
+  "longestTaskMs": 256,
+  "longestTaskAt": 483635,
+  "longestFrameGapMs": 775,
+  "longestFrameGapAt": 483929,
+  "slowestAnswerMs": 911,
+  "answersOver1s": 0
+ },
+ "statsLine": "3,965 files, 16,341 references, 779 dependencies outside the scan",
+ "scanBar": "websitepanel-trunk3,965 filesScanned locallySave CopyNew Scan",
+ "mapCards": 4,
+ "mapDirectories": 4,
+ "fpkBytes": 1007579,
+ "memoryPeak": {
+  "pss": {
+   "value": 810,
+   "at": 497868
+  },
+  "rss": {
+   "value": 1053,
+   "at": 497868
+  },
+  "rendererPss": {
+   "value": 667,
+   "at": 497868
+  },
+  "gpuPss": {
+   "value": 54,
+   "at": 493380
+  },
+  "heapUsed": {
+   "value": 227,
+   "at": 493132
+  },
+  "heapTotal": {
+   "value": 267,
+   "at": 493132
+  }
+ },
+ "slowestAnswers": [
+  {
+   "at": 83199,
+   "ms": 14782
+  },
+  {
+   "at": 289608,
+   "ms": 12649
+  },
+  {
+   "at": 464972,
+   "ms": 6780
+  },
+  {
+   "at": 486989,
+   "ms": 6145
+  },
+  {
+   "at": 229812,
+   "ms": 4456
+  },
+  {
+   "at": 479483,
+   "ms": 4376
+  },
+  {
+   "at": 474978,
+   "ms": 4306
+  },
+  {
+   "at": 110216,
+   "ms": 4241
+  },
+  {
+   "at": 115727,
+   "ms": 3695
+  },
+  {
+   "at": 471977,
+   "ms": 2850
+  }
+ ],
+ "leaveOut": {
+  "totals": "2,817 files will be read \u00b7 721 unsupported \u00b7 427 with nothing to read \u00b7 0 files left out",
+  "proposalText": "What these folders hold0 lines \u00b7 0 files left out",
+  "offers": [
+   "What these folders hold0 lines \u00b7 0 files left out",
+   "GitHub's Visual Studio list85 lines \u00b7 18 files left out"
+  ],
+  "found": null
+ },
+ "consoleErrors": 0,
+ "headingsSample": [
+  [
+   13846,
+   "Listing Files... (0)",
+   ""
+  ],
+  [
+   25352,
+   "Reading File Text... (195/3,965)",
+   "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/CheckoutResult.cs"
+  ],
+  [
+   53549,
+   "Reading File Text... (332/3,965)",
+   "Sources/WebsitePanel.EnterpriseServer/Code/Common/EnterpriseServerPrincipal.cs"
+  ],
+  [
+   69139,
+   "Reading File Text... (465/3,965)",
+   "Sources/WebsitePanel.Gateways.AuthorizeNet/AuthorizeNetProvider.cs"
+  ],
+  [
+   77760,
+   "Reading File Text... (670/3,965)",
+   "Sources/WebsitePanel.Providers.DNS.Nettica/Properties/AssemblyInfo.cs"
+  ],
+  [
+   123565,
+   "Reading File Text... (811/3,965)",
+   "Sources/WebsitePanel.Providers.Web.IIS70/DirectoryBrowse/DirectoryBrowseSection.cs"
+  ],
+  [
+   147216,
+   "Reading File Text... (930/3,965)",
+   "Sources/WebsitePanel.Templates/TemplateContext.cs"
+  ],
+  [
+   155519,
+   "Reading File Text... (1,047/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/NotificationNewInvoice.ascx.designer.cs"
+  ],
+  [
+   161900,
+   "Reading File Text... (1,189/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/CRM/CRMOrganizationDetails.ascx.designer.cs"
+  ],
+  [
+   169050,
+   "Reading File Text... (1,317/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ExchangeServer/ExchangeMailboxMailFlowSettings.ascx.designer.cs"
+  ],
+  [
+   176353,
+   "Reading File Text... (1,427/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/IPAddressesAddIPAddress.ascx.designer.cs"
+  ],
+  [
+   183423,
+   "Reading File Text... (1,539/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/Gene6FTP_Settings.ascx.cs"
+  ],
+  [
+   190779,
+   "Reading File Text... (1,665/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/SmarterMail_EditDomain_Sharing.ascx.cs"
+  ],
+  [
+   197468,
+   "Reading File Text... (1,812/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/SharePointGroups.ascx.cs"
+  ],
+  [
+   204318,
+   "Reading File Text... (1,941/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserAccountTools.ascx.cs"
+  ],
+  [
+   212552,
+   "Reading File Text... (2,061/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VpsDetailsAddPrivateAddress.ascx.cs"
+  ],
+  [
+   222635,
+   "Reading File Text... (2,161/3,965)",
+   "Sources/Tools/WebsitePanel.Import.Enterprise.sln"
+  ],
+  [
+   241624,
+   "Reading File Text... (2,907/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/ProductControls/HostingPlan_Brief.ascx"
+  ],
+  [
+   248000,
+   "Reading File Text... (3,373/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/HostedSharePointStorageSettings.ascx"
+  ],
+  [
+   253546,
+   "Reading File Text... (3,668/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ServerIPAddressesControl.ascx"
+  ],
+  [
+   259130,
+   "Reading File Text... (3,938/3,965)",
+   "Sources/WebsitePanel.WebPortal/JavaScript/TreeViewAdapter.js"
+  ],
+  [
+   267774,
+   "Connecting Files... (314/3,965)",
+   "Sources/WebsitePanel.EnterpriseServer.Client/OrganizationProxy.cs"
+  ],
+  [
+   277571,
+   "Connecting Files... (465/3,965)",
+   "Sources/WebsitePanel.EnterpriseServer/esExchangeHostedEdition.asmx.cs"
+  ],
+  [
+   285155,
+   "Connecting Files... (728/3,965)",
+   "Sources/WebsitePanel.Providers.DNS.Nettica/WebsitePanel.Providers.DNS.Nettica.csproj"
+  ],
+  [
+   310028,
+   "Connecting Files... (867/3,965)",
+   "Sources/WebsitePanel.Providers.Mail.MailEnable/My Project/Settings.Designer.vb"
+  ],
+  [
+   331798,
+   "Connecting Files... (994/3,965)",
+   "Sources/WebsitePanel.Providers.Web.IIs60/IIs60.cs"
+  ],
+  [
+   344370,
+   "Connecting Files... (1,160/3,965)",
+   "Sources/WebsitePanel.WebPortal/App_GlobalResources/Ecommerce_Modules.ascx.resx"
+  ],
+  [
+   361059,
+   "Connecting Files... (1,256/3,965)",
+   "Sources/WebsitePanel.WebPortal/App_Themes/Default/Icons/mysql_48.png"
+  ],
+  [
+   383097,
+   "Connecting Files... (1,347/3,965)",
+   "Sources/WebsitePanel.WebPortal/App_Themes/Default/Images/Exchange/distribution_list_48.png"
+  ],
+  [
+   393820,
+   "Connecting Files... (1,437/3,965)",
+   "Sources/WebsitePanel.WebPortal/App_Themes/Default/Images/VPS/help_48.png"
+  ],
+  [
+   405824,
+   "Connecting Files... (1,528/3,965)",
+   "Sources/WebsitePanel.WebPortal/App_Themes/Default/Images/module_collapse.gif"
+  ],
+  [
+   417961,
+   "Connecting Files... (1,637/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/App_LocalResources/HostingPlansEditPlan.ascx.resx"
+  ],
+  [
+   424867,
+   "Connecting Files... (1,848/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/QuickSignup.ascx.cs"
+  ],
+  [
+   430735,
+   "Connecting Files... (2,070/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/App_LocalResources/ServersEditServer.ascx.resx"
+  ],
+  [
+   435917,
+   "Connecting Files... (2,296/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Helpers/ServiceItemsHelper.cs"
+  ],
+  [
+   441174,
+   "Connecting Files... (2,545/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ExchangeServer/UserControls/App_LocalResources/EmailAddress.ascx.resx"
+  ],
+  [
+   446273,
+   "Connecting Files... (2,824/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/App_LocalResources/MySQL_Settings.ascx.resx"
+  ],
+  [
+   451528,
+   "Connecting Files... (3,096/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/SmarterMail60_EditDomain_Throttling.ascx.designer.cs"
+  ],
+  [
+   456818,
+   "Connecting Files... (3,491/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/SqlDatabases.ascx.cs"
+  ],
+  [
+   462075,
+   "Connecting Files... (3,829/3,965)",
+   "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VpsMoveServer.ascx"
+  ],
+  [
+   471161,
+   "Saving... (95%)",
+   ""
+  ]
+ ]
+}
