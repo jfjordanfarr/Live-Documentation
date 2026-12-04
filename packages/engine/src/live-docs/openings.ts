@@ -1107,6 +1107,25 @@ export function bindSqlName<Declared extends { parts: string[] }>(reference: Pic
   return [];
 }
 
+/** Why a script's name is left undrawn when two or more other scripts create what it names, for the run to count at its end. */
+export const SQL_SEVERAL_CREATORS = "names several scripts create, left unlinked";
+
+/**
+ * The scripts a script's name is drawn to, of the objects it binds to ({@link bindSqlName}): none when the script itself
+ * creates one of them, for a script uses what it creates (a setup that creates a table and fills it, a migration that
+ * creates one when it is missing, a script that drops a procedure and creates it again); the one other script's, when
+ * exactly one other script creates it; and none when two or more other scripts do, `several` then saying so. Nothing in
+ * a script's text says which database it runs on, so a name several scripts create, as another engine's setup, an
+ * archived version or a migration's copy does, may be any of theirs, and the line drawn to each is mostly false:
+ * measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/
+ * README.md), where it is also said which true lines this leaves undrawn.
+ */
+export function sqlCreators<Declared extends { sourcePath: string }>(bound: Declared[], thisFile: string): { linked: Declared[]; several: boolean } {
+  if (bound.some((object) => object.sourcePath === thisFile)) return { linked: [], several: false };
+  const files = new Set(bound.map((object) => object.sourcePath));
+  return files.size > 1 ? { linked: [], several: true } : { linked: bound, several: false };
+}
+
 /** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */
 export const SQL_STRING_VERB = /\b(?:EXEC(?:UTE)?|INSERT\s+INTO|DELETE\s+FROM|UPDATE|FROM|JOIN|MERGE\s+INTO|TRUNCATE\s+TABLE)\s/iu;
 

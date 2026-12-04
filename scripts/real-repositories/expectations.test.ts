@@ -60,7 +60,7 @@ describe("checkLines", () => {
     ]
   };
 
-  it("counts true lines held, false lines still drawn and expected lines still missing, and breaks a true line gone", () => {
+  it("counts true lines held, false lines still drawn and no longer drawn, and expected lines still missing, and breaks a true line gone", () => {
     const verdict = checkLines(lines, [
       file("Web/Page.aspx", [{ label: "Page.aspx", link: "Page.aspx.cs.md" }]),
       file("Web/Page.aspx.cs", [{ label: "Orders" }]),
@@ -72,9 +72,9 @@ describe("checkLines", () => {
       lines: 6,
       held: 1,
       falseDrawn: 1,
+      falseUndrawn: 1,
       expectedMissing: 1,
       outOfDate: [
-        { from: "Db/Upgrade.sql", to: "Db/Old/Setup.sql", truth: "false" },
         { from: "Lib/Orders.cs", to: "Db/Setup.sql", truth: "expected" }
       ],
       broken: [{ from: "Web/Page.aspx.cs", to: "Lib/Orders.cs", at: "Web/Page.aspx.cs:12 new Orders()" }]

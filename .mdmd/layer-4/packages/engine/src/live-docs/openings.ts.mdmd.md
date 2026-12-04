@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-03T23:39:28.599Z
+- Generated At: 2026-12-04T06:05:36.188Z
 
 ## Authored
 ### Purpose
@@ -349,23 +349,45 @@ searched in "the schema that contains this other procedure", and elsewhere in "t
 `dbo`. The caller's default schema is no fact of the text; it is taken as `dbo`, the default a user is created with,
 and an object declared without a schema, in its creator's default schema, as `dbo`'s.
 
-#### `SQL_STRING_VERB` {#symbol-sql_string_verb}
+#### `SQL_SEVERAL_CREATORS` {#symbol-sql_several_creators}
 - Type: const
 - Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1111)
+
+##### `SQL_SEVERAL_CREATORS` — Summary
+Why a script's name is left undrawn when two or more other scripts create what it names, for the run to count at its end.
+
+#### `sqlCreators` {#symbol-sqlcreators}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1123)
+- Parameters: `bound`: `Declared`[]
+
+##### `sqlCreators` — Summary
+The scripts a script's name is drawn to, of the objects it binds to ({@link bindSqlName}): none when the script itself
+creates one of them, for a script uses what it creates (a setup that creates a table and fills it, a migration that
+creates one when it is missing, a script that drops a procedure and creates it again); the one other script's, when
+exactly one other script creates it; and none when two or more other scripts do, `several` then saying so. Nothing in
+a script's text says which database it runs on, so a name several scripts create, as another engine's setup, an
+archived version or a migration's copy does, may be any of theirs, and the line drawn to each is mostly false:
+measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/
+README.md), where it is also said which true lines this leaves undrawn.
+
+#### `SQL_STRING_VERB` {#symbol-sql_string_verb}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1130)
 
 ##### `SQL_STRING_VERB` — Summary
 The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1117)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1136)
 
 ##### `SqlStringObjects (interface)` — Summary
 The objects a string of SQL names: those the scan declares, and the names as written of those it does not.
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1130)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1149)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 

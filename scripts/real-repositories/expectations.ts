@@ -94,7 +94,8 @@ function lastPart(name: string): string {
  * One line between two files of a corpus, read by hand in the source (2026-12-04, AI-Agent-Workspace/
  * AgentSessionHistory/2026/12/2026-12-04/Probes/wild-and-legacy/README.md):
  * - `true`: a line the map drew, chosen at random, and a use in the source;
- * - `false`: a line the map drew that is no use of the other file, said as a false line while the map draws it;
+ * - `false`: a line the map drew that is no use of the other file, said as a false line while the map draws it, and
+ *   counted as rightly undrawn once it no longer does; the entry stays, so that the line drawn again is said again;
  * - `expected`: a use in the source that a colleague expects a line for and the map did not draw, said as a known miss
  *   with why while it stays undrawn.
  */
@@ -122,9 +123,11 @@ export interface LineVerdict {
   held: number;
   /** False lines the map still draws: said, never dropped from the oracle. */
   falseDrawn: number;
+  /** False lines the map no longer draws, as it should not. */
+  falseUndrawn: number;
   /** Expected lines still undrawn: the known misses. */
   expectedMissing: number;
-  /** False lines no longer drawn, and expected lines now drawn: the oracle is out of date, and says so. */
+  /** Expected lines now drawn: the oracle is out of date, and says so. */
   outOfDate: Array<{ from: string; to: string; truth: LinePlace["truth"] }>;
   /** True lines no longer drawn. */
   broken: Array<{ from: string; to: string; at: string }>;
@@ -134,7 +137,7 @@ export interface LineVerdict {
 export function checkLines(oracle: LineOracle, files: readonly StoredFile[]): LineVerdict {
   const links = linksOf(files);
   const drawn = (place: LinePlace): boolean => (links.get(place.from) ?? []).some((link) => link.to === place.to);
-  const verdict: LineVerdict = { lines: oracle.lines.length, held: 0, falseDrawn: 0, expectedMissing: 0, outOfDate: [], broken: [] };
+  const verdict: LineVerdict = { lines: oracle.lines.length, held: 0, falseDrawn: 0, falseUndrawn: 0, expectedMissing: 0, outOfDate: [], broken: [] };
   for (const place of oracle.lines) {
     const isDrawn = drawn(place);
     if (place.truth === "true") {
@@ -142,7 +145,7 @@ export function checkLines(oracle: LineOracle, files: readonly StoredFile[]): Li
       else verdict.broken.push({ from: place.from, to: place.to, at: place.at });
     } else if (place.truth === "false") {
       if (isDrawn) verdict.falseDrawn += 1;
-      else verdict.outOfDate.push({ from: place.from, to: place.to, truth: place.truth });
+      else verdict.falseUndrawn += 1;
     } else if (isDrawn) {
       verdict.outOfDate.push({ from: place.from, to: place.to, truth: place.truth });
     } else {

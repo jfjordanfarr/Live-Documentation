@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations.ts`
-- Generated At: 2026-12-04T05:11:37.835Z
+- Generated At: 2026-12-04T06:05:42.291Z
 
 ## Authored
 ### Purpose
@@ -48,33 +48,34 @@ off, is the target's code path.
 
 #### `LinePlace` {#symbol-lineplace}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L101)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L102)
 
 ##### `LinePlace` — Summary
 One line between two files of a corpus, read by hand in the source (2026-12-04, AI-Agent-Workspace/
 AgentSessionHistory/2026/12/2026-12-04/Probes/wild-and-legacy/README.md):
 - `true`: a line the map drew, chosen at random, and a use in the source;
-- `false`: a line the map drew that is no use of the other file, said as a false line while the map draws it;
+- `false`: a line the map drew that is no use of the other file, said as a false line while the map draws it, and
+  counted as rightly undrawn once it no longer does; the entry stays, so that the line drawn again is said again;
 - `expected`: a use in the source that a colleague expects a line for and the map did not draw, said as a known miss
   with why while it stays undrawn.
 
 #### `LineOracle` {#symbol-lineoracle}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L111)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L112)
 
 ##### `LineOracle` — Summary
 A corpus's lines read by hand.
 
 #### `LineVerdict` {#symbol-lineverdict}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L119)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L120)
 
 ##### `LineVerdict` — Summary
 What the scan drew, held to the lines read by hand.
 
 #### `checkLines` {#symbol-checklines}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L134)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L137)
 - Returns: [`LineVerdict`](#symbol-lineverdict)
 - Parameters: `oracle`: [`LineOracle`](#symbol-lineoracle)
 
@@ -83,7 +84,7 @@ Holds a scan's stored form to a corpus's lines read by hand. A line is drawn whe
 
 #### `checkProcedures` {#symbol-checkprocedures}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L156)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L159)
 - Returns: [`ProcedureVerdict`](#symbol-procedureverdict)
 - Parameters: `oracle`: [`ProcedureOracle`](#symbol-procedureoracle)
 

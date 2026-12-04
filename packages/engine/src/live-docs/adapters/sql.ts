@@ -6,7 +6,10 @@
  * objects it names after `FROM`, `JOIN`, `INSERT`, `EXEC` and their kin, and
  * the functions it calls, are its dependencies, matched by name to the
  * scripts that create them, a one-part name bound as T-SQL binds it (its
- * module's schema, then `dbo`): a name in the same database is read from source,
+ * module's schema, then `dbo`). A name the script creates itself is its own
+ * and draws no line; a name exactly one other script creates is drawn to it;
+ * a name two or more other scripts create is drawn to none and said
+ * ({@link sqlCreators}). A name in the same database is read from source,
  * and a name reached through a linked server is an edge observed from a
  * contract, since only the name ties the two databases together. A name
  * nothing in the scan creates is kept as written, a contract by name, so that
@@ -18,7 +21,7 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
-import { bindSqlName, matchSqlObject, readSql, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
+import { bindSqlName, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
 import type { LanguageAdapter } from "./index";
 
 /** Language adapter for SQL scripts: created objects as symbols, named objects as dependencies. */
@@ -40,6 +43,7 @@ export const sqlAdapter: LanguageAdapter = {
     const source     = new Map<string, Set<string>>();
     const contract   = new Map<string, Set<string>>();
     const unresolved = new Set<string>();
+    const several    = new Set<string>();
     for (const reference of references) {
       const matches = [
         ...(symbolIndex ? matchSqlObject(reference.name, symbolIndex).map((object) => ({ name: object.name, parts: object.parts, sourcePath: object.location.sourcePath })) : []),
@@ -47,8 +51,9 @@ export const sqlAdapter: LanguageAdapter = {
       ];
       const bound = bindSqlName(reference, matches);
       if (bound.length === 0) unresolved.add(reference.raw);
-      for (const object of bound) {
-        if (object.sourcePath === thisFile) continue;
+      const creators = sqlCreators(bound, thisFile);
+      if (creators.several) several.add(reference.raw);
+      for (const object of creators.linked) {
         const bucket = reference.name.linked ? contract : source;
         const names  = bucket.get(object.sourcePath) ?? new Set<string>();
         names.add(object.name);
@@ -63,6 +68,8 @@ export const sqlAdapter: LanguageAdapter = {
 
     const named = Array.from(unresolved).sort().map((specifier): DependencyEntry => ({ specifier, symbols: [], kind: "import", basis: "contract" }));
     const result: SourceAnalysisResult = { symbols, dependencies: [...entries(source), ...entries(contract, "contract"), ...named] };
+    // Each name several other scripts create, said once for the run to count at its end; the generator names the file.
+    if (several.size > 0) result.notices = Array.from(several).sort().map((subject) => ({ reason: SQL_SEVERAL_CREATORS, subject }));
     // tSQLt's tests: the schemas this script makes test classes, and those in which it creates a `test…` procedure; the
     // first pass puts the two together across scripts, since a class may be made in another script than its tests.
     const testClasses = tsqltTestClasses(content);

@@ -150,6 +150,33 @@ describe("sqlAdapter", () => {
     expect(lines("caller.sql")).toEqual(["legacy.sql ListLegacy"]);
   });
 
+  it("binds a name the script creates to the script itself, a name one other script creates to it, and a name several create to none, said", async () => {
+    // The shapes of BlogEngine's and mojoPortal's setups (one engine a folder, every version kept), of a migration that
+    // creates if missing, of a script that drops and recreates, and of a migration that alters what one other script
+    // creates: read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
+    // sql-own-creations/README.md).
+    await fs.mkdir(path.join(workspaceRoot, "SqlServer"), { recursive: true });
+    await fs.mkdir(path.join(workspaceRoot, "MySql"), { recursive: true });
+    const results = await readScripts({
+      "SqlServer/Setup.sql":   "CREATE TABLE dbo.be_Posts (Id INT);\nGO\nCREATE TABLE dbo.Orders (Id INT);\nGO\nINSERT INTO dbo.be_Posts (Id) VALUES (1);",
+      "MySql/Setup.sql":       "CREATE TABLE be_Posts (Id INT);\nINSERT INTO be_Posts (Id) VALUES (1);",
+      "SqlServer/Upgrade.sql": "ALTER TABLE dbo.be_Posts ADD Title NVARCHAR(100);\nGO\nALTER TABLE dbo.Orders ADD Total INT;",
+      "Audit.sql":             "IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Audit') CREATE TABLE dbo.Audit (Id INT);\nGO\nINSERT INTO dbo.Audit (Id) VALUES (1);",
+      "Report.sql":            "IF OBJECT_ID('dbo.Report') IS NOT NULL DROP PROCEDURE dbo.Report;\nGO\nCREATE PROCEDURE dbo.Report AS SELECT Id FROM dbo.Audit;",
+      "Caller.sql":            "EXEC dbo.Report;"
+    });
+    const lines = (file: string) => (results.get(file)?.dependencies ?? []).map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+
+    expect(lines("SqlServer/Setup.sql")).toEqual([]);
+    expect(lines("MySql/Setup.sql")).toEqual([]);
+    expect(lines("SqlServer/Upgrade.sql")).toEqual(["SqlServer/Setup.sql dbo.Orders"]);
+    expect(results.get("SqlServer/Upgrade.sql")?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "dbo.be_Posts" }]);
+    expect(lines("Audit.sql")).toEqual([]);
+    expect(lines("Report.sql")).toEqual(["Audit.sql dbo.Audit"]);
+    expect(lines("Caller.sql")).toEqual(["Report.sql dbo.Report"]);
+    for (const file of ["SqlServer/Setup.sql", "MySql/Setup.sql", "Audit.sql", "Report.sql", "Caller.sql"]) expect(results.get(file)?.notices).toBeUndefined();
+  });
+
   it("publishes tables, views and functions, with brackets off", async () => {
     const scriptPath = path.join(workspaceRoot, "schema.sql");
     await fs.writeFile(scriptPath, [
