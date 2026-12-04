@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/storedFormSink.ts`
-- Generated At: 2026-12-04T08:14:33.493Z
+- Generated At: 2026-12-04T14:42:37.834Z
 
 ## Authored
 ### Purpose
@@ -40,23 +40,23 @@ re-export field 1:1 while sanitizing links against absolute paths, backslashes, 
 writer never receives an invalid link. What each relative link names is derived deterministically by `linkNames`
 in `@live-documentation/stored-form` from `head.location` and `codePath`.
 
-#### `StoredFormFinishOptions` {#symbol-storedformfinishoptions}
+#### `StoredFormCollectorOptions` {#symbol-storedformcollectoroptions}
 - Type: interface
 - Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L228)
 
-##### `StoredFormFinishOptions` — Summary
-Options accepted by {@link StoredFormCollector.finish}.
+##### `StoredFormCollectorOptions` — Summary
+Options accepted by {@link createStoredFormCollector}.
 
 #### `StoredFormCollectorResult` {#symbol-storedformcollectorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L236)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L240)
 
 ##### `StoredFormCollectorResult` — Summary
 Output returned by {@link StoredFormCollector.finish}.
 
 #### `StoredFormCollector` {#symbol-storedformcollector}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L246)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L249)
 
 ##### `StoredFormCollector` — Summary
 Collects generated {@link LiveDoc} or {@link StoredFile} records in any order and writes them in strict UTF-8
@@ -64,15 +64,20 @@ Collects generated {@link LiveDoc} or {@link StoredFile} records in any order an
 
 #### `createStoredFormCollector` {#symbol-createstoredformcollector}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L268)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L277)
 - Returns: [`StoredFormCollector`](#symbol-storedformcollector)
-- Parameters: `head`: `ScanHead`
+- Parameters: `head`: `ScanHead`; `options`: [`StoredFormCollectorOptions`](#symbol-storedformcollectoroptions)
 
 ##### `createStoredFormCollector` — Summary
 Creates a {@link StoredFormCollector} for the given {@link ScanHead}.
 
-Sorting by `comparePaths` before calling `writer.add` guarantees canonical UTF-8 path order even when the caller
-processed files in UTF-16 `inWorkspaceOrder` (which differs for code points above `U+FFFF` vs `U+E000..U+FFFF`).
+The writer takes files in canonical UTF-8 path order, and a run meets them in UTF-16 `inWorkspaceOrder`, which differs
+only for code points above `U+FFFF` against `U+E000..U+FFFF`. Told every path it will be given, the collector writes a
+file once every path before it has come, so that it holds only the few that came early: until 2026-12-04 it held every
+file's facts as objects to the end of the run, about 9 KB a file, 36 MB on WebsitePanel's trunk (3,965 files) beside a
+stored form of 1 MB, and on the product's whole export (45,252 files) about 400 MB of a heap that ran out
+(`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`). The bytes are the same:
+the writer is handed the same files in the same order either way.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

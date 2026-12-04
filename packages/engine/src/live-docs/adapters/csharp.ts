@@ -1573,11 +1573,33 @@ class FileExtractor {
     if (parts) this.facts.routeUses.push({ method, parts, scope, ...(client === undefined ? {} : { client }) });
   }
 
+  /**
+   * A name used in a scope, kept once: the same name written again in the same scope resolves to the same types, and
+   * what is drawn from a file's uses is a set in the order first met (`toDependencies`), so a repeat adds nothing. Every
+   * file's uses are kept from the first pass to the second, and on WebsitePanel's trunk a file wrote each name in its
+   * scope 2.7 times over, 64 MB of uses that drew nothing, and each identifier as a string of its own, 26,054 names
+   * held 659,579 times (2026-12-04, `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`).
+   */
   private recordNameUse(chain: string[], scope: Scope, arities?: number[] | null): void {
-    this.facts.nameUses.push(arities && arities.length === chain.length ? { chain, scope, arities } : { chain, scope });
-    if (scope.partial) {
-      this.facts.peerMemberUses.push({ chain: [chain[0]], scope });
-    }
+    const kept = arities && arities.length === chain.length ? arities : undefined;
+    if (!this.firstUse(scope, `${chain.join(".")}\u0000${kept?.join(",") ?? ""}`)) return;
+    const names = chain.map(internedName);
+    this.facts.nameUses.push(kept ? { chain: names, scope, arities: kept } : { chain: names, scope });
+    if (scope.partial) this.recordPeerMemberUse(names[0], scope);
+  }
+
+  /** An identifier used inside a partial type, which a peer half may declare, kept once in its scope as a name use is. */
+  private recordPeerMemberUse(member: string, scope: Scope): void {
+    if (this.firstUse(scope, `\u0001${member}`)) this.facts.peerMemberUses.push({ chain: [internedName(member)], scope });
+  }
+
+  private readonly usesByScope = new Map<Scope, Set<string>>();
+  private firstUse(scope: Scope, key: string): boolean {
+    let keys = this.usesByScope.get(scope);
+    if (!keys) this.usesByScope.set(scope, (keys = new Set()));
+    if (keys.has(key)) return false;
+    keys.add(key);
+    return true;
   }
 
   /** Visits the type arguments of every generic name in a dotted name, `A<B>.C<D>` as much as `C<D>`. */
@@ -1674,7 +1696,7 @@ class FileExtractor {
         } else if (isThis(expression)) {
           // `this.member` names a member of this type, never a type: in a partial type, one a peer half may declare.
           const member = identifierChain(nameNode)?.[0];
-          if (member && scope.partial) this.facts.peerMemberUses.push({ chain: [member], scope });
+          if (member && scope.partial) this.recordPeerMemberUse(member, scope);
         } else if (expression) {
           this.visitExpression(expression, scope);
         }
@@ -1786,8 +1808,20 @@ class FileExtractor {
 const factsCache = new Map<string, FileFacts>();
 let factsRun: WorkspaceFileIndex | undefined;
 function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
-  if (fileIndex === undefined || fileIndex !== factsRun) factsCache.clear();
+  if (fileIndex === undefined || fileIndex !== factsRun) {
+    factsCache.clear();
+    names.clear();
+  }
   factsRun = fileIndex;
+}
+
+/** One string for each identifier the run's kept uses name, however many files and scopes write it. */
+const names = new Map<string, string>();
+function internedName(name: string): string {
+  const kept = names.get(name);
+  if (kept !== undefined) return kept;
+  names.set(name, name);
+  return name;
 }
 
 /** A line that is a conditional directive, `#if`, `#elif`, `#else` or `#endif`, with what follows its name. */

@@ -183,20 +183,19 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
       scanner: "live-documentation 0.0.0",
       leftOut: [{ reason: "pattern list", count: 5, detail: "node_modules/" }]
     };
-    const collector = createStoredFormCollector(head);
-    // Add out of order; collector must sort by comparePaths.
-    collector.add(docB);
-    collector.add(docA);
-    expect(collector.size()).toBe(2);
-
-    const progress: Array<[number, number]> = [];
     const chunks: Uint8Array[] = [];
-    const finished = await collector.finish({
-      onProgress: (done, total) => progress.push([done, total]),
+    const collector = createStoredFormCollector(head, {
       onBytes: (chunk) => {
         chunks.push(chunk);
       }
     });
+    // Add out of order; collector must sort by comparePaths.
+    await collector.add(docB);
+    await collector.add(docA);
+    expect(collector.size()).toBe(2);
+
+    const progress: Array<[number, number]> = [];
+    const finished = await collector.finish((done, total) => progress.push([done, total]));
 
     expect(progress).toEqual([[1, 2], [2, 2]]);
     expect(chunks.reduce((sum, c) => sum + c.length, 0)).toBe(finished.bytes.length);
@@ -214,6 +213,49 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     ]);
   });
 
+  it("told the paths it will be given, writes each file once those before it have come, to the same bytes", async () => {
+    const head: ScanHead = { location: LOCATION, scanner: "live-documentation 0.0.0", leftOut: [] };
+    const docOf = (codePath: string): LiveDoc => ({ codePath, layer: 4, entries: [], authored: "### Purpose\nTest.", symbols: [], dependencies: [] });
+    // More files than one section of records holds (256), so that a section is set down while files still come; in UTF-16
+    // order, as a run meets them, with the astral and the private-use names that UTF-8 orders the other way round, and
+    // one file the run could not map.
+    const paths = [...Array.from({ length: 600 }, (_, i) => `src/f${String(i).padStart(3, "0")}.ts`), "src/😀.ts", "src/.ts", "src/＀.ts"];
+    paths.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    const unmapped = "src/f007.ts";
+
+    const holding = createStoredFormCollector(head);
+    for (const codePath of paths) if (codePath !== unmapped) await holding.add(docOf(codePath));
+    const held = await holding.finish();
+
+    const chunks: number[] = [];
+    let arrived = 0;
+    const streaming = createStoredFormCollector(head, { paths, onBytes: () => void chunks.push(arrived) });
+    for (const codePath of paths) {
+      arrived += 1;
+      if (codePath === unmapped) await streaming.pass(codePath);
+      else await streaming.add(docOf(codePath));
+    }
+    expect(streaming.size()).toBe(paths.length - 1);
+    // The signature, the head and the first section of records were set down before the last file came.
+    expect(chunks.filter((at) => at < paths.length).length).toBeGreaterThanOrEqual(3);
+    const streamed = await streaming.finish();
+    expect(Buffer.compare(Buffer.from(streamed.bytes), Buffer.from(held.bytes))).toBe(0);
+
+    // A file it cannot place fails the finish, as the writer's refusal of a file out of order did when every file waited.
+    const unexpected = createStoredFormCollector(head, { paths: ["a.ts"] });
+    await unexpected.add(docOf("b.ts"));
+    await expect(unexpected.finish()).rejects.toThrow("was not told to expect");
+    const twice = createStoredFormCollector(head, { paths: ["a.ts", "b.ts"] });
+    await twice.add(docOf("a.ts"));
+    await twice.add(docOf("a.ts"));
+    await twice.add(docOf("b.ts"));
+    await expect(twice.finish()).rejects.toThrow("given \"a.ts\" twice");
+    const twiceHeld = createStoredFormCollector(head);
+    await twiceHeld.add(docOf("a.ts"));
+    await twiceHeld.add(docOf("a.ts"));
+    await expect(twiceHeld.finish()).rejects.toThrow("given \"a.ts\" twice");
+  });
+
   it("sorts non-BMP filenames in canonical UTF-8 comparePaths order rather than UTF-16 order", async () => {
     const head: ScanHead = { location: LOCATION, scanner: "live-documentation 0.0.0", leftOut: [] };
     const collector = createStoredFormCollector(head);
@@ -224,7 +266,7 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     expect(comparePaths("src/\uE000.ts", "src/😀.ts")).toBeLessThan(0);
 
     for (const codePath of paths) {
-      collector.add({
+      await collector.add({
         codePath,
         layer: 4,
         entries: [],
@@ -313,7 +355,9 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
       expect(reading[i].done).toBe(reading[i - 1].done + 1);
     }
 
-    expect(writing.length).toBe(storedRun.processed);
+    // Each file's facts are written as the files before it have come, while the files are read (2026-12-04), so that
+    // the writing phase says the whole once, as the last section is set down.
+    expect(writing.length).toBeGreaterThan(0);
     expect(writing[writing.length - 1]).toEqual({ phase: "writing", done: storedRun.processed, total: storedRun.processed });
 
     // 3. Decode stored-form bytes and derive graph.

@@ -35,7 +35,7 @@ import { sqlAdapter } from "./sql";
  * archetype under the workspace's own configuration (`archetypeOf`), so that a
  * reader telling a test from working code reads the workspace's overrides and
  * sample roots, and carries the run's reads of its files (`readingOf`,
- * `headOf`; `workspaceFiles.ts`), so that every reader, and every table a
+ * `isBinary`; `workspaceFiles.ts`), so that every reader, and every table a
  * reader builds from many files, takes a file's text from the one read of the
  * run, by handing this index to `readSourceText`. An index made otherwise, as a
  * test's, has neither, and its reader reads the disk. It is the run's own

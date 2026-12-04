@@ -1,0 +1,17 @@
+dbatools SAME | base 101s live_MB=34 maxrss_MB=569 cpu_s=108.1 | mended 108s live_MB=34 maxrss_MB=580 cpu_s=110.8 | load 25.56
+azurestack-tools SAME | base 16s live_MB=33 maxrss_MB=550 cpu_s=18.5 | mended 27s live_MB=33 maxrss_MB=548 cpu_s=19.3 | load 34.95
+al-go SAME | base 36s live_MB=32 maxrss_MB=551 cpu_s=38.4 | mended 30s live_MB=33 maxrss_MB=554 cpu_s=37.2 | load 26.66
+tsqlt SAME | base 13s live_MB=36 maxrss_MB=546 cpu_s=19.6 | mended 14s live_MB=36 maxrss_MB=546 cpu_s=20.9 | load 27.27
+dnn-platform SAME | base 279s live_MB=254 maxrss_MB=1363 cpu_s=298.1 | mended 269s live_MB=187 maxrss_MB=1210 cpu_s=283.1 | load 21.10
+mojoportal SAME | base 345s live_MB=240 maxrss_MB=787 cpu_s=220.3 | mended 234s live_MB=155 maxrss_MB=815 cpu_s=217.2 | load 30.14
+utplsql SAME | base 6s live_MB=32 maxrss_MB=214 cpu_s=7.8 | mended 6s live_MB=32 maxrss_MB=218 cpu_s=8.0 | load 28.82
+bugnet SAME | base 45s live_MB=88 maxrss_MB=481 cpu_s=55.9 | mended 42s live_MB=72 maxrss_MB=458 cpu_s=53.1 | load 18.10
+appleseed SAME | base 119s live_MB=132 maxrss_MB=1131 cpu_s=136.6 | mended 115s live_MB=111 maxrss_MB=989 cpu_s=134.3 | load 15.09
+subtext SAME | base 29s live_MB=75 maxrss_MB=341 cpu_s=36.1 | mended 38s live_MB=62 maxrss_MB=312 cpu_s=46.6 | load 17.36
+subtext SAME | base 17s live_MB=76 maxrss_MB=333 cpu_s=22.4 | mended 19s live_MB=62 maxrss_MB=314 cpu_s=24.0 | load 5.82
+news-articles SAME | base 4s live_MB=33 maxrss_MB=226 cpu_s=5.1 | mended 4s live_MB=33 maxrss_MB=227 cpu_s=5.4 | load 5.67
+eshop-modernizing SAME | base 18s live_MB=66 maxrss_MB=624 cpu_s=25.1 | mended 18s live_MB=64 maxrss_MB=620 cpu_s=25.0 | load 6.56
+blogengine SAME | base 22s live_MB=77 maxrss_MB=413 cpu_s=29.7 | mended 23s live_MB=68 maxrss_MB=400 cpu_s=30.4 | load 6.13
+lazywinadmin-powershell SAME | base 4s live_MB=34 maxrss_MB=554 cpu_s=6.9 | mended 4s live_MB=34 maxrss_MB=553 cpu_s=6.7 | load 6.36
+bitwarden-sql SAME | base 216s live_MB=750 maxrss_MB=1414 cpu_s=234.2 | mended 191s live_MB=259 maxrss_MB=911 cpu_s=202.8 | load 3.79
+subtext SAME | base 14s live_MB=76 maxrss_MB=337 cpu_s=18.7 | mended 15s live_MB=62 maxrss_MB=326 cpu_s=18.3 | load 4.12
