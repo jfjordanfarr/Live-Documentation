@@ -4,7 +4,7 @@ import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backwardStrength } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
-import { AT_READING_SIZE, localMapStill } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
 
 /**
  * The 3D button's cue (2026-11-15): it lights while the 2D picture draws connections against its left-to-right order,
@@ -20,6 +20,11 @@ const button = (page: Page) => page.getByRole("button", { name: "3D", exact: tru
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
+// The pictures here are about returning references among the cards a pin draws: branch-renderer.ts's with every
+// connected file a card, as the owner met it. Pin That Many Use, the default since 2026-12-04, folds that picture to
+// its own folder and closed folders, where no reference returns; so every case asks for every card by name.
+test.beforeEach(async ({ page }) => { await askEveryCard(page); });
+
 /** The picture at rest, its move and any look's fade ended. */
 async function still(page: Page): Promise<void> {
   await localMapStill(page);
@@ -30,7 +35,7 @@ async function still(page: Page): Promise<void> {
 /** Seeds the remembered tuning before the page loads: the suite's stilled search, and whatever the case adds. */
 async function tuning(page: Page, localMap: Record<string, unknown>): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, ...localMap } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, ...localMap } } })
   });
 }
 
