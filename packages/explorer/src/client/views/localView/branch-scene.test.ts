@@ -87,6 +87,15 @@ describe("the Local Map's scene", () => {
     expect(scene.tops.get(plan.foot!)).toBe(lowest + 2 * DEFAULT_SCENE_TUNING.bandGap);
     expect(scene.lefts[foot.column] + foot.inset).toBe(0);
     expect(scene.pictureHeight).toBe(lowest + 2 * DEFAULT_SCENE_TUNING.bandGap + 100);
+    // On the root's line at the head (a trial), the same place stands above everything, a band's room over the rest.
+    const headed = buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnread: false, rootPlaceAt: "head" });
+    const headPlan = planBranches(headed);
+    expect(headPlan.footAt).toBe("head");
+    const headScene = layoutScene(headPlan, headed, measurer(Object.fromEntries([...headPlan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
+    expect(headScene.tops.get(headPlan.foot!)).toBe(0);
+    const below = Math.min(...[...headScene.tops].filter(([id]) => id !== headPlan.foot).map(([, top]) => top),
+      ...headScene.boxes.filter(box => box.kind === "directory").map(box => box.top));
+    expect(below).toBe(100 + DEFAULT_SCENE_TUNING.bandGap);
     // Ticked, there is no foot.
     expect(planBranches(buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]) })).foot).toBeNull();
   });

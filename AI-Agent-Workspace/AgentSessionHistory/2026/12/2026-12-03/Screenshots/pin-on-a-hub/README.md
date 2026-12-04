@@ -33,6 +33,28 @@ At none of these is a name readable after Fit. On dbatools the picture's width a
 What the builder sees:
 - **On dbatools the trial answers "what is this used by" in five seconds:** 113 test files, 5 files in `.github`, 2 in `private`. "+5" in the offering colour says the pin itself uses five files in `private`. The press reads as "open the part that connects".
 - **On DNN** the picture is the tree around the pin, readable at the reading zoom. Thirty folders with counts is many to scan, but each says where the users are and how many.
-- **Not yet done:**
+- **Not yet done** at this point (both done the same night, below):
   - In the pin's own folder, the connected files are not yet told from the rest by fading the rest.
   - The pin's lines to the closed folders are not drawn at rest.
+
+## The same night: counts true, cells faded, lines at rest; this repository's `types.ts`
+
+Root's review of the stills above found one false thing. On dbatools the pinned card said "221 connections hidden by filters", but no Display filter hid them: the trial had folded them into the cells of `public`, the pin's own folder, which counted them nowhere.
+
+What changed:
+- **A link to a file the trial folded** is now counted on that file's folder and not as hidden. The card's line counts only what a Display filter hides.
+- **A folder whose connected files the budget leaves among its cells** counts them on its handle, by side, in the key's two colours, with the same Open Connected press as a closed folder. The pin's own folder is the usual case.
+- **Among a folder's cells,** the connected ones stand out and the rest fade.
+- **A pinned file's conduits** to the closed folders stand at rest under the trial.
+
+| Still | What is seen |
+| --- | --- |
+| [repository-types-today-fit.jpg](repository-types-today-fit.jpg) | `packages/explorer/src/shared/types.ts` pinned today, after Fit: 67 connected files, each a card, across `client`, `tests/e2e`, `src` and more. The names are about 5 px tall, unreadable, and the wires are a sheaf. |
+| [repository-types-trial-fit.jpg](repository-types-trial-fit.jpg) | The same pin under the trial, after Fit. Two cards are readable at full size: the pin, with its eight types and their descriptions, and `graph.ts`, which it uses, in its own folder `shared`. Below them stand the closed folders `client`, `scripts` and `tests`, each with its count, and the pin's conduits to them run at rest. The counts at a box's foot are drawn at the card text's 11 px while the folder names are held larger, so after Fit the counts are small ("+50", "+12", "+4"). That is a finding, not yet mended. |
+| [repository-types-trial-hovered.jpg](repository-types-trial-hovered.jpg) | The same with the pointer on the pin. It looks the same as at rest, since the pin's conduits to `client`, `scripts` and `tests` already stand at rest under the trial. |
+| [repository-types-trial-pressed.jpg](repository-types-trial-pressed.jpg) | After a press on `client`'s "+50": `client` stands open around its connected part. Its `types.ts` and `graph-helpers.ts` are cards, its `history` and `bootstrap` folders stand closed with their counts, and the pin's wires reach the new cards. |
+| [dnn-globals-trial-arrival.jpg](dnn-globals-trial-arrival.jpg) | DNN's `Globals.cs` under the trial as a person meets it, before any Fit: the pinned card at reading size, its rows of overloads, and the cards the budget allows beside it. Redrawn tonight, replacing the earlier stills of this pin. |
+| [dnn-globals-trial-fit.jpg](dnn-globals-trial-fit.jpg) | The same after Fit, filling about a third of the frame. The cause is named below. |
+| [dnn-globals-trial-pressed.jpg](dnn-globals-trial-pressed.jpg) | After a press on the first count. |
+
+**Why Fit on DNN fills a third of the frame.** At the farthest look the 2D map draws files only, without their rows. But Fit frames the picture as it would stand with every card's rows: `rowsFrame` in `overview-files.ts` widens and heightens the frame by the rows picture's extra size, `stage.rowsPicture`, from `rowsPictureOf` in `branch-renderer.ts`. That is the 2026-11-13 rule, so that a second press of Fit changes nothing. `Globals.cs` has well over a hundred rows, so its rows picture is several times taller than the files-only picture, and the files-only picture stands small inside that frame. The trial does not cause this; any pinned card with many rows does it. The rule is the overview look's and the camera's (`overview-files.ts`, `controller.fitWhole`), not the cards'. One mend is for Fit to frame the rows picture only when the frame it chooses is at the reading look, where the rows are drawn.

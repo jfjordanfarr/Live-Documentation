@@ -14,7 +14,7 @@ import { MASK_FADE, MASK_KEEP } from "../../palette";
 import { NOT_READ, NOT_READ_COUNT, unreadReason } from "../../panels/sources-facts";
 import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
-import { compareSymbolNames, UNREAD_KIND, type ClosedDirectory, type HiddenContents } from "./branches";
+import { compareSymbolNames, UNREAD_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
@@ -52,6 +52,8 @@ export interface CardContext {
   openDirectory(directory: string): void;
   /** A closed directory's joined counts pressed: show its files joined to the pins, or stop (the hub trial). */
   toggleOpenConnected?(directory: string): void;
+  /** Where the scan root's undrawn files stand: at the picture's foot, or on its handle line at the head (a trial). */
+  rootPlaceAt?(): "foot" | "head";
   recenterNode(node: ExplorerNodePayload): void | Promise<void>;
   togglePinnedSymbol(nodeId: string, symbol: string): void;
   inspectNode(node: ExplorerNodePayload, symbol?: string): void | Promise<void>;
@@ -383,18 +385,29 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
  * counted; the directory's own handle still opens it whole. Drawn in the form of a card's reveal of its connections.
  */
 function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElement {
-  const row = document.createElement("div");
+  const row = createJoinedCounts(closed.path, closed.joined!, path => context.toggleOpenConnected?.(path), "div");
+  row.classList.add("local-directory-joined--box");
+  return row;
+}
+
+/**
+ * A directory's counts of its files joined to the pins, by side, each a press of Open Connected on it: on a closed
+ * directory's box, and on a drawn directory's handle line where the budget left its joined files among its cells, the
+ * pin's own folder among them (root, 2026-12-03: what is folded is counted on its folder, and nowhere else).
+ */
+export function createJoinedCounts(path: string, joined: JoinedCounts, press: (path: string) => void, tag: "div" | "span" = "span"): HTMLElement {
+  const row = document.createElement(tag);
   row.className = "local-directory-joined";
-  for (const [side, count, words] of [["users", closed.joined!.users, "that use the pinned files"], ["used", closed.joined!.used, "that the pinned files use"]] as const) {
+  for (const [side, count, words] of [["users", joined.users, "that use the pinned files"], ["used", joined.used, "that the pinned files use"]] as const) {
     if (!count) continue;
     const button = document.createElement("button");
     button.type = "button";
     button.className = `local-disclosure local-reveal-connections local-directory-joined__${side}`;
     button.textContent = `+${count.toLocaleString()}`;
-    const said = `Open connected: the ${count.toLocaleString()} ${count === 1 ? "file" : "files"} in ${closed.path} ${words}`;
+    const said = `Open connected: the ${count.toLocaleString()} ${count === 1 ? "file" : "files"} in ${path || "the scan root"} ${words}`;
     button.setAttribute("aria-label", said);
     button.title = said;
-    button.addEventListener("click", event => { event.stopPropagation(); context.toggleOpenConnected?.(closed.path); });
+    button.addEventListener("click", event => { event.stopPropagation(); press(path); });
     button.addEventListener("keydown", event => event.stopPropagation());
     row.append(button);
   }
@@ -584,7 +597,7 @@ function fieldMarkup(field: CellField, width: number, height: number, shape: Clo
     // The kind's colour is the stylesheet's (local.css), from the palette, so that a palette chosen later re-colours the
     // cell; so is the marble's far tint, mixed there from the two shares the cell carries (2026-11-17).
     const shares = c.marble ? ` style="--offers-share: ${c.marble.offers.toFixed(4)}; --uses-share: ${c.marble.uses.toFixed(4)}"` : "";
-    const at = `cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" data-kind="${cellKind(c.kind)}"${shares}${mark(order)}`;
+    const at = `cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" data-kind="${cellKind(c.kind)}"${c.joined ? " data-joined" : ""}${shares}${mark(order)}`;
     if (!c.name) return `<circle class="local-cell" ${at}/>`;
     return marked ? `<circle class="local-cell local-cell--named" ${at}/>` : `<circle class="local-cell local-cell--named" ${at}><title>${escapeText(c.name)}</title></circle>`;
   };
@@ -617,6 +630,9 @@ const MAX_INLINE_CELLS_WIDTH = 88;
 /** A cell's kind as the stylesheet colours it: a file no reader read is sunk in no kind's colour; any other, its archetype's. */
 const cellKind = (kind: string | undefined): string => kind === UNREAD_KIND ? UNREAD_KIND : spatialKindOf(kind);
 
+/** The scan root's name where a scan holds no folder name of its own, as the top bar and the search say it. */
+const SCAN_ROOT = "Scan root";
+
 /**
  * The scan root's place for its own unread files that Display's Show Unread Files unticked leaves undrawn (2026-12-03):
  * the root has no line of its own for the cells a drawn directory shows for what it holds and does not draw, so they
@@ -647,6 +663,19 @@ export function createRootUnread(context: CardContext, hidden: HiddenContents): 
   words.className = "local-unread-place__count";
   words.textContent = said;
   line.append(cells, words);
+  // As the scan root's handle line (Tuning's Scan Root's Files, a trial of 2026-12-03), the place stands at the
+  // picture's head and is named as the top bar names the root, so that whose its files are is said, as a folder's
+  // handle says whose its cells are.
+  if (context.rootPlaceAt?.() === "head") {
+    place.classList.add("local-unread-place--head");
+    const name = document.createElement("span");
+    name.className = "local-unread-place__name";
+    name.textContent = SCAN_ROOT;
+    line.prepend(name);
+    place.setAttribute("aria-label", `${SCAN_ROOT}: ${said}`);
+  }
+  // Under the hub trial, the scan root's own files joined to the pins among these cells, counted by side.
+  if (hidden.joined) line.append(createJoinedCounts("", hidden.joined, path => context.toggleOpenConnected?.(path)));
   place.append(line);
   return place;
 }
@@ -744,7 +773,7 @@ function openCellsPicker(
   // The scan root's cells (its unread files, Show Unread Files unticked) are counted in the count's words of its place
   // and headed by the words the map's top bar uses.
   const summary = directory === "" ? NOT_READ_COUNT(hidden.files.length) : countsOf(hidden.files.length, hidden.directories.length);
-  const leaf = directory.split("/").pop() || directory || "Scan root";
+  const leaf = directory.split("/").pop() || directory || SCAN_ROOT;
   const picker = document.createElement("div");
   picker.className = `local-cells-picker local-closed-cells--${style.cells}`;
   picker.dataset.directory = directory;
@@ -910,6 +939,9 @@ function markToolbar(tag: "span" | "div", className: string, directory: string, 
   element.dataset.directory = directory;
   const svg = document.createElementNS(SVG, "svg");
   svg.classList.add("local-handle-cells");
+  // Under the hub trial, a line holding cells joined to the pins says so once, so that the stylesheet fades the rest of
+  // its cells by a plain attribute rather than a `:has()` the page re-matches on every change (local.css).
+  if (hidden.contents.files.some(file => file.joined)) svg.dataset.joined = "";
   svg.setAttribute("aria-hidden", "true");
   svg.style.left = `${svgLeft}px`;
   element.append(svg);

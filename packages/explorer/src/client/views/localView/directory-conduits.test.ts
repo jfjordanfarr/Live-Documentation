@@ -183,6 +183,16 @@ describe("directory-conduits", () => {
       expect(hovered.litKeys.has(conduitKey(conduits[1]))).toBe(true);
       expect(hovered.litKeys.has(conduitKey(conduits[2]))).toBe(false);
     });
+
+    it("stands a pinned file's own conduits at rest under the hub trial, in Grid as in Flow, lit only on hover", () => {
+      const pinned = new Set(["graph.ts"]);
+      const grid = visibleDirectoryConduits(conduits, "grid", null, pinned);
+      expect(grid.shown).toEqual([conduits[1]]);
+      expect(grid.litKeys.size).toBe(0);
+      const flow = visibleDirectoryConduits(conduits, "flow", null, pinned);
+      expect(flow.shown).toEqual(conduits);
+      expect(visibleDirectoryConduits(conduits, "grid", "adapters", pinned).litKeys.has(conduitKey(conduits[1]))).toBe(true);
+    });
   });
 
   describe("conduitStrokeWidth, conduitDescription & conduitRoute", () => {

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-scene.ts`
-- Generated At: 2026-12-03T19:49:39.085Z
+- Generated At: 2026-12-03T22:46:36.251Z
 
 ## Authored
 ### Purpose
@@ -91,21 +91,21 @@ The tree of boxes and the stacks of each column, before any measuring.
 
 #### `SceneMeasurer` {#symbol-scenemeasurer}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L133)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L135)
 
 ##### `SceneMeasurer` — Summary
 What the layout asks of the page, or of a capture of it.
 
 #### `SceneMeasurement` {#symbol-scenemeasurement}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L141)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L143)
 
 ##### `SceneMeasurement` — Summary
 What the measurer found: each card's height, where each pin sits, and each drawn directory's label height.
 
 #### `Scene` {#symbol-scene}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L149)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L151)
 - Extends: [`ScenePlan`](#symbol-sceneplan)
 
 ##### `Scene` — Summary
@@ -113,7 +113,7 @@ The laid-out scene.
 
 #### `planBranches` {#symbol-planbranches}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L169)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L171)
 - Returns: [`ScenePlan`](#symbol-sceneplan)
 - Parameters: `branches`: [`BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph)
 
@@ -124,14 +124,14 @@ among them by row; then its own files, with the lanes that follow them.
 
 #### `hostOf` {#symbol-hostof}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L237)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L241)
 
 ##### `hostOf` — Summary
 The box whose element holds a box's elements: itself, unless it is a directory's loose files, which share their parent's.
 
 #### `rowItemsOf` {#symbol-rowitemsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L240)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L244)
 - Parameters: `box`: [`SceneBox`](#symbol-scenebox)
 
 ##### `rowItemsOf` — Summary
@@ -139,7 +139,7 @@ A drawn directory's own cards, including its invisible file buckets, but no nest
 
 #### `layoutScene` {#symbol-layoutscene}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L264)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L268)
 - Returns: [`Scene`](#symbol-scene)
 - Parameters: `plan`: [`ScenePlan`](#symbol-sceneplan); `branches`: [`BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph); `measurer`: [`SceneMeasurer`](#symbol-scenemeasurer); `tuning`: [`SceneTuning`](#symbol-scenetuning)
 
@@ -155,7 +155,7 @@ containing box is re-solved under the original placement constraints.
 
 #### `sceneDifferences` {#symbol-scenedifferences}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L382)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L405)
 - Parameters: `a`: [`Scene`](#symbol-scene); `b`: [`Scene`](#symbol-scene)
 
 ##### `sceneDifferences` — Summary
@@ -179,6 +179,7 @@ measures and lays out (`branch-renderer.ts`).
 - [`branch-routing.LANE_PITCH`](./branch-routing.ts.mdmd.md#symbol-lane_pitch)
 - [`branches.BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)
+- [`branches.isRootHead`](./branches.ts.mdmd.md#symbol-isroothead)
 - [`branches.isRootUnread`](./branches.ts.mdmd.md#symbol-isrootunread)
 - [`directory-bands.DirectoryBand`](./directory-bands.ts.mdmd.md#symbol-directoryband) (type-only)
 - [`directory-handle.stripColumns`](./directory-handle.ts.mdmd.md#symbol-stripcolumns)

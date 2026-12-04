@@ -1,0 +1,118 @@
+import { expect, test, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { HUB_LIMIT } from "../../packages/explorer/src/client/views/localView/branches";
+import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
+import { localMapSettled } from "./still-picture";
+
+/**
+ * A pin on a file that many use, under Tuning's Pin That Many Use trial (2026-12-03): the picture past N connected files
+ * is the pin's own path in the tree with every folder beside it that holds connected files closed and counted, the
+ * owner's "0 hops was indeed MASSIVELY helpful in 3D" brought to 2D. The neighbourhood is made, not taken: a TypeScript
+ * program of 300 files that use one hub, 120 of them in the hub's own folder, 100 in ten folders under `src/app`, and
+ * 80 in `tools`, and four files the hub uses in `src/lib`, built into an Explorer as the samples are
+ * (`scripts/live-docs/visualize-sample.ts`) and served by the case itself.
+ *
+ * What it holds: the cards drawn are at most N and the pin; every connected file is counted, the counts on the folders
+ * summing to the 300 users and the four used; a count's press, Open Connected, draws its folder's part (`src/app`'s ten
+ * folders, closed and counted); nothing connected is said to be hidden by a filter; and the pin's longest task stays
+ * under a bound.
+ */
+test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+
+/**
+ * The pin's longest task's bound, by the repository's rule, at least twice the most measured, idle and beside load.
+ * Provisional until the quiet machine's measurement of 2026-12-03 sets it: twice the 472 ms the trial's 223-card
+ * dbatools pin took beside load, rounded up.
+ */
+const LONGEST_TASK_MS = 1_000;
+
+const USERS = { own: 120, app: 100, tools: 80 };
+const USED = 4;
+
+let site = "", server: http.Server | null = null, base = "";
+
+/** The made program: the hub, its users and the files it uses. */
+function makeProgram(): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hub-pins-"));
+  const write = (relative: string, text: string): void => {
+    fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
+    fs.writeFileSync(path.join(root, relative), text);
+  };
+  write("tsconfig.json", JSON.stringify({ compilerOptions: { target: "es2022", module: "esnext", moduleResolution: "bundler", strict: true } }));
+  const lib = Array.from({ length: USED }, (_, at) => `part${at}`);
+  for (const part of lib) write(`src/lib/${part}.ts`, `export function ${part}(): number { return ${part.length}; }\n`);
+  write("src/core/hub.ts", `${lib.map(part => `import { ${part} } from "../lib/${part}";`).join("\n")}\n\nexport function hub(): number {\n  return ${lib.map(part => `${part}()`).join(" + ")};\n}\n`);
+  const user = (relative: string, toHub: string, name: string): void => write(relative, `import { hub } from "${toHub}";\n\nexport function ${name}(): number {\n  return hub();\n}\n`);
+  for (let at = 0; at < USERS.own; at += 1) user(`src/core/near${at}.ts`, "./hub", `near${at}`);
+  for (let at = 0; at < USERS.app; at += 1) user(`src/app/feature${at % 10}/use${at}.ts`, "../../core/hub", `use${at}`);
+  for (let at = 0; at < USERS.tools; at += 1) user(`tools/tool${at}.ts`, "../src/core/hub", `tool${at}`);
+  return root;
+}
+
+test.beforeAll(() => {
+  test.setTimeout(300_000);
+  const program = makeProgram();
+  site = fs.mkdtempSync(path.join(os.tmpdir(), "hub-pins-site-"));
+  execFileSync(process.execPath, [path.join("node_modules", "tsx", "dist", "cli.mjs"), "--tsconfig", "./tsconfig.base.json", "scripts/live-docs/visualize-sample.ts", "--program", program, "--output", site],
+    { cwd: path.resolve(__dirname, "../.."), stdio: "ignore", timeout: 240_000 });
+  fs.rmSync(program, { recursive: true, force: true });
+  const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+  server = http.createServer((request, response) => {
+    const at = new URL(request.url!, "http://127.0.0.1");
+    const local = path.join(site, decodeURIComponent(at.pathname === "/" ? "/index.html" : at.pathname));
+    if (!local.startsWith(site) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) { response.writeHead(404); response.end(); return; }
+    response.writeHead(200, { "content-type": types[path.extname(local)] ?? "application/octet-stream" });
+    fs.createReadStream(local).pipe(response);
+  });
+  return new Promise<void>(resolve => server!.listen(0, "127.0.0.1", () => { base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`; resolve(); }));
+});
+
+test.afterAll(() => {
+  server?.close();
+  if (site) fs.rmSync(site, { recursive: true, force: true });
+});
+
+/** The counts on the picture's folders, by side, summed. */
+const counted = (page: Page) => page.evaluate(() => {
+  const sum = (selector: string): number => [...document.querySelectorAll(`#map-container ${selector}`)].reduce((total, button) => total + Number((button.textContent ?? "").replace(/[^\d]/gu, "")), 0);
+  return { users: sum(".local-directory-joined__users"), used: sum(".local-directory-joined__used") };
+});
+
+test("a pin that 300 files use draws at most N cards and the pin, counts every connected file on its folder, and a count's press draws its part", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __long: number[] };
+    w.__long = [];
+    new PerformanceObserver(list => { for (const entry of list.getEntries()) w.__long.push(entry.duration); }).observe({ type: "longtask", buffered: true });
+  });
+  const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
+    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), layout: { localMap: { hubPins: "folders" as const } } };
+  await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
+  await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
+  await localMapSettled(page);
+
+  const cards = await page.locator("#map-container .node-card[data-id]").count();
+  expect(cards, "the cards: at most N and the pin").toBeLessThanOrEqual(HUB_LIMIT + 1);
+  expect(await counted(page), "every connected file counted on its folder, by side").toEqual({ users: USERS.own + USERS.app + USERS.tools, used: USED });
+  // The pin's own folder counts its 120 on its handle; `src/app` and `tools` stand closed with theirs.
+  await expect(page.locator('#map-container .local-directory-closed[data-directory="src/app"] .local-directory-joined__users')).toHaveText(`+${USERS.app}`);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory="tools"] .local-directory-joined__users')).toHaveText(`+${USERS.tools}`);
+  // Nothing the trial folded is said to be hidden by a filter.
+  await expect(page.locator('#map-container .node-card[data-id="src/core/hub.ts"]')).not.toContainText("hidden by filters");
+  const longest = await page.evaluate(() => Math.max(0, ...(window as unknown as { __long: number[] }).__long));
+  expect(longest, "the pin's longest task").toBeLessThan(LONGEST_TASK_MS);
+
+  // Open Connected on `src/app`: its part, its ten folders closed and counted, and every connected file still counted.
+  const press = page.locator('#map-container .local-directory-closed[data-directory="src/app"] .local-directory-joined__users');
+  await expect(press).toHaveAttribute("aria-label", `Open connected: the ${USERS.app} files in src/app that use the pinned files`);
+  await press.click();
+  await localMapSettled(page);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/feature"]')).toHaveCount(10);
+  expect(await counted(page)).toEqual({ users: USERS.own + USERS.app + USERS.tools, used: USED });
+  expect(await page.locator("#map-container .node-card[data-id]").count()).toBeLessThanOrEqual(HUB_LIMIT + 1);
+});
