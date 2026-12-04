@@ -1,0 +1,290 @@
+name: Windows proof
+
+# The tool on a real Windows machine, beside the same steps on Linux: the scanning page opened from disk in Edge and
+# in Chromium, the engine's own tests, and the command line over this repository, its sample folders and the pinned
+# real repositories. Every folder scanned is digested, and the last job holds Windows' bytes to Linux's. Each verdict
+# is also an annotation, which GitHub serves for a public run to anyone, where the log asks for an account. It is
+# never required for a merge; the owner reads it, and so does any agent, from the commit's check runs.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  schedule:
+    # Daily, so that a change of the runner's Windows, Edge or Git is met without a push.
+    - cron: "30 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  command-line:
+    name: Command line on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: "true"
+    steps:
+      - name: Let git write paths past 260 characters
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
+
+      - name: Checkout, without the record's pictures
+        uses: actions/checkout@v6
+        with:
+          # The clone without pictures of AI-Agent-Workspace/README.md: every file but the record's pictures and video.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/AI-Agent-Workspace/**/*.png
+            !/AI-Agent-Workspace/**/*.jpg
+            !/AI-Agent-Workspace/**/*.jpeg
+            !/AI-Agent-Workspace/**/*.webp
+            !/AI-Agent-Workspace/**/*.webm
+            !/AI-Agent-Workspace/**/*.gif
+            !/AI-Agent-Workspace/**/*.zip
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Windows PowerShell 5.1 hands npm the options after --
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $expected = node -p "require('./packages/generator/package.json').version"
+          $printed = ((npm run -s live-docs:generate -- --version) | Out-String).Trim()
+          if ($printed -eq $expected) {
+            Write-Output "::notice title=Windows PowerShell $($PSVersionTable.PSVersion)::npm run live-docs:generate -- --version printed $printed, the generator's version: the documented command lines reach the tool as typed."
+          } else {
+            Write-Output "::error title=Windows PowerShell $($PSVersionTable.PSVersion)::npm run live-docs:generate -- --version printed '$printed' where the generator's version is $expected: PowerShell or npm took the options after -- for npm's own, and every documented command line misbehaves there."
+            exit 1
+          }
+
+      - name: This repository's Live Docs are what this machine writes
+        if: runner.os == 'Windows'
+        run: |
+          if npm run live-docs:generate -- --check; then
+            echo "::notice title=Live Docs on Windows::npm run live-docs:generate -- --check: every Live Doc of this repository, written on Linux, is what Windows writes for the same sources."
+          else
+            echo "::error title=Live Docs on Windows::npm run live-docs:generate -- --check found docs Windows would write differently; the step's log names them."
+            exit 1
+          fi
+
+      # Not on a push: the run fetches from the network and takes minutes, and internal tooling's rule for it is "before
+      # a landing of reader code and on a schedule, never on every push".
+      - name: The standing run over real repositories
+        if: github.event_name != 'push'
+        run: npm run proof:real-repositories -- --cache "$RUNNER_TEMP/real-repositories" --output dist/windows-proof/real-repositories
+
+      - name: Say what the real repositories gave
+        if: github.event_name != 'push'
+        run: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/real-verdict.ts dist/windows-proof/real-repositories/real-repositories.json
+
+      - name: Sample folders as checked out, with CRLF, and under a long path
+        if: success() || failure()
+        run: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/facts.ts --out "dist/windows-proof/digests/node-${{ runner.os }}.digests.json" --scans "$RUNNER_TEMP/real-repositories/runs"
+
+      - name: Keep the run's own output as text
+        if: always()
+        run: |
+          mkdir -p dist/windows-proof/real-repositories/runs
+          if [ -d "$RUNNER_TEMP/real-repositories/runs" ]; then
+            (cd "$RUNNER_TEMP/real-repositories/runs" && find . -name '*.txt' -exec cp --parents {} "$GITHUB_WORKSPACE/dist/windows-proof/real-repositories/runs/" \;)
+          fi
+
+      - name: Upload what the job found
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-proof-command-line-${{ runner.os }}
+          path: dist/windows-proof
+          if-no-files-found: warn
+          retention-days: 14
+
+  page:
+    name: Scanning page in ${{ matrix.browsers }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The browser of the showing is Edge on Windows; Chromium beside it, and on Linux for the bytes.
+          - os: windows-latest
+            browsers: chromium,msedge
+            cases: ""
+          - os: ubuntu-latest
+            browsers: chromium
+            cases: scripts/windows-proof/scanning-page.spec.ts
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: "true"
+      WINDOWS_PROOF_BROWSERS: ${{ matrix.browsers }}
+    steps:
+      - name: Checkout, without the record's pictures
+        uses: actions/checkout@v6
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/AI-Agent-Workspace/**/*.png
+            !/AI-Agent-Workspace/**/*.jpg
+            !/AI-Agent-Workspace/**/*.jpeg
+            !/AI-Agent-Workspace/**/*.webp
+            !/AI-Agent-Workspace/**/*.webm
+            !/AI-Agent-Workspace/**/*.gif
+            !/AI-Agent-Workspace/**/*.zip
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build, then the scanning page and the engine's test page
+        run: |
+          npm run build
+          npm run live-docs:scanner
+          node tests/page-scan/build-page.mjs --out dist/page-scan
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+
+      - name: Say which browsers the page meets
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $edge = (Get-Item "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
+          $windows = (Get-CimInstance Win32_OperatingSystem).Caption + " " + [Environment]::OSVersion.Version
+          Write-Output "::notice title=The machine of the page::$windows; Edge $edge; $([Environment]::ProcessorCount) cores."
+
+      - name: The page, opened from disk, takes a folder, scans it and draws its first map
+        run: npx playwright test --config scripts/windows-proof/playwright.config.ts ${{ matrix.cases }}
+
+      - name: Upload what the job found
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-proof-page-${{ runner.os }}
+          # Digests, one small picture of the first map in each browser, and a failure's screenshot and error text.
+          path: dist/windows-proof
+          if-no-files-found: warn
+          retention-days: 14
+
+  engine-tests:
+    name: Engine's own tests on Windows
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: "true"
+    steps:
+      - name: Let git write paths past 260 characters
+        run: git config --system core.longpaths true
+
+      - name: Checkout, without the record's pictures, with the whole history
+        uses: actions/checkout@v6
+        with:
+          # The history tests read this repository's own renames of September 2026, as in ci.yml.
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/AI-Agent-Workspace/**/*.png
+            !/AI-Agent-Workspace/**/*.jpg
+            !/AI-Agent-Workspace/**/*.jpeg
+            !/AI-Agent-Workspace/**/*.webp
+            !/AI-Agent-Workspace/**/*.webm
+            !/AI-Agent-Workspace/**/*.gif
+            !/AI-Agent-Workspace/**/*.zip
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # Vitest adds its GitHub reporter in a GitHub run, so each failing case is also an annotation with its file and line.
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Integration tests
+        if: success() || failure()
+        run: npm run test:integration
+
+  same-bytes:
+    name: Same bytes on Windows as on Linux
+    needs: [command-line, page]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout, without the record's pictures
+        uses: actions/checkout@v6
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/AI-Agent-Workspace/**/*.png
+            !/AI-Agent-Workspace/**/*.jpg
+            !/AI-Agent-Workspace/**/*.jpeg
+            !/AI-Agent-Workspace/**/*.webp
+            !/AI-Agent-Workspace/**/*.webm
+            !/AI-Agent-Workspace/**/*.gif
+            !/AI-Agent-Workspace/**/*.zip
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Gather every leg's digests
+        uses: actions/download-artifact@v7
+        with:
+          pattern: windows-proof-*
+          path: legs
+
+      - name: Every folder gives one stored form on every machine and in every browser
+        run: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/compare.ts legs
