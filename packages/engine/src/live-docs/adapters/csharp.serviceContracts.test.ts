@@ -280,6 +280,48 @@ describe("csharpAdapter: SOAP service contracts", () => {
       expect(await declared("Site/App_Code/Billing.cs")).toEqual(["{urn:shop}BillingSoap @1"]);
     });
 
+    describe("what the third review of 2026-12-04 found lost or claimed falsely, and now holds", () => {
+      it("a partial class's door stands on the half that carries [WebService], with its name, whichever half the `.asmx` names", async () => {
+        await write("Web/P.asmx.cs", ["public partial class P : WebService { [WebMethod] public int X() { return 1; } }"]);
+        await write("Web/P.Meta.cs", ["[WebService(Namespace = \"urn:partial\", Name = \"Pee\")] public partial class P { }"]);
+        await asmxFile("Web/P.asmx.cs", "P");
+        await write("Web/Q.a.cs", ["public partial class Q : WebService { [WebMethod] public int X() { return 1; } }"]);
+        await write("Web/Q.b.cs", ["[WebService(Namespace = \"urn:q\")] public partial class Q { }"]);
+        await write("Web/Q.asmx", ["<%@ WebService Language=\"C#\" Class=\"Q\" %>"]);
+        expect([await declared("Web/P.asmx.cs"), await declared("Web/P.Meta.cs")]).toEqual([[], ["{urn:partial}PeeSoap @1"]]);
+        expect([await declared("Web/Q.a.cs"), await declared("Web/Q.b.cs")]).toEqual([[], ["{urn:q}QSoap @1"]]);
+      });
+
+      it("finds the class an `.asmx` names in another project, as an assembly-qualified `Class` means, and a nested one written `Outer+Inner`", async () => {
+        await write("Web/Web.csproj", ["<Project />"]);
+        await write("Web/Orders.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Services.Orders, Shop.Services\" %>"]);
+        await write("Web/N.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"N.asmx.cs\" Class=\"Ns.Outer+Inner\" %>"]);
+        await write("Web/N.asmx.cs", ["namespace Ns { public class Outer { [WebService(Namespace = \"urn:n\")] public class Inner : WebService { } } }"]);
+        await write("Services/Services.csproj", ["<Project />"]);
+        await write("Services/Orders.cs", ["namespace Shop.Services { [WebService(Namespace = \"urn:shop\")] public class Orders : WebService { } }"]);
+        expect(await declared("Services/Orders.cs")).toEqual(["{urn:shop}OrdersSoap @1"]);
+        expect(await declared("Web/N.asmx.cs")).toEqual(["{urn:n}InnerSoap @1"]);
+      });
+
+      it("looks past a code-behind that does not declare the class, and gives no door where two classes of the name stand apart", async () => {
+        await write("Web/Web.csproj", ["<Project />"]);
+        await write("Web/S.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"S.asmx.cs\" Class=\"Ns.S\" %>"]);
+        await write("Web/S.asmx.cs", ["namespace Ns { public class Helper { } }"]);
+        await write("Web/Real/S.cs", ["namespace Ns { [WebService(Namespace = \"urn:s\")] public class S : WebService { } }"]);
+        await write("site/Svc.asmx", ["<%@ WebService Language=\"C#\" CodeBehind=\"~/App_Code/Svc.cs\" Class=\"Svc\" %>"]);
+        await write("site/App_Code/Svc.cs", ["[WebService(Namespace = \"urn:site\")] public class Svc : WebService { }"]);
+        await write("tools/Tool.cs", ["[WebService(Namespace = \"urn:tool\")] public class Svc : WebService { }"]);
+        expect(await declared("Web/Real/S.cs")).toEqual(["{urn:s}SSoap @1"]);
+        expect([await declared("site/App_Code/Svc.cs"), await declared("tools/Tool.cs")]).toEqual([[], []]);
+      });
+
+      it("reads a binding's arguments in their places when one names its parameter in place (`name: \"…\", \"urn:…\"`)", async () => {
+        await service("EnterpriseServer/esPackages.asmx.cs", "esPackages", `[WebService(Namespace = "${ES}")]`);
+        await write("Client/NonTrailing.cs", asmxProxy("NonTrailing", `[WebServiceBinding(name: "esPackagesSoap", "${ES}")]`, "SoapHttpClientProtocol"));
+        expect((await joined("Client/NonTrailing.cs")).lines).toEqual([{ specifier: "EnterpriseServer/esPackages.asmx.cs", symbols: [`{${ES}}esPackagesSoap`] }]);
+      });
+    });
+
     it("reads no attribute inside a comment or a section the compiler leaves out", async () => {
       await write("Service/Commented.cs", [
         "// [ServiceContract(Namespace = \"http://example/\")]",

@@ -201,7 +201,7 @@ interface DeclaredType {
   /** The attribute-routed actions it declares, read from their own text; their routes are named in `attributeRoutes`, which knows the scan. */
   routedActions:   RoutedAction[];
   /** What it serves were an `.asmx` file to name it: its contract's name, at its `[WebService]` attribute or its name (`recordServiceContracts`). */
-  asmx?:           DeclaredRoute;
+  asmx?:           DeclaredRoute & { attributed: boolean };
   /** The SOAP service contracts it declares (`recordServiceContracts`), each at the attribute that names it. */
   serviceContracts: DeclaredRoute[];
   /** The scope its documentation's references are resolved from: inside the type, where its own members are in scope. */
@@ -1340,10 +1340,12 @@ class FileExtractor {
         const named = value.parent?.type === "attribute_argument" ? value.parent.childForFieldName("name") : null;
         return named && named.nextSibling?.type === ":" ? named.text : undefined;
       };
-      const byPlace = attribute.positional.filter((value) => parameterOf(value) === undefined);
+      // An argument named by its parameter keeps its place when it stands in it (C#'s non-trailing named arguments), so a
+      // place is counted over every argument, and one at the place that names another parameter is no value for it.
+      const placed = position === undefined ? undefined : attribute.positional[position];
       const written = attribute.named.get(name)
         ?? (parameter === undefined ? undefined : attribute.positional.find((value) => parameterOf(value) === parameter))
-        ?? (position === undefined ? undefined : byPlace[position]);
+        ?? (placed !== undefined && parameterOf(placed) === undefined ? placed : undefined);
       return written === undefined ? undefined : (wholeLiteral(written) ?? null);
     };
     const at = (attribute: DeclaredAttribute | undefined): Pick<DeclaredRoute, "line" | "character"> => {
@@ -1375,7 +1377,7 @@ class FileExtractor {
     const name      = service ? argument(service, "Name") : undefined;
     const namespace = service ? argument(service, "Namespace") : undefined;
     if (name === null || namespace === null) return;
-    declared.asmx = { name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${xmlLocalName(name ?? typeName)}Soap`), ...at(service) };
+    declared.asmx = { name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${xmlLocalName(name ?? typeName)}Soap`), ...at(service), attributed: service !== undefined };
   }
 
   /** A string expression that reads like SQL is kept, to be folded and searched for the objects it names. */
@@ -2636,28 +2638,31 @@ function serviceContractDependencies(facts: FileFacts, thisFile: string, symbolI
   return { dependencies, notices };
 }
 
-/** The classes the scan's `.asmx` files name: by the code-behind file each names, and, for one that names none, by its project. */
-interface AsmxServices {
-  /** The qualified class names each code-behind file is named with. */
-  byFile:    Map<string, Set<string>>;
-  /** `project folder` NUL `class`, for an `.asmx` with no code-behind (`""` for a file in no project). */
-  byProject: Set<string>;
-}
+/** The ASMX doors of the scan, by the file each stands in: one for each class an `.asmx` file names that the scan finds. */
+type AsmxDoors = Map<string, DeclaredRoute[]>;
 
-const asmxCache = new WeakMap<WorkspaceFileIndex, Promise<AsmxServices>>();
+const asmxCache = new WeakMap<WorkspaceFileIndex, Promise<AsmxDoors>>();
 
 /**
- * The classes the scan's `.asmx` files name, read once per run: each file's `WebService` directive, its `Class` (an
- * assembly after a comma dropped) and its `CodeBehind`, resolved as the ASP.NET reader resolves a directive's path
- * (`resolveDirectivePath`). An `.asmx` is ASP.NET's own word that the class answers SOAP at that address; a class no
- * `.asmx` names serves none, whatever methods it marks (the third milestone of 2026-12-04).
+ * The ASMX services the scan's `.asmx` files name, read once per run, each a door on the class it names: the directive's
+ * `Class` (an assembly after a comma dropped, CLR's `Outer+Inner` read as `Outer.Inner`), found among the scan's classes
+ * that are no proxy. Where the class is: in the code-behind the directive names (`CodeBehind`, resolved as the ASP.NET
+ * reader resolves a directive's path) when it declares the class; else in the `.asmx`'s project; else anywhere in the scan,
+ * as `Class="Ns.X, Assembly"` names a class of another assembly. Several classes of the name where it is looked for, not
+ * the halves of one partial class, give no door. A partial class's door stands on the half that carries `[WebService]`,
+ * else on the code-behind's, else on the first by path, and its name is read from the attribute wherever it stands. An
+ * `.asmx` is ASP.NET's own word that the class answers SOAP at that address; a class no `.asmx` names serves none,
+ * whatever methods it marks (the third milestone of 2026-12-04, and the third review's partial, nested, stale and
+ * assembly-qualified cases).
  */
-function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<AsmxServices> {
-  if (!fileIndex) return Promise.resolve({ byFile: new Map(), byProject: new Set() });
+function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, table: TypeTable): Promise<AsmxDoors> {
+  if (!fileIndex) return Promise.resolve(new Map<string, DeclaredRoute[]>());
   let pending = asmxCache.get(fileIndex);
   if (!pending) {
     pending = (async () => {
-      const services: AsmxServices = { byFile: new Map(), byProject: new Set() };
+      const doors: AsmxDoors = new Map();
+      const projectOf = (file: string): string => nearestProjectFolder(file, fileIndex) ?? "";
+      const placed = new Set<string>();
       for (const file of Array.from(fileIndex).filter((candidate) => /\.asmx$/iu.test(candidate)).sort(compareText)) {
         let text: string;
         try {
@@ -2668,28 +2673,33 @@ function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | und
           continue;
         }
         for (const directive of readDirectives(text, "webservice").filter((candidate) => candidate.name === "webservice")) {
-          const written = directive.attributes.get("class")?.split(",")[0]?.trim();
+          const written = directive.attributes.get("class")?.split(",")[0]?.trim().replace(/\+/gu, ".");
           if (!written) continue;
+          const candidates = (table.byQualifiedName.get(written) ?? []).filter((record) => record.type.asmx !== undefined);
+          if (candidates.length === 0) continue;
           const codeBehind = directive.attributes.get("codebehind")?.trim();
           const resolved = codeBehind ? await resolveDirectivePath(codeBehind, file, workspaceRoot, fileIndex) : undefined;
-          if (resolved && "file" in resolved) services.byFile.set(resolved.file, new Set([...(services.byFile.get(resolved.file) ?? []), written]));
-          else services.byProject.add(`${nearestProjectFolder(file, fileIndex) ?? ""}\u0000${written}`);
+          const behind = resolved && "file" in resolved ? resolved.file : undefined;
+          const near = (project: string) => candidates.filter((record) => projectOf(record.file) === project);
+          const group = behind !== undefined && candidates.some((record) => record.file === behind) ? near(projectOf(behind))
+            : near(projectOf(file)).length > 0 ? near(projectOf(file)) : candidates;
+          // The halves of one partial class, in one project, are one class; any other two of the name are two classes.
+          const one = group.length === 1 || (group.every((record) => record.type.partial) && new Set(group.map((record) => projectOf(record.file))).size === 1);
+          if (!one) continue;
+          const ordered = [...group].sort((left, right) => compareText(left.file, right.file));
+          const carrier = ordered.find((record) => record.type.asmx!.attributed) ?? ordered.find((record) => record.file === behind) ?? ordered[0];
+          const key = `${carrier.file}\u0000${written}`;
+          if (placed.has(key)) continue;
+          placed.add(key);
+          const { attributed: _attributed, ...door } = carrier.type.asmx!;
+          doors.set(carrier.file, [...(doors.get(carrier.file) ?? []), door]);
         }
       }
-      return services;
+      return doors;
     })();
     asmxCache.set(fileIndex, pending);
   }
   return pending;
-}
-
-/** The ASMX doors of a file: each class an `.asmx` names, by this file as its code-behind or, with none named, by the project they share. */
-function asmxDoors(facts: FileFacts, thisFile: string, services: AsmxServices, fileIndex: WorkspaceFileIndex | undefined): DeclaredRoute[] {
-  const named = services.byFile.get(thisFile);
-  const project = fileIndex ? (nearestProjectFolder(thisFile, fileIndex) ?? "") : "";
-  return facts.types
-    .filter((type) => type.asmx && (named?.has(type.qualifiedName) || services.byProject.has(`${project}\u0000${type.qualifiedName}`)))
-    .map((type) => type.asmx!);
 }
 
 /** The workspace files that declare a qualified type name, for adapters of other file kinds. */
@@ -2721,7 +2731,7 @@ export const csharpAdapter: LanguageAdapter = {
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);
     const result: SourceAnalysisResult = {
-      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile), table.lastSegments.has("ApiController"), asmxDoors(facts, thisFile, await asmxServices(workspaceRoot, fileIndex), fileIndex)),
+      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile), table.lastSegments.has("ApiController"), (await asmxServices(workspaceRoot, fileIndex, table)).get(thisFile) ?? []),
       dependencies: resolved.dependencies
     };
     if (facts.program) result.program = facts.program;
