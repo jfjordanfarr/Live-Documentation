@@ -155,6 +155,19 @@ export function checkLines(oracle: LineOracle, files: readonly StoredFile[]): Li
   return verdict;
 }
 
+/**
+ * What `--strict` holds a run to: each corpus whose oracle says a place broken, or a true line read by hand no longer
+ * drawn, as one line a person can read. Empty when every oracle holds. Known misses, said as misses, are no finding.
+ */
+export function strictFindings(corpora: ReadonlyArray<{ name: string; procedures?: ProcedureVerdict; lines?: LineVerdict }>): string[] {
+  const findings: string[] = [];
+  for (const corpus of corpora) {
+    if ((corpus.procedures?.broken.length ?? 0) > 0) findings.push(`${corpus.name}: ${corpus.procedures!.broken.length} places read by hand broken (${corpus.procedures!.broken.map((place) => place.id).join(", ")})`);
+    if ((corpus.lines?.broken.length ?? 0) > 0) findings.push(`${corpus.name}: ${corpus.lines!.broken.length} true lines read by hand no longer drawn`);
+  }
+  return findings;
+}
+
 /** Holds a scan's stored form to a corpus's procedure oracle. */
 export function checkProcedures(oracle: ProcedureOracle, files: readonly StoredFile[]): ProcedureVerdict {
   const links = linksOf(files);

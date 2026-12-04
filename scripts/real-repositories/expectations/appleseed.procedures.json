@@ -23,6 +23,41 @@
     "appleseed-008",
     "appleseed-026"
    ]
+  },
+  {
+   "why": "several scripts of one database's history (the install and its versioned upgrades in Setup/Scripts, and a module's install.sql) create this procedure, and nothing in the text says they are one database, so it is joined to none: root's ruling of 2026-12-04, the owner's to reverse (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md, \"Callers outside SQL\"); each line it leaves undrawn is true by this oracle",
+   "ids": [
+    "appleseed-001",
+    "appleseed-003",
+    "appleseed-004",
+    "appleseed-005",
+    "appleseed-007",
+    "appleseed-009",
+    "appleseed-010",
+    "appleseed-011",
+    "appleseed-012",
+    "appleseed-013",
+    "appleseed-015",
+    "appleseed-016",
+    "appleseed-017",
+    "appleseed-018",
+    "appleseed-019",
+    "appleseed-020",
+    "appleseed-021",
+    "appleseed-022",
+    "appleseed-023",
+    "appleseed-025",
+    "appleseed-047",
+    "appleseed-056",
+    "appleseed-059",
+    "appleseed-062",
+    "appleseed-063",
+    "appleseed-065",
+    "appleseed-066",
+    "appleseed-067",
+    "appleseed-068",
+    "appleseed-069"
+   ]
   }
  ],
  "seed": 20261203,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { StoredFile } from "@live-documentation/stored-form";
 
-import { checkLines, checkProcedures, resolveDocLink, type LineOracle, type ProcedureOracle } from "./expectations";
+import { checkLines, checkProcedures, resolveDocLink, strictFindings, type LineOracle, type ProcedureOracle } from "./expectations";
 
 function file(codePath: string, dependencies: Array<{ label: string; link?: string; symbols?: string[] }>): StoredFile {
   return { codePath, layer: 4, entries: [], authored: "", symbols: [], dependencies: dependencies.map((dependency) => ({ qualifiers: [], ...dependency })) };
@@ -43,6 +43,18 @@ describe("checkProcedures", () => {
     const missed: ProcedureOracle = { ...oracle, sample: oracle.sample.slice(0, 2), knownMisses: [{ why: "through a lambda", ids: "all" }] };
     const verdict = checkProcedures(missed, [file("App/Data.cs", [{ label: "x", link: "../Db/dbo.GetOrder.sql.md", symbols: ["GetOrder"] }])]);
     expect(verdict).toMatchObject({ joined: 1, knownMisses: 1, knownMissesJoined: ["made-001"], broken: [], knownMissWhy: "through a lambda" });
+  });
+});
+
+describe("strictFindings", () => {
+  it("finds a broken place or a true line lost, and no known miss", () => {
+    const verdict = (broken: number) => ({ places: 3, joined: 1, leftAlone: 0, knownMisses: 1, knownMissesJoined: [], broken: Array.from({ length: broken }, (_, at) => ({ id: `made-00${at}`, file: "A.cs", line: 1, wanted: "joined", found: "not joined" })) });
+    const lines = { lines: 2, held: 1, falseDrawn: 0, falseUndrawn: 0, expectedMissing: 1, outOfDate: [], broken: [{ from: "a", to: "b", at: "a:1" }] };
+    expect(strictFindings([{ name: "held", procedures: verdict(0) }])).toEqual([]);
+    expect(strictFindings([{ name: "made", procedures: verdict(2), lines }])).toEqual([
+      "made: 2 places read by hand broken (made-000, made-001)",
+      "made: 1 true lines read by hand no longer drawn"
+    ]);
   });
 });
 

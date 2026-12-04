@@ -6,7 +6,9 @@
  * each one cold with this checkout's command line as a stranger would, one at a time, and writes one table as
  * Markdown and as JSON. A corpus that cannot be fetched, or whose scan crashes, is a row of the table; the command
  * exits 0 whenever it wrote the table, and 1 only when the run itself could not be made (a refused option, a list
- * that breaks its rules, a table that cannot be written). It asks nothing mid-run.
+ * that breaks its rules, a table that cannot be written). With `--strict` it is a gate as well as a report: it exits 2
+ * when it wrote the table and an oracle says a place broken or a true line read by hand lost (`strictFindings`), which
+ * root runs before each landing of reader code (2026-12-04). It asks nothing mid-run.
  *
  * @module
  */
@@ -19,7 +21,7 @@ import { optionValue, runCommand, typedPath, UsageError } from "../live-docs/cli
 import { SAMPLE_MILLISECONDS } from "./child";
 import { readCorpusList, type Corpus, type CorpusList } from "./corpora";
 import pinned from "./corpora.json";
-import type { LineOracle, ProcedureOracle } from "./expectations";
+import { strictFindings, type LineOracle, type ProcedureOracle } from "./expectations";
 import appleseedProcedures from "./expectations/appleseed.procedures.json";
 import bitwardenSqlLines from "./expectations/bitwarden-sql.lines.json";
 import blogengineLines from "./expectations/blogengine.lines.json";
@@ -47,6 +49,8 @@ interface ParsedArgs {
   cache: string;
   output: string;
   only: string[];
+  /** `--strict`: exit 2 when an oracle says a place broken or a true line lost. */
+  strict: boolean;
 }
 
 function parseArgs(argv: string[]): ParsedArgs {
@@ -54,7 +58,8 @@ function parseArgs(argv: string[]): ParsedArgs {
     help: false,
     cache: path.join(os.homedir(), ".cache", "live-documentation", "real-repositories"),
     output: path.join(CHECKOUT, "dist", "real-repositories"),
-    only: []
+    only: [],
+    strict: false
   };
   for (let index = 0; index < argv.length; index += 1) {
     const current = argv[index];
@@ -71,6 +76,9 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       case "--output":
         parsed.output = typedPath(optionValue(argv, ++index, current));
+        break;
+      case "--strict":
+        parsed.strict = true;
         break;
       case "--only":
         parsed.only.push(optionValue(argv, ++index, current));
@@ -100,9 +108,12 @@ function usage(): string {
     "  --output <folder> Where real-repositories.md and real-repositories.json are written",
     "                    (default: dist/real-repositories in this checkout).",
     "  --only <name>     Scan only this corpus of the list (can repeat).",
+    "  --strict          Exit 2 when an oracle says a place broken or a true line lost;",
+    "                    without it the run is a report and exits 0 whatever it found.",
     "  -h, --help        Print this help.",
     "",
-    "Exit code 0 when the table was written, whatever the corpora did; 1 when the run could not be made.",
+    "Exit code 0 when the table was written, whatever the corpora did; 1 when the run could not be made;",
+    "2, with --strict, when the table was written and an oracle says a place broken or a true line lost.",
     "",
     "Examples:",
     `  npm run ${COMMAND}`,
@@ -197,6 +208,10 @@ async function main(): Promise<void> {
   await fs.writeFile(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
   await fs.writeFile(markdownPath, renderTable(report));
   console.log(`[real-repositories] Wrote ${markdownPath} and ${jsonPath}. Memory was read every ${SAMPLE_MILLISECONDS} ms.`);
+  // A gate when asked: the table is written either way, and what broke is said on the way out.
+  const findings = args.strict ? strictFindings(corpora) : [];
+  for (const finding of findings) console.log(`[real-repositories] strict: ${finding}`);
+  if (findings.length > 0) process.exitCode = 2;
 }
 
 /** Fetches and scans one corpus; whatever befalls it becomes its row. */
