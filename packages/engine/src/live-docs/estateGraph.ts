@@ -191,7 +191,13 @@ function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, manifest: boo
     if (!manifest || edge.to !== undefined || edge.link !== undefined) {
       return none;
     }
-    return { targets: projects.filter((project) => project.scan !== scan && (project.name === edge.label || stem(project.file) === edge.label)), several: [] };
+    // A project or assembly a manifest names by name (a project reference whose file is not in its scan, an assembly
+    // reference no project of its scan builds) keeps the readers' rule of one creator too: joined where exactly one
+    // project file of the other scans has that name, and said where several do. Until 2026-12-04 it was joined to every
+    // one, so that a checkout's copies scanned apart drew each copy's DLL reference to every other copy's project (an
+    // independent review of the shared Bin rule, `Probes/shared-bin/README.md`).
+    const named = projects.filter((project) => project.scan !== scan && (project.name === edge.label || stem(project.file) === edge.label));
+    return new Set(named.map((project) => project.file)).size <= 1 ? { targets: named, several: [] } : { targets: [], several: named };
   }
   const landed = edge.to === undefined ? undefined : doorOf(files[edge.to], edge.toSymbol);
   const name = edge.to === undefined ? edge.label : landed?.name;
