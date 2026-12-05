@@ -627,6 +627,136 @@ describe("csharpAdapter", () => {
           await write("App/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
           expect(await links("App/Uses.cs")).toEqual([]);
         });
+
+        it("reads MSBuild 15 attribute HintPath and SpecificVersion, decoded %XX in Include, blocks when an unnamed project builds into the same folder, and does not self-block when one project mixes placed and unplaced outputs", async () => {
+          await write("Lib/Lib.csproj", [
+            "<Project ToolsVersion=\"4.0\">",
+            "  <PropertyGroup><AssemblyName>My%20Lib</AssemblyName></PropertyGroup>",
+            "  <PropertyGroup Condition=\" '$(Configuration)' == 'Debug' \"><OutputPath>..\\Bin\\</OutputPath></PropertyGroup>",
+            "  <PropertyGroup Condition=\" '$(Configuration)' == 'Release' \"><OutputPath>$(SolutionDir)Bin\\</OutputPath></PropertyGroup>",
+            "</Project>"
+          ]);
+          await write("Lib/Widget.cs", ["namespace Shop { public class Widget { } }"]);
+          await write("Attr/Attr.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><Reference include=\"My%20Lib, Version=1.0.0.0\" SpecificVersion=\"false\" HintPath=\"..\\Bin\\My%20Lib.dll\" /></ItemGroup></Project>"]);
+          await write("Attr/Uses.cs", ["namespace Shop { class Uses { Widget w; } }"]);
+          await write("Named/Named.csproj", built("..\\Shared\\"));
+          await write("Named/Part.cs", ["namespace Shop { public class Part { } }"]);
+          await write("Dynamic/Dynamic.csproj", built("..\\Shared\\", [], ["  <PropertyGroup><AssemblyName>$(RootNamespace)</AssemblyName></PropertyGroup>"]));
+          await write("Dynamic/Hidden.cs", ["namespace Shop { public class Hidden { } }"]);
+          await write("Caller/Caller.csproj", built("bin\\", [["Named", "..\\Shared\\Named.dll"]]));
+          await write("Caller/Uses.cs", ["namespace Shop { class Uses { Part p; } }"]);
+          expect(await links("Attr/Uses.cs")).toEqual(["Lib/Widget.cs"]);
+          expect(await links("Caller/Uses.cs")).toEqual([]);
+        });
+
+        it("reads file-based ASP.NET Web Site projects and their ProjectReferences from Visual Studio solutions", async () => {
+          for (const copy of ["Coded", "Designer"]) {
+            await write(`${copy}/Common/Common.csproj`, built("bin\\"));
+            await write(`${copy}/Common/Vendor.cs`, ["namespace Purchase { public class Vendor { } }"]);
+            await write(`${copy}/Site/Default.aspx.cs`, ["namespace Purchase.Web { public class Default { Vendor v; } }"]);
+            await write(`${copy}/Purchase.sln`, [
+              "Microsoft Visual Studio Solution File, Format Version 11.00",
+              "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Common\", \"Common\\Common.csproj\", \"{11111111-1111-1111-1111-111111111111}\"",
+              "EndProject",
+              "Project(\"{E24C65DC-7377-472B-9ABA-BC803B73C61A}\") = \"Site\", \"Site\\\", \"{22222222-2222-2222-2222-222222222222}\"",
+              "\tProjectSection(WebsiteProperties) = preProject",
+              "\t\tProjectReferences = \"{11111111-1111-1111-1111-111111111111}|Common.dll;\"",
+              "\tEndProjectSection",
+              "EndProject"
+            ]);
+          }
+          // IIS-URL Web Site entry resolved through Debug.AspNetCompiler.PhysicalPath.
+          await write("Iis/Core/Core.csproj", built("bin\\"));
+          await write("Iis/Core/Order.cs", ["namespace Iis { public class Order { } }"]);
+          await write("Iis/Portal/Home.aspx.cs", ["namespace Iis.Portal { public class Home { Order o; } }"]);
+          await write("Iis/Iis.sln", [
+            "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Core\", \"Core\\Core.csproj\", \"{33333333-3333-3333-3333-333333333333}\"",
+            "EndProject",
+            "Project(\"{E24C65DC-7377-472B-9ABA-BC803B73C61A}\") = \"http://localhost/Portal\", \"http://localhost/Portal\", \"{44444444-4444-4444-4444-444444444444}\"",
+            "\tProjectSection(WebsiteProperties) = preProject",
+            "\t\tProjectReferences = \"{33333333-3333-3333-3333-333333333333}|Core.dll;\"",
+            "\t\tDebug.AspNetCompiler.PhysicalPath = \"Portal\\\"",
+            "\tEndProjectSection",
+            "EndProject"
+          ]);
+          expect(await links("Coded/Site/Default.aspx.cs")).toEqual(["Coded/Common/Vendor.cs"]);
+          expect(await links("Designer/Site/Default.aspx.cs")).toEqual(["Designer/Common/Vendor.cs"]);
+          expect(await links("Iis/Portal/Home.aspx.cs")).toEqual(["Iis/Core/Order.cs"]);
+        });
+
+        // Independent adversarial review (2026-12-05): MSBuild / Roslyn oracle cases for SDK output folders,
+        // PublicKeyToken, single-quoted attributes, %XX escapes on ProjectReference, Include="Lib.dll", Aliases, and Web Sites.
+        it("honors SDK AppendTargetFrameworkToOutputPath/RuntimeIdentifier combinations, PublicKeyToken, single-quoted and escaped references, Aliases, and Web Site PhysicalPath/transitivity", async () => {
+          // 1.3A: Unconditional AppendTargetFrameworkToOutputPath=false without RID must NOT match phantom net48 subfolder.
+          await write("NoTfm/NoTfm.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net48</TargetFramework><OutputPath>..\\BinA\\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath></PropertyGroup></Project>"]);
+          await write("NoTfm/Alpha.cs", ["namespace R13 { public class Alpha { } }"]);
+          await write("GhostA/GhostA.csproj", built("bin\\", [["NoTfm", "..\\BinA\\net48\\NoTfm.dll"]]));
+          await write("GhostA/Use.cs", ["namespace R13 { class Use { Alpha a; } }"]);
+          await write("RealA/RealA.csproj", built("bin\\", [["NoTfm", "..\\BinA\\NoTfm.dll"]]));
+          await write("RealA/Use.cs", ["namespace R13 { class Use { Alpha a; } }"]);
+
+          // 1.3B: Unconditional AppendTargetFrameworkToOutputPath=false WITH RID builds into BinB/linux-x64, NOT BinB/net10.0.
+          await write("RidBare/RidBare.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework><RuntimeIdentifier>linux-x64</RuntimeIdentifier><OutputPath>..\\BinB\\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath></PropertyGroup></Project>"]);
+          await write("RidBare/Beta.cs", ["namespace R13 { public class Beta { } }"]);
+          await write("RealB/RealB.csproj", built("bin\\", [["RidBare", "..\\BinB\\linux-x64\\RidBare.dll"]]));
+          await write("RealB/Use.cs", ["namespace R13 { class Use { Beta b; } }"]);
+          await write("GhostB/GhostB.csproj", built("bin\\", [["RidBare", "..\\BinB\\net10.0\\RidBare.dll"]]));
+          await write("GhostB/Use.cs", ["namespace R13 { class Use { Beta b; } }"]);
+
+          // 1.3C: Conditional AppendRuntimeIdentifierToOutputPath=false must not wipe Debug's RID output.
+          await write("CondRid/CondRid.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework><RuntimeIdentifier>linux-x64</RuntimeIdentifier><OutputPath>..\\BinC\\</OutputPath><AppendRuntimeIdentifierToOutputPath Condition=\"'$(Configuration)'=='Release'\">false</AppendRuntimeIdentifierToOutputPath></PropertyGroup></Project>"]);
+          await write("CondRid/Gamma.cs", ["namespace R13 { public class Gamma { } }"]);
+          await write("RealC/RealC.csproj", built("bin\\", [["CondRid", "..\\BinC\\net10.0\\linux-x64\\CondRid.dll"]]));
+          await write("RealC/Use.cs", ["namespace R13 { class Use { Gamma g; } }"]);
+
+          // 1.4: Strong-named PublicKeyToken without Version= and without SpecificVersion=False must NOT join.
+          await write("Signed/Signed.csproj", built("..\\BinD\\"));
+          await write("Signed/Delta.cs", ["namespace R14 { public class Delta { } }"]);
+          await write("Pkt/Pkt.csproj", ["<Project ToolsVersion=\"4.0\"><ItemGroup><Reference Include=\"Signed, Culture=neutral, PublicKeyToken=b77a5c561934e089\"><HintPath>..\\BinD\\Signed.dll</HintPath></Reference></ItemGroup></Project>"]);
+          await write("Pkt/Use.cs", ["namespace R14 { class Use { Delta d; } }"]);
+
+          // 1.5 + 2.7 + 1.15: Single-quoted ReferenceOutputAssembly='false', %20-escaped ProjectReference, Include="Lib.dll", and Aliases.
+          await write("My Lib/My Lib.csproj", built("..\\BinE\\"));
+          await write("My Lib/Eps.cs", ["namespace R15 { public class Eps { } }"]);
+          await write("NoOut/NoOut.csproj", built("bin\\"));
+          await write("NoOut/Zeta.cs", ["namespace R15 { public class Zeta { } }"]);
+          await write("SingleQ/SingleQ.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><ProjectReference Include='..\\NoOut\\NoOut.csproj' ReferenceOutputAssembly='false' /><ProjectReference Include='..\\My%20Lib\\My%20Lib.csproj' /></ItemGroup></Project>"]);
+          await write("SingleQ/Use.cs", ["namespace R15 { class Use { Eps e; Zeta z; } }"]);
+          await write("WithDll/WithDll.csproj", ["<Project ToolsVersion=\"4.0\"><ItemGroup><Reference Include=\"My Lib.dll\"><HintPath>..\\BinE\\My Lib.dll</HintPath></Reference></ItemGroup></Project>"]);
+          await write("WithDll/Use.cs", ["namespace R15 { class Use { Eps e; } }"]);
+          await write("Aliased/Aliased.csproj", ["<Project ToolsVersion=\"4.0\"><ItemGroup><Reference Include=\"My Lib\"><HintPath>..\\BinE\\My Lib.dll</HintPath><Aliases>ExtAlias</Aliases></Reference></ItemGroup></Project>"]);
+          await write("Aliased/Use.cs", ["namespace R15 { class Use { Eps e; } }"]);
+
+          // 2.8: Custom config PhysicalPath, IIS Express virtual name, and transitive Web Site reach.
+          await write("Ws/Core/Core.csproj", built("bin\\"));
+          await write("Ws/Core/Deep.cs", ["namespace WsNs { public class Deep { } }"]);
+          await write("Ws/Mid/Mid.csproj", ["<Project ToolsVersion=\"4.0\"><ItemGroup><ProjectReference Include=\"..\\Core\\Core.csproj\" /></ItemGroup></Project>"]);
+          await write("Ws/Mid/Middle.cs", ["namespace WsNs { public class Middle { } }"]);
+          await write("Ws/Portal/Page.aspx.cs", ["namespace WsNs.Web { public class Page { Middle m; Deep d; } }"]);
+          await write("Ws/Ws.sln", [
+            "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Core\", \"Core\\Core.csproj\", \"{A1111111-1111-1111-1111-111111111111}\"",
+            "EndProject",
+            "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Mid\", \"Mid\\Mid.csproj\", \"{A2222222-2222-2222-2222-222222222222}\"",
+            "EndProject",
+            "Project(\"{E24C65DC-7377-472B-9ABA-BC803B73C61A}\") = \"localhost_12345\", \"localhost_12345\", \"{A3333333-3333-3333-3333-333333333333}\"",
+            "\tProjectSection(WebsiteProperties) = preProject",
+            "\t\tProjectReferences = \"{A2222222-2222-2222-2222-222222222222}|Mid.dll;\"",
+            "\t\tStaging.AspNetCompiler.PhysicalPath = \"Portal\\\"",
+            "\tEndProjectSection",
+            "EndProject"
+          ]);
+
+          expect(await links("GhostA/Use.cs")).toEqual([]);
+          expect(await links("RealA/Use.cs")).toEqual(["NoTfm/Alpha.cs"]);
+          expect(await links("RealB/Use.cs")).toEqual(["RidBare/Beta.cs"]);
+          expect(await links("GhostB/Use.cs")).toEqual([]);
+          expect(await links("RealC/Use.cs")).toEqual(["CondRid/Gamma.cs"]);
+          expect(await links("Pkt/Use.cs")).toEqual([]);
+          expect(await links("SingleQ/Use.cs")).toEqual(["My Lib/Eps.cs"]);
+          expect(await links("WithDll/Use.cs")).toEqual(["My Lib/Eps.cs"]);
+          expect(await links("Aliased/Use.cs")).toEqual([]);
+          expect(await links("Ws/Portal/Page.aspx.cs")).toEqual(["Ws/Core/Deep.cs", "Ws/Mid/Middle.cs"]);
+        });
       });
 
       describe("a name in a string or a variable (Probes/what-a-file-sees)", () => {
@@ -729,6 +859,151 @@ describe("csharpAdapter", () => {
           const page = await analyze("Web/Page.cs");
           expect(page.dependencies.map((entry) => entry.resolvedPath ?? entry.specifier)).toEqual(["Lib/Globals.cs", "Mojo/Adapter.cs"]);
           expect(page.notices).toEqual([{ reason: "type names declared only outside the project's reach, left unlinked", subject: "Models.User" }]);
+        });
+
+        it("skips method calls, initializer/pattern member names, and labels as type uses while keeping partial-class peer calls, qualified Color-Color checks, LINQ query variables, and reflection generic arity", async () => {
+          await write("P/P.csproj", sdk());
+          await write("P/Types.cs", [
+            "namespace Other { public class Status { public static Status Active; } }",
+            "namespace N {",
+            "  public class Status { public static Status Active; }",
+            "  public class Text { }",
+            "  public class Message { }",
+            "  public class Name { }",
+            "  public class Mode { }",
+            "  public class MyLabel { }",
+            "  public class RightType { public static int Value = 1; }",
+            "  public class Repo { }",
+            "  public class Repo<T> { }",
+            "  public record Box(string Name, int Mode);",
+            "  public class Widget { public string Text; }",
+            "}"
+          ]);
+          await write("P/Members.cs", [
+            "namespace N {",
+            "  class Members {",
+            "    int Status() => 0;",
+            "    void Run(Box b, object o) {",
+            "      var k = Status();",
+            "      var w = new Widget { Text = \"a\" };",
+            "      var anon = new { Message = 1 };",
+            "      var copy = b with { Name = \"x\" };",
+            "      var pat = o is { Mode: 1 };",
+            "      MyLabel: if (k > 0) goto MyLabel;",
+            "    }",
+            "  }",
+            "}"
+          ]);
+          // Partial peer method call must still link to peer half even though bare calls are not type uses.
+          await write("P/Page.cs", ["namespace N { public partial class Page { void Run() { Helper(); } } }"]);
+          await write("P/Page.Peer.cs", ["namespace N { public partial class Page { public void Helper() { } } }"]);
+          // Qualified variable type `Other.Status Status` does not satisfy the unqualified Color-Color exception for `N.Status`.
+          await write("P/Qualified.cs", ["namespace N { class Qualified { Other.Status Status; object M() => Status.Active; } }"]);
+          // LINQ query variables suppress false type links while RHS expressions (`RightType.Value`) still link.
+          await write("P/Query.cs", [
+            "using System.Linq;",
+            "namespace N {",
+            "  class Query {",
+            "    void M(object[] xs, object[] ys) {",
+            "      var a = from x in xs select x into Status select Status.ToString();",
+            "      var b = from x in xs let Status = RightType.Value select Status;",
+            "      var c = from x in xs join object Status in ys on RightType.Value equals Status.GetHashCode() into Mode select Mode;",
+            "    }",
+            "  }",
+            "}"
+          ]);
+          // Reflection generic arity disambiguates Repo vs Repo<T> and handles closed generic arguments with commas.
+          await write("P/RepoPlain.cs", ["namespace Gen { public class Repo { } }"]);
+          await write("P/RepoGeneric.cs", ["namespace Gen { public class Repo<T> { } }"]);
+          await write("P/OnlyPlain.cs", ["namespace Gen { public class Plain { } }"]);
+          await write("P/Reflect.cs", [
+            "namespace Gen {",
+            "  class Reflect {",
+            "    object a = System.Type.GetType(\"Gen.Repo`1\");",
+            "    object b = System.Type.GetType(\"Gen.Repo`1[[System.Int32, mscorlib]], P\");",
+            "    object c = System.Type.GetType(\"Gen.Plain`1\");",
+            "  }",
+            "}"
+          ]);
+          const members = await analyze("P/Members.cs");
+          expect(members.dependencies.filter((entry) => entry.resolvedPath).map((entry) => `${entry.resolvedPath}:${entry.symbols.join(",")}`)).toEqual(["P/Types.cs:Box,Widget"]);
+          expect(members.notices).toBeUndefined();
+          expect(await links("P/Page.cs")).toEqual(["P/Page.Peer.cs"]);
+          const qualified = await analyze("P/Qualified.cs");
+          expect(qualified.notices).toEqual([{ reason: "names that may be the file's variable or a type, left unlinked", subject: "Status.Active" }]);
+          const query = await analyze("P/Query.cs");
+          expect(query.dependencies.filter((entry) => entry.resolvedPath).map((entry) => `${entry.resolvedPath}:${entry.symbols.join(",")}`)).toEqual(["P/Types.cs:RightType"]);
+          expect(query.notices?.map((notice) => notice.subject).sort()).toEqual(["Mode", "Status", "Status.GetHashCode", "Status.ToString"]);
+          const reflect = await analyze("P/Reflect.cs");
+          expect(reflect.dependencies.filter((entry) => entry.resolvedPath)).toEqual([{ specifier: "P/RepoGeneric.cs", resolvedPath: "P/RepoGeneric.cs", symbols: ["Repo"], kind: "import" }]);
+          expect(reflect.notices).toBeUndefined();
+        });
+
+        // Independent adversarial review (2026-12-05): Roslyn-verified false-line and missed-true-line cases.
+        it("guards params, generic method calls, extended property patterns, method groups, (ident) - 1, cross-namespace Color-Color, and type parameters; keeps this.httpClient, is-pattern types, global::, partial peer initializers, and using static", async () => {
+          await write("R/R.csproj", sdk());
+          await write("R/Status.cs", ["namespace R { public class Status { public static int Length => 1; } }"]);
+          await write("R/GlobalStatus.cs", ["public class GlobalStatus { public static int Ok => 1; }"]);
+          await write("R/Box.cs", ["namespace R { public class Box<T> { } public class Cargo { } }"]);
+          await write("R/Sub.cs", ["namespace R { public class Sub { public static int Target = 1; } }"]);
+          await write("R/Item.cs", ["namespace R { public class Inner { public int Target { get; set; } } public class Item { public Inner Sub { get; set; } } }"]);
+          await write("R/ModelOrder.cs", ["namespace Model { public class Order { } }"]);
+          await write("R/OtherStatus.cs", ["namespace Other { public class Status { } }"]);
+          await write("R/MathHelpers.cs", ["namespace R { public static class MathHelpers { public static int Double(int x) => x * 2; } }"]);
+
+          // 1.6: params parameter + 1.7: generic method call + 1.8: extended property pattern + 1.9: method group + 1.10: (Status) - 1 + 1.15: type param
+          await write("R/Params.cs", ["namespace R { class Params { int Run(params int[] Status) => Status.Length; } }"]);
+          await write("R/GenCall.cs", ["namespace R { class GenCall { void Box<T>() { } void Run() { Box<Cargo>(); } } }"]);
+          await write("R/ExtPat.cs", ["namespace R { class ExtPat { bool Check(Item item) => item is { Sub.Target: 2 }; } }"]);
+          await write("R/MethGrp.cs", ["using System; namespace R { class MethGrp { void Status() { } void Run() { Action a = Status; } } }"]);
+          await write("R/ParenSub.cs", ["namespace R { class ParenSub { int Run(int Status) => (Status) - 1; } }"]);
+          await write("R/TypeParam.cs", ["namespace R { class Holder<Status> { public Status Value; } }"]);
+          // 1.12: Color-Color declared in namespace Local must NOT leak into namespace ConsumerNs using Other.
+          await write("R/CrossNs.cs", [
+            "namespace Local { public class Status { } public class BaseHolder { public Status Status; } }",
+            "namespace ConsumerNs { using Other; public class Derived : Local.BaseHolder { public string Run() => Status.ToString(); } }"
+          ]);
+
+          // 2.2: `x is Status` and `x is Model.Order` beat local variables; `switch` with `const int Status` stays guarded.
+          await write("R/IsPat.cs", ["namespace R { class IsPat { int Status; int Model; bool A(object x) => x is Status; bool B(object x) => x is Model.Order; } }"]);
+          await write("R/SwitchConst.cs", ["namespace R { class SwitchConst { const int Status = 1; int M(object x) => x switch { Status => 1, _ => 0 }; } }"]);
+          // 2.3: `global::GlobalStatus.Ok` beats local `int GlobalStatus`.
+          await write("R/GlobalUse.cs", ["namespace R { class GlobalUse { int Run(int GlobalStatus) => global::GlobalStatus.Ok + GlobalStatus; } }"]);
+          // 2.4: partial peer members in object initializer, `with`, and property pattern.
+          await write("R/Order.Part1.cs", [
+            "namespace R {",
+            "  public partial record Order {",
+            "    public Order Make() => new Order { PeerProp = 42 };",
+            "    public Order Clone() => this with { PeerProp = 42 };",
+            "    public bool Check() => this is { PeerProp: 42 };",
+            "  }",
+            "}"
+          ]);
+          await write("R/Order.Part2.cs", ["namespace R { public partial record Order { public int PeerProp { get; set; } } }"]);
+          // 2.5: `using static R.MathHelpers;`.
+          await write("R/UsingStatic.cs", ["using static R.MathHelpers; namespace R { class UsingStatic { int Run(int x) => Double(x); } }"]);
+          // 2.1 + 1.6B: `this.http.GetStringAsync(...)` links, while `params FakeList client` breaks HttpClient purity.
+          await write("R/ThisHttp.cs", ["using System.Net.Http; namespace R { class ThisHttp { private readonly HttpClient http; void Go() { this.http.GetStringAsync(\"/api/orders\"); } } }"]);
+          await write("R/SneakyHttp.cs", ["using System.Net.Http; namespace R { class SneakyHttp { private readonly HttpClient client; void Sneaky(params FakeList[] client) { client.GetStringAsync(\"/api/orders\"); } } }"]);
+
+          const routeIndex = new Map<string, ResolvedSymbolLocation[]>([
+            ["GET api/orders", [{ liveDocPath: "d", sourcePath: "R/OrdersController.cs", anchor: "a", kind: "route" }]]
+          ]);
+
+          expect(await links("R/Params.cs")).toEqual([]);
+          expect((await analyze("R/GenCall.cs")).dependencies.filter((entry) => entry.resolvedPath).map((entry) => `${entry.resolvedPath}:${entry.symbols.join(",")}`)).toEqual(["R/Box.cs:Cargo"]);
+          expect(await links("R/ExtPat.cs")).toEqual(["R/Item.cs"]);
+          expect(await links("R/MethGrp.cs")).toEqual([]);
+          expect(await links("R/ParenSub.cs")).toEqual([]);
+          expect(await links("R/TypeParam.cs")).toEqual([]);
+          expect(await links("R/CrossNs.cs")).toEqual([]);
+          expect(await links("R/IsPat.cs")).toEqual(["R/ModelOrder.cs", "R/Status.cs"]);
+          expect(await links("R/SwitchConst.cs")).toEqual([]);
+          expect(await links("R/GlobalUse.cs")).toEqual(["R/GlobalStatus.cs"]);
+          expect(await links("R/Order.Part1.cs")).toEqual(["R/Order.Part2.cs"]);
+          expect(await links("R/UsingStatic.cs")).toEqual(["R/MathHelpers.cs"]);
+          expect((await analyze("R/ThisHttp.cs", routeIndex)).dependencies.filter((entry) => entry.resolvedPath).map((entry) => entry.resolvedPath)).toEqual(["R/OrdersController.cs"]);
+          expect((await analyze("R/SneakyHttp.cs", routeIndex)).dependencies.filter((entry) => entry.resolvedPath).map((entry) => entry.resolvedPath)).toEqual([]);
         });
       });
 

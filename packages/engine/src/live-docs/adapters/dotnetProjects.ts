@@ -46,16 +46,45 @@
  */
 import path from "../../tooling/enginePath";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
-import { folderOf, isProjectFile, joinWorkspacePath, nearestProjectFolder, workspaceFile } from "./dotnetPaths";
+import { folderOf, isProjectFile, joinWorkspacePath, projectFolders, workspaceFile } from "./dotnetPaths";
 import { withoutXmlComments, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
 import type { WorkspaceFileIndex } from "./index";
 
 const PROJECT_REFERENCE   = /<ProjectReference\b([^>]*?)(?:\/>|>([\s\S]*?)<\/ProjectReference>)/giu;
-const SDK_ATTRIBUTE       = /<Project\b[^>]*?\bSdk\s*=\s*"[^"]+"/iu;
-const SDK_ELEMENT         = /<Sdk\b[^>]*?\bName\s*=\s*"[^"]+"/iu;
-const SDK_IMPORT          = /<Import\b[^>]*?\bSdk\s*=\s*"[^"]+"/iu;
+const SDK_ATTRIBUTE       = /<Project\b[^>]*?\bSdk\s*=\s*["'][^"']+["']/iu;
+const SDK_ELEMENT         = /<Sdk\b[^>]*?\bName\s*=\s*["'][^"']+["']/iu;
+const SDK_IMPORT          = /<Import\b[^>]*?\bSdk\s*=\s*["'][^"']+["']/iu;
 const NO_TRANSITIVE       = /<DisableTransitiveProjectReferences>\s*true\s*<\/DisableTransitiveProjectReferences>/iu;
-const NO_OUTPUT_REFERENCE = /\bReferenceOutputAssembly\s*(?:=\s*"\s*false\s*"|>\s*false\s*<)/iu;
+const NO_OUTPUT_REFERENCE = /\bReferenceOutputAssembly\s*(?:=\s*["']\s*false\s*["']|>\s*false\s*<)/iu;
+
+/** Visual Studio's fixed project type GUID for a file-based ASP.NET Web Site project in a `.sln` file. */
+const WEBSITE_PROJECT_GUID       = "e24c65dc-7377-472b-9aba-bc803b73c61a";
+const SLN_PROJECT_BLOCK          = /^\s*Project\s*\(\s*"\{([0-9A-Fa-f-]+)\}"\s*\)\s*=\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"\{([0-9A-Fa-f-]+)\}"([\s\S]*?)^\s*EndProject\b/gmu;
+const WEBSITE_PROJECT_REFERENCES = /^\s*ProjectReferences\s*=\s*"([^"]*)"/imu;
+const WEBSITE_PHYSICAL_PATH      = /^\s*[^=\r\n]+\.AspNetCompiler\.PhysicalPath\s*=\s*"([^"]*)"/imu;
+
+function isSdkProject(content: string): boolean {
+  return SDK_ATTRIBUTE.test(content) || SDK_ELEMENT.test(content) || SDK_IMPORT.test(content);
+}
+
+function decodeMsBuildEscapes(written: string): string {
+  return written.replace(/%([0-9a-f]{2})/giu, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+}
+
+function xmlAttribute(element: XmlElement, name: string): string | undefined {
+  const lower = name.toLowerCase();
+  for (const [key, value] of element.attributes) if (key.toLowerCase() === lower) return value;
+  return undefined;
+}
+
+/** A metadata value on an MSBuild item element: child element (last wins), falling back to an MSBuild 15+ attribute. */
+function itemMetadata(element: XmlElement, content: string, name: string): string | undefined {
+  const lower = name.toLowerCase();
+  const children = element.children.filter((child) => child.name.toLowerCase() === lower);
+  if (children.length > 0) return xmlText(content, children[children.length - 1]).trim();
+  const attr = xmlAttribute(element, lower);
+  return attr === undefined ? undefined : attr.trim();
+}
 
 /** Why a project's reference to a built file draws no line though a project of the scan builds an assembly of its name. */
 export const ASSEMBLY_REFERENCE_REASON = "assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked";
@@ -121,12 +150,13 @@ export function readProjectReferences(projectFile: string, text: string, fileInd
   const content = withoutXmlComments(text);
   const references: string[] = [];
   for (const match of content.matchAll(PROJECT_REFERENCE)) {
-    const include = /\bInclude\s*=\s*"([^"]+)"/iu.exec(match[1])?.[1];
+    const rawInclude = /\bInclude\s*=\s*(?:"([^"]+)"|'([^']+)')/iu.exec(match[1]);
+    const include = rawInclude?.[1] ?? rawInclude?.[2];
     if (!include || NO_OUTPUT_REFERENCE.test(match[1]) || NO_OUTPUT_REFERENCE.test(match[2] ?? "")) continue;
-    const target = workspaceFile(joinWorkspacePath(folderOf(projectFile), include), fileIndex);
+    const target = workspaceFile(joinWorkspacePath(folderOf(projectFile), decodeMsBuildEscapes(include)), fileIndex);
     if (target) references.push(folderOf(target));
   }
-  const sdk = SDK_ATTRIBUTE.test(content) || SDK_ELEMENT.test(content);
+  const sdk = isSdkProject(content);
   return { references, transitive: sdk && !NO_TRANSITIVE.test(content) };
 }
 
@@ -154,7 +184,7 @@ function lastProperty(elements: XmlElement[], content: string, name: string): st
  * Undefined for an absolute path or one that uses a property, which is not followed.
  */
 function builtPath(folder: string, written: string): string | undefined {
-  const slashed = written.replace(/%([0-9a-f]{2})/giu, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16))).trim().replace(/\\/gu, "/");
+  const slashed = decodeMsBuildEscapes(written).trim().replace(/\\/gu, "/");
   if (slashed === "" || slashed.includes("$(") || slashed.startsWith("/") || /^[A-Za-z]:/u.test(slashed)) return undefined;
   const joined = path.posix.normalize(path.posix.join(folder || ".", slashed)).replace(/\/$/u, "");
   return joined === "." ? "" : joined;
@@ -185,60 +215,166 @@ function assemblyStem(file: string): string | undefined {
  * answers otherwise (a name or an `OutDir` under a condition, a classic project's default `Exe`, an SDK `Exe` that
  * builds a `.dll`, a `.winmd`), the second time a review broke that promise; this reading does not make it.
  */
-export function readProjectBuild(projectFile: string, text: string): { names: string[]; builds: string[]; unplaced: boolean; hinted: Array<{ name: string; hint: string; target: string | undefined; versioned: boolean }> } {
+export function readProjectBuild(projectFile: string, text: string): {
+  names: string[];
+  builds: string[];
+  unplaced: boolean;
+  unnamedFolders: string[];
+  unnamedUnplaced: boolean;
+  hinted: Array<{ name: string; hint: string; target: string | undefined; versioned: boolean }>;
+} {
   const { elements, text: content } = xmlElements(text);
   const written = (name: string): string[] => elements.filter((element) => element.name.toLowerCase() === name).map((element) => xmlText(content, element).trim());
   const folder  = folderOf(projectFile);
   const stem    = path.basename(projectFile).replace(/\.[^.]+$/u, "");
   const assemblyNames = written("assemblyname");
   const names = new Set<string>();
+  let hasUnnamed = false;
   if (assemblyNames.length === 0) names.add(stem.toLowerCase());
   for (const name of assemblyNames) {
     if (name === "" || /^\$\(MSBuildProjectName\)$/iu.test(name)) names.add(stem.toLowerCase());
-    else if (!name.includes("$(")) names.add(name.toLowerCase());
+    else if (!name.includes("$(")) names.add(decodeMsBuildEscapes(name).toLowerCase());
+    else hasUnnamed = true;
   }
 
-  const sdk        = SDK_ATTRIBUTE.test(content) || SDK_ELEMENT.test(content) || SDK_IMPORT.test(content);
-  const bare       = written("appendtargetframeworktooutputpath").some((value) => value.toLowerCase() === "false");
+  const propertyFlag = (name: string): { alwaysOff: boolean; canOmit: boolean } => {
+    const matching = elements.filter((element) => element.name.toLowerCase() === name);
+    let lastUnconditional: string | undefined;
+    let hasConditionalTrue = false;
+    let canOmit = false;
+    for (const element of matching) {
+      const value = xmlText(content, element).trim().toLowerCase();
+      if (value === "false") canOmit = true;
+      if (xmlAttribute(element, "condition") === undefined) lastUnconditional = value;
+      else if (value === "true") hasConditionalTrue = true;
+    }
+    return { alwaysOff: lastUnconditional === "false" && !hasConditionalTrue, canOmit };
+  };
+
+  const sdk        = isSdkProject(content);
+  const tfmFlag    = propertyFlag("appendtargetframeworktooutputpath");
+  const ridFlag    = propertyFlag("appendruntimeidentifiertooutputpath");
   const frameworks = [...written("targetframeworks"), ...written("targetframework")].flatMap((value) => value.split(";")).map((framework) => framework.trim()).filter(Boolean);
-  const runtimes   = written("appendruntimeidentifiertooutputpath").some((value) => value.toLowerCase() === "false") ? [] : written("runtimeidentifier").filter(Boolean);
+  const runtimes   = ridFlag.alwaysOff ? [] : written("runtimeidentifier").filter(Boolean);
   const folders    = [
     ...written("outdir"),
-    ...written("outputpath").flatMap((outputPath) => (sdk
-      ? [...(bare ? [outputPath] : []), ...frameworks.flatMap((framework) => [`${outputPath}/${framework}`, ...runtimes.map((runtime) => `${outputPath}/${framework}/${runtime}`)])]
-      : [outputPath]))
+    ...written("outputpath").flatMap((outputPath) => {
+      if (!sdk) return [outputPath];
+      const prefixes = [
+        ...(tfmFlag.canOmit ? [outputPath] : []),
+        ...(!tfmFlag.alwaysOff ? frameworks.map((framework) => `${outputPath}/${framework}`) : [])
+      ];
+      return prefixes.flatMap((prefix) => [prefix, ...runtimes.map((runtime) => `${prefix}/${runtime}`)]);
+    })
   ];
   const builds = new Set<string>();
-  // A project whose file writes no folder for its output, or one the text does not place, may build anywhere.
+  // A project whose file writes no folder for its output, or one the text does not place, may build anywhere; one that
+  // writes an AssemblyName using an unread property (`$(RootNamespace)`) may build any file of its folders (`unnamedFolders`).
   let unplaced = folders.length === 0;
+  const unnamedFolders = new Set<string>();
   for (const at of folders.map((written) => builtPath(folder, written))) {
     if (at === undefined) { unplaced = true; continue; }
+    if (hasUnnamed) unnamedFolders.add(at.toLowerCase());
     for (const name of names) builds.add(at === "" ? name : `${at.toLowerCase()}/${name}`);
   }
 
   const hinted: Array<{ name: string; hint: string; target: string | undefined; versioned: boolean }> = [];
   for (const element of elements) {
     if (element.name.toLowerCase() !== "reference") continue;
-    const hints = element.children.filter((child) => child.name.toLowerCase() === "hintpath");
-    if (hints.length === 0) continue;
-    const hint = xmlText(content, hints[hints.length - 1]).trim();
-    const include = element.attributes.get("Include") ?? "";
-    // MSBuild takes a hint's file for an `Include` that names a version only where the file is of that version, unless
-    // the reference says `SpecificVersion` false; the version a project builds is in its code, which this does not read.
-    const specific = element.children.filter((child) => child.name.toLowerCase() === "specificversion").map((child) => xmlText(content, child).trim().toLowerCase()).pop();
-    const versioned = /,\s*Version\s*=/iu.test(include) && specific !== "false";
+    const include = xmlAttribute(element, "include");
+    if (!include) continue;
+    const hint = itemMetadata(element, content, "hintpath");
+    if (hint === undefined) continue;
+    // A reference aliased exclusively outside `global` (`<Aliases>ExtAlias</Aliases>`) is not visible to unqualified C#
+    // names without `extern alias`, which this reader does not resolve.
+    const aliases = itemMetadata(element, content, "aliases");
+    if (aliases !== undefined && aliases !== "" && !aliases.split(",").some((alias) => alias.trim().toLowerCase() === "global")) continue;
+    // MSBuild checks strong-name identity (Version or PublicKeyToken) unless `SpecificVersion` is explicitly false;
+    // by owner decision (2026-12-04), versions and public-key tokens are not matched in source.
+    const specific = itemMetadata(element, content, "specificversion")?.toLowerCase();
+    const versioned = /,\s*(?:Version|PublicKeyToken)\s*=/iu.test(include) && specific !== "false";
     hinted.push({ name: include.split(",")[0].trim(), hint, target: builtPath(folder, hint), versioned });
   }
-  return { names: [...names], builds: [...builds], unplaced, hinted };
+  return { names: [...names], builds: [...builds], unplaced, unnamedFolders: [...unnamedFolders], unnamedUnplaced: hasUnnamed && unplaced, hinted };
+}
+
+/**
+ * Reads file-based ASP.NET Web Site projects listed in `.sln` files (`Project("{E24C65DC-...}")`), together with the
+ * projects of the same solution named in their `ProjectSection(WebsiteProperties)` `ProjectReferences`.
+ */
+async function readSolutionWebSites(
+  workspaceRoot: string,
+  fileIndex: WorkspaceFileIndex,
+  projectFileFolders: ReadonlySet<string>
+): Promise<Map<string, Set<string>>> {
+  const sites = new Map<string, Set<string>>();
+  const slnFiles = Array.from(fileIndex).filter((file) => /\.sln$/iu.test(file)).sort();
+  if (slnFiles.length === 0) return sites;
+
+  const folders = new Map<string, string>();
+  for (const file of fileIndex) {
+    for (let folder = folderOf(file); !folders.has(folder.toLowerCase()); folder = folderOf(folder)) {
+      folders.set(folder.toLowerCase(), folder);
+      if (folder === "") break;
+    }
+  }
+
+  for (const slnFile of slnFiles) {
+    let text: string;
+    try {
+      text = await readSourceText(path.join(workspaceRoot, slnFile), fileIndex);
+    } catch (error) {
+      throwIfMachineFailure(error);
+      continue;
+    }
+    const slnFolder = folderOf(slnFile);
+    const byGuid = new Map<string, string>();
+    const webSites: Array<{ rawPath: string; body: string }> = [];
+    for (const match of text.matchAll(SLN_PROJECT_BLOCK)) {
+      const typeGuid = match[1].toLowerCase();
+      const rawPath = match[3].trim();
+      const projGuid = match[4].toLowerCase();
+      const body = match[5] ?? "";
+      if (typeGuid === WEBSITE_PROJECT_GUID) {
+        webSites.push({ rawPath, body });
+      } else {
+        const resolved = workspaceFile(joinWorkspacePath(slnFolder, rawPath), fileIndex);
+        if (resolved && isProjectFile(resolved)) byGuid.set(projGuid, folderOf(resolved));
+      }
+    }
+    for (const { rawPath, body } of webSites) {
+      const resolveFolder = (candidate: string): string | undefined => {
+        if (!candidate || /^https?:\/\//iu.test(candidate)) return undefined;
+        const joined = joinWorkspacePath(slnFolder, candidate);
+        return joined === undefined ? undefined : folders.get(joined.toLowerCase());
+      };
+      // Prefer the solution entry path when it names a real workspace folder; otherwise fall back to
+      // `<Config>.AspNetCompiler.PhysicalPath` (used for IIS URLs and IIS Express virtual names like `localhost_12345`).
+      const siteFolder = resolveFolder(rawPath) ?? resolveFolder(WEBSITE_PHYSICAL_PATH.exec(body)?.[1]?.trim() ?? "");
+      if (siteFolder === undefined || projectFileFolders.has(siteFolder)) continue;
+      const references = sites.get(siteFolder) ?? new Set<string>();
+      const refLine = WEBSITE_PROJECT_REFERENCES.exec(body)?.[1] ?? "";
+      for (const entry of refLine.split(";")) {
+        const guid = /^\{([0-9A-Fa-f-]+)\}\|/u.exec(entry.trim())?.[1]?.toLowerCase();
+        if (!guid) continue;
+        const target = byGuid.get(guid);
+        if (target !== undefined && target !== siteFolder) references.add(target);
+      }
+      sites.set(siteFolder, references);
+    }
+  }
+  return sites;
 }
 
 async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<ProjectReach> {
   const nodes = new Map<string, ProjectNode>();
   const read: Array<{ projectFile: string; hinted: ReturnType<typeof readProjectBuild>["hinted"] }> = [];
   // Who builds what, without regard to case, as Windows finds a file: by the built file's whole path, and by its name.
-  const buildersOf  = new Map<string, Set<string>>();
-  const namesakesOf = new Map<string, Set<string>>();
-  const unplacedOf  = new Map<string, Set<string>>();
+  const buildersOf      = new Map<string, Set<string>>();
+  const namesakesOf     = new Map<string, Set<string>>();
+  const unplacedOf      = new Map<string, Set<string>>();
+  const unnamedInFolder = new Map<string, Set<string>>();
+  const unnamedAnywhere = new Set<string>();
   const add = (map: Map<string, Set<string>>, key: string, projectFile: string): void => {
     map.set(key, (map.get(key) ?? new Set<string>()).add(projectFile));
   };
@@ -259,8 +395,10 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
     node.transitive ||= transitive;
     nodes.set(folder, node);
 
-    const { names, builds, unplaced, hinted } = readProjectBuild(projectFile, content);
+    const { names, builds, unplaced, unnamedFolders, unnamedUnplaced, hinted } = readProjectBuild(projectFile, content);
     for (const built of builds) add(buildersOf, built, projectFile);
+    for (const unnamedFolder of unnamedFolders) add(unnamedInFolder, unnamedFolder, projectFile);
+    if (unnamedUnplaced) unnamedAnywhere.add(projectFile);
     // A project builds an assembly of its name wherever its folder is, read or not: one whose output the text does not
     // place is still a namesake, so that a reference to it is said and not taken for a vendor's; and it may build the
     // very file a reference names, so that no other project is the one that does.
@@ -271,25 +409,53 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
     read.push({ projectFile, hinted });
   }
 
+  const projectFileFolders = projectFolders(fileIndex);
+  const webSites = await readSolutionWebSites(workspaceRoot, fileIndex, projectFileFolders);
+  for (const [siteFolder, references] of webSites) {
+    // Visual Studio copies referenced projects and their CopyLocal dependencies into the Web Site's `Bin/`, and
+    // `aspnet_compiler` passes every assembly in `Bin/` to the compiler, so a Web Site sees transitive references.
+    const node = nodes.get(siteFolder) ?? { references: new Set<string>(), assemblies: new Set<string>(), transitive: true };
+    for (const reference of references) node.references.add(reference);
+    node.transitive = true;
+    nodes.set(siteFolder, node);
+  }
+  const ownedFolders = new Set<string>([...projectFileFolders, ...webSites.keys()]);
+  const projectOf = (file: string): string | undefined => {
+    for (let folder = folderOf(file); ; folder = folderOf(folder)) {
+      if (ownedFolders.has(folder)) return folder;
+      if (folder === "") return undefined;
+    }
+  };
+
   const assemblyReferences = new Map<string, AssemblyReference[]>();
   for (const { projectFile, hinted } of read) {
     const node = nodes.get(folderOf(projectFile))!;
     const joined: AssemblyReference[] = [];
     for (const { name, hint, target, versioned } of hinted) {
-      const others   = (projects: Set<string> | undefined): string[] => Array.from(projects ?? []).filter((other) => other !== projectFile).sort();
-      const built    = target === undefined ? undefined : assemblyStem(target);
-      const named    = assemblyStem(path.posix.basename(target ?? hint.replace(/\\/gu, "/")));
+      const others      = (projects: Set<string> | undefined): string[] => Array.from(projects ?? []).filter((other) => other !== projectFile).sort();
+      const built       = target === undefined ? undefined : assemblyStem(target);
+      const builtFolder = built === undefined ? undefined : folderOf(built);
+      const named       = assemblyStem(path.posix.basename(target ?? hint.replace(/\\/gu, "/")));
+      const nameKey     = decodeMsBuildEscapes(name).replace(/\.(?:dll|exe|winmd)$/iu, "").toLowerCase();
+      const exact       = built === undefined ? [] : others(buildersOf.get(built));
       // MSBuild takes a hint path's file only when its assembly is the one the reference names, of the version it names
-      // where it names one (`versioned`, which the text cannot check); a project that may build anywhere may build it.
-      const builders = built === undefined || named === undefined || named !== name.toLowerCase() || versioned
+      // where it names one (`versioned`, which the text cannot check); a project whose output is unplaced or whose name
+      // is an unread property in that folder may build it too, preventing any false sole-builder claim.
+      const builders = built === undefined || named === undefined || named !== nameKey || versioned
         ? []
-        : Array.from(new Set([...others(buildersOf.get(built)), ...others(unplacedOf.get(named))])).sort();
-      if (builders.length === 1 && !unplacedOf.get(named!)?.has(builders[0])) {
+        : Array.from(new Set([
+          ...exact,
+          ...others(unplacedOf.get(named)),
+          ...others(unnamedInFolder.get(builtFolder!)),
+          ...(exact.length > 0 ? others(unnamedAnywhere) : [])
+        ])).sort();
+      if (builders.length === 1 && buildersOf.get(built!)?.has(builders[0])) {
         joined.push({ name, hint, project: builders[0] });
         if (folderOf(builders[0]) !== folderOf(projectFile)) node.assemblies.add(folderOf(builders[0]));
         continue;
       }
-      const namesakes = builders.length > 1 ? builders : named === undefined ? [] : others(namesakesOf.get(named));
+      const lookupName = nameKey || named;
+      const namesakes = builders.length > 0 ? builders : lookupName === undefined ? [] : others(namesakesOf.get(lookupName));
       joined.push(namesakes.length > 0 ? { name, hint, namesakes } : { name, hint });
     }
     assemblyReferences.set(projectFile, joined);
@@ -341,13 +507,13 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
   };
 
   return {
-    projectOf: (file) => nearestProjectFolder(file, fileIndex),
+    projectOf,
     tiersOf:   (file) => {
-      const project = nearestProjectFolder(file, fileIndex);
+      const project = projectOf(file);
       return project === undefined ? undefined : tiersOfProject(project);
     },
     outputOf:  (file) => {
-      const project = nearestProjectFolder(file, fileIndex);
+      const project = projectOf(file);
       return project === undefined ? undefined : outputOfProject(project);
     },
     assemblyReferencesOf: (projectFile) => assemblyReferences.get(projectFile) ?? [],

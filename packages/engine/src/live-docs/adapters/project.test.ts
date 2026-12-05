@@ -142,6 +142,33 @@ describe("projectAdapter", () => {
     expect(result?.notices?.map((notice) => notice.subject)).toEqual(["Dir (..\\Bin\\Dir.dll)", "Sdk (..\\Sdk\\bin\\Debug\\net48\\Sdk.dll)"]);
   });
 
+  it("says a reference into a folder where a project with an unread AssemblyName builds, without blaming unrelated vendor folders", async () => {
+    const files: Record<string, string> = {
+      "Dynamic/Dynamic.csproj": "<Project><PropertyGroup><AssemblyName>$(RootNamespace)</AssemblyName><OutputPath>..\\Bin\\</OutputPath></PropertyGroup></Project>",
+      "App/App.csproj": "<Project><ItemGroup><Reference Include=\"Core\"><HintPath>..\\Bin\\Core.dll</HintPath></Reference><Reference Include=\"Vendor\"><HintPath>..\\Lib\\Vendor.dll</HintPath></Reference></ItemGroup></Project>"
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    const result = await projectAdapter.analyze({ absolutePath: path.join(workspaceRoot, "App/App.csproj"), workspaceRoot, fileIndex: new Set(Object.keys(files)) });
+    expect(result?.notices?.map((notice) => notice.subject)).toEqual(["Core (..\\Bin\\Core.dll)"]);
+  });
+
+  // Independent adversarial review (2026-12-05): `<Reference Update="Lib">` has no Include and must not emit a malformed empty-name notice.
+  it("ignores Reference Update items without Include rather than emitting an empty-name notice", async () => {
+    const files: Record<string, string> = {
+      "Lib/Lib.csproj": "<Project><PropertyGroup><OutputPath>..\\Bin\\</OutputPath></PropertyGroup></Project>",
+      "App/App.csproj": "<Project><ItemGroup><Reference Update=\"Lib\"><HintPath>..\\Bin\\Lib.dll</HintPath></Reference></ItemGroup></Project>"
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    const result = await projectAdapter.analyze({ absolutePath: path.join(workspaceRoot, "App/App.csproj"), workspaceRoot, fileIndex: new Set(Object.keys(files)) });
+    expect(result?.notices).toBeUndefined();
+  });
+
   it("names a project by the last AssemblyName it writes, as MSBuild takes it, attributes and all", async () => {
     const projectPath = path.join(workspaceRoot, "Lib.csproj");
     await fs.writeFile(projectPath, "<Project><PropertyGroup><AssemblyName>Old</AssemblyName></PropertyGroup><PropertyGroup><AssemblyName Condition=\" '$(X)' == '' \">Lib.Core</AssemblyName><OutputType>Exe</OutputType></PropertyGroup></Project>\n", "utf8");

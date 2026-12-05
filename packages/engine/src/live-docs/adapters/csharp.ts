@@ -130,6 +130,8 @@ interface Scope {
   enclosingTypes: string[];
   /** Whether the innermost enclosing type is partial. */
   partial:        boolean;
+  /** Type parameter names in scope from enclosing generic types and methods, which shadow workspace types of the same name. */
+  typeParameters?: string[];
 }
 
 interface DeclaredMember {
@@ -219,6 +221,10 @@ interface DeclaredType {
   asmx?:           DeclaredRoute & { attributed: boolean };
   /** The SOAP service contracts it declares (`recordServiceContracts`), each at the attribute that names it. */
   serviceContracts: DeclaredRoute[];
+  /** A WCF contract's `[ServiceContract(ConfigurationName = "…")]`, by which `<endpoint contract>` names it. */
+  configurationName?: string;
+  /** A WCF service's `[ServiceBehavior(ConfigurationName = "…")]`, by which `<service name>` names it. */
+  serviceConfigurationName?: string;
   /** The scope its documentation's references are resolved from: inside the type, where its own members are in scope. */
   docScope:        Scope;
 }
@@ -252,36 +258,140 @@ const TYPE_PARENTS: ReadonlySet<string> = new Set([
 function isTypePlace(node: SyntaxNode): boolean {
   const parent = node.parent;
   if (!parent) return false;
+  // Tree-sitter parses `(Status) - 1` and `(Status) + 1` as `cast_expression` whose value is `prefix_unary_expression`,
+  // though C# spec §12.9.7 forbids a cast before unary `+`/`-` on a simple identifier (it is a parenthesized value).
+  if (parent.type === "cast_expression" && parent.childForFieldName("type")?.equals(node) === true) {
+    const value = parent.childForFieldName("value");
+    if (value?.type === "prefix_unary_expression") {
+      const op = value.children[0]?.type;
+      if (op === "+" || op === "-") return false;
+    }
+    return true;
+  }
+  // In C#, `x is Target` (parsed as `is_pattern_expression -> constant_pattern`) binds `Target` as a type even over a
+  // local or `const` variable of the same name, unlike `switch` case patterns where `const` wins.
+  if (parent.type === "constant_pattern" && parent.parent?.type === "is_pattern_expression") return true;
   if (TYPE_PARENTS.has(parent.type)) return true;
   if (parent.childForFieldName("type")?.equals(node) || parent.childForFieldName("returns")?.equals(node)) return true;
   return (parent.type === "as_expression" || parent.type === "is_expression") && parent.childForFieldName("right")?.equals(node) === true;
 }
 
-/** The type a declaration writes, by its last name (`List<T>` `List`), or undefined for none (`var`) or a form not read. */
-function writtenTypeName(type: SyntaxNode | null | undefined): string | undefined {
-  if (!type || type.text === "var") return undefined;
-  const target = type.type === "nullable_type" || type.type === "array_type" ? type.namedChildren[0] : type;
-  if (target?.type === "predefined_type") return target.text;
-  return identifierChain(target ?? null)?.at(-1);
+/**
+ * Whether an identifier names a member, method, or statement label and never a type: a method called by its name
+ * (`Status()`), a member an object initializer, `with` or an anonymous object's `Name = …` sets, a property pattern's
+ * `{ Mode: 1 }`, or a `label:` / `goto label;` (the fresh reviews of 2026-12-04 and 2026-12-05).
+ */
+function isMemberNamePlace(node: SyntaxNode): boolean {
+  const parent = node.parent;
+  if (!parent) return false;
+  const next = node.nextSibling?.type;
+  switch (parent.type) {
+    case "invocation_expression":
+      return parent.childForFieldName("function")?.equals(node) === true;
+    case "assignment_expression":
+      return parent.childForFieldName("left")?.equals(node) === true && parent.parent?.type === "initializer_expression";
+    case "with_initializer":
+    case "anonymous_object_creation_expression":
+      return next === "=";
+    case "subpattern":
+      return next === ":";
+    case "labeled_statement":
+      return next === ":";
+    case "goto_statement":
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** True when a dotted member access starts with an alias qualifier (`global::Status.Ok`), which can never bind to a local variable. */
+function startsWithAliasQualifier(node: SyntaxNode): boolean {
+  let current: SyntaxNode | null = node;
+  while (current?.type === "member_access_expression") current = current.childForFieldName("expression");
+  return current?.type === "alias_qualified_name";
+}
+
+/** True when a property pattern's `subpattern` matches directly against `this` (`this is { PeerProp: 42 }`). */
+function isPatternOnThis(subpattern: SyntaxNode): boolean {
+  let current: SyntaxNode | null = subpattern.parent;
+  while (current && (current.type === "property_pattern_clause" || current.type === "recursive_pattern")) current = current.parent;
+  return current?.type === "is_pattern_expression" && isThis(current.childForFieldName("expression"));
 }
 
 /**
- * The names the file declares as variables, anywhere and of any kind (a field, property, event, parameter, local, a
- * loop's, a catch's, a pattern's, a lambda's or a query's variable), each with the type its declarations write where
- * every one writes the same, `undefined` otherwise (`var`, none written, several).
+ * Whether an identifier in a member-name place inside a partial type targets the enclosing type itself (a bare call
+ * `Helper()`, `new Order { PeerProp = 42 }`, `this with { PeerProp = 42 }`, or `this is { PeerProp: 42 }`), so a peer
+ * half of the partial type declaring that member is still linked.
  */
-function fileVariables(root: SyntaxNode): Map<string, string | undefined> {
-  const variables = new Map<string, string | undefined>();
-  const declare = (name: string | undefined, type: SyntaxNode | null | undefined): void => {
+function isOwnPeerMemberPlace(node: SyntaxNode, scope: Scope): boolean {
+  const parent = node.parent;
+  if (!parent) return false;
+  switch (parent.type) {
+    case "invocation_expression":
+      return parent.childForFieldName("function")?.equals(node) === true;
+    case "with_initializer":
+      return parent.parent?.type === "with_expression" && isThis(parent.parent.namedChildren[0]);
+    case "subpattern":
+      return isPatternOnThis(parent);
+    case "assignment_expression": {
+      const initializer = parent.parent;
+      const creation = initializer?.type === "initializer_expression" ? initializer.parent : null;
+      if (creation?.type !== "object_creation_expression") return false;
+      const ownName = scope.enclosingTypes[0]?.split(".").at(-1);
+      const created = identifierChain(creation.childForFieldName("type"))?.at(-1);
+      return ownName !== undefined && created === ownName;
+    }
+    default:
+      return false;
+  }
+}
+
+/** A variable or method name declared in the file: its uniform unqualified type name and namespace, if every declaration agrees. */
+interface DeclaredVariable {
+  written: string | undefined;
+  namespace: string | undefined;
+}
+
+/**
+ * The names the file declares as variables or methods, anywhere and of any kind (a field, property, event, parameter,
+ * `params` parameter, local, method, local function, or a loop's, catch's, pattern's, lambda's or query's variable),
+ * each with the written type and enclosing namespace when every declaration agrees, `undefined` otherwise (`var`, none
+ * written, several).
+ */
+function fileVariables(root: SyntaxNode): Map<string, DeclaredVariable> {
+  const variables = new Map<string, DeclaredVariable>();
+  // The type a declaration writes, whole as written (`Other.Status`, `List<T>`); the "Color Color" exception holds only
+  // where it is the variable's own name unqualified AND every declaration of the name lies in the same namespace as the
+  // use (reviews of 2026-12-04 and 2026-12-05).
+  const declare = (name: string | undefined, type: SyntaxNode | null | undefined, namespace: string): void => {
     if (!name) return;
-    const written = writtenTypeName(type);
-    variables.set(name, variables.has(name) && variables.get(name) !== written ? undefined : written);
+    const written = type && type.text !== "var" ? type.text.replace(/\s+/gu, "") : undefined;
+    const existing = variables.get(name);
+    if (!existing) {
+      variables.set(name, { written, namespace });
+    } else {
+      variables.set(name, {
+        written: existing.written === written ? written : undefined,
+        namespace: existing.namespace === namespace ? namespace : undefined
+      });
+    }
   };
-  const visit = (node: SyntaxNode): void => {
+  /** The identifiers a node holds directly, not in a field of its own (a query continuation's `into x`, a join's variable). */
+  const bare = (node: SyntaxNode): SyntaxNode[] => node.children.filter((child, index) => child.type === "identifier" && node.fieldNameForChild(index) === null);
+  const visit = (node: SyntaxNode, namespace: string): void => {
+    const innerNamespace = node.type === "namespace_declaration" || node.type === "file_scoped_namespace_declaration"
+      ? joinNames(namespace, fieldText(node, "name"))
+      : namespace;
     switch (node.type) {
       case "variable_declaration":
         for (const declarator of node.namedChildren) {
-          if (declarator.type === "variable_declarator") declare(declarator.childForFieldName("name")?.text ?? declarator.namedChildren.find((child) => child.type === "identifier")?.text, node.childForFieldName("type"));
+          if (declarator.type === "variable_declarator") declare(declarator.childForFieldName("name")?.text ?? declarator.namedChildren.find((child) => child.type === "identifier")?.text, node.childForFieldName("type"), innerNamespace);
+        }
+        break;
+      case "parameter_list":
+        // Tree-sitter parses `params T[] name` directly under `parameter_list`, not inside a `parameter` node.
+        for (const param of writtenParameters(node)) {
+          if (param.modifiers.includes("params")) declare(param.name, param.type, innerNamespace);
         }
         break;
       case "parameter":
@@ -290,25 +400,47 @@ function fileVariables(root: SyntaxNode): Map<string, string | undefined> {
       case "catch_declaration":
       case "declaration_pattern":
       case "declaration_expression":
-        declare(node.childForFieldName("name")?.text, node.childForFieldName("type"));
+      case "recursive_pattern":
+      case "from_clause":
+        declare(node.childForFieldName("name")?.text, node.childForFieldName("type"), innerNamespace);
+        break;
+      case "method_declaration":
+      case "local_function_statement":
+        // A method group passed as a value (`Action a = Status;`) binds to the method, never to a type of that name.
+        declare(node.childForFieldName("name")?.text, null, innerNamespace);
         break;
       case "foreach_statement":
-        if (node.childForFieldName("left")?.type === "identifier") declare(node.childForFieldName("left")!.text, node.childForFieldName("type"));
+        if (node.childForFieldName("left")?.type === "identifier") declare(node.childForFieldName("left")!.text, node.childForFieldName("type"), innerNamespace);
         break;
       case "implicit_parameter":
       case "single_variable_designation":
-        declare(node.text, null);
+        declare(node.text, null, innerNamespace);
         break;
       case "tuple_pattern":
-        for (const child of node.namedChildren) if (child.type === "identifier") declare(child.text, null);
+        for (const child of node.namedChildren) if (child.type === "identifier") declare(child.text, null, innerNamespace);
+        break;
+      case "join_clause":
+        for (const child of bare(node)) if (child.nextSibling?.type === "in") declare(child.text, node.childForFieldName("type"), innerNamespace);
+        break;
+      case "let_clause":
+        for (const child of bare(node)) if (child.nextSibling?.type === "=") declare(child.text, null, innerNamespace);
+        break;
+      case "query_expression":
+      case "join_into_clause":
+        for (const child of bare(node)) if (child.previousSibling?.type === "into") declare(child.text, null, innerNamespace);
         break;
       default:
-        if (node.type === "lambda_expression" && node.childForFieldName("parameters")?.type === "identifier") declare(node.childForFieldName("parameters")!.text, null);
-        if (["from_clause", "let_clause", "join_clause", "join_into_clause", "query_continuation"].includes(node.type)) declare(node.namedChildren.find((child) => child.type === "identifier")?.text, null);
+        if (node.type === "lambda_expression" && node.childForFieldName("parameters")?.type === "identifier") declare(node.childForFieldName("parameters")!.text, null, innerNamespace);
     }
-    for (const child of node.namedChildren) visit(child);
+    let currentNamespace = innerNamespace;
+    for (const child of node.namedChildren) {
+      if (child.type === "file_scoped_namespace_declaration") {
+        currentNamespace = joinNames(namespace, fieldText(child, "name"));
+      }
+      visit(child, currentNamespace);
+    }
   };
-  visit(root);
+  visit(root, "");
   return variables;
 }
 
@@ -379,8 +511,8 @@ interface FileFacts {
   ownConstants:   Map<string, { partial: boolean; constants: Map<string, string> } | null>;
   /** How many times the file declares each identifier, of any kind, anywhere: a name declared once is read with its value. */
   declarations:   Map<string, number>;
-  /** The names the file declares as variables, each with the type its declarations write ({@link fileVariables}). */
-  variables:      Map<string, string | undefined>;
+  /** The names the file declares as variables or methods, each with the type and namespace its declarations write ({@link fileVariables}). */
+  variables:      Map<string, DeclaredVariable>;
 }
 
 // Maps, not object literals: a name the code writes, such as `[constructor]` or `http.toString(…)`, must not be found
@@ -860,7 +992,7 @@ function clientOf(receiver: SyntaxNode | null | undefined): string | true | unde
   if (receiver.type === "parenthesized_expression") return clientOf(receiver.namedChildren[0]);
   if (receiver.type === "object_creation_expression") return isHttpClientType(receiver.childForFieldName("type")) ? true : undefined;
   if (receiver.type === "identifier") return receiver.text;
-  if (receiver.type === "member_access_expression" && receiver.childForFieldName("expression")?.type === "this_expression") return receiver.childForFieldName("name")?.text;
+  if (receiver.type === "member_access_expression" && isThis(receiver.childForFieldName("expression"))) return receiver.childForFieldName("name")?.text;
   return undefined;
 }
 
@@ -1054,6 +1186,9 @@ function isDeclaredName(node: SyntaxNode): boolean {
   if (parent.type === "name_colon" || parent.type === "name_equals" || parent.type === "member_binding_expression") {
     return true;
   }
+  if (parent.type === "let_clause" && node.nextSibling?.type === "=") return true;
+  if (parent.type === "join_clause" && node.nextSibling?.type === "in") return true;
+  if ((parent.type === "query_expression" || parent.type === "join_into_clause") && node.previousSibling?.type === "into") return true;
   const nameNode = parent.childForFieldName("name");
   if (!nameNode || !nameNode.equals(node)) return false;
   return parent.type !== "attribute" && parent.type !== "alias_qualified_name";
@@ -1232,7 +1367,7 @@ class FileExtractor {
 
   private visitDeclaration(node: SyntaxNode, scope: Scope): void {
     if (node.type === "using_directive") {
-      this.recordUsing(node, scope.namespace);
+      this.recordUsing(node, scope);
       return;
     }
     if (node.type === "namespace_declaration") {
@@ -1251,7 +1386,7 @@ class FileExtractor {
     this.visitExpression(node, scope);
   }
 
-  private recordUsing(node: SyntaxNode, namespace: string): void {
+  private recordUsing(node: SyntaxNode, scope: Scope): void {
     const alias   = node.childForFieldName("name");
     const targets = node.namedChildren.filter((child) => ["qualified_name", "identifier", "alias_qualified_name", "generic_name"].includes(child.type));
     if (alias) {
@@ -1261,13 +1396,17 @@ class FileExtractor {
       return;
     }
     if (node.children.some((child) => child.type === "static")) {
+      const target = targets[0] ?? null;
+      const chain  = identifierChain(target);
+      if (chain) this.recordNameUse(chain, scope, arityChain(target));
+      this.visitChainGenericArguments(target, scope);
       return;
     }
     const target = targets[0];
     if (!target) return;
     const opened = target.text.replace(/\s+/g, "").replace(/^global::/u, "");
     this.facts.usings.push(opened);
-    this.facts.usingsIn.set(namespace, [...(this.facts.usingsIn.get(namespace) ?? []), opened]);
+    this.facts.usingsIn.set(scope.namespace, [...(this.facts.usingsIn.get(scope.namespace) ?? []), opened]);
     if (node.children.some((child) => child.type === "global")) this.facts.globalUsings.push(opened);
   }
 
@@ -1329,7 +1468,13 @@ class FileExtractor {
       serviceContracts: [],
       docScope:       scope
     };
-    const inner: Scope = { namespace: scope.namespace, enclosingTypes: [qualifiedName, ...scope.enclosingTypes], partial: declared.partial };
+    const typeParams = [...(scope.typeParameters ?? []), ...declared.typeParameters];
+    const inner: Scope = {
+      namespace: scope.namespace,
+      enclosingTypes: [qualifiedName, ...scope.enclosingTypes],
+      partial: declared.partial,
+      ...(typeParams.length > 0 ? { typeParameters: typeParams } : {})
+    };
     declared.docScope = inner;
     this.recordOwnConstants(node, qualifiedName, declared.partial);
 
@@ -1482,9 +1627,12 @@ class FileExtractor {
       });
     }
 
+    const memberScope = typeParameters.length > 0
+      ? { ...scope, typeParameters: [...(scope.typeParameters ?? []), ...typeParameters] }
+      : scope;
     for (const child of node.namedChildren) {
       if (child.type === "modifier") continue;
-      this.visitExpression(child, scope);
+      this.visitExpression(child, memberScope);
     }
   }
 
@@ -1612,8 +1760,20 @@ class FileExtractor {
       return { line: place.startPosition.row + 1, character: place.startPosition.column + 1 };
     };
     const typeName = declared.name.replace(/^@/u, "");
+    const behavior = attributes.find((attribute) => attribute.name === "ServiceBehavior");
+    if (behavior && declared.kind === "class") {
+      const configuredService = argument(behavior, "ConfigurationName");
+      if (typeof configuredService === "string" && configuredService !== "") declared.serviceConfigurationName = configuredService;
+      else if (configuredService === null) declared.serviceConfigurationName = "";
+    }
     const contract = attributes.find((attribute) => attribute.name === "ServiceContract");
     if (contract && (declared.kind === "interface" || declared.kind === "class")) {
+      // The name a configuration's `contract` names the contract by, where it is not the type's full name: a generated
+      // service reference writes `ConfigurationName = "ServiceReference.ISocialNetwork"` (the fresh review of 2026-12-04).
+      // A non-literal ConfigurationName (null) stores "" so CLR full name does not match by mistake.
+      const configured = argument(contract, "ConfigurationName");
+      if (typeof configured === "string" && configured !== "") declared.configurationName = configured;
+      else if (configured === null) declared.configurationName = "";
       const name      = argument(contract, "Name");
       const namespace = argument(contract, "Namespace");
       // An empty `Name` is no name: WCF and ASMX then take the type's (the second review of the ASMX rule, its c01).
@@ -1760,7 +1920,7 @@ class FileExtractor {
         break;
       }
       case "using_directive":
-        this.recordUsing(node, scope.namespace);
+        this.recordUsing(node, scope);
         return;
       case "namespace_declaration":
         this.visitDeclaration(node, scope);
@@ -1772,12 +1932,23 @@ class FileExtractor {
         return;
       }
       case "member_access_expression": {
+        // C# 10 extended property pattern (`item is { Sub.Target: 2 }`): names members of the matched value, never a static type.
+        if (node.parent?.type === "subpattern" && node.nextSibling?.type === ":") {
+          if (scope.partial && isPatternOnThis(node.parent)) {
+            const first = identifierChain(node)?.[0];
+            if (first) this.recordPeerMemberUse(first, scope);
+          }
+          return;
+        }
         const chain    = identifierChain(node);
         const nameNode = node.childForFieldName("name");
         const expression = node.childForFieldName("expression");
         if (chain) {
-          // A member access stands where a value does: its first name may be a variable (`site.Version`).
-          this.recordNameUse(chain, scope, arityChain(node), true);
+          // A member access stands where a value does (`site.Version`), except inside `x is Model.Order` or after
+          // `global::` (`global::Status.Ok`), neither of which can ever bind to a local variable.
+          const isTypeContext = (node.parent?.type === "constant_pattern" && node.parent.parent?.type === "is_pattern_expression")
+            || startsWithAliasQualifier(node);
+          this.recordNameUse(chain, scope, arityChain(node), !isTypeContext);
           this.visitChainGenericArguments(node, scope);
           return;
         } else if (isThis(expression)) {
@@ -1792,7 +1963,12 @@ class FileExtractor {
       }
       case "generic_name": {
         const identifier = node.namedChildren.find((child) => child.type === "identifier");
-        if (identifier) this.recordNameUse([identifier.text], scope, [typeArgumentCount(node)]);
+        const isGenericCall = node.parent?.type === "invocation_expression" && node.parent.childForFieldName("function")?.equals(node) === true;
+        if (isGenericCall) {
+          if (scope.partial && identifier) this.recordPeerMemberUse(identifier.text, scope);
+        } else if (identifier) {
+          this.recordNameUse([identifier.text], scope, [typeArgumentCount(node)]);
+        }
         this.visitGenericArguments(node, scope);
         return;
       }
@@ -1802,6 +1978,12 @@ class FileExtractor {
         return;
       }
       case "identifier":
+        if (isMemberNamePlace(node)) {
+          if (scope.partial && isOwnPeerMemberPlace(node, scope)) {
+            this.recordPeerMemberUse(node.text, scope);
+          }
+          return;
+        }
         if (!isDeclaredName(node)) this.recordNameUse([node.text], scope, [0], !isTypePlace(node));
         return;
       case "attribute": {
@@ -2270,6 +2452,10 @@ interface TypeRecord {
 
 interface TypeTable {
   byQualifiedName: Map<string, TypeRecord[]>;
+  /** WCF contracts by their `[ServiceContract(ConfigurationName = "…")]`. */
+  byConfigurationName: Map<string, TypeRecord[]>;
+  /** WCF services by their `[ServiceBehavior(ConfigurationName = "…")]`. */
+  byServiceConfigurationName: Map<string, TypeRecord[]>;
   namespaces:      Set<string>;
   /** Every declared namespace and every namespace that contains one, so that a `using` is known in one lookup. */
   namespacePrefixes: Set<string>;
@@ -2297,6 +2483,8 @@ async function listCSharpFiles(workspaceRoot: string, fileIndex: WorkspaceFileIn
 async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<TypeTable> {
   const table: TypeTable = {
     byQualifiedName:   new Map(),
+    byConfigurationName: new Map(),
+    byServiceConfigurationName: new Map(),
     namespaces:        new Set(),
     namespacePrefixes: new Set(),
     lastSegments:      new Set(),
@@ -2323,6 +2511,8 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
       const records = table.byQualifiedName.get(type.qualifiedName) ?? [];
       records.push({ file, type });
       table.byQualifiedName.set(type.qualifiedName, records);
+      if (type.configurationName) table.byConfigurationName.set(type.configurationName, [...(table.byConfigurationName.get(type.configurationName) ?? []), { file, type }]);
+      if (type.serviceConfigurationName) table.byServiceConfigurationName.set(type.serviceConfigurationName, [...(table.byServiceConfigurationName.get(type.serviceConfigurationName) ?? []), { file, type }]);
     }
   }
   return table;
@@ -2468,10 +2658,24 @@ function nearestFor(file: string | undefined, reach: ProjectReach, assembly?: st
 }
 
 
-/** A type named as text, its assembly apart: `"Ns.Type, Assembly, Version=…"`; a nested type's `+` read as a dot. */
-function textTypeName(written: string): { name: string; assembly?: string } {
-  const [name, assembly] = written.split(",").map((part) => part.trim());
-  return { name: name.replace(/\+/gu, "."), ...(assembly ? { assembly } : {}) };
+/** A type named as text, its assembly apart: `"Ns.Type, Assembly, Version=…"`; a nested type's `+` read as a dot and trailing `` `N `` as its generic arity. */
+function textTypeName(written: string): { name: string; arity: number; assembly?: string } {
+  // Strip bracketed generic type arguments (`Repo`1[[System.Int32, mscorlib]]`) before splitting on `,`, so a comma
+  // inside a type argument is never mistaken for the outer type's assembly.
+  let withoutArgs = "";
+  let depth = 0;
+  for (const ch of written) {
+    if (ch === "[") depth += 1;
+    else if (ch === "]") depth = Math.max(0, depth - 1);
+    else if (depth === 0) withoutArgs += ch;
+  }
+  const [rawName, assembly] = withoutArgs.split(",").map((part) => part.trim());
+  const parts = rawName.split("+");
+  const last = parts[parts.length - 1] ?? "";
+  const arityMatch = /`(\d+)$/u.exec(last);
+  const arity = arityMatch ? Number.parseInt(arityMatch[1], 10) : 0;
+  const name = parts.map((part) => part.replace(/`\d+$/u, "")).join(".");
+  return { name, arity, ...(assembly ? { assembly } : {}) };
 }
 
 /** The kinds of type a class or record inherits members from: its base class, never an interface it implements. */
@@ -2910,6 +3114,9 @@ function declarationCounts(root: SyntaxNode): Map<string, number> {
     // and `var (client, n) = …` as a tuple pattern of the names it declares.
     if (node.type === "declaration_pattern") declare(node.childForFieldName("name")?.text ?? node.namedChildren.filter((child) => child.type === "identifier").at(-1)?.text);
     if (node.type === "tuple_pattern") for (const child of node.namedChildren) if (child.type === "identifier") declare(child.text);
+    if (node.type === "parameter_list") {
+      for (const param of writtenParameters(node)) if (param.modifiers.includes("params")) declare(param.name);
+    }
     if (NAMED_DECLARATIONS.has(node.type)) declare(node.childForFieldName("name")?.text ?? node.namedChildren.find((child) => child.type === "identifier")?.text);
     else if (node.type === "single_variable_designation" && node.parent?.type !== "declaration_expression") declare(node.text);
     else if (node.type === "foreach_statement" && node.childForFieldName("left")?.type === "identifier") declare(node.childForFieldName("left")!.text);
@@ -2993,12 +3200,16 @@ function toDependencies(
   };
 
   for (const use of facts.nameUses) {
+    // An enclosing generic type parameter shadows any workspace type of the same name.
+    if (use.scope.typeParameters?.includes(use.chain[0])) continue;
     const outcome: SearchOutcome = {};
     const records = resolveChain(use.chain, use.scope, seen, table, narrow, use.arities, outcome);
-    // A name written where a value may stand, which the file also declares as a variable, may be either: C# takes the
-    // variable where one is in scope, which the reader does not work out. It is said and not drawn, unless the
-    // variable's declaration writes the type's own name (`Status Status`), where C# lets the name stand for both.
-    if (use.value && facts.variables.has(use.chain[0]) && facts.variables.get(use.chain[0]) !== use.chain[0]) {
+    // A name written where a value may stand, which the file also declares as a variable or method, may be either: C#
+    // takes the variable/method where one is in scope, which the reader does not work out. It is said and not drawn,
+    // unless every declaration of the variable writes the type's own unqualified name (`Status Status`) in the same
+    // namespace as the use, where C# lets the name stand for both.
+    const declaredVar = facts.variables.get(use.chain[0]);
+    if (use.value && declaredVar !== undefined && !(declaredVar.written === use.chain[0] && declaredVar.namespace === use.scope.namespace)) {
       if (records.length > 0) noticed.set(`${VARIABLE_OR_TYPE_REASON}\u0000${use.chain.join(".")}`, { reason: VARIABLE_OR_TYPE_REASON, subject: use.chain.join(".") });
       continue;
     }
@@ -3042,8 +3253,9 @@ function toDependencies(
   // A type named in a string is loaded by reflection by its full name, never relative to a namespace or a `using`, from
   // the place the running program finds it (`nearestFor`).
   const resolveText = (typeName: string): ResolvedTypeTarget[] => {
-    const { name, assembly } = textTypeName(typeName);
-    const found = nearestFor(thisFile, reach, assembly)(table.byQualifiedName.get(name) ?? []);
+    const { name, arity, assembly } = textTypeName(typeName);
+    const candidates = (table.byQualifiedName.get(name) ?? []).filter((record) => record.type.arity === arity);
+    const found = nearestFor(thisFile, reach, assembly)(candidates);
     if (found.reason) noticed.set(`${found.reason}\u0000${typeName}`, { reason: found.reason, subject: typeName });
     return found.records.filter((record) => record.file !== thisFile).map((record) => ({ file: record.file, name: record.type.name }));
   };
@@ -3372,13 +3584,23 @@ export async function resolveWorkspaceTypes(
   workspaceRoot: string,
   fileIndex: WorkspaceFileIndex | undefined,
   qualifiedName: string,
-  fromFile: string
+  fromFile: string,
+  role: "contract" | "service" = "contract"
 ): Promise<{ targets: ResolvedTypeTarget[]; reason?: string }> {
   beginRun(fileIndex);
   const table   = await typeTable(workspaceRoot, fileIndex);
-  const { name, assembly } = textTypeName(qualifiedName);
-  // WCF loads a configuration's service and contract types from the program's own assemblies, those its output holds.
-  const found   = nearestFor(fromFile, table.reach, assembly, true)(table.byQualifiedName.get(name) ?? []);
+  const { name, arity, assembly } = textTypeName(qualifiedName);
+  // WCF loads a configuration's service and contract types from the program's own assemblies, those its output holds;
+  // a contract that writes `[ServiceContract(ConfigurationName = "…")]` is named by that for `<endpoint contract>`,
+  // while `<service name>` still names the service class by its CLR type name.
+  const byType = (table.byQualifiedName.get(name) ?? []).filter((record) => record.type.arity === arity);
+  // A partial type whose `[ServiceContract(ConfigurationName)]` or `[ServiceBehavior(ConfigurationName)]` sits on one
+  // half overrides the CLR name for every half in the same project.
+  const keyOf = (record: TypeRecord): string => `${table.reach.projectOf(record.file) ?? ""}\u0000${record.type.qualifiedName}`;
+  const overridden = new Set(byType.filter((record) => (role === "service" ? record.type.serviceConfigurationName : record.type.configurationName) !== undefined).map(keyOf));
+  const byConfig = role === "service" ? table.byServiceConfigurationName : table.byConfigurationName;
+  const named = [...byType.filter((record) => !overridden.has(keyOf(record))), ...(byConfig.get(qualifiedName.trim()) ?? [])];
+  const found   = nearestFor(fromFile, table.reach, assembly, true)(named);
   return { targets: found.records.map((record) => ({ file: record.file, name: record.type.name })), ...(found.reason ? { reason: found.reason } : {}) };
 }
 

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T19:57:16.039Z
+- Generated At: 2026-12-05T04:33:11.352Z
 
 ## Authored
 ### Purpose
@@ -41,14 +41,14 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2363)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2553)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `VARIABLE_OR_TYPE_REASON` {#symbol-variable_or_type_reason}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2373)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2563)
 
 ##### `VARIABLE_OR_TYPE_REASON` — Summary
 Why a name with a type of its name in reach has no link: the file also declares a variable of that name, and the
@@ -57,28 +57,28 @@ work out a variable's scope).
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3223)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3435)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `AsmxService` {#symbol-asmxservice}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3260)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3472)
 
 ##### `AsmxService` — Summary
 What one `.asmx` file's `WebService` directive names, and what the scan made of it ({@link asmxServicesOf}).
 
 #### `ASMX_REASONS` {#symbol-asmx_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3272)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3484)
 
 ##### `ASMX_REASONS` — Summary
 Why the class an `.asmx` names gives no door.
 
 #### `asmxServicesOf` {#symbol-asmxservicesof}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3360)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3572)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `asmxServicesOf` — Summary
@@ -88,7 +88,7 @@ ASP.NET reader of the `.asmx` itself; read once per run, as the C# reader's own 
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3371)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3583)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -98,7 +98,7 @@ the notice's reason where the scan declares the name and none is given.
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3386)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3608)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary

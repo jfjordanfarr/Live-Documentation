@@ -149,6 +149,59 @@ describe("deriveEstateGraph", () => {
     expect(estate.files["Contracts/Contracts.csproj"].inbound).toEqual(["Gateway/Gateway.csproj", "Portal/Portal.csproj"]);
   });
 
+  // An independent review of the shared Bin rule, 2026-12-04: WebsitePanel's branch 1.2.0, Trunk and release 1.1.0 scanned
+  // apart, the branch's DLL reference a scan of its own leaves unjoined was drawn to both other copies' projects.
+  it("joins a project or assembly a manifest names by name only where no project of its own scan and one project of the other scans has it, and says several", () => {
+    const copy = (name: string) => scan(doc("Sources/WebsitePanel.Providers.Base/WebsitePanel.Providers.Base.csproj", { symbols: [symbol("WebsitePanel.Providers.Base", "symbol-base", "library")] }), doc(`Sources/${name}.csproj`, { symbols: [symbol(name, "symbol-x", "library")] }));
+    const consumer = scan(doc("Sources/HyperVForPC/HyperVForPC.csproj", { symbols: [symbol("HyperVForPC", "symbol-hyperv", "library")], dependencies: [{ label: "WebsitePanel.Providers.Base", qualifiers: [] }, { label: "onlyintrunk", qualifiers: [] }] }));
+    const joined = deriveEstateGraph([{ folder: "Consumer", graph: consumer }, { folder: "Trunk", graph: copy("OnlyInTrunk") }, { folder: "Release", graph: copy("OnlyInRelease") }], location);
+    const edges = joined.files["Consumer/Sources/HyperVForPC/HyperVForPC.csproj"].edges;
+    expect(edges.find((edge) => edge.label === "WebsitePanel.Providers.Base")?.to).toBeUndefined();
+    expect(edges.find((edge) => edge.label === "onlyintrunk")?.to).toBe("Trunk/Sources/OnlyInTrunk.csproj");
+    expect(joined.unjoined).toEqual([{
+      file: "Consumer/Sources/HyperVForPC/HyperVForPC.csproj",
+      label: "WebsitePanel.Providers.Base",
+      candidates: ["Release/Sources/WebsitePanel.Providers.Base/WebsitePanel.Providers.Base.csproj", "Trunk/Sources/WebsitePanel.Providers.Base/WebsitePanel.Providers.Base.csproj"]
+    }]);
+
+    // Real WebsitePanel branches 1.2.0 + SSL (2 copies): 1.2.0 already has its own Providers.Base project and left
+    // HyperVForPC's reference unlinked because its HintPath pointed into Server/bin; never steal SSL's copy.
+    const branch120 = scan(
+      doc("Sources/WebsitePanel.Providers.Base/WebsitePanel.Providers.Base.csproj", { symbols: [symbol("WebsitePanel.Providers.Base", "symbol-base", "library")] }),
+      doc("Sources/HyperVForPC/HyperVForPC.csproj", { symbols: [symbol("HyperVForPC", "symbol-hyperv", "library")], dependencies: [{ label: "WebsitePanel.Providers.Base", qualifiers: [] }] })
+    );
+    const twoCopies = deriveEstateGraph([{ folder: "1.2.0", graph: branch120 }, { folder: "SSL", graph: copy("OnlyInSSL") }], location);
+    expect(twoCopies.files["1.2.0/Sources/HyperVForPC/HyperVForPC.csproj"].edges[0].to).toBeUndefined();
+    expect(twoCopies.unjoined).toBeUndefined();
+  });
+
+  // Independent adversarial review (2026-12-05): non-.NET manifests (package.json, pyproject.toml, Cargo.toml) must
+  // never link to .NET projects across scans, and a .csproj whose Left Unlinked already recorded an own-scan assembly
+  // match (such as a conditional AssemblyName) must never be stolen across to another copy.
+  it("never joins a non-.NET package manifest to a .NET project, nor steals an assembly already flagged in the file's own Left Unlinked", () => {
+    const py = scan(doc("pyproject.toml", { symbols: [symbol("python-svc", "symbol-py", "package")], dependencies: [{ label: "core", qualifiers: [] }] }));
+    const rust = scan(doc("Cargo.toml", { symbols: [symbol("rust-svc", "symbol-rs", "package")], dependencies: [{ label: "core", qualifiers: [] }] }));
+    const dotnetA = scan(doc("Core/Core.csproj", { symbols: [symbol("Core", "symbol-core", "library")] }));
+    const dotnetB = scan(doc("Core/Core.csproj", { symbols: [symbol("Core", "symbol-core", "library")] }));
+    const crossEco = deriveEstateGraph([{ folder: "Py", graph: py }, { folder: "Rust", graph: rust }, { folder: "DotNetA", graph: dotnetA }, { folder: "DotNetB", graph: dotnetB }], location);
+    expect(crossEco.files["Py/pyproject.toml"].edges[0].to).toBeUndefined();
+    expect(crossEco.files["Rust/Cargo.toml"].edges[0].to).toBeUndefined();
+    expect(crossEco.unjoined).toBeUndefined();
+
+    const trunk = scan(
+      doc("Lib/Lib.csproj", { symbols: [symbol("MyLib.Modern", "symbol-modern", "library")] }),
+      doc("App/App.csproj", {
+        symbols: [symbol("App", "symbol-app", "program")],
+        dependencies: [{ label: "MyLib.Legacy", qualifiers: [] }],
+        leftUnlinked: [{ reason: "assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked", names: ["MyLib.Legacy (..\\Bin\\MyLib.Legacy.dll)"] }]
+      })
+    );
+    const release = scan(doc("Legacy/MyLib.Legacy.csproj", { symbols: [symbol("MyLib.Legacy", "symbol-legacy", "library")] }));
+    const copies = deriveEstateGraph([{ folder: "Trunk", graph: trunk }, { folder: "Release", graph: release }], location);
+    expect(copies.files["Trunk/App/App.csproj"].edges[0].to).toBeUndefined();
+    expect(copies.unjoined).toBeUndefined();
+  });
+
   describe("a kept name joins like to like: its line says the kind of opening it names (2026-12-04, the third milestone of Probes/service-proxies)", () => {
     const contract = (name: string, slug: string) => symbol(name, slug, "service-contract");
     // Another scan serving a catch-all, a three-segment and a one-segment route, a table, a procedure, and two contracts.

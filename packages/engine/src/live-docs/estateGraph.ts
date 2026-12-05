@@ -22,10 +22,11 @@
  * @module
  */
 
+import { ASSEMBLY_REFERENCE_REASON } from "./adapters/dotnetProjects";
 import { DOOR_KINDS } from "./board";
 import { symbolName } from "./document";
 import { type DocLocation, type GraphEdge, type GraphFile, graphFilesByPath, type LiveDocGraph } from "./graph";
-import { ADDRESS_KIND, DATABASE_OBJECT_KIND, MANIFEST_KINDS, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
+import { ADDRESS_KIND, DATABASE_OBJECT_KIND, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
 
 // ============================================================================
 // The model
@@ -132,11 +133,14 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): E
   const unjoined: EstateUnjoined[] = [];
   for (const file of Object.values(files)) {
     const scan = scanOf.get(file.codePath)!;
-    const manifest = file.symbols.some((symbol) => MANIFEST_KINDS.has(symbol.kind));
+    // Only .NET project manifests (`library`, `program`, `web`) resolve bare project/assembly names against `.NET`
+    // projects in other scans; package manifests of other ecosystems (`package.json`, `Cargo.toml`, `pyproject.toml`)
+    // never link across ecosystems to a `.csproj`.
+    const dotnetProject = file.symbols.some((symbol) => PROJECT_KINDS.has(symbol.kind));
     const landed = new Set(file.edges.map((edge) => `${edge.to ?? ""}\u0000${edge.toSymbol ?? ""}`));
     const additions: GraphEdge[] = [];
     for (const edge of file.edges) {
-      const { targets, several } = targetsOf(edge, file, scan, manifest, files, doors, projects);
+      const { targets, several } = targetsOf(edge, file, scan, dotnetProject, files, doors, projects);
       if (several.length > 0) {
         unjoined.push({ file: file.codePath, label: edge.label, ...(edge.opening ? { opening: edge.opening } : {}), candidates: [...new Set(several.map((door) => door.file))].sort(compare) });
       }
@@ -182,16 +186,35 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): E
  * The doors or projects of other scans an edge may land on, by the name the edge carries; and, where the readers' rule
  * of one creator leaves the edge joined to none, the doors it was not joined to (`several`).
  */
-function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, manifest: boolean, files: Record<string, GraphFile>, doors: Target[], projects: Target[]): { targets: Target[]; several: Target[] } {
+function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, dotnetProject: boolean, files: Record<string, GraphFile>, doors: Target[], projects: Target[]): { targets: Target[]; several: Target[] } {
   const none = { targets: [], several: [] };
   if (edge.kind !== "import" && edge.kind !== "re-export") {
     return none;
   }
   if (edge.basis === undefined) {
-    if (!manifest || edge.to !== undefined || edge.link !== undefined) {
+    if (!dotnetProject || edge.to !== undefined || edge.link !== undefined) {
       return none;
     }
-    return { targets: projects.filter((project) => project.scan !== scan && (project.name === edge.label || stem(project.file) === edge.label)), several: [] };
+    // A project or assembly a .NET project file names by name (a project reference whose file is not in its scan, an
+    // assembly reference no project of its scan builds) keeps the readers' rule of one creator: joined across scans
+    // only when no project of its own scan builds that name (neither published by a project symbol nor already noted
+    // in this file's own `Left Unlinked` under `ASSEMBLY_REFERENCE_REASON`, as a conditional `AssemblyName` is) and
+    // exactly one project file of the other scans does; said in `unjoined` when several of the other scans do.
+    const label = edge.label.toLowerCase();
+    const matchesProject = (project: Target): boolean => project.name.toLowerCase() === label || stem(project.file).toLowerCase() === label;
+    if (projects.some((project) => project.scan === scan && matchesProject(project))) {
+      return none;
+    }
+    const flaggedInOwnScan = (file.leftUnlinked ?? []).some((group) => group.reason === ASSEMBLY_REFERENCE_REASON
+      && group.names.some((name) => {
+        const lower = name.toLowerCase();
+        return lower === label || lower.startsWith(`${label} (`);
+      }));
+    if (flaggedInOwnScan) {
+      return none;
+    }
+    const named = projects.filter((project) => project.scan !== scan && matchesProject(project));
+    return new Set(named.map((project) => project.file)).size <= 1 ? { targets: named, several: [] } : { targets: [], several: named };
   }
   const landed = edge.to === undefined ? undefined : doorOf(files[edge.to], edge.toSymbol);
   const name = edge.to === undefined ? edge.label : landed?.name;
