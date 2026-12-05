@@ -66,7 +66,7 @@ import { layoutSettingsOf } from "../layout-presets";
 import { activePalette, backingMarksDrawn, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { renderSpatialLegend } from "../panels/spatial-legend";
-import type { DocCoverageMap, ExplorerState, TestCoverageMap } from "../types";
+import { fileAllowedByFilters, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
@@ -1779,14 +1779,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (path?.includes(node.id) || subjectAt === node.id || discoveredFile === node.id || pins.entries.some(pin => pin.nodeId === node.id)) {
         return true;
       }
-      const archetype = (node.archetype || "").toLowerCase();
-      if (archetype === "test" && !state.filters.showTests) {
-        return false;
-      }
-      if (archetype === "asset" && !state.filters.showAssets) {
-        return false;
-      }
-      return true;
+      return fileAllowedByFilters(node.archetype, state.filters, { excludeUnsupported: true });
     };
 
     const filteredNodes = source.nodes.filter(includeNode);
@@ -1817,7 +1810,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const explored = directoryAt(discovery.directory);
       // At zero hops a directory is one thing (a trial, 2026-11-27): explored, as opened, it asks about every file under it.
       if (hops === 0) {
-        for (const node of data.nodes) if (node.directoryPath === undefined && under(node.id, explored)) members.add(node.id);
+        for (const node of data.nodes) if (node.directoryPath === undefined && under(node.codeRelativePath, explored)) members.add(node.id);
       } else {
         const tree = spatialGraphOf(source, includeNode, shownDocLinks, "structure");
         for (const id of directoryMembersWithinHops(tree.nodes, tree.links, explored, hops)) members.add(id);
@@ -1834,7 +1827,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (hub) members.add(hub);
     }
     else for (const node of data.nodes) {
-      if (node.directoryPath === undefined ? directories.some(directory => under(node.id, directory))
+      if (node.directoryPath === undefined ? directories.some(directory => under(node.codeRelativePath, directory))
         : directories.some(directory => node.directoryPath === directory || under(node.directoryPath!, directory))) members.add(node.id);
     }
     if (path?.length) { asked.clear(); members.clear(); for (const id of path) asked.add(id); }
@@ -1921,7 +1914,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           depth: tuning.shellDepth, popped, beside: scope.beside, reach: horizon ? "next-step" : "everything",
           expandPops: !(hasQuestion && hopsShown === 0),
           bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by",
-          pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(id, directory)).sort() })), pinnedPopped });
+          pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(byId.get(id)?.codeRelativePath ?? id, directory)).sort() })), pinnedPopped });
         for (const shell of [...held.shells, ...held.pinned.shells]) named.push({ id: shell.id, key: `shell\0${shell.directory}\0${keyOf(shell.files)}`, files: shell.files, directory: shell.directory });
       }
       // A body's packing is built from the leaves before the picture that names it, since its radius is its node's size in
@@ -2150,13 +2143,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const nextMembership = JSON.stringify([graphNodes.map(node => [node.id, symbolCountOf(node), node.directoryPath, node.shellFiles, node.shellBody]),
       picture.links.map(link => { const rest = restOf(link); return rest === undefined ? [linkKey(link), link.count] : [linkKey(link), link.count, rest]; })]);
     const membershipChanged = nextMembership !== membership;
-    // Detect a pure Display filter toggle (only Show Tests / Assets / Related Docs / Citing Docs changed while the
-    // question, layout, hops, pops and force tuning stayed identical) so staying spheres stay calm, newly revealed
-    // spheres enter in one immediate step (no 15-frame freeze-then-explode), and toggling OFF -> ON glides back to
-    // the exact cached equilibrium pose (2026-12-01).
+    // Detect a pure Display filter toggle (only Show Code / Tests / Assets / Unsupported / Related Docs / Citing Docs
+    // changed while the question, layout, hops, pops and force tuning stayed identical) so staying spheres stay calm,
+    // newly revealed spheres enter in one immediate step (no 15-frame freeze-then-explode), and toggling OFF -> ON
+    // glides back to the exact cached equilibrium pose (2026-12-01, extended 2026-12-05).
     const nextFilterKey = JSON.stringify([
+      state.filters.showCode !== false,
       Boolean(state.filters.showTests),
       Boolean(state.filters.showAssets),
+      state.filters.showUnsupported !== false,
       Boolean(state.filters.showRelatedDocs),
       Boolean(state.filters.showCitingDocs)
     ]);
@@ -2186,7 +2181,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       && nextFilterKey !== lastFilterKey
       && !arriving
       && reveal.shown >= reveal.order.length
-      && graphNodes.some(node => Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z))
+      && (graphNodes.some(node => onScreenIds.has(node.id) && Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z))
+        || Boolean(filterPoseCache.get(nextScopeKey, nextFilterKey)))
     );
     let filterStayingIds: Set<string> | null = null;
     let filterCachedPose: ReadonlyMap<string, Placed> | undefined;
@@ -2733,7 +2729,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // tiny clump in empty space (2026-12-01). A pin never steers the camera: the subject, the pins, the evidence and the
       // camera's frame are separate (the owner, 2026-10-19 and 20). The same pass had also framed the picture when the
       // first pin was made from the unpinned overview; that was taken back on 2026-12-03.
-      if (!moment && !arriving && !path?.length && hopsShown === 0 && focusedId !== null && focusedId !== previousFocusedId) {
+      const wasEmpty = onScreenIds.size === 0;
+      if (!moment && !arriving && ((!path?.length && hopsShown === 0 && focusedId !== null && focusedId !== previousFocusedId) || (wasEmpty && graphNodes.length > 0))) {
         following = true;
         focusMotion = null;
         framedPicture = "";

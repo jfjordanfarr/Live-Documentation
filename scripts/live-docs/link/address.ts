@@ -45,7 +45,7 @@ export interface LinkRequest {
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
   to?: string;
   /** The Display switches; each not given is as a fresh page has it. */
-  display: { tests?: Shown; assets?: Shown; unsupported?: Shown; relatedDocs?: Shown; citingDocs?: Shown };
+  display: { code?: Shown; tests?: Shown; assets?: Shown; unsupported?: Shown; relatedDocs?: Shown; citingDocs?: Shown };
 }
 
 /** The command line, parsed: the request, where the docs are, and how to print. */
@@ -63,6 +63,7 @@ export interface LinkArgs extends LinkRequest {
 }
 
 const SWITCHES = {
+  "--code": "code",
   "--tests": "tests",
   "--assets": "assets",
   "--unsupported": "unsupported",
@@ -117,6 +118,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
         parsed.hops = once(parsed.hops, current, hops);
         break;
       }
+      case "--code":
       case "--tests":
       case "--assets":
       case "--unsupported":
@@ -178,10 +180,6 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
         throw new UsageError(`${flag} shown draws documents in the 3D map only; add --3d.`);
       }
     }
-  }
-  // Show Unsupported Files is the 2D map's alone until the 3D answers it, as the page shows the switch in 2D only.
-  if (request.threeD && request.display.unsupported === false) {
-    throw new UsageError("--unsupported hidden takes unsupported files away in the 2D map only; leave out --3d.");
   }
   // A link that names no layout opens as a fresh page does, in Structure (2026-12-04), so the 3D map's switch from 2D
   // follows the same choice; a 2D link carries it for that press.
@@ -265,6 +263,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     retentionOrder: items.map(retainedKey),
     // Every switch is written, so that the link opens with them as asked whatever the visitor's own say.
     filters: {
+      showCode: request.display.code ?? cold.showCode ?? true,
       showTests: request.display.tests ?? cold.showTests,
       showAssets: request.display.assets ?? cold.showAssets,
       showUnsupported: request.display.unsupported ?? cold.showUnsupported ?? true,
@@ -438,6 +437,7 @@ export function stateOf(address: string): LinkState {
     ...(popped ? { popped } : {}),
     ...(snapshot.openConnected?.size ? { openConnected: [...snapshot.openConnected].sort() } : {}),
     display: {
+      code: snapshot.filters.showCode !== false,
       tests: snapshot.filters.showTests,
       assets: snapshot.filters.showAssets,
       unsupported: snapshot.filters.showUnsupported !== false,

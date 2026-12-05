@@ -64,7 +64,7 @@ describe("snapshotToPayload", () => {
   });
 
   it("leaves out the filters when they are the cold start's, tests shown and assets hidden, and writes them otherwise", () => {
-    expect(DEFAULT_SNAPSHOT.filters).toEqual({ showTests: true, showAssets: false, showUnsupported: true });
+    expect(DEFAULT_SNAPSHOT.filters).toEqual({ showCode: true, showTests: true, showAssets: false, showUnsupported: true });
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).f).toBeUndefined();
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: true } }).f).toEqual([1, 1]);
   });
@@ -79,11 +79,23 @@ describe("snapshotToPayload", () => {
   it("writes Show Unsupported Files as a third entry only when it is unticked, and reads two entries as ticked", () => {
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: false, showUnsupported: false } }).f).toEqual([1, 0, 0]);
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: true, showUnsupported: true } }).f).toEqual([1, 1]);
-    expect(payloadToSnapshot({ v: 3, f: [1, 0, 0] }).filters).toEqual({ showTests: true, showAssets: false, showUnsupported: false });
-    expect(payloadToSnapshot({ v: 3, f: [1, 1] }).filters).toEqual({ showTests: true, showAssets: true, showUnsupported: true });
+    expect(payloadToSnapshot({ v: 3, f: [1, 0, 0] }).filters).toEqual({ showCode: true, showTests: true, showAssets: false, showUnsupported: false });
+    expect(payloadToSnapshot({ v: 3, f: [1, 1] }).filters).toEqual({ showCode: true, showTests: true, showAssets: true, showUnsupported: true });
     // Through the address and back: unticked survives, and a link without the entry overrides an unticked state.
     expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: false, showUnsupported: false } })).filters.showUnsupported).toBe(false);
     expect(decompressSnapshot(compressSnapshot(DEFAULT_SNAPSHOT)).filters.showUnsupported).toBe(true);
+  });
+
+  it("writes Show Code as a fourth entry only when unticked, keeping earlier 2- and 3-entry links byte-identical (2026-12-05)", () => {
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showCode: false, showTests: true, showAssets: false, showUnsupported: true } }).f).toEqual([1, 0, 1, 0]);
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showCode: false, showTests: false, showAssets: false, showUnsupported: false } }).f).toEqual([0, 0, 0, 0]);
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showCode: true, showTests: true, showAssets: false, showUnsupported: true } }).f).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showCode: true, showTests: false, showAssets: true, showUnsupported: true } }).f).toEqual([0, 1]);
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showCode: true, showTests: true, showAssets: false, showUnsupported: false } }).f).toEqual([1, 0, 0]);
+    expect(payloadToSnapshot({ v: 3, f: [1, 0, 1, 0] }).filters).toEqual({ showCode: false, showTests: true, showAssets: false, showUnsupported: true });
+    expect(payloadToSnapshot({ v: 3, f: [0, 0, 0, 0] }).filters).toEqual({ showCode: false, showTests: false, showAssets: false, showUnsupported: false });
+    expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, filters: { showCode: false, showTests: false, showAssets: false, showUnsupported: false, showRelatedDocs: true, showCitingDocs: true } })).filters)
+      .toEqual({ showCode: false, showTests: false, showAssets: false, showUnsupported: false, showRelatedDocs: true, showCitingDocs: true });
   });
 });
 
@@ -96,13 +108,13 @@ describe("payloadToSnapshot", () => {
     expect(snap.selectedNodeId).toBeNull();
     expect(snap.pinSet).toEqual(EMPTY_PIN_SET);
     expect(snap.openDirectories.size).toBe(0);
-    expect(snap.filters).toEqual({ showTests: true, showAssets: false, showUnsupported: true });
+    expect(snap.filters).toEqual({ showCode: true, showTests: true, showAssets: false, showUnsupported: true });
   });
 
   it("reads an older link without filters as both shown, which is what it meant when it was written", () => {
-    expect(payloadToSnapshot({ v: 1 }).filters).toEqual({ showTests: true, showAssets: true, showUnsupported: true });
-    expect(payloadToSnapshot({ v: 2 }).filters).toEqual({ showTests: true, showAssets: true, showUnsupported: true });
-    expect(payloadToSnapshot({ v: 2, f: [1, 0] }).filters).toEqual({ showTests: true, showAssets: false, showUnsupported: true });
+    expect(payloadToSnapshot({ v: 1 }).filters).toEqual({ showCode: true, showTests: true, showAssets: true, showUnsupported: true });
+    expect(payloadToSnapshot({ v: 2 }).filters).toEqual({ showCode: true, showTests: true, showAssets: true, showUnsupported: true });
+    expect(payloadToSnapshot({ v: 2, f: [1, 0] }).filters).toEqual({ showCode: true, showTests: true, showAssets: false, showUnsupported: true });
   });
 
   it("restores all fields from a full payload", () => {
@@ -124,7 +136,7 @@ describe("payloadToSnapshot", () => {
     expect(snap.pinSet.entries[0].nodeId).toBe("a.ts");
     expect(snap.pinSet.entries[0].hopIndex).toBe(0);
     expect(snap.openDirectories).toEqual(new Set());
-    expect(snap.filters).toEqual({ showTests: false, showAssets: true, showUnsupported: true });
+    expect(snap.filters).toEqual({ showCode: true, showTests: false, showAssets: true, showUnsupported: true });
   });
 
   it("returns defaults for invalid version", () => {
@@ -211,7 +223,7 @@ describe("compress/decompress round-trip", () => {
     expect(restored.pinSet.entries).toHaveLength(3);
     expect(restored.pinSet.entries[1].hopIndex).toBe(1);
     expect(restored.openDirectories).toEqual(original.openDirectories);
-    expect(restored.filters).toEqual({ showTests: false, showAssets: false, showUnsupported: true });
+    expect(restored.filters).toEqual({ showCode: true, showTests: false, showAssets: false, showUnsupported: true });
   });
 
   it("produces a string that survives the query string", () => {

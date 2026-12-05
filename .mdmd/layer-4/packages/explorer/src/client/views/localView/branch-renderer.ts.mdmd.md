@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-renderer.ts`
-- Generated At: 2026-12-05T15:48:44.704Z
+- Generated At: 2026-12-05T22:18:46.719Z
 
 ## Authored
 ### Purpose
@@ -150,7 +150,7 @@ The layout's dials come from the Local Map's tuning.
 
 #### `refreshReadingGeometry` {#symbol-refreshreadinggeometry}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L671)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L677)
 - Parameters: `controller`: [`LocalViewController`](./controller.ts.mdmd.md#symbol-localviewcontroller); `stage`: [`BranchStage`](#symbol-branchstage)
 
 ##### `refreshReadingGeometry` — Summary
@@ -161,7 +161,7 @@ competition begins from the new picture.
 
 #### `filesPictureOf` {#symbol-filespictureof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L750)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L756)
 - Returns: [`PictureSize`](./overview-files.ts.mdmd.md#symbol-picturesize)
 - Parameters: `controller`: [`LocalViewController`](./controller.ts.mdmd.md#symbol-localviewcontroller); `stage`: [`BranchStage`](#symbol-branchstage)
 
@@ -172,11 +172,11 @@ Null before the first picture stands.
 
 #### `BAND_BORDER` {#symbol-band_border}
 - Type: unknown
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L773)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L779)
 
 #### `syncHandleParents` {#symbol-synchandleparents}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L924)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L930)
 - Parameters: `stage`: [`BranchStage`](#symbol-branchstage)
 
 ##### `syncHandleParents` — Summary
@@ -188,6 +188,7 @@ read before any path is written, so that a pass lays the page out once rather th
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`types.LocalMapTuning`](../../types.ts.mdmd.md#symbol-localmaptuning) (type-only)
+- [`types.fileAllowedByFilters`](../../types.ts.mdmd.md#symbol-fileallowedbyfilters)
 - [`branch-alignments.alignmentCandidates`](./branch-alignments.ts.mdmd.md#symbol-alignmentcandidates)
 - [`branch-motion.Pose`](./branch-motion.ts.mdmd.md#symbol-pose) (type-only)
 - [`branch-motion.boxKeyOf`](./branch-motion.ts.mdmd.md#symbol-boxkeyof)

@@ -6,6 +6,7 @@ import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import { explorerGraphOf } from "../../../shared/graph";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
+import { fileAllowedByFilters } from "../../types";
 import { addPin, EMPTY_PIN_SET, removePin, getVisibleConnections, retainFile } from "../pin-state";
 import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, placeMembers, rankBranches, UNSUPPORTED_KIND } from "./branches";
 import type { LocalEdge } from "./types";
@@ -880,6 +881,33 @@ describe("filter honesty on closed directories (2026-12-01)", () => {
     expect(srcDir?.hiddenDirectories).toBe(1);
     expect(srcDir?.hidden.directories).toEqual(["src/sub"]);
     expect(srcDir?.hidden.contents.subdirectories.flatMap(sub => sub.files.map(file => [file.name, file.kind]))).toEqual([["extra.ts", "implementation"]]);
+  });
+
+  it("excludes filtered-out working code files when Show Code is unticked, leaving honest test-only folder counts and empty state when all filters are off (2026-12-05)", () => {
+    const graph: ExplorerGraphPayload = {
+      nodes: [
+        { ...node("pkg/core/engine.ts"), archetype: "implementation" },
+        { ...node("pkg/core/widget.tsx"), archetype: "component" },
+        { ...node("pkg/core/engine.test.ts"), archetype: "test" },
+        { ...node("pkg/code-only/helper.ts"), archetype: "implementation" },
+        { ...node("pkg/misc/notes.yml"), archetype: "unsupported" }
+      ],
+      links: [],
+      stats: { nodes: 5, links: 0, references: 0, dependenciesOutsideScan: 0 }
+    };
+    const testsOnly = (item: ExplorerNodePayload): boolean =>
+      fileAllowedByFilters(item.archetype, { showCode: false, showTests: true, showAssets: false, showUnsupported: false }, { excludeUnsupported: true });
+
+    const pkgOpen = exploreBranches(null, graph, EMPTY_PIN_SET, testsOnly, { openDirectories: new Set(["pkg"]), drawUnsupported: false });
+    expect([...pkgOpen.closed.keys()]).toEqual(["pkg/core"]);
+    expect(pkgOpen.closed.get("pkg/core")!.files).toBe(1);
+    expect(pkgOpen.closed.get("pkg/core")!.contents!.files.map(file => [file.name, file.kind])).toEqual([["engine.test.ts", "test"]]);
+
+    const allOff = (item: ExplorerNodePayload): boolean =>
+      fileAllowedByFilters(item.archetype, { showCode: false, showTests: false, showAssets: false, showUnsupported: false }, { excludeUnsupported: true });
+    const empty = exploreBranches(null, graph, EMPTY_PIN_SET, allOff, { openDirectories: new Set([""]), drawUnsupported: false });
+    expect(empty.subgraph.nodes).toEqual([]);
+    expect(empty.closed.size).toBe(0);
   });
 });
 

@@ -35,10 +35,10 @@ interface Shown {
   subject: string | null;
   pins: Array<{ file: string; symbol?: string } | { directory: string }>;
   destination: { file: string; symbol?: string } | { directory: string } | null;
-  display: { tests: boolean; assets: boolean; unsupported: boolean; relatedDocs: boolean; citingDocs: boolean };
+  display: { code: boolean; tests: boolean; assets: boolean; unsupported: boolean; relatedDocs: boolean; citingDocs: boolean };
 }
 
-const DISPLAY = { tests: true, assets: false, unsupported: true, relatedDocs: false, citingDocs: false };
+const DISPLAY = { code: true, tests: true, assets: false, unsupported: true, relatedDocs: false, citingDocs: false };
 
 const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> = [
   { name: "a file pinned in 3D, in Structure as a fresh page opens", args: ["--pin", MAIN, "--3d"],
@@ -60,7 +60,9 @@ const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> =
   { name: "tests hidden", args: ["--pin", PROCESSOR, "--tests", "hidden"],
     expected: { perspective: "2d", layout: null, hops: null, subject: PROCESSOR, pins: [{ file: PROCESSOR }], destination: null, display: { ...DISPLAY, tests: false } } },
   { name: "unsupported files hidden", args: ["--open", SRC, "--unsupported", "hidden"],
-    expected: { perspective: "2d", layout: null, hops: null, subject: null, pins: [{ directory: SRC }], destination: null, display: { ...DISPLAY, unsupported: false } } }
+    expected: { perspective: "2d", layout: null, hops: null, subject: null, pins: [{ directory: SRC }], destination: null, display: { ...DISPLAY, unsupported: false } } },
+  { name: "code hidden and unsupported files hidden in 3D", args: ["--open", SRC, "--3d", "--code", "hidden", "--unsupported", "hidden"],
+    expected: { perspective: "3d", layout: "structure", hops: 1, subject: null, pins: [{ directory: SRC }], destination: null, display: { ...DISPLAY, code: false, unsupported: false } } }
 ];
 
 /** Runs the command as a process over this repository's docs, as an agent does. */
@@ -104,7 +106,7 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination">
       tray: [...document.querySelectorAll<HTMLElement>(".pin-tray-row")].map(row => row.dataset.retainedKey ?? ""),
       count: document.querySelector("#pin-tray-count")?.textContent ?? "",
       destination: destinationField && !destinationField.hidden && destination?.value ? { name: destination.value, context: destination.title } : null,
-      display: { tests: checked("filter-toggle-tests"), assets: checked("filter-toggle-assets"), unsupported: checked("filter-toggle-unsupported"), relatedDocs: checked("filter-toggle-related-docs"), citingDocs: checked("filter-toggle-citing-docs") }
+      display: { code: checked("filter-toggle-code"), tests: checked("filter-toggle-tests"), assets: checked("filter-toggle-assets"), unsupported: checked("filter-toggle-unsupported"), relatedDocs: checked("filter-toggle-related-docs"), citingDocs: checked("filter-toggle-citing-docs") }
     };
   });
 }

@@ -48,6 +48,16 @@ describe("persisted Show Unsupported Files", () => {
     expect(restoreFilters('{"showUnread":false}')).toEqual({ showUnsupported: false });
     expect(restoreFilters('{"showUnsupported":true,"showUnread":false}')).toEqual({ showUnsupported: true });
   });
+
+  it("defaults Show Code to ticked and persists an unticked choice cleanly (2026-12-05)", () => {
+    expect(getDefaultFilters().showCode).toBe(true);
+    expect(restoreFilters('{"showCode":false}')).toEqual({ showCode: false });
+    expect(restoreFilters('{"showCode":true}')).toEqual({ showCode: true });
+    expect(restoreFilters('{"showCode":"no"}')).toEqual({});
+    const changed = { filters: { ...getDefaultFilters(), showCode: false }, tuning: getDefaultTuning() };
+    expect(changedFromDefaults(changed, { filters: getDefaultFilters(), tuning: getDefaultTuning() }))
+      .toEqual({ filters: { showCode: false } });
+  });
 });
 
 describe("persisted membrane tuning", () => {

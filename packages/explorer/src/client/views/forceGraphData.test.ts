@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../shared/types";
+import { fileAllowedByFilters, isCodeArchetype } from "../types";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type LabelledNode } from "./forceGraphData";
 
 const node = (id: string, symbols = 0): ExplorerNodePayload => ({ id, name: id, codePath: id, codeRelativePath: id, docPath: `docs/${id}.md`,
@@ -134,4 +135,47 @@ it("names every node once, the same as asking every node about every other, with
   expect(named.size).toBe(new Set(nodes.map(node => node.id)).size);
   expect(named).toEqual(expected);
   expect(JSON.stringify(nodes)).toBe(before);
+});
+
+it("surfaces documentation nodes and doc-to-doc links in docs-only mode when every source file is filtered out, without dangling edges (2026-12-05)", () => {
+  const relatedDocLinks = [
+    { sourceId: "a", targetPath: "README.md", direction: "cites" as const },
+    { sourceId: "b", targetPath: "docs/guide.md", direction: "cited-by" as const },
+    { sourceId: "related:README.md", targetPath: "docs/guide.md", direction: "cites" as const },
+    { sourceId: "a", targetPath: "docs/a.md", direction: "cites" as const },
+    { sourceId: "missing", targetPath: "dangling.md", direction: "cites" as const }
+  ];
+  const flow = spatialGraphOf(graph(), () => false, relatedDocLinks, "flow");
+  expect(flow.nodes.map(file => file.id).sort()).toEqual(["related:README.md", "related:docs/guide.md"]);
+  expect(flow.nodes.every(file => file.archetype === "related-doc")).toBe(true);
+  // Only the doc-to-doc link survives; no dangling edges to hidden source files `a` or `b`.
+  expect(flow.links).toEqual([
+    { source: "related:README.md", target: "related:docs/guide.md", kind: "related-doc", count: 1, forward: 1, backward: 0 }
+  ]);
+
+  // In Structure layout, standalone docs hang from their directory hubs and the scan root cleanly.
+  const structure = spatialGraphOf(graph(), () => false, relatedDocLinks, "structure");
+  expect(structure.nodes.filter(file => file.archetype === "related-doc").map(file => file.id).sort())
+    .toEqual(["related:README.md", "related:docs/guide.md"]);
+  expect(structure.nodes.filter(file => file.directoryPath !== undefined).map(file => file.directoryPath).sort())
+    .toEqual(["", "docs"]);
+  expect(structure.links).toContainEqual({ source: directoryNodeId(""), target: "related:README.md", kind: "containment", count: 1, forward: 1, backward: 0 });
+  expect(structure.links).toContainEqual({ source: directoryNodeId("docs"), target: "related:docs/guide.md", kind: "containment", count: 1, forward: 1, backward: 0 });
+  expect(structure.links).toContainEqual({ source: "related:README.md", target: "related:docs/guide.md", kind: "related-doc", count: 1, forward: 1, backward: 0 });
+});
+
+it("classifies code, test, asset, and unsupported archetypes consistently through the shared filter helper (2026-12-05)", () => {
+  for (const codeKind of ["implementation", "component", "interaction", "data-model", "workflow", "integration", "stub", "", undefined]) {
+    expect(isCodeArchetype(codeKind), String(codeKind)).toBe(true);
+    expect(fileAllowedByFilters(codeKind, { showCode: false, showTests: true, showAssets: true, showUnsupported: true }, { excludeUnsupported: true })).toBe(false);
+    expect(fileAllowedByFilters(codeKind, { showCode: true, showTests: false, showAssets: false, showUnsupported: false }, { excludeUnsupported: true })).toBe(true);
+  }
+  for (const nonCode of ["test", "asset", "unsupported", "related-doc", "directory", "shell", "root-unsupported"]) {
+    expect(isCodeArchetype(nonCode), nonCode).toBe(false);
+  }
+  // 3D excludes unsupported files when showUnsupported is false; 2D keeps them eligible unless excludeUnsupported is set.
+  const hideUnsupported = { showCode: true, showTests: true, showAssets: false, showUnsupported: false };
+  expect(fileAllowedByFilters("unsupported", hideUnsupported, { excludeUnsupported: true })).toBe(false);
+  expect(fileAllowedByFilters("unsupported", hideUnsupported, { excludeUnsupported: false })).toBe(true);
+  expect(fileAllowedByFilters("unsupported", { ...hideUnsupported, showUnsupported: true }, { excludeUnsupported: true })).toBe(true);
 });

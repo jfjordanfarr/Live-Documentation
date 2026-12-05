@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphData.ts`
-- Generated At: 2026-12-04T13:34:44.493Z
+- Generated At: 2026-12-05T22:18:46.060Z
 
 ## Authored
 ### Purpose
@@ -75,14 +75,14 @@ into it, as the 2D bands collapse such chains; the scan root stands whatever it 
 
 #### `LabelledNode` {#symbol-labellednode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L145)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L151)
 
 ##### `LabelledNode` — Summary
 What a sphere's label reads of its node: a hub's directory, a file's name and path.
 
 #### `labelNamesOf` {#symbol-labelnamesof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L153)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L159)
 
 ##### `labelNamesOf` — Summary
 The name each sphere's label shows, by node id: a directory hub its path, the scan root "Scan root"; a file its name,

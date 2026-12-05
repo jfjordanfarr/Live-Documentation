@@ -44,6 +44,10 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
   relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "flow"): SpatialGraphData {
   const nodes: SpatialGraphNode[] = graph.nodes.filter(include).map(node => ({ ...node }));
   const allowed = new Set(nodes.map(node => node.id));
+  const knownFiles = new Set(graph.nodes.map(node => node.id));
+  // When every source file type is filtered out (docs-only mode), still surface valid documentation nodes cited by or
+  // citing real files of the graph, without dangling edges to the hidden source files (2026-12-05).
+  const docsOnly = allowed.size === 0;
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
   const links = graph.links.filter(link => allowed.has(id(link.source)) && allowed.has(id(link.target)))
     .map(link => ({ ...link, source: id(link.source), target: id(link.target) }));
@@ -52,11 +56,13 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
   const related = new Map<string, FileConnection<SpatialLinkKind>>();
   for (const link of relatedDocLinks) {
     if (liveDocs.has(link.targetPath.replace(/\\/g, "/"))) continue;
-    if (!link.sourceId.startsWith("related:") && !allowed.has(link.sourceId)) continue;
     if (link.sourceId.startsWith("related:")) {
       const source = link.sourceId.slice("related:".length);
       if (liveDocs.has(source.replace(/\\/g, "/"))) continue;
       sources.add(source);
+    } else if (!allowed.has(link.sourceId)) {
+      if (docsOnly && knownFiles.has(link.sourceId)) targets.add(link.targetPath);
+      continue;
     }
     targets.add(link.targetPath);
     const document = `related:${link.targetPath}`;

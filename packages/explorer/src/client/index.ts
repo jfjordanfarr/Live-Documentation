@@ -382,6 +382,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const testCoverage = buildTestCoverageMap(graphData, resolveLinkEndpoint, nodesById);
   const docCoverage = buildDocCoverageMap(relatedDocLinks);
 
+  const filterToggleCode = getInputById("filter-toggle-code");
   const filterToggleTests = getInputById("filter-toggle-tests");
   const filterToggleAssets = getInputById("filter-toggle-assets");
   const filterToggleUnsupported = getInputById("filter-toggle-unsupported");
@@ -685,6 +686,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   });
 
   syncFilterControls();
+
+  if (filterToggleCode) {
+    filterToggleCode.addEventListener("change", event => {
+      if (!(event.target instanceof HTMLInputElement)) {
+        return;
+      }
+      state.filters.showCode = event.target.checked;
+      schedulePersistUi();
+      persistExploration();
+      renderCurrentView();
+    });
+  }
 
   if (filterToggleTests) {
     filterToggleTests.addEventListener("change", event => {
@@ -2593,6 +2606,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   }
 
   function syncFilterControls(): void {
+    if (filterToggleCode) {
+      filterToggleCode.checked = state.filters.showCode !== false;
+    }
     if (filterToggleTests) {
       filterToggleTests.checked = state.filters.showTests;
     }
