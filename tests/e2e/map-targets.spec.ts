@@ -64,7 +64,9 @@ async function census(page: Page): Promise<Census> {
       if (side < 16) boxesUnder[16]++;
       if (side < 8) boxesUnder[8]++;
     }
-    const frame = document.querySelector("#map-container")!.getBoundingClientRect();
+    // Measure the clipped map frame (#view-map ends 70 px above the bottom toolbar via overflow: clip), not the
+    // unclipped transformed canvas (#map-container) which extends past #view-map's bottom border.
+    const frame = document.querySelector("#view-map")!.getBoundingClientRect();
     const left = Math.max(0, frame.left), top = Math.max(0, frame.top), right = Math.min(innerWidth, frame.right), bottom = Math.min(innerHeight, frame.bottom);
     const owner = (x: number, y: number): Element | null => document.elementFromPoint(x, y)?.closest(TARGET) ?? null;
     const label = (element: Element): string => element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 40) ?? element.className.toString();

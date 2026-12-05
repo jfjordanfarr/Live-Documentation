@@ -100,7 +100,9 @@ const openConnectedTwice: Presses = async page => {
 const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean; search: Record<string, number>; folded?: boolean }> = [
   // The folded picture as it ships, on a sample that does not grow: cards, closed boxes and their counts.
   { name: "the shelf sample, folded", address: localMapUrl(SHELF, SHELF_HUB), presses: openConnectedTwice, repository: false, search: SEARCH_UNTIL_2026_11_30, folded: true },
-  { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true, search: SEARCH_UNTIL_2026_11_30 },
+  // Opening packages/engine/src/live-docs from two retained files stays in Flow (2026-12-05), where the shipped
+  // folded picture and shipped search defaults adopt plentifully across opened-directory and pinned-file wires.
+  { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true, search: {}, folded: true },
   { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true, search: SEARCH_UNTIL_2026_11_30 },
   { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false, search: {} }
 ];

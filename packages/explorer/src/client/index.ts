@@ -615,6 +615,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     state.openDirectories = new Set(directories);
     state.selectedNode = null;
     closeInspection(false);
+    // When a way down carries wire-bearing door files (Carries The Question), open in Flow so those wires draw and frame
+    // the thing with its neighbours; Folder Alone opens in the viewer's directory layout (default Structure).
+    localView.setEffectiveLayout(files.length > 0 ? "flow" : state.tuning.localMap.directoryLayout);
     // The line that counts what is not pinned stands before the map is drawn, so that the arrival is framed in the room
     // the line leaves it: set after, the line pushed the map down and the opened folder's label under itself.
     wayDownNote = left ? { pins: pinsKey(), text: left } : null;
