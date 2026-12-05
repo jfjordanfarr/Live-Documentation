@@ -115,9 +115,9 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       }
     }
 
-    // A type or contract the file names is the declaration the running program loads (`nearestFor` in `csharp.ts`): its
-    // own project's, else one its project's output holds, else the one of the scan unless its project holds code no
-    // reader reads; several, or none it may load, are said, not drawn.
+    // A type or contract the file names is drawn only where the text places it (`nearestFor` in `csharp.ts`): the
+    // declaration of its own project, else of the projects its output holds, where WCF loads it; one only another
+    // project declares, or several, is said, not drawn.
     const byFile = new Map<string, Set<string>>();
     const typeNotices: SourceNotice[] = [];
     for (const typeName of typeNames) {

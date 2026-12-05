@@ -149,6 +149,22 @@ describe("deriveEstateGraph", () => {
     expect(estate.files["Contracts/Contracts.csproj"].inbound).toEqual(["Gateway/Gateway.csproj", "Portal/Portal.csproj"]);
   });
 
+  // An independent review of the shared Bin rule, 2026-12-04: WebsitePanel's branch 1.2.0, Trunk and release 1.1.0 scanned
+  // apart, the branch's DLL reference a scan of its own leaves unjoined was drawn to both other copies' projects.
+  it("joins a project or assembly a manifest names by name only where one project of the other scans has it, and says several", () => {
+    const copy = (name: string) => scan(doc("Sources/WebsitePanel.Providers.Base/WebsitePanel.Providers.Base.csproj", { symbols: [symbol("WebsitePanel.Providers.Base", "symbol-base", "library")] }), doc(`Sources/${name}.csproj`, { symbols: [symbol(name, "symbol-x", "library")] }));
+    const branch = scan(doc("Sources/HyperVForPC/HyperVForPC.csproj", { symbols: [symbol("HyperVForPC", "symbol-hyperv", "library")], dependencies: [{ label: "WebsitePanel.Providers.Base", qualifiers: [] }, { label: "OnlyInTrunk", qualifiers: [] }] }));
+    const joined = deriveEstateGraph([{ folder: "Branch", graph: branch }, { folder: "Trunk", graph: copy("OnlyInTrunk") }, { folder: "Release", graph: copy("OnlyInRelease") }], location);
+    const edges = joined.files["Branch/Sources/HyperVForPC/HyperVForPC.csproj"].edges;
+    expect(edges.find((edge) => edge.label === "WebsitePanel.Providers.Base")?.to).toBeUndefined();
+    expect(edges.find((edge) => edge.label === "OnlyInTrunk")?.to).toBe("Trunk/Sources/OnlyInTrunk.csproj");
+    expect(joined.unjoined).toEqual([{
+      file: "Branch/Sources/HyperVForPC/HyperVForPC.csproj",
+      label: "WebsitePanel.Providers.Base",
+      candidates: ["Release/Sources/WebsitePanel.Providers.Base/WebsitePanel.Providers.Base.csproj", "Trunk/Sources/WebsitePanel.Providers.Base/WebsitePanel.Providers.Base.csproj"]
+    }]);
+  });
+
   describe("a kept name joins like to like: its line says the kind of opening it names (2026-12-04, the third milestone of Probes/service-proxies)", () => {
     const contract = (name: string, slug: string) => symbol(name, slug, "service-contract");
     // Another scan serving a catch-all, a three-segment and a one-segment route, a table, a procedure, and two contracts.

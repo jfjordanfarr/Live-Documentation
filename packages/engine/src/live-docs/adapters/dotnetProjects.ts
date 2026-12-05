@@ -209,10 +209,13 @@ export function readProjectBuild(projectFile: string, text: string): { names: st
       : [outputPath]))
   ];
   const builds = new Set<string>();
-  // A project whose file writes no folder for its output, or one the text does not place, may build anywhere.
+  // A project whose file writes no folder for its output, or one the text does not place, may build anywhere; one that
+  // writes no name the text gives (`$(RootNamespace)`) may build any file of its folders (`unnamedFolders`).
   let unplaced = folders.length === 0;
+  const unnamedFolders = new Set<string>();
   for (const at of folders.map((written) => builtPath(folder, written))) {
     if (at === undefined) { unplaced = true; continue; }
+    if (names.size === 0) unnamedFolders.add(at.toLowerCase());
     for (const name of names) builds.add(at === "" ? name : `${at.toLowerCase()}/${name}`);
   }
 
@@ -220,8 +223,10 @@ export function readProjectBuild(projectFile: string, text: string): { names: st
   for (const element of elements) {
     if (element.name.toLowerCase() !== "reference") continue;
     const hints = element.children.filter((child) => child.name.toLowerCase() === "hintpath");
-    if (hints.length === 0) continue;
-    const hint = xmlText(content, hints[hints.length - 1]).trim();
+    // MSBuild 15 lets metadata be written as an attribute (`<Reference Include="X" HintPath="…" />`).
+    const attributeHint = Array.from(element.attributes).find(([key]) => key.toLowerCase() === "hintpath")?.[1];
+    if (hints.length === 0 && attributeHint === undefined) continue;
+    const hint = (hints.length > 0 ? xmlText(content, hints[hints.length - 1]) : attributeHint!).trim();
     const include = element.attributes.get("Include") ?? "";
     // MSBuild takes a hint's file for an `Include` that names a version only where the file is of that version, unless
     // the reference says `SpecificVersion` false; the version a project builds is in its code, which this does not read.
