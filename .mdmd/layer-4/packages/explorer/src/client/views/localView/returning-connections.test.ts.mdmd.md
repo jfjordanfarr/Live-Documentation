@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/returning-connections.test.ts`
-- Generated At: 2026-11-19T21:10:17.029Z
+- Generated At: 2026-12-05T04:01:24.196Z
 
 ## Authored
 ### Purpose
@@ -28,6 +28,7 @@ _No public symbols detected_
 - [`returning-connections.RETURN_CLEARANCE`](./returning-connections.ts.mdmd.md#symbol-return_clearance)
 - [`returning-connections.backwardStrength`](./returning-connections.ts.mdmd.md#symbol-backwardstrength-function)
 - [`returning-connections.connectionCount`](./returning-connections.ts.mdmd.md#symbol-connectioncount)
+- [`returning-connections.foldedCycleConnections`](./returning-connections.ts.mdmd.md#symbol-foldedcycleconnections)
 - [`returning-connections.returnRoute`](./returning-connections.ts.mdmd.md#symbol-returnroute)
 - [`returning-connections.returningConnections`](./returning-connections.ts.mdmd.md#symbol-returningconnections-function)
 - [`types.LocalEdge`](./types.ts.mdmd.md#symbol-localedge) (type-only)

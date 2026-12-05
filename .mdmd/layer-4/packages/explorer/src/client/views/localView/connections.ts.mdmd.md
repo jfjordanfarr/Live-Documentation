@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/connections.ts`
-- Generated At: 2026-12-01T16:33:58.691Z
+- Generated At: 2026-12-05T04:01:23.616Z
 
 ## Authored
 ### Purpose
@@ -76,7 +76,7 @@ counted, and the cycles' returns, the ordinary case, never lit it).
 
 #### `refreshDirectoryConduits` {#symbol-refreshdirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L258)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L260)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshDirectoryConduits` — Summary
@@ -85,7 +85,7 @@ focusing a closed directory box) without re-measuring or redrawing file-to-file 
 
 #### `drawsReference` {#symbol-drawsreference}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L328)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L330)
 - Parameters: `_unnamed_`: [`ConnectionsContext`](#symbol-connectionscontext); `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `drawsReference` — Summary
@@ -95,7 +95,7 @@ and with files only (2026-11-15). The card's foot asks it before the picture is 
 
 #### `clearConnections` {#symbol-clearconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L385)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L387)
 - Parameters: `runtime`: [`LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime)
 
 ##### `clearConnections` — Summary
@@ -123,6 +123,7 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`branch-routing.threadedRoute`](./branch-routing.ts.mdmd.md#symbol-threadedroute)
 - [`branches.BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)
+- [`branches.isClosedDirectory`](./branches.ts.mdmd.md#symbol-iscloseddirectory)
 - [`directory-conduits.ConduitEndpointKind`](./directory-conduits.ts.mdmd.md#symbol-conduitendpointkind) (type-only)
 - [`directory-conduits.DirectoryConduit`](./directory-conduits.ts.mdmd.md#symbol-directoryconduit) (type-only)
 - [`directory-conduits.computeDirectoryConduits`](./directory-conduits.ts.mdmd.md#symbol-computedirectoryconduits)
@@ -145,6 +146,7 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`reading-direction.spanInLayout`](./reading-direction.ts.mdmd.md#symbol-spaninlayout)
 - [`returning-connections.LaidBox`](./returning-connections.ts.mdmd.md#symbol-laidbox) (type-only)
 - [`returning-connections.ReturningConnections`](./returning-connections.ts.mdmd.md#symbol-returningconnections-interface) (type-only)
+- [`returning-connections.foldedCycleConnections`](./returning-connections.ts.mdmd.md#symbol-foldedcycleconnections)
 - [`returning-connections.returnRoute`](./returning-connections.ts.mdmd.md#symbol-returnroute)
 - [`returning-connections.returningConnections`](./returning-connections.ts.mdmd.md#symbol-returningconnections-function)
 - [`runtime.LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime) (type-only)

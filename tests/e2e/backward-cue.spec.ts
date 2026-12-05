@@ -220,3 +220,110 @@ test("the lit 3D button pressed with Structure chosen opens Flow, chosen and rem
   await expect(structure, "the dark button keeps Structure").toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-spatial-layout", "structure");
 });
+
+test("switching 2D Structure to Flow on a cycle-free folder produces zero transient amber flash on wires or the 3D button (2026-12-05)", async ({ page }) => {
+  await tuning(page, { directoryLayout: "structure" });
+  const snapshot = compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    openDirectories: new Set(["packages/explorer/src/client/panels"])
+  });
+  await page.goto(`/?s=${snapshot}`);
+  await still(page);
+  await expect(button(page)).not.toHaveClass(/has-backward-wires/);
+
+  // Sample every animation frame through the Structure -> Flow move to prove no mid-flight doubling flash occurs.
+  await page.evaluate(`(() => {
+    const log = { maxDoubling: 0, maxBackwardAttr: 0, cueLitFrames: 0, pulses: 0 };
+    window.__flashProbe = log;
+    window.__flashRunning = true;
+    const overlay = document.getElementById("map-connections");
+    const btn = [...document.querySelectorAll(".perspective-controls button")].find(b => b.textContent && b.textContent.trim() === "3D");
+    document.addEventListener("animationstart", event => { if (event.animationName === "backward-rise") log.pulses += 1; }, true);
+    function sample() {
+      const doubling = document.querySelectorAll("#map-connections .connection-path.doubling").length;
+      if (doubling > log.maxDoubling) log.maxDoubling = doubling;
+      const backward = Number(overlay?.dataset.backwardConnections ?? 0);
+      if (backward > log.maxBackwardAttr) log.maxBackwardAttr = backward;
+      if (btn?.classList.contains("has-backward-wires")) log.cueLitFrames += 1;
+      if (window.__flashRunning) requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  })()`);
+
+  await page.getByRole("button", { name: "Flow", exact: true }).click();
+  await still(page);
+  const probe = await page.evaluate(() => {
+    (window as unknown as { __flashRunning?: boolean }).__flashRunning = false;
+    return (window as unknown as { __flashProbe: { maxDoubling: number; maxBackwardAttr: number; cueLitFrames: number; pulses: number } }).__flashProbe;
+  });
+  expect(probe, "no transient amber wires, backward count spikes, or 3D cue flashes during Structure -> Flow").toEqual({
+    maxDoubling: 0,
+    maxBackwardAttr: 0,
+    cueLitFrames: 0,
+    pulses: 0
+  });
+  await expect(button(page)).not.toHaveClass(/has-backward-wires/);
+});
+
+test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cleanly in 2D Flow without mid-move doubling spikes, and clears immediately back in Structure (2026-12-05)", async ({ page }) => {
+  await tuning(page, { directoryLayout: "structure" });
+  const snapshot = compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    openDirectories: new Set(["packages/explorer/src/client/views/localView"])
+  });
+  await page.goto(`/?s=${snapshot}`);
+  await still(page);
+  await expect(button(page), "2D Structure is a folder grid, not left-to-right flow").not.toHaveClass(/has-backward-wires/);
+  await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
+
+  await page.evaluate(`(() => {
+    const log = { maxDoubling: 0 };
+    window.__cyclicProbe = log;
+    window.__cyclicRunning = true;
+    function sample() {
+      const doubling = document.querySelectorAll("#map-connections .connection-path.doubling").length;
+      if (doubling > log.maxDoubling) log.maxDoubling = doubling;
+      if (window.__cyclicRunning) requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  })()`);
+
+  await page.getByRole("button", { name: "Flow", exact: true }).click();
+  await still(page);
+  const maxDoubling = await page.evaluate(() => {
+    (window as unknown as { __cyclicRunning?: boolean }).__cyclicRunning = false;
+    return (window as unknown as { __cyclicProbe: { maxDoubling: number } }).__cyclicProbe.maxDoubling;
+  });
+  expect(maxDoubling, "no transient mid-move doubling wires on forward connections").toBe(0);
+  await expect(button(page)).toHaveClass(/has-backward-wires/);
+  await expect(button(page)).toHaveAttribute("title", /backward in 2D/u);
+
+  // Returning to 2D Structure turns the cue off immediately without waiting for the move animation to finish.
+  await page.getByRole("button", { name: "Structure", exact: true }).click();
+  await expect(button(page)).not.toHaveClass(/has-backward-wires/);
+  await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
+});
+
+test("with default hub folding, a cyclic folded pin lights the 3D cue honestly while a leaf hub stays dark (2026-12-05)", async ({ page }) => {
+  await tuning(page, { hubPins: "folders" });
+  await page.goto(local(renderer));
+  await still(page);
+  const foldedState = await page.evaluate(() => ({
+    backward: Number(document.querySelector<HTMLElement>("#map-connections")?.dataset.backwardConnections ?? 0),
+    folded: Number(document.querySelector<HTMLElement>("#map-connections")?.dataset.foldedCycleConnections ?? 0)
+  }));
+  expect(foldedState.backward, "hub folding hides the returning wires inside closed folders/cells").toBe(0);
+  expect(foldedState.folded, "branch-renderer.ts participates in a cycle with folded neighbors").toBeGreaterThan(0);
+  await expect(button(page)).toHaveClass(/has-backward-wires/);
+  await expect(button(page)).toHaveAttribute("title", `${foldedState.folded} ${foldedState.folded === 1 ? "connection" : "connections"} in folded folders return in a cycle. Explore this scope in 3D.`);
+
+  // A pure leaf/type hub (types.ts) whose consumers cycle only among themselves never triggers a false alarm.
+  await page.goto(local("packages/explorer/src/client/types.ts"));
+  await still(page);
+  await expect(button(page)).not.toHaveClass(/has-backward-wires/);
+  await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
+});

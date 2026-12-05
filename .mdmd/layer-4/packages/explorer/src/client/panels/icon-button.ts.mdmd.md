@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/icon-button.ts`
-- Generated At: 2026-12-04T04:46:57.104Z
+- Generated At: 2026-12-05T04:01:21.063Z
 
 ## Authored
 ### Purpose
@@ -71,15 +71,16 @@ two it holds, on the straight elbows of a file tree.
 
 #### `FLOW_ICON` {#symbol-flow_icon}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L36)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L37)
 
 ##### `FLOW_ICON` — Summary
-Flow, how a picture is arranged by the connections among its files, in the 2D map and the 3D map alike (2026-12-04):
-one file offering to two that use it, on curved wires, left to right as the 2D map draws them.
+Flow, how a picture is arranged by the connections among its files, in the 2D map and the 3D map alike (2026-12-05,
+replacing the 1-to-2 fan of 2026-12-04 that read as Share at 18 px): two staggered stages connected by directional
+left-to-right streams and a stepped forward wire, with arrowheads showing flow direction.
 
 #### `MORE_ICON` {#symbol-more_icon}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L39)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L40)
 
 ##### `MORE_ICON` — Summary
 The item's additional commands.

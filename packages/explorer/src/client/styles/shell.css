@@ -1353,6 +1353,12 @@ body.force-graph-active #spatial-legend { display: block; }
     left: 5px;
     border-radius: 50%;
 }
+/* A file no reader read (2026-12-05): a hollow neutral outline matching its 3D sphere, twin of 2D's hollow cell. */
+.spatial-legend-sample--node.spatial-legend-sample--unsupported::before {
+    background: transparent;
+    border: 1.5px solid var(--legend-color);
+    box-sizing: border-box;
+}
 /* A marble's vein (2026-11-17): a ball of the quiet glass with one band of the role's colour across it. */
 .spatial-legend-sample--veins::before {
     width: 10px;

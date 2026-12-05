@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
+import { observeGraph } from "./force-graph-observation";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
@@ -135,16 +136,60 @@ test("a file its kind's reader found none of its own is unsupported by its doc, 
   expect(await row.getAttribute("aria-description")).toBe("Live Documentation cannot read this kind of .xsd file yet.");
 });
 
-test("the 3D key names the unsupported files' kind, in the palette's neutral", async ({ page }) => {
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", openDirectories: new Set([""]) })}`);
+test("the 3D key and spheres draw unsupported files as a hollow neutral outline, twin of 2D's hollow cell (2026-12-05)", async ({ page }) => {
+  await observeGraph(page);
+  await page.goto(`/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "3d",
+    spatialLayout: "flow",
+    openDirectories: new Set([".github/workflows", "tests/integration/programs/csharp/designers/Billing"]),
+    pinSet: { entries: [{ nodeId: UNSUPPORTED, symbol: "*" }, { nodeId: READ, symbol: "*" }] },
+    retentionOrder: [".github/workflows/", "tests/integration/programs/csharp/designers/Billing/", UNSUPPORTED, READ]
+  })}`);
   const mark = page.locator("#spatial-legend .legend-mark", { has: page.locator(".legend-word", { hasText: /^Unsupported$/u }) });
   await expect(mark).toHaveCount(1, { timeout: 60_000 });
   const [sample, implementation] = await Promise.all([
-    mark.locator(".spatial-legend-sample").evaluate(element => getComputedStyle(element).getPropertyValue("--legend-color").trim()),
-    page.locator("#spatial-legend .legend-mark", { has: page.locator(".legend-word", { hasText: /^Implementation$/u }) }).locator(".spatial-legend-sample").evaluate(element => getComputedStyle(element).getPropertyValue("--legend-color").trim())
+    mark.locator(".spatial-legend-sample").evaluate(element => {
+      const style = getComputedStyle(element), before = getComputedStyle(element, "::before");
+      return {
+        color: style.getPropertyValue("--legend-color").trim(),
+        hollowClass: element.classList.contains("spatial-legend-sample--unsupported"),
+        background: before.backgroundColor,
+        borderWidth: before.borderTopWidth
+      };
+    }),
+    page.locator("#spatial-legend .legend-mark", { has: page.locator(".legend-word", { hasText: /^Implementation$/u }) }).locator(".spatial-legend-sample").evaluate(element => {
+      const style = getComputedStyle(element), before = getComputedStyle(element, "::before");
+      return {
+        color: style.getPropertyValue("--legend-color").trim(),
+        hollowClass: element.classList.contains("spatial-legend-sample--unsupported"),
+        background: before.backgroundColor
+      };
+    })
   ]);
-  expect(sample).not.toBe("");
-  expect(sample, "no kind's colour: not the implementation colour it wore until 2026-12-04").not.toBe(implementation);
+  expect(sample.color).not.toBe("");
+  expect(sample.color, "no kind's colour: not the implementation colour it wore until 2026-12-04").not.toBe(implementation.color);
+  expect(sample.hollowClass, "3D legend uses the hollow unsupported sample").toBe(true);
+  expect(implementation.hollowClass).toBe(false);
+  expect(sample.background, "hollow legend dot keeps transparent fill").toBe("rgba(0, 0, 0, 0)");
+  expect(Number.parseFloat(sample.borderWidth), "hollow legend dot draws a visible outline").toBeGreaterThanOrEqual(1);
+
+  // Verify the actual GPU instanced attribute marks unsupported spheres hollow (1) and read code spheres solid (0).
+  await expect.poll(() => page.evaluate(({ unsupportedId, readId }) => {
+    const graph = (window as unknown as { renderedGraph?: { scene: { getObjectByName: (name: string) => unknown } } }).renderedGraph;
+    const nodes = graph?.scene.getObjectByName("Spatial nodes") as {
+      geometry: { getAttribute: (name: string) => { getX: (slot: number) => number } };
+      userData: { spatialBatch?: { entries: Array<{ slot: number; enabled: boolean; data: { id: string } }> } };
+    } | undefined;
+    const hollow = nodes?.geometry.getAttribute("spatialHollow");
+    const entries = nodes?.userData.spatialBatch?.entries ?? [];
+    const readHollow = (id: string): number | null => {
+      const entry = entries.find(item => item.enabled && item.slot >= 0 && item.data.id === id);
+      return entry && hollow ? hollow.getX(entry.slot) : null;
+    };
+    return { unsupported: readHollow(unsupportedId), read: readHollow(readId) };
+  }, { unsupportedId: UNSUPPORTED, readId: READ }), { timeout: 30_000 }).toEqual({ unsupported: 1, read: 0 });
 });
 
 /** The top level's unsupported cards drawn now: their files, by path. */

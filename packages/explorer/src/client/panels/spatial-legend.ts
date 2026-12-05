@@ -35,6 +35,8 @@ export interface SpatialLegendDrawn {
 export interface SpatialLegendMark {
   label: string;
   color: string;
+  /** Whether the sample draws as a hollow outline matching its 3D sphere (unsupported files, 2026-12-05). */
+  hollow?: true;
 }
 
 /**
@@ -90,11 +92,11 @@ export function spatialLegendRows(graph: SpatialGraphData, symbolScale: number, 
 
 /** A row's samples, each with its words beside it. */
 function marksOf(shape: SpatialLegendRow["shape"], marks: readonly SpatialLegendMark[]): HTMLElement[] {
-  return marks.map(({ label, color }) => {
+  return marks.map(({ label, color, hollow }) => {
     const mark = document.createElement("span");
     mark.className = "legend-mark";
     const sample = document.createElement("span");
-    sample.className = `spatial-legend-sample spatial-legend-sample--${shape}`;
+    sample.className = `spatial-legend-sample spatial-legend-sample--${shape}${hollow ? " spatial-legend-sample--unsupported" : ""}`;
     sample.setAttribute("aria-hidden", "true");
     sample.style.setProperty("--legend-color", color);
     const word = document.createElement("span");

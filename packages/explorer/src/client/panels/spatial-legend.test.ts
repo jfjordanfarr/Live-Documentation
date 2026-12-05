@@ -97,11 +97,17 @@ it("names the kinds of the files a skin draws within it, as cells, beside the sp
   expect(words(spatialLegendRows({ nodes: [], links: [] }, 1, { ...drawn, inside: ["asset"] }))[0]).toEqual(["node", "Asset"]);
 });
 
-it("names a file no reader read as Unsupported, in the palette's neutral, the colour of no kind (2026-12-04)", () => {
-  // Its doc's archetype says it; until 2026-12-04 the archetype said "implementation" and the sphere wore that colour.
+it("names a file no reader read as Unsupported, hollow in the palette's neutral with no solid marble glass (2026-12-05)", () => {
+  // Its doc's archetype says it; until 2026-12-04 the archetype said "implementation" and until 2026-12-05 it reused solid other glass.
   const graph: SpatialGraphData = { nodes: [node("src/a.ts", "implementation"), node(".github/workflows/ci.yml", "unsupported")], links: [] };
-  expect(words(spatialLegendRows(graph, 1, { references: false, path: false, frontier: false, rings: false }))[0]).toEqual(["node", "Implementation", "Unsupported"]);
+  const rows = spatialLegendRows(graph, 1, { references: false, path: false, frontier: false, rings: false });
+  expect(words(rows)[0]).toEqual(["node", "Implementation", "Unsupported"]);
+  const unsupportedMark = rows[0].marks.find(mark => mark.label === "Unsupported");
+  expect(unsupportedMark?.hollow).toBe(true);
+  expect(rows[0].marks.find(mark => mark.label === "Implementation")?.hollow).toBeUndefined();
   expect(spatialNodeStyle("unsupported").color).toBe(activePalette().kind.other);
+  expect(spatialNodeStyle("unsupported").hollow).toBe(true);
+  expect(spatialNodeStyle("other").hollow).toBeUndefined();
   expect(spatialNodeStyle("unsupported").color).not.toBe(activePalette().kind.implementation);
-  expect(marbleOf(".github/workflows/ci.yml", "unsupported", new Map())?.glass).toBe(activePalette().kind.other);
+  expect(marbleOf(".github/workflows/ci.yml", "unsupported", new Map())).toBeNull();
 });

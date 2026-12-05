@@ -685,4 +685,39 @@ describe("3D straight wires, solid occlusion, dynamic cluster-calibrated depth f
     expect(buffers.wrappers.geometry.getAttribute("wrapperDissolve").getX(0)).toBe(1);
     buffers.dispose();
   });
+
+  it("uploads spatialHollow on unsupported free spheres and contained shell cells, leaving solid kinds at 0 (2026-12-05)", () => {
+    const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
+    camera.position.z = 1000; camera.updateMatrixWorld();
+    const buffers = createSpatialBuffers<Node, Link>(scene, {
+      radius: n => n.radius, nodeColor: n => n.color, linkColor: l => l.color, linkWidth: l => l.width,
+      linkVisible: l => l.visible, arrowLength: l => l.arrow, ring: () => null,
+      hollow: n => n.id === "ci.yml", sphere: n => !n.id.startsWith("shell:")
+    });
+    const code = node("a.ts", -40, 0, 0, 8), unsupported = node("ci.yml", 40, 0, 0, 8), shell = node("shell:s", 0, 120, 0, 20);
+    const units: SpatialWrapperUnit[] = [
+      { id: "s/a.ts", kind: "file", x: -8, y: 0, z: 0, radius: 4, reach: 8, color: "#0091ff" },
+      { id: "s/b.yml", kind: "file", x: 8, y: 0, z: 0, radius: 4, reach: 8, color: "#888888", hollow: true }
+    ];
+    const hull = wrapperHull({ seed: "shell:s", members: units.map(({ id, x, y, z, reach }) => ({ id, x, y, z, radius: reach - 4 })) }, 6);
+    buffers.setData({ nodes: [code, unsupported, shell], links: [] });
+    buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => units);
+    buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: null, popping: new Set() });
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+
+    const nodeHollow = buffers.nodes.mesh.geometry.getAttribute("spatialHollow");
+    expect(nodeHollow.getX(buffers.nodes.entries[0].slot)).toBe(0);
+    expect(nodeHollow.getX(buffers.nodes.entries[1].slot)).toBe(1);
+
+    const filesMesh = scene.getObjectByName("Spatial shell files") as InstancedMesh;
+    const drawnUnits = filesMesh.userData.spatialUnits as Array<{ id: string; hollow?: boolean }>;
+    const fileHollow = filesMesh.geometry.getAttribute("spatialHollow");
+    const codeSlot = drawnUnits.findIndex(u => u.id === "s/a.ts");
+    const unsupportedSlot = drawnUnits.findIndex(u => u.id === "s/b.yml");
+    expect(fileHollow.getX(codeSlot)).toBe(0);
+    expect(drawnUnits[codeSlot].hollow).toBeUndefined();
+    expect(fileHollow.getX(unsupportedSlot)).toBe(1);
+    expect(drawnUnits[unsupportedSlot].hollow).toBe(true);
+    buffers.dispose();
+  });
 });

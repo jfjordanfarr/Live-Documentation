@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-04T15:54:28.869Z
+- Generated At: 2026-12-05T04:01:20.882Z
 
 ## Authored
 ### Purpose
@@ -242,6 +242,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`template.filter-toggle-unsupported-label`](../shared/template.html.mdmd.md#symbol-filter-toggle-unsupported-label)
 - [`template.history-back`](../shared/template.html.mdmd.md#symbol-history-back)
 - [`template.history-forward`](../shared/template.html.mdmd.md#symbol-history-forward)
+- [`template.map-connections`](../shared/template.html.mdmd.md#symbol-map-connections)
 - [`template.sidebar`](../shared/template.html.mdmd.md#symbol-sidebar)
 - [`types.ExplorerGraphPayload`](../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
