@@ -175,6 +175,33 @@ describe("deriveEstateGraph", () => {
     expect(twoCopies.unjoined).toBeUndefined();
   });
 
+  // Independent adversarial review (2026-12-05): non-.NET manifests (package.json, pyproject.toml, Cargo.toml) must
+  // never link to .NET projects across scans, and a .csproj whose Left Unlinked already recorded an own-scan assembly
+  // match (such as a conditional AssemblyName) must never be stolen across to another copy.
+  it("never joins a non-.NET package manifest to a .NET project, nor steals an assembly already flagged in the file's own Left Unlinked", () => {
+    const py = scan(doc("pyproject.toml", { symbols: [symbol("python-svc", "symbol-py", "package")], dependencies: [{ label: "core", qualifiers: [] }] }));
+    const rust = scan(doc("Cargo.toml", { symbols: [symbol("rust-svc", "symbol-rs", "package")], dependencies: [{ label: "core", qualifiers: [] }] }));
+    const dotnetA = scan(doc("Core/Core.csproj", { symbols: [symbol("Core", "symbol-core", "library")] }));
+    const dotnetB = scan(doc("Core/Core.csproj", { symbols: [symbol("Core", "symbol-core", "library")] }));
+    const crossEco = deriveEstateGraph([{ folder: "Py", graph: py }, { folder: "Rust", graph: rust }, { folder: "DotNetA", graph: dotnetA }, { folder: "DotNetB", graph: dotnetB }], location);
+    expect(crossEco.files["Py/pyproject.toml"].edges[0].to).toBeUndefined();
+    expect(crossEco.files["Rust/Cargo.toml"].edges[0].to).toBeUndefined();
+    expect(crossEco.unjoined).toBeUndefined();
+
+    const trunk = scan(
+      doc("Lib/Lib.csproj", { symbols: [symbol("MyLib.Modern", "symbol-modern", "library")] }),
+      doc("App/App.csproj", {
+        symbols: [symbol("App", "symbol-app", "program")],
+        dependencies: [{ label: "MyLib.Legacy", qualifiers: [] }],
+        leftUnlinked: [{ reason: "assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked", names: ["MyLib.Legacy (..\\Bin\\MyLib.Legacy.dll)"] }]
+      })
+    );
+    const release = scan(doc("Legacy/MyLib.Legacy.csproj", { symbols: [symbol("MyLib.Legacy", "symbol-legacy", "library")] }));
+    const copies = deriveEstateGraph([{ folder: "Trunk", graph: trunk }, { folder: "Release", graph: release }], location);
+    expect(copies.files["Trunk/App/App.csproj"].edges[0].to).toBeUndefined();
+    expect(copies.unjoined).toBeUndefined();
+  });
+
   describe("a kept name joins like to like: its line says the kind of opening it names (2026-12-04, the third milestone of Probes/service-proxies)", () => {
     const contract = (name: string, slug: string) => symbol(name, slug, "service-contract");
     // Another scan serving a catch-all, a three-segment and a one-segment route, a table, a procedure, and two contracts.

@@ -239,6 +239,56 @@ describe("dotnetConfigAdapter", () => {
     expect(result?.notices).toBeUndefined();
   });
 
+  // Independent adversarial review (2026-12-05): partial ServiceContract ConfigurationName, ServiceBehavior ConfigurationName,
+  // endpoints outside system.serviceModel, endpoint-before-host baseAddresses & multi-scheme baseAddresses, and $(MSBuildProjectName) for EF.
+  it("respects partial ConfigurationName, ServiceBehavior ConfigurationName, system.serviceModel scoping, endpoint/baseAddress order and scheme, and $(MSBuildProjectName) for EF models", async () => {
+    const files: Record<string, string> = {
+      "App/App.csproj": "<Project><ItemGroup><ProjectReference Include=\"..\\Data\\Data.csproj\" /></ItemGroup></Project>",
+      "App/ISvc.Part1.cs": "namespace App { [System.ServiceModel.ServiceContract(ConfigurationName = \"MyRef.ISvc\")] public partial interface ISvc { void A(); } }",
+      "App/ISvc.Part2.cs": "namespace App { public partial interface ISvc { void B(); } }",
+      "App/CustomSvc.cs": "namespace App { [System.ServiceModel.ServiceBehavior(ConfigurationName = \"CustomCalc\")] public class CustomSvc { } }",
+      "App/Foo.cs": "namespace App { public class Foo { } }",
+      "App/App.config": [
+        "<configuration>",
+        "  <customSection><endpoint contract=\"App.Foo\" /></customSection>",
+        "  <connectionStrings><add name=\"Shop\" connectionString=\"metadata=res://Data/Shop.csdl;provider=System.Data.SqlClient\" /></connectionStrings>",
+        "  <system.serviceModel>",
+        "    <services>",
+        "      <service name=\"CustomCalc\">",
+        "        <endpoint address=\"httpEp\" binding=\"basicHttpBinding\" contract=\"MyRef.ISvc\" />",
+        "        <endpoint address=\"tcpEp\" binding=\"netTcpBinding\" contract=\"MyRef.ISvc\" />",
+        "        <host><baseAddresses><add baseAddress=\"http://localhost:8000/svc\" /><add baseAddress=\"net.tcp://localhost:9000/svc\" /></baseAddresses></host>",
+        "      </service>",
+        "    </services>",
+        "    <client>",
+        "      <endpoint address=\"http://localhost/old\" contract=\"App.ISvc\" />",
+        "    </client>",
+        "  </system.serviceModel>",
+        "</configuration>"
+      ].join("\n"),
+      "App/WrongSvc.config": "<configuration><system.serviceModel><services><service name=\"App.CustomSvc\" /></services></system.serviceModel></configuration>",
+      "Data/Data.csproj": "<Project><PropertyGroup><AssemblyName>$(MSBuildProjectName)</AssemblyName></PropertyGroup></Project>",
+      "Data/Shop.edmx": "<edmx:Edmx />"
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    const fileIndex = new Set(Object.keys(files));
+    const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "App/App.config"), workspaceRoot, fileIndex });
+    expect(result?.dependencies.filter((entry) => entry.resolvedPath).map((entry) => `${entry.resolvedPath}:${entry.symbols.join(",")}`)).toEqual([
+      "App/CustomSvc.cs:CustomSvc",
+      "App/ISvc.Part1.cs:ISvc",
+      "Data/Shop.edmx:"
+    ]);
+    expect(result?.symbols.filter((symbol) => symbol.kind === "address").map((symbol) => symbol.name)).toEqual([
+      "http://localhost:8000/svc/httpEp",
+      "net.tcp://localhost:9000/svc/tcpEp"
+    ]);
+    const wrongSvc = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "App/WrongSvc.config"), workspaceRoot, fileIndex });
+    expect(wrongSvc?.dependencies.filter((entry) => entry.resolvedPath)).toEqual([]);
+  });
+
   describe("an Entity Framework connection string's model", () => {
     const connection = (metadata: string) =>
       `<configuration><connectionStrings><add name="ShopEntities" connectionString="metadata=${metadata};provider=System.Data.SqlClient;provider connection string=&quot;data source=.;initial catalog=Shop&quot;" providerName="System.Data.EntityClient" /></connectionStrings></configuration>`;

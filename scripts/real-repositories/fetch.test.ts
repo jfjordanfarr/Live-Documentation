@@ -178,4 +178,27 @@ describe("two fetches into one cache", () => {
     expect(fs.readFileSync(lock, "utf8")).toBe(`${process.pid} another-holder\n`);
     fs.rmSync(lock);
   }, 60_000);
+
+  // Independent adversarial review (2026-12-05): two concurrent callers racing to reclaim a dead-PID lock must never enter simultaneously.
+  it("maintains strict mutual exclusion when concurrent callers race to reclaim a stale lock", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "fetch-reclaim-"));
+    made.push(root);
+    const cache = path.join(root, "cache");
+    fs.mkdirSync(cache, { recursive: true });
+    const lock = path.join(cache, "fetch.lock");
+    const ended = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" });
+    const deadPid = ended.stdout.trim();
+    let maxActive = 0;
+    for (let trial = 0; trial < 20; trial += 1) {
+      fs.writeFileSync(lock, `${deadPid} dead-${trial}\n`);
+      let active = 0;
+      await Promise.all([0, 1, 2].map(() => withFetchLock(cache, async () => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        active -= 1;
+      })));
+    }
+    expect(maxActive).toBe(1);
+  }, 60_000);
 });
