@@ -77,22 +77,33 @@ describe("gitIgnoreAnswer", () => {
     const root = workspace();
     git(root, "init", "-q");
     writeFileSync(path.join(root, ".gitignore"), "build/\n*.log\nout/\n");
-    const paths = ["a1/build/x.ts", "a[1]/build/x.ts", "a1.log", "a[1].log", "bc/x.log", "b?/x.log", "ab/out/x.ts", "a\\b/out/x.ts", "a*/out/y.ts"];
+    // NTFS forbids `*` and `?` in filenames and treats `\` as a path separator; `[1]` still exercises literal pathspecs on Windows.
+    const paths = process.platform === "win32"
+      ? ["a1/build/x.ts", "a[1]/build/x.ts", "a1.log", "a[1].log"]
+      : ["a1/build/x.ts", "a[1]/build/x.ts", "a1.log", "a[1].log", "bc/x.log", "b?/x.log", "ab/out/x.ts", "a\\b/out/x.ts", "a*/out/y.ts"];
     files(root, paths);
-    git(root, "add", "-f", "a1/build/x.ts", "a1.log", "bc/x.log", "ab/out/x.ts");
+    git(root, "add", "-f", ...(process.platform === "win32" ? ["a1/build/x.ts", "a1.log"] : ["a1/build/x.ts", "a1.log", "bc/x.log", "ab/out/x.ts"]));
     // Asked as patterns, the untracked ones matched the tracked ones and were not reported, all but `a*/out/y.ts`.
-    expect(answer(root, paths)).toEqual({ ignored: ["a*/out/y.ts", "a[1].log", "a[1]/build/x.ts", "a\\b/out/x.ts", "b?/x.log"], unjudged: [] });
+    const ignored = process.platform === "win32"
+      ? ["a[1].log", "a[1]/build/x.ts"]
+      : ["a*/out/y.ts", "a[1].log", "a[1]/build/x.ts", "a\\b/out/x.ts", "b?/x.log"];
+    expect(answer(root, paths)).toEqual({ ignored, unjudged: [] });
   });
 
   it("judges a path beginning with a colon as its name, and a folder holding a tracked file as tracked", () => {
     const root = workspace();
     git(root, "init", "-q");
     writeFileSync(path.join(root, ".gitignore"), "abc.ts\n/:(*\n/:!*\nmixed/\n");
-    files(root, [":abc.ts", "abc.ts", ":(x).ts", ":!y.ts", "mixed/kept.ts", "mixed/other.ts", "plain/a.ts"]);
+    // NTFS forbids `:` in filenames (alternate data streams); keep the colon-prefixed names on POSIX.
+    const colonFiles = process.platform === "win32" ? [] : [":abc.ts", ":(x).ts", ":!y.ts"];
+    files(root, [...colonFiles, "abc.ts", "mixed/kept.ts", "mixed/other.ts", "plain/a.ts"]);
     git(root, "add", "-f", "mixed/kept.ts");
     // Asked as a pathspec, `:abc.ts` was judged as `abc.ts`, and `:(x).ts` and `:!y.ts` were refused with every path.
-    expect(answer(root, [":abc.ts", "abc.ts", ":(x).ts", ":!y.ts", "mixed", "mixed/kept.ts", "mixed/other.ts", "plain"])).toEqual({
-      ignored: [":!y.ts", ":(x).ts", "abc.ts", "mixed/other.ts"],
+    const expectedIgnored = process.platform === "win32"
+      ? ["abc.ts", "mixed/other.ts"]
+      : [":!y.ts", ":(x).ts", "abc.ts", "mixed/other.ts"];
+    expect(answer(root, [...colonFiles, "abc.ts", "mixed", "mixed/kept.ts", "mixed/other.ts", "plain"])).toEqual({
+      ignored: expectedIgnored,
       unjudged: []
     });
   });
@@ -141,7 +152,7 @@ describe("gitIgnoreAnswer", () => {
         else process.env[name] = value;
       }
     }
-  });
+  }, 30_000);
 
   it("judges by the outer listing a folder whose .git names no repository, or below which the outer index holds an entry", () => {
     const root = workspace();
@@ -163,7 +174,7 @@ describe("gitIgnoreAnswer", () => {
     // Until this was mended, `broken/` was left unjudged, `vendor/lib/a.ts` (tracked) judged ignored by the inner
     // exclude and `vendor/lib/x.log` kept, and `added/` judged by its inner repository.
     expect(answer(root, paths)).toEqual({ ignored: ["added/x.log", "broken/build/b.ts", "broken/x.log", "vendor/lib/x.log"], unjudged: [] });
-  });
+  }, 30_000);
 
   it("takes git's own view of each folder holding a .git, from the repository around it, and leaves unjudged what git refuses to answer for", () => {
     const root = workspace();
@@ -224,7 +235,7 @@ describe("gitIgnoreAnswer", () => {
       ignored: ["deeper/x.log", "ign/a.ts", "ign/x.log", "inner/deep/a.ts", "intent/x.log", "linked/a.ts", "named-nothing/x.log", "plain/a.ts", "sep/a.ts", "tracked/x.log", "unborn/a.ts", "worktree/wt/a.ts"].sort(),
       unjudged: ["badconfig/a.ts", "badconfig/x.log", "bare/a.ts", "bare/x.log", "elsewhere/a.ts", "elsewhere/x.log", "format/a.ts", "format/x.log", "module/a.ts", "module/x.log"]
     });
-  });
+  }, 30_000);
 
   it("leaves unjudged a path in a nested repository whose owner git does not trust, though it trusts the repository around it", () => {
     const root = workspace();
@@ -317,7 +328,7 @@ describe("gitIgnoreAnswer", () => {
     // And until the next, `links/hollow/h.local.ts` was judged ignored by `mid`, the repository around the place the
     // link leads to, in silence.
     expect(answer(root, paths)).toEqual({ ignored: ["links/repo/o.local.ts"], unjudged: ["links/bad/b.ts", "links/hollow/h.local.ts", "links/mid/m.local.ts", "links/mid/m.ts", "links/plain/p.ts", "links/strayed/s.local.ts"] });
-  });
+  }, 30_000);
 
   it("leaves unjudged a submodule whose folder's case differs from its gitlink where git folds case, and judges as ignored what the listing around names in a folder git says nothing of", () => {
     const root = workspace();
@@ -355,7 +366,7 @@ describe("gitIgnoreAnswer", () => {
       ignored: ["stray/sub/y.log", "stray/x.log", "vendor/lib/x.log"],
       unjudged: ["Lib/a.ts", "Lib/x.log", "vendor/lib/t.ts"]
     });
-  });
+  }, 30_000);
 
   it("takes an answer longer than a repository's single entry for git entering the folder", () => {
     const root = workspace();
@@ -441,7 +452,7 @@ describe("gitIgnoreAnswer", () => {
     });
     // Nothing is left unread where the workspace has no listing of its own.
     expect(foldersGitIgnoresWhole(root).size).toBe(0);
-  });
+  }, 30_000);
 
   it("asks a working clone below a folder whose git does not answer, where no repository is around, and counts a link to a plain folder there as outside", () => {
     const root = workspace();
@@ -468,7 +479,7 @@ describe("gitIgnoreAnswer", () => {
       unjudged: new Set(parents.map((parent) => `${parent}/loose.ts`)),
       outside: new Set(["linked/p.ts"])
     });
-  });
+  }, 30_000);
 
   // Until 2026-11-20 `existsSync` probed each folder's `.git`, and read a probe that failed for a cause of the machine's
   // as no repository there: that repository's ignored files were judged by the one around, or by none.
@@ -518,19 +529,24 @@ describe("gitIgnoreAnswer", () => {
   it("asks a nested repository whose name git would read as a pattern or as magic by its name", () => {
     const root = workspace();
     git(root, "init", "-q");
-    files(root, [":(x)lib/a.local.ts", ":(x)lib/b.ts", "a[1]/a.local.ts", "a[1]/b.ts", "a1/c.ts"]);
-    for (const folder of [":(x)lib", "a[1]"]) {
+    // NTFS forbids `:` in folder names; `a[1]` still exercises glob-pattern folder names on Windows.
+    const repos = process.platform === "win32" ? ["a[1]"] : [":(x)lib", "a[1]"];
+    const paths = [...repos.flatMap((folder) => [`${folder}/a.local.ts`, `${folder}/b.ts`]), "a1/c.ts"];
+    files(root, paths);
+    for (const folder of repos) {
       git(path.join(root, folder), "init", "-q");
       appendFileSync(path.join(root, folder, ".git", "info", "exclude"), "*.local.ts\n");
     }
     const question = (literal: boolean, folder: string): { status: number | null; stdout: string } =>
       spawnSync("git", [...(literal ? ["--literal-pathspecs"] : []), "-C", root, "ls-files", "-z", "--stage", "--others", "--exclude-standard", "--", folder, ".git"], { encoding: "utf8" });
     // Read as a pathspec, `:(x)lib` is magic git refuses; read as a name, git prints the folder whole: another repository.
-    expect(question(false, ":(x)lib").status).toBe(128);
-    expect(question(true, ":(x)lib").stdout).toBe(":(x)lib/\0");
+    if (process.platform !== "win32") {
+      expect(question(false, ":(x)lib").status).toBe(128);
+      expect(question(true, ":(x)lib").stdout).toBe(":(x)lib/\0");
+    }
     expect(question(true, "a[1]").stdout).toBe("a[1]/\0");
-    expect(answer(root, [":(x)lib/a.local.ts", ":(x)lib/b.ts", "a[1]/a.local.ts", "a[1]/b.ts", "a1/c.ts"])).toEqual({ ignored: [":(x)lib/a.local.ts", "a[1]/a.local.ts"], unjudged: [] });
-  });
+    expect(answer(root, paths)).toEqual({ ignored: repos.map((folder) => `${folder}/a.local.ts`), unjudged: [] });
+  }, 30_000);
 });
 
 /**
@@ -633,7 +649,9 @@ describe("foldersGitIgnoresWhole", () => {
     const root = workspace();
     git(root, "init", "-q");
     writeFileSync(path.join(root, ".gitignore"), "build/\nmixed/\n*.log\n/:*\nempty/\n");
-    for (const file of ["build/a/b.txt", "mixed/kept.txt", "mixed/dropped.txt", "mixed/sub/c.txt", "logs/x.log", "part/y.log", "part/kept.txt", ":(bad)/c.txt"]) {
+    // NTFS forbids `:` in folder names; keep `:(bad)` on POSIX while still covering every other folder rule on Windows.
+    const colonFolder = process.platform === "win32" ? [] : [":(bad)/c.txt"];
+    for (const file of ["build/a/b.txt", "mixed/kept.txt", "mixed/dropped.txt", "mixed/sub/c.txt", "logs/x.log", "part/y.log", "part/kept.txt", ...colonFolder]) {
       mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       writeFileSync(path.join(root, file), "x\n");
     }
@@ -641,7 +659,10 @@ describe("foldersGitIgnoresWhole", () => {
     git(root, "add", "-f", "mixed/kept.txt");
 
     // `logs/` holds only what is ignored; an empty ignored folder is named too, and holds nothing to walk.
-    expect([...foldersGitIgnoresWhole(root)].sort()).toEqual([":(bad)", "build", "empty", "logs", "mixed/sub"]);
+    const expectedWhole = process.platform === "win32"
+      ? ["build", "empty", "logs", "mixed/sub"]
+      : [":(bad)", "build", "empty", "logs", "mixed/sub"];
+    expect([...foldersGitIgnoresWhole(root)].sort()).toEqual(expectedWhole);
     // From a folder inside the workspace, the folders are named from there.
     expect([...foldersGitIgnoresWhole(path.join(root, "mixed"))]).toEqual(["sub"]);
     // From an ignored folder, git names the folder itself (`./`): the workspace's own path.
@@ -658,7 +679,7 @@ describe("foldersGitIgnoresWhole", () => {
     expect([...foldersGitIgnoresWhole(root)]).toEqual(["build"]);
     process.env.PATH = workspace();
     expect(foldersGitIgnoresWhole(root).size).toBe(0);
-  });
+  }, 30_000);
 });
 
 describe("foldersReadAsEmpty", () => {

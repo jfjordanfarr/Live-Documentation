@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeOutputSink.ts`
-- Generated At: 2026-11-24T10:03:06.684Z
+- Generated At: 2026-12-05T22:18:13.719Z
 
 ## Authored
 ### Purpose
@@ -18,7 +18,7 @@ Node disk implementation of `OutputSink` (`createNodeOutputSink`, `NODE_OUTPUT_S
 ### Public Symbols
 #### `createNodeOutputSink` {#symbol-createnodeoutputsink}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeOutputSink.ts#L50)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeOutputSink.ts#L64)
 - Returns: [`OutputSink`](./workspaceFiles.ts.mdmd.md#symbol-outputsink)
 - Parameters: `host`: [`FileHost`](./workspaceFiles.ts.mdmd.md#symbol-filehost)
 
@@ -28,7 +28,7 @@ so callers supplying a custom listing host retain full observability of director
 
 #### `NODE_OUTPUT_SINK` {#symbol-node_output_sink}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeOutputSink.ts#L99)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeOutputSink.ts#L129)
 - Returns: [`OutputSink`](./workspaceFiles.ts.mdmd.md#symbol-outputsink)
 
 ##### `NODE_OUTPUT_SINK` — Summary

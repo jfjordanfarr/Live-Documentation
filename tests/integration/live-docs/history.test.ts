@@ -760,7 +760,8 @@ describe("the history over a repository that commits its mirror", () => {
     expect(fs.readdirSync(history).filter((name) => name.endsWith(".lock"))).toEqual([]);
   });
 
-  it("removes its claim and its scratch trees when a signal stops it", async () => {
+  // Windows `child.kill("SIGINT")` calls `TerminateProcess` without delivering a catchable `SIGINT` to the child process.
+  it.skipIf(process.platform === "win32")("removes its claim and its scratch trees when a signal stops it", async () => {
     const lens = (JSON.parse(fs.readFileSync(path.join(history, "history.json"), "utf8")) as HistorySequence).lens.key;
     for (const commit of ids) fs.rmSync(path.join(history, lens, `${commit}.json.gz`));
     // A temporary folder of the run's own: the system's is shared by every history run on the machine, another
@@ -771,7 +772,7 @@ describe("the history over a repository that commits its mirror", () => {
     // The command itself under tsx's loader, not tsx's command line, so that the process signalled and waited for is the
     // one that cleans up, not a wrapper that relays the signal and exits on its own.
     const child = spawn(process.execPath, ["--import", pathToFileURL(tsxLoader).href, historyScript, "--workspace", checked, "--jobs", "2"], {
-      env: { ...process.env, TMPDIR: scratch, TSX_TSCONFIG_PATH: tsconfigPath },
+      env: { ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch, TSX_TSCONFIG_PATH: tsconfigPath },
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stderr = "";

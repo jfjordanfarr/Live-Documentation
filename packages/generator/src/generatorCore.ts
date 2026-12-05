@@ -67,7 +67,7 @@ import { citingDocuments, isMarkdownDocument, type DocumentText } from "@live-do
 import { analyzeSourceFile as defaultAnalyzeSourceFile } from "@live-documentation/engine/live-docs/sourceAnalysis";
 import path from "@live-documentation/engine/tooling/enginePath";
 import { leaveOut, type LeaveOutInput } from "@live-documentation/engine/tooling/leaveOut";
-import { normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documentation/engine/tooling/pathUtils";
+import { NAME_FAILURES, normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documentation/engine/tooling/pathUtils";
 import { readSourceReading, readSourceText, type SourceTextReading } from "@live-documentation/engine/tooling/sourceText";
 import { type FileHost, type OutputSink, type WorkspaceReads, workspaceReads } from "@live-documentation/engine/tooling/workspaceFiles";
 import { workspaceListing } from "@live-documentation/engine/tooling/workspaceListing";
@@ -619,13 +619,18 @@ function noteReading(readings: SourceReadings, sourcePath: string, reading: Sour
  * A doc the reader reads, or one that holds authored words, is left as it is.
  */
 async function removeRefusedDoc(docAbsolutePath: string, dryRun: boolean, output: OutputSink): Promise<void> {
-  // A doc path longer than the disk holds holds no doc: the file is named as one that could not be mapped, and the run
-  // goes on (until 2026-11-20 this read's failure stopped the whole run).
+  if (dryRun) {
+    return;
+  }
+  // A doc path the disk cannot hold as a file (too long, or a directory standing at the doc path) holds no doc:
+  // the file is named as one that could not be mapped, and the run goes on (until 2026-11-20 ENAMETOOLONG stopped
+  // the whole run; on Windows EISDIR did too when a folder stood where a doc goes).
   const text = await output.readText(docAbsolutePath).catch((error: unknown) => {
-    if ((error as NodeJS.ErrnoException).code === "ENAMETOOLONG") return undefined;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== undefined && NAME_FAILURES.has(code)) return undefined;
     throw error;
   });
-  if (text === undefined || dryRun) {
+  if (text === undefined) {
     return;
   }
   try {
@@ -639,13 +644,14 @@ async function removeRefusedDoc(docAbsolutePath: string, dryRun: boolean, output
 
 /**
  * Removes the doc of a file this run could not map, where no stale doc is kept for its words: a doc written on another
- * day must not stand in for it. A doc path longer than the disk holds holds no doc, so there is nothing to remove.
+ * day must not stand in for it. A doc path the disk cannot hold as a file holds no doc, so there is nothing to remove.
  */
 async function removeDocOfUnmapped(docAbsolutePath: string, output: OutputSink): Promise<void> {
   try {
     await output.removeFile(docAbsolutePath);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENAMETOOLONG") throw error;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === undefined || (!NAME_FAILURES.has(code) && code !== "ERR_FS_EISDIR")) throw error;
   }
 }
 

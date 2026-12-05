@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-page.spec.ts`
-- Generated At: 2026-11-25T06:34:16.585Z
+- Generated At: 2026-12-05T22:31:06.491Z
 
 ## Authored
 ### Purpose
@@ -21,10 +21,12 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@playwright/test` - `expect`, `test`
+- `@playwright/test` - `Page`, `expect`, `test`
 - `node:fs` - `fs`
+- `node:http` - `http`
 - `node:os` - `os`
 - `node:path` - `path`
 - `node:url` - `pathToFileURL`
 - [`fixture.copyFixture`](../../scripts/oracle/fixture.ts.mdmd.md#symbol-copyfixture)
+- [`scanner-drop.dropFolder`](./scanner-drop.ts.mdmd.md#symbol-dropfolder)
 <!-- LIVE-DOC:END Dependencies -->

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/git.ts`
-- Generated At: 2026-12-05T04:40:19.749Z
+- Generated At: 2026-12-05T22:18:13.182Z
 
 ## Authored
 ### Purpose
@@ -57,7 +57,7 @@ and the process needs none of the person's configuration, whose `safe.directory`
 
 #### `HISTORY_GIT_ENVIRONMENT` {#symbol-history_git_environment}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L336)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L339)
 
 ##### `HISTORY_GIT_ENVIRONMENT` — Summary
 What every git call of the history command sets, in one place, the command's own (the mainline, the renames, the check
@@ -70,7 +70,7 @@ the last, so that rename detection in a partial clone without blobs could fetch 
 
 #### `historyGit` {#symbol-historygit}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L343)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L346)
 
 ##### `historyGit` — Summary
 Runs git as every call of the history command runs it, with {@link HISTORY_GIT_ENVIRONMENT} over the process's own
@@ -79,7 +79,7 @@ otherwise (`git.test.ts`, "every git call of the history command").
 
 #### `spawnHistoryGit` {#symbol-spawnhistorygit}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L348)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L351)
 - Returns: `ChildProcessWithoutNullStreams`
 
 ##### `spawnHistoryGit` — Summary
@@ -87,21 +87,21 @@ Starts `git` with `args` as {@link historyGit} runs it, its three streams piped,
 
 #### `UnwrittenEntry` {#symbol-unwrittenentry}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L359)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L362)
 
 ##### `UnwrittenEntry` — Summary
 An entry of a change's tree that was not written into its working tree, and why.
 
 #### `DiskEntry` {#symbol-diskentry}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L365)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L368)
 
 ##### `DiskEntry` — Summary
 What a path under a tree's folder is on the disk, read without following a link.
 
 #### `TreeDisk` {#symbol-treedisk}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L371)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L374)
 
 ##### `TreeDisk` — Summary
 The disk a tree is written to, as the writer asks it, by paths relative to the tree's folder: the real disk
@@ -109,7 +109,7 @@ The disk a tree is written to, as the writer asks it, by paths relative to the t
 
 #### `realDisk` {#symbol-realdisk}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L384)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L387)
 - Returns: [`TreeDisk`](#symbol-treedisk)
 
 ##### `realDisk` — Summary
@@ -117,8 +117,8 @@ The real disk under a folder.
 
 #### `placeEntry` {#symbol-placeentry}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L420)
-- Parameters: `disk`: [`TreeDisk`](#symbol-treedisk)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L446)
+- Parameters: `disk`: [`TreeDisk`](#symbol-treedisk); `platform`: `NodeJS.Platform`
 
 ##### `placeEntry` — Summary
 Prepares the place of one entry on the disk, asking the disk at each step: every folder above it, one level at a
@@ -131,7 +131,7 @@ Why the entry cannot be written, or undefined where it can.
 
 #### `FileStamp` {#symbol-filestamp}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L472)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L509)
 
 ##### `FileStamp` — Summary
 A file as `lstat` describes it: its size, its modification and change times, its mode and its identity on the disk.
@@ -149,7 +149,7 @@ scanner say, where the disk's clock lets them.
 
 #### `sameStamp` {#symbol-samestamp}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L490)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L527)
 - Parameters: `a`: [`FileStamp`](#symbol-filestamp); `b`: [`FileStamp`](#symbol-filestamp)
 
 ##### `sameStamp` — Summary
@@ -157,14 +157,14 @@ Whether two stamps describe the same file as it stood: every field the same.
 
 #### `LinkEnd` {#symbol-linkend}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L511)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L548)
 
 ##### `LinkEnd` — Summary
 Where a symbolic link of a commit's tree leads, read through the tree's own listing and never through the disk.
 
 #### `followLink` {#symbol-followlink}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L524)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L561)
 - Returns: [`LinkEnd`](#symbol-linkend)
 - Parameters: `listing`: `ReadonlyMap`; `targets`: `ReadonlyMap`
 
@@ -182,7 +182,7 @@ the reason it is not followed.
 
 #### `writeStoredTree` {#symbol-writestoredtree}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L635)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L672)
 - Parameters: `options`: [`WorkingTreeOptions`](./versionControl.ts.mdmd.md#symbol-workingtreeoptions)
 
 ##### `writeStoredTree` — Summary
@@ -211,7 +211,7 @@ The entries not written, in the tree's order.
 
 #### `WrittenEntries` {#symbol-writtenentries}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L645)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L682)
 - Returns: `ReadonlyMap`
 
 ##### `WrittenEntries` — Summary
@@ -219,14 +219,14 @@ What the writer left on the disk of a change's tree: every entry it wrote, by it
 
 #### `WrittenTree` {#symbol-writtentree}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L648)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L685)
 
 ##### `WrittenTree` — Summary
 A tree as the writer left it: the entries left out, in the tree's order, and those written.
 
 #### `writeTreeAnew` {#symbol-writetreeanew}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L654)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L691)
 - Parameters: `options`: [`WorkingTreeOptions`](./versionControl.ts.mdmd.md#symbol-workingtreeoptions)
 
 ##### `writeTreeAnew` — Summary
@@ -234,7 +234,7 @@ A tree as the writer left it: the entries left out, in the tree's order, and tho
 
 #### `bringTreeForward` {#symbol-bringtreeforward}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L805)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L853)
 - Parameters: `previous`: [`WrittenEntries`](#symbol-writtenentries); `options`: [`WorkingTreeOptions`](./versionControl.ts.mdmd.md#symbol-workingtreeoptions)
 
 ##### `bringTreeForward` — Summary
@@ -274,7 +274,7 @@ state to be read.
 
 #### `parseMainline` {#symbol-parsemainline}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L1073)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L1125)
 - Returns: [`MainlineChange`](./versionControl.ts.mdmd.md#symbol-mainlinechange)[]
 
 ##### `parseMainline` — Summary
@@ -282,14 +282,14 @@ The changes of `git rev-list --format` with the mainline's format, oldest first 
 
 #### `parseTags` {#symbol-parsetags}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L1085)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L1137)
 
 ##### `parseTags` — Summary
 The changes the tags of `git for-each-ref --format='%(objectname) %(*objectname)'` name: an annotated tag's peeled change, a light tag's own.
 
 #### `parseNameStatus` {#symbol-parsenamestatus}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L1097)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/git.ts#L1149)
 - Returns: [`VersionChanges`](./versionControl.ts.mdmd.md#symbol-versionchanges)
 
 ##### `parseNameStatus` — Summary

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- Generated At: 2026-12-04T22:39:18.935Z
+- Generated At: 2026-12-05T22:18:16.540Z
 
 ## Authored
 ### Purpose
@@ -152,6 +152,7 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 - [`enginePath.path`](../../engine/src/tooling/enginePath.ts.mdmd.md)
 - [`leaveOut.LeaveOutInput`](../../engine/src/tooling/leaveOut.ts.mdmd.md#symbol-leaveoutinput) (type-only)
 - [`leaveOut`](../../engine/src/tooling/leaveOut.ts.mdmd.md#symbol-leaveout-function)
+- [`pathUtils.NAME_FAILURES`](../../engine/src/tooling/pathUtils.ts.mdmd.md#symbol-name_failures)
 - [`pathUtils.normalizeWorkspacePath`](../../engine/src/tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`pathUtils.toWorkspaceRelativePath`](../../engine/src/tooling/pathUtils.ts.mdmd.md#symbol-toworkspacerelativepath)
 - [`sourceText.SourceTextReading`](../../engine/src/tooling/sourceText.ts.mdmd.md#symbol-sourcetextreading) (type-only)

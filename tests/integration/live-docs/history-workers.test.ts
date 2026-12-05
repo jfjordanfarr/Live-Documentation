@@ -37,11 +37,14 @@ afterAll(() => {
   fs.rmSync(privateTemporary, { recursive: true, force: true });
 });
 
+/** Environment overrides routing `os.tmpdir()` and tsx sockets into `folder` on both POSIX (`TMPDIR`) and Windows (`TMP`/`TEMP`). */
+const tempEnv = (folder: string): Record<string, string> => ({ TMPDIR: folder, TMP: folder, TEMP: folder });
+
 /** The history command over `workspace` with `jobs` workers, kept from change to change where `keep` says (`--keep-workers`); what it said. */
 function history(workspace: string, jobs: number, keep?: "keep workers"): string {
   const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", workspace, "--jobs", String(jobs), ...(keep ? ["--keep-workers"] : [])], {
     encoding: "utf8",
-    env: { ...process.env, TMPDIR: privateTemporary }
+    env: { ...process.env, ...tempEnv(privateTemporary) }
   });
   if (result.error) throw result.error;
   expect(result.status, result.stderr).toBe(0);
@@ -193,7 +196,7 @@ async function workerFolders(workspace: string, flags: readonly string[]): Promi
     if (name !== null && name.startsWith("live-docs-history-")) made.add(name);
   });
   try {
-    const child = spawn(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", workspace, "--jobs", "1", ...flags], { env: { ...process.env, TMPDIR: temporary }, stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", workspace, "--jobs", "1", ...flags], { env: { ...process.env, ...tempEnv(temporary) }, stdio: ["ignore", "ignore", "pipe"] });
     let errors = "";
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (text: string) => {
@@ -319,7 +322,7 @@ describe("a worker in a repository git would not look for with a bare environmen
     const cache = fs.mkdtempSync(path.join(privateTemporary, "cache-"));
     const folder = fs.mkdtempSync(path.join(privateTemporary, "worker-"));
     const worker = path.join(repoRoot, "packages", "generator", "src", "history", "summarizeChange.ts");
-    const environment = { ...summarizingEnvironment({ ...process.env, TMPDIR: privateTemporary, TSX_TSCONFIG_PATH: tsconfigPath }), GIT_TEST_ASSUME_DIFFERENT_OWNER: "1" };
+    const environment = { ...summarizingEnvironment({ ...process.env, ...tempEnv(privateTemporary), TSX_TSCONFIG_PATH: tsconfigPath }), GIT_TEST_ASSUME_DIFFERENT_OWNER: "1" };
     const child = fork(worker, ["--worker", store, folder], { stdio: ["ignore", "ignore", "pipe", "ipc"], env: environment, execArgv: summarizingFlags(worker) });
     let errors = "";
     child.stderr?.setEncoding("utf8");
@@ -344,7 +347,7 @@ describe("a worker in a repository git would not look for with a bare environmen
       expect(summary.commit).toBe(commit);
       expect(summary.files.map((file) => file.path)).toContain("src/app/main.ts");
     } finally {
-      child.disconnect();
+      if (child.connected) child.disconnect();
     }
   }, 120_000);
 });
@@ -414,7 +417,7 @@ function startRealWorker(store: string, imports: readonly string[] = []): { summ
   const worker = path.join(repoRoot, "packages", "generator", "src", "history", "summarizeChange.ts");
   const folder = fs.mkdtempSync(path.join(privateTemporary, "worker-"));
   const flags = imports.flatMap((source) => ["--import", `data:text/javascript,${encodeURIComponent(source)}`]);
-  const child = fork(worker, ["--worker", store, folder], { stdio: ["ignore", "ignore", "pipe", "ipc"], env: summarizingEnvironment({ ...process.env, TMPDIR: privateTemporary, TSX_TSCONFIG_PATH: tsconfigPath }), execArgv: [...summarizingFlags(worker), ...flags] });
+  const child = fork(worker, ["--worker", store, folder], { stdio: ["ignore", "ignore", "pipe", "ipc"], env: summarizingEnvironment({ ...process.env, ...tempEnv(privateTemporary), TSX_TSCONFIG_PATH: tsconfigPath }), execArgv: [...summarizingFlags(worker), ...flags] });
   let errors = "";
   child.stderr?.setEncoding("utf8");
   child.stderr?.on("data", (text: string) => {
@@ -426,7 +429,7 @@ function startRealWorker(store: string, imports: readonly string[] = []): { summ
       child.once("exit", (code) => reject(new Error(`the worker ended (exit ${code}): ${errors}`)));
       child.send(task);
     });
-  return { summarize, end: () => child.disconnect() };
+  return { summarize, end: () => { if (child.connected) child.disconnect(); } };
 }
 
 /** A summary of the cache, unzipped, with what it says of the files and of those it could not map. */
@@ -609,7 +612,7 @@ describe("a failure of the machine's, not the file's", () => {
   // Too many open files, a full disk, a file Windows holds: no property of the change, so a summary made with one is
   // never written. A stand-in failure of `readFile` on one file, given to every worker, through node's own `--import`.
   const runtime = pathToFileURL(path.join(repoRoot, "package.json")).href;
-  const failure = `import { createRequire } from "node:module"; const promises = createRequire(${JSON.stringify(runtime)})("node:fs/promises"); const readFile = promises.readFile; promises.readFile = function (file, ...rest) { if (String(file).endsWith("src/m.py")) return Promise.reject(Object.assign(new Error("EMFILE: too many open files, open 'src/m.py'"), { code: "EMFILE", syscall: "open", errno: -24 })); return readFile.call(this, file, ...rest); };`;
+  const failure = `import { createRequire } from "node:module"; const promises = createRequire(${JSON.stringify(runtime)})("node:fs/promises"); const readFile = promises.readFile; promises.readFile = function (file, ...rest) { if (String(file).replace(/\\\\/g, "/").endsWith("src/m.py")) return Promise.reject(Object.assign(new Error("EMFILE: too many open files, open 'src/m.py'"), { code: "EMFILE", syscall: "open", errno: -24 })); return readFile.call(this, file, ...rest); };`;
 
   it("is not written, is tried once more by a fresh worker, and then stops the run", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "machine-"));
@@ -640,7 +643,7 @@ describe("a failure of the machine's, not the file's", () => {
   // barrel, unmarked and unwarned. Now each throw of that pass is kept with its file and thrown again in the generator's
   // pass over that file. A first read failing so, given to one worker through node's own `--import`.
   const firstReadOfA = (failure: string): string =>
-    `import { createRequire } from "node:module"; const promises = createRequire(${JSON.stringify(runtime)})("node:fs/promises"); const readFile = promises.readFile; let failed = false; promises.readFile = function (file, ...rest) { if (!failed && String(file).endsWith("src/a.ts")) { failed = true; return Promise.reject(${failure}); } return readFile.call(this, file, ...rest); };`;
+    `import { createRequire } from "node:module"; const promises = createRequire(${JSON.stringify(runtime)})("node:fs/promises"); const readFile = promises.readFile; let failed = false; promises.readFile = function (file, ...rest) { if (!failed && String(file).replace(/\\\\/g, "/").endsWith("src/a.ts")) { failed = true; return Promise.reject(${failure}); } return readFile.call(this, file, ...rest); };`;
   const barrel = (name: string) => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, name));
     const config = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };

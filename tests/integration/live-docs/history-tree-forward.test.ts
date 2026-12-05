@@ -202,8 +202,20 @@ describe("a tree brought forward from one change to another, against the tree wr
       fs.rmSync(path.join(repository, "src", "b.ts"), { recursive: true });
       write("src/b.ts", "export const b = 2;\n");
     });
-    step("a name beside one differing by case", () => write("src/A.ts", "export const A = 1;\n"));
-    step("the first of the two removed", () => fs.rmSync(path.join(repository, "src", "a.ts")));
+    const stepIndexOnly = (message: string, indexInfo: string): void => {
+      execFileSync("git", ["update-index", "--index-info"], { cwd: repository, env: FIXTURE_GIT_ENV, input: indexInfo });
+      git(repository, ["commit", "--quiet", "--allow-empty", "-m", message]);
+      changes.push(git(repository, ["rev-parse", "HEAD"]));
+      byMessage.set(message, changes.at(-1)!);
+    };
+    const hashBlob = (content: string): string =>
+      execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: repository, env: FIXTURE_GIT_ENV, input: content, encoding: "utf8" }).trim();
+    // Staged directly into git's index so case-folding disks (NTFS/APFS) still build a commit holding both `a.ts` and `A.ts`.
+    stepIndexOnly("a name beside one differing by case", `100644 ${hashBlob("export const A = 1;\n")}\tsrc/A.ts\n`);
+    step("the first of the two removed", () => {
+      fs.rmSync(path.join(repository, "src", "a.ts"));
+      write("src/A.ts", "export const A = 1;\n");
+    });
     step("a link to a file", () => fs.symlinkSync("A.ts", path.join(repository, "src", "link.ts")));
     step("the file the link leads to", () => write("src/A.ts", "export const A = 3;\n"));
     step("the link retargeted", () => {
@@ -222,11 +234,12 @@ describe("a tree brought forward from one change to another, against the tree wr
       fs.symlinkSync("shared", path.join(repository, "src", "folder-link"));
     });
     step("the link to a folder removed", () => fs.rmSync(path.join(repository, "src", "folder-link")));
-    // A name that is not UTF-8, which the plan refuses, is the one refused name this disk can hold; git itself refuses
-    // a `.git` part in its index, so that one is held by `git.test.ts`'s trees made by hand.
-    const notUtf8 = Buffer.concat([Buffer.from(path.join(repository, "src")), Buffer.from([0x2f, 0x6e, 0xff, 0x2e, 0x74, 0x73])]);
-    step("a name that is not UTF-8 appears", () => fs.writeFileSync(notUtf8, "export const n = 1;\n"));
-    step("and goes", () => fs.rmSync(notUtf8));
+    // A name that is not UTF-8, which the plan refuses, staged via git's index so NTFS (UTF-16 filenames only) still
+    // builds and verifies the exact same raw-byte commit; git itself refuses a `.git` part in its index, so that one is
+    // held by `git.test.ts`'s trees made by hand.
+    const notUtf8Blob = hashBlob("export const n = 1;\n");
+    stepIndexOnly("a name that is not UTF-8 appears", `100644 ${notUtf8Blob}\t"src/n\\377.ts"\n`);
+    stepIndexOnly("and goes", `0 ${"0".repeat(40)}\t"src/n\\377.ts"\n`);
     // A submodule's link: an empty folder, as a checkout leaves one it has not initialized.
     const gitlink = (id: string): void => {
       fs.mkdirSync(path.join(repository, "vendor", "sub"), { recursive: true });

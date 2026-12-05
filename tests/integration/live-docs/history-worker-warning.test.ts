@@ -30,7 +30,7 @@ afterAll(() => {
 function startRealWorker(store: string): { summarize: (task: WorkerTask) => Promise<WorkerReport>; end: () => void } {
   const worker = path.join(repoRoot, "packages", "generator", "src", "history", "summarizeChange.ts");
   const folder = fs.mkdtempSync(path.join(privateTemporary, "worker-"));
-  const child = fork(worker, ["--worker", store, folder], { stdio: ["ignore", "ignore", "pipe", "ipc"], env: summarizingEnvironment({ ...process.env, TMPDIR: privateTemporary, TSX_TSCONFIG_PATH: tsconfigPath }), execArgv: summarizingFlags(worker) });
+  const child = fork(worker, ["--worker", store, folder], { stdio: ["ignore", "ignore", "pipe", "ipc"], env: summarizingEnvironment({ ...process.env, TMPDIR: privateTemporary, TMP: privateTemporary, TEMP: privateTemporary, TSX_TSCONFIG_PATH: tsconfigPath }), execArgv: summarizingFlags(worker) });
   let errors = "";
   child.stderr?.setEncoding("utf8");
   child.stderr?.on("data", (text: string) => {
@@ -42,7 +42,7 @@ function startRealWorker(store: string): { summarize: (task: WorkerTask) => Prom
       child.once("exit", (code) => reject(new Error(`the worker ended (exit ${code}): ${errors}`)));
       child.send(task);
     });
-  return { summarize, end: () => child.disconnect() };
+  return { summarize, end: () => { if (child.connected) child.disconnect(); } };
 }
 
 describe("a real worker over a file the generator cannot map", () => {

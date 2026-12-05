@@ -291,7 +291,10 @@ function storeEnvironment(store: string): Record<string, string> {
 function setAside(): ReadonlyArray<[name: string, value: string]> {
   return [
     ["core.fsmonitor", "false"],
-    ["core.excludesFile", emptyGitConfigFile()]
+    ["core.excludesFile", emptyGitConfigFile()],
+    // `GIT_CONFIG_NOSYSTEM=1` and `GIT_CONFIG_GLOBAL=<empty>` strip Windows' system/global `core.longpaths`,
+    // so pin it on Windows so git calls inside deep scratch trees never fail at MAX_PATH.
+    ...(process.platform === "win32" ? [["core.longpaths", "true"] as [string, string]] : [])
   ];
 }
 
@@ -410,6 +413,29 @@ export function realDisk(directory: string): TreeDisk {
 const WINDOWS_FORBIDDEN = /[\\:<>"|?*\u0000-\u001f]|[. ]$|^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?$/iu;
 
 /**
+ * Classifies a filesystem error raised while creating an entry on disk as a disk-refused name failure, or `undefined`
+ * when it is a real operational error (such as a missing parent folder or `EACCES`). On Windows, NTFS rejects path
+ * components over 255 UTF-16 code units with Win32 `ERROR_INVALID_NAME`, which libuv translates to `ENOENT`: when the
+ * parent directory actually exists on disk, that `ENOENT` means the disk refused the entry's name (`ENAMETOOLONG` when
+ * the segment exceeds 255 characters), never that a parent folder vanished.
+ */
+async function diskNameFailureCode(
+  code: string | undefined,
+  segment: string,
+  platform: NodeJS.Platform,
+  parentExists: () => Promise<boolean>
+): Promise<string | undefined> {
+  if (code === undefined) return undefined;
+  if (NAME_FAILURES.has(code)) return code;
+  if (code === "ENOENT" && (process.platform === "win32" || platform === "win32")) {
+    if (await parentExists().catch(() => false)) {
+      return segment.length > 255 ? "ENAMETOOLONG" : code;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Prepares the place of one entry on the disk, asking the disk at each step: every folder above it, one level at a
  * time, must be a folder (made where absent) and never a link or a file, and nothing may stand where the entry goes.
  * Whether two names are one is the disk's own rule, case, Unicode normalization and short names included, never a
@@ -417,9 +443,16 @@ const WINDOWS_FORBIDDEN = /[\\:<>"|?*\u0000-\u001f]|[. ]$|^(?:con|prn|aux|nul|co
  *
  * @returns Why the entry cannot be written, or undefined where it can.
  */
-export async function placeEntry(parts: readonly string[], disk: TreeDisk, folders: Set<string> = new Set()): Promise<string | undefined> {
+export async function placeEntry(
+  parts: readonly string[],
+  disk: TreeDisk,
+  folders: Set<string> = new Set(),
+  platform: NodeJS.Platform = process.platform
+): Promise<string | undefined> {
+  let failingDepth = 0;
   try {
     for (let depth = 1; depth < parts.length; depth += 1) {
+      failingDepth = depth;
       const folder = parts.slice(0, depth).join("/");
       // A folder this writer made or found is one still: it never replaces one, and nothing else writes in the tree meanwhile.
       if (folders.has(folder)) continue;
@@ -431,6 +464,7 @@ export async function placeEntry(parts: readonly string[], disk: TreeDisk, folde
       }
       folders.add(folder);
     }
+    failingDepth = parts.length;
     const standing = await disk.entry(parts.join("/"));
     if (standing !== "absent") {
       return "another entry already stands at its name on this disk, which takes the two names for one";
@@ -438,7 +472,10 @@ export async function placeEntry(parts: readonly string[], disk: TreeDisk, folde
     return undefined;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-    if (code !== undefined && NAME_FAILURES.has(code)) return `this disk cannot hold its name (${code})`;
+    const segment = parts[Math.max(0, failingDepth - 1)] ?? "";
+    const parent = failingDepth <= 1 ? "" : parts.slice(0, failingDepth - 1).join("/");
+    const nameCode = await diskNameFailureCode(code, segment, platform, async () => (parent === "" ? true : (await disk.entry(parent)) === "folder"));
+    if (nameCode !== undefined) return `this disk cannot hold its name (${nameCode})`;
     throw error;
   }
 }
@@ -657,7 +694,8 @@ export async function writeTreeAnew(
   directory: string,
   options?: WorkingTreeOptions & { platform?: NodeJS.Platform; disk?: TreeDisk }
 ): Promise<WrittenTree> {
-  const { unwritten, written } = await writePlan(store, change, directory, await planTree(store, change, options), options?.disk ?? realDisk(directory), new Set());
+  const platform = options?.platform ?? process.platform;
+  const { unwritten, written } = await writePlan(store, change, directory, await planTree(store, change, options), options?.disk ?? realDisk(directory), new Set(), platform);
   return { unwritten, written: stamped(directory, written) };
 }
 
@@ -737,7 +775,15 @@ async function planTree(store: string, change: string, options?: WorkingTreeOpti
  *
  * @param folders - The folders the writer may take as standing without asking the disk: none for a tree written anew.
  */
-async function writePlan(store: string, change: string, directory: string, plan: TreePlan, disk: TreeDisk, folders: Set<string>): Promise<{ unwritten: UnwrittenEntry[]; written: Map<string, TreeEntry> }> {
+async function writePlan(
+  store: string,
+  change: string,
+  directory: string,
+  plan: TreePlan,
+  disk: TreeDisk,
+  folders: Set<string>,
+  platform: NodeJS.Platform
+): Promise<{ unwritten: UnwrittenEntry[]; written: Map<string, TreeEntry> }> {
   const unwritten: UnwrittenEntry[] = [...plan.refused];
   const left = new Set<string>();
   const leaveOut = (entry: TreeEntry, reason: string): void => {
@@ -746,7 +792,7 @@ async function writePlan(store: string, change: string, directory: string, plan:
   };
   // An entry that becomes no folder or file of its own: one refused, or a submodule's empty folder.
   const place = async (entry: TreeEntry): Promise<boolean> => {
-    const reason = await placeEntry(entry.parts, disk, folders);
+    const reason = await placeEntry(entry.parts, disk, folders, platform);
     if (reason !== undefined) {
       leaveOut(entry, reason);
       return false;
@@ -756,14 +802,16 @@ async function writePlan(store: string, change: string, directory: string, plan:
         await disk.makeFolder(entry.relative);
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
-        if (code === undefined || !NAME_FAILURES.has(code)) throw error;
-        leaveOut(entry, `this disk cannot hold its name (${code})`);
+        const parent = entry.parts.length <= 1 ? "" : entry.parts.slice(0, -1).join("/");
+        const nameCode = await diskNameFailureCode(code, entry.parts.at(-1) ?? "", platform, async () => (parent === "" ? true : (await disk.entry(parent)) === "folder"));
+        if (nameCode === undefined) throw error;
+        leaveOut(entry, `this disk cannot hold its name (${nameCode})`);
       }
       return false;
     }
     return true;
   };
-  await writeBlobs(store, change, directory, plan.entries, place, (entry, code) => leaveOut(entry, `this disk cannot hold its name (${code})`));
+  await writeBlobs(store, change, directory, plan.entries, place, (entry, code) => leaveOut(entry, `this disk cannot hold its name (${code})`), platform);
   const written = new Map(plan.entries.filter((entry) => !left.has(entry.relative)).map((entry) => [entry.relative, entry]));
   // In the tree's order, whether an entry was refused by its name or by the disk.
   return { unwritten: unwritten.sort((a, b) => (plan.position.get(a.path) ?? 0) - (plan.position.get(b.path) ?? 0)), written };
@@ -852,9 +900,10 @@ export async function bringTreeForward(
   // The folders that stand: every folder a kept entry lies in, outside the docs root.
   const folders = new Set([...foldersOf(kept)].filter((folder) => !within(folder)));
   const toWrite = plan.entries.filter((entry) => !kept.has(entry.relative));
+  const platform = options?.platform ?? process.platform;
   let tree: Awaited<ReturnType<typeof writePlan>>;
   try {
-    tree = await writePlan(store, change, directory, { entries: toWrite, refused: plan.refused, position: plan.position }, disk, folders);
+    tree = await writePlan(store, change, directory, { entries: toWrite, refused: plan.refused, position: plan.position }, disk, folders, platform);
   } catch (error) {
     // A folder taken as standing that is not (a disk that took the docs root and a kept folder for one name removed
     // both), or a file Windows will not yet let be made again: the tree is written anew.
@@ -949,17 +998,20 @@ async function writeBlobs(
   directory: string,
   entries: readonly TreeEntry[],
   place: (entry: TreeEntry) => Promise<boolean>,
-  cannotHold: (entry: TreeEntry, code: string) => void
+  cannotHold: (entry: TreeEntry, code: string) => void,
+  platform: NodeJS.Platform
 ): Promise<void> {
   const blobs = entries.filter((entry) => entry.mode !== SUBMODULE_MODE && entry.empty !== true);
   const open = async (entry: TreeEntry): Promise<fs.FileHandle | undefined> => {
+    const target = path.join(directory, ...entry.parts);
     try {
       // `wx` makes the file or fails where anything stands, so nothing is written over another entry.
-      return await fs.open(path.join(directory, ...entry.parts), "wx", entry.mode === EXECUTABLE_MODE ? 0o777 : 0o666);
+      return await fs.open(target, "wx", entry.mode === EXECUTABLE_MODE ? 0o777 : 0o666);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      if (code === undefined || !NAME_FAILURES.has(code)) throw error;
-      cannotHold(entry, code);
+      const nameCode = await diskNameFailureCode(code, entry.parts.at(-1) ?? "", platform, async () => (await fs.lstat(path.dirname(target))).isDirectory());
+      if (nameCode === undefined) throw error;
+      cannotHold(entry, nameCode);
       return undefined;
     }
   };

@@ -253,22 +253,12 @@ jobs:
       - name: Let git write paths past 260 characters
         run: git config --system core.longpaths true
 
-      - name: Checkout, without the record's pictures, with the whole history
+      - name: Checkout with the whole history
         uses: actions/checkout@v6
         with:
-          # The history tests read this repository's own renames of September 2026, as in ci.yml.
+          # The history tests read this repository's own renames of September 2026 and historical blobs with
+          # GIT_NO_LAZY_FETCH=1, so this checkout cannot be a blobless partial clone (`filter: blob:none`), matching ci.yml.
           fetch-depth: 0
-          filter: blob:none
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/AI-Agent-Workspace/**/*.png
-            !/AI-Agent-Workspace/**/*.jpg
-            !/AI-Agent-Workspace/**/*.jpeg
-            !/AI-Agent-Workspace/**/*.webp
-            !/AI-Agent-Workspace/**/*.webm
-            !/AI-Agent-Workspace/**/*.gif
-            !/AI-Agent-Workspace/**/*.zip
 
       - name: Setup Node
         uses: actions/setup-node@v6

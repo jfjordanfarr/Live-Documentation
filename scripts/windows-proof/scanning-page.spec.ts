@@ -94,6 +94,13 @@ interface InputDiagnostic {
   fileCount: number;
 }
 
+interface DropDiagnostic {
+  fired: boolean;
+  itemCount: number;
+  fileCount: number;
+  items: string[];
+}
+
 interface LongPathRecord {
   folder: string;
   road: Road;
@@ -120,14 +127,24 @@ function formatInputDiagnostic(diag: InputDiagnostic | null): string {
   return diag.fileCount >= 0 ? `events: ${events}; files: ${diag.fileCount}` : `events: ${events}`;
 }
 
+function formatDropDiagnostic(diag: DropDiagnostic | null): string {
+  if (!diag) return "drop diagnostic unavailable";
+  if (!diag.fired) return "drop event did not fire";
+  const items = diag.items.length > 0 ? diag.items.join(",") : "none";
+  return `drop fired: items=${diag.itemCount} [${items}], files=${diag.fileCount}`;
+}
+
 async function readPageStateSummary(page: Page): Promise<string> {
   try {
     return await page.evaluate(() => {
       const state = (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state ?? "unknown";
       const leaveOut = document.querySelector("#scanner-leave-out");
       const walk = leaveOut?.getAttribute("data-walk") ?? "absent";
-      const errorText = document.querySelector("#scanner-error")?.textContent?.trim();
-      return errorText ? `state=${state}, data-walk=${walk}, error="${errorText}"` : `state=${state}, data-walk=${walk}`;
+      const errorEl = document.querySelector("#scanner-error");
+      const errorText = errorEl?.textContent?.trim();
+      const errorDetail = errorEl?.getAttribute("data-detail")?.trim();
+      const extra = errorDetail ? ` [${errorDetail}]` : "";
+      return errorText ? `state=${state}, data-walk=${walk}, error="${errorText}"${extra}` : `state=${state}, data-walk=${walk}`;
     });
   } catch {
     return "page state unavailable";
@@ -218,6 +235,25 @@ async function runIsolatedScan(
         };
       }
     } else {
+      await page.evaluate(() => {
+        const diag: DropDiagnostic = { fired: false, itemCount: 0, fileCount: 0, items: [] };
+        (window as unknown as { __proofDropDiag?: DropDiagnostic }).__proofDropDiag = diag;
+        document.addEventListener("drop", (event) => {
+          diag.fired = true;
+          const dt = event.dataTransfer;
+          if (!dt) return;
+          diag.itemCount = dt.items?.length ?? 0;
+          diag.fileCount = dt.files?.length ?? 0;
+          const list = dt.items ? Array.from(dt.items) : [];
+          diag.items = list.map((raw) => {
+            const item = raw as DataTransferItem & { getAsFileSystemHandle?: unknown };
+            const hasHandle = typeof item.getAsFileSystemHandle === "function";
+            const hasWebkit = typeof item.webkitGetAsEntry === "function";
+            return `${item.kind}(handle=${hasHandle ? "y" : "n"},webkit=${hasWebkit ? "y" : "n"})`;
+          });
+        }, { capture: true, once: true });
+      });
+
       const cdp = await context.newCDPSession(page);
       try {
         const box = await page.locator("#scanner-drop-zone").boundingBox({ timeout: timeouts.shellMs });
@@ -245,34 +281,42 @@ async function runIsolatedScan(
       }
     }
 
-    let walkOutcome: { kind: "ended" } | { kind: "error"; text: string };
+    let walkOutcome: { kind: "ended" } | { kind: "error"; text: string; detail: string };
     try {
       const handle = await page.waitForFunction(() => {
         const leaveOut = document.querySelector("#scanner-leave-out");
         if (leaveOut?.getAttribute("data-walk") === "ended") return { kind: "ended" as const };
-        const errorText = document.querySelector("#scanner-error")?.textContent?.trim() ?? "";
-        if (errorText) return { kind: "error" as const, text: errorText };
+        const errorEl = document.querySelector("#scanner-error");
+        const errorText = errorEl?.textContent?.trim() ?? "";
+        if (errorText) return { kind: "error" as const, text: errorText, detail: errorEl?.getAttribute("data-detail")?.trim() ?? "" };
         return null;
       }, undefined, { timeout: timeouts.walkMs });
       walkOutcome = await handle.jsonValue();
     } catch (error) {
       const summary = await readPageStateSummary(page);
+      const dropDiag = road === "dropped"
+        ? await page.evaluate(() => (window as unknown as { __proofDropDiag?: DropDiagnostic }).__proofDropDiag ?? null).catch(() => null)
+        : null;
       await captureFailure();
       return {
         status: "refused",
         stage: "walk-timeout",
-        detail: `${firstLine(error)} (${summary})`,
+        detail: dropDiag ? `${firstLine(error)} (${summary}; ${formatDropDiagnostic(dropDiag)})` : `${firstLine(error)} (${summary})`,
         seconds: elapsed(),
         pageErrors
       };
     }
 
     if (walkOutcome.kind === "error") {
+      const dropDiag = road === "dropped"
+        ? await page.evaluate(() => (window as unknown as { __proofDropDiag?: DropDiagnostic }).__proofDropDiag ?? null).catch(() => null)
+        : null;
+      const parts = [walkOutcome.detail, dropDiag ? formatDropDiagnostic(dropDiag) : ""].filter(Boolean);
       await captureFailure();
       return {
         status: "refused",
         stage: "drop-rejected",
-        detail: walkOutcome.text,
+        detail: parts.length > 0 ? `${walkOutcome.text} (${parts.join("; ")})` : walkOutcome.text,
         seconds: elapsed(),
         pageErrors
       };
@@ -354,7 +398,10 @@ test.describe("the scanning page, opened from disk, on this machine", () => {
               results.push({ road, kind, how: detail, bytes: outcome.bytes, seconds: outcome.seconds });
               if (kind === "lf") lfBaselines.set(baselineKey(browserName, road, name), outcome.bytes);
             } else {
-              faults.push(`${road}, ${how}: the page did not reach its first map (${outcome.status === "refused" ? outcome.stage : "scan-failed"}): ${outcome.detail}`);
+              const stage = outcome.status === "refused" ? outcome.stage : "scan-failed";
+              const fault = `${road}, ${how}: the page did not reach its first map (${stage}): ${outcome.detail}`;
+              console.error(`  FAIL ${name} in ${where}, ${fault}`);
+              faults.push(fault);
             }
           } finally {
             copy.remove();
@@ -397,8 +444,11 @@ test.describe("the scanning page, opened from disk, on this machine", () => {
       }
 
       if (pageErrors.length > 0) faults.push(`errors in the page: ${pageErrors.slice(0, 3).join(" | ")}`);
+      if (faults.length > 0) {
+        say("notice", `Core proof fault: ${name} in ${where}`, faults.join(" | "));
+      }
       // One assertion, so that a failing case is one annotation (GitHub keeps ten from a step) carrying every fault.
-      expect(faults, `${name} in ${where}`).toEqual([]);
+      expect(faults, `${name} in ${where}: ${faults.join(" | ")}`).toEqual([]);
     });
   }
 

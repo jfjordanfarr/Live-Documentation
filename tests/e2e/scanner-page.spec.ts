@@ -1,10 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { copyFixture } from "../../scripts/oracle/fixture";
+import { dropFolder } from "./scanner-drop";
 
 /**
  * End-to-end regressions for the self-contained single-file scanning HTML page
@@ -173,6 +175,117 @@ test.describe("self-contained scanning page on file://", () => {
       expect(pageErrors).toEqual([]);
     } finally {
       fs.rmSync(tmpOut, { recursive: true, force: true });
+    }
+  });
+
+  test("falls back to webkitGetAsEntry when getAsFileSystemHandle resolves null or rejects asynchronously after drop", async ({ context }) => {
+    test.setTimeout(120_000);
+    const copy = copyFixture(ESTATE_FIXTURE, "scanner-drop-fallback-");
+    const htmlBytes = fs.readFileSync(SCANNER_HTML);
+    // Serve the exact single-file HTML over loopback HTTP so Blink's legacy File and Directory Entries API
+    // (`webkitGetAsEntry().createReader().readEntries()`) has a non-opaque origin and can complete the full scan
+    // end-to-end when `getAsFileSystemHandle()` resolves null or rejects asynchronously.
+    const server = http.createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(htmlBytes);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Expected TCP server address");
+    const httpUrl = `http://127.0.0.1:${address.port}/live-documentation-scanner.html`;
+
+    const patchAsyncHandleFailure = async (page: Page, behavior: "null" | "reject"): Promise<void> => {
+      // Yields asynchronously across a macrotask so `DataTransfer` enters protected mode before `handleDrop`'s
+      // `await` resumes, proving `webkitGetAsEntry()` was captured synchronously during the drop turn.
+      await page.addInitScript((mode: "null" | "reject") => {
+        const proto = window.DataTransferItem?.prototype as (DataTransferItem & { getAsFileSystemHandle?: () => Promise<unknown> }) | undefined;
+        if (!proto) return;
+        proto.getAsFileSystemHandle = function () {
+          return new Promise((resolve, reject) => {
+            setTimeout(() => {
+              if (mode === "reject") reject(new DOMException("Blocked on origin", "SecurityError"));
+              else resolve(null);
+            }, 10);
+          });
+        };
+      }, behavior);
+    };
+
+    try {
+      const scanWithHandleMode = async (mode: "normal" | "null" | "reject"): Promise<Buffer> => {
+        const page = await context.newPage();
+        const errors: string[] = [];
+        page.on("console", (msg) => { if (msg.type() === "error") errors.push(`console:${msg.text()}`); });
+        page.on("pageerror", (err) => errors.push(`pageerror:${err.message}`));
+        try {
+          if (mode !== "normal") await patchAsyncHandleFailure(page, mode);
+          await page.goto(httpUrl);
+          await expect(page.locator("#scanner-drop-zone")).toBeVisible();
+          await dropFolder(page, copy);
+
+          await expect(page.locator("#scanner-leave-out")).toBeVisible({ timeout: 20_000 });
+          await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 30_000 });
+          await expect(page.locator("#scanner-error")).toHaveCount(0);
+
+          await page.locator("#scanner-start-scan").click();
+          await page.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
+          await expect(page.locator("#map-container .local-placed").first()).toBeVisible({ timeout: 20_000 });
+
+          const base64 = await page.evaluate(() => {
+            const bytes = window.__liveDocsScanner!.getLastScanBytes();
+            let text = "";
+            for (let i = 0; bytes && i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            return btoa(text);
+          });
+          expect(errors, `drop mode ${mode} page errors`).toEqual([]);
+          return Buffer.from(base64, "base64");
+        } finally {
+          await page.close();
+        }
+      };
+
+      const baseline = await scanWithHandleMode("normal");
+      const onNull = await scanWithHandleMode("null");
+      const onReject = await scanWithHandleMode("reject");
+      expect(baseline.byteLength).toBeGreaterThan(100);
+      expect(Buffer.compare(onNull, baseline), "null handle fallback bytes vs normal drop").toBe(0);
+      expect(Buffer.compare(onReject, baseline), "rejected handle fallback bytes vs normal drop").toBe(0);
+
+      // On file://, if getAsFileSystemHandle() fails and Blink's opaque-origin restriction rejects
+      // webkitGetAsEntry().createReader().readEntries() with EncodingError, the page must never hang at
+      // "Listing Files... (0)" or throw an unhandled pageerror: it must either complete the walk or return cleanly
+      // to the welcome screen with an honest message pointing to Pick Folder / Choose Folder.
+      for (const mode of ["null", "reject"] as const) {
+        const page = await context.newPage();
+        const pageErrors: string[] = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+        try {
+          await patchAsyncHandleFailure(page, mode);
+          await page.goto(pathToFileURL(SCANNER_HTML).href);
+          await expect(page.locator("#scanner-drop-zone")).toBeVisible();
+          await dropFolder(page, copy);
+
+          const outcomeHandle = await page.waitForFunction(() => {
+            const leaveOut = document.querySelector("#scanner-leave-out");
+            if (leaveOut?.getAttribute("data-walk") === "ended") return { kind: "ended" as const };
+            const errorEl = document.querySelector("#scanner-error");
+            const text = errorEl?.textContent?.trim() ?? "";
+            if (text) return { kind: "error" as const, text, detail: errorEl?.getAttribute("data-detail") ?? "" };
+            return null;
+          }, undefined, { timeout: 20_000 });
+          const outcome = await outcomeHandle.jsonValue();
+          if (outcome.kind === "error") {
+            expect(outcome.text).toContain("Pick Folder or Choose Folder");
+            expect(outcome.detail).toContain("drop fallback:");
+          }
+          expect(pageErrors, `file:// fallback mode ${mode} page errors`).toEqual([]);
+        } finally {
+          await page.close();
+        }
+      }
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(copy, { recursive: true, force: true });
     }
   });
 });
