@@ -60,8 +60,147 @@ export interface SourcesViewConfig {
    * that page can run a command, and a scan in a page reads no version history, so the panel names no command.
    */
   scannedInPage?: boolean;
+  /**
+   * Validated same-origin path to the blank single-file scanning HTML page emitted beside a hosted static Explorer.
+   * Present only when the hosted bundle carries a blank scanner and the page is not already the scanning page itself.
+   */
+  blankScannerHref?: string;
   /** What the scan says of what it left out, from its own record: a row each, counts only. */
   leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
+}
+
+/** Suggested filename when downloading a blank self-contained scanner copy from a hosted Explorer. */
+export const BLANK_SCANNER_FILENAME = "live-documentation-scanner.html";
+
+/**
+ * Resolves `blankScannerHref` from `explorer-data.json` against the bundle's data URL and keeps it only when it stays
+ * on the page's own HTTP(S) origin. Rejects cross-origin links and non-HTTP(S) schemes (`javascript:`, `data:`, etc.).
+ */
+export function resolveBlankScannerHref(
+  href: string | undefined,
+  baseUrl: string | URL,
+  pageOrigin: string
+): string | undefined {
+  if (!href || !href.trim()) return undefined;
+  try {
+    const resolved = new URL(href.trim(), baseUrl);
+    if (resolved.origin !== pageOrigin) return undefined;
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") return undefined;
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Rejects non-HTTP(S) schemes and protocol-relative URLs when rendering a blank-scanner href into markup. */
+function isSafeBlankScannerHref(href: string): boolean {
+  const trimmed = href.trim();
+  if (!trimmed || /^\/\//u.test(trimmed)) return false;
+  const scheme = /^([a-z][a-z0-9+.-]*):/iu.exec(trimmed);
+  if (!scheme) return true;
+  const protocol = scheme[1].toLowerCase();
+  return protocol === "http" || protocol === "https";
+}
+
+/**
+ * Renders the Knowledge Sources card offering a one-click blank single-file HTML download and an in-browser scanner
+ * tab on hosted static Explorers. Returns an empty string when no safe href is given or inside the scanning page.
+ */
+export function renderBlankCopyCard(blankScannerHref: string | undefined, scannedInPage = false): string {
+  if (scannedInPage || !blankScannerHref || !isSafeBlankScannerHref(blankScannerHref)) return "";
+  const escapedHref = escapeHtml(blankScannerHref.trim());
+  return `
+    <section class="sources-panel sources-blank-copy" data-section="blank-copy">
+      <h2><span class="sources-title">Blank copy</span></h2>
+      <p class="sources-panel-desc">Download a fresh, blank single-file copy ready to take its first scan on your machine, or open the scanner in a new tab here.</p>
+      <div class="sources-blank-actions">
+        <a id="sources-download-blank-copy" class="action-btn sources-action-link primary" href="${escapedHref}" download="${BLANK_SCANNER_FILENAME}" title="Save a fresh blank single-file Live Documentation HTML copy to your machine">
+          <svg class="sources-action-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span>Download Blank Copy (.html)</span>
+        </a>
+        <a id="sources-open-scanner" class="action-btn sources-action-link ghost" href="${escapedHref}" target="_blank" rel="noopener" title="Open the blank scanning page in a new tab">
+          <svg class="sources-action-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5"/><path d="M10 14 19 5"/><path d="M19 14v5H5V5h5"/></svg>
+          <span>Open Scanner Here</span>
+        </a>
+      </div>
+      <p class="sources-note">Everything runs locally in your browser. Your code is read as text, never built, never sent anywhere.</p>
+    </section>`;
+}
+
+/** Creates an inline SVG icon element without `innerHTML`, preserving strict CSP hygiene. */
+function createSidebarIcon(paths: readonly string[]): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "hosted-scanner-icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "14");
+  svg.setAttribute("height", "14");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of paths) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+/**
+ * Mounts (or removes) the compact Blank Copy section in the hosted Explorer sidebar right above `#context-bar`.
+ * Never mounts when `blankScannerHref` is absent or unsafe (for instance inside the scanning page, which already
+ * mounts `#scanner-explorer-bar`).
+ */
+export function mountHostedBlankCopyBar(sidebar: HTMLElement, blankScannerHref: string | undefined): void {
+  sidebar.querySelector("#hosted-blank-copy-bar")?.remove();
+  if (!blankScannerHref || !isSafeBlankScannerHref(blankScannerHref)) return;
+
+  const href = blankScannerHref.trim();
+  const bar = document.createElement("section");
+  bar.id = "hosted-blank-copy-bar";
+  bar.className = "sidebar-section hosted-blank-copy-bar";
+  bar.setAttribute("aria-labelledby", "hosted-blank-copy-title");
+
+  const label = document.createElement("div");
+  label.id = "hosted-blank-copy-title";
+  label.className = "section-label";
+  label.textContent = "Blank copy";
+
+  const actions = document.createElement("div");
+  actions.className = "hosted-blank-copy-actions";
+
+  const downloadLink = document.createElement("a");
+  downloadLink.id = "sidebar-download-blank-copy";
+  downloadLink.className = "hosted-scanner-btn hosted-scanner-btn--primary";
+  downloadLink.href = href;
+  downloadLink.download = BLANK_SCANNER_FILENAME;
+  downloadLink.title = "Download a fresh blank single-file HTML copy ready to scan any folder locally";
+  downloadLink.setAttribute("aria-label", "Download blank copy (.html)");
+  const downloadText = document.createElement("span");
+  downloadText.textContent = "Download";
+  downloadLink.append(createSidebarIcon(["M12 3v12", "m7 10 5 5 5-5", "M5 20h14"]), downloadText);
+
+  const openLink = document.createElement("a");
+  openLink.id = "sidebar-open-scanner";
+  openLink.className = "hosted-scanner-btn";
+  openLink.href = href;
+  openLink.target = "_blank";
+  openLink.rel = "noopener";
+  openLink.title = "Open the blank scanning page in a new tab";
+  openLink.setAttribute("aria-label", "Open blank scanner");
+  const openText = document.createElement("span");
+  openText.textContent = "Scanner";
+  openLink.append(createSidebarIcon(["M14 5h5v5", "M10 14 19 5", "M19 14v5H5V5h5"]), openText);
+
+  actions.append(downloadLink, openLink);
+  bar.append(label, actions);
+
+  const contextBar = sidebar.querySelector("#context-bar");
+  if (contextBar) contextBar.before(bar);
+  else sidebar.append(bar);
 }
 
 const dateOf = (iso: string): string => iso.slice(0, 10);
@@ -468,6 +607,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
 
   container.innerHTML = `
     <div class="sources-header"><h1>Knowledge Sources</h1></div>
+    ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
     ${renderShape(facts, config.perspective, config.history, config.scannedInPage, config.leftOut)}
     ${renderUse(facts)}
     ${renderEntries(config)}

@@ -37,7 +37,7 @@ import {
     parseLiveDocumentationConfigBytes
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { buildScannerHtml } from "@live-documentation/explorer/shared/scannerBuilder";
+import { buildScannerHtml, type BuildScannerHtmlResult } from "@live-documentation/explorer/shared/scannerBuilder";
 import { buildStaticExplorer, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
 import { graphOf, readScan } from "@live-documentation/stored-form";
 
@@ -54,12 +54,20 @@ interface CliOptions {
     configPath?: string;
     boardPath?: string;
     history?: ExportedHistory;
+    noScanner: boolean;
 }
+
+/** Filename of the blank single-file scanning page written beside `index.html` in hosted static builds. */
+const BLANK_SCANNER_FILE = "live-documentation-scanner.html";
+
+/** Relative same-origin href recorded in `explorer-data.json` when the blank scanning page accompanies the site. */
+const BLANK_SCANNER_HREF = `./${BLANK_SCANNER_FILE}`;
 
 function parseArgs(args: string[]): CliOptions {
     const options: CliOptions = {
         help: false,
-        prettyPrint: false
+        prettyPrint: false,
+        noScanner: false
     };
 
     for (let i = 0; i < args.length; i++) {
@@ -77,6 +85,8 @@ function parseArgs(args: string[]): CliOptions {
             options.outputDir = optionValue(args, ++i, arg);
         } else if (arg === "--pretty" || arg === "-p") {
             options.prettyPrint = true;
+        } else if (arg === "--no-scanner") {
+            options.noScanner = true;
         } else if (arg === "--config") {
             options.configPath = optionValue(args, ++i, arg);
         } else if (arg === "--board") {
@@ -118,6 +128,7 @@ function usage(): string {
         "                             Explorer then opens on it (default: the configuration's \"board\", if any).",
         "  --history <rule>           How much of the history to carry: none, all, since <date> or last <n>",
         "                             (default: all of it when live-docs:history has written one).",
+        "  --no-scanner               Omit the blank single-file scanner HTML beside index.html.",
         "  -p, --pretty               Indent the JSON data, for reading it.",
         "  -h, --help                 Print this help.",
         "",
@@ -151,6 +162,9 @@ async function main(): Promise<void> {
 
     if (options.singleFile !== undefined && options.fromStoredForm === undefined) {
         throw new UsageError("--single-file requires --from-stored-form <file>.");
+    }
+    if (options.singleFile !== undefined && options.noScanner) {
+        throw new UsageError("--no-scanner cannot be combined with --single-file.");
     }
 
     if (options.fromStoredForm !== undefined) {
@@ -220,15 +234,20 @@ async function main(): Promise<void> {
         }
         console.log(`  Output: ${outputDir}`);
 
-        const result = await buildStaticExplorer({
-            workspaceRoot,
-            graph,
-            outputDir,
-            config,
-            prettyPrint: options.prettyPrint,
-            boardPath,
-            history: options.history
-        });
+        const includeScanner = !options.noScanner;
+        const [result, scannerResult] = await Promise.all([
+            buildStaticExplorer({
+                workspaceRoot,
+                graph,
+                outputDir,
+                config,
+                prettyPrint: options.prettyPrint,
+                boardPath,
+                history: options.history,
+                blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined
+            }),
+            emitBlankScanner(outputDir, includeScanner)
+        ]);
 
         console.log("\nStatic explorer build complete!");
         console.log(`  Files: ${result.stats.fileCount}`);
@@ -236,6 +255,9 @@ async function main(): Promise<void> {
         console.log(`  Related markdown: ${result.stats.bundledMarkdownCount}`);
         console.log(`  History: ${result.stats.historyCommits === undefined ? "none" : `${result.stats.historyCommits} commits`}`);
         console.log(`  Written: ${formatBytes(result.stats.bundleSizeBytes)}`);
+        if (scannerResult) {
+            console.log(`  Blank scanner: ${BLANK_SCANNER_FILE} (${formatBytes(scannerResult.sizeBytes)})`);
+        }
         console.log("\nServe the folder to view it; a page opened as a file cannot load its data. For example:");
         console.log(`  npx http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
         return;
@@ -252,14 +274,19 @@ async function main(): Promise<void> {
     console.log(`  Workspace: ${workspaceRoot}`);
     console.log(`  Output: ${outputDir}`);
 
-    const result = await buildStaticExplorer({
-        workspaceRoot,
-        outputDir,
-        config,
-        prettyPrint: options.prettyPrint,
-        boardPath: options.boardPath,
-        history: options.history
-    });
+    const includeScanner = !options.noScanner;
+    const [result, scannerResult] = await Promise.all([
+        buildStaticExplorer({
+            workspaceRoot,
+            outputDir,
+            config,
+            prettyPrint: options.prettyPrint,
+            boardPath: options.boardPath,
+            history: options.history,
+            blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined
+        }),
+        emitBlankScanner(outputDir, includeScanner)
+    ]);
 
     console.log("\nStatic explorer build complete!");
     console.log(`  Files: ${result.stats.fileCount}`);
@@ -267,8 +294,20 @@ async function main(): Promise<void> {
     console.log(`  Related markdown: ${result.stats.bundledMarkdownCount}`);
     console.log(`  History: ${result.stats.historyCommits === undefined ? "none" : `${result.stats.historyCommits} commits`}`);
     console.log(`  Written: ${formatBytes(result.stats.bundleSizeBytes)}`);
+    if (scannerResult) {
+        console.log(`  Blank scanner: ${BLANK_SCANNER_FILE} (${formatBytes(scannerResult.sizeBytes)})`);
+    }
     console.log("\nServe the folder to view it; a page opened as a file cannot load its data. For example:");
     console.log(`  npx http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
+}
+
+async function emitBlankScanner(outputDir: string, includeScanner: boolean): Promise<BuildScannerHtmlResult | undefined> {
+    const target = path.join(outputDir, BLANK_SCANNER_FILE);
+    if (!includeScanner) {
+        await fs.rm(target, { force: true });
+        return undefined;
+    }
+    return buildScannerHtml({ outputFile: target, logger: console });
 }
 
 function formatBytes(bytes: number): string {

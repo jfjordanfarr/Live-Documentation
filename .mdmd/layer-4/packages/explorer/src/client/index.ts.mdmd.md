@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-05T04:01:20.882Z
+- Generated At: 2026-12-05T15:27:04.201Z
 
 ## Authored
 ### Purpose
@@ -133,7 +133,9 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`pin-tray.createPinTray`](./panels/pin-tray.ts.mdmd.md#symbol-createpintray)
 - [`sources-facts.SHOW_UNSUPPORTED_FILES`](./panels/sources-facts.ts.mdmd.md#symbol-show_unsupported_files)
 - [`sources-facts.sourcesFacts`](./panels/sources-facts.ts.mdmd.md#symbol-sourcesfacts-function)
+- [`sources-view.mountHostedBlankCopyBar`](./panels/sources-view.ts.mdmd.md#symbol-mounthostedblankcopybar)
 - [`sources-view.renderSourcesView`](./panels/sources-view.ts.mdmd.md#symbol-rendersourcesview)
+- [`sources-view.resolveBlankScannerHref`](./panels/sources-view.ts.mdmd.md#symbol-resolveblankscannerhref)
 - [`spatial-legend.watchLocalKinds`](./panels/spatial-legend.ts.mdmd.md#symbol-watchlocalkinds)
 - [`stats-line.statsLineOf`](./panels/stats-line.ts.mdmd.md#symbol-statslineof)
 - [`tuning-levers.whyFewestHops`](./panels/tuning-levers.ts.mdmd.md#symbol-whyfewesthops)
