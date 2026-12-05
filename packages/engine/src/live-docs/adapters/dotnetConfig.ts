@@ -15,7 +15,7 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
 import type { SourceNotice } from "../coreTypes";
-import { ADDRESS_KIND, PROJECT_KINDS } from "../openings";
+import { ADDRESS_KIND } from "../openings";
 import { resolveWorkspaceTypes } from "./csharp";
 import { projectReach } from "./dotnetProjects";
 import { xmlAncestor, xmlElements, xmlRoot, type XmlElement } from "./dotnetXml";
@@ -28,7 +28,27 @@ function attribute(element: XmlElement, name: string): string | undefined {
   return undefined;
 }
 
-/** Joins a service endpoint's address to its host's base address when the address is relative. */
+/** The URI scheme a WCF standard binding uses, for choosing among multiple `<baseAddresses>` on one service host. */
+function bindingScheme(binding: string | undefined): string | undefined {
+  const lower = binding?.toLowerCase() ?? "";
+  if (lower.includes("tcp")) return "net.tcp:";
+  if (lower.includes("namedpipe")) return "net.pipe:";
+  if (lower.includes("msmq")) return "net.msmq:";
+  if (lower.includes("http") || lower.includes("mexhttp")) return "http:";
+  return undefined;
+}
+
+/** Chooses the base address matching an endpoint's binding scheme when a host declares several, else the sole base address. */
+function baseAddressFor(bases: string[], binding: string | undefined): string | undefined {
+  if (bases.length === 0) return undefined;
+  if (bases.length === 1) return bases[0];
+  const wanted = bindingScheme(binding);
+  if (wanted) {
+    const matched = bases.find((base) => base.toLowerCase().startsWith(wanted) || (wanted === "http:" && base.toLowerCase().startsWith("https:")));
+    if (matched) return matched;
+  }
+  return bases[0];
+}
 function absoluteAddress(address: string, base: string | undefined): string | undefined {
   if (/^[a-z][a-z0-9+.-]*:\/\//iu.test(address)) {
     return address;
@@ -75,7 +95,15 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     const clientAddresses = new Set<string>();
     const models          = new Map<string, EntityModelName>();
     const packages: DependencyEntry[] = [];
-    let baseAddress: string | undefined;
+    // Collect `<baseAddresses>` per `<service>` first so `<endpoint>` before `<host>` and multi-scheme hosts resolve cleanly.
+    const serviceBases = new Map<XmlElement, string[]>();
+    for (const element of elements) {
+      if (element.prefix !== undefined || element.name !== "add") continue;
+      if (xmlAncestor(element, "baseAddresses") === undefined) continue;
+      const base = attribute(element, "baseAddress");
+      const service = xmlAncestor(element, "service");
+      if (base && service) serviceBases.set(service, [...(serviceBases.get(service) ?? []), base]);
+    }
 
     for (const element of elements) {
       // .NET's configuration system reads its own elements unprefixed; `<x:add>` is none of them.
@@ -88,8 +116,6 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           } else if (under("connectionStrings") && attribute(element, "name") !== undefined && attribute(element, "connectionString") !== undefined) {
             publish(attribute(element, "name")!, "connection-string", element.line);
             for (const model of entityModelNames(attribute(element, "connectionString")!)) models.set(`${model.resource}:${model.assembly ?? "*"}:${model.name}`, model);
-          } else if (under("baseAddresses") && attribute(element, "baseAddress")) {
-            baseAddress = attribute(element, "baseAddress");
           }
           break;
         }
@@ -98,7 +124,6 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           if (name && under("services")) {
             publish(name, "service", element.line);
             serviceNames.add(name);
-            baseAddress = undefined;
           }
           break;
         }
@@ -106,12 +131,14 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           const name     = attribute(element, "name");
           const address  = attribute(element, "address");
           const contract = attribute(element, "contract");
-          if (contract) contractNames.add(contract);
+          const binding  = attribute(element, "binding");
+          if (contract && under("system.serviceModel")) contractNames.add(contract);
           if (under("client")) {
             if (name) publish(name, "endpoint", element.line);
             if (address && /^[a-z][a-z0-9+.-]*:\/\//iu.test(address)) clientAddresses.add(address);
           } else if (under("service") && address !== undefined) {
-            const listening = absoluteAddress(address, baseAddress);
+            const service = xmlAncestor(element, "service");
+            const listening = absoluteAddress(address, baseAddressFor(service ? (serviceBases.get(service) ?? []) : [], binding));
             if (listening) publish(listening, ADDRESS_KIND, element.line);
           }
           break;
@@ -159,7 +186,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const }));
 
     dependencies.push(...listenersOf(clientAddresses, thisFile, symbolIndex));
-    const modelsRead = await entityModelsOf([...models.values()], thisFile, workspaceRoot, fileIndex, symbolIndex);
+    const modelsRead = await entityModelsOf([...models.values()], thisFile, workspaceRoot, fileIndex);
     dependencies.push(...modelsRead.dependencies);
     dependencies.push(...packages.sort((left, right) => compareText(left.specifier, right.specifier)));
 
@@ -258,7 +285,7 @@ export const ENTITY_MODEL_REASONS = {
  * counted in the whole scan none is joined, in the configuration's own project two, in its reach all 15, each to the
  * model its project references.
  */
-async function entityModelsOf(models: EntityModelName[], thisFile: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, symbolIndex: WorkspaceSymbolIndex | undefined): Promise<{ dependencies: DependencyEntry[]; notices: Array<{ reason: string; subject: string }> }> {
+async function entityModelsOf(models: EntityModelName[], thisFile: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<{ dependencies: DependencyEntry[]; notices: Array<{ reason: string; subject: string }> }> {
   if (models.length === 0 || !fileIndex) return { dependencies: [], notices: [] };
   const reach = await projectReach(workspaceRoot, fileIndex);
   const inReach = new Set(reach.outputOf(thisFile) ?? []);
@@ -268,40 +295,18 @@ async function entityModelsOf(models: EntityModelName[], thisFile: string, works
     const inProject = project === "" ? file : file.slice(project.length + 1);
     return [{ file, project, resource: inProject.replace(/\.edmx$/iu, "").split("/").join(".").toLowerCase(), stem: inProject.replace(/^.*\//u, "").replace(/\.edmx$/iu, "").toLowerCase() }];
   });
-  const assemblies = assemblyNames(fileIndex, symbolIndex);
   const linked = new Set<string>();
   const notices: Array<{ reason: string; subject: string }> = [];
   for (const model of models) {
     const wanted = model.name.toLowerCase();
+    const assemblyProjects = model.assembly === undefined ? undefined : new Set(reach.projectsBuilding(model.assembly));
     const answers = candidates.filter((candidate) => (model.resource ? wanted === "" || candidate.resource === wanted : candidate.stem === wanted)
-      && (model.assembly === undefined || (assemblies.get(candidate.project) ?? []).some((name) => name.toLowerCase() === model.assembly!.toLowerCase())));
+      && (assemblyProjects === undefined || assemblyProjects.has(candidate.project)));
     if (answers.length === 1) linked.add(answers[0].file);
     else notices.push({ reason: answers.length > 1 ? ENTITY_MODEL_REASONS.several : ENTITY_MODEL_REASONS.none, subject: model.resource ? `res://${model.assembly ?? "*"}/${model.name}` : model.name });
   }
   const dependencies = [...linked].sort(compareText).map((file): DependencyEntry => ({ specifier: file, resolvedPath: file, symbols: [], kind: "import", basis: "configuration" }));
   return { dependencies, notices };
-}
-
-/** The assembly names of each project folder: the name its project file publishes (its `AssemblyName`, else its stem), as the project reader gives it, else the file's stem. */
-function assemblyNames(fileIndex: WorkspaceFileIndex, symbolIndex: WorkspaceSymbolIndex | undefined): Map<string, string[]> {
-  const names = new Map<string, string[]>();
-  const add = (projectFile: string, name: string) => {
-    const folder = projectFile.includes("/") ? projectFile.slice(0, projectFile.lastIndexOf("/")) : "";
-    names.set(folder, [...(names.get(folder) ?? []), name]);
-  };
-  const published = new Set<string>();
-  for (const [name, locations] of symbolIndex ?? []) {
-    for (const location of locations) {
-      if (PROJECT_KINDS.has(location.kind)) {
-        add(location.sourcePath, name);
-        published.add(location.sourcePath);
-      }
-    }
-  }
-  for (const file of fileIndex) {
-    if (/\.(?:cs|vb|fs)proj$/iu.test(file) && !published.has(file)) add(file, file.replace(/^.*\//u, "").replace(/\.[^.]+$/u, ""));
-  }
-  return names;
 }
 
 /** One dependency per file that listens on an address a client endpoint points at, and one external entry per address nothing listens on. */

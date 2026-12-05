@@ -51,17 +51,17 @@ import { withoutXmlComments, xmlElements, xmlText, type XmlElement } from "./dot
 import type { WorkspaceFileIndex } from "./index";
 
 const PROJECT_REFERENCE   = /<ProjectReference\b([^>]*?)(?:\/>|>([\s\S]*?)<\/ProjectReference>)/giu;
-const SDK_ATTRIBUTE       = /<Project\b[^>]*?\bSdk\s*=\s*"[^"]+"/iu;
-const SDK_ELEMENT         = /<Sdk\b[^>]*?\bName\s*=\s*"[^"]+"/iu;
-const SDK_IMPORT          = /<Import\b[^>]*?\bSdk\s*=\s*"[^"]+"/iu;
+const SDK_ATTRIBUTE       = /<Project\b[^>]*?\bSdk\s*=\s*["'][^"']+["']/iu;
+const SDK_ELEMENT         = /<Sdk\b[^>]*?\bName\s*=\s*["'][^"']+["']/iu;
+const SDK_IMPORT          = /<Import\b[^>]*?\bSdk\s*=\s*["'][^"']+["']/iu;
 const NO_TRANSITIVE       = /<DisableTransitiveProjectReferences>\s*true\s*<\/DisableTransitiveProjectReferences>/iu;
-const NO_OUTPUT_REFERENCE = /\bReferenceOutputAssembly\s*(?:=\s*"\s*false\s*"|>\s*false\s*<)/iu;
+const NO_OUTPUT_REFERENCE = /\bReferenceOutputAssembly\s*(?:=\s*["']\s*false\s*["']|>\s*false\s*<)/iu;
 
 /** Visual Studio's fixed project type GUID for a file-based ASP.NET Web Site project in a `.sln` file. */
 const WEBSITE_PROJECT_GUID       = "e24c65dc-7377-472b-9aba-bc803b73c61a";
 const SLN_PROJECT_BLOCK          = /^\s*Project\s*\(\s*"\{([0-9A-Fa-f-]+)\}"\s*\)\s*=\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"\{([0-9A-Fa-f-]+)\}"([\s\S]*?)^\s*EndProject\b/gmu;
 const WEBSITE_PROJECT_REFERENCES = /^\s*ProjectReferences\s*=\s*"([^"]*)"/imu;
-const WEBSITE_PHYSICAL_PATH      = /^\s*(?:Debug|Release)\.AspNetCompiler\.PhysicalPath\s*=\s*"([^"]*)"/imu;
+const WEBSITE_PHYSICAL_PATH      = /^\s*[^=\r\n]+\.AspNetCompiler\.PhysicalPath\s*=\s*"([^"]*)"/imu;
 
 function isSdkProject(content: string): boolean {
   return SDK_ATTRIBUTE.test(content) || SDK_ELEMENT.test(content) || SDK_IMPORT.test(content);
@@ -150,9 +150,10 @@ export function readProjectReferences(projectFile: string, text: string, fileInd
   const content = withoutXmlComments(text);
   const references: string[] = [];
   for (const match of content.matchAll(PROJECT_REFERENCE)) {
-    const include = /\bInclude\s*=\s*"([^"]+)"/iu.exec(match[1])?.[1];
+    const rawInclude = /\bInclude\s*=\s*(?:"([^"]+)"|'([^']+)')/iu.exec(match[1]);
+    const include = rawInclude?.[1] ?? rawInclude?.[2];
     if (!include || NO_OUTPUT_REFERENCE.test(match[1]) || NO_OUTPUT_REFERENCE.test(match[2] ?? "")) continue;
-    const target = workspaceFile(joinWorkspacePath(folderOf(projectFile), include), fileIndex);
+    const target = workspaceFile(joinWorkspacePath(folderOf(projectFile), decodeMsBuildEscapes(include)), fileIndex);
     if (target) references.push(folderOf(target));
   }
   const sdk = isSdkProject(content);
@@ -236,15 +237,35 @@ export function readProjectBuild(projectFile: string, text: string): {
     else hasUnnamed = true;
   }
 
+  const propertyFlag = (name: string): { alwaysOff: boolean; canOmit: boolean } => {
+    const matching = elements.filter((element) => element.name.toLowerCase() === name);
+    let lastUnconditional: string | undefined;
+    let hasConditionalTrue = false;
+    let canOmit = false;
+    for (const element of matching) {
+      const value = xmlText(content, element).trim().toLowerCase();
+      if (value === "false") canOmit = true;
+      if (xmlAttribute(element, "condition") === undefined) lastUnconditional = value;
+      else if (value === "true") hasConditionalTrue = true;
+    }
+    return { alwaysOff: lastUnconditional === "false" && !hasConditionalTrue, canOmit };
+  };
+
   const sdk        = isSdkProject(content);
-  const bare       = written("appendtargetframeworktooutputpath").some((value) => value.toLowerCase() === "false");
+  const tfmFlag    = propertyFlag("appendtargetframeworktooutputpath");
+  const ridFlag    = propertyFlag("appendruntimeidentifiertooutputpath");
   const frameworks = [...written("targetframeworks"), ...written("targetframework")].flatMap((value) => value.split(";")).map((framework) => framework.trim()).filter(Boolean);
-  const runtimes   = written("appendruntimeidentifiertooutputpath").some((value) => value.toLowerCase() === "false") ? [] : written("runtimeidentifier").filter(Boolean);
+  const runtimes   = ridFlag.alwaysOff ? [] : written("runtimeidentifier").filter(Boolean);
   const folders    = [
     ...written("outdir"),
-    ...written("outputpath").flatMap((outputPath) => (sdk
-      ? [...(bare ? [outputPath] : []), ...frameworks.flatMap((framework) => [`${outputPath}/${framework}`, ...runtimes.map((runtime) => `${outputPath}/${framework}/${runtime}`)])]
-      : [outputPath]))
+    ...written("outputpath").flatMap((outputPath) => {
+      if (!sdk) return [outputPath];
+      const prefixes = [
+        ...(tfmFlag.canOmit ? [outputPath] : []),
+        ...(!tfmFlag.alwaysOff ? frameworks.map((framework) => `${outputPath}/${framework}`) : [])
+      ];
+      return prefixes.flatMap((prefix) => [prefix, ...runtimes.map((runtime) => `${prefix}/${runtime}`)]);
+    })
   ];
   const builds = new Set<string>();
   // A project whose file writes no folder for its output, or one the text does not place, may build anywhere; one that
@@ -260,13 +281,18 @@ export function readProjectBuild(projectFile: string, text: string): {
   const hinted: Array<{ name: string; hint: string; target: string | undefined; versioned: boolean }> = [];
   for (const element of elements) {
     if (element.name.toLowerCase() !== "reference") continue;
+    const include = xmlAttribute(element, "include");
+    if (!include) continue;
     const hint = itemMetadata(element, content, "hintpath");
     if (hint === undefined) continue;
-    const include = xmlAttribute(element, "include") ?? "";
-    // MSBuild takes a hint's file for an `Include` that names a version only where the file is of that version, unless
-    // the reference says `SpecificVersion` false; by owner decision (2026-12-04), versions are not matched in source.
+    // A reference aliased exclusively outside `global` (`<Aliases>ExtAlias</Aliases>`) is not visible to unqualified C#
+    // names without `extern alias`, which this reader does not resolve.
+    const aliases = itemMetadata(element, content, "aliases");
+    if (aliases !== undefined && aliases !== "" && !aliases.split(",").some((alias) => alias.trim().toLowerCase() === "global")) continue;
+    // MSBuild checks strong-name identity (Version or PublicKeyToken) unless `SpecificVersion` is explicitly false;
+    // by owner decision (2026-12-04), versions and public-key tokens are not matched in source.
     const specific = itemMetadata(element, content, "specificversion")?.toLowerCase();
-    const versioned = /,\s*Version\s*=/iu.test(include) && specific !== "false";
+    const versioned = /,\s*(?:Version|PublicKeyToken)\s*=/iu.test(include) && specific !== "false";
     hinted.push({ name: include.split(",")[0].trim(), hint, target: builtPath(folder, hint), versioned });
   }
   return { names: [...names], builds: [...builds], unplaced, unnamedFolders: [...unnamedFolders], unnamedUnplaced: hasUnnamed && unplaced, hinted };
@@ -317,10 +343,14 @@ async function readSolutionWebSites(
       }
     }
     for (const { rawPath, body } of webSites) {
-      const written = /^https?:\/\//iu.test(rawPath) ? (WEBSITE_PHYSICAL_PATH.exec(body)?.[1]?.trim() ?? "") : rawPath;
-      if (!written) continue;
-      const joined = joinWorkspacePath(slnFolder, written);
-      const siteFolder = joined === undefined ? undefined : folders.get(joined.toLowerCase());
+      const resolveFolder = (candidate: string): string | undefined => {
+        if (!candidate || /^https?:\/\//iu.test(candidate)) return undefined;
+        const joined = joinWorkspacePath(slnFolder, candidate);
+        return joined === undefined ? undefined : folders.get(joined.toLowerCase());
+      };
+      // Prefer the solution entry path when it names a real workspace folder; otherwise fall back to
+      // `<Config>.AspNetCompiler.PhysicalPath` (used for IIS URLs and IIS Express virtual names like `localhost_12345`).
+      const siteFolder = resolveFolder(rawPath) ?? resolveFolder(WEBSITE_PHYSICAL_PATH.exec(body)?.[1]?.trim() ?? "");
       if (siteFolder === undefined || projectFileFolders.has(siteFolder)) continue;
       const references = sites.get(siteFolder) ?? new Set<string>();
       const refLine = WEBSITE_PROJECT_REFERENCES.exec(body)?.[1] ?? "";
@@ -382,8 +412,11 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
   const projectFileFolders = projectFolders(fileIndex);
   const webSites = await readSolutionWebSites(workspaceRoot, fileIndex, projectFileFolders);
   for (const [siteFolder, references] of webSites) {
-    const node = nodes.get(siteFolder) ?? { references: new Set<string>(), assemblies: new Set<string>(), transitive: false };
+    // Visual Studio copies referenced projects and their CopyLocal dependencies into the Web Site's `Bin/`, and
+    // `aspnet_compiler` passes every assembly in `Bin/` to the compiler, so a Web Site sees transitive references.
+    const node = nodes.get(siteFolder) ?? { references: new Set<string>(), assemblies: new Set<string>(), transitive: true };
     for (const reference of references) node.references.add(reference);
+    node.transitive = true;
     nodes.set(siteFolder, node);
   }
   const ownedFolders = new Set<string>([...projectFileFolders, ...webSites.keys()]);
@@ -403,7 +436,7 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
       const built       = target === undefined ? undefined : assemblyStem(target);
       const builtFolder = built === undefined ? undefined : folderOf(built);
       const named       = assemblyStem(path.posix.basename(target ?? hint.replace(/\\/gu, "/")));
-      const nameKey     = decodeMsBuildEscapes(name).toLowerCase();
+      const nameKey     = decodeMsBuildEscapes(name).replace(/\.(?:dll|exe|winmd)$/iu, "").toLowerCase();
       const exact       = built === undefined ? [] : others(buildersOf.get(built));
       // MSBuild takes a hint path's file only when its assembly is the one the reference names, of the version it names
       // where it names one (`versioned`, which the text cannot check); a project whose output is unplaced or whose name

@@ -48,21 +48,34 @@ export async function fetchCorpus(corpus: { name: string; url: string; commit: s
 
 /** The file of the cache that one fetch at a time holds, naming its process: {@link withFetchLock}. */
 const FETCH_LOCK = "fetch.lock";
+/** Short-lived guard file serializing stale-lock reclamation so two callers never delete each other's fresh lock. */
+const RECLAIM_LOCK = "fetch.lock.reclaim";
 /** How long a lock may stand before it is taken for one its holder left behind, whatever process it names. */
 const STALE_LOCK_MS = 2 * 60 * 60 * 1000;
+/** How long a stale-lock reclaim guard may stand before it is treated as abandoned. */
+const RECLAIM_STALE_MS = 30_000;
+/** How long transient Windows file-deletion errors (`EPERM`/`EBUSY`/`EACCES`) are retried before rethrowing. */
+const TRANSIENT_LOCK_RETRY_MS = 10_000;
+
+function isTransientLockError(code: string | undefined): boolean {
+  return code === "EPERM" || code === "EBUSY" || code === "EACCES";
+}
 
 /**
  * Runs a fetch while holding the cache's lock, so that no two processes (or two calls of one) fetch into one cache at
  * once: until 2026-12-04 two standing runs of one cache, started minutes apart, each found the other's half-made
  * checkout "not as fetched" and removed it under the other's git (ENOTEMPTY, then "unable to get current working
  * directory"), and both shared the cache's git home. The lock is a file made only if it is not there (`wx`), holding
- * the process's id; a lock whose process no longer runs on this machine, or older than {@link STALE_LOCK_MS}, is taken
- * as left behind and removed. Another fetch waits for it, a second at a time.
+ * the process's id and a unique stamp; a lock whose process no longer runs on this machine, or older than
+ * {@link STALE_LOCK_MS}, is reclaimed through a short-lived exclusive guard (`fetch.lock.reclaim`) that re-verifies
+ * staleness before removing it, so two concurrent callers racing on a dead lock cannot delete each other's fresh lock.
  */
 export async function withFetchLock<T>(cache: string, fetch: () => Promise<T>): Promise<T> {
   await fs.mkdir(cache, { recursive: true });
   const lock = path.join(cache, FETCH_LOCK);
+  const reclaim = path.join(cache, RECLAIM_LOCK);
   const stamp = `${process.pid} ${randomUUID()}\n`;
+  let transientSince: number | undefined;
   for (;;) {
     try {
       const handle = await fs.open(lock, "wx");
@@ -76,9 +89,21 @@ export async function withFetchLock<T>(cache: string, fetch: () => Promise<T>): 
       await handle.close();
       break;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const code = (error as NodeJS.ErrnoException).code;
+      if (isTransientLockError(code)) {
+        // On Windows NTFS, opening a lockfile that another process just unlinked while a reader still holds a handle
+        // can raise EPERM/EBUSY (DELETE_PENDING). Retry briefly, but rethrow if the cache folder is genuinely unwritable.
+        transientSince ??= Date.now();
+        if (Date.now() - transientSince > TRANSIENT_LOCK_RETRY_MS) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        continue;
+      }
+      transientSince = undefined;
+      if (code !== "EEXIST") throw error;
       if (await lockLeftBehind(lock)) {
-        await fs.rm(lock, { force: true });
+        const reclaimed = await reclaimStaleLock(lock, reclaim);
+        if (reclaimed) continue;
+        await new Promise((resolve) => setTimeout(resolve, 50));
         continue;
       }
       await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -93,6 +118,43 @@ export async function withFetchLock<T>(cache: string, fetch: () => Promise<T>): 
     } catch {
       // Already gone or unreadable; nothing left to release.
     }
+  }
+}
+
+/**
+ * Serializes stale-lock removal through an exclusive guard file (`reclaim`), re-checking staleness while holding it
+ * so a caller that saw a dead lock can never remove a fresh lock created by a faster competitor.
+ */
+async function reclaimStaleLock(lock: string, reclaim: string): Promise<boolean> {
+  let handle: fs.FileHandle;
+  try {
+    handle = await fs.open(reclaim, "wx");
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "EEXIST") {
+      try {
+        const age = Date.now() - (await fs.stat(reclaim)).mtimeMs;
+        if (age > RECLAIM_STALE_MS) await fs.rm(reclaim, { force: true }).catch(() => undefined);
+      } catch {
+        // Guard already released by the competitor.
+      }
+      return false;
+    }
+    if (isTransientLockError(code)) return false;
+    throw error;
+  }
+  try {
+    await handle.close();
+    if (!(await lockLeftBehind(lock))) return false;
+    try {
+      await fs.rm(lock, { force: true });
+      return true;
+    } catch (error) {
+      if (isTransientLockError((error as NodeJS.ErrnoException).code)) return false;
+      throw error;
+    }
+  } finally {
+    await fs.rm(reclaim, { force: true }).catch(() => undefined);
   }
 }
 
