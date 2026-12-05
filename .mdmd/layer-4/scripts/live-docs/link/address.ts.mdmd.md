@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/link/address.ts`
-- Generated At: 2026-12-04T04:47:17.403Z
+- Generated At: 2026-12-05T22:18:48.960Z
 
 ## Authored
 ### Purpose
@@ -37,7 +37,7 @@ The command line, parsed: the request, where the docs are, and how to print.
 
 #### `parseLinkArgs` {#symbol-parselinkargs}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L76)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L77)
 - Returns: [`LinkArgs`](#symbol-linkargs)
 
 ##### `parseLinkArgs` — Summary
@@ -45,7 +45,7 @@ Parses the command line, refusing an option it does not know and a value an opti
 
 #### `snapshotOf` {#symbol-snapshotof}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L161)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L163)
 - Returns: [`UrlStateSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot)
 - Parameters: `request`: [`LinkRequest`](#symbol-linkrequest); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `config`: [`LiveDocumentationConfig`](../../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig)
 
@@ -55,7 +55,7 @@ The page's state for the view asked: what the page will read from the link, chec
 
 #### `addressOf` {#symbol-addressof}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L376)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L375)
 - Parameters: `snapshot`: [`UrlStateSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot)
 
 ##### `addressOf` — Summary
@@ -64,14 +64,14 @@ fragment of its own, since the page reads only its own; with none, the path and 
 
 #### `LinkState` {#symbol-linkstate}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L399)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L398)
 
 ##### `LinkState` — Summary
 The view an address opens, as the page reads it back from the address: the `--json` answer's `state`.
 
 #### `stateOf` {#symbol-stateof}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L420)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L419)
 - Returns: [`LinkState`](#symbol-linkstate)
 
 ##### `stateOf` — Summary

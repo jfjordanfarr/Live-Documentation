@@ -39,8 +39,9 @@ export type PersistedUi = {
   tuning?: SavedTuning;
 };
 
-/** Returns the factory-default filter set (tests visible; assets and documents, cited and citing, hidden). */
+/** Returns the factory-default filter set (code, tests, and unsupported visible; assets and documents, cited and citing, hidden). */
 export const getDefaultFilters = (): ExplorerFilters => ({
+  showCode: true,
   showTests: true,
   showAssets: false,
   showUnsupported: true,
@@ -207,6 +208,7 @@ export const readPersistedUi = (): PersistedUi | null => {
 
     const parsedFilters = getRecord(parsed, "filters");
     if (parsedFilters) {
+      const showCode = readBoolean(parsedFilters.showCode);
       const showTests = readBoolean(parsedFilters.showTests);
       const showAssets = readBoolean(parsedFilters.showAssets);
       // Show Unsupported Files was saved as `showUnread` from 2026-12-03 until the rename of 2026-12-04, and is read under either name.
@@ -214,6 +216,7 @@ export const readPersistedUi = (): PersistedUi | null => {
       const showRelatedDocs = readBoolean(parsedFilters.showRelatedDocs);
       const showCitingDocs = readBoolean(parsedFilters.showCitingDocs);
       result.filters = {
+        ...(showCode !== undefined ? { showCode } : null),
         ...(showTests !== undefined ? { showTests } : null),
         ...(showAssets !== undefined ? { showAssets } : null),
         ...(showUnsupported !== undefined ? { showUnsupported } : null),

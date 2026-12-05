@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-12-05T15:48:45.008Z
+- Generated At: 2026-12-05T22:18:47.189Z
 
 ## Authored
 ### Purpose
@@ -91,6 +91,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`reading-state.readingFiles`](../../reading-state.ts.mdmd.md#symbol-readingfiles)
 - [`types.DirectoryLayout`](../../types.ts.mdmd.md#symbol-directorylayout) (type-only)
 - [`types.InspectionTarget`](../../types.ts.mdmd.md#symbol-inspectiontarget) (type-only)
+- [`types.fileAllowedByFilters`](../../types.ts.mdmd.md#symbol-fileallowedbyfilters)
 - [`branch-motion.easeInOutCubic`](./branch-motion.ts.mdmd.md#symbol-easeinoutcubic)
 - [`branch-renderer.BranchStage`](./branch-renderer.ts.mdmd.md#symbol-branchstage) (type-only)
 - [`branch-renderer.createStage`](./branch-renderer.ts.mdmd.md#symbol-createstage)

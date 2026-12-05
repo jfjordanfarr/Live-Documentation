@@ -66,7 +66,7 @@ import { layoutSettingsOf } from "../layout-presets";
 import { activePalette, backingMarksDrawn, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { renderSpatialLegend } from "../panels/spatial-legend";
-import type { DocCoverageMap, ExplorerState, TestCoverageMap } from "../types";
+import { fileAllowedByFilters, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
@@ -188,8 +188,8 @@ export interface ForceGraphViewOptions {
   onCloseDirectory: (directory: string) => void;
   /** The drawn path's files as the picture shown names them: a moment's names while a moment is shown, asked over its wires (2026-10-30). */
   getPath?: () => readonly string[] | undefined;
-  /** How many files the picture shows of those the filters allow, and when all groups are shown, the groups of two or more files and the lone files (2026-11-02, scoped 2026-12-01). */
-  onShown?: (shown: number, total: number, groups?: number, alone?: number) => void;
+  /** How many files (or documents, in docs-only mode) the picture shows of those the filters allow, and when all file groups are shown, the groups of two or more files and the lone files (2026-11-02, scoped 2026-12-01, docs-only 2026-12-05). */
+  onShown?: (shown: number, total: number, groups?: number, alone?: number, kind?: "files" | "documents") => void;
   /** How many file-to-file reference links among currently shown files are not drawn as opaque wires in 3D Structure (2026-11-24). */
   onUnshownConnections?: (count: number) => void;
   /** Initial popped 3D directory bubbles restored from the URL (2026-12-01). */
@@ -1779,14 +1779,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (path?.includes(node.id) || subjectAt === node.id || discoveredFile === node.id || pins.entries.some(pin => pin.nodeId === node.id)) {
         return true;
       }
-      const archetype = (node.archetype || "").toLowerCase();
-      if (archetype === "test" && !state.filters.showTests) {
-        return false;
-      }
-      if (archetype === "asset" && !state.filters.showAssets) {
-        return false;
-      }
-      return true;
+      return fileAllowedByFilters(node.archetype, state.filters, { excludeUnsupported: true });
     };
 
     const filteredNodes = source.nodes.filter(includeNode);
@@ -1817,7 +1810,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const explored = directoryAt(discovery.directory);
       // At zero hops a directory is one thing (a trial, 2026-11-27): explored, as opened, it asks about every file under it.
       if (hops === 0) {
-        for (const node of data.nodes) if (node.directoryPath === undefined && under(node.id, explored)) members.add(node.id);
+        for (const node of data.nodes) if (node.directoryPath === undefined && under(node.codeRelativePath, explored)) members.add(node.id);
       } else {
         const tree = spatialGraphOf(source, includeNode, shownDocLinks, "structure");
         for (const id of directoryMembersWithinHops(tree.nodes, tree.links, explored, hops)) members.add(id);
@@ -1834,7 +1827,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (hub) members.add(hub);
     }
     else for (const node of data.nodes) {
-      if (node.directoryPath === undefined ? directories.some(directory => under(node.id, directory))
+      if (node.directoryPath === undefined ? directories.some(directory => under(node.codeRelativePath, directory))
         : directories.some(directory => node.directoryPath === directory || under(node.directoryPath!, directory))) members.add(node.id);
     }
     if (path?.length) { asked.clear(); members.clear(); for (const id of path) asked.add(id); }
@@ -1921,7 +1914,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           depth: tuning.shellDepth, popped, beside: scope.beside, reach: horizon ? "next-step" : "everything",
           expandPops: !(hasQuestion && hopsShown === 0),
           bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by",
-          pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(id, directory)).sort() })), pinnedPopped });
+          pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(byId.get(id)?.codeRelativePath ?? id, directory)).sort() })), pinnedPopped });
         for (const shell of [...held.shells, ...held.pinned.shells]) named.push({ id: shell.id, key: `shell\0${shell.directory}\0${keyOf(shell.files)}`, files: shell.files, directory: shell.directory });
       }
       // A body's packing is built from the leaves before the picture that names it, since its radius is its node's size in
@@ -2063,10 +2056,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const roomChanged = JSON.stringify([...room]) !== JSON.stringify([...wrapperRoom]);
     wrapperRoom = room;
     const hasFrontier = [...scopeHops.keys()].some(atFrontier);
-    // Only report repository-wide group/alone counts when every group is represented on screen (unpinned overview,
-    // Whole, or Group Wrappers Off / Beyond Hops: Everything); when a pinned question hides unreached groups behind
-    // the horizon, printing stale "51 groups, 91 alone" beside "1 of 1,430 files shown" contradicts the picture (2026-12-01).
-    const showGroups = (!horizon && !(cellsMode && hasQuestion)) || wholeRoot;
+    const isFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !node.id.startsWith("related:");
+    const isDoc = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && node.id.startsWith("related:");
+    const totalFiles = data.nodes.filter(isFile).length;
+    const totalDocs = data.nodes.filter(isDoc).length;
+    const docsOnly = totalFiles === 0 && totalDocs > 0;
+    // Only report repository-wide group/alone counts when source files are eligible and every group is represented on screen
+    // (unpinned overview, Whole, or Group Wrappers Off / Beyond Hops: Everything); when a pinned question hides unreached groups
+    // behind the horizon or no source files are eligible (docs-only / empty), printing stale or zero group counts contradicts the picture.
+    const showGroups = totalFiles > 0 && ((!horizon && !(cellsMode && hasQuestion)) || wholeRoot);
     const groupSizes = showGroups
       ? [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc"), data.links, link => linkPulls(link, "flow"))).values()]
       : null;
@@ -2091,12 +2089,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     openDeeper.textContent = `Open ${deeperPath.split("/").pop() || "Scan root"}`;
     openDeeper.setAttribute("aria-label", `Open ${deeperPath || "Scan root"}`);
     openDeeper.title = `Show every eligible file under ${deeperPath || "the scan root"}`;
-    const isFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !node.id.startsWith("related:");
     options.onShown?.(
-      picture.nodes.filter(isFile).length,
-      data.nodes.filter(isFile).length,
+      docsOnly ? picture.nodes.filter(isDoc).length : picture.nodes.filter(isFile).length,
+      docsOnly ? totalDocs : totalFiles,
       groupSizes ? groupSizes.filter(size => size > 1).length : undefined,
-      groupSizes ? groupSizes.filter(size => size === 1).length : undefined
+      groupSizes ? groupSizes.filter(size => size === 1).length : undefined,
+      docsOnly ? "documents" : "files"
     );
     // Keep node data by id and link data by pair across membership changes. Positions and stable instance bindings
     // follow those data objects, including through historical renames; the 2D wires keep their elements the same way.
@@ -2150,13 +2148,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const nextMembership = JSON.stringify([graphNodes.map(node => [node.id, symbolCountOf(node), node.directoryPath, node.shellFiles, node.shellBody]),
       picture.links.map(link => { const rest = restOf(link); return rest === undefined ? [linkKey(link), link.count] : [linkKey(link), link.count, rest]; })]);
     const membershipChanged = nextMembership !== membership;
-    // Detect a pure Display filter toggle (only Show Tests / Assets / Related Docs / Citing Docs changed while the
-    // question, layout, hops, pops and force tuning stayed identical) so staying spheres stay calm, newly revealed
-    // spheres enter in one immediate step (no 15-frame freeze-then-explode), and toggling OFF -> ON glides back to
-    // the exact cached equilibrium pose (2026-12-01).
+    // Detect a pure Display filter toggle (only Show Code / Tests / Assets / Unsupported / Related Docs / Citing Docs
+    // changed while the question, layout, hops, pops and force tuning stayed identical) so staying spheres stay calm,
+    // newly revealed spheres enter in one immediate step (no 15-frame freeze-then-explode), and toggling OFF -> ON
+    // glides back to the exact cached equilibrium pose (2026-12-01, extended 2026-12-05).
     const nextFilterKey = JSON.stringify([
+      state.filters.showCode !== false,
       Boolean(state.filters.showTests),
       Boolean(state.filters.showAssets),
+      state.filters.showUnsupported !== false,
       Boolean(state.filters.showRelatedDocs),
       Boolean(state.filters.showCitingDocs)
     ]);
@@ -2186,7 +2186,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       && nextFilterKey !== lastFilterKey
       && !arriving
       && reveal.shown >= reveal.order.length
-      && graphNodes.some(node => Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z))
+      && (graphNodes.some(node => onScreenIds.has(node.id) && Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z))
+        || Boolean(filterPoseCache.get(nextScopeKey, nextFilterKey)))
     );
     let filterStayingIds: Set<string> | null = null;
     let filterCachedPose: ReadonlyMap<string, Placed> | undefined;
@@ -2733,7 +2734,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // tiny clump in empty space (2026-12-01). A pin never steers the camera: the subject, the pins, the evidence and the
       // camera's frame are separate (the owner, 2026-10-19 and 20). The same pass had also framed the picture when the
       // first pin was made from the unpinned overview; that was taken back on 2026-12-03.
-      if (!moment && !arriving && !path?.length && hopsShown === 0 && focusedId !== null && focusedId !== previousFocusedId) {
+      const wasEmpty = onScreenIds.size === 0;
+      if (!moment && !arriving && ((!path?.length && hopsShown === 0 && focusedId !== null && focusedId !== previousFocusedId) || (wasEmpty && graphNodes.length > 0))) {
         following = true;
         focusMotion = null;
         framedPicture = "";

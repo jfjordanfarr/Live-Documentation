@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphData.test.ts`
-- Generated At: 2026-11-22T07:12:54.626Z
+- Generated At: 2026-12-05T22:18:46.050Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,8 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`types.fileAllowedByFilters`](../types.ts.mdmd.md#symbol-fileallowedbyfilters)
+- [`types.isCodeArchetype`](../types.ts.mdmd.md#symbol-iscodearchetype)
 - [`forceGraphData.LabelledNode`](./forceGraphData.ts.mdmd.md#symbol-labellednode) (type-only)
 - [`forceGraphData.directoryNodeId`](./forceGraphData.ts.mdmd.md#symbol-directorynodeid)
 - [`forceGraphData.labelNamesOf`](./forceGraphData.ts.mdmd.md#symbol-labelnamesof)

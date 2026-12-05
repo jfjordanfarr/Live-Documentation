@@ -1,5 +1,5 @@
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
-import type { LocalMapTuning } from "../../types";
+import { fileAllowedByFilters, type LocalMapTuning } from "../../types";
 import { EMPTY_PIN_SET, isSymbolPinned } from "../pin-state";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { alignmentCandidates } from "./branch-alignments";
@@ -403,7 +403,7 @@ function unconnectedOf(graph: ExplorerGraphPayload): UnconnectedSymbols {
  * starts and boundary joins in idle moments, moving to a better picture.
  * The layout's dials come from the Local Map's tuning.
  */
-export function renderBranches(controller: LocalViewController, stage: BranchStage): void {
+export function renderBranches(controller: LocalViewController, stage: BranchStage): boolean {
   const started = performance.now();
   const { state } = controller.options;
   const tuning = state.tuning.localMap;
@@ -419,6 +419,11 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const previous = stage.pose;
 
   const explored = explorationOf(controller);
+  if (explored.subgraph.nodes.length === 0) {
+    controller.branches = null;
+    controller.currentSubgraph = explored.subgraph;
+    return false;
+  }
   // Every drawn directory's label says what this picture makes of it; the labels already made are refilled.
   stage.disclosures = explored.directories;
   for (const [directory, label] of stage.labels) fillLabel(controller, label, directory, explored.directories.get(directory));
@@ -502,7 +507,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   delete root.dataset.flowShapes;
   delete root.dataset.flowShapeMs;
   if (explored.arrangement) {
-    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showTests, state.filters.showAssets, state.filters.showUnsupported, tuning]);
+    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showCode !== false, state.filters.showTests, state.filters.showAssets, state.filters.showUnsupported !== false, tuning]);
     let chosenShape = stage.flowShapes.get(key);
     if (!chosenShape) {
       const shaping = performance.now();
@@ -582,6 +587,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   stage.search = search;
   writeSearch(stage);
   if (!stage.move) scheduleSearch(controller, stage);
+  return true;
 }
 
 /** The window as the oracle of the first draw's pricing finds it: a test sets the flag before the page starts. */
@@ -638,15 +644,15 @@ function startOracle(controller: LocalViewController, stage: BranchStage, explor
 function shapeOfDirectories(controller: LocalViewController, sceneTuning: SceneTuning, costs: StartCosts): ShapeSearch {
   const { state } = controller.options, graphData = controller.graph;
   const tuning = state.tuning.localMap;
-  const filtered = (node: ExplorerNodePayload): boolean => {
-    const archetype = (node.archetype || "").toLowerCase();
-    return !(archetype === "test" && !state.filters.showTests) && !(archetype === "asset" && !state.filters.showAssets);
-  };
+  const filtered = (node: ExplorerNodePayload): boolean => fileAllowedByFilters(node.archetype, state.filters, {
+    excludeUnsupported: state.filters.showCode === false && !state.filters.showTests && !state.filters.showAssets
+  });
   const own = exploreBranches(null, graphData, EMPTY_PIN_SET, filtered, {
     symbolOrder: tuning.symbolOrder, ranking: { pull: tuning.rankingPull, tie: tuning.rankingTie }, membraneDepth: tuning.membraneDepth,
     openDirectories: controller.openDirectories, directoryFlow: true, flowAncestors: tuning.flowAncestors, drawUnsupported: state.filters.showUnsupported !== false
   });
   const input = own.arrangement;
+  if (!input || !own.subgraph.nodes.length) return { shape: NARROW_SHAPE, price: 0, priced: [] };
   const boxes = new Set(own.closed.keys());
   const price = (shape: FlowShape): number => {
     const laid = arrangeExploration(own, shape);
@@ -659,7 +665,7 @@ function shapeOfDirectories(controller: LocalViewController, sceneTuning: SceneT
     }
     return best;
   };
-  return input ? searchFlowShape(input, price) : { shape: NARROW_SHAPE, price: 0, priced: [] };
+  return searchFlowShape(input, price);
 }
 
 /**

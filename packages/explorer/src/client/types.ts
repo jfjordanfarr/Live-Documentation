@@ -1,3 +1,5 @@
+import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
+
 import type { ExplorerNodePayload } from "../shared/types";
 import type { BackingMarks, PaletteName } from "./palette";
 import type { ReadingChoice } from "./reading-state";
@@ -21,18 +23,66 @@ export type SpatialLayout = "structure" | "flow";
 
 /** Toggle flags for the Explorer filter panel. */
 export interface ExplorerFilters {
+  /**
+   * Whether the Local Map (2D and 3D) shows working code files (implementations and other non-test, non-asset,
+   * non-unsupported source archetypes; ticked by default, 2026-12-05). Optional for filters written before it,
+   * which read as ticked.
+   */
+  showCode?: boolean;
   showTests: boolean;
   showAssets: boolean;
   /**
-   * Whether the 2D Local Map draws as cards an opened directory's files that no reader read (2026-12-03, on trial,
-   * ticked by default): unticked, those no pin holds and no link joins to a drawn file stand among their directory's
-   * cells, and the scan root's at the foot of its files. Optional for the filters written before it, which read as ticked.
+   * Whether the Local Map shows files no reader read (`unsupported` archetype; ticked by default): in 2D unticked
+   * leaves those no pin holds and no link joins to a drawn file among their directory's cells (and the scan root's at
+   * the head of the map); in 3D unticked excludes them from the spatial graph (except pinned, selected, path, or
+   * discovered files; 2026-12-05). Optional for filters written before it, which read as ticked.
    */
   showUnsupported?: boolean;
   /** Whether the 3D Local Map draws the documents the files' authored words cite. */
   showRelatedDocs: boolean;
   /** Whether the 3D Local Map draws the documents whose own links cite the files, their `Cited By` sections (2026-10-22). */
   showCitingDocs: boolean;
+}
+
+/** Archetypes outside Display's Show Code switch: other file kinds and synthetic map nodes. */
+const NON_CODE_ARCHETYPES: ReadonlySet<string> = new Set([
+  "test",
+  "asset",
+  UNSUPPORTED_ARCHETYPE,
+  "related-doc",
+  "directory",
+  "shell",
+  "root-unsupported"
+]);
+
+/**
+ * Whether an archetype belongs to Display's Show Code switch: working code (`implementation`, `component`,
+ * `interaction`, `data-model`, `workflow`, `integration`, `stub`, etc.) — every source file that is not a test,
+ * an asset, unsupported, a related document, or a synthetic map node.
+ */
+export function isCodeArchetype(archetype?: string): boolean {
+  return !NON_CODE_ARCHETYPES.has((archetype ?? "").toLowerCase());
+}
+
+/**
+ * Whether Display's file filters allow a source file of `archetype` into the map graph.
+ *
+ * Shared by 2D and 3D so both maps classify every file identically. When `excludeUnsupported` is false (2D while any
+ * other file kind is active), unsupported files remain eligible so `branches.ts` can fold them into directory cells
+ * and the scan root's unsupported line; when true (3D, or 2D when every file kind is unticked), unticking Show
+ * Unsupported Files excludes them completely.
+ */
+export function fileAllowedByFilters(
+  archetype: string | undefined,
+  filters: Pick<ExplorerFilters, "showCode" | "showTests" | "showAssets" | "showUnsupported">,
+  options: { excludeUnsupported?: boolean } = {}
+): boolean {
+  const kind = (archetype ?? "").toLowerCase();
+  if (kind === "test") return filters.showTests;
+  if (kind === "asset") return filters.showAssets;
+  if (kind === UNSUPPORTED_ARCHETYPE) return options.excludeUnsupported ? filters.showUnsupported !== false : true;
+  if (isCodeArchetype(kind)) return filters.showCode !== false;
+  return true;
 }
 
 /**

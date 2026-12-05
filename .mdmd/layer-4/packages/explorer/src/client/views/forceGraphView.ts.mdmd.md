@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-12-04T18:01:22.406Z
+- Generated At: 2026-12-05T22:18:46.499Z
 
 ## Authored
 ### Purpose
@@ -173,6 +173,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`types.DocCoverageMap`](../types.ts.mdmd.md#symbol-doccoveragemap) (type-only)
 - [`types.ExplorerState`](../types.ts.mdmd.md#symbol-explorerstate) (type-only)
 - [`types.TestCoverageMap`](../types.ts.mdmd.md#symbol-testcoveragemap) (type-only)
+- [`types.fileAllowedByFilters`](../types.ts.mdmd.md#symbol-fileallowedbyfilters)
 - [`forceGraphAppearance.Marble`](./forceGraphAppearance.ts.mdmd.md#symbol-marble) (type-only)
 - [`forceGraphAppearance.MarbleCounts`](./forceGraphAppearance.ts.mdmd.md#symbol-marblecounts-interface) (type-only)
 - [`forceGraphAppearance.marbleCounts`](./forceGraphAppearance.ts.mdmd.md#symbol-marblecounts-function)

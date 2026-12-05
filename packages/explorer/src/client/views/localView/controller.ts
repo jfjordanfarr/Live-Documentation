@@ -6,7 +6,7 @@ import { requireElement } from "../../dom";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import { readingFiles } from "../../reading-state";
-import type { DirectoryLayout, InspectionTarget } from "../../types";
+import { fileAllowedByFilters, type DirectoryLayout, type InspectionTarget } from "../../types";
 import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, type PinSet } from "../pin-state";
 import {
   buildNormalizedAnchorKey,
@@ -868,19 +868,7 @@ export class LocalViewController implements LocalViewApi {
     }
 
     if (!graphData.nodes.length) {
-      clearConnections(this.runtime);
-      this.portalWires = [];
-      this.portalSource = "none";
-      this.exitPortals.clear();
-      this.options.onBackwardConnections?.(0);
-      this.options.onUnshownConnections?.(0);
-      this.container.innerHTML = '<div class="empty-hint" tabindex="-1" role="status">No files in this graph.</div>';
-      this.mapTransform = { x: 0, y: 0, k: 1 };
-      this.mapHasInitialFit = false;
-      this.mapUserAdjusted = false;
-      this.lastCenteredNodeId = null;
-      this.mapInitialTransform = null;
-      this.updateMapTransform();
+      this.renderEmpty("No files in this graph.");
       return;
     }
 
@@ -930,7 +918,13 @@ export class LocalViewController implements LocalViewApi {
       this.mirrorMotion?.end();
       writeReads(layer, effectiveReads(this.options.state));
     }
-    renderBranches(this, stage);
+    if (!renderBranches(this, stage)) {
+      this.dropStage();
+      this.previousTops = null;
+      this.contentRoot = null;
+      this.renderEmpty("No files match the current filters.");
+      return;
+    }
     this.applyHistoryEmphasis();
     // On an initial root or single-directory landing (no subject, pins, or path), populate `cutStep` so off-screen
     // items immediately advertise their edge cut count (`> N`) and let the reader pan directly to them (2026-12-01).
@@ -1054,7 +1048,7 @@ export class LocalViewController implements LocalViewApi {
       activePath: this.getActivePath(),
       graph: this.graph,
       includeNode: (node: ExplorerNodePayload) => this.shouldIncludeNode(node),
-      includeSignature: `${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showUnsupported === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
+      includeSignature: `${filters.showCode === false ? 0 : 1}:${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showUnsupported === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
       hoveredClosedDirectory: this.closedDirectoryHover,
       effectiveLayout: this.getEffectiveLayout(),
       structureHoverId: this.branches?.structure && hasPinnedOrSelected ? this.flowHover : null
@@ -2368,19 +2362,40 @@ export class LocalViewController implements LocalViewApi {
 
   /**
    * Returns `true` when the node should appear in the local subgraph
-   * based on current filter settings (test/asset visibility toggles).
+   * based on current filter settings (code/test/asset/unsupported visibility toggles).
    */
   shouldIncludeNode(node: ExplorerNodePayload): boolean {
     const { state } = this.options;
     if (this.pins.entries.some(pin => pin.nodeId === node.id)) return true;
-    const archetype = (node.archetype || "").toLowerCase();
-    if (archetype === "test" && !state.filters.showTests && node.id !== this.subject?.id) {
-      return false;
-    }
-    if (archetype === "asset" && !state.filters.showAssets && node.id !== this.subject?.id) {
-      return false;
-    }
-    return true;
+    if (node.id === this.subject?.id) return true;
+    const { filters } = state;
+    return fileAllowedByFilters(node.archetype, filters, {
+      excludeUnsupported: filters.showCode === false && !filters.showTests && !filters.showAssets
+    });
+  }
+
+  /** Clear the map surface cleanly and show a status message when no files can be drawn. */
+  private renderEmpty(message: string): void {
+    clearConnections(this.runtime);
+    this.portalWires = [];
+    this.portalSource = "none";
+    this.exitPortals.clear();
+    this.cutStep = null;
+    this.sayCut();
+    this.options.onBackwardConnections?.(0);
+    this.options.onUnshownConnections?.(0);
+    const hint = document.createElement("div");
+    hint.className = "empty-hint";
+    hint.tabIndex = -1;
+    hint.setAttribute("role", "status");
+    hint.textContent = message;
+    this.container.replaceChildren(hint);
+    this.mapTransform = { x: 0, y: 0, k: 1 };
+    this.mapHasInitialFit = false;
+    this.mapUserAdjusted = false;
+    this.lastCenteredNodeId = null;
+    this.mapInitialTransform = null;
+    this.updateMapTransform();
   }
 
   /** Resolves a node by `id` from the full graph data, or returns `undefined` if not found. */

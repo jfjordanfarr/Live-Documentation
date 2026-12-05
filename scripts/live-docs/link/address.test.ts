@@ -59,7 +59,7 @@ const refusal = (...argv: string[]): string => {
   throw new Error(`${argv.join(" ")} was not refused`);
 };
 const state = (...argv: string[]) => stateOf(addressOf(snapshot(...argv)));
-const COLD = { tests: true, assets: false, unsupported: true, relatedDocs: false, citingDocs: false };
+const COLD = { code: true, tests: true, assets: false, unsupported: true, relatedDocs: false, citingDocs: false };
 
 describe("parseLinkArgs", () => {
   it("keeps the pins and the opened directories in the order given", () => {
@@ -165,8 +165,8 @@ describe("snapshotOf", () => {
   });
 
   it("writes every Display switch as asked", () => {
-    expect(state("--pin", "src/a.ts", "--3d", "--tests", "hidden", "--assets", "shown", "--related-docs", "shown", "--citing-docs", "shown").display)
-      .toEqual({ tests: false, assets: true, unsupported: true, relatedDocs: true, citingDocs: true });
+    expect(state("--pin", "src/a.ts", "--3d", "--code", "hidden", "--tests", "hidden", "--assets", "shown", "--unsupported", "hidden", "--related-docs", "shown", "--citing-docs", "shown").display)
+      .toEqual({ code: false, tests: false, assets: true, unsupported: false, relatedDocs: true, citingDocs: true });
   });
 
   it("carries Open Connected, the hub trial's second act on a directory: the 2D map's alone, each directory once", () => {
@@ -176,14 +176,20 @@ describe("snapshotOf", () => {
     expect(refusal("--pin", "src/a.ts", "--open-connected", "lib", "--open-connected", "lib")).toBe("--open-connected lib is named twice; name it once.");
   });
 
-  it("carries Show Unsupported Files, the 2D map's alone: hidden as asked, shown by default, and refused hidden with --3d", () => {
+  it("carries Show Unsupported Files and Show Code in both 2D and 3D: hidden as asked, shown by default (2026-12-05)", () => {
     expect(state("--pin", "src/a.ts", "--unsupported", "hidden").display.unsupported).toBe(false);
     expect(state("--pin", "src/a.ts", "--unsupported", "shown").display.unsupported).toBe(true);
     expect(state("--pin", "src/a.ts").display.unsupported).toBe(true);
     expect(snapshot("--pin", "src/a.ts", "--unsupported", "hidden").filters.showUnsupported).toBe(false);
-    expect(refusal("--pin", "src/a.ts", "--3d", "--unsupported", "hidden")).toBe("--unsupported hidden takes unsupported files away in the 2D map only; leave out --3d.");
+    expect(state("--pin", "src/a.ts", "--3d", "--unsupported", "hidden").display.unsupported).toBe(false);
+    expect(snapshot("--pin", "src/a.ts", "--3d", "--unsupported", "hidden").filters.showUnsupported).toBe(false);
     expect(refusal("--pin", "src/a.ts", "--unsupported", "gone")).toBe("--unsupported takes shown or hidden.");
     expect(refusal("--pin", "src/a.ts", "--unsupported", "hidden", "--unsupported", "shown")).toBe("--unsupported is given twice; give it once.");
+    expect(state("--pin", "src/a.ts").display.code).toBe(true);
+    expect(state("--pin", "src/a.ts", "--code", "hidden").display.code).toBe(false);
+    expect(state("--pin", "src/a.ts", "--3d", "--code", "hidden").display.code).toBe(false);
+    expect(snapshot("--pin", "src/a.ts", "--code", "hidden").filters.showCode).toBe(false);
+    expect(refusal("--pin", "src/a.ts", "--code", "gone")).toBe("--code takes shown or hidden.");
   });
 
   it("asks a path from the newest pin or opened directory to a file, a symbol or a directory, and refuses one with no start or one end", () => {

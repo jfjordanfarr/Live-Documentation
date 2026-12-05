@@ -382,6 +382,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const testCoverage = buildTestCoverageMap(graphData, resolveLinkEndpoint, nodesById);
   const docCoverage = buildDocCoverageMap(relatedDocLinks);
 
+  const filterToggleCode = getInputById("filter-toggle-code");
   const filterToggleTests = getInputById("filter-toggle-tests");
   const filterToggleAssets = getInputById("filter-toggle-assets");
   const filterToggleUnsupported = getInputById("filter-toggle-unsupported");
@@ -397,7 +398,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // over its references with the files standing alone (2026-11-02), beside the counts; the groups only where the picture
   // shows every group, not where a question leaves the unreached ones undrawn (2026-12-01). The door to the whole picture
   // was a text link here until 2026-11-02, which the owner never found; it is the Whole toggle of the toolbar now.
-  let shownFiles: { shown: number; total: number; groups?: number; alone?: number } | null = null;
+  let shownFiles: { shown: number; total: number; groups?: number; alone?: number; kind: "files" | "documents" } | null = null;
   let backwardConnections = 0;
   let foldedCycleCount = 0;
   const readFoldedCycles = (): number => Number(document.getElementById("map-connections")?.dataset.foldedCycleConnections ?? 0) || 0;
@@ -413,8 +414,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const n = (count: number): string => count.toLocaleString("en-US");
     const groupSummary = shownFiles?.groups !== undefined && shownFiles.alone !== undefined
       ? ` · ${n(shownFiles.groups)} ${shownFiles.groups === 1 ? "group" : "groups"}, ${n(shownFiles.alone)} alone` : "";
+    const shownNoun = shownFiles?.kind === "documents"
+      ? (shownFiles.total === 1 ? "document" : "documents") : "files";
     const shown = state.view === "map" && state.perspective === "3d" && shownFiles
-      ? ` · ${n(shownFiles.shown)} of ${n(shownFiles.total)} files shown${groupSummary}` : "";
+      ? ` · ${n(shownFiles.shown)} of ${n(shownFiles.total)} ${shownNoun} shown${groupSummary}` : "";
     statsText.data = counts + shown;
     frame?.sync();
   };
@@ -506,9 +509,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       forceGraphView.focusDirectory(directory);
     },
     onCloseDirectory: closeRetainedDirectory,
-    onShown: (shown, total, groups, alone) => {
-      if (shownFiles?.shown === shown && shownFiles.total === total && shownFiles.groups === groups && shownFiles.alone === alone) return;
-      shownFiles = { shown, total, groups, alone };
+    onShown: (shown, total, groups, alone, kind = "files") => {
+      if (shownFiles?.shown === shown && shownFiles.total === total && shownFiles.groups === groups && shownFiles.alone === alone && shownFiles.kind === kind) return;
+      shownFiles = { shown, total, groups, alone, kind };
       syncStatsLine();
     },
     initialPopped: initialExploration.poppedDirectories,
@@ -685,6 +688,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   });
 
   syncFilterControls();
+
+  if (filterToggleCode) {
+    filterToggleCode.addEventListener("change", event => {
+      if (!(event.target instanceof HTMLInputElement)) {
+        return;
+      }
+      state.filters.showCode = event.target.checked;
+      schedulePersistUi();
+      persistExploration();
+      renderCurrentView();
+    });
+  }
 
   if (filterToggleTests) {
     filterToggleTests.addEventListener("change", event => {
@@ -2593,6 +2608,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   }
 
   function syncFilterControls(): void {
+    if (filterToggleCode) {
+      filterToggleCode.checked = state.filters.showCode !== false;
+    }
     if (filterToggleTests) {
       filterToggleTests.checked = state.filters.showTests;
     }
