@@ -461,6 +461,8 @@ export const CHECKED_SCRIPT: ScriptedCommit[] = [
 
 export function buildRepository(root: string, script: ScriptedCommit[] = SCRIPT): string[] {
   git(root, ["init", "--quiet", "-b", "main"]);
+  // `FIXTURE_GIT_ENV` sets `GIT_CONFIG_NOSYSTEM=1`, which hides Windows' system `core.longpaths=true`.
+  if (process.platform === "win32") git(root, ["config", "core.longpaths", "true"]);
   const ids: string[] = [];
   for (const commit of script) {
     for (const [from, to] of commit.move ?? []) {

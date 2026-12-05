@@ -30,7 +30,7 @@ const historyScript = path.join(repoRoot, "scripts", "live-docs", "history.ts");
 
 /** A temporary folder of this file's own, for its repository and every command it runs (see `history.test.ts`). */
 const privateTemporary = fs.mkdtempSync(path.join(os.tmpdir(), "lr-"));
-process.env.TMPDIR = privateTemporary;
+const childTempEnv: NodeJS.ProcessEnv = { ...process.env, TMPDIR: privateTemporary, TMP: privateTemporary, TEMP: privateTemporary };
 
 const CONFIG = {
   root: ".mdmd",
@@ -58,7 +58,7 @@ function link(file: string, target: string): void {
 }
 
 function history(args: string[]): { exitCode: number; stdout: string; stderr: string } {
-  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", repository, "--jobs", "2", ...args], { encoding: "utf8", env: process.env });
+  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", repository, "--jobs", "2", ...args], { encoding: "utf8", env: childTempEnv });
   return { exitCode: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
 }
 
@@ -193,7 +193,7 @@ describe("the history over a document whose name holds parentheses", () => {
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A document with parentheses in its name"]]) {
       execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV });
     }
-    const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1"], { encoding: "utf8", env: process.env });
+    const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1"], { encoding: "utf8", env: childTempEnv });
     expect(result.status, result.stderr).toBe(0);
   }, 300_000);
 });
@@ -218,7 +218,7 @@ describe("the history over a citing document whose name holds # or a percent-esc
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A citing document with an awkward name"]]) {
       execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV });
     }
-    return spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", "--check-head"], { encoding: "utf8", env: process.env }).status;
+    return spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", "--check-head"], { encoding: "utf8", env: childTempEnv }).status;
   }
 
   it("holds docs/C#.md as it is named, the check at the head passing", async () => {
@@ -295,13 +295,21 @@ describe("the check at the head over a doc whose file the head's tree left out",
     // the code path a generator writes for that name: the byte read as U+FFFD, as node gives such a name and as the
     // history's tree writer names the entry it leaves out, so that the file is passed over by its code path.
     const doc = path.join(here, ".mdmd", "layer-4", "src", "cafe.ts.mdmd.md");
-    fs.writeFileSync(doc, fs.readFileSync(doc, "utf8").replaceAll("cafe.ts", "caf�.ts"));
-    const latin = (file: string): Buffer => Buffer.from(path.join(here, file).replace("cafe", "café"), "latin1");
-    fs.renameSync(path.join(here, "src", "cafe.ts"), latin("src/cafe.ts"));
-    fs.renameSync(doc, latin(".mdmd/layer-4/src/cafe.ts.mdmd.md"));
+    // Stage the Latin-1 (0xe9) non-UTF-8 paths directly into git's index so NTFS (UTF-16 filenames only) builds the exact same commit.
+    const docBytes = fs.readFileSync(doc, "utf8").replaceAll("cafe.ts", "caf\uFFFD.ts");
+    const srcBytes = fs.readFileSync(path.join(here, "src", "cafe.ts"));
+    fs.rmSync(path.join(here, "src", "cafe.ts"));
+    fs.rmSync(doc);
     run(["add", "--all"]);
+    const hashBlob = (content: string | Buffer): string =>
+      execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: here, env: FIXTURE_GIT_ENV, input: content, encoding: "utf8" }).trim();
+    execFileSync("git", ["update-index", "--index-info"], {
+      cwd: here,
+      env: FIXTURE_GIT_ENV,
+      input: `100644 ${hashBlob(srcBytes)}\t"src/caf\\351.ts"\n100644 ${hashBlob(docBytes)}\t".mdmd/layer-4/src/caf\\351.ts.mdmd.md"\n`
+    });
     run(["commit", "--quiet", "-m", "A file whose name is not UTF-8, and its doc"]);
-    const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", "--check-head"], { encoding: "utf8", env: process.env });
+    const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", "--check-head"], { encoding: "utf8", env: childTempEnv });
     expect(result.status, result.stderr).toBe(0);
     expect(result.stderr).toContain("its name is not valid UTF-8");
     expect(result.stdout).toContain("not compared, since the head's tree did not hold them and so the history does not read them:");
@@ -321,7 +329,7 @@ describe("the history over a file the generator could not map", () => {
   let deep: string;
   const reason = "Maximum call stack size exceeded";
   const command = (args: string[]): { status: number | null; stdout: string; stderr: string } =>
-    spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", ...args], { encoding: "utf8", env: process.env });
+    spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", ...args], { encoding: "utf8", env: childTempEnv });
 
   beforeAll(async () => {
     const made = await mirrored("unmapped", { "src/a.ts": "/** A. */\nexport const a = 1;\n", "src/table.ts": "/** A table. */\nexport const oldTable = [1];\n" });
@@ -373,7 +381,7 @@ describe("the history over a repository whose configuration is saved as UTF-16 w
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A configuration saved as UTF-16"]]) {
       execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV });
     }
-    const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1"], { encoding: "utf8", env: process.env });
+    const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1"], { encoding: "utf8", env: childTempEnv });
     expect(result.status, result.stderr).toBe(0);
     // The configuration's own docs root, not the default: the file was read.
     expect(fs.existsSync(path.join(here, "docs-root", "history", "history.json"))).toBe(true);

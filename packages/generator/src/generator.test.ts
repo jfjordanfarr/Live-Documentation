@@ -879,7 +879,7 @@ describe("a file whose reading throws in the index pass alone", () => {
     const readFile = nodeFs.promises.readFile;
     let failure: Error | undefined;
     const spy = vi.spyOn(nodeFs.promises, "readFile").mockImplementation(((...args: unknown[]) => {
-      if (failure && String(args[0]) === path.join(root, "src", "a.ts")) {
+      if (failure && path.resolve(String(args[0])) === path.resolve(root, "src", "a.ts")) {
         const thrown = failure;
         failure = undefined;
         return Promise.reject(thrown);
@@ -942,7 +942,7 @@ describe("a probe of the run's own folders that fails for a cause of the machine
     const original = nodeFs.promises[name] as (...args: unknown[]) => Promise<unknown>;
     let armed = true;
     vi.spyOn(nodeFs.promises, name).mockImplementation(((...args: unknown[]) => {
-      if (armed && String(args[0]) === target && when()) {
+      if (armed && path.resolve(String(args[0])) === path.resolve(target) && when()) {
         armed = false;
         return Promise.reject(tooMany(name, target));
       }
@@ -972,6 +972,32 @@ describe("a probe of the run's own folders that fails for a cause of the machine
     expect(result.deletedFiles).toEqual([".mdmd/layer-4/src/gone/b.ts.mdmd.md"]);
     expect(nodeFs.existsSync(staleDoc)).toBe(false);
     expect(nodeFs.existsSync(left)).toBe(true);
+  });
+});
+
+describe("a directory standing where a doc file goes (EISDIR)", () => {
+  it("records the file in failed with EISDIR and completes the rest of the run (dryRun, write, and keepAuthoredStaleDocs=false)", async () => {
+    const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "generate-doc-eisdir-"));
+    const docConfig = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
+    const silent = { info: () => undefined, warn: () => undefined, error: () => undefined };
+    try {
+      await fs.mkdir(path.join(workspace, "src"), { recursive: true });
+      await fs.writeFile(path.join(workspace, "src", "ok.ts"), "export const ok = 1;\n", "utf8");
+      await fs.writeFile(path.join(workspace, "src", "blocked.ts"), "export const blocked = 2;\n", "utf8");
+      await fs.mkdir(path.join(workspace, ".mdmd", "layer-4", "src", "blocked.ts.mdmd.md"), { recursive: true });
+
+      const dry = await generateLiveDocs({ workspaceRoot: workspace, config: docConfig, dryRun: true, logger: silent });
+      expect(dry.failed.map((entry) => entry.sourcePath)).toEqual(["src/blocked.ts"]);
+      expect(dry.failed[0].reason).toContain("EISDIR");
+      expect(machineFailure(dry.failed[0].error)).toBe(false);
+
+      const written = await generateLiveDocs({ workspaceRoot: workspace, config: docConfig, keepAuthoredStaleDocs: false, logger: silent });
+      expect(written.failed.map((entry) => entry.sourcePath)).toEqual(["src/blocked.ts"]);
+      expect(written.failed[0].reason).toContain("EISDIR");
+      expect(nodeFs.existsSync(path.join(workspace, ".mdmd", "layer-4", "src", "ok.ts.mdmd.md"))).toBe(true);
+    } finally {
+      await fs.rm(workspace, { recursive: true, force: true });
+    }
   });
 });
 

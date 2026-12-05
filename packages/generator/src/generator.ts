@@ -86,10 +86,12 @@ async function nodeScansAbove(
   config: { root: string; baseLayer: string; extension: string }
 ): Promise<string[]> {
   const found: string[] = [];
-  let current = path.dirname(workspaceRoot);
+  // Normalize with Node's native path.resolve so Windows warnings print native `\` separators instead of enginePath's `/`.
+  const nativeRoot = path.resolve(workspaceRoot);
+  let current = path.dirname(nativeRoot);
   for (let depth = 0; depth < 64 && current !== path.dirname(current); depth += 1) {
     // A folder the scan above has git ignore is no part of that scan's map, so this one does not lie inside it.
-    const here = normalizeWorkspacePath(path.relative(current, workspaceRoot));
+    const here = normalizeWorkspacePath(path.relative(current, nativeRoot));
     if (await isScan(current, config) && !gitIgnored(current, [here])?.has(here)) {
       found.push(current);
     }

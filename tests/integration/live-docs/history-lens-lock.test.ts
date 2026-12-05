@@ -115,6 +115,34 @@ function recorded(file: string): string[] {
 }
 
 /**
+ * Strips Windows' Win32 long-path namespace prefix (`\\?\` or `\\?\UNC\`) that Node's `fs.promises` layer adds via
+ * `path.toNamespacedPath()` before emitting `node:permission-model:fs` audit events.
+ */
+function stripWindowsNamespace(filePath: string): string {
+  if (filePath.startsWith("\\\\?\\UNC\\")) return `\\\\${filePath.slice(8)}`;
+  if (filePath.startsWith("\\\\?\\") || filePath.startsWith("//?/")) return filePath.slice(4);
+  return filePath;
+}
+
+const realRepoRoot = fs.realpathSync.native(repoRoot);
+
+/** Repository-relative POSIX path for a recorded read, after stripping any Windows Win32 namespace prefix. */
+function relativeRead(read: string, base: string = repoRoot): string {
+  return path.relative(base, stripWindowsNamespace(read)).split(/[\\/]/u).join("/");
+}
+
+/** Nearest enclosing `package-lock.json` entry for a repo-relative POSIX path, or `undefined`. */
+function enclosingLockPlace(relative: string): string | undefined {
+  if (relative.startsWith("../") || path.isAbsolute(relative)) return undefined;
+  const segments = relative.split("/");
+  for (let length = segments.length; length > 0; length -= 1) {
+    const candidate = segments.slice(0, length).join("/");
+    if (lockPackages[candidate] !== undefined) return candidate;
+  }
+  return undefined;
+}
+
+/**
  * The paths of `reads` under a `node_modules` folder that no keyed entry covers: within this repository, a path whose
  * nearest enclosing entry of the lock is not keyed, or that lies in no entry and stands on disk; anywhere else, any
  * path that stands. A path in no entry that does not stand is a place Node looked for a package and found none, which
@@ -123,22 +151,26 @@ function recorded(file: string): string[] {
 function uncoveredReads(reads: Iterable<string>, keyed: ReadonlySet<string>): string[] {
   const uncovered = new Set<string>();
   for (const read of reads) {
+    const normalized = stripWindowsNamespace(read);
     // Without regard to case: TypeScript asks whether the disk folds case by reading its own path in the other case.
-    if (!read.split(path.sep).some((segment) => segment.toLowerCase() === "node_modules")) continue;
-    const relative = path.relative(repoRoot, read).split(path.sep).join("/");
-    if (!relative.startsWith("../") && !path.isAbsolute(relative)) {
-      const segments = relative.split("/");
-      let place: string | undefined;
-      for (let length = segments.length; length > 0 && place === undefined; length -= 1) {
-        const candidate = segments.slice(0, length).join("/");
-        if (lockPackages[candidate] !== undefined) place = candidate;
-      }
-      if (place !== undefined) {
-        if (!keyed.has(place)) uncovered.add(relative);
+    if (!normalized.split(/[\\/]/u).some((segment) => segment.toLowerCase() === "node_modules")) continue;
+    const relative = relativeRead(normalized);
+    const place = enclosingLockPlace(relative);
+    if (place !== undefined) {
+      if (!keyed.has(place)) uncovered.add(relative);
+      continue;
+    }
+    if (fs.existsSync(normalized)) {
+      // On case-insensitive disks (Windows/macOS), TypeScript's inverted-case probe resolves to the real on-disk file;
+      // canonicalize to its true casing before deciding whether it lies in a keyed lock entry.
+      const realRelative = relativeRead(fs.realpathSync.native(normalized), realRepoRoot);
+      const realPlace = enclosingLockPlace(realRelative);
+      if (realPlace !== undefined) {
+        if (!keyed.has(realPlace)) uncovered.add(realRelative);
         continue;
       }
+      uncovered.add(normalized);
     }
-    if (fs.existsSync(read)) uncovered.add(read);
   }
   return [...uncovered].sort();
 }
@@ -159,7 +191,7 @@ async function readsOfASummary(): Promise<{ reads: Set<string>; threads: string[
   const audit = ["--permission-audit", "--allow-fs-write=*", "--allow-child-process", "--allow-worker", "--allow-wasi", "--allow-addons", "--require", preload];
   // esbuild, which tsx compiles the sources with, runs its synchronous calls in a thread of its own unless told not to;
   // told not to, it finds and runs its binary from the main thread, whose reads are reported. What it loads is the same.
-  const environment = { ...summarizingEnvironment({ ...process.env, TMPDIR: privateTemporary, TSX_TSCONFIG_PATH: tsconfigPath }), ESBUILD_WORKER_THREADS: "0" };
+  const environment = { ...summarizingEnvironment({ ...process.env, TMPDIR: privateTemporary, TMP: privateTemporary, TEMP: privateTemporary, TSX_TSCONFIG_PATH: tsconfigPath }), ESBUILD_WORKER_THREADS: "0" };
   const child = fork(worker, ["--worker", store, folder], { stdio: ["ignore", "ignore", "pipe", "ipc"], env: environment, execArgv: [...audit, ...summarizingFlags(worker)] });
   let errors = "";
   child.stderr?.setEncoding("utf8");
@@ -182,7 +214,7 @@ async function readsOfASummary(): Promise<{ reads: Set<string>; threads: string[
     });
     return { reads: new Set(recorded(path.join(records, "reads.txt"))), threads: recorded(path.join(records, "threads.txt")), report, summary: task.summaryPath };
   } finally {
-    child.disconnect();
+    if (child.connected) child.disconnect();
     await exited;
   }
 }
@@ -194,7 +226,7 @@ describe("the lock's half of the lens's key", () => {
     // No thread was started through `Worker`, whose reads the recording could not see.
     expect(threads).toEqual([]);
     expect(fs.existsSync(summary)).toBe(true);
-    const relative = [...reads].map((read) => path.relative(repoRoot, read).split(path.sep).join("/"));
+    const relative = [...reads].map((read) => relativeRead(read));
     // The recording sees what it must: the runtime's own WebAssembly, a grammar of the bundle and one of the engine's
     // own, read from disk, and the compiler's module; the loader the worker runs under, read before any summary; and
     // the compiler the loader runs, its binary found from the main thread.

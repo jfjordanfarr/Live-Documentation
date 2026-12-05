@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/summarizeChange.ts`
-- Generated At: 2026-12-04T13:34:50.789Z
+- Generated At: 2026-12-05T22:18:16.644Z
 
 ## Authored
 ### Purpose
@@ -71,7 +71,7 @@ an overflow's wording, is the runtime's and its platform's, not ours.
 
 #### `treeOptions` {#symbol-treeoptions}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L175)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L177)
 - Returns: [`WorkingTreeOptions`](../../../engine/src/live-docs/history/versionControl.ts.mdmd.md#symbol-workingtreeoptions)
 - Parameters: `configuration`: [`LiveDocumentationConfig`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig)
 
@@ -93,7 +93,7 @@ lay in `regenerate.ts`, whose process wrote every tree.
 
 #### `standingFiles` {#symbol-standingfiles}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L216)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L218)
 - Parameters: `unwritten`: `ReadonlyArray`
 
 ##### `standingFiles` — Summary
@@ -110,14 +110,14 @@ the disk was asked here (`stat`, then `isFile`).
 
 #### `WorkerTask` {#symbol-workertask}
 - Type: type
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L251)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L253)
 
 ##### `WorkerTask` — Summary
 What the history command asks of a worker: one change summarized, its tree written or brought forward by the worker.
 
 #### `WorkerReport` {#symbol-workerreport}
 - Type: interface
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L254)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L256)
 
 ##### `WorkerReport` — Summary
 What a worker answers for each task.

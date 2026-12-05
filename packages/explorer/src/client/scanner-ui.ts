@@ -807,7 +807,7 @@ function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: Gramm
 function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, grammars: GrammarHost): FolderAdapter {
   const dirs = new Map<string, WebkitDirectoryEntryLike>([["", rootEntry]]);
   const files = new Map<string, WebkitFileEntryLike>();
-  const listedCache = new Map<string, FolderEntries>();
+  const listings = new Map<string, Promise<FolderEntries>>();
   let filesListed = 0;
 
   const readAllEntries = (dir: WebkitDirectoryEntryLike): Promise<WebkitEntryLike[]> =>
@@ -835,9 +835,7 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
       entry.file(resolve, (err) => reject(err instanceof Error ? err : new Error(String(err))));
     });
 
-  const ensureListed = async (relFolder: string, rawTarget: string): Promise<FolderEntries> => {
-    const cached = listedCache.get(relFolder);
-    if (cached) return cached;
+  const listNow = async (relFolder: string, rawTarget: string): Promise<FolderEntries> => {
     if (files.has(relFolder)) throw fsFailure("ENOTDIR", "scandir", rawTarget);
     let dir = dirs.get(relFolder);
     if (!dir && relFolder !== "") {
@@ -868,9 +866,20 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
     fileNames.sort(byCodeUnit);
     folderNames.sort(byCodeUnit);
     filesListed += fileNames.length;
-    const result: FolderEntries = { files: fileNames, folders: folderNames };
-    listedCache.set(relFolder, result);
-    return result;
+    return { files: fileNames, folders: folderNames };
+  };
+
+  const ensureListed = (relFolder: string, rawTarget: string): Promise<FolderEntries> => {
+    let listing = listings.get(relFolder);
+    if (listing === undefined) {
+      const mine = listNow(relFolder, rawTarget);
+      listing = mine;
+      listings.set(relFolder, mine);
+      void mine.then(undefined, () => {
+        if (listings.get(relFolder) === mine) listings.delete(relFolder);
+      });
+    }
+    return listing;
   };
 
   const resolveFileEntry = async (relFile: string, rawTarget: string): Promise<WebkitFileEntryLike> => {
@@ -1229,74 +1238,154 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     }
   }
 
+  async function openDroppedFpk(file: File): Promise<void> {
+    try {
+      showOpeningSavedScan();
+      await openFromFpkBytes(new Uint8Array(await file.arrayBuffer()), {
+        folderName: file.name.replace(/\.fpk$/iu, ""),
+        source: "saved"
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      showWelcome(message);
+    }
+  }
+
   async function handleDrop(event: DragEvent): Promise<void> {
     event.preventDefault();
     const dt = event.dataTransfer;
     if (!dt) return;
 
-    const items = dt.items ? Array.from(dt.items) : [];
-    for (const rawItem of items) {
+    // Synchronously snapshot every DataTransfer capability before any `await`: per the HTML Drag-and-Drop
+    // specification, `DataTransfer` enters protected mode once the synchronous event turn yields, clearing `items`,
+    // `files`, and causing post-await `webkitGetAsEntry()` / `getAsFile()` calls to return `null` (reproduced on Edge
+    // 158 on `file://` when `getAsFileSystemHandle()` resolves `null` or rejects).
+    interface HandleAttempt {
+      handle: FileHandleLike | DirectoryHandleLike | null;
+      status: string;
+    }
+    interface CapturedDropItem {
+      handlePromise: Promise<HandleAttempt> | null;
+      webkitEntry: WebkitEntryLike | null;
+      file: File | null;
+    }
+
+    const formatError = (error: unknown): string =>
+      error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+
+    const captured: CapturedDropItem[] = [];
+    const rawItems = dt.items ? Array.from(dt.items) : [];
+    for (const rawItem of rawItems) {
       if (rawItem.kind !== "file") continue;
       const item = rawItem as DataTransferItemWithHandle;
 
-      // Prefer modern lazy FileSystemHandle when available
+      let handlePromise: Promise<HandleAttempt> | null = null;
       if (typeof item.getAsFileSystemHandle === "function") {
         try {
-          const fsHandle = await item.getAsFileSystemHandle();
-          if (fsHandle?.kind === "directory") {
-            enterLeaveOut(createDirectoryHandleAdapter(fsHandle, grammars));
-            return;
-          }
-          if (fsHandle?.kind === "file" && fsHandle.name.toLowerCase().endsWith(".fpk")) {
-            const file = await fsHandle.getFile();
-            await openFromFpkBytes(new Uint8Array(await file.arrayBuffer()), {
-              folderName: file.name.replace(/\.fpk$/iu, ""),
-              source: "saved"
-            });
-            return;
-          }
-        } catch {
-          // Fall back to webkitGetAsEntry below
+          handlePromise = Promise.resolve(item.getAsFileSystemHandle()).then(
+            (handle) => ({ handle, status: handle ? handle.kind : "null" }),
+            (error: unknown) => ({ handle: null, status: `error(${formatError(error)})` })
+          );
+        } catch (error) {
+          handlePromise = Promise.resolve({ handle: null, status: `throw(${formatError(error)})` });
         }
       }
 
+      let webkitEntry: WebkitEntryLike | null = null;
       if (typeof item.webkitGetAsEntry === "function") {
-        const entry = item.webkitGetAsEntry() as unknown as WebkitEntryLike | null;
-        if (entry?.isDirectory) {
-          enterLeaveOut(createWebkitDirectoryAdapter(entry as WebkitDirectoryEntryLike, grammars));
+        try {
+          webkitEntry = item.webkitGetAsEntry();
+        } catch {
+          webkitEntry = null;
+        }
+      }
+
+      let file: File | null;
+      try {
+        file = item.getAsFile();
+      } catch {
+        file = null;
+      }
+
+      captured.push({ handlePromise, webkitEntry, file });
+    }
+    const droppedFiles = dt.files ? Array.from(dt.files) : [];
+    const dropNotes: string[] = [];
+
+    for (const item of captured) {
+      let handleStatus = "absent";
+      // Prefer modern lazy FileSystemHandle when available and non-null
+      if (item.handlePromise) {
+        const attempt = await item.handlePromise;
+        handleStatus = attempt.status;
+        const fsHandle = attempt.handle;
+        if (fsHandle?.kind === "directory") {
+          enterLeaveOut(createDirectoryHandleAdapter(fsHandle, grammars));
           return;
         }
-        if (entry?.isFile && entry.name.toLowerCase().endsWith(".fpk")) {
-          const file = item.getAsFile();
-          if (file) {
-            await openFromFpkBytes(new Uint8Array(await file.arrayBuffer()), {
-              folderName: file.name.replace(/\.fpk$/iu, ""),
-              source: "saved"
-            });
+        if (fsHandle?.kind === "file" && fsHandle.name.toLowerCase().endsWith(".fpk")) {
+          try {
+            const file = await fsHandle.getFile();
+            await openDroppedFpk(file);
             return;
+          } catch {
+            // Fall through to the synchronously captured webkit entry or File fallback
           }
         }
       }
+
+      if (item.webkitEntry?.isDirectory) {
+        enterLeaveOut(
+          createWebkitDirectoryAdapter(item.webkitEntry as WebkitDirectoryEntryLike, grammars),
+          `drop fallback: handle=${handleStatus}, webkit=dir`
+        );
+        return;
+      }
+
+      if (item.webkitEntry?.isFile && item.webkitEntry.name.toLowerCase().endsWith(".fpk")) {
+        let fpkFile = item.file;
+        if (!fpkFile) {
+          try {
+            fpkFile = await new Promise<File>((resolve, reject) => {
+              (item.webkitEntry as WebkitFileEntryLike).file(resolve, reject);
+            });
+          } catch {
+            fpkFile = null;
+          }
+        }
+        if (fpkFile) {
+          await openDroppedFpk(fpkFile);
+          return;
+        }
+      }
+
+      if (item.file && item.file.name.toLowerCase().endsWith(".fpk")) {
+        await openDroppedFpk(item.file);
+        return;
+      }
+
+      const webkitKind = item.webkitEntry ? (item.webkitEntry.isDirectory ? "dir" : "file") : "null";
+      dropNotes.push(`handle=${handleStatus}, webkit=${webkitKind}, file=${item.file?.name ?? "null"}`);
     }
 
     // Plain file drop fallback for `.fpk`
-    const droppedFile = dt.files?.[0];
-    if (droppedFile && droppedFile.name.toLowerCase().endsWith(".fpk")) {
-      await openFromFpkBytes(new Uint8Array(await droppedFile.arrayBuffer()), {
-        folderName: droppedFile.name.replace(/\.fpk$/iu, ""),
-        source: "saved"
-      });
+    const droppedFile = droppedFiles.find((file) => file.name.toLowerCase().endsWith(".fpk"));
+    if (droppedFile) {
+      await openDroppedFpk(droppedFile);
       return;
     }
 
-    showWelcome("Drop a folder to scan, or drop a saved .fpk scan file.");
+    const detail = dropNotes.length > 0
+      ? dropNotes.join("; ")
+      : `items=${rawItems.length}, files=${droppedFiles.length}`;
+    showWelcome("Drop a folder to scan, or drop a saved .fpk scan file.", detail);
   }
 
   // --------------------------------------------------------------------------
   // 1. Welcome Screen (Trust Moments 1 & 2)
   // --------------------------------------------------------------------------
 
-  function showWelcome(errorMessage?: string): void {
+  function showWelcome(errorMessage?: string, errorDetail?: string): void {
     activeSession?.dispose();
     activeSession = null;
     activeAdapter = null;
@@ -1309,7 +1398,12 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const errorBanner = errorMessage
       ? el(
           "div",
-          { class: "scanner-error-banner", role: "alert", id: "scanner-error" },
+          {
+            class: "scanner-error-banner",
+            role: "alert",
+            id: "scanner-error",
+            ...(errorDetail ? { "data-detail": errorDetail } : {})
+          },
           svgIcon("alert"),
           el("div", { class: "scanner-error-text", text: errorMessage })
         )
@@ -1363,8 +1457,14 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el("div", { class: "scanner-actions-row" }, pickButton, chooseButton)
     );
 
+    dropZone.addEventListener("dragenter", (event) => {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+      dropZone.classList.add("is-dragover");
+    });
     dropZone.addEventListener("dragover", (event) => {
       event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
       dropZone.classList.add("is-dragover");
     });
     dropZone.addEventListener("dragleave", () => {
@@ -1420,7 +1520,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   // 2. One-List Leave-Out Screen (createLeaveOutSession)
   // --------------------------------------------------------------------------
 
-  function enterLeaveOut(adapter: FolderAdapter): void {
+  function enterLeaveOut(adapter: FolderAdapter, sourceDetail?: string): void {
     activeSession?.dispose();
     activeAdapter = adapter;
     document.body.dataset.scannerMode = "shell";
@@ -1762,23 +1862,45 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       saveRememberedList(snap.list, snap.ignoreCase);
       walking = { list: snap.list, ignoreCase: snap.ignoreCase };
       let partShown = false;
-      const evaluation = await session.evaluate({
-        onProgress: () => {
-          // The owner's words count files, from the first moment, on every road (until 2026-12-03 the handle's road said
-          // "(1,146 folders)").
-          if ((!latestResult && !partShown) || scanWaiting) totalsEl.textContent = SCAN_WORDS.listing(adapter.filesListed());
-        },
-        // The screen is shown, and can be used, while the walk goes: a suggestion taken, a line typed, an undo, each
-        // applies to the rest of the walk, which never enters what the list now leaves out (root, 2026-12-03). Not while
-        // Scan waits, whose line says what it waits for.
-        partialEveryMs: PART_EVERY_MS,
-        onPartial: (part) => {
-          if (scanWaiting) return;
-          partShown = true;
-          offersCache = null;
-          renderLeaveOut(part);
-        }
-      });
+      let evaluation: LeaveOutEvaluation;
+      try {
+        evaluation = await session.evaluate({
+          onProgress: () => {
+            // The owner's words count files, from the first moment, on every road (until 2026-12-03 the handle's road said
+            // "(1,146 folders)").
+            if ((!latestResult && !partShown) || scanWaiting) totalsEl.textContent = SCAN_WORDS.listing(adapter.filesListed());
+          },
+          // The screen is shown, and can be used, while the walk goes: a suggestion taken, a line typed, an undo, each
+          // applies to the rest of the walk, which never enters what the list now leaves out (root, 2026-12-03). Not while
+          // Scan waits, whose line says what it waits for.
+          partialEveryMs: PART_EVERY_MS,
+          onPartial: (part) => {
+            if (scanWaiting) return;
+            partShown = true;
+            offersCache = null;
+            renderLeaveOut(part);
+          }
+        });
+      } catch (error) {
+        if (activeSession !== session) return;
+        walking = undefined;
+        scanWaiting = false;
+        scanBtn.removeAttribute("aria-pressed");
+        const message = error instanceof Error ? error.message : String(error);
+        const errorName = error instanceof Error ? error.name : "";
+        const isFileOriginWebkitBlock =
+          window.location.protocol === "file:" &&
+          (errorName === "EncodingError" || /URI supplied to the API was malformed/iu.test(message));
+        const technical = errorName ? `${errorName}: ${message}` : message;
+        const detail = sourceDetail ? `${sourceDetail}; readEntries=${technical}` : technical;
+        showWelcome(
+          isFileOriginWebkitBlock
+            ? "This browser cannot read a dropped folder from a local HTML file. Use Pick Folder or Choose Folder instead."
+            : `Could not read that folder: ${message}`,
+          detail
+        );
+        return;
+      }
       if (evaluation.superseded) return;
       walking = undefined;
       latestResult = evaluation;

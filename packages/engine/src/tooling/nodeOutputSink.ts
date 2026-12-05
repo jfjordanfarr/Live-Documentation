@@ -43,6 +43,20 @@ async function cleanupEmptyParents(startDir: string, stopDir: string): Promise<v
   }
 }
 
+/** NTFS limits each single path component to 255 UTF-16 code units even when LongPathsEnabled=1. */
+function hasOverlongWindowsSegment(target: string): boolean {
+  return target.split(/[\\/]/u).some((segment) => segment.length > 255);
+}
+
+/** Translates Windows libuv's `ENOENT` (from Win32 `ERROR_INVALID_NAME` on >255-char filename components) to `ENAMETOOLONG`. */
+function nameTooLongError(syscall: string, target: string, cause: unknown): NodeJS.ErrnoException {
+  return Object.assign(new Error(`ENAMETOOLONG: name too long, ${syscall} '${target}'`, { cause }), {
+    code: "ENAMETOOLONG",
+    syscall,
+    path: target
+  });
+}
+
 /**
  * Builds a disk-backed {@link OutputSink}. Folder listing walks through `host` (defaulting to {@link NODE_FILE_HOST})
  * so callers supplying a custom listing host retain full observability of directory walks.
@@ -50,10 +64,15 @@ async function cleanupEmptyParents(startDir: string, stopDir: string): Promise<v
 export function createNodeOutputSink(host: FileHost = NODE_FILE_HOST): OutputSink {
   return {
     async readText(absolutePath: string): Promise<string | undefined> {
+      const target = path.resolve(absolutePath);
       try {
-        return await fs.readFile(absolutePath, "utf8");
+        return await fs.readFile(target, "utf8");
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        const errno = error as NodeJS.ErrnoException;
+        if (errno.code === "ENOENT") {
+          if (process.platform === "win32" && hasOverlongWindowsSegment(target)) {
+            throw nameTooLongError("open", target, errno);
+          }
           return undefined;
         }
         throw error;
@@ -61,20 +80,31 @@ export function createNodeOutputSink(host: FileHost = NODE_FILE_HOST): OutputSin
     },
 
     async writeText(absolutePath: string, content: string): Promise<void> {
-      await fs.mkdir(path.dirname(absolutePath), { recursive: true });
-      await fs.writeFile(absolutePath, content, "utf8");
+      const target = path.resolve(absolutePath);
+      try {
+        await fs.mkdir(path.dirname(target), { recursive: true });
+        await fs.writeFile(target, content, "utf8");
+      } catch (error) {
+        const errno = error as NodeJS.ErrnoException;
+        if (process.platform === "win32" && errno.code === "ENOENT" && hasOverlongWindowsSegment(target)) {
+          throw nameTooLongError("open", target, errno);
+        }
+        throw error;
+      }
     },
 
     async removeFile(absolutePath: string, stopDir?: string): Promise<void> {
-      await fs.rm(absolutePath, { force: true });
+      const target = path.resolve(absolutePath);
+      await fs.rm(target, { force: true });
       if (stopDir !== undefined) {
-        await cleanupEmptyParents(path.dirname(absolutePath), stopDir);
+        await cleanupEmptyParents(path.dirname(target), stopDir);
       }
     },
 
     async hasDirectory(absolutePath: string): Promise<boolean> {
+      const target = path.resolve(absolutePath);
       try {
-        const stats = await fs.stat(absolutePath);
+        const stats = await fs.stat(target);
         return stats.isDirectory();
       } catch (error) {
         throwIfMachineFailure(error);

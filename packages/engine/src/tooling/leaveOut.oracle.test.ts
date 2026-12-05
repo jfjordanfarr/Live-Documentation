@@ -129,7 +129,11 @@ const CASES: Record<string, Tree> = {
     ignores: { ".gitignore": "[^a].o\n!m.o\n[l-n].o\n" }
   },
   "escapes, comments and trailing spaces": {
-    files: ["#hash", "!bang", "trail ", "trail", "*star", "star", "  #lead", "sp ace"],
+    // NTFS forbids `*` in filenames and Win32 strips trailing spaces; keep those two entries on POSIX while still
+    // exercising the full `.gitignore` pattern set on Windows.
+    files: process.platform === "win32"
+      ? ["#hash", "!bang", "trail", "star", "  #lead", "sp ace"]
+      : ["#hash", "!bang", "trail ", "trail", "*star", "star", "  #lead", "sp ace"],
     ignores: { ".gitignore": "# a comment\n\\#hash\n\\!bang\ntrail\\ \n\\*star\n  #lead\nsp ace   \n" }
   },
   "a folder named, and a ! beneath it that cannot re-include": {

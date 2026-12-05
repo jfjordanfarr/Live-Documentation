@@ -151,9 +151,11 @@ export async function summarizeChange(task: SummaryTask, warn: (line: string) =>
  * an overflow's wording, is the runtime's and its platform's, not ours.
  */
 export function withoutTree(reason: string, tree: string, paths: Pick<typeof path, "sep"> = path): string {
+  const slashed = tree.split(paths.sep).join("/");
   const within = (text: string, prefix: string): string =>
     text.split(prefix).map((part, index) => (index === 0 ? part : part.replace(/^[^'"\r\n]*/u, (rest) => rest.split(paths.sep).join("/")))).join("");
-  return [...new Set([tree + paths.sep, tree + "/"])].reduce(within, reason).split(tree).join("");
+  const stripped = [...new Set([tree + paths.sep, tree + "/", `${slashed}/`])].reduce(within, reason);
+  return [...new Set([tree, slashed])].reduce((text, root) => text.split(root).join(""), stripped);
 }
 
 /**

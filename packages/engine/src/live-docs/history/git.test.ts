@@ -133,7 +133,9 @@ describe("a commit's tree for the history", () => {
           expect(written.get(file), `${file} at ${commit.slice(0, 8)}`).toBe(stored);
         }
         expect((await fs.lstat(path.join(tree.root, "link.ts"))).isSymbolicLink()).toBe(false);
-        expect((await fs.stat(path.join(tree.root, "run.sh"))).mode & 0o100).toBe(0o100);
+        if (process.platform !== "win32") {
+          expect((await fs.stat(path.join(tree.root, "run.sh"))).mode & 0o100).toBe(0o100);
+        }
         if (commit === first) {
           // The commit's own checkout, which applies no attribute since the commit declares none, gives the same files.
           const checkout = path.join(scratch, "checkout");
@@ -174,11 +176,12 @@ describe("a commit's tree for the history", () => {
       GIT_NO_LAZY_FETCH: "1",
       GIT_TERMINAL_PROMPT: "0",
       // The repository's own settings that could change the tree's answers, set aside as `-c` sets them (since 2026-11-20).
-      GIT_CONFIG_COUNT: "2",
+      GIT_CONFIG_COUNT: process.platform === "win32" ? "3" : "2",
       GIT_CONFIG_KEY_0: "core.fsmonitor",
       GIT_CONFIG_VALUE_0: "false",
       GIT_CONFIG_KEY_1: "core.excludesFile",
-      GIT_CONFIG_VALUE_1: emptyGitConfigFile()
+      GIT_CONFIG_VALUE_1: emptyGitConfigFile(),
+      ...(process.platform === "win32" ? { GIT_CONFIG_KEY_2: "core.longpaths", GIT_CONFIG_VALUE_2: "true" } : {})
     });
     expect(a.unwritten).toEqual([]);
     expect(execFileSync("git", ["ls-files"], { cwd: a.root, env: { ...isolated, ...a.environment }, encoding: "utf8" }).split("\n").filter(Boolean).sort()).toEqual(["link.ts", "run.sh", "src/a.ts"]);
@@ -349,7 +352,9 @@ describe("a tree the writer must not follow out of its folder", () => {
     expect((await fs.readdir(directory)).sort()).toEqual(["archive", "kept.txt"]);
     expect(await fs.readFile(path.join(directory, "archive", "picture.png"), "utf8")).toBe("");
     expect(await fs.readFile(path.join(directory, "archive", "run.sh"), "utf8")).toBe("");
-    expect((await fs.stat(path.join(directory, "archive", "run.sh"))).mode & 0o100).toBe(0o100);
+    if (process.platform !== "win32") {
+      expect((await fs.stat(path.join(directory, "archive", "run.sh"))).mode & 0o100).toBe(0o100);
+    }
     expect(await fs.readFile(path.join(directory, "kept.txt"), "utf8")).toBe("kept\n");
   });
 
@@ -475,9 +480,9 @@ describe("a tree the writer must not follow out of its folder", () => {
     }
   });
 
-  // A folder whose mode forbids writing refuses an unlink to anyone but root, so in a container run as root the refusal
-  // this case needs cannot be had; there it is skipped, and the refusals by name below go through the stand-in disk.
-  it.skipIf(process.getuid?.() === 0)("writes a tree anew in a fresh folder beside it wherever the disk refuses to put it right, and leaves that folder as it was", async () => {
+  // A folder whose mode forbids writing refuses an unlink to anyone but root on POSIX; Windows `chmod(0o555)` does not
+  // block unlinking files in a directory, so Windows' EPERM/EBUSY/EACCES refusals are covered via the stand-in disk below.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("writes a tree anew in a fresh folder beside it wherever the disk refuses to put it right, and leaves that folder as it was", async () => {
     // The old change holds `locked/a.txt`, which the new one drops; the disk refuses its removal (a folder this user may
     // not write, as Windows refuses while a scanner holds a file open). Until 2026-11-20 the fall-back then removed the
     // same folder, which the disk refused again, and that refusal failed the worker.
@@ -694,6 +699,20 @@ describe("a tree the writer must not follow out of its folder", () => {
     expect(made).toEqual(["src", "src/deep"]);
     const tooLong: TreeDisk = { entry: async () => { throw Object.assign(new Error("too long"), { code: "ENAMETOOLONG" }); }, makeFolder: async () => undefined, remove: async () => undefined };
     expect(await placeEntry(["x".repeat(300)], tooLong)).toBe("this disk cannot hold its name (ENAMETOOLONG)");
+    // On Windows libuv maps Win32 ERROR_INVALID_NAME (for >255-char filename/folder components) to ENOENT even when
+    // the parent folder exists; a genuinely missing parent must still reject with ENOENT for bringTreeForward's fallback.
+    const winLongFolder: TreeDisk = {
+      entry: async (relative) => (relative === "parent" ? "folder" : "absent"),
+      makeFolder: async () => { throw Object.assign(new Error("ENOENT: invalid name"), { code: "ENOENT" }); },
+      remove: async () => undefined
+    };
+    expect(await placeEntry(["parent", "x".repeat(300), "a.ts"], winLongFolder, new Set(["parent"]), "win32")).toBe("this disk cannot hold its name (ENAMETOOLONG)");
+    const missingParent: TreeDisk = {
+      entry: async () => "absent",
+      makeFolder: async () => { throw Object.assign(new Error("ENOENT: parent missing"), { code: "ENOENT" }); },
+      remove: async () => undefined
+    };
+    await expect(placeEntry(["gone", "x".repeat(300), "a.ts"], missingParent, new Set(["gone"]), "win32")).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("leaves out a name that is not UTF-8, which could only be written under another name", async () => {
@@ -718,9 +737,11 @@ describe("a tree the writer must not follow out of its folder", () => {
     const windows = await folder();
     expect((await writeStoredTree(path.join(repository, ".git"), change, windows, { platform: "win32" })).map((entry) => entry.path)).toEqual(["..\\..\\x", "c:d"]);
     expect(await fs.readdir(windows)).toEqual(["plain.txt"]);
-    const linux = await folder();
-    expect(await writeStoredTree(path.join(repository, ".git"), change, linux, { platform: "linux" })).toEqual([]);
-    expect((await fs.readdir(linux)).sort()).toEqual(["..\\..\\x", "c:d", "plain.txt"]);
+    if (process.platform !== "win32") {
+      const linux = await folder();
+      expect(await writeStoredTree(path.join(repository, ".git"), change, linux, { platform: "linux" })).toEqual([]);
+      expect((await fs.readdir(linux)).sort()).toEqual(["..\\..\\x", "c:d", "plain.txt"]);
+    }
   });
 
   it("reads each blob as stored, a replacement the repository holds for it set aside", async () => {
@@ -759,11 +780,22 @@ describe("a tree the writer must not follow out of its folder", () => {
     const ids = git(["hash-object", "-w", "--stdin-paths"], names.map((name) => path.join(files, name)).join("\n")).split("\n");
     const change = commit(tree(names.map((name, index) => ["100644", "blob", ids[index], name])));
     const directory = await folder();
-    await fs.chmod(directory, 0o555);
-    try {
-      await expect(writeStoredTree(path.join(repository, ".git"), change, directory, { platform: "linux" })).rejects.toThrow(/EACCES|permission denied/u);
-    } finally {
-      await fs.chmod(directory, 0o755);
+    if (process.platform === "win32" || process.getuid?.() === 0) {
+      const real = realDisk(directory);
+      const refusing: TreeDisk = {
+        ...real,
+        entry: async () => {
+          throw Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
+        }
+      };
+      await expect(writeStoredTree(path.join(repository, ".git"), change, directory, { platform: "linux", disk: refusing })).rejects.toThrow(/EACCES|permission denied/u);
+    } else {
+      await fs.chmod(directory, 0o555);
+      try {
+        await expect(writeStoredTree(path.join(repository, ".git"), change, directory, { platform: "linux" })).rejects.toThrow(/EACCES|permission denied/u);
+      } finally {
+        await fs.chmod(directory, 0o755);
+      }
     }
   }, 60_000);
 });

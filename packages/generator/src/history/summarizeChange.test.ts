@@ -65,6 +65,7 @@ describe("a reason with the tree's folder taken out", () => {
     const tree = "C:\\Users\\Ada Lovelace\\AppData\\Local\\Temp\\lw-a1\\tree00";
     const reason = `EPERM: operation not permitted, rename '${tree}\\.mdmd\\layer-4\\src\\a b.ts.mdmd.md' -> '${tree}\\.mdmd\\x.md'`;
     expect(withoutTree(reason, tree, path.win32)).toBe("EPERM: operation not permitted, rename '.mdmd/layer-4/src/a b.ts.mdmd.md' -> '.mdmd/x.md'");
+    expect(withoutTree("ENAMETOOLONG: name too long, open 'C:/Users/Ada Lovelace/AppData/Local/Temp/lw-a1/tree00/.mdmd/layer-4/src/n.ts.mdmd.md'", tree, path.win32)).toBe("ENAMETOOLONG: name too long, open '.mdmd/layer-4/src/n.ts.mdmd.md'");
     expect(withoutTree(`ENOTDIR: not a directory, scandir '${tree}'`, tree, path.win32)).toBe("ENOTDIR: not a directory, scandir ''");
     expect(withoutTree("Maximum call stack size exceeded", tree, path.win32)).toBe("Maximum call stack size exceeded");
   });
