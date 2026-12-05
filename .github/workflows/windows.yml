@@ -178,6 +178,10 @@ jobs:
       CI: "true"
       WINDOWS_PROOF_BROWSERS: ${{ matrix.browsers }}
     steps:
+      - name: Let git write paths past 260 characters
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
+
       - name: Checkout, without the record's pictures
         uses: actions/checkout@v6
         with:
@@ -219,7 +223,9 @@ jobs:
         run: |
           $edge = (Get-Item "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
           $windows = (Get-CimInstance Win32_OperatingSystem).Caption + " " + [Environment]::OSVersion.Version
-          Write-Output "::notice title=The machine of the page::$windows; Edge $edge; $([Environment]::ProcessorCount) cores."
+          $longPaths = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -ErrorAction SilentlyContinue).LongPathsEnabled
+          if ($null -eq $longPaths) { $longPaths = "unset" }
+          Write-Output "::notice title=The machine of the page::$windows; Edge $edge; $([Environment]::ProcessorCount) cores; LongPathsEnabled=$longPaths."
 
       - name: The page, opened from disk, takes a folder, scans it and draws its first map
         run: npx playwright test --config scripts/windows-proof/playwright.config.ts ${{ matrix.cases }}

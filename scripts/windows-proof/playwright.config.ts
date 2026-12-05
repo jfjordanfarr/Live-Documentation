@@ -38,6 +38,9 @@ export default defineConfig({
   reporter: process.env.GITHUB_ACTIONS === "true" ? [["list"], ["github"]] : [["list"]],
   outputDir: path.join(REPO, "dist", "windows-proof", "test-results"),
   use: {
+    // Bound every Playwright action so a browser-level stall (such as Windows MAX_PATH on <input webkitdirectory>)
+    // fails promptly instead of hanging until a multi-minute test timeout closes the page.
+    actionTimeout: 60_000,
     screenshot: "only-on-failure",
     trace: "off",
     video: "off"

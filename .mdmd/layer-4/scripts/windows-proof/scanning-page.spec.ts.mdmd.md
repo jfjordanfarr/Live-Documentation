@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/windows-proof/scanning-page.spec.ts`
-- Generated At: 2026-12-04T04:54:39.793Z
+- Generated At: 2026-12-05T15:24:38.064Z
 
 ## Authored
 ### Purpose
@@ -24,13 +24,14 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@live-documentation/stored-form` - `textOf`
-- `@playwright/test` - `Page`, `expect`, `test`
+- `@playwright/test` - `Browser`, `Page`, `TestInfo`, `expect`, `test`
 - `node:fs` - `fs`
 - `node:path` - `path`
 - `node:url` - `pathToFileURL`
 - [`copies.CopyKind`](./copies.ts.mdmd.md#symbol-copykind) (type-only)
 - [`copies.SampleCopy`](./copies.ts.mdmd.md#symbol-samplecopy) (type-only)
 - [`copies.copySample`](./copies.ts.mdmd.md#symbol-copysample)
+- [`digests.say`](./digests.ts.mdmd.md#symbol-say)
 - [`digests.sha256`](./digests.ts.mdmd.md#symbol-sha256)
 - [`digests.writeDigests`](./digests.ts.mdmd.md#symbol-writedigests)
 <!-- LIVE-DOC:END Dependencies -->

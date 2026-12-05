@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/windows-proof/windows-proof.test.ts`
-- Generated At: 2026-12-04T04:34:15.413Z
+- Generated At: 2026-12-05T15:24:38.070Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,7 @@ _No public symbols detected_
 - `node:fs`
 - `node:os` - `os`
 - `node:path` - `path`
+- [`compare.incompleteExpectedLegs`](./compare.ts.mdmd.md#symbol-incompleteexpectedlegs)
 - [`copies.LONG_PATH_LENGTH`](./copies.ts.mdmd.md#symbol-long_path_length)
 - [`copies.copySample`](./copies.ts.mdmd.md#symbol-copysample)
 - [`copies.withCrlf`](./copies.ts.mdmd.md#symbol-withcrlf)

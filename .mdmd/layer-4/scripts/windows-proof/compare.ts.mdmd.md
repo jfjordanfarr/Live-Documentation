@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/compare.ts`
 - Entry: command `proof:windows:compare` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T05:03:02.310Z
+- Generated At: 2026-12-05T15:24:38.025Z
 
 ## Authored
 ### Purpose
@@ -18,7 +18,25 @@ The last step of the proof on Windows: every leg's digests gathered from the run
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
-_No public symbols detected_
+#### `IncompleteLeg` {#symbol-incompleteleg}
+- Type: interface
+- Source: [source](../../../../scripts/windows-proof/compare.ts#L17)
+
+##### `IncompleteLeg` — Summary
+An expected leg that wrote some digests, but left out committed sample folders another leg of its kind scanned.
+
+#### `incompleteExpectedLegs` {#symbol-incompleteexpectedlegs}
+- Type: function
+- Source: [source](../../../../scripts/windows-proof/compare.ts#L31)
+- Returns: [`IncompleteLeg`](#symbol-incompleteleg)[]
+
+##### `incompleteExpectedLegs` — Summary
+Finds any expected leg that omitted non-`real/` folders scanned by another leg of the same kind.
+
+Every committed sample folder (under Node, and both chosen and dropped roads in the page) is local and deterministic
+on every machine. A leg missing any of them stopped short (for example a browser job that wrote `chosen` digests and
+never ran `dropped`, or timed out partway through Edge) and must not report green. External `real/` repositories are
+excluded because a transient fetch failure on one OS is already reported by `real-verdict.ts`.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -26,6 +44,8 @@ _No public symbols detected_
 - [`cli.UsageError`](../live-docs/cli.ts.mdmd.md#symbol-usageerror)
 - [`cli.optionValue`](../live-docs/cli.ts.mdmd.md#symbol-optionvalue)
 - [`cli.runCommand`](../live-docs/cli.ts.mdmd.md#symbol-runcommand)
+- [`digests.DigestFile`](./digests.ts.mdmd.md#symbol-digestfile) (type-only)
+- [`digests.DigestKind`](./digests.ts.mdmd.md#symbol-digestkind) (type-only)
 - [`digests.compareDigests`](./digests.ts.mdmd.md#symbol-comparedigests)
 - [`digests.readDigestFiles`](./digests.ts.mdmd.md#symbol-readdigestfiles)
 - [`digests.say`](./digests.ts.mdmd.md#symbol-say)
