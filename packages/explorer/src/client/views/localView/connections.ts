@@ -4,7 +4,7 @@ import type { BezierTuning, DirectionMarks, ExplorerState, LocalMapTuning, MapRe
 import { computeSelfLoopStubs, DEFAULT_SELF_LOOP_PARAMS, type LaceEdges, type SelfLoopParams } from "../connection-geometry";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { curveTo, LANE_MARGIN, routeBacktracks, threadedRoute, type Clearance, type Passage, type RoutePiece } from "./branch-routing";
-import { edgeKey, type BranchGraph } from "./branches";
+import { edgeKey, isClosedDirectory, type BranchGraph } from "./branches";
 import {
   computeDirectoryConduits,
   conduitDescription,
@@ -19,7 +19,7 @@ import { isPairLine, linksOf } from "./directory-flow";
 import { measureElementBounds, measureElementsBounds, withTransformReset } from "./layout-measure";
 import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE } from "./overview-files";
 import { effectiveReads, isMirrored, shownSpan, spanInLayout, type LayoutSpan } from "./reading-direction";
-import { returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
+import { foldedCycleConnections, returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
 import type { LocalViewRuntime, WireLayer } from "./runtime";
 import type { PathResult } from "./state";
 import { attendConnections, registerWireRoute, releaseConnections, syncWireFlowPulses } from "./symbol-highlight";
@@ -242,10 +242,12 @@ export function drawConnections(context: ConnectionsContext): number {
   layer.fileWiresDrawn = drawn;
 
   const backward = (branches ? settledReturning(context, branches).total : 0) + doubling;
+  const foldedCycles = cachedFoldedCycleConnections(context);
   runtime.overlay.classList.toggle("path-active", pathPairs !== null);
   runtime.overlay.dataset.active = String(drawn > 0 || conduitsDrawn > 0);
   syncLocalGatheredLegend();
   runtime.overlay.dataset.backwardConnections = String(backward);
+  runtime.overlay.dataset.foldedCycleConnections = String(foldedCycles);
   runtime.overlay.dataset.unshownConnections = String(branches?.unshownConnections ?? 0);
   syncWireFlowPulses(runtime.overlay);
   return backward;
@@ -388,6 +390,7 @@ export function clearConnections(runtime: LocalViewRuntime): void {
   runtime.overlay.dataset.active = "false";
   syncLocalGatheredLegend();
   runtime.overlay.dataset.backwardConnections = "0";
+  runtime.overlay.dataset.foldedCycleConnections = "0";
   runtime.overlay.dataset.unshownConnections = "0";
   runtime.wires = null;
 }
@@ -800,9 +803,12 @@ function drawBranchWires(
   const names = new Map(branches.subgraph.nodes.map(node => [node.id, node.name] as const));
   const nameOf = (nodeId: string): string => names.get(nodeId) ?? nodeId;
   const answering = state.tuning.localMap.wireAnswers === "on", marks = state.tuning.localMap.directionMarks ?? "none";
+  // While cards tween from an old arrangement (such as 2D Structure's folder grid) into a new Flow pose (`data-moving="true"`),
+  // forward wires temporarily cross mid-flight; never paint them amber (`.doubling`) or count them as backward until the move settles (2026-12-05).
+  const moving = runtime.contentRoot?.dataset.moving === "true";
   // The pairs' lines stand for the length of the move back in from files only (2026-11-13), as at the overview.
   if (isOverview) {
-    const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, answering, marks, pathPairs);
+    const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, answering, marks, pathPairs, moving);
     markHubs(runtime.container, hubsEnding);
     return overview;
   }
@@ -841,7 +847,7 @@ function drawBranchWires(
     }
     const a = columnOf.get(edge.targetId)!, b = columnOf.get(edge.sourceId)!;
     const routed = routeFor(key, a, b, from, to);
-    const doubles = presence >= 1 && routeBacktracks(routed.pieces, state.tuning.bezier);
+    const doubles = !moving && presence >= 1 && routeBacktracks(routed.pieces, state.tuning.bezier);
     if (doubles) doubling += linksOf(edge);
     const gradientId = drawWire(layer, seen, from, to, "outbound", edge, context.svgNamespace, state.tuning.bezier, routed.d, line ? "gathered" : undefined, presence, doubles, onActivePath);
     if (line) dressLine(edge, "gathered");
@@ -900,7 +906,8 @@ function drawOverviewWires(
   boxes: readonly LaidBox[],
   answering: boolean,
   marks: DirectionMarks,
-  pathPairs: ReadonlySet<string> | null
+  pathPairs: ReadonlySet<string> | null,
+  moving: boolean
 ): { drawn: number; doubling: number } {
   const { branches, state, svgNamespace, runtime } = context;
   if (!branches) return { drawn: 0, doubling: 0 };
@@ -946,7 +953,7 @@ function drawOverviewWires(
       const a = columnOf.get(wire.providerId)!, b = columnOf.get(wire.consumerId)!;
       // Through the lanes one of its references was given, where all of that reference's passages stand; else the one curve.
       const routed = wire.members.map(member => threadFor(edgeKey(member), a, b, from, to)).find(Boolean) ?? routeFor(edgeKey(wire.members[0]), a, b, from, to);
-      const doubles = presence >= 1 && routeBacktracks(routed.pieces, state.tuning.bezier);
+      const doubles = !moving && presence >= 1 && routeBacktracks(routed.pieces, state.tuning.bezier);
       if (doubles) doubling += gatheredCount(wire);
       drawWire(layer, seen, from, to, "outbound", gathered, svgNamespace, state.tuning.bezier, routed.d, "gathered", presence, doubles, onActivePath);
       path = layer.elements.get(JSON.stringify([edgeKey(gathered), "gathered"])) as SVGPathElement | undefined;
@@ -989,6 +996,33 @@ function drawOverviewWires(
 
 /** Cached node lookup per graph so closed-directory conduit aggregation checks display filters in O(1). */
 const graphNodesById = new WeakMap<ExplorerGraphPayload, Map<string, ExplorerNodePayload>>();
+
+/** Cached folded-pin cycle count per graph so move and zoom frames skip rescanning graph links. */
+const foldedCycleCache = new WeakMap<ExplorerGraphPayload, { key: string; count: number }>();
+
+function cachedFoldedCycleConnections(context: ConnectionsContext): number {
+  const { branches, graph, activePath } = context;
+  if (activePath || !graph || !branches?.foldedAround?.size) return 0;
+  const drawnFiles = new Set(branches.subgraph.nodes.filter(node => !isClosedDirectory(node)).map(node => node.id));
+  const key = JSON.stringify([[...branches.foldedAround].sort(), [...drawnFiles].sort(), context.includeSignature ?? ""]);
+  const cached = foldedCycleCache.get(graph);
+  if (cached && cached.key === key) return cached.count;
+  const nodesById = nodesByIdOf(graph);
+  const include = context.includeNode
+    ? (id: string): boolean => {
+      const node = nodesById.get(id);
+      return node ? context.includeNode!(node) : true;
+    }
+    : undefined;
+  const count = foldedCycleConnections({
+    foldedAround: branches.foldedAround,
+    drawnFiles,
+    links: graph.links,
+    include
+  });
+  foldedCycleCache.set(graph, { key, count });
+  return count;
+}
 
 function nodesByIdOf(graph: ExplorerGraphPayload): Map<string, ExplorerNodePayload> {
   let map = graphNodesById.get(graph);

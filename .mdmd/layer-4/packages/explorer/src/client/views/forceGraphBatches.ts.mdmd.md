@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBatches.ts`
-- Generated At: 2026-12-04T15:48:50.453Z
+- Generated At: 2026-12-05T04:01:21.989Z
 
 ## Authored
 ### Purpose
@@ -76,14 +76,14 @@ Geometry shares a GPU batch; numeric working arrays keep preparation independent
 
 #### `SpatialDrawStyle` {#symbol-spatialdrawstyle}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L63)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L65)
 
 ##### `SpatialDrawStyle` — Summary
 Values with visual meaning, supplied by the view without involving the force model.
 
 #### `SpatialWrapperStyle` {#symbol-spatialwrapperstyle}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L102)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L106)
 
 ##### `SpatialWrapperStyle` — Summary
 How the wrapped groups are drawn this frame (2026-11-05): each wrapper's opacity, as its seed's, and the growth of one
@@ -92,7 +92,7 @@ seeds bursting open, drawn but no longer picked.
 
 #### `SpatialWrapperUnit` {#symbol-spatialwrapperunit}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L122)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L126)
 
 ##### `SpatialWrapperUnit` — Summary
 One unit a wrapper shows within its skin (2026-11-06), relative to its centre: a file, drawn as a sphere in its colour
@@ -101,7 +101,7 @@ skin's look.
 
 #### `createSpatialBuffers` {#symbol-createspatialbuffers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L148)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L154)
 - Parameters: `scene`: `Scene`; `style`: [`SpatialDrawStyle`](#symbol-spatialdrawstyle); `renderer`: `WebGLRenderer`
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode), [`SpatialDrawLink`](#symbol-spatialdrawlink)
 
@@ -110,7 +110,7 @@ Pack documented nodes and wires straight into three instance buffers; camera cha
 
 #### `drawSpatialGraphOnChange` {#symbol-drawspatialgraphonchange}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L874)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L889)
 - Parameters: `camera`: `Camera`; `renderer`: `WebGLRenderer`
 
 ##### `drawSpatialGraphOnChange` — Summary
@@ -120,7 +120,7 @@ may change the drawing buffer's size (the While Moving trial, 2026-12-04), which
 
 #### `screenWireIntersectsFrustum` {#symbol-screenwireintersectsfrustum}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L908)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L923)
 - Parameters: `clipMatrix`: `Matrix4`; `viewport`: `Vector2`
 
 ##### `screenWireIntersectsFrustum` — Summary
@@ -128,7 +128,7 @@ Clip a unit wire's axis in homogeneous coordinates, projecting its compensated w
 
 #### `pickedAt` {#symbol-pickedat}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L952)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L967)
 - Returns: `N`
 
 ##### `pickedAt` — Summary
@@ -148,6 +148,7 @@ skin met first took the point, and a file seen through a directory's shell could
 - [`palette.unitChannels`](../palette.ts.mdmd.md#symbol-unitchannels)
 - [`containedSphere.CHANGED_RIM_FRAGMENT`](./containedSphere.ts.mdmd.md#symbol-changed_rim_fragment)
 - [`containedSphere.ContainedSphereMaterial`](./containedSphere.ts.mdmd.md#symbol-containedspherematerial)
+- [`containedSphere.HOLLOW_SPHERE_FRAGMENT`](./containedSphere.ts.mdmd.md#symbol-hollow_sphere_fragment)
 - [`containedSphere.containedSpherePrimitive`](./containedSphere.ts.mdmd.md#symbol-containedsphereprimitive)
 - [`forceGraphAppearance.MARBLE_COLOUR`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_colour)
 - [`forceGraphAppearance.MARBLE_FRAGMENT_PARS`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_fragment_pars)

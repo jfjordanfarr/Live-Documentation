@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/unsupported-files.spec.ts`
-- Generated At: 2026-12-04T15:54:50.508Z
+- Generated At: 2026-12-05T04:01:28.982Z
 
 ## Authored
 ### Purpose
@@ -35,6 +35,7 @@ _No public symbols detected_
 - [`contrast.backdrop`](./contrast.ts.mdmd.md#symbol-backdrop)
 - [`contrast.contrastRatio`](./contrast.ts.mdmd.md#symbol-contrastratio)
 - [`contrast.parseColour`](./contrast.ts.mdmd.md#symbol-parsecolour)
+- [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)
 - [`still-picture.localMapStill`](./still-picture.ts.mdmd.md#symbol-localmapstill)
 <!-- LIVE-DOC:END Dependencies -->

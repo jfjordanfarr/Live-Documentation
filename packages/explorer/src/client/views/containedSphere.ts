@@ -114,6 +114,25 @@ export function containedSpherePrimitive(renderer?: WebGLRenderer): { geometry: 
 }
 
 /**
+ * A hollow outline for an unsupported file's sphere (2026-12-05, twin of 2D's hollow `.local-cell[data-kind="unsupported"]`):
+ * unlit in its neutral palette colour all the way round so neither dark nor light grounds lose the shadow side, with a
+ * screen-space silhouette ring and a nearly clear interior so the scene shows through and it cannot be mistaken for a
+ * solid `other` sphere or for a floating test/documentation ring.
+ */
+export const HOLLOW_SPHERE_FRAGMENT = `
+if (vHollow > 0.5) {
+  float hFacing = abs(dot(normalize(normal), normalize(vViewPosition)));
+  float hRadial = sqrt(max(0.0, 1.0 - hFacing * hFacing));
+  float hGrad = max(length(vec2(dFdx(hRadial), dFdy(hRadial))), 0.0001);
+  float hRadiusPx = 1.0 / hGrad;
+  float hEdgePx = (1.0 - hRadial) * hRadiusPx;
+  float hRimPx = min(2.0, max(1.15, 0.36 * hRadiusPx));
+  float hRim = 1.0 - smoothstep(hRimPx - 0.6, hRimPx + 0.6, hEdgePx);
+  outgoingLight = diffuseColor.rgb;
+  diffuseColor.a = vSpatialOpacity * mix(0.05, 1.0, hRim);
+}`;
+
+/**
  * The rim a sphere wears on its silhouette, by its `vChanged`: 1 for a sphere changed at the displayed history step
  * (2026-11-24), a Fresnel and pixel-width rim in `uChanged`; 2 plus a width in CSS pixels for a documented sphere (the
  * backing marks' trial, 2026-11-27), a line of that width on its silhouette in `uDocumented`, the 3D twin of a documented
@@ -128,7 +147,8 @@ if (vChanged.x > 2.5) {
   float facing = abs(dot(normalize(normal), normalize(vViewPosition)));
   float perPixel = 2.0 * max(fwidth(facing), 0.00001), width = vChanged.x - 2.0;
   float line = 1.0 - smoothstep((width - 0.5) * perPixel, (width + 0.5) * perPixel, facing);
-  outgoingLight = mix(outgoingLight, uDocumented, line * vChanged.y);
+  float docWeight = vHollow > 0.5 ? 0.33 : 1.0;
+  outgoingLight = mix(outgoingLight, uDocumented, line * vChanged.y * docWeight);
 } else if (vChanged.x > 0.5) {
   float facing = abs(dot(normalize(normal), normalize(vViewPosition)));
   float edge = 1.0 - smoothstep(0.0, 3.0 * fwidth(facing), facing);
@@ -151,8 +171,10 @@ export class ContainedSphereMaterial extends RawShaderMaterial {
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
 attribute float spatialOpacity;
 attribute vec2 spatialChanged;
+attribute float spatialHollow;
 varying float vSpatialOpacity;
-varying vec2 vChanged;${MARBLE_VERTEX_PARS}
+varying vec2 vChanged;
+varying float vHollow;${MARBLE_VERTEX_PARS}
 varying vec3 vSphereCenter;
 varying float vSphereRadius;
 varying vec3 vSphereRay;
@@ -171,7 +193,7 @@ bool containedSphereOutside(vec3 center, float radius) {
   }
   return false;
 }`)
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;\nvChanged = spatialChanged;${MARBLE_VERTEX}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;\nvChanged = spatialChanged;\nvHollow = spatialHollow;${MARBLE_VERTEX}`)
       .replace("#include <project_vertex>", `
 mat4 sphereModelView = modelViewMatrix * instanceMatrix;
 vec3 sphereCenter = sphereModelView[3].xyz;
@@ -205,6 +227,7 @@ uniform vec3 uChanged;
 uniform vec3 uDocumented;
 varying float vSpatialOpacity;
 varying vec2 vChanged;
+varying float vHollow;
 varying vec3 vSphereCenter;
 varying float vSphereRadius;
 varying vec3 vSphereRay;
@@ -233,7 +256,7 @@ containedViewPosition = -containedHit;
       .replace("#include <normal_fragment_begin>", `float faceDirection = 1.0;
 vec3 normal = normalize(containedHit - vSphereCenter);
 vec3 nonPerturbedNormal = normal;`)
-      .replace("#include <opaque_fragment>", `${MARBLE_SHINE}${CHANGED_RIM_FRAGMENT}\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `${MARBLE_SHINE}${HOLLOW_SPHERE_FRAGMENT}${CHANGED_RIM_FRAGMENT}\n#include <opaque_fragment>`);
     const uniforms = UniformsUtils.clone(ShaderLib.lambert.uniforms);
     uniforms.containedOutputSRGB = { value: true };
     uniforms.uMarbleOffers = { value: new Color() };
@@ -283,7 +306,7 @@ ${ShaderChunk.colorspace_pars_fragment}
 vec4 linearToOutputTexel(vec4 value) { return containedOutputSRGB ? sRGBTransferOETF(value) : value; }
 ` + shader.fragmentShader
     });
-    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v6";
+    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v7";
     this.onBeforeCompile = (_shader, renderer) => {
       if (!supportsContainedSphereSamples(renderer)) throw new Error("Per-sample sphere material requires sample variables/interpolation and the supported output pipeline; use native sphere geometry on this context.");
     };

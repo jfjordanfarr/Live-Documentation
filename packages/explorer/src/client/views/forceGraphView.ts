@@ -532,7 +532,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (!units) shownUnits.set(shape, units = shape.units.map(unit => {
       if (unit.kind !== "file") return { ...unit, color: undefined };
       const look = fileLook(unit.id, unit.archetype);
-      return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null) };
+      const hollow = Boolean(spatialNodeStyle(unit.archetype).hollow);
+      return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null), ...(hollow ? { hollow: true } : null) };
     }));
     return units;
   };
@@ -2650,6 +2651,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       });
       // A marble stays drawn on every file it colours, faded and dimmed with it; the history rim draws over the glass and veins (2026-11-24).
       forceGraphInstance?.nodeMarble((node: ForceGraphNode) => fileLook(node.id, node.archetype).marble);
+      forceGraphInstance?.nodeHollow((node: ForceGraphNode) => Boolean(spatialNodeStyle(node.archetype).hollow));
       forceGraphInstance?.nodeChanged((node: ForceGraphNode) => rimmed(changedNodes.has(node.id), emphasis));
       // Foreground subjects, hovered/attention targets and history-changed files stay exempt from distant depth fog (2026-11-25).
       forceGraphInstance?.nodeFogExempt((node: ForceGraphNode) => askedAbout.has(node.id) || node.id === hovered || node.id === focusedId || Boolean(attention?.has(node.id)) || changedNodes.has(node.id));
@@ -2783,6 +2785,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         radius: node => spatialNodeRadius(node, state.tuning.forceGraph),
         nodeColor: node => fileLook(node.id, node.archetype).color,
         marble: node => fileLook(node.id, node.archetype).marble,
+        hollow: node => Boolean(spatialNodeStyle(node.archetype).hollow),
         changed: () => false,
         fogExempt: () => false,
         linkColor: () => rgba(activePalette().scene.wire, 0.14),

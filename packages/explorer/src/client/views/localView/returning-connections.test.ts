@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ExplorerNodePayload } from "../../../shared/types";
 import { edgeKey, rankBranches } from "./branches";
-import { BACKWARD_STRENGTHS, backwardStrength, connectionCount, MANY_BACKWARD, RETURN_CLEARANCE, returnRoute, returningConnections } from "./returning-connections";
+import { BACKWARD_STRENGTHS, backwardStrength, connectionCount, foldedCycleConnections, MANY_BACKWARD, RETURN_CLEARANCE, returnRoute, returningConnections } from "./returning-connections";
 import type { LocalEdge } from "./types";
 
 function node(id: string): ExplorerNodePayload {
@@ -90,5 +90,62 @@ describe("a returning connection's route", () => {
     const above = { left: 300, right: 500, top: 0, bottom: 60 };
     const beyond = { left: 900, right: 1100, top: 10, bottom: 400 };
     expect(runHeight(returnRoute(from, to, [config, above, beyond, service]))).toBe(100 - RETURN_CLEARANCE);
+  });
+});
+
+describe("cycles hidden inside folded hub folders (2026-12-05)", () => {
+  const link = (source: string, target: string) => ({ source, target });
+
+  it("counts returning references when a folded pin itself participates in a cycle with a folded neighbor", () => {
+    // Direct mutual cycle: branch-renderer <-> controller (3 refs one way, 2 the other), plus unrelated folded neighbors.
+    const links = [
+      link("branch-renderer", "controller"), link("branch-renderer", "controller"), link("branch-renderer", "controller"),
+      link("controller", "branch-renderer"), link("controller", "branch-renderer"),
+      link("branch-renderer", "leafA"), link("leafB", "branch-renderer"),
+      link("branch-renderer", "branch-renderer")
+    ];
+    expect(foldedCycleConnections({
+      foldedAround: new Set(["branch-renderer"]),
+      drawnFiles: new Set(["branch-renderer"]),
+      links
+    })).toBe(2);
+  });
+
+  it("detects a folded 3-file ring around the pinned file", () => {
+    const links = [link("a", "b"), link("b", "c"), link("c", "a"), link("c", "a")];
+    expect(foldedCycleConnections({
+      foldedAround: new Set(["a"]),
+      drawnFiles: new Set(["a", "b"]),
+      links
+    })).toBe(1);
+  });
+
+  it("returns 0 for a pure leaf/type hub even when its folded consumers cycle among themselves", () => {
+    // types.ts only offers to consumers; branch-renderer and controller cycle with each other, not with types.ts.
+    const links = [
+      link("branch-renderer", "types"), link("controller", "types"),
+      link("branch-renderer", "controller"), link("controller", "branch-renderer")
+    ];
+    expect(foldedCycleConnections({
+      foldedAround: new Set(["types"]),
+      drawnFiles: new Set(["types"]),
+      links
+    })).toBe(0);
+  });
+
+  it("returns 0 when every member of the cycle is already drawn as a card or filtered out", () => {
+    const links = [link("a", "b"), link("b", "a"), link("c", "a")];
+    expect(foldedCycleConnections({
+      foldedAround: new Set(["a"]),
+      drawnFiles: new Set(["a", "b"]),
+      links
+    }), "cycle partner b is already drawn, not folded").toBe(0);
+    expect(foldedCycleConnections({
+      foldedAround: new Set(["a"]),
+      drawnFiles: new Set(["a"]),
+      links,
+      include: id => id !== "b"
+    }), "filtered-out cycle partner is ignored").toBe(0);
+    expect(foldedCycleConnections({ foldedAround: new Set(), drawnFiles: new Set(["a"]), links })).toBe(0);
   });
 });

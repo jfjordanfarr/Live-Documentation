@@ -17,8 +17,8 @@ const KIND_LABELS = {
 /** A kind the maps colour. */
 export type SpatialKind = keyof typeof KIND_LABELS;
 
-/** A kind's colour and its word. */
-export interface SpatialNodeStyle { color: Colour; label: string }
+/** A kind's colour, its word, and whether its 3D sphere draws as a hollow outline rather than a solid ball. */
+export interface SpatialNodeStyle { color: Colour; label: string; hollow?: true }
 
 /** The kind each archetype is drawn as; a document cited or citing is a `related-doc`. */
 const KIND_OF_ARCHETYPE: Readonly<Record<string, SpatialKind>> = {
@@ -41,7 +41,12 @@ export function spatialNodeStyles(): Readonly<Record<SpatialKind, SpatialNodeSty
   const palette = activePalette();
   let styles = stylesByPalette.get(palette);
   if (!styles) {
-    styles = Object.fromEntries((Object.keys(KIND_LABELS) as SpatialKind[]).map(kind => [kind, { color: palette.kind[COLOUR_OF_KIND[kind]], label: KIND_LABELS[kind] }])) as Record<SpatialKind, SpatialNodeStyle>;
+    styles = Object.fromEntries((Object.keys(KIND_LABELS) as SpatialKind[]).map(kind => [
+      kind,
+      kind === "unsupported"
+        ? { color: palette.kind[COLOUR_OF_KIND[kind]], label: KIND_LABELS[kind], hollow: true }
+        : { color: palette.kind[COLOUR_OF_KIND[kind]], label: KIND_LABELS[kind] }
+    ])) as Record<SpatialKind, SpatialNodeStyle>;
     stylesByPalette.set(palette, styles);
   }
   return styles;
@@ -153,17 +158,18 @@ const NO_COUNTS: MarbleCounts = { usedBy: 0, uses: 0 };
 /**
  * A file's two shares from its kind and the scan's counts. A document's citations are not counted: they are drawn as
  * citations, in their own colour, and the offers and uses colours are a file's references alone, so that a document is
- * its kind's plain glass.
+ * its kind's plain glass. An unsupported file no reader read carries no marble shares either (twin of its 2D hollow cell,
+ * 2026-12-05).
  */
 export function fileShares(id: string, archetype: string | undefined, counts: ReadonlyMap<string, MarbleCounts>): MarbleShares {
   const kind = spatialKindOf(archetype);
-  return kind === "document" || kind === "directory" ? { offers: 0, uses: 0 } : marbleShares(kind, counts.get(id) ?? NO_COUNTS);
+  return kind === "document" || kind === "directory" || kind === "unsupported" ? { offers: 0, uses: 0 } : marbleShares(kind, counts.get(id) ?? NO_COUNTS);
 }
 
-/** A file's marble under the palette in force; null for what is no file, a directory's hub. */
+/** A file's marble under the palette in force; null for a directory hub or an unsupported file (drawn hollow, never solid glass). */
 export function marbleOf(id: string, archetype: string | undefined, counts: ReadonlyMap<string, MarbleCounts>, palette: Palette = activePalette()): Marble | null {
   const kind = spatialKindOf(archetype);
-  return kind === "directory" ? null : { glass: palette.kind[COLOUR_OF_KIND[kind]], ...fileShares(id, archetype, counts), seed: marbleSeed(id) };
+  return kind === "directory" || kind === "unsupported" ? null : { glass: palette.kind[COLOUR_OF_KIND[kind]], ...fileShares(id, archetype, counts), seed: marbleSeed(id) };
 }
 
 /**

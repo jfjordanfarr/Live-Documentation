@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/containedSphere.ts`
-- Generated At: 2026-12-04T13:34:44.131Z
+- Generated At: 2026-12-05T04:01:21.835Z
 
 ## Authored
 ### Purpose
@@ -64,9 +64,19 @@ Enable the actual per-sample interpolation needed to preserve native MSAA covera
 ##### `containedSpherePrimitive` — Summary
 Choose the compatible native primitive before any shader compilation on unsupported contexts.
 
+#### `HOLLOW_SPHERE_FRAGMENT` {#symbol-hollow_sphere_fragment}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L122)
+
+##### `HOLLOW_SPHERE_FRAGMENT` — Summary
+A hollow outline for an unsupported file's sphere (2026-12-05, twin of 2D's hollow `.local-cell[data-kind="unsupported"]`):
+unlit in its neutral palette colour all the way round so neither dark nor light grounds lose the shadow side, with a
+screen-space silhouette ring and a nearly clear interior so the scene shows through and it cannot be mistaken for a
+solid `other` sphere or for a floating test/documentation ring.
+
 #### `CHANGED_RIM_FRAGMENT` {#symbol-changed_rim_fragment}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L126)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L145)
 
 ##### `CHANGED_RIM_FRAGMENT` — Summary
 The rim a sphere wears on its silhouette, by its `vChanged`: 1 for a sphere changed at the displayed history step
@@ -80,7 +90,7 @@ rises as the square root of the distance in from its silhouette, so that distanc
 
 #### `ContainedSphereMaterial` {#symbol-containedspherematerial}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L145)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L165)
 - Extends: `RawShaderMaterial`
 
 ##### `ContainedSphereMaterial` — Summary

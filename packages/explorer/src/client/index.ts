@@ -394,6 +394,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // was a text link here until 2026-11-02, which the owner never found; it is the Whole toggle of the toolbar now.
   let shownFiles: { shown: number; total: number; groups?: number; alone?: number } | null = null;
   let backwardConnections = 0;
+  let foldedCycleCount = 0;
+  const readFoldedCycles = (): number => Number(document.getElementById("map-connections")?.dataset.foldedCycleConnections ?? 0) || 0;
   // The strength the 3D button shows, so that its pulse plays only as the cue lights or rises.
   let shownStrength: BackwardStrength = "none";
   // Unshown inter-file connections in either map's Structure, for the neutral dot cue (2026-11-25).
@@ -451,8 +453,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     onShowNodeActions: (node, symbol, anchor) => showNodeActions(todayNode(node), symbol, anchor),
     onShowDirectoryActions: (directory, anchor) => showDirectoryActions(shownMoment?.directoryToday(directory) ?? directory, anchor),
     onBackwardConnections: count => {
-      if (count === backwardConnections) return;
+      const folded = readFoldedCycles();
+      if (count === backwardConnections && folded === foldedCycleCount) return;
       backwardConnections = count;
+      foldedCycleCount = folded;
       syncPerspectiveControls();
     },
     onUnshownConnections: count => {
@@ -1478,11 +1482,17 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       : state.perspective === "3d" ? "Show the whole picture: every file, the other groups and the lone files included" : "Show the whole picture: the scan root around what you asked about";
     mapButton.setAttribute("aria-pressed", String(state.perspective === "2d"));
     graphButton.setAttribute("aria-pressed", String(state.perspective === "3d"));
-    // The 3D button calls when the 2D picture draws connections against its left-to-right order (2026-11-02, counting the
-    // cycles' returns since 2026-11-15): amber, in two strengths by their number, with one slow pulse as it lights or
-    // rises a strength. Its name stays "3D"; the count is its description, by the tooltip. Never a switch of its own.
-    // Not where 3D is not offered: the cue would call to a control that cannot answer.
-    const strength = state.perspective === "2d" && threeDNotRefused() ? backwardStrength(backwardConnections) : "none";
+    // The 3D button calls when the 2D Flow picture draws connections against its left-to-right order (2026-11-02,
+    // counting the cycles' returns since 2026-11-15), or when hub folding hides a cycle that a folded pin itself
+    // belongs to (2026-12-05): amber, in two strengths by their number, with one slow pulse as it lights or rises a
+    // strength. Focused on 2D Flow where left-to-right direction is meaningful; never lit in 2D Structure (folder grid)
+    // or where 3D is not offered. Its name stays "3D"; the count is its description, by the tooltip.
+    foldedCycleCount = readFoldedCycles();
+    const inFlow2D = state.perspective === "2d" && isFlow2D && threeDNotRefused();
+    const drawnBackward = inFlow2D ? backwardConnections : 0;
+    const foldedBackward = inFlow2D && drawnBackward === 0 && !localView.getActivePath() && state.tuning.localMap.hubPins === "folders"
+      ? foldedCycleCount : 0;
+    const strength = inFlow2D ? backwardStrength(drawnBackward || foldedBackward) : "none";
     const rises = BACKWARD_STRENGTHS.indexOf(strength) > BACKWARD_STRENGTHS.indexOf(shownStrength);
     shownStrength = strength;
     graphButton.classList.toggle("has-backward-wires", strength !== "none");
@@ -1496,7 +1506,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (threeDNotRefused()) graphButton.removeAttribute("aria-disabled");
     else graphButton.setAttribute("aria-disabled", "true");
     graphButton.title = threeDLost ? WEBGL_LOST : !threeDNotRefused() ? WEBGL_REFUSED
-      : strength !== "none" ? `${backwardConnections} ${backwardConnections === 1 ? "connection runs" : "connections run"} backward in 2D. Explore this scope in 3D.` : "Local Map in 3D";
+      : drawnBackward > 0 ? `${drawnBackward} ${drawnBackward === 1 ? "connection runs" : "connections run"} backward in 2D. Explore this scope in 3D.`
+      : foldedBackward > 0 ? `${foldedBackward} ${foldedBackward === 1 ? "connection" : "connections"} in folded folders return in a cycle. Explore this scope in 3D.`
+      : "Local Map in 3D";
     state.retentionOrder = reconcileRetained(retentionState()).retentionOrder;
     historyControl.sync({
       visible: state.view === "map",

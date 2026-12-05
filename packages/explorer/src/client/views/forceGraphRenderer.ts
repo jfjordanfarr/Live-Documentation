@@ -190,6 +190,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   nodeMarble(read: (node: N) => Marble | null): this { this.options.style.marble = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for whether a sphere wears the history change rim (2026-11-24). */
   nodeChanged(read: (node: N) => boolean): this { this.options.style.changed = read; this.invalidateAppearance(); return this; }
+  /** Replace the rule for whether a sphere draws as a hollow outline (unsupported files, 2026-12-05). */
+  nodeHollow(read: (node: N) => boolean): this { this.options.style.hollow = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for the marks of its backing a sphere wears, its rim and its rings (the trial of 2026-11-27). */
   nodeBacking(read: (node: N) => SphereBacking): this { this.options.style.backing = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for whether a sphere stays exempt from distant aerial-perspective depth fog (2026-11-25). */

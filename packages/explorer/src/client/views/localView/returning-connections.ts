@@ -1,3 +1,4 @@
+import { greedyOrder, priceOf } from "./cycle-order";
 import { linksOf } from "./directory-flow";
 import type { LocalEdge } from "./types";
 
@@ -55,6 +56,75 @@ export const MANY_BACKWARD = 5;
 /** The 3D button's strength for a picture's number of connections drawn against its left-to-right order. */
 export function backwardStrength(count: number): BackwardStrength {
   return count >= MANY_BACKWARD ? "many" : count > 0 ? "some" : "none";
+}
+
+/** What {@link foldedCycleConnections} reads to detect genuine cycles hidden inside folded hub folders. */
+export interface FoldedCycleInput {
+  /** Files the hub fold folded around (the pinned/subject files when folding is active). */
+  foldedAround: ReadonlySet<string>;
+  /** Files currently drawn as cards in the picture; any neighbor outside this set was folded away. */
+  drawnFiles: ReadonlySet<string>;
+  /** Inter-file links of the graph currently shown (`source` uses `target`). */
+  links: readonly { source: string | { id: string }; target: string | { id: string } }[];
+  /** Display-filter predicate; defaults to including every file. */
+  include?: (nodeId: string) => boolean;
+}
+
+/**
+ * Returning references hidden when hub folding folds a cyclic file's neighbors into closed folders or cells (2026-12-05).
+ * Only a strongly connected component (cycle) inside the filtered 1-hop neighborhood that contains BOTH a folded-around
+ * file AND at least one undrawn (folded) neighbor counts: pure leaf/type hubs (e.g. `types.ts`, whose consumers may have
+ * cycles among themselves without involving the hub) return 0, and cycles whose members are already drawn as cards return 0.
+ * Counts returning references with the provider-first weighted greedy order (`greedyOrder`).
+ */
+export function foldedCycleConnections(input: FoldedCycleInput): number {
+  const { foldedAround, drawnFiles, links, include } = input;
+  if (!foldedAround.size) return 0;
+  const endpointOf = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
+  const neighborhood = new Set<string>(foldedAround);
+  for (const link of links) {
+    const source = endpointOf(link.source), target = endpointOf(link.target);
+    if (source === target) continue;
+    if (foldedAround.has(source) && (!include || include(target) || foldedAround.has(target))) neighborhood.add(target);
+    if (foldedAround.has(target) && (!include || include(source) || foldedAround.has(source))) neighborhood.add(source);
+  }
+  const ids = [...neighborhood].sort();
+  const successors = new Map(ids.map(id => [id, new Set<string>()]));
+  const referencesOf = new Map<string, number>();
+  for (const link of links) {
+    const source = endpointOf(link.source), target = endpointOf(link.target);
+    if (source === target || !neighborhood.has(source) || !neighborhood.has(target)) continue;
+    // Provider-first: `source` uses `target`, so the flow edge runs from `target` (provider) to `source` (consumer).
+    successors.get(target)!.add(source);
+    const pair = `${target}\0${source}`;
+    referencesOf.set(pair, (referencesOf.get(pair) ?? 0) + 1);
+  }
+  const index = new Map<string, number>(), low = new Map<string, number>();
+  const stack: string[] = [], onStack = new Set<string>(), components: string[][] = [];
+  const visit = (id: string): void => {
+    index.set(id, index.size); low.set(id, index.get(id)!); stack.push(id); onStack.add(id);
+    for (const next of successors.get(id)!) {
+      if (!index.has(next)) { visit(next); low.set(id, Math.min(low.get(id)!, low.get(next)!)); }
+      else if (onStack.has(next)) low.set(id, Math.min(low.get(id)!, index.get(next)!));
+    }
+    if (low.get(id) === index.get(id)) {
+      const component: string[] = [];
+      let member: string;
+      do { member = stack.pop()!; onStack.delete(member); component.push(member); } while (member !== id);
+      components.push(component);
+    }
+  };
+  for (const id of ids) if (!index.has(id)) visit(id);
+  let total = 0;
+  for (const members of components) {
+    if (members.length < 2) continue;
+    if (!members.some(id => foldedAround.has(id)) || !members.some(id => !drawnFiles.has(id))) continue;
+    const files = [...members].sort();
+    const weight = files.map(provider => files.map(consumer => referencesOf.get(`${provider}\0${consumer}`) ?? 0));
+    const order = greedyOrder(weight, true);
+    total += priceOf(order, weight, order).backward;
+  }
+  return total;
 }
 
 /** A box the map lays out, a card's or a closed directory's, in the wires' frame. */
