@@ -384,9 +384,12 @@ test("the far looks' standard for a name counts a shortened name apart, and stil
   // its row holds (2026-11-22): More at its held size leaves that name less room than it is wide, in any window.
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, cardMaxWidth: 240, searchStarts: 0 } } })
   });
-  // Every connected file a card (EVERY_CARD): the names this case reads are cards of the picture Pin That Many Use folds by default since 2026-12-04.
+  // Every connected file a card (EVERY_CARD): the names this case reads are cards of the picture Pin That Many Use folds
+  // by default since 2026-12-04; cardMaxWidth: 240 holds bootstrap/index.ts to the narrow column width where
+  // inferDefaultEntryNodeId is shortened even when a sibling in the same column grows wider (webgl-support.ts reached
+  // 464 px natural width on 2026-12-04, letting inferDefaultEntryNodeId fit whole on one line without the cap).
   await page.goto(`/?view=local&node=${encodeURIComponent(CHAIN_REPOSITORY[0])}`);
   await page.locator(".local-placed").waitFor();
   await still(page);

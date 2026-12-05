@@ -129,11 +129,22 @@ for (const { name, subject, snapshot } of subjects) {
       await expect(page.locator(`.force-graph-label[data-node-id="${id}"]`), `${id}'s name is dimmed`).toHaveAttribute("data-context", "true");
     }
     if (expected.lone.length) {
-      await expect.poll(async () => {
+      const shownLone = async (): Promise<number> => {
         let shown = 0;
         for (const id of expected.lone) if (await page.locator(`.force-graph-label[data-node-id="${id}"]`).isVisible()) shown++;
         return shown;
-      }, { timeout: 10_000, message: "the lone files' names are placed on screen" }).toBeGreaterThan(0);
+      };
+      // When the subject has only one lone neighbour (as HUB does since 2026-12-04, after knowledge-sources.spec.ts
+      // stopped importing liveDocumentationConfig.ts), its sphere may stand behind the hub's own focus label from the
+      // initial angle; orbiting clears that occlusion so the placer still proves the lone file's name is placed on screen.
+      if (await shownLone() === 0) {
+        await page.mouse.move(640, 400);
+        await page.mouse.down();
+        await page.mouse.move(820, 280, { steps: 12 });
+        await page.mouse.up();
+        await page.mouse.move(10, 10);
+      }
+      await expect.poll(shownLone, { timeout: 10_000, message: "the lone files' names are placed on screen" }).toBeGreaterThan(0);
     }
     if ("file" in subject) {
       const spheres = new Map((await renderedNodes(page)).map(node => [node.id, node.opacity]));
