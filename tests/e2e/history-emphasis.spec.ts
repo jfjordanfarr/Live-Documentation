@@ -470,11 +470,12 @@ test.describe("inside the wrappers", () => {
 });
 
 /**
- * Inside veils (2026-11-11), over the veiling sample (`veilScript`), whose `big` tree passes the files a picture draws
- * within skins, `DRAWN_FILES`: while its small `wide` tree stands, `big` is veiled whole, one milky bubble; once `wide`
- * is gone, `big` is open and the last three innermost directories of its last directory are veiled bubbles within it.
- * A change the picture does not draw as a dot lights the innermost bubble drawn that holds it, read from the balloons'
- * uploaded `spatialLit`.
+ * Inside veils (2026-11-11; nested cell bags, 2026-12-05), over the veiling sample (`veilScript`), whose `big` tree
+ * passes the files a picture draws within skins, `DRAWN_FILES`: while its small `wide` tree stands, `big` is veiled by
+ * the picture's budget and renders its subdirectories as nested cell bags (`big/d00..`) with zero file dots drawn; once
+ * `wide` is gone, `big` is open and the last three innermost directories of its last directory are veiled bubbles
+ * within it. A change the picture does not draw as a dot lights the innermost bubble drawn that holds it, read from
+ * the balloons' uploaded `spatialLit`.
  *
  * The sample is sized from the product's own budget, here and where it is built (2026-11-22). It was written as 1,050
  * files against a budget of 1,024; when the budget became 2,048 it veiled nothing, and both cases failed in the gate on
@@ -523,17 +524,20 @@ test.describe("inside veils", () => {
     expect(drawn.files.some(file => file.lit === 1)).toBe(false);
   });
 
-  test("a body veiled whole lights for a change in it, and the body beside it does not", async ({ page, context }) => {
+  test("a body veiled by the picture's budget shows nested cell bags and lights the changed bag, not its siblings or the body beside it", async ({ page, context }) => {
     await emphasis("glow")({ context });
     await observeGraph(page);
     await sampleFitsBudget(page);
     await page.goto(veiling(await commitWith(page, "Touch a corner of the big tree", "history-veil")));
-    await balloonsDrawn(page, ["directory:big"]);
+    const touchedBag = VEILS.touchedWhole.split("/").slice(0, 2).join("/");
+    await balloonsDrawn(page, [touchedBag]);
     const drawn = await drawnBubbles(page);
-    const veil = unit(drawn.balloons, "directory:big");
+    expect(drawn.balloons.filter(balloon => balloon.seed === "directory:big").length, "big shows nested subdirectory cell bags rather than one blank ball").toBeGreaterThan(1);
+    expect(drawn.files.filter(file => file.seed === "directory:big"), "a veiled body draws zero file dots").toEqual([]);
+    const veil = unit(drawn.balloons, touchedBag);
     expect(veil.veiled).toBe(true);
     expect(veil.lit).toBe(1);
-    expect(drawn.balloons.filter(balloon => balloon.lit === 1).map(balloon => balloon.id)).toEqual(["directory:big"]);
+    expect(drawn.balloons.filter(balloon => balloon.lit === 1).map(balloon => balloon.id)).toEqual([touchedBag]);
     expect(drawn.files.filter(file => file.seed === "directory:wide").length).toBe(10);
     expect(drawn.files.some(file => file.lit === 1)).toBe(false);
     expect(drawn.skins.every(item => item.lit === 0)).toBe(true);
