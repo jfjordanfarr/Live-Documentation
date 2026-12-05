@@ -25,8 +25,8 @@ import {
 } from "./dependencies";
 import { inferDomDependencies } from "./heuristics/dom";
 import { inferRouteDependencies } from "./heuristics/routes";
-import { typeScriptBeyondDepth } from "./processMark";
 import { inferScriptKind, collectExportedSymbols } from "./symbolExtraction";
+import { typeScriptBeyondDepth } from "./typeScriptDepth";
 
 // ============================================================================
 // Constants

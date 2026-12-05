@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/shared/scannerBuilder.test.ts`
-- Generated At: 2026-11-25T06:34:15.157Z
+- Generated At: 2026-12-05T03:56:40.378Z
 
 ## Authored
 ### Purpose
@@ -27,9 +27,11 @@ _No public symbols detected_
 - `node:module` - `isBuiltin`
 - `node:os`
 - `node:path`
+- `node:zlib` - `gunzipSync`
 - [`scannerBuilder.BuildScannerHtmlResult`](./scannerBuilder.ts.mdmd.md#symbol-buildscannerhtmlresult) (type-only)
 - [`scannerBuilder.SCANNER_GRAMMARS`](./scannerBuilder.ts.mdmd.md#symbol-scanner_grammars)
 - [`scannerBuilder.buildScannerHtml`](./scannerBuilder.ts.mdmd.md#symbol-buildscannerhtml)
+- [`scannerBuilder.hasHtmlScriptEscapeHazard`](./scannerBuilder.ts.mdmd.md#symbol-hashtmlscriptescapehazard)
 - [`scannerBuilder.scannerCspForHash`](./scannerBuilder.ts.mdmd.md#symbol-scannercspforhash)
 - `vitest` - `afterAll`, `beforeAll`, `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

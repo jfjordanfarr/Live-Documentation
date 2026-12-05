@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/unconnected-symbols.test.ts`
-- Generated At: 2026-11-25T02:53:40.660Z
+- Generated At: 2026-12-05T03:56:39.913Z
 
 ## Authored
 ### Purpose
@@ -21,10 +21,12 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`subgraph-builder.buildSelfLoopEdges`](./subgraph-builder.ts.mdmd.md#symbol-buildselfloopedges)
 - [`unconnected-symbols.CardExpansionLevel`](./unconnected-symbols.ts.mdmd.md#symbol-cardexpansionlevel) (type-only)
 - [`unconnected-symbols.symbolDisclosurePlan`](./unconnected-symbols.ts.mdmd.md#symbol-symboldisclosureplan-function)
 - [`unconnected-symbols.unconnectedRow`](./unconnected-symbols.ts.mdmd.md#symbol-unconnectedrow-function)
-- [`unconnected-symbols.unconnectedSymbols`](./unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols)
+- [`unconnected-symbols.unconnectedSymbols`](./unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols-function)
+- [`symbolAnchors.normalizeSymbolIdentifier`](../symbolAnchors.ts.mdmd.md#symbol-normalizesymbolidentifier)
 - [`types.ExplorerLinkPayload`](../../../shared/types.ts.mdmd.md#symbol-explorerlinkpayload) (type-only)
 - [`types.ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 - `vitest` - `describe`, `expect`, `it`

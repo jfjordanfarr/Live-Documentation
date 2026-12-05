@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/scannerBuilder.ts`
-- Generated At: 2026-12-04T13:34:49.929Z
+- Generated At: 2026-12-05T03:56:40.391Z
 
 ## Authored
 ### Purpose
@@ -18,28 +18,28 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Use
 ### Public Symbols
 #### `ScannerEmbeddedMeta` {#symbol-scannerembeddedmeta}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L32)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L49)
 
 ##### `ScannerEmbeddedMeta` — Summary
 Metadata embedded alongside a stored-form scan inside `#live-docs-scan-meta`.
 
 #### `BuildScannerHtmlOptions` {#symbol-buildscannerhtmloptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L46)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L63)
 
 ##### `BuildScannerHtmlOptions` — Summary
 Options controlling {@link buildScannerHtml}.
 
 #### `BuildScannerHtmlResult` {#symbol-buildscannerhtmlresult}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L58)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L75)
 
 ##### `BuildScannerHtmlResult` — Summary
 Result returned by {@link buildScannerHtml}.
 
 #### `SCANNER_GRAMMARS` {#symbol-scanner_grammars}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L87)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L110)
 
 ##### `SCANNER_GRAMMARS` — Summary
 The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads, as absolute paths: the
@@ -52,14 +52,23 @@ checkout, which a git worktree does not have, so the scanning page could not be 
 
 #### `scannerCspForHash` {#symbol-scannercspforhash}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L103)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L126)
 
 ##### `scannerCspForHash` — Summary
 Formats the strict `file://`-verified Content-Security-Policy header for a given script SHA-256 hash.
 
+#### `hasHtmlScriptEscapeHazard` {#symbol-hashtmlscriptescapehazard}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L150)
+
+##### `hasHtmlScriptEscapeHazard` — Summary
+Simulates the HTML5 script-data tokenizer over an inline `<script>` body and reports whether it would prematurely
+terminate on `</script` or end in `script data double escaped state` (where the real closing `</script>` tag would
+be swallowed as script text).
+
 #### `buildScannerHtml` {#symbol-buildscannerhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L222)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L309)
 - Parameters: `options`: [`BuildScannerHtmlOptions`](#symbol-buildscannerhtmloptions)
 
 ##### `buildScannerHtml` — Summary

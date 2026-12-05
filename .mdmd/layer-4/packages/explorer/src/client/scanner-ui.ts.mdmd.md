@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-04T15:54:30.516Z
+- Generated At: 2026-12-05T03:56:37.570Z
 
 ## Authored
 ### Purpose
@@ -20,35 +20,35 @@ The leave-out screen is drawn while its walk of the folder goes (since 2026-12-0
 ### Public Symbols
 #### `ScannerUiState` {#symbol-scanneruistate}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L61)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L62)
 
 ##### `ScannerUiState` — Summary
 High-level UI phase of the single-file scanning page.
 
 #### `OpenExplorerPayload` {#symbol-openexplorerpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L64)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L65)
 
 ##### `OpenExplorerPayload` — Summary
 Result passed when the scanning page hands off a verified scan to the Explorer.
 
 #### `LiveDocsScannerHandle` {#symbol-livedocsscannerhandle}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L79)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L80)
 
 ##### `LiveDocsScannerHandle` — Summary
 Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification.
 
 #### `ScannerControllerOptions` {#symbol-scannercontrolleroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L95)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L96)
 
 ##### `ScannerControllerOptions` — Summary
 Configuration for {@link createScannerController}.
 
 #### `ScannerController` {#symbol-scannercontroller}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L109)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L110)
 
 ##### `ScannerController` — Summary
 Controller returned by {@link createScannerController}.
@@ -75,7 +75,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `SCAN_WORDS` {#symbol-scan_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1058)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1067)
 
 ##### `SCAN_WORDS` — Summary
 The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -86,7 +86,7 @@ same words, as the first pass's did under the second's until 2026-12-03.
 
 #### `SCAN_BAR` {#symbol-scan_bar}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1072)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1081)
 
 ##### `SCAN_BAR` — Summary
 Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
@@ -96,7 +96,7 @@ owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, readin
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1086)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1095)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
@@ -104,14 +104,14 @@ Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the
 
 #### `NOT_LOOKED_INSIDE` {#symbol-not_looked_inside}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1101)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1110)
 
 ##### `NOT_LOOKED_INSIDE` — Summary
 The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own.
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1141)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1150)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 
@@ -147,6 +147,9 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 - [`workspaceFiles.FolderEntries`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-folderentries) (type-only)
 - [`workspaceFiles.GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost) (type-only)
 - [`clipboard.writeClipboard`](./copy/clipboard.ts.mdmd.md#symbol-writeclipboard)
+- [`large-folder-warning.DuplicateCopyGroup`](./large-folder-warning.ts.mdmd.md#symbol-duplicatecopygroup) (type-only)
+- [`large-folder-warning.evaluateLargeFolderWarning`](./large-folder-warning.ts.mdmd.md#symbol-evaluatelargefolderwarning)
+- [`large-folder-warning.readBrowserHeapLimit`](./large-folder-warning.ts.mdmd.md#symbol-readbrowserheaplimit)
 - [`sources-facts.UNSUPPORTED`](./panels/sources-facts.ts.mdmd.md#symbol-unsupported)
 - [`sources-facts.UNSUPPORTED_COUNT`](./panels/sources-facts.ts.mdmd.md#symbol-unsupported_count)
 - [`sources-facts.UNSUPPORTED_SENTENCE`](./panels/sources-facts.ts.mdmd.md#symbol-unsupported_sentence)
@@ -154,9 +157,12 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 - [`scan-worker.WorkerNews`](./scan-worker.ts.mdmd.md#symbol-workernews) (type-only)
 - [`scan-worker.answerFrom`](./scan-worker.ts.mdmd.md#symbol-answerfrom)
 - [`stored-scan.EmbeddedScanMeta`](./stored-scan.ts.mdmd.md#symbol-embeddedscanmeta) (type-only)
-- [`stored-scan.base64ToBytes`](./stored-scan.ts.mdmd.md#symbol-base64tobytes)
 - [`stored-scan.hydrateStoredScan`](./stored-scan.ts.mdmd.md#symbol-hydratestoredscan)
 - [`stored-scan.serializeSelfContainedHtml`](./stored-scan.ts.mdmd.md#symbol-serializeselfcontainedhtml)
+- [`worker-block.checkedBlock`](./worker-block.ts.mdmd.md#symbol-checkedblock)
+- [`worker-block.grammarBlockKey`](./worker-block.ts.mdmd.md#symbol-grammarblockkey)
+- [`worker-block.grammarBlockSelector`](./worker-block.ts.mdmd.md#symbol-grammarblockselector)
+- [`worker-block.unpackedBlock`](./worker-block.ts.mdmd.md#symbol-unpackedblock)
 - [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - [`template.sidebar`](../shared/template.html.mdmd.md#symbol-sidebar)
 - [`generatorCore.ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent) (type-only)

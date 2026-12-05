@@ -16,7 +16,7 @@ import { candidateStarts, layoutStarts, pictureScore, signalsOf, startName, star
 import { layoutScene, planBranches, type Scene } from "../../packages/explorer/src/client/views/localView/branch-scene";
 import { exploreBranches, orderExploration, type BranchGraph, type Exploration } from "../../packages/explorer/src/client/views/localView/branches";
 import { horizontalWire, returningLinks, standingOrders, walkCycleTrials } from "../../packages/explorer/src/client/views/localView/cycle-trials";
-import { unconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
+import { unconnectedSymbols, type UnconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { addPin, EMPTY_PIN_SET, type PinSet } from "../../packages/explorer/src/client/views/pin-state";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../packages/explorer/src/shared/types";
 import type { Capture } from "./capture";
@@ -81,7 +81,7 @@ export interface Evaluation {
    */
   cycleSearch: CycleSearch | null;
   /** Unconnected-symbol state computed from the full graph at evaluate(), reused by evaluateAlignment. */
-  unconnected?: { choice: UnconnectedRows; alone: ReadonlyMap<string, ReadonlySet<string>> };
+  unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols };
 }
 
 /** A cycle trial's terms: the page's signals against the standing picture, the wires' horizontal length, the returning links. */
@@ -123,7 +123,7 @@ export function includeNode(pins: PinSet, subject: string, filters = payloadToSn
 
 /** A fresh scene for one fixed order, with optional equalities for an alignment trial. */
 function placeConfiguration(capture: Capture, run: ScopeRun, config: LabConfig, branches: BranchGraph, alignments: readonly BoundaryAlignment[] = [],
-  unconnected?: { choice: UnconnectedRows; alone: ReadonlyMap<string, ReadonlySet<string>> }): { scene: Scene; metrics: Map<string, CardMetrics> } {
+  unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols }): { scene: Scene; metrics: Map<string, CardMetrics> } {
   const plan = planBranches(branches, config.membranePadding);
   const measurer = capturedMeasurer(capture, branches, { pins: scopePins(run), selected: retainedSubject(run), collapseOnPin: getDefaultTuning().localMap.collapseOnPin, symbolOrder: config.symbolOrder, unconnected });
   const scene = layoutScene(plan, branches, measurer, {
@@ -203,7 +203,7 @@ export function evaluate(capture: Capture, graph: ExplorerGraphPayload, run: Sco
  */
 function searchCycles(capture: Capture, run: ScopeRun, config: LabConfig, explore: (orders?: ReadonlyMap<string, readonly string[]>) => Exploration,
   exploration: Exploration, branches: BranchGraph, scene: Scene, score: number,
-  unconnected?: { choice: UnconnectedRows; alone: ReadonlyMap<string, ReadonlySet<string>> }): CycleSearch {
+  unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols }): CycleSearch {
   const costs = { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: getDefaultTuning().localMap.churnCost,
     evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity };
   // The first draw's price is already the search's: `layoutStarts` priced it by `pictureScore`, churn aside.

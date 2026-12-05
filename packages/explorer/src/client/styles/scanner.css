@@ -439,6 +439,39 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     overflow: hidden;
 }
 
+/* Large-folder memory & repeated-copy warning banner (Option B) */
+.scanner-size-banner {
+    border: 1px solid var(--signal-cue);
+    border-radius: 8px;
+    background: var(--ground-card);
+    padding: 8px 12px;
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.scanner-size-banner .scanner-icon {
+    color: var(--signal-cue);
+}
+
+.scanner-size-text {
+    flex: 1;
+    min-width: min(240px, 100%);
+    color: var(--text-strong);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.scanner-size-action {
+    flex: none;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Ignore files notice banner */
 .scanner-found-banner {
     border: 1px solid var(--line-interactive);
@@ -733,6 +766,20 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 .scanner-line-group {
     border-bottom: 1px solid var(--line-border);
     padding: 2px 0;
+}
+
+/*
+ * Left Out block and rule rows can carry both a wide "look like your own code" badge and folder/file counts beside a
+ * block heading or pattern path. Allowing wrap while keeping a readable floor on the label prevents the heading from
+ * collapsing into a narrow vertical strip or pushing counts and the remove button out of the column.
+ */
+.scanner-line-group .scanner-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+
+.scanner-line-group .scanner-row-grow {
+    flex: 1 1 180px;
 }
 
 .scanner-row-grow {

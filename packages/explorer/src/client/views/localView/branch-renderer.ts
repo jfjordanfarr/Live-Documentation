@@ -27,7 +27,7 @@ import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE, type PictureSize } 
 import { connectionCount, returningConnections } from "./returning-connections";
 import { attendConnections, releaseConnections } from "./symbol-highlight";
 import type { LocalEdge } from "./types";
-import { symbolDisclosurePlan, unconnectedRow, unconnectedSymbols, type CardExpansionLevel } from "./unconnected-symbols";
+import { symbolDisclosurePlan, unconnectedRow, unconnectedSymbols, type CardExpansionLevel, type UnconnectedSymbols } from "./unconnected-symbols";
 import { hubLine, NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
 
@@ -370,8 +370,8 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
 }
 
 /** Each graph's unconnected symbols, worked out once for the graph the map shows (today's, or a moment of the history's). */
-const unconnectedByGraph = new WeakMap<ExplorerGraphPayload,ReadonlyMap<string, ReadonlySet<string>>>();
-function unconnectedOf(graph: ExplorerGraphPayload):ReadonlyMap<string, ReadonlySet<string>> {
+const unconnectedByGraph = new WeakMap<ExplorerGraphPayload, UnconnectedSymbols>();
+function unconnectedOf(graph: ExplorerGraphPayload): UnconnectedSymbols {
   let found = unconnectedByGraph.get(graph);
   if (!found) unconnectedByGraph.set(graph, found = unconnectedSymbols(graph));
   return found;

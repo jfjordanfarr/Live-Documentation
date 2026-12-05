@@ -12,30 +12,30 @@
 
 import { attachGlobalErrorHandler } from "./errors";
 import { mountExplorerBundle } from "./index";
-import { serveScan } from "./scan-worker";
 import { createScannerController, type LiveDocsScannerHandle } from "./scanner-ui";
 import { readEmbeddedScan } from "./stored-scan";
+import { verifiedWorkerScript, vouchForBlocks } from "./worker-block";
 
 interface WindowWithScanner extends Window {
   __liveDocsScanner?: LiveDocsScannerHandle;
 }
 
-// The same script runs in two places: the page, and the worker the page makes from it to run a scan off its own thread
-// (`scan-worker.ts`, 2026-12-04), where there is no document.
-if (typeof document === "undefined") {
-  serveScan(self as unknown as Parameters<typeof serveScan>[0]);
-} else {
-  startPage();
-}
+/**
+ * The SHA-256 hashes of every non-executable code block carried in this page (the scan worker and each tree-sitter
+ * WebAssembly grammar), written into this script by the build (`scannerBuilder.ts`); each block is run or compiled
+ * only when it matches its hash (`worker-block.ts`).
+ */
+declare const SCAN_BLOCK_HASHES: Readonly<Record<string, string>>;
+
+startPage();
 
 function startPage(): void {
   attachGlobalErrorHandler();
+  vouchForBlocks(SCAN_BLOCK_HASHES);
   // Capture BEFORE any DOM mutation (including applyPalette, Explorer mounting, or scanner UI rendering) so self-saved
   // HTML files always carry the untouched original executable <script> and keep the exact same SHA-256 CSP hash.
   const pristineRoot = document.documentElement.cloneNode(true) as HTMLElement;
-  // The page's own script, from which the scan's worker is made: known only while the script first runs.
-  const ownScript = document.currentScript;
-  void bootScannerPage(pristineRoot, () => ownScript?.textContent ?? "");
+  void bootScannerPage(pristineRoot, () => verifiedWorkerScript());
 }
 
 /** Starts a clean New Scan session, tearing down any mounted Explorer/WebGL state cleanly. */
@@ -50,7 +50,7 @@ function resetForNewScan(): void {
   }
 }
 
-async function bootScannerPage(pristineRoot: HTMLElement, ownScript: () => string): Promise<void> {
+async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Promise<string>): Promise<void> {
   const shell = document.getElementById("scanner-shell");
   if (!shell) {
     throw new Error("Expected #scanner-shell element in scanning page.");
@@ -59,7 +59,7 @@ async function bootScannerPage(pristineRoot: HTMLElement, ownScript: () => strin
   const controller = createScannerController({
     shell,
     pristineRoot,
-    ownScript,
+    workerScript,
     onOpenExplorer: (payload) => {
       mountExplorerBundle(payload.data, {
         scan: { bytes: payload.bytes, meta: payload.meta },

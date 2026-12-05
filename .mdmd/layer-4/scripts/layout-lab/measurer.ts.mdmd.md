@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/measurer.ts`
-- Generated At: 2026-12-04T16:44:40.153Z
+- Generated At: 2026-12-05T03:56:41.328Z
 
 ## Authored
 ### Purpose
@@ -72,6 +72,7 @@ A measurer over the capture for one exploration.
 - [`returning-connections.connectionCount`](../../packages/explorer/src/client/views/localView/returning-connections.ts.mdmd.md#symbol-connectioncount)
 - [`returning-connections.returningConnections`](../../packages/explorer/src/client/views/localView/returning-connections.ts.mdmd.md#symbol-returningconnections-function)
 - [`types.LocalEdge`](../../packages/explorer/src/client/views/localView/types.ts.mdmd.md#symbol-localedge) (type-only)
+- [`unconnected-symbols.UnconnectedSymbols`](../../packages/explorer/src/client/views/localView/unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols-interface) (type-only)
 - [`unconnected-symbols.symbolDisclosurePlan`](../../packages/explorer/src/client/views/localView/unconnected-symbols.ts.mdmd.md#symbol-symboldisclosureplan-function)
 - [`unconnected-symbols.unconnectedRow`](../../packages/explorer/src/client/views/localView/unconnected-symbols.ts.mdmd.md#symbol-unconnectedrow-function)
 - [`word-seams.countOf`](../../packages/explorer/src/client/views/localView/word-seams.ts.mdmd.md#symbol-countof)

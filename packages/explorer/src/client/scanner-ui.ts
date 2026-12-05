@@ -11,8 +11,8 @@
  *   opening a saved `.fpk` scan directly.
  * - Drives leave-out selection from `@live-documentation/engine/tooling/leaveOutModel` (`createLeaveOutSession`),
  *   runs `runLiveDocs` from `@live-documentation/generator/generatorCore` with `storedForm.skipMarkdownOutput: true` in a
- *   worker made from the page's own script (`scan-worker.ts`), verifies the emitted bytes via `hydrateStoredScan`, and
- *   hands off to the Explorer.
+ *   worker made from the page's verified worker block (`scan-worker-entry.ts`, `worker-block.ts`), verifies the emitted
+ *   bytes via `hydrateStoredScan`, and hands off to the Explorer.
  *
  * @module scanner-ui
  */
@@ -44,14 +44,15 @@ import type { LeftOut } from "@live-documentation/stored-form";
 
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { writeClipboard } from "./copy/clipboard";
+import { evaluateLargeFolderWarning, readBrowserHeapLimit, type DuplicateCopyGroup } from "./large-folder-warning";
 import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
 import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import {
-  base64ToBytes,
   hydrateStoredScan,
   serializeSelfContainedHtml,
   type EmbeddedScanMeta
 } from "./stored-scan";
+import { checkedBlock, grammarBlockKey, grammarBlockSelector, unpackedBlock } from "./worker-block";
 
 // ============================================================================
 // Public types
@@ -97,8 +98,8 @@ export interface ScannerControllerOptions {
   shell: HTMLElement;
   /** Pristine clone of `document.documentElement` captured before any runtime DOM mutation. */
   pristineRoot: HTMLElement;
-  /** The page's own executable script, from which a scan's worker is made (`scan-worker.ts`). */
-  ownScript: () => string;
+  /** The scan's worker script, carried in the page and checked against its build (`worker-block.ts`); refused in words otherwise. */
+  workerScript: () => Promise<string>;
   /** Callback that mounts the hydrated Explorer bundle and reveals `#sidebar` + `#main`. */
   onOpenExplorer: (payload: OpenExplorerPayload) => void;
   /** Callback that cleanly resets back to a fresh scan session. */
@@ -163,7 +164,6 @@ interface WebkitDirectoryEntryLike extends WebkitEntryLike {
 
 interface WindowWithScannerApi extends Window {
   showDirectoryPicker?: (options?: { mode?: "read" }) => Promise<DirectoryHandleLike>;
-  __liveDocsScanner?: LiveDocsScannerHandle;
 }
 
 // ============================================================================
@@ -533,19 +533,14 @@ export function createPageGrammars(doc: Document = document): GrammarHost {
     const cached = cache.get(key);
     if (cached) return cached;
     const promise = (async (): Promise<Uint8Array> => {
-      const selector = `script[type="application/octet-stream"][data-grammar="${CSS.escape(key)}"]`;
-      const node = doc.querySelector<HTMLScriptElement>(selector);
-      const b64 = node?.textContent?.trim();
-      if (!b64) {
-        throw new Error(`The scanning page holds no WebAssembly payload for grammar "${key}".`);
-      }
-      const packed = base64ToBytes(b64);
-      const stream = new Blob([new Uint8Array(packed)])
-        .stream()
-        .pipeThrough(new DecompressionStream("gzip"));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
+      const node = doc.querySelector<HTMLScriptElement>(grammarBlockSelector(key));
+      // Compiled only when it is the grammar the page was built with (`worker-block.ts`, 2026-12-04).
+      return unpackedBlock(await checkedBlock(grammarBlockKey(key), node?.textContent));
     })();
     cache.set(key, promise);
+    void promise.catch(() => {
+      if (cache.get(key) === promise) cache.delete(key);
+    });
     return promise;
   };
 
@@ -561,6 +556,8 @@ interface FolderAdapter {
   host: FileHost;
   /** How many files the folder's listing has found so far: what "Listing Files... (n)" says. */
   filesListed: () => number;
+  /** Total on-disk byte size of readable kept files when already known without opening handles, else `null`. */
+  readableBytesOf?: (keptFiles: readonly string[]) => number | null;
 }
 
 /** How long the page's work may hold its thread before it gives the page a turn to answer and draw, in milliseconds. */
@@ -1039,7 +1036,19 @@ async function createFileListAdapter(
     grammars
   });
 
-  return { label, source, host, filesListed: () => fileMap.size };
+  return {
+    label,
+    source,
+    host,
+    filesListed: () => fileMap.size,
+    readableBytesOf: (keptFiles: readonly string[]): number => {
+      let total = 0;
+      for (const rel of keptFiles) {
+        if (hasReader(rel)) total += fileMap.get(rel)?.size ?? 0;
+      }
+      return total;
+    }
+  };
 }
 
 // ============================================================================
@@ -1528,6 +1537,33 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el("span", { text: "Choose another folder" })
     );
 
+    // Large-folder memory & repeated-copy warning banner (Option B, chosen 2026-12-04 Turn 3)
+    let activeWarningCopies: DuplicateCopyGroup | null = null;
+    const sizeBannerText = el("span", { id: "scanner-size-text", class: "scanner-size-text" });
+    const sizeKeepOneBtn = el("button", {
+      id: "scanner-size-keep-one",
+      type: "button",
+      class: "scanner-btn scanner-btn--sm scanner-size-action",
+      hidden: true
+    });
+    sizeKeepOneBtn.addEventListener("click", () => {
+      const copies = activeWarningCopies;
+      if (!copies) return;
+      commitSessionEdit(() => {
+        session.addBlock(
+          `Other copies of ${copies.keep}`,
+          copies.leaveOut.map((folder) => folderPattern(folder))
+        );
+      });
+    });
+    const sizeBanner = el(
+      "div",
+      { id: "scanner-size-banner", class: "scanner-size-banner", role: "status", hidden: true },
+      svgIcon("alert"),
+      sizeBannerText,
+      sizeKeepOneBtn
+    );
+
     // Ignore-file notice banner
     const foundOpenBtn = el(
       "button",
@@ -1820,6 +1856,39 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           redraw();
         });
         container.append(el("li", { "data-key": `more:${key}` }, moreBtn));
+      }
+    };
+
+    const renderSizeBanner = (result: LeaveOutEvaluation): void => {
+      const heapLimitBytes = readBrowserHeapLimit();
+      const readableBytes = heapLimitBytes === null && adapter.readableBytesOf ? adapter.readableBytesOf(result.kept) : null;
+      const warning = evaluateLargeFolderWarning({
+        keptFiles: result.kept,
+        ended: result.ended,
+        ignoreCase: result.ignoreCase,
+        heapLimitBytes,
+        readableBytes
+      });
+      if (!warning) {
+        activeWarningCopies = null;
+        sizeBanner.hidden = true;
+        delete sizeBanner.dataset.severity;
+        sizeKeepOneBtn.hidden = true;
+        sizeKeepOneBtn.removeAttribute("title");
+        return;
+      }
+      activeWarningCopies = warning.copies;
+      sizeBanner.hidden = false;
+      sizeBanner.dataset.severity = warning.severity;
+      sizeBannerText.textContent = warning.message;
+      if (warning.copies && warning.keepOneLabel) {
+        sizeKeepOneBtn.hidden = false;
+        sizeKeepOneBtn.textContent = warning.keepOneLabel;
+        if (warning.keepOneTitle) sizeKeepOneBtn.title = warning.keepOneTitle;
+        else sizeKeepOneBtn.removeAttribute("title");
+      } else {
+        sizeKeepOneBtn.hidden = true;
+        sizeKeepOneBtn.removeAttribute("title");
       }
     };
 
@@ -2479,6 +2548,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       }
       syncGutter();
 
+      renderSizeBanner(result);
       renderFoundNotice(result);
       renderOffers();
       renderNotes(result);
@@ -2611,6 +2681,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el(
         "div",
         { class: "scanner-leave-main" },
+        sizeBanner,
         foundBanner,
         el(
           "div",
@@ -2727,14 +2798,26 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   }
 
   /**
-   * Runs the scan in a worker made from the page's own script (`scan-worker.ts`), answering what it asks of the folder
-   * from `host`, and resolves with the stored form's bytes. The page's thread only answers and draws while it runs.
+   * Runs the scan in a worker made from the worker script the page carries (`scan-worker-entry.ts`), answering what it
+   * asks of the folder from `host`, and resolves with the stored form's bytes. The page's thread only answers and draws
+   * while it runs.
    */
-  function scanInWorker(host: FileHost, request: ScanRequest, onProgress: (event: ScanProgressEvent) => void): Promise<Uint8Array> {
+  async function scanInWorker(host: FileHost, request: ScanRequest, onProgress: (event: ScanProgressEvent) => void): Promise<Uint8Array> {
+    const script = await options.workerScript();
     return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(new Blob([options.ownScript()], { type: "text/javascript" }));
-      const worker = new Worker(url);
+      const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
+      let worker: Worker;
+      try {
+        worker = new Worker(url);
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        reject(error instanceof Error ? error : new Error(String(error)));
+        return;
+      }
+      let settled = false;
       const end = (): void => {
+        if (settled) return;
+        settled = true;
         worker.terminate();
         URL.revokeObjectURL(url);
       };
@@ -2744,9 +2827,19 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         reject(new Error(event.message || "The scan's worker stopped."));
       });
       worker.addEventListener("message", (event: MessageEvent<WorkerNews>) => {
+        if (settled) return;
         const news = event.data;
-        if (news.kind === "ask") void answerFrom(host, news).then((answer) => worker.postMessage(answer));
-        else if (news.kind === "progress") onProgress(news.event);
+        if (news.kind === "ask") {
+          void answerFrom(host, news).then(
+            (answer) => {
+              if (!settled) worker.postMessage(answer);
+            },
+            (error) => {
+              end();
+              reject(error instanceof Error ? error : new Error(String(error)));
+            }
+          );
+        } else if (news.kind === "progress") onProgress(news.event);
         else if (news.kind === "done") {
           end();
           resolve(news.bytes);

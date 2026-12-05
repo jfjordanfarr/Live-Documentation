@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scan-worker.ts`
-- Generated At: 2026-12-04T13:34:43.402Z
+- Generated At: 2026-12-05T03:56:37.497Z
 
 ## Authored
 ### Purpose
@@ -18,35 +18,35 @@ Written on 2026-12-04 by the listing builder ([the day's record](../../../../../
 ### Public Symbols
 #### `ScanRequest` {#symbol-scanrequest}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L25)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L28)
 
 ##### `ScanRequest` — Summary
 What the page asks the worker to scan: everything `runLiveDocs` is handed but the host, which stays the page's.
 
 #### `HostQuestion` {#symbol-hostquestion}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L36)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L39)
 
 ##### `HostQuestion` — Summary
 What the worker asks of the page's host, by the name of the host's method.
 
 #### `CarriedFailure (interface)` {#symbol-carriedfailure-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L44)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L47)
 
 ##### `CarriedFailure (interface)` — Summary
 A failure as the page's host met it, carried to the worker whole: the engine reads its `code` and `syscall`.
 
 #### `HostAnswer` {#symbol-hostanswer}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L54)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L57)
 
 ##### `HostAnswer` — Summary
 The page's answer to a {@link HostQuestion}.
 
 #### `WorkerNews` {#symbol-workernews}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L59)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L62)
 - Returns: [`HostQuestion`](#symbol-hostquestion)
 
 ##### `WorkerNews` — Summary
@@ -54,7 +54,7 @@ What the worker tells the page.
 
 #### `carriedFailure (function)` {#symbol-carriedfailure-function}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L72)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L75)
 - Returns: [`CarriedFailure`](#symbol-carriedfailure-interface)
 
 ##### `carriedFailure (function)` — Summary
@@ -62,7 +62,7 @@ A failure the page's host threw, as it can cross to the worker.
 
 #### `answerFrom` {#symbol-answerfrom}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L85)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L88)
 - Parameters: `host`: [`FileHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-filehost); `question`: [`HostQuestion`](#symbol-hostquestion)
 
 ##### `answerFrom` — Summary
@@ -70,11 +70,13 @@ Answers one of the worker's questions from the page's host; the answer's bytes a
 
 #### `serveScan` {#symbol-servescan}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L105)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L114)
 - Parameters: `scope`: `WorkerScope`
 
 ##### `serveScan` — Summary
-In the worker: runs the scan the page asks for, asking the page for every file, folder and grammar.
+In the worker: runs the scan the page asks for with `run` (the engine's `runLiveDocs`), asking the page for every
+file, folder and grammar. The engine is handed in by the worker's own entry (`scan-worker-entry.ts`), so that this
+module, whose page side the page's script imports, brings none of the engine into the page.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -82,6 +84,7 @@ In the worker: runs the scan the page asks for, asking the page for every file, 
 - `@live-documentation/stored-form` - `LeftOut` (type-only)
 - [`workspaceFiles.FileHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-filehost) (type-only)
 - [`workspaceFiles.FolderEntries`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-folderentries) (type-only)
+- [`worker-block.BlockRefusedError`](./worker-block.ts.mdmd.md#symbol-blockrefusederror)
 - [`generatorCore.ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent) (type-only)
-- [`generatorCore.runLiveDocs`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-runlivedocs)
+- [`generatorCore.runLiveDocs`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-runlivedocs) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

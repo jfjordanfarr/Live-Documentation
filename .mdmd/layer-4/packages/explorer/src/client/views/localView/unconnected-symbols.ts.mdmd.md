@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/unconnected-symbols.ts`
-- Generated At: 2026-12-04T13:34:48.739Z
+- Generated At: 2026-12-05T03:56:39.923Z
 
 ## Authored
 ### Purpose
@@ -19,25 +19,39 @@ Decides which symbols of a file no reference of the whole graph touches, and wha
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
-#### `unconnectedSymbols` {#symbol-unconnectedsymbols}
-- Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L28)
-- Returns: `ReadonlyMap`
+#### `UnconnectedSymbols (interface)` {#symbol-unconnectedsymbols-interface}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L25)
 
-##### `unconnectedSymbols` — Summary
+##### `UnconnectedSymbols (interface)` — Summary
+Each file's unconnected symbols, asked a file at a time: its symbols' normalized names, or nothing when it has none.
+
+#### `unconnectedSymbols (function)` {#symbol-unconnectedsymbols-function}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L41)
+- Returns: [`UnconnectedSymbols`](#symbol-unconnectedsymbols-interface)
+
+##### `unconnectedSymbols (function)` — Summary
 Each file's unconnected symbols, by the file's id, as their normalized names. A file whose every symbol is touched,
 or that has none, is absent.
 
+Worked out for a file when it is first asked for, from the links that touch it and its own laces, and kept: a map
+draws a few cards, and until 2026-12-04 every symbol of every file of the graph was worked out before the first of
+them, 2.0 s of the first picture's 2.8 s on WebsitePanel's whole export (45,247 files, 598,906 symbols) unslowed on
+two cores (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/the-page.md`). What a link
+touches is still read from every link of the graph, once, into each file's own list, so that a row's kind is the
+graph's and never the picture's, as before.
+
 #### `UnconnectedRow (type)` {#symbol-unconnectedrow-type}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L57)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L101)
 
 ##### `UnconnectedRow (type)` — Summary
 What one row of a card pinned whole is under the lever: drawn as today, drawn faded, or not drawn.
 
 #### `unconnectedRow (function)` {#symbol-unconnectedrow-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L64)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L108)
 - Returns: [`UnconnectedRow`](#symbol-unconnectedrow-type)
 - Parameters: `choice`: [`UnconnectedRows`](../../types.ts.mdmd.md#symbol-unconnectedrows)
 
@@ -48,7 +62,7 @@ any row of a card whose folded rows the person has asked to see.
 
 #### `CardExpansionLevel` {#symbol-cardexpansionlevel}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L76)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L120)
 
 ##### `CardExpansionLevel` — Summary
 Progressive symbol disclosure level on a 2D card:
@@ -58,35 +72,35 @@ Progressive symbol disclosure level on a 2D card:
 
 #### `StoredExpansionLevel` {#symbol-storedexpansionlevel}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L79)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L123)
 
 ##### `StoredExpansionLevel` — Summary
 Non-default expansion level persisted in `controller.expandedCards`.
 
 #### `SymbolDisclosureCounts` {#symbol-symboldisclosurecounts}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L82)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L126)
 
 ##### `SymbolDisclosureCounts` — Summary
 Partition of a card's collapsible public symbols (excluding `Internals`).
 
 #### `SymbolDisclosurePill` {#symbol-symboldisclosurepill}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L91)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L135)
 
 ##### `SymbolDisclosurePill` — Summary
 One interactive pill in a card's symbol disclosure bar.
 
 #### `SymbolDisclosurePlan (interface)` {#symbol-symboldisclosureplan-interface}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L107)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L151)
 
 ##### `SymbolDisclosurePlan (interface)` — Summary
 Complete pill plan and placement for a card's symbol disclosure controls.
 
 #### `symbolDisclosurePlan (function)` {#symbol-symboldisclosureplan-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L126)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L170)
 - Returns: [`SymbolDisclosurePlan`](#symbol-symboldisclosureplan-interface)
 - Parameters: `counts`: [`SymbolDisclosureCounts`](#symbol-symboldisclosurecounts)
 
@@ -111,6 +125,7 @@ Every pill carries the exact row delta on click, zero inert pills are emitted, a
 - [`word-seams.countOf`](./word-seams.ts.mdmd.md#symbol-countof)
 - [`symbolAnchors.normalizeSymbolIdentifier`](../symbolAnchors.ts.mdmd.md#symbol-normalizesymbolidentifier)
 - [`types.ExplorerGraphPayload`](../../../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
+- [`types.ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

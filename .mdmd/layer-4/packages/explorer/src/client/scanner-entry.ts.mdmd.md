@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-entry.ts`
 - Entry: declared
-- Generated At: 2026-12-04T05:23:38.210Z
+- Generated At: 2026-12-05T03:56:37.505Z
 
 ## Authored
 ### Purpose
@@ -26,8 +26,9 @@ _No public symbols detected_
 ### Dependencies
 - [`errors.attachGlobalErrorHandler`](./errors.ts.mdmd.md#symbol-attachglobalerrorhandler)
 - [`index.mountExplorerBundle`](./index.ts.mdmd.md#symbol-mountexplorerbundle)
-- [`scan-worker.serveScan`](./scan-worker.ts.mdmd.md#symbol-servescan)
 - [`scanner-ui.LiveDocsScannerHandle`](./scanner-ui.ts.mdmd.md#symbol-livedocsscannerhandle) (type-only)
 - [`scanner-ui.createScannerController`](./scanner-ui.ts.mdmd.md#symbol-createscannercontroller)
 - [`stored-scan.readEmbeddedScan`](./stored-scan.ts.mdmd.md#symbol-readembeddedscan)
+- [`worker-block.verifiedWorkerScript`](./worker-block.ts.mdmd.md#symbol-verifiedworkerscript)
+- [`worker-block.vouchForBlocks`](./worker-block.ts.mdmd.md#symbol-vouchforblocks)
 <!-- LIVE-DOC:END Dependencies -->

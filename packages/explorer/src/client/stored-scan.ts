@@ -204,9 +204,10 @@ export function readEmbeddedScan(doc: Document = document): { bytes: Uint8Array;
 
 /** Serializes JSON safely for placement inside an HTML `<script type="application/json">` element. */
 function escapeJsonForScriptTag(value: unknown): string {
+  // Replacing `<` with `\u003c` is valid RFC 8259 JSON inside strings and prevents `</script`, `<script`, and HTML
+  // comment openers from ever affecting the HTML5 script tokenizer without putting a raw opener token in this script.
   return JSON.stringify(value)
-    .replace(/<\//gu, "<\\/")
-    .replace(/<!--/gu, "<\\!--")
+    .replace(/</gu, "\\u003c")
     .replace(/\u2028/gu, "\\u2028")
     .replace(/\u2029/gu, "\\u2029");
 }
