@@ -180,6 +180,7 @@ const cycleMemory = new WeakMap<LocalViewController, Map<string, string[]>>();
 function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<string, readonly string[]>): Exploration {
   const { state } = controller.options, graphData = controller.graph, moment = controller.showsMoment;
   const tuning = state.tuning.localMap;
+  const effectiveLayout = controller.getEffectiveLayout();
   return exploreBranches(controller.subject, graphData, controller.pins, node => controller.shouldIncludeNode(node), {
     symbolOrder: tuning.symbolOrder,
     ranking: { pull: tuning.rankingPull, tie: tuning.rankingTie, orders },
@@ -188,7 +189,8 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     // A moment's cards carry no words of that day, and a path is asked over today's files: neither is drawn at a moment.
     reading: moment ? [] : state.reading,
     path: moment ? undefined : controller.getActivePath() ?? undefined,
-    directoryFlow: tuning.directoryLayout === "flow",
+    directoryFlow: effectiveLayout === "flow",
+    structure: effectiveLayout === "structure",
     flowAncestors: tuning.flowAncestors,
     drawUnsupported: state.filters.showUnsupported !== false,
     // Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): past N joined files, the pin's
@@ -267,7 +269,8 @@ export function refreshReadingPresentation(controller: LocalViewController, stag
 /** Membership, not a learned arrangement or a raw list of reading choices, determines whether a scene is unchanged. */
 function sameReadingScope(before: Exploration, after: Exploration): boolean {
   const links = (value: Exploration): Map<string, LocalEdge> => new Map(value.subgraph.links.map(edge => [edgeKey(edge), edge]));
-  return sameMembers(before.subgraph.nodes.map(node => node.id), after.subgraph.nodes.map(node => node.id))
+  return before.structure === after.structure
+    && sameMembers(before.subgraph.nodes.map(node => node.id), after.subgraph.nodes.map(node => node.id))
     && sameMap(links(before), links(after), (a, b) => a.referenceCount === b.referenceCount && a.direction === b.direction && a.gathered === b.gathered)
     && sameMembers(before.members, after.members)
     && sameMap(before.order.rows, after.order.rows, sameMembers)

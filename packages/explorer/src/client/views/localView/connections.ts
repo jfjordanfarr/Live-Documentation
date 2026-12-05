@@ -1,6 +1,6 @@
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
-import type { BezierTuning, DirectionMarks, ExplorerState, LocalMapTuning, MapReads } from "../../types";
+import type { BezierTuning, DirectionMarks, DirectoryLayout, ExplorerState, LocalMapTuning, MapReads } from "../../types";
 import { computeSelfLoopStubs, DEFAULT_SELF_LOOP_PARAMS, type LaceEdges, type SelfLoopParams } from "../connection-geometry";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { curveTo, LANE_MARGIN, routeBacktracks, threadedRoute, type Clearance, type Passage, type RoutePiece } from "./branch-routing";
@@ -52,6 +52,10 @@ export interface ConnectionsContext {
   includeSignature?: string;
   /** Currently hovered or keyboard-focused closed directory box path, or null. */
   hoveredClosedDirectory?: string | null;
+  /** Effective 2D layout (`"structure"` or `"flow"`) from the controller. */
+  effectiveLayout?: DirectoryLayout;
+  /** Currently hovered or focused card ID when 2D Structure shows on-demand hover wires (pinned/selected scope). */
+  structureHoverId?: string | null;
 }
 
 interface AnchorMeasurement {
@@ -129,6 +133,7 @@ export function drawConnections(context: ConnectionsContext): number {
   const { runtime, state, branches } = context;
   const pathPairs = activePathPairs(context.activePath);
   const conduitPlan = prepareDirectoryConduits(context);
+  const structureHoverPlan = prepareStructureHoverWires(context);
   const isOverview = runtime.container.dataset.lod === "overview" || runtime.container.hasAttribute(OVERVIEW_LINES_ATTRIBUTE);
 
   // SINGLE DOM-READ PASS: all geometry reads execute inside one transform reset before any DOM/SVG writes.
@@ -142,7 +147,9 @@ export function drawConnections(context: ConnectionsContext): number {
         columnBounds: null as ColumnBoundsEntry[] | null,
         lanes: null as Map<string, { top: number; slots: number[] }> | null,
         conduitBoxes: null as Array<[string, AnchorMeasurement]> | null,
-        conduitLabels: null as AnchorMeasurement[] | null
+        conduitLabels: null as AnchorMeasurement[] | null,
+        structureHoverCards: null as Array<[string, AnchorMeasurement]> | null,
+        structureHoverClosed: null as AnchorMeasurement[] | null
       };
     }
 
@@ -194,7 +201,23 @@ export function drawConnections(context: ConnectionsContext): number {
         .flatMap(el => { const m = measure(el); return m ? [m] : []; });
     }
 
-    return { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitLabels };
+    let structureHoverCards: Array<[string, AnchorMeasurement]> | null = null;
+    let structureHoverClosed: AnchorMeasurement[] | null = null;
+    if (structureHoverPlan) {
+      structureHoverCards = [];
+      structureHoverPlan.cards.forEach((el, id) => {
+        const m = measure(el);
+        if (m) structureHoverCards!.push([id, m]);
+      });
+      structureHoverClosed = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-closed[data-directory]")]
+        .flatMap(el => { const m = measure(el); return m ? [m] : []; });
+      if (!conduitLabels) {
+        conduitLabels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")]
+          .flatMap(el => { const m = measure(el); return m ? [m] : []; });
+      }
+    }
+
+    return { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitLabels, structureHoverCards, structureHoverClosed };
   });
 
   if (context.onLayoutExtents) {
@@ -206,13 +229,13 @@ export function drawConnections(context: ConnectionsContext): number {
   // DOM/SVG WRITE PHASE: zero layout reads from here on.
   const layer = layerOf(runtime, context.svgNamespace);
   const seen = new Set<string>();
-  let drawn = 0, doubling = 0, conduitsDrawn = 0;
+  let drawn = 0, doubling = 0, conduitsDrawn = 0, hoverWiresDrawn = 0;
 
   if (measured.extents && measured.reading && measured.lookup) {
-    const { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitLabels } = measured;
+    const { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitLabels, structureHoverCards, structureHoverClosed } = measured;
     const shown = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
     const bounds = { ...extents.content, left: shown.left, right: shown.right };
-    if (branches || conduitPlan) {
+    if (branches || conduitPlan || structureHoverPlan) {
       runtime.overlay.style.transformOrigin = reading.mirrored ? `${reading.axisInLayer}px 0` : "";
       placeOverlay(layer, bounds);
     }
@@ -226,8 +249,14 @@ export function drawConnections(context: ConnectionsContext): number {
     } else {
       clearDirectoryConduits(layer);
     }
+    if (structureHoverPlan && structureHoverCards && conduitLabels) {
+      hoverWiresDrawn = writeStructureHoverWires(context, layer, structureHoverPlan, bounds, structureHoverCards, [...conduitLabels, ...(structureHoverClosed ?? [])]);
+    } else {
+      clearStructureHoverWires(layer);
+    }
   } else {
     clearDirectoryConduits(layer);
+    clearStructureHoverWires(layer);
   }
 
   for (const [key, element] of layer.elements) {
@@ -244,7 +273,7 @@ export function drawConnections(context: ConnectionsContext): number {
   const backward = (branches ? settledReturning(context, branches).total : 0) + doubling;
   const foldedCycles = cachedFoldedCycleConnections(context);
   runtime.overlay.classList.toggle("path-active", pathPairs !== null);
-  runtime.overlay.dataset.active = String(drawn > 0 || conduitsDrawn > 0);
+  runtime.overlay.dataset.active = String(drawn > 0 || conduitsDrawn > 0 || hoverWiresDrawn > 0);
   syncLocalGatheredLegend();
   runtime.overlay.dataset.backwardConnections = String(backward);
   runtime.overlay.dataset.foldedCycleConnections = String(foldedCycles);
@@ -285,7 +314,7 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
       const m = measure(el);
       if (m) boxes.push([`file:${id}`, m]);
     });
-    const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")]
+    const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label, .local-directory-closed[data-directory]")]
       .flatMap(el => { const m = measure(el); return m ? [m] : []; });
     return { extents, reading, boxes, labels };
   });
@@ -1002,7 +1031,7 @@ const foldedCycleCache = new WeakMap<ExplorerGraphPayload, { key: string; count:
 
 function cachedFoldedCycleConnections(context: ConnectionsContext): number {
   const { branches, graph, activePath } = context;
-  if (activePath || !graph || !branches?.foldedAround?.size) return 0;
+  if (activePath || !graph || !branches?.foldedAround?.size || branches.structure) return 0;
   const drawnFiles = new Set(branches.subgraph.nodes.filter(node => !isClosedDirectory(node)).map(node => node.id));
   const key = JSON.stringify([[...branches.foldedAround].sort(), [...drawnFiles].sort(), context.includeSignature ?? ""]);
   const cached = foldedCycleCache.get(graph);
@@ -1096,7 +1125,7 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
   const hoveredDir = context.hoveredClosedDirectory ?? null;
   if (!graph || activePath) return null;
 
-  const mode = state.tuning.localMap.directoryLayout === "structure" ? "grid" : "flow";
+  const mode = (context.effectiveLayout ?? state.tuning.localMap.directoryLayout) === "structure" ? "grid" : "flow";
   // Under the hub trial a pinned file's conduits to the closed folders stand at rest (directory-conduits.ts), and so do
   // those of every file the picture folded around, the subject landed on among them (2026-12-04: a search's landing,
   // folded as a pin is, stood among its counted folders with no line to any).
@@ -1134,9 +1163,319 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
     context.includeSignature
   );
   const { shown, litKeys } = visibleDirectoryConduits(allConduits, mode, hoveredDir, resting);
+  // When hovering a card in pinned 2D Structure, also illuminate any shown conduit touching that card so the reader sees
+  // both its card-to-card wires and its connections into folded folders at once (2026-12-05).
+  if (context.structureHoverId) {
+    for (const conduit of shown) {
+      if ((conduit.fromKind === "file" && conduit.fromId === context.structureHoverId)
+        || (conduit.toKind === "file" && conduit.toId === context.structureHoverId)) {
+        litKeys.add(conduitKey(conduit));
+      }
+    }
+  }
   if (!shown.length) return null;
 
   return { closedBoxes, openCards, nodesById, shown, litKeys };
+}
+
+interface StructureHoverWireLayer {
+  group: SVGGElement;
+  elements: Map<string, SVGPathElement>;
+}
+
+const structureHoverLayers = new WeakMap<WireLayer, StructureHoverWireLayer>();
+
+function structureHoverLayerOf(layer: WireLayer, svgNamespace: string): StructureHoverWireLayer {
+  let own = structureHoverLayers.get(layer);
+  if (!own) {
+    const group = document.createElementNS(svgNamespace, "g") as SVGGElement;
+    group.classList.add("structure-hover-wires-layer");
+    group.setAttribute("aria-hidden", "true");
+    layer.svg.insertBefore(group, layer.pulsesGroup);
+    own = { group, elements: new Map() };
+    structureHoverLayers.set(layer, own);
+  }
+  return own;
+}
+
+function clearStructureHoverWires(layer: WireLayer): void {
+  const own = structureHoverLayers.get(layer);
+  if (!own || !own.elements.size) return;
+  for (const [key, element] of own.elements) {
+    element.remove();
+    own.elements.delete(key);
+    layer.gradients.get(key)?.remove();
+    layer.gradients.delete(key);
+  }
+}
+
+interface PreparedStructureHoverWires {
+  pairs: readonly LocalEdge[];
+  cards: Map<string, HTMLElement>;
+}
+
+/**
+ * Resolves on-demand card-to-card hover wires in 2D Structure when pins or a subject exist (2026-12-05):
+ * zero wires at rest; hovering any card draws clean Offers → Uses wires only between that card and its
+ * connected partners on screen, answering why pulled-in cards appear across directories without resting clutter.
+ */
+function prepareStructureHoverWires(context: ConnectionsContext): PreparedStructureHoverWires | null {
+  const { branches, activePath, structureHoverId, runtime } = context;
+  if (activePath || !branches?.structure || !structureHoverId || !branches.unshownPairs.length) return null;
+  const pairs = branches.unshownPairs.filter(edge => edge.sourceId === structureHoverId || edge.targetId === structureHoverId);
+  if (!pairs.length) return null;
+  const cards = new Map<string, HTMLElement>();
+  runtime.container.querySelectorAll<HTMLElement>(".node-card[data-id]").forEach(el => {
+    const id = el.dataset.id;
+    if (id) cards.set(id, el);
+  });
+  return cards.size ? { pairs, cards } : null;
+}
+
+/**
+ * Routes an on-demand 2D Structure hover wire (`Offers` provider → `Uses` consumer) strictly through empty
+ * column and row gutters so hovering a pinned hub card never slices horizontal lines across other cards' text
+ * or directory labels (2026-12-05).
+ */
+function routeStructureHoverWire(
+  fromRect: { left: number; top: number; right: number; bottom: number },
+  toRect: { left: number; top: number; right: number; bottom: number },
+  tuning: BezierTuning,
+  options: { bidirectional: boolean; laneIndex: number; obstacles: ReadonlyArray<{ left: number; top: number; right: number; bottom: number }> }
+): { d: string; from: Point; to: Point } {
+  const { bidirectional, laneIndex, obstacles } = options;
+  const fromMidY = (fromRect.top + fromRect.bottom) / 2;
+  const toMidY = (toRect.top + toRect.bottom) / 2;
+  const pad = 4;
+
+  // Same column (horizontally overlapping): smooth gutter bow beside the column.
+  const leftToRight = fromRect.right + 8 <= toRect.left;
+  const rightToLeft = toRect.right + 8 <= fromRect.left;
+  if (!leftToRight && !rightToLeft) {
+    return conduitRoute(fromRect, toRect, tuning, { bidirectional, stackOffset: laneIndex, obstacles });
+  }
+
+  // Exit the edge facing the partner card so grid connections stay short and never loop over the card itself.
+  const exitDir = leftToRight ? 1 : -1;
+  const fromX = leftToRight ? fromRect.right + pad : fromRect.left - pad;
+  const toX = leftToRight ? toRect.left - pad : toRect.right + pad;
+  const spanLeft = Math.min(fromX, toX);
+  const spanRight = Math.max(fromX, toX);
+  const from: Point = { x: fromX, y: fromMidY };
+  const to: Point = { x: toX, y: toMidY };
+
+  // Adjacent / unobstructed span: smooth direct cubic Bézier curve.
+  const minY = Math.min(fromMidY, toMidY) - 10;
+  const maxY = Math.max(fromMidY, toMidY) + 10;
+  const directBlocking = obstacles.filter(
+    obs => obs.right > spanLeft - 2 && obs.left < spanRight + 2 && obs.bottom > minY && obs.top < maxY
+  );
+  if (!directBlocking.length && !bidirectional) {
+    const dx = Math.abs(toX - fromX) * 0.45;
+    return {
+      d: `M ${fromX} ${fromMidY} C ${fromX + exitDir * dx} ${fromMidY} ${toX - exitDir * dx} ${toMidY} ${toX} ${toMidY}`,
+      from,
+      to
+    };
+  }
+
+  // Find every empty horizontal corridor across [spanLeft, spanRight] clear of all non-endpoint cards & labels.
+  const margin = 4;
+  const occupied = obstacles
+    .filter(obs => obs.right > spanLeft - 2 && obs.left < spanRight + 2)
+    .map(obs => ({ top: obs.top - margin, bottom: obs.bottom + margin }))
+    .sort((a, b) => a.top - b.top);
+  const merged: Array<{ top: number; bottom: number }> = [];
+  for (const seg of occupied) {
+    const prev = merged.at(-1);
+    if (prev && seg.top <= prev.bottom) prev.bottom = Math.max(prev.bottom, seg.bottom);
+    else merged.push({ ...seg });
+  }
+
+  const corridors: Array<{ y: number; low: number; high: number }> = [];
+  if (merged.length) {
+    const above = merged[0].top - 10;
+    corridors.push({ y: above, low: above - 14, high: merged[0].top - 2 });
+    for (let i = 0; i < merged.length - 1; i++) {
+      const low = merged[i].bottom + 2;
+      const high = merged[i + 1].top - 2;
+      if (high - low >= 4) corridors.push({ y: (low + high) / 2, low, high });
+    }
+    const below = merged[merged.length - 1].bottom + 10;
+    corridors.push({ y: below, low: merged[merged.length - 1].bottom + 2, high: below + 14 });
+  } else {
+    const mid = (fromMidY + toMidY) / 2 + (bidirectional ? (exitDir > 0 ? -12 : 12) : 0);
+    corridors.push({ y: mid, low: mid - 12, high: mid + 12 });
+  }
+
+  // Pick the corridor closest to the two cards' vertical centers (preferring slightly distinct lanes for parallel wires).
+  const preferred = corridors.reduce((best, candidate) => {
+    const cost = Math.abs(candidate.y - fromMidY) + Math.abs(candidate.y - toMidY);
+    const bestCost = Math.abs(best.y - fromMidY) + Math.abs(best.y - toMidY);
+    return cost < bestCost ? candidate : best;
+  });
+  const jitter = ((laneIndex % 5) - 2) * 3;
+  const corridorY = Math.max(preferred.low, Math.min(preferred.high, preferred.y + jitter));
+
+  // Route out into the adjacent empty column gutter, glide cleanly along corridorY, then turn into the target card.
+  const gutterStep = 14 + (laneIndex % 4) * 5;
+  const halfSpan = Math.max(12, Math.abs(toX - fromX) / 2 - 4);
+  const offset = Math.min(gutterStep, halfSpan);
+  const gx1 = fromX + exitDir * offset;
+  const gx2 = toX - exitDir * offset;
+  const r1 = Math.min(10, Math.abs(corridorY - fromMidY) / 2, offset / 2);
+  const r2 = Math.min(10, Math.abs(toMidY - corridorY) / 2, offset / 2);
+  const dirY1 = corridorY >= fromMidY ? 1 : -1;
+  const dirY2 = toMidY >= corridorY ? 1 : -1;
+
+  const d = [
+    `M ${fromX} ${fromMidY}`,
+    `L ${gx1 - exitDir * r1} ${fromMidY}`,
+    `Q ${gx1} ${fromMidY} ${gx1} ${fromMidY + dirY1 * r1}`,
+    `L ${gx1} ${corridorY - dirY1 * r1}`,
+    `Q ${gx1} ${corridorY} ${gx1 + exitDir * r1} ${corridorY}`,
+    `L ${gx2 - exitDir * r2} ${corridorY}`,
+    `Q ${gx2} ${corridorY} ${gx2} ${corridorY + dirY2 * r2}`,
+    `L ${gx2} ${toMidY - dirY2 * r2}`,
+    `Q ${gx2} ${toMidY} ${gx2 + exitDir * r2} ${toMidY}`,
+    `L ${toX} ${toMidY}`
+  ].join(" ");
+
+  return { d, from, to };
+}
+
+function writeStructureHoverWires(
+  context: ConnectionsContext,
+  layer: WireLayer,
+  plan: PreparedStructureHoverWires,
+  bounds: { left: number; top: number; width: number; height: number },
+  measuredCards: ReadonlyArray<[string, AnchorMeasurement]>,
+  labels: readonly AnchorMeasurement[]
+): number {
+  const { state, svgNamespace } = context;
+  const own = structureHoverLayerOf(layer, svgNamespace);
+  const rectByCard = new Map<string, { rect: { left: number; top: number; right: number; bottom: number }; presence: number }>();
+  for (const [id, m] of measuredCards) {
+    rectByCard.set(id, {
+      rect: { left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top },
+      presence: m.presence
+    });
+  }
+  const labelObstacles = labels.map(m => ({ left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top }));
+  const pairKeys = new Set(plan.pairs.map(edge => `${edge.targetId}->${edge.sourceId}`));
+  const seen = new Set<string>();
+  let drawn = 0;
+
+  for (let index = 0; index < plan.pairs.length; index++) {
+    const edge = plan.pairs[index];
+    const providerInfo = rectByCard.get(edge.targetId);
+    const consumerInfo = rectByCard.get(edge.sourceId);
+    if (!providerInfo || !consumerInfo) continue;
+
+    const obstacles: Array<{ left: number; top: number; right: number; bottom: number }> = [...labelObstacles];
+    for (const [id, info] of rectByCard) {
+      if (id !== edge.targetId && id !== edge.sourceId) obstacles.push(info.rect);
+    }
+
+    const routed = routeStructureHoverWire(providerInfo.rect, consumerInfo.rect, state.tuning.bezier, {
+      bidirectional: pairKeys.has(`${edge.sourceId}->${edge.targetId}`),
+      laneIndex: index,
+      obstacles
+    });
+
+    const key = JSON.stringify(["structure-hover", edge.targetId, edge.sourceId]);
+    seen.add(key);
+    const gradientId = gradientFor(layer, key, routed.from, routed.to, svgNamespace);
+    let path = own.elements.get(key);
+    if (!path) {
+      path = document.createElementNS(svgNamespace, "path") as SVGPathElement;
+      path.classList.add("connection-path", "structure-hover-wire", "flow-lit");
+      path.setAttribute("stroke", `url(#${gradientId})`);
+      path.dataset.kind = edge.kind;
+      path.dataset.sourceId = edge.sourceId;
+      path.dataset.targetId = edge.targetId;
+      own.group.appendChild(path);
+      own.elements.set(key, path);
+    }
+    path.setAttribute("d", routed.d);
+    registerWireRoute(path, routed.d);
+    const count = edge.gathered ?? edge.referenceCount ?? 1;
+    path.style.strokeWidth = `${gatheredWidth(count).toFixed(2)}px`;
+    path.style.strokeOpacity = String(Math.min(providerInfo.presence, consumerInfo.presence));
+    path.dataset.references = String(count);
+    drawn++;
+  }
+
+  for (const [key, element] of own.elements) {
+    if (seen.has(key)) continue;
+    element.remove();
+    own.elements.delete(key);
+    layer.gradients.get(key)?.remove();
+    layer.gradients.delete(key);
+  }
+  return drawn;
+}
+
+/**
+ * Fast refresh for on-demand 2D Structure hover wires (and any shown conduits touching the hovered card)
+ * without re-measuring or redrawing the full branch scene.
+ */
+export function refreshStructureHoverWires(context: ConnectionsContext): void {
+  const existing = context.runtime.wires;
+  if (!existing || existing.svg.parentNode !== context.runtime.overlay) {
+    drawConnections(context);
+    return;
+  }
+  const hoverPlan = prepareStructureHoverWires(context);
+  const { runtime, state } = context;
+
+  // Sync conduit highlighting for any resting closed-directory conduits touching the hovered card.
+  if (existing.conduitElements.size > 0) {
+    const hoverId = context.structureHoverId ?? null;
+    let litCount = 0;
+    for (const [key, el] of existing.conduitElements) {
+      const hoveredDir = context.hoveredClosedDirectory ?? null;
+      const matchesDir = hoveredDir !== null && key.includes(`"dir",${JSON.stringify(hoveredDir)}`);
+      const matchesFile = hoverId !== null && key.includes(`"file",${JSON.stringify(hoverId)}`);
+      const lit = matchesDir || matchesFile;
+      el.classList.toggle("conduit-lit", lit);
+      if (lit) litCount++;
+    }
+    existing.conduitsGroup.classList.toggle("conduit-hover-active", litCount > 0);
+  }
+
+  if (!hoverPlan) {
+    clearStructureHoverWires(existing);
+    runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || existing.conduitElements.size > 0);
+    return;
+  }
+
+  const measured = withTransformReset(runtime.container, containerRect => {
+    const extents = measureExtentsInReset(runtime.contentRoot, containerRect);
+    if (!extents) return { extents: null as LayoutExtents | null, reading: null as PictureReading | null, cards: [] as Array<[string, AnchorMeasurement]>, labels: [] as AnchorMeasurement[] };
+    const reading = pictureReading(runtime, effectiveReads(state), containerRect);
+    const { measure } = createAnchorMeasurer(runtime.container, reading, containerRect);
+    const cards: Array<[string, AnchorMeasurement]> = [];
+    hoverPlan.cards.forEach((el, id) => {
+      const m = measure(el);
+      if (m) cards.push([id, m]);
+    });
+    const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label, .local-directory-closed[data-directory]")]
+      .flatMap(el => { const m = measure(el); return m ? [m] : []; });
+    return { extents, reading, cards, labels };
+  });
+
+  if (!measured.extents || !measured.reading) {
+    clearStructureHoverWires(existing);
+    runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || existing.conduitElements.size > 0);
+    return;
+  }
+  const shownExtents = shownSpan({ start: measured.extents.content.left, end: measured.extents.content.right }, measured.reading.axisInLayer, measured.reading.mirrored);
+  const bounds = { ...measured.extents.content, left: shownExtents.left, right: shownExtents.right };
+  runtime.overlay.style.transformOrigin = measured.reading.mirrored ? `${measured.reading.axisInLayer}px 0` : "";
+  placeOverlay(existing, bounds);
+  const hoverWiresDrawn = writeStructureHoverWires(context, existing, hoverPlan, bounds, measured.cards, measured.labels);
+  runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || existing.conduitElements.size > 0 || hoverWiresDrawn > 0);
 }
 
 /**

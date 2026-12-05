@@ -837,11 +837,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   };
   const directoryStructureButton = iconButton("Structure", STRUCTURE_ICON);
   directoryStructureButton.addEventListener("click", () => {
-    if (hasOpenDirectoryIn2D()) changeDirectoryLayout("structure");
+    if (!localView.getActivePath()) changeDirectoryLayout("structure");
   });
   const directoryFlowButton = iconButton("Flow", FLOW_ICON);
   directoryFlowButton.addEventListener("click", () => {
-    if (hasOpenDirectoryIn2D()) changeDirectoryLayout("flow");
+    if (!localView.getActivePath()) changeDirectoryLayout("flow");
   });
   const spatialStructureButton = iconButton("Structure", STRUCTURE_ICON);
   spatialStructureButton.addEventListener("click", () => changeSpatialLayout("structure"));
@@ -1446,22 +1446,23 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     historyButton.setAttribute("aria-pressed", String(historyControl.isOpen()));
     // The arrangement's two buttons, each map's pair shown in its own map. In both, a quiet neutral dot on Flow while
     // Structure leaves connections among the shown files undrawn (2026-11-25), its count in the same words in both. In
-    // 2D, Structure is not offered while no directory is open, since pinned files and paths always stand in flow order.
+    // 2D, Structure is available on opened directories and pinned files alike (2026-12-05) and unavailable only while an
+    // explicit Path is shown, since a path is inherently a left-to-right chain.
     const unshownWords = (count: number): string =>
       `${count} ${count === 1 ? "connection" : "connections"} among shown files. Switch to Flow to arrange by them.`;
     directoryStructureButton.hidden = directoryFlowButton.hidden = state.perspective !== "2d";
-    const openedIn2D = hasOpenDirectoryIn2D();
-    const isFlow2D = !openedIn2D || state.tuning.localMap.directoryLayout === "flow";
+    const pathActive2D = !!localView.getActivePath();
+    const isFlow2D = pathActive2D || localView.getEffectiveLayout() === "flow";
     directoryFlowButton.setAttribute("aria-pressed", String(isFlow2D));
     directoryStructureButton.setAttribute("aria-pressed", String(!isFlow2D));
-    if (openedIn2D) directoryStructureButton.removeAttribute("aria-disabled");
+    if (!pathActive2D) directoryStructureButton.removeAttribute("aria-disabled");
     else directoryStructureButton.setAttribute("aria-disabled", "true");
-    const localUnshown = state.perspective === "2d" && openedIn2D && !isFlow2D ? localUnshownConnections : 0;
+    const localUnshown = state.perspective === "2d" && !pathActive2D && !isFlow2D ? localUnshownConnections : 0;
     directoryFlowButton.classList.toggle("has-unshown-connections", localUnshown > 0);
-    if (!openedIn2D) {
-      directoryFlowButton.title = "Flow: pinned files and paths stand in flow order";
+    if (pathActive2D) {
+      directoryFlowButton.title = "Flow: paths stand in flow order";
       directoryFlowButton.removeAttribute("aria-description");
-      const unavailable = "Open a directory to arrange it by Structure or Flow";
+      const unavailable = "Structure is unavailable while a path is shown; paths always stand in flow order";
       directoryStructureButton.title = unavailable;
       directoryStructureButton.setAttribute("aria-description", unavailable);
     } else {
@@ -1560,14 +1561,21 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     searchBar.sync(newest ? chipWordsOf(newest) : null, state.destination ? chipWordsOf(itemOf(state.destination)) : null, reach, state.view === "map");
   }
 
-  /** Change how opened directories stand in the 2D Local Map; stays 100% synced with Tuning's Opened Directory control. */
+  /** Change how the 2D Local Map arranges its cards; stays synced with Tuning's Opened Directory control whenever a directory is open. */
   function changeDirectoryLayout(layout: DirectoryLayout): void {
-    if (state.tuning.localMap.directoryLayout === layout || changingPerspective) return;
-    state.tuning.localMap.directoryLayout = layout;
-    schedulePersistUi();
-    syncTuningControls();
-    renderCurrentView();
-    persistExploration();
+    if (changingPerspective || localView.getActivePath()) return;
+    const openedIn2D = hasOpenDirectoryIn2D();
+    if (localView.getEffectiveLayout() === layout && (!openedIn2D || state.tuning.localMap.directoryLayout === layout)) return;
+    localView.setEffectiveLayout(layout);
+    if (openedIn2D) {
+      state.tuning.localMap.directoryLayout = layout;
+      schedulePersistUi();
+      syncTuningControls();
+      renderCurrentView();
+      persistExploration();
+    } else {
+      renderCurrentView();
+    }
   }
 
   /** Change how the 3D Local Map places its files; the picture re-settles from where it stands, a step in the history. */

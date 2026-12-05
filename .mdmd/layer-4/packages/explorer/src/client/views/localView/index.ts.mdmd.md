@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/index.ts`
-- Generated At: 2026-11-24T15:35:03.196Z
+- Generated At: 2026-12-05T15:48:45.139Z
 
 ## Authored
 ### Purpose
@@ -35,11 +35,11 @@ Creates a Local Map view backed by a {@link LocalViewController}.
 
 #### `LocalViewApi` {#symbol-localviewapi}
 - Type: type (type-only)
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L44)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L46)
 
 #### `LocalViewOptions` {#symbol-localviewoptions}
 - Type: type (type-only)
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L44)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L46)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

@@ -33,6 +33,8 @@ export interface BranchGraph {
   order: BranchOrder;
   /** Whether the picture's opened directories stand in flow order, with pair lines (the directory flow trial, 2026-11-12). */
   flow?: boolean;
+  /** Whether the picture stands in calm 2D Structure mode: zero permanent wires, cards arranged by folder (2026-12-05). */
+  structure?: boolean;
   /** Distinct inter-file pair connections among shown file cards not currently drawn (2D Structure / grid availability cue). */
   unshownConnections: number;
   /** Those undrawn inter-file pair lines, kept so 2D Structure card hover can highlight connected partners without drawing wires. */
@@ -125,6 +127,13 @@ export interface BranchOptions {
    * (`arrangeExploration`, 2026-11-13). Omitted or false, the grid.
    */
   directoryFlow?: boolean;
+  /**
+   * 2D Structure mode (2026-12-05, owner Turn 5 Option 2): drops permanent file-to-file wires even when files are
+   * pinned or selected, grouping every shown card and closed box cleanly inside its directory membrane as a calm folder
+   * grid while keeping every inter-file pair among shown cards in `unshownPairs` for the Flow button's count and
+   * on-demand hover wires.
+   */
+  structure?: boolean;
   /** Whether Flow propagates to ancestor folders ("whole-tree", default) or stays local to direct ranked files ("local"). */
   flowAncestors?: FlowAncestors;
   /**
@@ -241,6 +250,8 @@ export interface Exploration {
   rootUnsupported: HiddenContents | null;
   /** Whether the picture's opened directories stand in flow order, with pair lines (the directory flow trial, 2026-11-12). */
   flow: boolean;
+  /** Whether the picture stands in calm 2D Structure mode: zero permanent wires, cards arranged by folder (2026-12-05). */
+  structure: boolean;
   /** Distinct inter-file pair connections among shown file cards not currently drawn (2D Structure / grid availability cue). */
   unshownConnections: number;
   /** Those undrawn inter-file pair lines, for 2D Structure card hover highlighting without drawing lines. */
@@ -498,7 +509,7 @@ export function exploreBranches(
   graph: ExplorerGraphPayload,
   pins: PinSet,
   include: (node: ExplorerNodePayload) => boolean,
-  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "flowAncestors" | "drawUnsupported" | "hub"> = {}
+  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "structure" | "flowAncestors" | "drawUnsupported" | "hub"> = {}
 ): Exploration {
   const symbolOrder = options.symbolOrder ?? "layout";
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
@@ -645,8 +656,10 @@ export function exploreBranches(
   const nodes = [...files, ...boxes, ...rootPlace];
   for (const box of [...boxes, ...rootPlace]) byId.set(box.id, box);
   const shown = new Set(nodes.map(node => node.id));
-  // The directory flow trial stands wherever a directory is open, the scan root's landing among them; a path opens none.
-  const flow = opened.size > 0 && options.directoryFlow === true;
+  // 2D Structure (2026-12-05, owner Turn 5 Option 2) suppresses permanent file-to-file wires even on pinned files,
+  // arranging every shown card in calm folder grids; the directory flow trial stands wherever a directory is open in Flow.
+  const structure = !path && options.structure === true;
+  const flow = !structure && opened.size > 0 && options.directoryFlow === true;
   const cards = new Set(files.map(node => node.id));
   const undrawn: UndrawnLink[] = [];
   const links: LocalEdge[] = [];
@@ -655,15 +668,23 @@ export function exploreBranches(
     const sourceId = id(link.source), targetId = id(link.target);
     const followsPath = !pathColumns || pathColumns.get(sourceId) === (pathColumns.get(targetId) ?? -2) + 1;
     if (retained.has(sourceId) && retained.has(targetId) && followsPath) {
-      links.push({ sourceId, targetId, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol,
-        kind: link.kind, referenceCount: link.referenceCount, direction: !path && sourceId === center?.id ? "outbound" : "inbound" });
-      if (path) { remember(sourceId, link.sourceSymbol); remember(targetId, link.targetSymbol); }
+      if (structure) {
+        // Both endpoints are already on screen and retained: record for the Flow dot and on-demand hover wires,
+        // never as "outside this view" or "hidden by filters".
+        if (sourceId !== targetId) {
+          undrawn.push({ sourceId, targetId, kind: link.kind, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
+        }
+      } else {
+        links.push({ sourceId, targetId, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol,
+          kind: link.kind, referenceCount: link.referenceCount, direction: !path && sourceId === center?.id ? "outbound" : "inbound" });
+        if (path) { remember(sourceId, link.sourceSymbol); remember(targetId, link.targetSymbol); }
+      }
     } else if (flow && sourceId !== targetId && cards.has(sourceId) && cards.has(targetId)) {
       // Both ends are file cards on screen: the link is drawn, in its pair's line, and so is no hidden connection.
       undrawn.push({ sourceId, targetId, kind: link.kind, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
     } else {
-      if (!flow && !path && opened.size > 0 && sourceId !== targetId && cards.has(sourceId) && cards.has(targetId)) {
-        // In 2D Structure (grid), record undrawn inter-file links for the amber Connections cue and calm hover highlighting.
+      if (!flow && !path && (structure || opened.size > 0) && sourceId !== targetId && cards.has(sourceId) && cards.has(targetId)) {
+        // In 2D Structure (grid), record undrawn inter-file links for the neutral Flow cue and calm hover highlighting/wires.
         undrawn.push({ sourceId, targetId, kind: link.kind, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
       }
       // A link whose other end the hub trial folded away is counted on the folder that holds that end, not hidden here:
@@ -692,7 +713,7 @@ export function exploreBranches(
     if (pin.symbol === "*") continue;
     (pinnedRows.get(pin.nodeId) ?? pinnedRows.set(pin.nodeId, new Set()).get(pin.nodeId)!).add(row(pin.symbol));
   }
-  for (const node of path ? [] : party) for (const edge of buildSelfLoopEdges(node)) {
+  for (const node of path || structure ? [] : party) for (const edge of buildSelfLoopEdges(node)) {
     if (!keys.has(edgeKey(edge))) { links.push(edge); keys.add(edgeKey(edge)); }
     const pinned = pinnedRows.get(node.id);
     if (pinned?.has(row(edge.sourceSymbol))) remember(node.id, edge.targetSymbol);
@@ -703,10 +724,14 @@ export function exploreBranches(
   const baseRankingOptions = alignComponents ? { ...options.ranking, alignComponents } : options.ranking;
   const anchors = flow && retained.size > 0 ? ownFlowAnchors(graph, opened, index, byId, include, baseRankingOptions) : undefined;
   const rankingOptions = anchors ? { ...baseRankingOptions, anchors } : baseRankingOptions;
-  const ranked = rankBranches(flow ? files.filter(node => retained.has(node.id) || joined.has(node.id)) : party, links, rankingOptions);
+  const ranked = structure
+    ? { columns: [] as ExplorerNodePayload[][], back: new Set<string>(), cycles: [] as CycleOffer[] }
+    : rankBranches(flow ? files.filter(node => retained.has(node.id) || joined.has(node.id)) : party, links, rankingOptions);
   const rankedIds = ranked.columns.map(column => column.map(node => node.id));
-  const boxesOf = (directory: string): string[] => [...closed.keys()].filter(path => parentDirectory(path) === directory);
+  const boxesOf = (directory: string): string[] => [...closed.keys()].filter(path => parentDirectory(path) === directory).sort();
   const membersOf = (directory: string): string[] => (index.get(directory)?.files ?? []).filter(file => members.has(file));
+  const filesInDirectory = (directory: string): string[] =>
+    files.filter(node => directoryOfNode(node.id) === directory).map(node => node.id).sort();
   const internalIds = flow && options.flowAncestors === "local" ? new Set<string>() : undefined;
   if (internalIds) {
     for (const edge of links) {
@@ -718,14 +743,22 @@ export function exploreBranches(
     }
   }
   // The directories whose items the columns take: the opened ones, and under the hub trial each directory a closed box
-  // of the hub's stands in, which is not opened but encases a pin or was asked for its connected files.
+  // of the hub's stands in, which is not opened but encases a pin or was asked for its connected files. In 2D Structure
+  // every directory holding any shown file card or closed box lays its own items out as a calm square-ish folder grid.
   const placed: OpenDirectories = fold?.boxes.size ? new Set([...opened, ...[...closed.keys()].map(parentDirectory)]) : opened;
+  const structureDirectories: OpenDirectories = structure
+    ? new Set([...placed, ...files.map(node => directoryOfNode(node.id))])
+    : placed;
   const arrangement: FlowInput | null = flow
     ? { ranked: rankedIds, opened: placed, boxesOf, looseOf: directory => membersOf(directory).filter(file => !joined.has(file)), directoryOf: directoryOfNode,
         ...(options.flowAncestors ? { ancestors: options.flowAncestors } : null),
         ...(internalIds ? { internalIds } : null) }
     : null;
-  const columns = arrangement ? flowColumns(arrangement) : placeMembers(rankedIds, placed, directory => [...boxesOf(directory), ...membersOf(directory)], directoryOfNode);
+  const columns = arrangement
+    ? flowColumns(arrangement)
+    : structure
+      ? placeMembers([], structureDirectories, directory => [...boxesOf(directory), ...filesInDirectory(directory)], directoryOfNode)
+      : placeMembers(rankedIds, placed, directory => [...boxesOf(directory), ...membersOf(directory)], directoryOfNode);
   const ranking: BranchRanking = { columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])), back: ranked.back, cycles: ranked.cycles };
   if (path?.fromSymbol && pathGraph) remember(pathGraph.nodes[0].id, path.fromSymbol);
   if (path?.toSymbol && pathGraph) remember(pathGraph.nodes[pathGraph.nodes.length - 1].id, path.toSymbol);
@@ -785,6 +818,7 @@ export function exploreBranches(
       ? { files: rootUnsupported, directories: [], contents: { files: rootUnsupported.map(hiddenCellOf), subdirectories: [] }, ...(cellCounts.has("") ? { joined: cellCounts.get(""), ...(opensNothing("", false) ? { opensNothing: true as const } : null) } : null) }
       : null,
     flow,
+    structure,
     unshownConnections,
     unshownPairs,
     ...(arrangement ? { arrangement } : null),
@@ -797,8 +831,8 @@ export function exploreBranches(
       movable: symbolOrder === "layout" ? name => name !== "__internals__" : undefined,
       edges: forward,
       internal,
-      // Under the directory flow trial a directory's closed boxes keep the head of their columns, a band above its files.
-      ...(flow ? { leading: new Set(closed.keys()) } : null),
+      // In Flow and Structure a directory's closed boxes keep the head of their columns, a band above its files.
+      ...(flow || structure ? { leading: new Set(closed.keys()) } : null),
       ...(kept ? { kept } : null)
     }
   };
@@ -831,6 +865,7 @@ export function orderExploration(exploration: Exploration, options: OrderOptions
     unshownConnections: exploration.unshownConnections,
     unshownPairs: exploration.unshownPairs,
     ...(exploration.flow ? { flow: true } : null),
+    ...(exploration.structure ? { structure: true } : null),
     ...(exploration.foldedAround ? { foldedAround: exploration.foldedAround } : null)
   };
 }

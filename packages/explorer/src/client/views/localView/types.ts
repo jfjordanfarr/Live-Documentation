@@ -6,7 +6,7 @@ import type {
 } from "../../../shared/types";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import type { ReaderLinkContext } from "../../reader-links";
-import type { DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
+import type { DirectoryLayout, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
 import type { LocalMapState, PathResult, StateStore } from "./state";
 
 /**
@@ -137,6 +137,12 @@ export interface LocalViewApi {
   
   /** Gets the current active path, or null if in exploration mode. */
   getActivePath(): PathResult | null;
+
+  /** Effective 2D arrangement (`"structure"` or `"flow"`) for the current scope. */
+  getEffectiveLayout(): DirectoryLayout;
+
+  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration. */
+  setEffectiveLayout(layout: DirectoryLayout): void;
   
   /** Cleanup method to unsubscribe from state store. */
   dispose(): void;

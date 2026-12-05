@@ -37,6 +37,8 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     // Path mode API
     setActivePath: (path) => controller.setActivePath(path),
     getActivePath: () => controller.getActivePath(),
+    getEffectiveLayout: () => controller.getEffectiveLayout(),
+    setEffectiveLayout: layout => controller.setEffectiveLayout(layout),
     dispose: () => controller.dispose()
   };
 }

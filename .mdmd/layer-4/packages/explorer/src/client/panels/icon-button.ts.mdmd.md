@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/icon-button.ts`
-- Generated At: 2026-12-05T04:01:21.063Z
+- Generated At: 2026-12-05T15:48:43.781Z
 
 ## Authored
 ### Purpose
@@ -66,21 +66,20 @@ Bring the named item to the centre of the map.
 - Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L30)
 
 ##### `STRUCTURE_ICON` — Summary
-Structure, how a picture is arranged by its folders, in the 2D map and the 3D map alike (2026-12-04): a folder and the
-two it holds, on the straight elbows of a file tree.
+Structure, how a picture is arranged by its folders, in the 2D map and the 3D map alike (2026-12-05, owner Turn 5):
+a calm 2×2 grid of rounded squares.
 
 #### `FLOW_ICON` {#symbol-flow_icon}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L37)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L36)
 
 ##### `FLOW_ICON` — Summary
 Flow, how a picture is arranged by the connections among its files, in the 2D map and the 3D map alike (2026-12-05,
-replacing the 1-to-2 fan of 2026-12-04 that read as Share at 18 px): two staggered stages connected by directional
-left-to-right streams and a stepped forward wire, with arrowheads showing flow direction.
+owner Turn 5, Candidate 3): two open-ring pins joined by a horizontal-tangent S-curve Bézier wire.
 
 #### `MORE_ICON` {#symbol-more_icon}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L40)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L39)
 
 ##### `MORE_ICON` — Summary
 The item's additional commands.

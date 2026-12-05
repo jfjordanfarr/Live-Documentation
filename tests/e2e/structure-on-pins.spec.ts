@@ -1,0 +1,250 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { pathAddress } from "./search-bar";
+import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localMapStill } from "./still-picture";
+
+test.use({ viewport: { width: 1280, height: 800 } });
+
+async function seed2D(page: Page, overrides: Record<string, unknown> = {}): Promise<void> {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: PERSISTED_UI_KEY,
+    value: JSON.stringify({
+      version: PERSISTED_UI_VERSION,
+      tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, moveMs: 0, ...overrides } }
+    })
+  });
+}
+
+async function settled2D(page: Page): Promise<void> {
+  await page.waitForSelector("#map-container .branch-mode", { timeout: 25_000 });
+  await localMapSettled(page);
+  await page.waitForTimeout(200);
+}
+
+const cardIds = (page: Page): Promise<string[]> =>
+  page.locator("#map-container .node-card").evaluateAll(cards =>
+    cards.map(card => (card as HTMLElement).dataset.id ?? "").filter(Boolean).sort()
+  );
+
+test("Structure and Flow toolbar icons use the 2x2 rounded grid and open-ring S-curve wire identically in 2D and 3D", async ({ page }) => {
+  await seed2D(page);
+  await page.goto("/?view=local&node=scripts/live-docs/cli.ts");
+  await settled2D(page);
+
+  const iconShapes = await page.locator(".perspective-controls button").evaluateAll(buttons =>
+    buttons
+      .filter(button => ["Structure", "Flow"].includes(button.getAttribute("aria-label") ?? ""))
+      .map(button => {
+        const svg = button.querySelector("svg")!;
+        return {
+          label: button.getAttribute("aria-label")!,
+          rects: svg.querySelectorAll("rect").length,
+          circles: svg.querySelectorAll("circle").length,
+          paths: [...svg.querySelectorAll("path")].map(p => p.getAttribute("d") ?? ""),
+          markup: svg.innerHTML
+        };
+      })
+  );
+
+  const structureIcons = iconShapes.filter(icon => icon.label === "Structure");
+  const flowIcons = iconShapes.filter(icon => icon.label === "Flow");
+  expect(structureIcons).toHaveLength(2);
+  expect(flowIcons).toHaveLength(2);
+  expect(structureIcons[0].markup).toBe(structureIcons[1].markup);
+  expect(flowIcons[0].markup).toBe(flowIcons[1].markup);
+
+  expect(structureIcons[0].rects).toBe(4);
+  expect(structureIcons[0].circles).toBe(0);
+  expect(structureIcons[0].paths).toHaveLength(0);
+
+  expect(flowIcons[0].rects).toBe(0);
+  expect(flowIcons[0].circles).toBe(2);
+  expect(flowIcons[0].paths).toHaveLength(1);
+  expect(flowIcons[0].paths[0]).toContain("c");
+});
+
+test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, toggles to calm folder grids with hover wires on demand, and returns cleanly to Flow", async ({ page }) => {
+  test.setTimeout(90_000);
+  await seed2D(page);
+
+  const cli = "scripts/live-docs/cli.ts";
+  const snapshot = compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    selectedNodeId: cli,
+    pinSet: { entries: [{ nodeId: cli, symbol: "*" }] },
+    retentionOrder: [cli]
+  });
+  await page.goto(`/?s=${snapshot}`);
+  await settled2D(page);
+
+  const structureBtn = page.getByRole("button", { name: "Structure", exact: true });
+  const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
+
+  // Arrival on a pinned-file link opens in wired Flow with Structure enabled and clickable.
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(structureBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(structureBtn).not.toHaveAttribute("aria-disabled", "true");
+  const flowWireCount = await page.locator("#map-connections .connection-path:not(.bundle-run)").count();
+  expect(flowWireCount, "pinned-file link arrives with wired connections in Flow").toBeGreaterThan(0);
+  const flowCards = await cardIds(page);
+
+  // Clicking Structure keeps the exact same shown cards (no unasked siblings), drops permanent wires,
+  // frames the pinned card, and lights Flow's quiet neutral dot with the exact hidden count.
+  await structureBtn.click();
+  await settled2D(page);
+
+  await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+  expect(await cardIds(page), "Structure regroups the shown dependency cards without adding unasked sibling files").toEqual(flowCards);
+
+  const unshownCount = Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"));
+  expect(unshownCount, "hidden inter-file connections are counted honestly").toBeGreaterThan(0);
+  await expect(flowBtn).toHaveClass(/has-unshown-connections/);
+  await expect(flowBtn).toHaveAttribute("title", new RegExp(`^${unshownCount} connections? among shown files\\. Switch to Flow`, "u"));
+
+  const cliCard = page.locator(`#map-container .node-card[data-id="${cli}"]`);
+  await expect(cliCard).toHaveClass(/file-pinned/);
+  await expect(cliCard.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
+  // Neighbour cards pulled in by cli.ts are visibly distinct (not pinned).
+  const neighbourId = flowCards.find(id => id !== cli)!;
+  const neighbourCard = page.locator(`#map-container .node-card[data-id="${neighbourId}"]`);
+  await expect(neighbourCard).not.toHaveClass(/file-pinned/);
+  await expect(neighbourCard.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "false");
+
+  // Fit so cards are inside the viewport, then hover cli.ts: on-demand hover wires appear and fade unrelated cards.
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await settled2D(page);
+  await cliCard.hover();
+  await page.waitForTimeout(150);
+  await expect(page.locator("#map-container")).toHaveClass(/flow-hover/);
+  const cliHoverWires = await page.locator("#map-connections .connection-path.structure-hover-wire").count();
+  expect(cliHoverWires, "hovering the pinned file illuminates its connections on demand").toBeGreaterThan(0);
+
+  // Hovering a pulled-in neighbour connects straight back to cli.ts so the reader sees why it is on screen.
+  await neighbourCard.hover();
+  await page.waitForTimeout(150);
+  const neighbourLinks = await page.locator("#map-connections .connection-path.structure-hover-wire").evaluateAll(paths =>
+    paths.map(path => ({ source: (path as SVGElement).dataset.sourceId, target: (path as SVGElement).dataset.targetId }))
+  );
+  expect(neighbourLinks.length, "hovering a neighbour draws its on-demand wire").toBeGreaterThan(0);
+  expect(neighbourLinks.some(link => link.source === cli || link.target === cli), "neighbour hover wire reaches the pinned file").toBe(true);
+
+  // Moving the pointer off clears every hover wire and restores calm rest.
+  await page.mouse.move(10, 10);
+  await page.waitForTimeout(150);
+  await expect(page.locator("#map-container")).not.toHaveClass(/flow-hover/);
+  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+
+  // Clicking Flow returns cleanly to the wired Flow view (at overview zoom after Fit, gathered pair wires match the hidden count).
+  await flowBtn.click();
+  await settled2D(page);
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(structureBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
+  const returnedWires = await page.locator("#map-connections .connection-path:not(.bundle-run)").count();
+  expect(returnedWires, "returning to Flow restores wired connections among the shown files").toBeGreaterThanOrEqual(unshownCount);
+});
+
+test("Journey 2: pinning a file while already in 2D Structure stays calm with zero permanent wires and reveals hover wires plus folded conduits on demand", async ({ page }) => {
+  test.setTimeout(90_000);
+  await seed2D(page, { directoryLayout: "structure" });
+
+  const clientDir = "packages/explorer/src/client";
+  const palette = `${clientDir}/palette.ts`;
+  await page.goto(`/?view=local&dir=${clientDir}`);
+  await settled2D(page);
+
+  const structureBtn = page.getByRole("button", { name: "Structure", exact: true });
+  const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
+  await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+
+  // Pin palette.ts while in Structure.
+  const paletteCard = page.locator(`#map-container .node-card[data-id="${palette}"]`);
+  await paletteCard.locator(".local-file-pin").evaluate(button => (button as HTMLButtonElement).click());
+  await settled2D(page);
+
+  // Stays in calm Structure: zero permanent file-to-file wires, palette.ts clearly marked pinned, Flow dot lit.
+  await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+  await expect(paletteCard).toHaveClass(/file-pinned/);
+  await expect(paletteCard.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
+  await expect(flowBtn).toHaveClass(/has-unshown-connections/);
+  expect(Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"))).toBeGreaterThan(0);
+
+  // Fit and hover palette.ts: draws clean on-demand hover wires and lights any closed-folder conduits touching it.
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await settled2D(page);
+  await paletteCard.hover();
+  await page.waitForTimeout(150);
+
+  await expect(page.locator("#map-container")).toHaveClass(/flow-hover/);
+  expect(await page.locator("#map-connections .connection-path.structure-hover-wire").count()).toBeGreaterThan(0);
+  expect(await page.locator("#map-connections .directory-conduit.conduit-lit").count()).toBeGreaterThan(0);
+
+  // Moving pointer away clears hover wires and restores calm rest.
+  await page.mouse.move(10, 10);
+  await page.waitForTimeout(150);
+  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+  await expect(page.locator("#map-connections .directory-conduit.conduit-lit")).toHaveCount(0);
+});
+
+test("switching a cyclic pinned file into 2D Structure clears the amber 3D cue immediately, and Flow restores it", async ({ page }) => {
+  test.setTimeout(90_000);
+  await seed2D(page, { ...EVERY_CARD });
+
+  const renderer = "packages/explorer/src/client/views/localView/branch-renderer.ts";
+  await page.goto(`/?view=local&node=${renderer}`);
+  await localMapStill(page);
+
+  const threeD = page.getByRole("button", { name: "3D", exact: true });
+  const structureBtn = page.getByRole("button", { name: "Structure", exact: true });
+  const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
+
+  await expect(threeD).toHaveClass(/has-backward-wires/);
+  await expect(structureBtn).not.toHaveAttribute("aria-disabled", "true");
+
+  await structureBtn.click();
+  await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(threeD).not.toHaveClass(/has-backward-wires/);
+  await expect(threeD).toHaveAttribute("title", "Local Map in 3D");
+  await expect(page.locator("#map-connections")).toHaveAttribute("data-backward-connections", "0");
+  await expect(page.locator("#map-connections")).toHaveAttribute("data-folded-cycle-connections", "0");
+
+  await flowBtn.click();
+  await localMapStill(page);
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(threeD).toHaveClass(/has-backward-wires/);
+});
+
+test("2D Structure is disabled only while an explicit Path is shown, and re-enables when the path is cleared", async ({ page }) => {
+  test.setTimeout(90_000);
+  await seed2D(page);
+
+  await page.goto(pathAddress("/samples/estate/", "Portal/Services/GatewayClient.cs", { kind: "file", nodeId: "Contracts/IPaymentHub.cs" }));
+  await page.waitForSelector("#map-container .path-node", { timeout: 25_000 });
+  await localMapSettled(page);
+
+  const structureBtn = page.getByRole("button", { name: "Structure", exact: true });
+  const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
+
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(structureBtn).toHaveAttribute("aria-disabled", "true");
+  await expect(structureBtn).toHaveAttribute("title", /path/iu);
+
+  // Clicking the disabled Structure button keeps the Path in Flow.
+  await structureBtn.click({ force: true });
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(structureBtn).toHaveAttribute("aria-disabled", "true");
+
+  // Clearing the path re-enables Structure immediately.
+  await page.click("#search-destination-clear");
+  await settled2D(page);
+  await expect(structureBtn).not.toHaveAttribute("aria-disabled", "true");
+});

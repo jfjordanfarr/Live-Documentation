@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/connections.ts`
-- Generated At: 2026-12-05T04:01:23.616Z
+- Generated At: 2026-12-05T15:48:44.945Z
 
 ## Authored
 ### Purpose
@@ -52,7 +52,7 @@ anchors, read explorer state, and emit SVG paths.
 
 #### `drawConnections` {#symbol-drawconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L128)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L132)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `drawConnections` — Summary
@@ -76,7 +76,7 @@ counted, and the cycles' returns, the ordinary case, never lit it).
 
 #### `refreshDirectoryConduits` {#symbol-refreshdirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L260)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L289)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshDirectoryConduits` — Summary
@@ -85,7 +85,7 @@ focusing a closed directory box) without re-measuring or redrawing file-to-file 
 
 #### `drawsReference` {#symbol-drawsreference}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L330)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L359)
 - Parameters: `_unnamed_`: [`ConnectionsContext`](#symbol-connectionscontext); `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `drawsReference` — Summary
@@ -95,11 +95,20 @@ and with files only (2026-11-15). The card's foot asks it before the picture is 
 
 #### `clearConnections` {#symbol-clearconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L387)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L416)
 - Parameters: `runtime`: [`LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime)
 
 ##### `clearConnections` — Summary
 Takes every wire off the overlay and forgets the layer; the next drawing makes a new one.
+
+#### `refreshStructureHoverWires` {#symbol-refreshstructurehoverwires}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L1423)
+- Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
+
+##### `refreshStructureHoverWires` — Summary
+Fast refresh for on-demand 2D Structure hover wires (and any shown conduits touching the hovered card)
+without re-measuring or redrawing the full branch scene.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -107,6 +116,7 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`spatial-legend.syncLocalGatheredLegend`](../../panels/spatial-legend.ts.mdmd.md#symbol-synclocalgatheredlegend)
 - [`types.BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning) (type-only)
 - [`types.DirectionMarks`](../../types.ts.mdmd.md#symbol-directionmarks) (type-only)
+- [`types.DirectoryLayout`](../../types.ts.mdmd.md#symbol-directorylayout) (type-only)
 - [`types.ExplorerState`](../../types.ts.mdmd.md#symbol-explorerstate) (type-only)
 - [`types.LocalMapTuning`](../../types.ts.mdmd.md#symbol-localmaptuning) (type-only)
 - [`types.MapReads`](../../types.ts.mdmd.md#symbol-mapreads) (type-only)

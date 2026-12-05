@@ -82,13 +82,14 @@ const openConnectedTwice: Presses = async page => {
   await press(page, '#map-container .local-directory-label[data-directory="src/cli"] .local-directory-joined button[aria-pressed="true"]');
 };
 
-const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean }> = [
+const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean; wires?: boolean }> = [
   // The folded picture's every part on a sample that does not grow: cards, closed boxes and their counts, and a folder
   // drawn around the pin's folder alone for the count on its line.
   { name: "the shelf sample, folded", address: localMapUrl(SHELF, SHELF_HUB), presses: openConnectedTwice, repository: false },
   { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true },
   { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true },
-  { name: "this repository's map, a directory opened in the folder grid", address: opened(LIVE_DOCS, "structure"), presses: pinTwice, repository: true },
+  // 2D Structure stays calm with zero permanent wires even when a file inside the opened folder is pinned (2026-12-05).
+  { name: "this repository's map, a directory opened in the folder grid", address: opened(LIVE_DOCS, "structure"), presses: pinTwice, repository: true, wires: false },
   { name: "this repository's map, a directory opened in Flow", address: opened(LIVE_DOCS, "flow"), presses: pinTwice, repository: true },
   { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false },
   { name: "the tidepool sample", address: localMapUrl("/samples/tidepool/", "src/pool.ts"), presses: pinTwice, repository: false },
@@ -120,7 +121,11 @@ for (const picture of PICTURES) {
     expect(record!.renders, "every press drew the picture anew").toBeGreaterThanOrEqual(4);
     expect(record!.starts, "more starts than renders: the ranking's order and the seeds").toBeGreaterThan(record!.renders);
     expect(record!.cards).toBeGreaterThan(0);
-    expect(record!.wires, "wires, and so the pins at their ends, were compared").toBeGreaterThan(0);
+    if (picture.wires === false) {
+      expect(record!.wires, "2D Structure draws zero permanent wires even when a file is pinned").toBe(0);
+    } else {
+      expect(record!.wires, "wires, and so the pins at their ends, were compared").toBeGreaterThan(0);
+    }
     expect(record!.differences, "the two pricings of a start are one picture").toEqual([]);
   });
 }
