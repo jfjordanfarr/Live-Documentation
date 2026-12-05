@@ -44,6 +44,7 @@
  */
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { lstatSync, promises as fs, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -65,14 +66,14 @@ let emptyGitConfigPath: string | undefined;
 /**
  * An empty file that Git accepts for `GIT_CONFIG_GLOBAL` and `core.excludesFile` on every platform.
  * On POSIX this is `/dev/null` (`os.devNull`); on Windows Git rejects `\\.\nul` (`os.devNull`) with
- * `Invalid argument`, so a per-process empty file in the temporary folder is created once and removed on exit.
+ * `Invalid argument`, so a per-thread empty file in the temporary folder is created once and removed on exit.
  */
 export function emptyGitConfigFile(): string {
   if (process.platform !== "win32") {
     return os.devNull;
   }
   if (emptyGitConfigPath === undefined) {
-    const file = path.join(os.tmpdir(), `live-docs-empty-gitconfig-${process.pid}.tmp`);
+    const file = path.join(os.tmpdir(), `live-docs-empty-gitconfig-${process.pid}-${randomUUID().slice(0, 8)}.tmp`);
     writeFileSync(file, "");
     emptyGitConfigPath = file;
     process.once("exit", () => {

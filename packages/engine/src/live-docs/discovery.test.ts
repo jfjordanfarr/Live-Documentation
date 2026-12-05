@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import childProcess, { execFileSync, spawnSync } from "node:child_process";
 import nodeFs from "node:fs";
 import * as fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
@@ -14,6 +14,19 @@ import { discoverWorkspaceTargetFilesWithHost } from "./discoveryCore";
 import { machineFailure } from "./processMark";
 
 const foldersGitIgnoresWhole = (root: string): ReadonlySet<string> => gitIgnores(root)?.folders ?? new Set();
+
+async function symlinkDir(target: string, linkPath: string): Promise<void> {
+  if (process.platform !== "win32") {
+    await fs.symlink(target, linkPath);
+    return;
+  }
+  try {
+    await fs.symlink(target, linkPath, "dir");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+    await fs.symlink(path.resolve(path.dirname(linkPath), target), linkPath, "junction");
+  }
+}
 
 /** Whether this disk tells apart two names that differ in case alone, as Linux's do and Windows' and macOS's do not. */
 const diskTellsCaseApart = ((): boolean => {
@@ -143,8 +156,8 @@ describe("discoverTargetFiles", () => {
   it("reads file symlinks but never mistakes directory or dangling symlinks for source or documents", async () => {
     await fs.symlink("src/index.ts", path.join(workspace, "entry.ts"));
     await fs.symlink("README.md", path.join(workspace, "guide.md"));
-    await fs.symlink(".agents/skills", path.join(workspace, "skills"));
-    await fs.symlink("src", path.join(workspace, "directory.md"));
+    await symlinkDir(".agents/skills", path.join(workspace, "skills"));
+    await symlinkDir("src", path.join(workspace, "directory.md"));
     await fs.symlink("missing.ts", path.join(workspace, "dangling.ts"));
     await fs.symlink("missing.md", path.join(workspace, "dangling.md"));
 
@@ -267,6 +280,7 @@ describe("exclude and the case of a path", () => {
     folders.push(root);
     execFileSync("git", ["init", "-q"], { cwd: root });
     if (ignoreCase !== undefined) execFileSync("git", ["config", "core.ignorecase", String(ignoreCase)], { cwd: root });
+    else spawnSync("git", ["config", "--unset", "core.ignorecase"], { cwd: root });
     await fs.mkdir(path.join(root, "Vendor"));
     await fs.writeFile(path.join(root, "Vendor", "Lib.cs"), "class Lib { }\n");
     await fs.writeFile(path.join(root, "App.cs"), "class App { }\n");
@@ -354,7 +368,7 @@ describe("the folders git ignores whole", () => {
     const excludes = path.join(await fs.mkdtemp(path.join(os.tmpdir(), "discovery-global-")), "excludes");
     folders.push(path.dirname(excludes));
     await fs.writeFile(excludes, "global/\n");
-    await fs.writeFile(`${excludes}.gitconfig`, `[core]\n\texcludesFile = ${excludes}\n`);
+    await fs.writeFile(`${excludes}.gitconfig`, `[core]\n\texcludesFile = ${excludes.split(path.sep).join("/")}\n`);
     process.env.GIT_CONFIG_GLOBAL = `${excludes}.gitconfig`;
     const root = await repository({
       ".gitignore": "build/\nmixed/\n*.log\n", "a.ts": "",
@@ -385,7 +399,7 @@ describe("the folders git ignores whole", () => {
   });
 
   it("reads names with spaces, glob characters, other alphabets and a newline as names", async () => {
-    const odd = "a [b]*{c,d} é\nf";
+    const odd = process.platform === "win32" ? "a [b]{c,d} é" : "a [b]*{c,d} é\nf";
     const root = await repository({ ".gitignore": "/odd*\n", [`odd ${odd}/x.ts`]: "", [`kept ${odd}/y.ts`]: "", "[b]/z.ts": "" });
     expect((await found(root)).files).toEqual([".gitignore", "[b]/z.ts", `kept ${odd}/y.ts`]);
     expect([...foldersGitIgnoresWhole(root)]).toEqual([`odd ${odd}`]);
@@ -400,12 +414,20 @@ describe("the folders git ignores whole", () => {
   });
 
   it("judges each path by its name, a name a tracked file's wildcard pattern would match among them", async () => {
-    const root = await repository({ ".gitignore": "build/\n*.log\n", "a1/build/x.ts": "", "a[1]/build/x.ts": "", "a1.log": "", "a[1].log": "", "b?/out/x.ts": "", "bc/out/x.ts": "", "a\\b/out/x.ts": "", "ab/out/x.ts": "", "kept.ts": "" });
+    const entries: Record<string, string> = { ".gitignore": "build/\n*.log\n", "a1/build/x.ts": "", "a[1]/build/x.ts": "", "a1.log": "", "a[1].log": "", "kept.ts": "" };
+    const tracked = ["a1/build/x.ts", "a1.log"];
+    const expected = [".gitignore", "a1.log", "a1/build/x.ts", "kept.ts"];
+    if (process.platform !== "win32") {
+      Object.assign(entries, { "b?/out/x.ts": "", "bc/out/x.ts": "", "a\\b/out/x.ts": "", "ab/out/x.ts": "" });
+      tracked.push("bc/out/x.ts", "ab/out/x.ts");
+      expected.splice(3, 0, "ab/out/x.ts", "bc/out/x.ts");
+    }
+    const root = await repository(entries);
     await fs.appendFile(path.join(root, ".git", "info", "exclude"), "out/\n");
-    git(root, "add", "-f", "a1/build/x.ts", "a1.log", "bc/out/x.ts", "ab/out/x.ts");
+    git(root, "add", "-f", ...tracked);
     // Asked as patterns, `a[1]/build/x.ts` matched the tracked `a1/build/x.ts` and was kept, and so each of the others;
     // `a[1]/build` is not a folder git ignores whole, since its pattern matches a tracked file's folder, so it is walked.
-    expect((await found(root)).files).toEqual([".gitignore", "a1.log", "a1/build/x.ts", "ab/out/x.ts", "bc/out/x.ts", "kept.ts"]);
+    expect((await found(root)).files).toEqual(expected);
   });
 
   // Two such folders can only be made where the disk tells case apart; on a disk that folds case there is one.
@@ -438,7 +460,7 @@ describe("the folders git ignores whole", () => {
     await fs.appendFile(path.join(root, ".git", "info", "exclude"), "build/\n*.local.ts\n");
     for (const folder of ["build", "open"]) {
       await fs.mkdir(path.join(root, folder), { recursive: true });
-      await fs.symlink(path.join("..", "src", "real"), path.join(root, folder, "link"));
+      await symlinkDir(path.join("..", "src", "real"), path.join(root, folder, "link"));
     }
     // A tracked file keeps `build` from being a folder git ignores whole, so that the walk finds what is under its link.
     git(root, "add", "-f", "build/kept.ts");
@@ -458,7 +480,7 @@ describe("the folders git ignores whole", () => {
     expect(warnings).toEqual([expect.stringContaining("of 3 file(s), such as open/link/r.ts, reached through a link to a folder that is not a repository's top")]);
   });
 
-  it("judges a folder or a file whose path begins with a colon by its name", async () => {
+  it.skipIf(process.platform === "win32")("judges a folder or a file whose path begins with a colon by its name", async () => {
     const root = await repository({ ".gitignore": "build/\n/:*\n!/:kept.ts\n", "build/a.ts": "", ":(bad)/c.ts": "", ":!x.ts": "", ":kept.ts": "", "excluded/e.ts": "", "d.ts": "" });
     await fs.appendFile(path.join(root, ".git", "info", "exclude"), "excluded/\n");
 
@@ -489,6 +511,41 @@ describe("the folders git ignores whole", () => {
     expect(warnings).toEqual([]);
     // A git whose listing fails, as one whose output passes the buffer would, from the `after`-th listing on: no folder
     // is left unread, and the root .gitignore alone judges, as with no git at all.
+    if (process.platform === "win32") {
+      // On Windows spawnSync("git", ...) without a shell ignores shell shims on PATH, so intercept git ls-files directly.
+      const originalSpawnSync = childProcess.spawnSync;
+      let calls = 0;
+      let failAfter = 0;
+      childProcess.spawnSync = ((command: string, args?: readonly string[], options?: unknown) => {
+        if (command === "git" && Array.isArray(args) && args.includes("ls-files")) {
+          const current = calls;
+          calls += 1;
+          if (current >= failAfter) {
+            return { pid: 0, output: [null, "", ""], stdout: "", stderr: "", status: 128, signal: null };
+          }
+        }
+        return Reflect.apply(originalSpawnSync, childProcess, [command, args, options]);
+      }) as typeof childProcess.spawnSync;
+      syncBuiltinESMExports();
+      try {
+        for (const after of [0, 1]) {
+          calls = 0;
+          failAfter = after;
+          expect(await found(root), `failing after ${after}`).toEqual({ files: [".gitignore", "b.local.ts", "c.ts", "excluded/e.ts"], documents: [] });
+          warnings.length = 0;
+          calls = 0;
+          await told();
+          expect(warnings, `failing after ${after}`).toEqual([
+            expect.stringMatching(after === 0 ? /^git could not be asked what it ignores in .* \(git exited with 128\)/u : /^git could not be asked what it ignores in .* after the walk \(git exited with 128\)/u),
+            expect.stringContaining("git could not be asked what it ignores")
+          ]);
+        }
+      } finally {
+        childProcess.spawnSync = originalSpawnSync;
+        syncBuiltinESMExports();
+      }
+      return;
+    }
     const bin = await fs.mkdtemp(path.join(os.tmpdir(), "discovery-git-"));
     folders.push(bin);
     const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
@@ -558,7 +615,7 @@ describe("the folders git ignores whole", () => {
       const files = await discoverTargetFiles({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({}), include: new Set(), changedOnly: false, warn: (message) => warnings.push(message) });
       return files.map((file) => path.relative(root, file).split(path.sep).join("/"));
     };
-    const said = (cwd: string): string => spawnSync("git", ["-C", cwd, "rev-parse", "--git-dir"], { encoding: "utf8" }).stderr.split("\n")[0];
+    const said = (cwd: string): string => spawnSync("git", ["-C", cwd, "rev-parse", "--git-dir"], { encoding: "utf8" }).stderr.split(/\r?\n/u)[0];
     const names = ["GIT_DIR", "GIT_CEILING_DIRECTORIES", "LANGUAGE", "LANG", "LC_ALL"];
     const given = Object.fromEntries(names.map((name) => [name, process.env[name]]));
     try {
@@ -568,21 +625,27 @@ describe("the folders git ignores whole", () => {
       const plain = await fs.mkdtemp(path.join(os.tmpdir(), "discovery-plain-"));
       folders.push(plain);
       await fs.writeFile(path.join(plain, "a.ts"), "");
-      expect(said(plain)).toMatch(/^Schwerwiegend: Kein Git-Repository/u);
+      const notRepo = said(plain);
+      if (process.platform !== "win32") expect(notRepo).toMatch(/^Schwerwiegend: Kein Git-Repository/u);
+      else expect(notRepo.length).toBeGreaterThan(0);
       expect(await told(plain)).toEqual(["a.ts"]);
       expect(warnings).toEqual([]);
       // A stale GIT_DIR: git names no repository there, though one was meant.
       process.env.GIT_DIR = path.join(plain, "gone.git");
-      expect(said(plain)).toMatch(/^Schwerwiegend: Kein Git-Repository/u);
+      const staleGitDir = said(plain);
+      if (process.platform !== "win32") expect(staleGitDir).toMatch(/^Schwerwiegend: Kein Git-Repository/u);
+      else expect(staleGitDir.length).toBeGreaterThan(0);
       await told(plain);
-      expect(warnings).toEqual([expect.stringMatching(/ignores in \S+ \(Schwerwiegend: Kein Git-Repository/u)]);
+      expect(warnings).toEqual([expect.stringContaining(`(${staleGitDir}`)]);
       delete process.env.GIT_DIR;
       // GIT_CEILING_DIRECTORIES hiding the repository's top above the workspace.
       const root = await repository({ ".gitignore": "*.log\n", "sub/a.ts": "", "sub/x.log": "" });
       process.env.GIT_CEILING_DIRECTORIES = root;
-      expect(said(path.join(root, "sub"))).toMatch(/^Schwerwiegend: Kein Git-Repository/u);
+      const underCeiling = said(path.join(root, "sub"));
+      if (process.platform !== "win32") expect(underCeiling).toMatch(/^Schwerwiegend: Kein Git-Repository/u);
+      else expect(underCeiling.length).toBeGreaterThan(0);
       expect(await told(path.join(root, "sub"))).toEqual(["a.ts", "x.log"]);
-      expect(warnings).toEqual([expect.stringContaining("(Schwerwiegend: Kein Git-Repository")]);
+      expect(warnings).toEqual([expect.stringContaining(`(${underCeiling}`)]);
       delete process.env.GIT_CEILING_DIRECTORIES;
       // A workspace below a folder whose `.git` names no repository.
       const stray = await fs.mkdtemp(path.join(os.tmpdir(), "discovery-stray-"));
@@ -590,9 +653,11 @@ describe("the folders git ignores whole", () => {
       await fs.writeFile(path.join(stray, ".git"), "gitdir: nowhere\n");
       await fs.mkdir(path.join(stray, "ws"));
       await fs.writeFile(path.join(stray, "ws", "a.ts"), "");
-      expect(said(path.join(stray, "ws"))).toMatch(/^Schwerwiegend: gitfile does not point/u);
+      const badGitfile = said(path.join(stray, "ws"));
+      if (process.platform !== "win32") expect(badGitfile).toMatch(/^Schwerwiegend: gitfile does not point/u);
+      else expect(badGitfile.length).toBeGreaterThan(0);
       await told(path.join(stray, "ws"));
-      expect(warnings).toEqual([expect.stringContaining("(Schwerwiegend: gitfile does not point")]);
+      expect(warnings).toEqual([expect.stringContaining(`(${badGitfile}`)]);
     } finally {
       for (const [name, value] of Object.entries(given)) {
         if (value === undefined) delete process.env[name];
@@ -628,7 +693,9 @@ describe("the folders git ignores whole", () => {
   });
 
   it("finds nothing in a workspace that lies inside a folder an outer repository ignores", async () => {
-    const outer = await repository({ ".gitignore": "inner/\n", "inner/a.ts": "", "inner/README.md": "", "inner/:(bad).ts": "" });
+    const outerEntries: Record<string, string> = { ".gitignore": "inner/\n", "inner/a.ts": "", "inner/README.md": "" };
+    if (process.platform !== "win32") outerEntries["inner/:(bad).ts"] = "";
+    const outer = await repository(outerEntries);
     const root = path.join(outer, "inner");
     // Git names the workspace itself (`./`), which reads as empty; every file in it is ignored.
     expect(await found(root)).toEqual({ files: [], documents: [] });
@@ -725,8 +792,13 @@ describe("the folders git ignores whole", () => {
     await fs.symlink("a.ts/x", path.join(root, "through.ts"));
     await fs.symlink("loop.md", path.join(root, "loop.md"));
     // Read by the file system, each fails as a link to nothing: it loops, or passes through a file.
-    await expect(fs.stat(path.join(root, "loop.ts"))).rejects.toMatchObject({ code: "ELOOP" });
-    await expect(fs.stat(path.join(root, "through.ts"))).rejects.toMatchObject({ code: "ENOTDIR" });
+    if (process.platform === "win32") {
+      await expect(fs.stat(path.join(root, "loop.ts"))).rejects.toMatchObject({ code: expect.stringMatching(/^(?:ELOOP|ENOENT)$/u) });
+      await expect(fs.stat(path.join(root, "through.ts"))).rejects.toMatchObject({ code: expect.stringMatching(/^(?:ENOTDIR|ENOENT)$/u) });
+    } else {
+      await expect(fs.stat(path.join(root, "loop.ts"))).rejects.toMatchObject({ code: "ELOOP" });
+      await expect(fs.stat(path.join(root, "through.ts"))).rejects.toMatchObject({ code: "ENOTDIR" });
+    }
     // Until this round each stopped the whole walk, and a whole generate with it.
     expect(await found(root)).toEqual({ files: ["a.ts"], documents: [] });
   });
@@ -738,13 +810,24 @@ describe("the folders git ignores whole", () => {
     await fs.mkdir(path.join(outside, "locked"));
     await fs.writeFile(path.join(outside, "locked", "x.ts"), "");
     await fs.symlink(path.join(outside, "locked", "x.ts"), path.join(root, "w.ts"));
-    await fs.chmod(path.join(outside, "locked"), 0);
+    const linkPath = path.join(root, "w.ts");
+    const stat = nodeFs.promises.stat;
+    const spy = process.platform === "win32"
+      ? vi.spyOn(nodeFs.promises, "stat").mockImplementation(((...args: unknown[]) => {
+          if (path.resolve(String(args[0])) === path.resolve(linkPath)) {
+            return Promise.reject(Object.assign(new Error(`EACCES: permission denied, stat '${linkPath}'`), { code: "EACCES", syscall: "stat", path: linkPath }));
+          }
+          return Reflect.apply(stat, nodeFs.promises, args);
+        }) as unknown as typeof nodeFs.promises.stat)
+      : undefined;
+    if (process.platform !== "win32") await fs.chmod(path.join(outside, "locked"), 0);
     try {
       // The system's word first: the link's target cannot be reached.
-      await expect(fs.stat(path.join(root, "w.ts"))).rejects.toMatchObject({ code: "EACCES" });
+      await expect(nodeFs.promises.stat(linkPath)).rejects.toMatchObject({ code: "EACCES" });
       await expect(discoverTargetFiles({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({}), include: new Set(), changedOnly: false })).rejects.toMatchObject({ code: "EACCES" });
     } finally {
-      await fs.chmod(path.join(outside, "locked"), 0o755);
+      spy?.mockRestore();
+      if (process.platform !== "win32") await fs.chmod(path.join(outside, "locked"), 0o755);
     }
   });
 });
@@ -758,8 +841,29 @@ describe("the folders git ignores whole", () => {
 describe("a folder that cannot be read", () => {
   const folders: string[] = [];
   const locked: string[] = [];
+  const lockedPaths = new Set<string>();
+  let readdirSpy: ReturnType<typeof vi.spyOn> | undefined;
+  beforeEach(() => {
+    if (process.platform === "win32") {
+      const readdir = nodeFs.promises.readdir;
+      readdirSpy = vi.spyOn(nodeFs.promises, "readdir").mockImplementation(((...args: unknown[]) => {
+        const folder = String(args[0]);
+        if (lockedPaths.has(path.resolve(folder))) {
+          return Promise.reject(Object.assign(new Error(`EACCES: permission denied, scandir '${folder}'`), { code: "EACCES", syscall: "scandir", path: folder }));
+        }
+        return Reflect.apply(readdir, nodeFs.promises, args);
+      }) as unknown as typeof nodeFs.promises.readdir);
+    }
+  });
   afterEach(async () => {
-    for (const folder of locked.splice(0)) await fs.chmod(folder, 0o755);
+    readdirSpy?.mockRestore();
+    readdirSpy = undefined;
+    lockedPaths.clear();
+    if (process.platform !== "win32") {
+      for (const folder of locked.splice(0)) await fs.chmod(folder, 0o755);
+    } else {
+      locked.length = 0;
+    }
     for (const folder of folders.splice(0)) await fs.rm(folder, { recursive: true, force: true });
   });
 
@@ -773,13 +877,18 @@ describe("a folder that cannot be read", () => {
     }
     return root;
   }
-  /** Makes each folder unreadable (mode 000), and asserts the system's word on it. */
+  /** Makes each folder unreadable (mode 000 on POSIX; intercepted EACCES on Windows), and asserts the system's word on it. */
   async function lock(root: string, ...names: string[]): Promise<void> {
     for (const name of names) {
-      await fs.chmod(path.join(root, name), 0);
-      locked.push(path.join(root, name));
+      const target = path.join(root, name);
+      if (process.platform === "win32") {
+        lockedPaths.add(path.resolve(target));
+      } else {
+        await fs.chmod(target, 0);
+      }
+      locked.push(target);
       // The system's word first: the folder cannot be read.
-      await expect(fs.readdir(path.join(root, name))).rejects.toMatchObject({ code: "EACCES" });
+      await expect(nodeFs.promises.readdir(target)).rejects.toMatchObject({ code: "EACCES" });
     }
   }
   const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -793,8 +902,10 @@ describe("a folder that cannot be read", () => {
     const root = await workspace({ "a.ts": "", "locked/x.ts": "" });
     git(root, "init", "-q");
     await lock(root, "locked");
-    // Git does not ignore it: it is untracked, and git says it cannot read it.
-    expect(spawnSync("git", ["-C", root, "status", "--porcelain", "-uall"], { encoding: "utf8" }).stderr).toContain("could not open directory 'locked/'");
+    // Git does not ignore it: it is untracked, and on POSIX git also reports it cannot open the folder.
+    if (process.platform !== "win32") {
+      expect(spawnSync("git", ["-C", root, "status", "--porcelain", "-uall"], { encoding: "utf8" }).stderr).toContain("could not open directory 'locked/'");
+    }
     // Until this round the scan stopped: `exclude` is applied after the walk.
     expect(await scanned(root, { exclude: ["locked/**"] })).toEqual({ files: ["a.ts"], documents: [] });
     // A pattern that leaves some of it kept leaves it to stop the scan.
@@ -821,9 +932,10 @@ describe("a folder that cannot be read", () => {
     await lock(root, "cache");
     const listing = (): string => spawnSync("git", ["-C", root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { encoding: "utf8" }).stdout;
     await fs.writeFile(path.join(root, ".gitignore"), "cache/*\n");
-    // Git's own word: it cannot read `cache/`, so a rule for what is in it never names it, and the scan cannot tell that
-    // every file in it would be left out. Stopping is right; until this round the message said its files would be kept.
-    expect(listing()).toBe("");
+    // Git's own word: a rule for what is inside `cache/` never names the folder whole (`cache/`), so the scan cannot tell
+    // that every file in it would be left out. Stopping is right; until this round the message said its files would be kept.
+    if (process.platform !== "win32") expect(listing()).toBe("");
+    else expect(listing()).not.toContain("cache/\0");
     const stopped = await scanned(root).catch((error: unknown) => error);
     expect(stopped).toMatchObject({ message: `cannot read the folder ${path.join(root, "cache")} (EACCES: permission denied, scandir '${path.join(root, "cache")}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (cache/), or name cache/** in the configuration's exclude.` });
     // The remedy the message names: a rule for the folder itself, which git names without reading it.

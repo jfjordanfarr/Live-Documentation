@@ -37,7 +37,9 @@ describe("a source whose doc's path the disk cannot hold", () => {
       const quiet = (): undefined => undefined;
       const result = await generateLiveDocs({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }), logger: { info: quiet, warn: quiet, error: quiet } });
       expect(result.failed.map((failure) => failure.sourcePath)).toEqual([long]);
-      expect(result.failed[0].reason).toMatch(/^ENAMETOOLONG/u);
+      // On POSIX a >255-character filename component fails with ENAMETOOLONG; on Windows NTFS libuv maps
+      // CreateFileW's ERROR_INVALID_NAME to ENOENT (or EINVAL) when writing the Live Doc.
+      expect(result.failed[0].reason).toMatch(process.platform === "win32" ? /^(?:ENAMETOOLONG|ENOENT|EINVAL)/u : /^ENAMETOOLONG/u);
       expect(result.files.map((file) => file.sourcePath)).toContain("src/a.ts");
     } finally {
       await fs.rm(root, { recursive: true, force: true });
