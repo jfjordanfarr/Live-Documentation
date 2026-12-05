@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
-- Generated At: 2026-12-04T22:39:16.904Z
+- Generated At: 2026-12-05T15:27:04.389Z
 
 ## Authored
 ### Purpose
@@ -44,16 +44,49 @@ One flattened markdown file, or a ZIP that keeps the folders.
 ##### `SourcesViewConfig` — Summary
 What the panel needs from the client.
 
+#### `BLANK_SCANNER_FILENAME` {#symbol-blank_scanner_filename}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L73)
+
+##### `BLANK_SCANNER_FILENAME` — Summary
+Suggested filename when downloading a blank self-contained scanner copy from a hosted Explorer.
+
+#### `resolveBlankScannerHref` {#symbol-resolveblankscannerhref}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L79)
+- Parameters: `baseUrl`: `URL`
+
+##### `resolveBlankScannerHref` — Summary
+Resolves `blankScannerHref` from `explorer-data.json` against the bundle's data URL and keeps it only when it stays
+on the page's own HTTP(S) origin. Rejects cross-origin links and non-HTTP(S) schemes (`javascript:`, `data:`, etc.).
+
+#### `renderBlankCopyCard` {#symbol-renderblankcopycard}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L109)
+
+##### `renderBlankCopyCard` — Summary
+Renders the Knowledge Sources card offering a one-click blank single-file HTML download and an in-browser scanner
+tab on hosted static Explorers. Returns an empty string when no safe href is given or inside the scanning page.
+
+#### `mountHostedBlankCopyBar` {#symbol-mounthostedblankcopybar}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L157)
+
+##### `mountHostedBlankCopyBar` — Summary
+Mounts (or removes) the compact Blank Copy section in the hosted Explorer sidebar right above `#context-bar`.
+Never mounts when `blankScannerHref` is absent or unsafe (for instance inside the scanning page, which already
+mounts `#scanner-explorer-bar`).
+
 #### `HISTORY_COMMAND` {#symbol-history_command}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L86)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L225)
 
 ##### `HISTORY_COMMAND` — Summary
 The command a person copies to compute a history the bundle lacks.
 
 #### `renderSourcesView` {#symbol-rendersourcesview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L465)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L604)
 - Parameters: `config`: [`SourcesViewConfig`](#symbol-sourcesviewconfig)
 
 ##### `renderSourcesView` — Summary

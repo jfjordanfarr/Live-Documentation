@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/staticExplorerData.ts`
-- Generated At: 2026-12-03T19:37:08.868Z
+- Generated At: 2026-12-05T15:27:06.744Z
 
 ## Authored
 ### Purpose
@@ -29,28 +29,28 @@ The bundle.
 
 #### `BundledHistory` {#symbol-bundledhistory}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L54)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L61)
 
 ##### `BundledHistory` — Summary
 The history a bundle carries: the file beside `explorer-data.json` and its sequence's head.
 
 #### `BundledBoard` {#symbol-bundledboard}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L60)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L67)
 
 ##### `BundledBoard` — Summary
 A board's text, verbatim, and where it sits in the workspace.
 
 #### `BundledMarkdownTreeNode` {#symbol-bundledmarkdowntreenode}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L68)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L75)
 
 ##### `BundledMarkdownTreeNode` — Summary
 A node in the bundled markdown directory tree.
 
 #### `RelatedDocDirection` {#symbol-relateddocdirection}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L91)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L98)
 
 ##### `RelatedDocDirection` — Summary
 Which way a file and a document are related: the file's doc cites the
@@ -60,7 +60,7 @@ kept apart everywhere a person sees them, since the direction is a fact.
 
 #### `RelatedDocLink` {#symbol-relateddoclink}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L100)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticExplorerData.ts#L107)
 
 ##### `RelatedDocLink` — Summary
 A link between a file and a bundled markdown document, one way or the other.

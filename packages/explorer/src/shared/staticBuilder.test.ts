@@ -55,9 +55,28 @@ it("writes the existing folder bundle and removes its temporary assets", async (
     const script = await fs.readFile(path.join(output, "static", "index.js"), "utf8");
     // Strict, as the module it was, and wrapped, so that nothing it declares lands among the page's globals.
     expect(script.startsWith('"use strict";(()=>{')).toBe(true);
-    const data = JSON.parse(await fs.readFile(path.join(output, "explorer-data.json"), "utf8")) as { graph: { files: Record<string, unknown> } };
+    const data = JSON.parse(await fs.readFile(path.join(output, "explorer-data.json"), "utf8")) as {
+        graph: { files: Record<string, unknown> };
+        blankScannerHref?: string;
+    };
     expect(data.graph.files).toEqual({});
+    expect(data.blankScannerHref).toBeUndefined();
     expect(result.stats.bundleSizeBytes).toBeGreaterThan(0);
+}, BUNDLE_BUDGET_MS);
+
+it("records blankScannerHref in explorer-data.json only when provided", async () => {
+    const { root, output } = await workspace();
+    await buildStaticExplorer({
+        workspaceRoot: root,
+        outputDir: output,
+        blankScannerHref: "./live-documentation-scanner.html",
+        logger: quiet
+    });
+
+    const data = JSON.parse(await fs.readFile(path.join(output, "explorer-data.json"), "utf8")) as {
+        blankScannerHref?: string;
+    };
+    expect(data.blankScannerHref).toBe("./live-documentation-scanner.html");
 }, BUNDLE_BUDGET_MS);
 
 it("counts the bytes it wrote, not what else lies in the output folder", async () => {

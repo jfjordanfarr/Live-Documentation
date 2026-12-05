@@ -25,7 +25,7 @@ import { FLOW_ICON, iconButton, STRUCTURE_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { createPinTray } from "./panels/pin-tray";
 import { SHOW_UNSUPPORTED_FILES, sourcesFacts } from "./panels/sources-facts";
-import { renderSourcesView } from "./panels/sources-view";
+import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } from "./panels/sources-view";
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf } from "./panels/stats-line";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
@@ -371,6 +371,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     syncSidebarToggle();
   });
   syncSidebarToggle();
+  const scannedInPage = mountOptions?.scan !== undefined || document.body?.dataset.scannerPage === "true";
+  const blankScannerHref = !scannedInPage && (window.location.protocol === "http:" || window.location.protocol === "https:")
+    ? resolveBlankScannerHref(bundle.blankScannerHref, dataUrl(), window.location.origin)
+    : undefined;
+  mountHostedBlankCopyBar(sidebar, blankScannerHref);
 
   // Use imported resolveLinkEndpoint and inferDefaultEntryNodeId from extracted modules
 
@@ -2557,7 +2562,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       // What the scan left out, from its own record: counts only (the owner, 2026-12-03).
       leftOut: bundle.leftOut,
       // The scanning page filled this Explorer from a scan of its own: its sources panel names no command.
-      scannedInPage: mountOptions?.scan !== undefined,
+      scannedInPage,
+      blankScannerHref,
       // A file named on the panel goes to the detail panel, where its doc and its doors are; the panel itself stays as it is.
       onFocusNode: (nodeId: string) => {
         const node = nodesById.get(nodeId);

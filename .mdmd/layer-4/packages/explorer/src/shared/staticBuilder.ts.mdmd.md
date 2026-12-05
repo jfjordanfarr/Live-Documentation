@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/staticBuilder.ts`
-- Generated At: 2026-12-04T13:34:49.981Z
+- Generated At: 2026-12-05T15:27:06.738Z
 
 ## Authored
 ### Purpose
@@ -43,14 +43,14 @@ Options controlling a static Explorer build.
 
 #### `BuildStaticExplorerResult` {#symbol-buildstaticexplorerresult}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L84)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L91)
 
 ##### `BuildStaticExplorerResult` — Summary
 Outcome of {@link buildStaticExplorer}, including file paths and size statistics.
 
 #### `buildStaticExplorer` {#symbol-buildstaticexplorer}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L106)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L113)
 - Parameters: `options`: [`BuildStaticExplorerOptions`](#symbol-buildstaticexploreroptions)
 
 ##### `buildStaticExplorer` — Summary

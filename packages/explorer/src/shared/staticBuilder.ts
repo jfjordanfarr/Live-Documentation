@@ -76,6 +76,13 @@ export interface BuildStaticExplorerOptions {
      */
     history?: ExportedHistory;
 
+    /**
+     * Same-origin path (relative to `index.html`) to a blank single-file scanning page written beside this bundle
+     * (for example `"./live-documentation-scanner.html"`). Written into `explorer-data.json` so hosted views can link
+     * directly to download or open a fresh blank copy; omitted when undefined.
+     */
+    blankScannerHref?: string;
+
     /** Logger for progress output. */
     logger?: Pick<Console, "log" | "error">;
 }
@@ -114,6 +121,7 @@ export async function buildStaticExplorer(
         prettyPrint = false,
         boardPath = workspaceRoot ? config.board : undefined,
         history,
+        blankScannerHref,
         logger = console
     } = options;
 
@@ -174,6 +182,9 @@ export async function buildStaticExplorer(
     }
     if (config.sampleRoots.length > 0) {
         staticData.sampleRoots = [...config.sampleRoots];
+    }
+    if (blankScannerHref) {
+        staticData.blankScannerHref = blankScannerHref;
     }
 
     let carried: HistorySequence | undefined;

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/visualize-static.ts`
 - Entry: command `live-docs:visualize` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-25T06:34:15.728Z
+- Generated At: 2026-12-05T15:27:07.629Z
 
 ## Authored
 ### Purpose
@@ -36,6 +36,7 @@ _No public symbols detected_
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
 - [`liveDocumentationConfig.parseLiveDocumentationConfigBytes`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-parselivedocumentationconfigbytes)
 - [`graph.LiveDocGraph`](../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
+- [`scannerBuilder.BuildScannerHtmlResult`](../../packages/explorer/src/shared/scannerBuilder.ts.mdmd.md#symbol-buildscannerhtmlresult) (type-only)
 - [`scannerBuilder.buildScannerHtml`](../../packages/explorer/src/shared/scannerBuilder.ts.mdmd.md#symbol-buildscannerhtml)
 - [`staticBuilder.ExportedHistory`](../../packages/explorer/src/shared/staticBuilder.ts.mdmd.md#symbol-exportedhistory) (type-only)
 - [`staticBuilder.buildStaticExplorer`](../../packages/explorer/src/shared/staticBuilder.ts.mdmd.md#symbol-buildstaticexplorer)

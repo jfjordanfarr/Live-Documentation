@@ -48,6 +48,13 @@ export interface StaticExplorerData {
      * begins and ends).
      */
     history?: BundledHistory;
+
+    /**
+     * Same-origin relative path to the blank self-contained scanning page emitted beside `index.html` for hosted static
+     * Explorer builds (for example `"./live-documentation-scanner.html"`). Omitted when no blank scanner accompanies the
+     * bundle and inside the scanning page itself.
+     */
+    blankScannerHref?: string;
 }
 
 /** The history a bundle carries: the file beside `explorer-data.json` and its sequence's head. */
