@@ -4,10 +4,11 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../shared/typ
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { FileConnection } from "./fileConnections";
 import { directoryNodeId, spatialGraphOf } from "./forceGraphData";
+import { bodyChanges } from "./forceGraphEmphasis";
 import { framedOffset, linkPulls, shellRadiusOf, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
 import { connectedNeighbours, spatialScope, type StartableNode } from "./forceGraphScope";
 import { bodyGaps, bodyShape, bodySteps, directoryAt, DRAWN_FILES, HAND_OPENING, innerShape, nextStepFiles, packBall, packHand, packPlate, partitionHidden, pictureVeils, PLATE_GAP_SHARE, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
-  structureCells, structureSpokes, type ShellPartition } from "./forceGraphShells";
+  structureCells, structureSpokes, VEILED_BAG_DEPTH, VEILED_MAX_BAGS, VEILED_MIN_COVERED_SHARE, VEILED_MIN_RADIUS_SHARE, veiledUnits, type ShellPartition } from "./forceGraphShells";
 import { wrapperHull, type WrapperHull } from "./forceGraphWrappers";
 
 const tuning = getDefaultTuning().forceGraph;
@@ -443,6 +444,139 @@ describe("a body built from the leaves (2026-11-06, second round)", () => {
     expect(island.units!.every(unit => unit.kind === "file" && unit.depth === 0)).toBe(true);
     for (const unit of island.units!) expect(Math.hypot(unit.x, unit.y, unit.z) + unit.radius + gaps.margin).toBeLessThanOrEqual(island.radius! + 1e-6);
   });
+});
+
+describe("nested directory cell bags inside veiled bodies (2026-12-05)", () => {
+  const gaps = bodyGaps(tuning);
+
+  it("shows subdirectories as nested cell bags when veiled, with translucent containers and veiled leaves inside exact packed bounds", () => {
+    const tree = [
+      ...Array.from({ length: 24 }, (_, i) => file(`app/core/engine/e${i}.ts`)),
+      ...Array.from({ length: 20 }, (_, i) => file(`app/core/parser/p${i}.ts`)),
+      ...Array.from({ length: 18 }, (_, i) => file(`app/ui/views/v${i}.ts`)),
+      ...Array.from({ length: 16 }, (_, i) => file(`app/ui/widgets/w${i}.ts`)),
+      ...Array.from({ length: 14 }, (_, i) => file(`app/cli/c${i}.ts`)),
+      file("app/root.ts")
+    ];
+    const shape = bodyShape("directory:app", tree, tuning, undefined, "app");
+    const bags = veiledUnits(shape);
+    expect(bags.length).toBeGreaterThan(2);
+    expect(bags.every(unit => unit.kind === "directory" && unit.depth >= 0)).toBe(true);
+    // Container vs leaf bijection: every container holding visible children is translucent (veiled: false), every leaf is veiled.
+    const byId = new Map(bags.map(unit => [unit.id, unit]));
+    for (const bag of bags) {
+      const hasChild = bags.some(other => other.parent === bag.id);
+      expect(bag.veiled, `${bag.id} veiled=${bag.veiled} hasChild=${hasChild}`).toBe(!hasChild);
+      expect(bag.radius).toBeGreaterThanOrEqual(shape.radius! * VEILED_MIN_RADIUS_SHARE);
+      const parent = bag.parent === undefined ? { x: 0, y: 0, z: 0, radius: shape.radius! } : byId.get(bag.parent)!;
+      expect(Math.hypot(bag.x - parent.x, bag.y - parent.y, bag.z - parent.z) + bag.radius + gaps.margin, bag.id).toBeLessThanOrEqual(parent.radius + 1e-6);
+    }
+    expect(byId.get("app/core")?.veiled).toBe(false);
+    expect(byId.get("app/core/engine")?.veiled).toBe(true);
+    expect(byId.get("app/ui")?.veiled).toBe(false);
+    expect(byId.get("app/cli")?.veiled).toBe(true);
+    // Deterministic regardless of input file order.
+    const reversed = bodyShape("directory:app", [...tree].reverse(), tuning, undefined, "app");
+    expect(veiledUnits(reversed)).toEqual(bags);
+    // History emphasis lights the innermost nested cell bag for a changed file and holds its container ancestor.
+    const members = new Set(shape.members.map(member => member.id));
+    const changes = bodyChanges(bags, members, shape.seed, ["app/core/engine/e0.ts"], []);
+    expect([...changes.lit]).toEqual(["app/core/engine"]);
+    expect([...changes.holding].sort()).toEqual(["app/core", "app/core/engine"]);
+    expect(changes.skin).toBe(false);
+  });
+
+  it(`stops recursion at VEILED_BAG_DEPTH (${VEILED_BAG_DEPTH}) and skips subdirectories below VEILED_MIN_RADIUS_SHARE (${VEILED_MIN_RADIUS_SHARE})`, () => {
+    // Five nested levels with a sibling at every level so bubbleOf keeps every level distinct, plus a tiny 2-file sibling at root.
+    const deep = [
+      ...Array.from({ length: 40 }, (_, i) => file(`d/l0/l1/l2/l3/l4/a${i}.ts`)),
+      ...Array.from({ length: 30 }, (_, i) => file(`d/l0/l1/l2/l3/b/b${i}.ts`)),
+      ...Array.from({ length: 20 }, (_, i) => file(`d/l0/l1/l2/s2/s${i}.ts`)),
+      ...Array.from({ length: 20 }, (_, i) => file(`d/l0/l1/s1/s${i}.ts`)),
+      ...Array.from({ length: 20 }, (_, i) => file(`d/l0/s0/s${i}.ts`)),
+      ...Array.from({ length: 20 }, (_, i) => file(`d/peer/p${i}.ts`)),
+      file("d/tiny/t0.ts"), file("d/tiny/t1.ts")
+    ];
+    const shape = bodyShape("directory:d", deep, tuning, undefined, "d");
+    const bags = veiledUnits(shape);
+    expect(Math.max(...bags.map(bag => bag.depth))).toBe(VEILED_BAG_DEPTH - 1);
+    expect(bags.every(bag => bag.depth < VEILED_BAG_DEPTH)).toBe(true);
+    expect(bags.every(bag => bag.radius >= shape.radius! * VEILED_MIN_RADIUS_SHARE)).toBe(true);
+    // The 2-file folder is far too small beside 150 files to read from outside, and depth-4 children stay folded in depth-3 leaves.
+    expect(bags.some(bag => bag.id === "d/tiny")).toBe(false);
+    expect(bags.some(bag => bag.id === "d/l0/l1/l2/l3/l4")).toBe(false);
+    expect(bags.find(bag => bag.id === "d/l0/l1/l2/l3")?.veiled).toBe(true);
+  });
+
+  it(`bounds veiled bodies to VEILED_MAX_BAGS (${VEILED_MAX_BAGS}), prioritizing the largest chambers first`, () => {
+    const wide = Array.from({ length: VEILED_MAX_BAGS + 15 }, (_, d) =>
+      Array.from({ length: 10 + d }, (_, f) => file(`w/sub${String(d).padStart(2, "0")}/f${f}.ts`))
+    ).flat();
+    const shape = bodyShape("directory:w", wide, tuning, undefined, "w");
+    const bags = veiledUnits(shape);
+    expect(bags).toHaveLength(VEILED_MAX_BAGS);
+    expect(bags.every(bag => bag.depth === 0 && bag.veiled === true)).toBe(true);
+    // The largest subdirectory is always admitted; the smallest ones are dropped once the cap is reached.
+    const largestId = `w/sub${String(VEILED_MAX_BAGS + 14).padStart(2, "0")}`;
+    expect(bags.some(bag => bag.id === largestId)).toBe(true);
+    expect(bags.some(bag => bag.id === "w/sub00")).toBe(false);
+  });
+
+  it("falls back to one depth -1 veiled sphere for flat folders, emergent groups, unregistered shapes, and mostly-flat folders", () => {
+    // Emergent Flow group (no directory tree even though files span multiple folders).
+    const group = [file("g/seed.ts", 6), ...Array.from({ length: 10 }, (_, i) => file(`g/a/a${i}.ts`)), ...Array.from({ length: 10 }, (_, i) => file(`g/b/b${i}.ts`))];
+    const island = bodyShape("g/seed.ts", group, tuning, "g/seed.ts");
+    expect(veiledUnits(island)).toEqual([expect.objectContaining({ id: "g/seed.ts", kind: "directory", depth: -1, veiled: true, files: group.length })]);
+
+    // Unregistered synthetic shape (not created by bodyShape).
+    expect(veiledUnits({ seed: "synthetic", radius: 50, margin: 5, files: 100 }))
+      .toEqual([{ id: "synthetic", kind: "directory", x: 0, y: 0, z: 0, radius: 45, reach: 50, files: 100, depth: -1, veiled: true }]);
+
+    // Mostly-flat folder whose one small subdirectory covers less than VEILED_MIN_COVERED_SHARE of its files.
+    const mostlyFlat = [
+      ...Array.from({ length: 100 }, (_, i) => file(`m/direct${String(i).padStart(3, "0")}.ts`)),
+      ...Array.from({ length: 5 }, (_, i) => file(`m/tiny/t${i}.ts`))
+    ];
+    expect(5 / mostlyFlat.length).toBeLessThan(VEILED_MIN_COVERED_SHARE);
+    const flatish = bodyShape("directory:m", mostlyFlat, tuning, undefined, "m");
+    expect(veiledUnits(flatish)).toEqual([expect.objectContaining({ id: "directory:m", kind: "directory", depth: -1, veiled: true, files: mostlyFlat.length })]);
+  });
+
+  it("reveals nested directory cell bags both when a body's own direct files exceed DRAWN_FILES and when a child directory cannot open its files", () => {
+    // Case 2a: root has > DRAWN_FILES direct files, plus two huge subdirectories covering > VEILED_MIN_COVERED_SHARE.
+    const overRoot = [
+      ...Array.from({ length: DRAWN_FILES + 5 }, (_, i) => file(`big/own${String(i).padStart(4, "0")}.ts`)),
+      ...Array.from({ length: 500 }, (_, i) => file(`big/alpha/a${String(i).padStart(3, "0")}.ts`)),
+      ...Array.from({ length: 500 }, (_, i) => file(`big/beta/b${String(i).padStart(3, "0")}.ts`))
+    ];
+    const bigBody = bodyShape("shell:big", overRoot, tuning, undefined, "big");
+    expect(bigBody.veiled).toBe(true);
+    expect(bigBody.units!.filter(unit => unit.kind === "file")).toEqual([]);
+    expect(bigBody.units!.map(unit => ({ id: unit.id, depth: unit.depth, veiled: unit.veiled })).sort((a, b) => a.id.localeCompare(b.id)))
+      .toEqual([{ id: "big/alpha", depth: 0, veiled: true }, { id: "big/beta", depth: 0, veiled: true }]);
+    // Popping it releases alpha and beta right where their nested cell bags stood.
+    const { born } = releaseOf(bigBody, { x: 10, y: 20, z: 30 });
+    const alpha = bigBody.units!.find(unit => unit.id === "big/alpha")!;
+    expect(born.get("shell:big/alpha")).toEqual({ x: 10 + alpha.x, y: 20 + alpha.y, z: 30 + alpha.z });
+
+    // Case 2b: unveiled body whose child `huge` cannot open its own files (> DRAWN_FILES) yet has large visible subdirectories.
+    const overChild = [
+      file("p/own.ts"),
+      ...Array.from({ length: 4 }, (_, i) => file(`p/small/s${i}.ts`)),
+      ...Array.from({ length: DRAWN_FILES }, (_, i) => file(`p/huge/d${String(i).padStart(4, "0")}.ts`)),
+      ...Array.from({ length: 500 }, (_, i) => file(`p/huge/east/e${String(i).padStart(3, "0")}.ts`)),
+      ...Array.from({ length: 500 }, (_, i) => file(`p/huge/west/w${String(i).padStart(3, "0")}.ts`))
+    ];
+    const body = bodyShape("shell:p", overChild, tuning, undefined, "p");
+    expect(body.veiled).toBe(false);
+    expect(body.units!.filter(unit => unit.kind === "file").length).toBeLessThanOrEqual(DRAWN_FILES);
+    expect(body.units!.some(unit => unit.kind === "file" && unit.id.startsWith("p/huge/"))).toBe(false);
+    const byId = new Map(body.units!.map(unit => [unit.id, unit]));
+    // `p/huge` becomes a translucent container holding its veiled leaf subdirectories `east` and `west`.
+    expect(byId.get("p/huge")).toMatchObject({ kind: "directory", depth: 0, veiled: false });
+    expect(byId.get("p/huge/east")).toMatchObject({ kind: "directory", depth: 1, parent: "p/huge", veiled: true });
+    expect(byId.get("p/huge/west")).toMatchObject({ kind: "directory", depth: 1, parent: "p/huge", veiled: true });
+  }, 60_000);
 });
 
 describe("the picture's budget of files drawn within skins (2026-11-07, third round)", () => {

@@ -651,11 +651,107 @@ export function innerShape(shape: GroupShape, directory: string, seed = shellId(
 }
 
 /**
- * What a body's skin shows when nothing is drawn within it: one veiled bubble filling it, never an empty skin; the
- * label keeps the true count. A body whose own files pass `DRAWN_FILES` is drawn so, and since 2026-11-07 any body the
- * picture's budget (`pictureVeils`) veils.
+ * Maximum nesting depth of directory cell bags drawn inside a veiled body or veiled directory (2026-12-05): four levels
+ * (`0..3`) let deep wrapper chains (e.g. `1.1.1/Sources/WebPortal/DesktopModules`) open onto their major sub-chambers
+ * while the visible-size floor naturally stops shallower trees earlier.
+ */
+export const VEILED_BAG_DEPTH = 4;
+
+/**
+ * Visible-size floor for nested directory cell bags inside a veiled body (2026-12-05), as a share of the outer body's
+ * radius: smaller subdirectories would read as noise from outside the outer membrane.
+ */
+export const VEILED_MIN_RADIUS_SHARE = 0.1;
+
+/** Maximum number of nested directory cell bags emitted for one veiled body (or across veiled subtrees of one body), bounding WebGL draw cost. */
+export const VEILED_MAX_BAGS = 40;
+
+/**
+ * Minimum share of a container directory's files its admitted child bags must cover before replacing its milky veil with
+ * nested bags (2026-12-05), so a mostly-flat folder with one tiny subdirectory never renders as a nearly empty shell.
+ */
+export const VEILED_MIN_COVERED_SHARE = 0.25;
+
+/**
+ * Collect visible nested directory cell bags inside a veiled `container`, walking breadth-first up to `VEILED_BAG_DEPTH`
+ * levels and `maxBags` bags while enforcing the `outerRadius * VEILED_MIN_RADIUS_SHARE` visible-size floor. Any bag
+ * that admits visible children inside it flips to translucent (`veiled: false`) so it never occludes them; leaf bags
+ * where recursion stops remain milky (`veiled: true`). Draws zero file dots.
+ */
+function veiledSubtreeBags(
+  container: BodyNode,
+  ox: number,
+  oy: number,
+  oz: number,
+  startDepth: number,
+  parentId: string | undefined,
+  outerRadius: number,
+  maxBags = VEILED_MAX_BAGS
+): BodyUnit[] {
+  const minRadius = outerRadius * VEILED_MIN_RADIUS_SHARE;
+  if (!(minRadius > 0) || maxBags <= 0) return [];
+  const bySize = (a: BodyNode["children"][number], b: BodyNode["children"][number]): number =>
+    b.node.radius - a.node.radius || b.node.files - a.node.files || (a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0);
+  const bags: BodyUnit[] = [];
+  let frontier: Array<{ node: BodyNode; x: number; y: number; z: number; bagIndex: number; id: string | undefined }> = [
+    { node: container, x: ox, y: oy, z: oz, bagIndex: -1, id: parentId }
+  ];
+  for (let level = 0; level < VEILED_BAG_DEPTH && frontier.length > 0 && bags.length < maxBags; level++) {
+    // Open the largest chambers at this level first so major subtrees claim slots before smaller siblings.
+    const parents = level === 0 ? frontier : [...frontier].sort((a, b) =>
+      b.node.radius - a.node.radius || b.node.files - a.node.files || (a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0));
+    const nextFrontier: typeof frontier = [];
+    for (const parent of parents) {
+      const remaining = maxBags - bags.length;
+      if (remaining <= 0) break;
+      const eligible = parent.node.children.filter(child => child.node.kind === "directory" && child.node.radius >= minRadius).sort(bySize);
+      if (!eligible.length) continue;
+      const eligibleFiles = eligible.reduce((sum, child) => sum + child.node.files, 0);
+      const admitted = eligible.slice(0, remaining);
+      const admittedFiles = admitted.reduce((sum, child) => sum + child.node.files, 0);
+      if (admittedFiles < parent.node.files * VEILED_MIN_COVERED_SHARE) continue;
+      // Avoid half-chopping an inner chamber when only a couple of budget slots remain; keep it as a clean milky leaf instead.
+      if (level > 0 && admitted.length < eligible.length && admittedFiles < eligibleFiles * 0.5) continue;
+      if (parent.bagIndex >= 0) bags[parent.bagIndex].veiled = false;
+      for (const child of admitted) {
+        const x = parent.x + child.x, y = parent.y + child.y, z = parent.z + child.z;
+        const bagIndex = bags.length;
+        bags.push({
+          id: child.node.id,
+          kind: "directory",
+          x,
+          y,
+          z,
+          radius: child.node.radius,
+          reach: child.node.radius,
+          files: child.node.files,
+          depth: startDepth + level,
+          veiled: true,
+          ...(parent.id !== undefined ? { parent: parent.id } : {})
+        });
+        nextFrontier.push({ node: child.node, x, y, z, bagIndex, id: child.node.id });
+      }
+    }
+    frontier = nextFrontier;
+  }
+  return bags;
+}
+
+/**
+ * What a body's skin shows when its individual files are not drawn (2026-11-06; nested directory cell bags, 2026-12-05):
+ * when the body was assembled from a directory tree with subdirectories large enough to read from outside
+ * (`VEILED_MIN_RADIUS_SHARE`), it shows those subdirectories as nested cell bags up to `VEILED_BAG_DEPTH` levels and
+ * `VEILED_MAX_BAGS` bags, with intermediate container bags translucent and leaf bags veiled; otherwise (a flat folder,
+ * an emergent Flow group, or a shape with no packed tree) it falls back to one veiled bubble filling its skin, never an
+ * empty skin. The label keeps the true count. Used both when a body's own files pass `DRAWN_FILES` and when the
+ * picture's budget (`pictureVeils`) veils it.
  */
 export function veiledUnits(shape: Pick<GroupShape, "seed" | "radius" | "margin" | "files">): BodyUnit[] {
+  const from = assembledFrom.get(shape as GroupShape);
+  if (from) {
+    const bags = veiledSubtreeBags(from.root, 0, 0, 0, 0, undefined, from.root.radius);
+    if (bags.length) return bags;
+  }
   const radius = shape.radius ?? 0;
   return [{ id: shape.seed, kind: "directory", x: 0, y: 0, z: 0, radius: Math.max(0, radius - (shape.margin ?? 0)), reach: radius, files: shape.files ?? 0, depth: -1, veiled: true }];
 }
@@ -710,6 +806,7 @@ function assembled(seed: string, root: BodyNode, gaps: BodyGaps, centre?: string
   // What the skin shows: opened breadth-first, a bubble's own files counted against the limit when it opens.
   let shown = 0;
   const queue: Array<{ node: BodyNode; x: number; y: number; z: number; depth: number }> = [{ node: root, x: 0, y: 0, z: 0, depth: 0 }];
+  const veiledQueue: Array<{ node: BodyNode; x: number; y: number; z: number; depth: number; unitIndex: number }> = [];
   const fileCount = (node: BodyNode): number => node.children.filter(child => child.node.kind === "file" && child.node.id !== centre).length;
   let veiled = false;
   if (fileCount(root) > DRAWN_FILES) veiled = true;
@@ -725,15 +822,31 @@ function assembled(seed: string, root: BodyNode, gaps: BodyGaps, centre?: string
       }
       const inner = fileCount(child.node), open = shown + inner <= DRAWN_FILES;
       if (open) shown += inner;
+      const unitIndex = units.length;
       units.push({ id: child.node.id, kind: "directory", x, y, z, radius: child.node.radius, reach: child.node.radius, files: child.node.files, depth, veiled: !open, parent: node === root ? undefined : node.id });
       if (open) queue.push({ node: child.node, x, y, z, depth: depth + 1 });
+      else veiledQueue.push({ node: child.node, x, y, z, depth, unitIndex });
+    }
+  }
+  // When a child directory could not open its individual files, still reveal its visible subdirectories as nested cell
+  // bags (largest chambers first, sharing the body's VEILED_MAX_BAGS cap, drawing zero extra file dots).
+  if (!veiled && veiledQueue.length) {
+    veiledQueue.sort((a, b) => b.node.radius - a.node.radius || b.node.files - a.node.files || (a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0));
+    let remaining = VEILED_MAX_BAGS;
+    for (const item of veiledQueue) {
+      if (remaining <= 0) break;
+      const nested = veiledSubtreeBags(item.node, item.x, item.y, item.z, item.depth + 1, item.node.id, root.radius, remaining);
+      if (!nested.length) continue;
+      units[item.unitIndex].veiled = false;
+      units.push(...nested);
+      remaining -= nested.length;
     }
   }
   const outline = root.children.map(child => ({ id: child.node.id, x: child.x, y: child.y, z: child.z, radius: child.node.radius }));
   const shape: GroupShape = { seed, members, outline, units, radius: root.radius, margin: gaps.margin, veiled, files: root.files };
-  // A body whose own files are too many to draw is one veiled bubble inside its skin, never an empty one.
-  if (veiled) units.push(...veiledUnits(shape));
+  // Register before veiledUnits(shape) so a veiled directory body can read its packed tree for nested cell bags.
   assembledFrom.set(shape, { root, gaps });
+  if (veiled) units.push(...veiledUnits(shape));
   return shape;
 }
 

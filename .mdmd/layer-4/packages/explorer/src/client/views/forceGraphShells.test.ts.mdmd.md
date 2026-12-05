@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.test.ts`
-- Generated At: 2026-12-02T21:13:39.566Z
+- Generated At: 2026-12-05T22:54:22.094Z
 
 ## Authored
 ### Purpose
@@ -29,6 +29,7 @@ _No public symbols detected_
 - [`fileConnections.FileConnection`](./fileConnections.ts.mdmd.md#symbol-fileconnection) (type-only)
 - [`forceGraphData.directoryNodeId`](./forceGraphData.ts.mdmd.md#symbol-directorynodeid)
 - [`forceGraphData.spatialGraphOf`](./forceGraphData.ts.mdmd.md#symbol-spatialgraphof)
+- [`forceGraphEmphasis.bodyChanges`](./forceGraphEmphasis.ts.mdmd.md#symbol-bodychanges-function)
 - [`forceGraphLayout.SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)
 - [`forceGraphLayout.framedOffset`](./forceGraphLayout.ts.mdmd.md#symbol-framedoffset)
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
@@ -41,6 +42,10 @@ _No public symbols detected_
 - [`forceGraphShells.HAND_OPENING`](./forceGraphShells.ts.mdmd.md#symbol-hand_opening)
 - [`forceGraphShells.PLATE_GAP_SHARE`](./forceGraphShells.ts.mdmd.md#symbol-plate_gap_share)
 - [`forceGraphShells.ShellPartition`](./forceGraphShells.ts.mdmd.md#symbol-shellpartition) (type-only)
+- [`forceGraphShells.VEILED_BAG_DEPTH`](./forceGraphShells.ts.mdmd.md#symbol-veiled_bag_depth)
+- [`forceGraphShells.VEILED_MAX_BAGS`](./forceGraphShells.ts.mdmd.md#symbol-veiled_max_bags)
+- [`forceGraphShells.VEILED_MIN_COVERED_SHARE`](./forceGraphShells.ts.mdmd.md#symbol-veiled_min_covered_share)
+- [`forceGraphShells.VEILED_MIN_RADIUS_SHARE`](./forceGraphShells.ts.mdmd.md#symbol-veiled_min_radius_share)
 - [`forceGraphShells.bodyGaps`](./forceGraphShells.ts.mdmd.md#symbol-bodygaps-function)
 - [`forceGraphShells.bodyShape`](./forceGraphShells.ts.mdmd.md#symbol-bodyshape)
 - [`forceGraphShells.bodySteps`](./forceGraphShells.ts.mdmd.md#symbol-bodysteps)
@@ -59,6 +64,7 @@ _No public symbols detected_
 - [`forceGraphShells.shellPicture`](./forceGraphShells.ts.mdmd.md#symbol-shellpicture-function)
 - [`forceGraphShells.structureCells`](./forceGraphShells.ts.mdmd.md#symbol-structurecells)
 - [`forceGraphShells.structureSpokes`](./forceGraphShells.ts.mdmd.md#symbol-structurespokes)
+- [`forceGraphShells.veiledUnits`](./forceGraphShells.ts.mdmd.md#symbol-veiledunits)
 - [`forceGraphWrappers.WrapperHull`](./forceGraphWrappers.ts.mdmd.md#symbol-wrapperhull-interface) (type-only)
 - [`forceGraphWrappers.wrapperHull`](./forceGraphWrappers.ts.mdmd.md#symbol-wrapperhull-function)
 - [`types.ExplorerGraphPayload`](../../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.ts`
-- Generated At: 2026-12-04T13:34:45.425Z
+- Generated At: 2026-12-05T22:54:22.130Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,8 @@ Since 2026-11-18 `nextStepFiles` builds the horizon of Beyond the Hops, a trial 
 (Withdrawn the same afternoon; see the next note.) Since 2026-11-22 `pictureVeils` veils whole groups, the ones a picture shows only by their seed, the smallest first, and after the directory shells as far as they are, which keep the largest-first order chosen for a pin's neighbourhood. With nothing asked every group is as far as every other, and the largest first had veiled this repository's main body, 707 files, as the one blank ball of its first picture; the owner, shown it: "Oh man I know that annoys the heck out of me." The budget is as it was, 1,024. Three matched pictures, the old order, the new and one with nothing veiled, with frame times on the graphics card and on a slowed machine, are in [the veil order's folder](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/veil-order/README.md): the new order draws 1,024 files where the old drew 446 and no frame took longer; the picture with nothing veiled took no longer either, and whether the budget should stand for the start is left open there.
 
 The afternoon of 2026-11-22: `DRAWN_FILES` is 2,048, root's ruling on the morning's figures, an interim number; and `pictureVeils` veils the largest first again among bodies as far, keeping one body to the last, the start's main body, the largest whole group standing at what was asked about, which only a start's seeds do. The smallest first lasted a few hours: shown round a pin it veiled twenty-eight bodies where the largest first veils one ([the pinned pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/veil-order-pinned/README.md)). On a map of ten thousand files the main body alone passes the budget and is veiled whatever the order ([the DNN sample](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/budget-frames/README.md)); where a budget buys frames was not reached.
+
+On 2026-12-05, after the owner observed that seeing a hard empty sphere inside the largest veiled shell felt jarring and chose showing subdirectories as nested cell bags down to a visible-size floor ([the nested cell bags evidence](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-05/Screenshots/nested-cell-bags/README.md)), `veiledUnits` and `assembled` were updated to walk a veiled directory body's (or veiled child directory's) already-packed `BodyNode` tree breadth-first up to `VEILED_BAG_DEPTH` (4), `VEILED_MAX_BAGS` (40), `VEILED_MIN_RADIUS_SHARE` (0.10 of the outer body's radius), and `VEILED_MIN_COVERED_SHARE` (0.25 of each container's files). Bags that admit visible child bags render translucent (`veiled: false`) so they never occlude their interior, while leaf bags remain milky (`veiled: true`); flat folders, mostly-flat folders, and emergent Flow groups without subdirectories keep the single `depth: -1` veiled sphere fallback, and zero extra file dots are drawn.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -242,19 +244,55 @@ would build for the bubble's files, taken from the packing already made instead 
 bubble directly inside the body is that directory's. Its seed is the shell's id, or, in the Structure layout, the
 directory's hub's (`seed`, 2026-11-07).
 
+#### `VEILED_BAG_DEPTH` {#symbol-veiled_bag_depth}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L658)
+
+##### `VEILED_BAG_DEPTH` — Summary
+Maximum nesting depth of directory cell bags drawn inside a veiled body or veiled directory (2026-12-05): four levels
+(`0..3`) let deep wrapper chains (e.g. `1.1.1/Sources/WebPortal/DesktopModules`) open onto their major sub-chambers
+while the visible-size floor naturally stops shallower trees earlier.
+
+#### `VEILED_MIN_RADIUS_SHARE` {#symbol-veiled_min_radius_share}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L664)
+
+##### `VEILED_MIN_RADIUS_SHARE` — Summary
+Visible-size floor for nested directory cell bags inside a veiled body (2026-12-05), as a share of the outer body's
+radius: smaller subdirectories would read as noise from outside the outer membrane.
+
+#### `VEILED_MAX_BAGS` {#symbol-veiled_max_bags}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L667)
+
+##### `VEILED_MAX_BAGS` — Summary
+Maximum number of nested directory cell bags emitted for one veiled body (or across veiled subtrees of one body), bounding WebGL draw cost.
+
+#### `VEILED_MIN_COVERED_SHARE` {#symbol-veiled_min_covered_share}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L673)
+
+##### `VEILED_MIN_COVERED_SHARE` — Summary
+Minimum share of a container directory's files its admitted child bags must cover before replacing its milky veil with
+nested bags (2026-12-05), so a mostly-flat folder with one tiny subdirectory never renders as a nearly empty shell.
+
 #### `veiledUnits` {#symbol-veiledunits}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L658)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L749)
 - Returns: [`BodyUnit`](./forceGraphWrappers.ts.mdmd.md#symbol-bodyunit)[]
 
 ##### `veiledUnits` — Summary
-What a body's skin shows when nothing is drawn within it: one veiled bubble filling it, never an empty skin; the
-label keeps the true count. A body whose own files pass `DRAWN_FILES` is drawn so, and since 2026-11-07 any body the
-picture's budget (`pictureVeils`) veils.
+What a body's skin shows when its individual files are not drawn (2026-11-06; nested directory cell bags, 2026-12-05):
+when the body was assembled from a directory tree with subdirectories large enough to read from outside
+(`VEILED_MIN_RADIUS_SHARE`), it shows those subdirectories as nested cell bags up to `VEILED_BAG_DEPTH` levels and
+`VEILED_MAX_BAGS` bags, with intermediate container bags translucent and leaf bags veiled; otherwise (a flat folder,
+an emergent Flow group, or a shape with no packed tree) it falls back to one veiled bubble filling its skin, never an
+empty skin. The label keeps the true count. Used both when a body's own files pass `DRAWN_FILES` and when the
+picture's budget (`pictureVeils`) veils it.
 
 #### `pictureVeils` {#symbol-pictureveils}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L679)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L775)
 - Parameters: `bodies`: `ReadonlyArray`
 
 ##### `pictureVeils` — Summary
@@ -275,7 +313,7 @@ group, one the picture shows only by its seed; the ids veiled are returned. Labe
 
 #### `poppedAfter` {#symbol-poppedafter}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L741)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L854)
 - Parameters: `popped`: `ReadonlySet`
 
 ##### `poppedAfter` — Summary
@@ -283,7 +321,7 @@ The pops of a picture after `directory` is popped open, or wrapped again with ev
 
 #### `releaseOf` {#symbol-releaseof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L754)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L867)
 - Parameters: `shape`: [`GroupShape`](./forceGraphWrappers.ts.mdmd.md#symbol-groupshape); `place`: [`Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed)
 
 ##### `releaseOf` — Summary
@@ -294,14 +332,14 @@ shell's id in the Flow layout, the directory's hub's in the Structure layout, wh
 
 #### `StructureCell` {#symbol-structurecell}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L766)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L879)
 
 ##### `StructureCell` — Summary
 One bubble of the Structure layout: a directory's hub drawn as the body of what stands under it, by the hub's id.
 
 #### `structureCells` {#symbol-structurecells}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L788)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L901)
 - Parameters: `nodes`: `ReadonlyArray`; `links`: `ReadonlyArray`; `shown`: `ReadonlySet`
 
 ##### `structureCells` — Summary
@@ -321,7 +359,7 @@ frontier with one file under it is no bubble; that file stands in the hub's plac
 
 #### `Spoke` {#symbol-spoke}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L825)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L938)
 
 ##### `Spoke` — Summary
 Where a child of the structure layout stands about its hub: the hub's id, its spoke's rest length, its place about the
@@ -331,7 +369,7 @@ from the parent's side, so that the formation turns with the hub's line to its p
 
 #### `HAND_OPENING` {#symbol-hand_opening}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L842)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L955)
 
 ##### `HAND_OPENING` — Summary
 How far round from the axis a hand opens (2026-12-02): 75 degrees, 150 across, short of the hub's own plane. Opened to
@@ -340,7 +378,7 @@ the owner's picture, 29 of them behind the hub; at 75 degrees the rim's height i
 
 #### `packHand` {#symbol-packhand}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L887)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1000)
 
 ##### `packHand` — Summary
 A hub's members as a hand (2026-12-02, the owner: "spread them like hands, trying to use only like 180 degrees of the
@@ -353,14 +391,14 @@ stands farther out as the count grows. Returns each member's place and the radiu
 
 #### `PLATE_DISH` {#symbol-plate_dish}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L906)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1019)
 
 ##### `PLATE_DISH` — Summary
 How deep a plate is dished, its rim beyond its middle as a share of its radius (2026-12-02): edge-on it reads as an arc.
 
 #### `packPlate` {#symbol-packplate}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L918)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1031)
 
 ##### `packPlate` — Summary
 A hub's members as a plate (2026-12-02): packed close on a shallow dish just beyond a hub of `hubRadius` at the origin,
@@ -374,14 +412,14 @@ moves members apart and never together. The middle stands as far beyond the hub 
 
 #### `PLATE_GAP_SHARE` {#symbol-plate_gap_share}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L947)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1060)
 
 ##### `PLATE_GAP_SHARE` — Summary
 A plate's members stand apart by this share of the gap a hand or a ball keeps (2026-12-02): close, so that it reads as one plate.
 
 #### `structureSpokes` {#symbol-structurespokes}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L974)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1087)
 - Parameters: `links`: `ReadonlyArray`; `shown`: `ReadonlySet`; `members`: [`StructureMembers`](../types.ts.mdmd.md#symbol-structuremembers)
 
 ##### `structureSpokes` — Summary

@@ -115,11 +115,11 @@ test("the Structure start with Skin is the root's files and one bubble per top-l
       await expect(label).toHaveText(`${cell.directory.split("/").pop()} · ${cell.files.length.toLocaleString("en-US")}`);
       await expect(label).toHaveAttribute("data-context", "false");
     }
-    // Every file it holds within its skin, as many as its name counts, or a veil the budget drew.
+    // Every file it holds within its skin, as many as its name counts, or nested cell bags / a veil when veiled by the budget.
     const units = await shownUnits(page, cell.id), veils = await veilsOf(page, cell.id);
     if (veiled.has(cell.id)) {
-      expect(veils, `${cell.directory} is veiled by the picture's budget`).toEqual([{ id: cell.id, veiled: true }]);
-      expect(units, `${cell.directory} draws nothing beneath its veil`).toEqual([]);
+      expect(units.filter(unit => unit.kind === "file"), `${cell.directory} draws no file dots beneath its veil`).toEqual([]);
+      expect(veils.length + units.filter(unit => unit.kind === "directory").length, `${cell.directory} shows nested cell bags or a veil`).toBeGreaterThan(0);
     } else {
       expect(veils, `${cell.directory} is not veiled`).toEqual([]);
       expect(units.length, `${cell.directory} shows what it holds`).toBeGreaterThan(1);
