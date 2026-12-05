@@ -31,6 +31,9 @@
     "packages/explorer/src/client/index.ts": [
       "declared"
     ],
+    "packages/explorer/src/client/scan-worker-entry.ts": [
+      "declared"
+    ],
     "packages/explorer/src/client/scanner-entry.ts": [
       "declared"
     ],

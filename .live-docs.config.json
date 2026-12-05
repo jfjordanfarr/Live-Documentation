@@ -6,6 +6,7 @@
   "sampleRoots": ["tests/integration/programs", "tests/integration/fixtures"],
   "entryPoints": [
     "packages/explorer/src/client/index.ts",
+    "packages/explorer/src/client/scan-worker-entry.ts",
     "packages/explorer/src/client/scanner-entry.ts",
     "packages/explorer/src/client/styles.css",
     "packages/explorer/src/client/styles/scanner.css"

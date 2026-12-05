@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
-- Generated At: 2026-12-04T05:26:58.264Z
+- Generated At: 2026-12-05T05:03:11.472Z
 
 ## Authored
 ### Purpose
@@ -50,6 +50,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 - Type: key
 
 #### `entries:packages/explorer/src/client/index.ts` {#symbol-entriespackagesexplorersrcclientindexts}
+- Type: key
+
+#### `entries:packages/explorer/src/client/scan-worker-entry.ts` {#symbol-entriespackagesexplorersrcclientscan-worker-entryts}
 - Type: key
 
 #### `entries:packages/explorer/src/client/scanner-entry.ts` {#symbol-entriespackagesexplorersrcclientscanner-entryts}

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scan-worker-entry.ts`
-- Generated At: 2026-12-05T03:56:37.489Z
+- Entry: declared
+- Generated At: 2026-12-05T05:03:07.133Z
 
 ## Authored
 ### Purpose
