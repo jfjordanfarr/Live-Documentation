@@ -331,7 +331,7 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     if (!written.ok) return;
 
     const trickyMeta: EmbeddedScanMeta = {
-      folderName: "repo</script><script>alert(1)</script>",
+      folderName: "repo<!--comment</script><script>alert(1)</script>",
       scannedAt: "2026-11-25T06:15:00.000Z",
       ignoreCase: true,
       source: "saved"
@@ -346,9 +346,11 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     expect(filledHtml.startsWith("<!DOCTYPE html>\n")).toBe(true);
     expect(blankHtml.startsWith("<!DOCTYPE html>\n")).toBe(true);
 
-    // Metadata script tag escaping prevents premature </script> closure
-    expect(filledHtml).not.toContain("repo</script><script>");
-    expect(filledHtml).toContain("repo<\\/script><script>alert(1)<\\/script>");
+    // Metadata script tag escaping prevents premature </script> closure AND keeps valid RFC 8259 JSON for `<!--`
+    const metaTagMatch = /<script id="live-docs-scan-meta" type="application\/json">([\s\S]*?)<\/script>/u.exec(filledHtml);
+    expect(metaTagMatch).not.toBeNull();
+    expect(metaTagMatch![1]).not.toContain("<");
+    expect(JSON.parse(metaTagMatch![1])).toEqual(trickyMeta);
 
     // Extract the lone executable <script> (appearing after the non-executable #live-docs-scan-meta block)
     const extractExecutable = (html: string): string => {

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/evaluate.ts`
-- Generated At: 2026-12-04T16:44:40.103Z
+- Generated At: 2026-12-05T03:56:41.287Z
 
 ## Authored
 ### Purpose
@@ -163,7 +163,8 @@ Where the baseline layout differs from what the page showed at capture: nothing,
 - [`cycle-trials.returningLinks`](../../packages/explorer/src/client/views/localView/cycle-trials.ts.mdmd.md#symbol-returninglinks)
 - [`cycle-trials.standingOrders`](../../packages/explorer/src/client/views/localView/cycle-trials.ts.mdmd.md#symbol-standingorders)
 - [`cycle-trials.walkCycleTrials`](../../packages/explorer/src/client/views/localView/cycle-trials.ts.mdmd.md#symbol-walkcycletrials)
-- [`unconnected-symbols.unconnectedSymbols`](../../packages/explorer/src/client/views/localView/unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols)
+- [`unconnected-symbols.UnconnectedSymbols`](../../packages/explorer/src/client/views/localView/unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols-interface) (type-only)
+- [`unconnected-symbols.unconnectedSymbols`](../../packages/explorer/src/client/views/localView/unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols-function)
 - [`pin-state.EMPTY_PIN_SET`](../../packages/explorer/src/client/views/pin-state.ts.mdmd.md#symbol-empty_pin_set)
 - [`pin-state.PinSet`](../../packages/explorer/src/client/views/pin-state.ts.mdmd.md#symbol-pinset) (type-only)
 - [`pin-state.addPin`](../../packages/explorer/src/client/views/pin-state.ts.mdmd.md#symbol-addpin)

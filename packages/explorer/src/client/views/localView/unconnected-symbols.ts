@@ -13,7 +13,7 @@
  * @module unconnected-symbols
  */
 
-import type { ExplorerGraphPayload } from "../../../shared/types";
+import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import type { UnconnectedRows } from "../../types";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { buildSelfLoopEdges } from "./subgraph-builder";
@@ -41,7 +41,7 @@ export interface UnconnectedSymbols {
 export function unconnectedSymbols(graph: Pick<ExplorerGraphPayload, "nodes" | "links">): UnconnectedSymbols {
   // Across files: a link names the symbol that uses at its source and the symbol used at its target, when it names
   // either. Gathered by file, as written, each name normalized only when its file is asked for.
-  const linked = new Map<string, Array<string | undefined>>();
+  const linked = new Map<string, string[]>();
   const note = (file: string, symbol: string | undefined): void => {
     if (symbol === undefined) return;
     const names = linked.get(file);
@@ -52,28 +52,44 @@ export function unconnectedSymbols(graph: Pick<ExplorerGraphPayload, "nodes" | "
     note(endpointId(link.source), link.sourceSymbol);
     note(endpointId(link.target), link.targetSymbol);
   }
-  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const nodes = new Map<string, ExplorerNodePayload | ExplorerNodePayload[]>();
+  for (const node of graph.nodes) {
+    const existing = nodes.get(node.id);
+    if (existing === undefined) nodes.set(node.id, node);
+    else if (Array.isArray(existing)) existing.push(node);
+    else nodes.set(node.id, [existing, node]);
+  }
   const worked = new Map<string, ReadonlySet<string> | undefined>();
   const of = (file: string): ReadonlySet<string> | undefined => {
     if (worked.has(file)) return worked.get(file);
-    const node = nodes.get(file);
-    let alone: Set<string> | undefined;
-    if (node) {
-      const touched = new Set<string>();
-      const touch = (symbol: string | undefined): void => {
-        const name = normalizeSymbolIdentifier(symbol);
-        if (name) touched.add(name);
-      };
-      for (const symbol of linked.get(file) ?? []) touch(symbol);
-      // Within the file: the references the card draws as its laces.
+    const entry = nodes.get(file);
+    if (!entry) return undefined;
+    const touched = new Set<string>();
+    const touch = (symbol: string | undefined): void => {
+      const name = normalizeSymbolIdentifier(symbol);
+      if (name) touched.add(name);
+    };
+    const fileLinks = linked.get(file);
+    if (fileLinks) {
+      for (const symbol of fileLinks) touch(symbol);
+      linked.delete(file);
+    }
+    const candidates = Array.isArray(entry) ? entry : [entry];
+    // Within the file: the references the card draws as its laces (across every node with this id, matching the eager pass).
+    for (const node of candidates) {
       for (const edge of buildSelfLoopEdges(node)) {
         touch(edge.sourceSymbol);
         touch(edge.targetSymbol);
       }
+    }
+    let alone: Set<string> | undefined;
+    for (const node of candidates) {
+      let current: Set<string> | undefined;
       for (const symbol of node.publicSymbols ?? []) {
         const name = normalizeSymbolIdentifier(symbol);
-        if (name && !touched.has(name)) (alone ??= new Set()).add(name);
+        if (name && !touched.has(name)) (current ??= new Set()).add(name);
       }
+      if (current) alone = current;
     }
     worked.set(file, alone);
     return alone;

@@ -6,15 +6,17 @@
  * - Explorer's `template.html` body markup (single source of truth; zero duplicated markup),
  * - Explorer's palette stylesheet + `styles.css` (with `@import`s inlined in exact cascade order) + `styles/scanner.css`,
  * - All 9 tree-sitter WebAssembly payloads (runtime + PowerShell + 7 bundled language grammars) gzipped and base64-encoded
- *   inside non-executable `<script type="application/octet-stream" data-grammar="...">` blocks,
+ *   inside non-executable `<script type="application/octet-stream" data-grammar="...">` blocks, each verified before
+ *   compilation against its SHA-256 baked into the page's own script (`worker-block.ts`),
  * - Non-executable `#live-docs-stored-scan` and `#live-docs-scan-meta` data blocks (empty for a blank scanner, populated
  *   when `embedScan` is supplied), and
- * - The scan's worker script, an IIFE bundle of `client/scan-worker-entry.ts` (the engine and TypeScript), in a
- *   non-executable `<script id="live-docs-scan-worker" type="text/plain">` block that the page makes into its scan's
- *   worker when a scan begins, after checking it against the SHA-256 its own script carries (`worker-block.ts`), and
+ * - The scan's worker script, an IIFE bundle of `client/scan-worker-entry.ts` (the engine and TypeScript), gzipped and
+ *   base64-encoded in a non-executable `<script id="live-docs-scan-worker" type="application/octet-stream">` block that
+ *   the page makes into its scan's worker when a scan begins, after checking it against the SHA-256 its own script
+ *   carries (`worker-block.ts`), and
  * - One IIFE browser bundle of `client/scanner-entry.ts` built by esbuild with ZERO Node builtins under `packages/`,
  *   pinned by its exact SHA-256 hash in the page's strict `Content-Security-Policy` meta tag (`connect-src 'none'`),
- *   with the worker script's hash written into it.
+ *   with the hashes of the worker script and every grammar block written into it.
  *
  * Because the executable `<script>` never varies with embedded scan data, blank and pre-filled HTML files (and every
  * later self-saved copy generated in the browser) keep the exact same SHA-256 CSP hash. Until 2026-12-04 the worker
@@ -36,6 +38,12 @@ import { DEFAULT_PALETTE, PALETTES, paletteStylesheet } from "../client/palette"
 
 /** The id of the block carrying the scan's worker script, as the page's script reads it (`SCAN_WORKER_ELEMENT_ID`, `client/worker-block.ts`). */
 const SCAN_WORKER_ELEMENT_ID = "live-docs-scan-worker";
+
+/** The hash-table key for the worker script block (`WORKER_BLOCK`, `client/worker-block.ts`). */
+const WORKER_BLOCK = "worker";
+
+/** Namespace prefix for WebAssembly grammar blocks (`GRAMMAR_BLOCK_PREFIX`, `client/worker-block.ts`). */
+const GRAMMAR_BLOCK_PREFIX = "grammar:";
 
 /** Metadata embedded alongside a stored-form scan inside `#live-docs-scan-meta`. */
 export interface ScannerEmbeddedMeta {
@@ -77,8 +85,10 @@ export interface BuildScannerHtmlResult {
   metafile: Metafile;
   /** esbuild metafile of the page's own script alone, for what its thread compiles and starts. */
   pageMetafile: Metafile;
-  /** Base64-encoded SHA-256 of the worker's script block, which the page's script carries and checks. */
+  /** Base64-encoded SHA-256 of the packed worker script block, which the page's script carries and checks. */
   workerHash: string;
+  /** Base64-encoded SHA-256 of every non-executable code block (worker + all 9 grammars), baked into the page's script. */
+  blockHashes: Readonly<Record<string, string>>;
 }
 
 // Works identically whether executed from `packages/explorer/src/shared` (tsx) or `packages/explorer/dist/shared` (node).
@@ -127,10 +137,49 @@ function escapeHtmlText(text: string): string {
 
 function escapeJsonForScript(value: unknown): string {
   return JSON.stringify(value)
-    .replace(/<\//gu, "<\\/")
-    .replace(/<!--/gu, "<\\!--")
+    .replace(/</gu, "\\u003c")
     .replace(/\u2028/gu, "\\u2028")
     .replace(/\u2029/gu, "\\u2029");
+}
+
+/**
+ * Simulates the HTML5 script-data tokenizer over an inline `<script>` body and reports whether it would prematurely
+ * terminate on `</script` or end in `script data double escaped state` (where the real closing `</script>` tag would
+ * be swallowed as script text).
+ */
+export function hasHtmlScriptEscapeHazard(script: string): boolean {
+  const isTagTerminator = (ch: string | undefined): boolean =>
+    ch === undefined || ch === "\t" || ch === "\n" || ch === "\f" || ch === " " || ch === "/" || ch === ">";
+  let state: "data" | "escaped" | "double-escaped" = "data";
+  for (let i = 0; i < script.length; i += 1) {
+    if (state === "data") {
+      if (script.startsWith("<!--", i)) {
+        state = "escaped";
+        i += 3;
+      } else if (/^<\/script/iu.test(script.slice(i, i + 9)) && isTagTerminator(script[i + 8])) {
+        return true;
+      }
+    } else if (state === "escaped") {
+      if (script.startsWith("-->", i)) {
+        state = "data";
+        i += 2;
+      } else if (/^<script/iu.test(script.slice(i, i + 8)) && isTagTerminator(script[i + 7])) {
+        state = "double-escaped";
+        i += 6;
+      } else if (/^<\/script/iu.test(script.slice(i, i + 9)) && isTagTerminator(script[i + 8])) {
+        return true;
+      }
+    } else {
+      if (script.startsWith("-->", i)) {
+        state = "data";
+        i += 2;
+      } else if (/^<\/script/iu.test(script.slice(i, i + 9)) && isTagTerminator(script[i + 8])) {
+        state = "escaped";
+        i += 7;
+      }
+    }
+  }
+  return state === "double-escaped";
 }
 
 function isInsideFolder(file: string, folder: string): boolean {
@@ -143,7 +192,12 @@ function isInsideFolder(file: string, folder: string): boolean {
  * worker's) as a browser IIFE with zero Node stand-ins: any module under `packages/` importing a Node builtin fails the
  * build immediately. `define` writes constants into the script, as the worker's hash into the page's.
  */
-async function bundleScannerScript(entry: string, minify: boolean, define: Record<string, string> = {}): Promise<{ script: string; metafile: Metafile }> {
+async function bundleScannerScript(
+  entry: string,
+  minify: boolean,
+  options: { define?: Record<string, string>; inlineInHtml?: boolean } = {}
+): Promise<{ script: string; metafile: Metafile }> {
+  const { define = {}, inlineInHtml = false } = options;
   const zeroNodeBuiltins: Plugin = {
     name: "zero-node-builtins",
     setup(builder) {
@@ -180,9 +234,12 @@ async function bundleScannerScript(entry: string, minify: boolean, define: Recor
   });
 
   const rawScript = result.outputFiles[0].text;
-  // Prevent any literal `</script` sequence inside string literals from prematurely terminating the HTML <script> tag.
-  const safeScript = rawScript.replace(/<\/(script)/giu, "<\\/$1");
-  return { script: safeScript, metafile: result.metafile };
+  // Prevent any literal `</script` sequence inside string literals from prematurely terminating an inline HTML <script> tag.
+  const script = inlineInHtml ? rawScript.replace(/<\/(script)/giu, "<\\/$1") : rawScript;
+  if (inlineInHtml && hasHtmlScriptEscapeHazard(script)) {
+    throw new Error(`Bundled inline script "${entry}" contains an unsafe HTML5 script-escape sequence.`);
+  }
+  return { script, metafile: result.metafile };
 }
 
 /** The two bundles' accounts as one: every input either script holds, and both outputs. */
@@ -225,15 +282,25 @@ async function extractExplorerBodyMarkup(): Promise<string> {
 }
 
 /** Reads and gzip-compresses all 9 tree-sitter `.wasm` files into non-executable base64 `<script>` data blocks. */
-async function buildGrammarBlocks(): Promise<{ html: string; count: number }> {
-  const blocks = await Promise.all(
+async function buildGrammarBlocks(): Promise<{ html: string; count: number; hashes: Record<string, string> }> {
+  const entries = await Promise.all(
     SCANNER_GRAMMARS.map(async (file) => {
+      const key = grammarKeyOf(file);
       const bytes = await fs.readFile(file);
       const packed = gzipSync(bytes, { level: 9 }).toString("base64");
-      return `<script type="application/octet-stream" data-grammar="${grammarKeyOf(file)}">${packed}</script>`;
+      const hash = createHash("sha256").update(packed, "utf8").digest("base64");
+      return {
+        key,
+        hash,
+        tag: `<script type="application/octet-stream" data-grammar="${key}">${packed}</script>`
+      };
     })
   );
-  return { html: blocks.join("\n"), count: blocks.length };
+  const hashes: Record<string, string> = {};
+  for (const entry of entries) {
+    hashes[`${GRAMMAR_BLOCK_PREFIX}${entry.key}`] = entry.hash;
+  }
+  return { html: entries.map((entry) => entry.tag).join("\n"), count: entries.length, hashes };
 }
 
 /**
@@ -244,16 +311,24 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
   const resolvedOutput = path.resolve(outputFile);
 
   logger?.log("Bundling single-file browser scanner...");
-  // The worker's script first, since the page's script carries its hash: the page makes the worker only from a block
-  // that matches it (`worker-block.ts`).
-  const worker = await bundleScannerScript("scan-worker-entry.ts", minify);
-  const workerHash = createHash("sha256").update(worker.script, "utf8").digest("base64");
-  const [page, css, explorerBody, grammars] = await Promise.all([
-    bundleScannerScript("scanner-entry.ts", minify, { SCAN_WORKER_SHA256: JSON.stringify(workerHash) }),
+  // Bundle the worker and pack all 9 grammars first so the page's executable script can carry every block's SHA-256
+  // hash; the page runs the worker and compiles each grammar only after checking its block against those hashes.
+  const [worker, css, explorerBody, grammars] = await Promise.all([
+    bundleScannerScript("scan-worker-entry.ts", minify),
     buildInlinedStylesheet(),
     extractExplorerBodyMarkup(),
     buildGrammarBlocks()
   ]);
+  const packedWorker = gzipSync(Buffer.from(worker.script, "utf8"), { level: 9 }).toString("base64");
+  const workerHash = createHash("sha256").update(packedWorker, "utf8").digest("base64");
+  const blockHashes: Record<string, string> = {
+    [WORKER_BLOCK]: workerHash,
+    ...grammars.hashes
+  };
+  const page = await bundleScannerScript("scanner-entry.ts", minify, {
+    define: { SCAN_BLOCK_HASHES: JSON.stringify(blockHashes) },
+    inlineInHtml: true
+  });
   const script = page.script;
   const metafile = mergedMetafile(page.metafile, worker.metafile);
 
@@ -284,7 +359,7 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     `  <script id="live-docs-stored-scan" type="application/octet-stream">${embeddedScanBase64}</script>`,
     `  <script id="live-docs-scan-meta" type="application/json">${embeddedMetaJson}</script>`,
     grammars.html,
-    `  <script id="${SCAN_WORKER_ELEMENT_ID}" type="text/plain">${worker.script}</script>`,
+    `  <script id="${SCAN_WORKER_ELEMENT_ID}" type="application/octet-stream">${packedWorker}</script>`,
     `  <script>${script}</script>`,
     "</body>",
     "</html>",
@@ -304,6 +379,7 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     grammarCount: grammars.count,
     metafile,
     pageMetafile: page.metafile,
-    workerHash
+    workerHash,
+    blockHashes
   };
 }

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/reading-depth.test.ts`
-- Generated At: 2026-11-22T07:13:00.009Z
+- Generated At: 2026-12-05T03:56:46.551Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ _No public symbols detected_
 - [`processMark.READING_DEPTH`](../../../packages/engine/src/live-docs/processMark.ts.mdmd.md#symbol-reading_depth)
 - [`processMark.TREE_DEPTH`](../../../packages/engine/src/live-docs/processMark.ts.mdmd.md#symbol-tree_depth)
 - [`processMark.jsonChildren`](../../../packages/engine/src/live-docs/processMark.ts.mdmd.md#symbol-jsonchildren)
-- [`processMark.typeScriptExtent`](../../../packages/engine/src/live-docs/processMark.ts.mdmd.md#symbol-typescriptextent)
+- [`typeScriptDepth.typeScriptExtent`](../../../packages/engine/src/live-docs/typeScriptDepth.ts.mdmd.md#symbol-typescriptextent)
 - [`regenerate.summarizingEnvironment`](../../../packages/generator/src/history/regenerate.ts.mdmd.md#symbol-summarizingenvironment)
 - [`regenerate.summarizingFlags`](../../../packages/generator/src/history/regenerate.ts.mdmd.md#symbol-summarizingflags)
 - [`summarizeChange.WorkerReport`](../../../packages/generator/src/history/summarizeChange.ts.mdmd.md#symbol-workerreport) (type-only)

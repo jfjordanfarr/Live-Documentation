@@ -14,26 +14,28 @@ import { attachGlobalErrorHandler } from "./errors";
 import { mountExplorerBundle } from "./index";
 import { createScannerController, type LiveDocsScannerHandle } from "./scanner-ui";
 import { readEmbeddedScan } from "./stored-scan";
-import { verifiedWorkerScript } from "./worker-block";
+import { verifiedWorkerScript, vouchForBlocks } from "./worker-block";
 
 interface WindowWithScanner extends Window {
   __liveDocsScanner?: LiveDocsScannerHandle;
 }
 
 /**
- * The SHA-256 of the scan's worker script the build carried in this page, written into this script by the build
- * (`scannerBuilder.ts`); the worker is made only from a block that matches it (`worker-block.ts`).
+ * The SHA-256 hashes of every non-executable code block carried in this page (the scan worker and each tree-sitter
+ * WebAssembly grammar), written into this script by the build (`scannerBuilder.ts`); each block is run or compiled
+ * only when it matches its hash (`worker-block.ts`).
  */
-declare const SCAN_WORKER_SHA256: string;
+declare const SCAN_BLOCK_HASHES: Readonly<Record<string, string>>;
 
 startPage();
 
 function startPage(): void {
   attachGlobalErrorHandler();
+  vouchForBlocks(SCAN_BLOCK_HASHES);
   // Capture BEFORE any DOM mutation (including applyPalette, Explorer mounting, or scanner UI rendering) so self-saved
   // HTML files always carry the untouched original executable <script> and keep the exact same SHA-256 CSP hash.
   const pristineRoot = document.documentElement.cloneNode(true) as HTMLElement;
-  void bootScannerPage(pristineRoot, () => verifiedWorkerScript(SCAN_WORKER_SHA256));
+  void bootScannerPage(pristineRoot, () => verifiedWorkerScript());
 }
 
 /** Starts a clean New Scan session, tearing down any mounted Explorer/WebGL state cleanly. */

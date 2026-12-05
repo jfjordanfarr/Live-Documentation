@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/stored-scan.ts`
-- Generated At: 2026-12-04T18:05:18.946Z
+- Generated At: 2026-12-05T03:56:37.643Z
 
 ## Authored
 ### Purpose
@@ -70,7 +70,7 @@ returns `null` when no embedded scan bytes are present.
 
 #### `serializeSelfContainedHtml` {#symbol-serializeselfcontainedhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L219)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L220)
 
 ##### `serializeSelfContainedHtml` — Summary
 Produces a complete self-contained HTML document from the startup pristine root clone: populates `#live-docs-stored-scan`

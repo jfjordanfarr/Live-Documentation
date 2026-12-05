@@ -3,11 +3,12 @@ import * as fs from "node:fs/promises";
 import { isBuiltin } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { writeScan, type Scan } from "@live-documentation/stored-form";
 
-import { buildScannerHtml, SCANNER_GRAMMARS, scannerCspForHash, type BuildScannerHtmlResult } from "./scannerBuilder";
+import { buildScannerHtml, hasHtmlScriptEscapeHazard, SCANNER_GRAMMARS, scannerCspForHash, type BuildScannerHtmlResult } from "./scannerBuilder";
 
 const EXPECTED_GRAMMAR_KEYS = ["c-sharp", "cpp", "go", "java", "powershell", "python", "ruby", "runtime", "rust"];
 
@@ -110,14 +111,28 @@ describe("buildScannerHtml", () => {
     expect(Object.keys(blankResult.metafile.inputs).some((input) => input.startsWith("packages/explorer/src/client/"))).toBe(true);
   });
 
-  it("carries the engine in the worker's block, held to the hash the page's script carries, and none of it in the page's script", () => {
-    const block = /<script id="live-docs-scan-worker" type="text\/plain">([\s\S]*?)<\/script>/u.exec(blankHtml)?.[1] ?? "";
-    expect(block.length).toBeGreaterThan(1_000_000);
+  it("carries the engine in a gzipped base64 worker block, vouches for it and every grammar by hash, and keeps the engine out of the page's script", () => {
+    const blockMatch = /<script id="live-docs-scan-worker" type="application\/octet-stream">([A-Za-z0-9+/=]+)<\/script>/u.exec(blankHtml);
+    expect(blockMatch).not.toBeNull();
+    const block = blockMatch![1];
+    const unpackedWorker = gunzipSync(Buffer.from(block, "base64")).toString("utf8");
+    expect(unpackedWorker.length).toBeGreaterThan(1_000_000);
     const blockHash = createHash("sha256").update(block, "utf8").digest("base64");
     expect(blockHash).toBe(blankResult.workerHash);
-    // The page's script carries that hash, and the filled page the same block and hash.
-    expect(extractExecutableScript(blankHtml)).toContain(JSON.stringify(blockHash));
-    expect(/<script id="live-docs-scan-worker" type="text\/plain">([\s\S]*?)<\/script>/u.exec(filledHtml)?.[1]).toBe(block);
+    expect(blankResult.blockHashes.worker).toBe(blockHash);
+    // The page's script carries the worker hash and every grammar block's namespaced hash, and has no HTML5 script-escape hazard.
+    const executable = extractExecutableScript(blankHtml);
+    expect(hasHtmlScriptEscapeHazard(executable)).toBe(false);
+    expect(hasHtmlScriptEscapeHazard("const a = '<!--'; const b = '<script>';")).toBe(true);
+    expect(hasHtmlScriptEscapeHazard("const a = '</script>';")).toBe(true);
+    expect(executable).toContain(JSON.stringify(blockHash));
+    expect(/<script id="live-docs-scan-worker" type="application\/octet-stream">([A-Za-z0-9+/=]+)<\/script>/u.exec(filledHtml)?.[1]).toBe(block);
+    for (const match of blankHtml.matchAll(/<script type="application\/octet-stream" data-grammar="([^"]+)">([A-Za-z0-9+/=]+)<\/script>/gu)) {
+      const [, key, payload] = match;
+      const actualGrammarHash = createHash("sha256").update(payload, "utf8").digest("base64");
+      expect(blankResult.blockHashes[`grammar:${key}`]).toBe(actualGrammarHash);
+      expect(executable).toContain(JSON.stringify(actualGrammarHash));
+    }
     // The page's own script holds none of the engine's readers, its generator or TypeScript: the worker's does.
     const pageInputs = Object.keys(blankResult.pageMetafile.inputs);
     expect(pageInputs.filter((input) => /node_modules\/typescript\/|packages\/generator\/src\/|packages\/engine\/src\/live-docs\/adapters\//u.test(input))).toEqual([]);

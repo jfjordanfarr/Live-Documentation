@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/processMark.test.ts`
-- Generated At: 2026-11-20T17:53:59.668Z
+- Generated At: 2026-12-05T03:56:36.379Z
 
 ## Authored
 ### Purpose
@@ -32,8 +32,8 @@ _No public symbols detected_
 - [`processMark.READING_DEPTH`](./processMark.ts.mdmd.md#symbol-reading_depth)
 - [`processMark.failedCall`](./processMark.ts.mdmd.md#symbol-failedcall)
 - [`processMark.machineFailure`](./processMark.ts.mdmd.md#symbol-machinefailure)
-- [`processMark.typeScriptBeyondDepth`](./processMark.ts.mdmd.md#symbol-typescriptbeyonddepth)
-- [`processMark.typeScriptExtent`](./processMark.ts.mdmd.md#symbol-typescriptextent)
+- [`typeScriptDepth.typeScriptBeyondDepth`](./typeScriptDepth.ts.mdmd.md#symbol-typescriptbeyonddepth)
+- [`typeScriptDepth.typeScriptExtent`](./typeScriptDepth.ts.mdmd.md#symbol-typescriptextent)
 - [`sourceText.throwIfMachineFailure`](../tooling/sourceText.ts.mdmd.md#symbol-throwifmachinefailure)
 - `typescript` - `ts`
 - `vitest` - `describe`, `expect`, `it`

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-renderer.ts`
-- Generated At: 2026-12-04T15:54:33.995Z
+- Generated At: 2026-12-05T03:56:38.914Z
 
 ## Authored
 ### Purpose
@@ -293,9 +293,10 @@ read before any path is written, so that a pass lays the page out once rather th
 - [`symbol-highlight.releaseConnections`](./symbol-highlight.ts.mdmd.md#symbol-releaseconnections)
 - [`types.LocalEdge`](./types.ts.mdmd.md#symbol-localedge) (type-only)
 - [`unconnected-symbols.CardExpansionLevel`](./unconnected-symbols.ts.mdmd.md#symbol-cardexpansionlevel) (type-only)
+- [`unconnected-symbols.UnconnectedSymbols`](./unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols-interface) (type-only)
 - [`unconnected-symbols.symbolDisclosurePlan`](./unconnected-symbols.ts.mdmd.md#symbol-symboldisclosureplan-function)
 - [`unconnected-symbols.unconnectedRow`](./unconnected-symbols.ts.mdmd.md#symbol-unconnectedrow-function)
-- [`unconnected-symbols.unconnectedSymbols`](./unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols)
+- [`unconnected-symbols.unconnectedSymbols`](./unconnected-symbols.ts.mdmd.md#symbol-unconnectedsymbols-function)
 - [`wire-gathering.NODE_HUB`](./wire-gathering.ts.mdmd.md#symbol-node_hub)
 - [`wire-gathering.hubLine`](./wire-gathering.ts.mdmd.md#symbol-hubline)
 - [`word-seams.countOf`](./word-seams.ts.mdmd.md#symbol-countof)

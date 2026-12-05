@@ -1,7 +1,7 @@
 /**
- * The scanning page's scan, run off the page's thread: a worker made from the page's own script runs the engine
- * (`runLiveDocs`), and the page answers what the engine asks of the folder (a file's bytes, its first bytes, a folder's
- * entries) and of the grammars, from the same host it would have handed the engine itself.
+ * The scanning page's scan, run off the page's thread: a worker made from the page's verified worker block runs the
+ * engine (`runLiveDocs`), and the page answers what the engine asks of the folder (a file's bytes, its first bytes, a
+ * folder's entries) and of the grammars, from the same host it would have handed the engine itself.
  *
  * @remarks
  * Since 2026-12-03 the engine gives a page its turn between one file and the next, but a file is read in one piece:
@@ -21,6 +21,8 @@
 import type { FileHost, FolderEntries } from "@live-documentation/engine/tooling/workspaceFiles";
 import type { runLiveDocs, ScanProgressEvent } from "@live-documentation/generator/generatorCore";
 import type { LeftOut } from "@live-documentation/stored-form";
+
+import { BlockRefusedError } from "./worker-block";
 
 /** What the page asks the worker to scan: everything `runLiveDocs` is handed but the host, which stays the page's. */
 export interface ScanRequest {
@@ -93,6 +95,8 @@ export async function answerFrom(host: FileHost, question: HostQuestion): Promis
               : await requireGrammars(host).grammar(question.name);
     return { kind: "answer", id: question.id, ok: true, value };
   } catch (error) {
+    // Integrity refusals must abort the whole scan on the page side rather than being treated as per-file failures.
+    if (error instanceof BlockRefusedError) throw error;
     return { kind: "answer", id: question.id, ok: false, failure: carriedFailure(error) };
   }
 }
