@@ -193,7 +193,7 @@ With `--from` alone, a file's direct neighbours each way asked are listed by pat
 
 #### `live-docs:visualize`
 
-Builds a self-contained static Explorer bundle: the Local Map with explicit 2D and 3D representations, Knowledge Sources, and the World Map when a board is given. Deployable to GitHub Pages or any static host. The folder must be served, for example by `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`: a page opened as a file cannot load its data. See [Visualizing Your Codebase](visualizing-codebase.mdmd.md).
+Builds a self-contained static Explorer bundle: the Local Map with explicit 2D and 3D representations, Knowledge Sources, and the World Map when a board is given, plus a fresh blank single-file scanning page (`live-documentation-scanner.html`) alongside `index.html` unless `--no-scanner` is given. Deployable to GitHub Pages or any static host. The folder must be served, for example by `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`: a page opened as a file cannot load its data. See [Visualizing Your Codebase](visualizing-codebase.mdmd.md).
 
 The World Map is drawn from the board the configuration names as `board`, this repository's `.mdmd/layer-3/board.mdmd.md`, unless `--board` names another; a folder whose configuration names none gets an Explorer without a World Map.
 
@@ -210,6 +210,7 @@ npm run live-docs:visualize -- --workspace <folder>
 | `--config <file>` | The configuration (default: the workspace's `.live-docs.config.json` when it has one) |
 | `--board <file>` | A board file (see `live-docs:board`) to draw the World Map from, in place of the configuration's `board`; the bundle then opens on it |
 | `--history none\|all\|since <date>\|last <n>` | Choose how much generated history is included in the Explorer bundle (default: `all` when `live-docs:history` has written one) |
+| `--no-scanner` | Omit the blank single-file scanner HTML (`live-documentation-scanner.html`) beside `index.html` (cannot be combined with `--single-file`) |
 | `-p, --pretty` | Pretty-print JSON for debugging |
 
 ### Links into the Explorer
