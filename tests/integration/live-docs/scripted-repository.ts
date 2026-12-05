@@ -16,10 +16,10 @@
  */
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 
 import { renderLiveDoc } from "../../../packages/engine/src/live-docs/document";
+import { emptyGitConfigFile } from "../../../packages/engine/src/live-docs/history/git";
 
 /** The configuration the fixture commits, and the lens its history is read under. */
 export const SCRIPTED_CONFIG = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md", entryPoints: ["src/app/main.ts"] };
@@ -36,7 +36,7 @@ export const VEIL_CONFIG = { root: ".mdmd", baseLayer: "layer-4", extension: ".m
 /** The fixture's git is isolated from the person's configuration, and its authors and dates are fixed. */
 export const FIXTURE_GIT_ENV = {
   ...process.env,
-  GIT_CONFIG_GLOBAL: os.devNull,
+  GIT_CONFIG_GLOBAL: emptyGitConfigFile(),
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_AUTHOR_NAME: "Ada Fixture",
   GIT_AUTHOR_EMAIL: "ada@example.invalid",

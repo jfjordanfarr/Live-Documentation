@@ -1,12 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
-import { devNull, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { emptyGitConfigFile } from "@live-documentation/engine/live-docs/history/git";
 
 import { checkoutOf, HISTORY_FOLDERS, installationDifference, keyedLockEntries, keysTheLens, LOCK_ROOTS, lockIdentity, SUMMARY_ENTRIES, SUMMARY_MODULES } from "./generatorIdentity";
 import { summarizingEnvironment, summarizingFlags } from "./regenerate";
@@ -572,7 +573,7 @@ describe("the lock's half of the lens's key", () => {
     // entries and one no summary loads, and npm's record of the installation beside it.
     const top = mkdtempSync(path.join(tmpdir(), "lens-checkout-"));
     try {
-      const environment = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+      const environment = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
       const run = (...args: string[]): void => void execFileSync("git", args, { cwd: top, env: environment, stdio: "ignore" });
       const lock = {
         name: "fixture",

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/cli.ts`
-- Generated At: 2026-12-04T13:34:52.348Z
+- Generated At: 2026-12-05T04:30:15.618Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,7 @@ What the Live Docs commands share at their edge: the version each prints, read f
 ### Public Symbols
 #### `invocationFolder` {#symbol-invocationfolder}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L32)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L81)
 - Parameters: `env`: `NodeJS.ProcessEnv`
 
 ##### `invocationFolder` — Summary
@@ -47,14 +47,14 @@ is the one meant.
 
 #### `typedPath` {#symbol-typedpath}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L45)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L121)
 
 ##### `typedPath` — Summary
 A path the person typed, made absolute from the folder they ran the command from ({@link invocationFolder}).
 
 #### `nearestConfiguredFolder` {#symbol-nearestconfiguredfolder}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L57)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L133)
 
 ##### `nearestConfiguredFolder` — Summary
 The nearest folder that holds a `.live-docs.config.json`, from `start` up to
@@ -63,7 +63,7 @@ the file system's root, as git finds the repository a folder lies in;
 
 #### `workspaceFolder` {#symbol-workspacefolder}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L78)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L154)
 
 ##### `workspaceFolder` — Summary
 The folder a command works on: the one `--workspace` names, from where the
@@ -77,7 +77,7 @@ nothing and say so as success, and `generate` would make the folder.
 
 #### `gitIgnoresUnasked` {#symbol-gitignoresunasked}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L104)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L180)
 
 ##### `gitIgnoresUnasked` — Summary
 What a person must be told of how the files git ignores are found in a
@@ -94,35 +94,35 @@ answer ({@link liesInNoRepository}), discovery's own (2026-11-20).
 
 #### `packageVersion` {#symbol-packageversion}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L117)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L193)
 
 ##### `packageVersion` — Summary
 The version of one of this repository's packages, from its manifest: a command prints its package's version, never a constant of its own.
 
 #### `endQuietlyWhenThePipeCloses` {#symbol-endquietlywhenthepipecloses}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L124)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L200)
 
 ##### `endQuietlyWhenThePipeCloses` — Summary
 Ends the process quietly when the reader closes the pipe before the listing is done, as `head` does, instead of dying with a stack trace.
 
 #### `UsageError` {#symbol-usageerror}
 - Type: class
-- Source: [source](../../../../scripts/live-docs/cli.ts#L134)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L210)
 
 ##### `UsageError` — Summary
 A command line the command refuses: one plain sentence, printed with where its options are listed and never with a stack.
 
 #### `optionValue` {#symbol-optionvalue}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L137)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L213)
 
 ##### `optionValue` — Summary
 The value after an option, refused when it is missing or is itself an option.
 
 #### `runCommand` {#symbol-runcommand}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L155)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L231)
 
 ##### `runCommand` — Summary
 Runs a command to its end, by the name of the npm script that runs it: a
@@ -133,21 +133,21 @@ of each failure that caused it; both exit 1.
 
 #### `stackWanted` {#symbol-stackwanted}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L179)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L255)
 
 ##### `stackWanted` — Summary
 Whether the command line asked for `--stack`, which {@link runCommand} takes off it: a command prints the stacks of the failures it goes on past.
 
 #### `stackOf` {#symbol-stackof}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L184)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L260)
 
 ##### `stackOf` — Summary
 A failure's stack, then each cause's under "Caused by", as far as the chain goes.
 
 #### `readConfiguration` {#symbol-readconfiguration}
 - Type: function
-- Source: [source](../../../../scripts/live-docs/cli.ts#L202)
+- Source: [source](../../../../scripts/live-docs/cli.ts#L278)
 
 ##### `readConfiguration` — Summary
 The configuration a command reads: the file given, from the folder the
@@ -161,10 +161,11 @@ read all the same, by the engine's one parser of the file
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `node:fs` - `statSync`
+- `node:fs` - `realpathSync`, `statSync`
 - `node:fs/promises` - `fs`
 - `node:path` - `path`
 - `node:process` - `process`
+- `node:url` - `fileURLToPath`
 - [`liveDocumentationConfig.LiveDocumentationConfigInput`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfiginput) (type-only)
 - [`liveDocumentationConfig.parseLiveDocumentationConfigBytes`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-parselivedocumentationconfigbytes)
 - [`gitIgnored.GitUnanswered`](../../packages/engine/src/tooling/gitIgnored.ts.mdmd.md#symbol-gitunanswered) (type-only)

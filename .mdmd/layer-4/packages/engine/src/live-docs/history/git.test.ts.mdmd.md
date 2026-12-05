@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/history/git.test.ts`
-- Generated At: 2026-11-22T07:12:53.061Z
+- Generated At: 2026-12-05T04:30:12.242Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,7 @@ _No public symbols detected_
 - [`git.FileStamp`](./git.ts.mdmd.md#symbol-filestamp) (type-only)
 - [`git.TreeDisk`](./git.ts.mdmd.md#symbol-treedisk) (type-only)
 - [`git.bringTreeForward`](./git.ts.mdmd.md#symbol-bringtreeforward)
+- [`git.emptyGitConfigFile`](./git.ts.mdmd.md#symbol-emptygitconfigfile)
 - [`git.followLink`](./git.ts.mdmd.md#symbol-followlink)
 - [`git.openGitRepository`](./git.ts.mdmd.md#symbol-opengitrepository)
 - [`git.parseMainline`](./git.ts.mdmd.md#symbol-parsemainline)

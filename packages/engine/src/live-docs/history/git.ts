@@ -44,7 +44,7 @@
  */
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { lstatSync, promises as fs } from "node:fs";
+import { lstatSync, promises as fs, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -59,6 +59,32 @@ const LARGEST_OUTPUT = 1 << 30;
 const RECORD = "\u001e";
 const FIELD = "\u001f";
 const MAINLINE_FORMAT = ["%x1e%H", "%P", "%cI", "%an", "%s"].join("%x1f");
+
+let emptyGitConfigPath: string | undefined;
+
+/**
+ * An empty file that Git accepts for `GIT_CONFIG_GLOBAL` and `core.excludesFile` on every platform.
+ * On POSIX this is `/dev/null` (`os.devNull`); on Windows Git rejects `\\.\nul` (`os.devNull`) with
+ * `Invalid argument`, so a per-process empty file in the temporary folder is created once and removed on exit.
+ */
+export function emptyGitConfigFile(): string {
+  if (process.platform !== "win32") {
+    return os.devNull;
+  }
+  if (emptyGitConfigPath === undefined) {
+    const file = path.join(os.tmpdir(), `live-docs-empty-gitconfig-${process.pid}.tmp`);
+    writeFileSync(file, "");
+    emptyGitConfigPath = file;
+    process.once("exit", () => {
+      try {
+        rmSync(file, { force: true });
+      } catch {
+        // Best-effort cleanup at process exit.
+      }
+    });
+  }
+  return emptyGitConfigPath;
+}
 
 /**
  * The git repository whose top level is `workspaceRoot`, as the history
@@ -192,7 +218,7 @@ class GitTrees {
       GIT_WORK_TREE: directory,
       GIT_INDEX_FILE: index,
       GIT_CONFIG_NOSYSTEM: "1",
-      GIT_CONFIG_GLOBAL: os.devNull
+      GIT_CONFIG_GLOBAL: emptyGitConfigFile()
     };
     return {
       root: directory,
@@ -261,18 +287,21 @@ function storeEnvironment(store: string): Record<string, string> {
  * too can call the generator's writes ignored (a review put `*.mdmd.md` there, and `check-ignore` in a tree said so),
  * and it is harmless for the same reason, since nothing asks git about them.
  */
-const SET_ASIDE: ReadonlyArray<[name: string, value: string]> = [
-  ["core.fsmonitor", "false"],
-  ["core.excludesFile", os.devNull]
-];
+function setAside(): ReadonlyArray<[name: string, value: string]> {
+  return [
+    ["core.fsmonitor", "false"],
+    ["core.excludesFile", emptyGitConfigFile()]
+  ];
+}
 
 /**
- * The settings of {@link SET_ASIDE} as git's environment gives `-c`, and, where the caller names it, `core.ignorecase`
+ * The settings of {@link setAside} as git's environment gives `-c`, and, where the caller names it, `core.ignorecase`
  * pinned to the value the lens keyed ({@link WorkingTreeOptions.ignoresCase}), so that the generator's reading of it in
  * the tree (`gitIgnoresCase`) answers with that value and no other: one source for the key and for the summary.
  */
 function treeSettings(ignoresCase?: boolean): Record<string, string> {
-  const settings = ignoresCase === undefined ? SET_ASIDE : [...SET_ASIDE, ["core.ignorecase", String(ignoresCase)] as [string, string]];
+  const base = setAside();
+  const settings = ignoresCase === undefined ? base : [...base, ["core.ignorecase", String(ignoresCase)] as [string, string]];
   return {
     GIT_CONFIG_COUNT: String(settings.length),
     ...Object.fromEntries(settings.flatMap(([name, value], index) => [[`GIT_CONFIG_KEY_${index}`, name], [`GIT_CONFIG_VALUE_${index}`, value]]))
@@ -290,7 +319,7 @@ function treeSettings(ignoresCase?: boolean): Record<string, string> {
  * summary agree on whatever value was read: the tree pins that value, and a person who gives another gets another key.
  */
 async function readIgnoresCase(store: string): Promise<boolean> {
-  const answer = await historyGit(["config", "--type=bool", "--default=false", "--get", "core.ignorecase"], { cwd: store, env: { GIT_DIR: store, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: os.devNull } });
+  const answer = await historyGit(["config", "--type=bool", "--default=false", "--get", "core.ignorecase"], { cwd: store, env: { GIT_DIR: store, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: emptyGitConfigFile() } });
   return answer.trim() === "true";
 }
 

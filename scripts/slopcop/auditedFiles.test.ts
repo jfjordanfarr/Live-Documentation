@@ -1,5 +1,6 @@
-import { spawnSync } from "node:child_process";
+import childProcess, { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -80,7 +81,8 @@ describe("auditedFiles", () => {
     const globalExcludes = path.join(workspace(), "excludes");
     fs.writeFileSync(globalExcludes, "global/\n");
     const globalConfig = path.join(path.dirname(globalExcludes), "gitconfig");
-    fs.writeFileSync(globalConfig, `[core]\n\texcludesFile = ${globalExcludes}\n`);
+    // Git parses backslashes in gitconfig values as escape sequences, so write forward slashes on Windows.
+    fs.writeFileSync(globalConfig, `[core]\n\texcludesFile = ${globalExcludes.split(path.sep).join("/")}\n`);
     process.env.GIT_CONFIG_GLOBAL = globalConfig;
     write(root, {
       ".gitignore": "build/\nmixed/\n*.log.md\n",
@@ -117,7 +119,8 @@ describe("auditedFiles", () => {
 
   it("reads names with spaces, glob characters, other alphabets and a newline as names", () => {
     const root = workspace();
-    const odd = "a [b]*{c,d} é\nf";
+    // NTFS forbids `*` and control characters (`\n`) in filenames; test spaces, glob brackets/braces, and non-ASCII there.
+    const odd = process.platform === "win32" ? "a [b]{c,d} é" : "a [b]*{c,d} é\nf";
     write(root, { ".gitignore": "/odd*\n", [`odd ${odd}/x.md`]: "", [`kept ${odd}/y.md`]: "", "[b]/z.md": "" });
     git(root, "init", "-q");
 
@@ -137,7 +140,10 @@ describe("auditedFiles", () => {
 
   it("judges each path by its name, a name a tracked file's wildcard pattern would match among them", () => {
     const root = workspace();
-    write(root, { ".gitignore": "build/\n*.log.md\n", "a1/build/x.md": "", "a[1]/build/x.md": "", "a1.log.md": "", "a[1].log.md": "", "b?/out/x.md": "", "bc/out/x.md": "", "a\\b/out/x.md": "", "ab/out/x.md": "", "ab/.gitignore": "out/\n", "a\\b/.gitignore": "out/\n", "kept.md": "" });
+    const posixOnly: Record<string, string> = process.platform === "win32"
+      ? {}
+      : { "b?/out/x.md": "", "a\\b/out/x.md": "", "a\\b/.gitignore": "out/\n" };
+    write(root, { ".gitignore": "build/\n*.log.md\n", "a1/build/x.md": "", "a[1]/build/x.md": "", "a1.log.md": "", "a[1].log.md": "", "bc/out/x.md": "", "ab/out/x.md": "", "ab/.gitignore": "out/\n", ...posixOnly, "kept.md": "" });
     git(root, "init", "-q");
     git(root, "add", "-f", "a1/build/x.md", "a1.log.md", "bc/out/x.md", "ab/out/x.md");
     fs.appendFileSync(path.join(root, ".git", "info", "exclude"), "out/\n");
@@ -164,8 +170,20 @@ describe("auditedFiles", () => {
     const root = workspace();
     write(root, { ".gitignore": "build/\n", "src/real/r.md": "", "README.md": "", "build/kept.md": "" });
     fs.mkdirSync(path.join(root, "open"));
-    fs.symlinkSync(path.join("..", "src", "real"), path.join(root, "build", "link"));
-    fs.symlinkSync(path.join("..", "src", "real"), path.join(root, "open", "link"));
+    const linkDir = (target: string, linkPath: string): void => {
+      if (process.platform !== "win32") {
+        fs.symlinkSync(target, linkPath);
+        return;
+      }
+      try {
+        fs.symlinkSync(target, linkPath, "dir");
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+        fs.symlinkSync(path.resolve(path.dirname(linkPath), target), linkPath, "junction");
+      }
+    };
+    linkDir(path.join("..", "src", "real"), path.join(root, "build", "link"));
+    linkDir(path.join("..", "src", "real"), path.join(root, "open", "link"));
     git(root, "init", "-q");
     // A tracked file keeps `build` from being a folder git ignores whole, so that the walk finds what is under its link.
     git(root, "add", "-f", "build/kept.md");
@@ -183,7 +201,7 @@ describe("auditedFiles", () => {
     expect(warnings).toEqual([expect.stringMatching(/^git cannot say what it ignores of 1 file\(s\), such as open\/link\/r\.md, .*: they are audited\.$/u)]);
   });
 
-  it("judges a folder or a file whose path begins with a colon by its name", () => {
+  it.skipIf(process.platform === "win32")("judges a folder or a file whose path begins with a colon by its name", () => {
     const root = workspace();
     write(root, { ".gitignore": "build/\n/:*\n!/:kept.md\n", "build/a.md": "", "README.md": "", ":(bad)/c.md": "", ":!x.md": "", ":kept.md": "" });
     git(root, "init", "-q");
@@ -195,7 +213,7 @@ describe("auditedFiles", () => {
 
   it("reads nothing of a workspace that lies inside a folder an outer repository ignores", () => {
     const outer = workspace();
-    write(outer, { ".gitignore": "inner/\n", "inner/a.md": "", "inner/sub/b.md": "", "inner/:(bad).md": "" });
+    write(outer, { ".gitignore": "inner/\n", "inner/a.md": "", "inner/sub/b.md": "", ...(process.platform === "win32" ? {} : { "inner/:(bad).md": "" }) });
     git(outer, "init", "-q");
     const root = path.join(outer, "inner");
     // Git names the workspace itself (`./`), and it reads as empty.
@@ -231,6 +249,37 @@ describe("auditedFiles", () => {
     git(root, "init", "-q");
     fs.appendFileSync(path.join(root, ".git", "info", "exclude"), "excluded/\n");
     // A git whose listing fails, as one whose output passes the buffer would, from the `after`-th listing on.
+    const toPosix = (file: string): string => path.relative(root, file).split(path.sep).join("/");
+    if (process.platform === "win32") {
+      // On Windows spawnSync("git", ...) without a shell ignores shell shims on PATH, so intercept git ls-files directly.
+      const originalSpawnSync = childProcess.spawnSync;
+      let calls = 0;
+      let failAfter = 0;
+      childProcess.spawnSync = ((command: string, args?: readonly string[], options?: unknown) => {
+        if (command === "git" && Array.isArray(args) && args.includes("ls-files")) {
+          const current = calls;
+          calls += 1;
+          if (current >= failAfter) {
+            return { pid: 0, output: [null, "", ""], stdout: "", stderr: "", status: 128, signal: null };
+          }
+        }
+        return Reflect.apply(originalSpawnSync, childProcess, [command, args, options]);
+      }) as typeof childProcess.spawnSync;
+      syncBuiltinESMExports();
+      try {
+        for (const after of [0, 1]) {
+          calls = 0;
+          failAfter = after;
+          const warnings: string[] = [];
+          expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map(toPosix), `failing after ${after}`).toEqual(["README.md", "build/a.md", "excluded/e.md"]);
+          expect(warnings, `failing after ${after}`).toEqual([expect.stringMatching(after === 0 ? /what it ignores in \S+ \(git exited with 128\): every file/u : /what it ignores in \S+ after the walk \(git exited with 128\)/u)]);
+        }
+      } finally {
+        childProcess.spawnSync = originalSpawnSync;
+        syncBuiltinESMExports();
+      }
+      return;
+    }
     const bin = workspace();
     const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
     const count = path.join(bin, "count");
@@ -242,7 +291,7 @@ describe("auditedFiles", () => {
         process.env.GIT_FAILS_AFTER = after;
         const warnings: string[] = [];
         // The walk the first listing shortened, which left `excluded/` unread, is made again whole where the second fails.
-        expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map((file) => path.relative(root, file)), `failing after ${after}`).toEqual(["README.md", "build/a.md", "excluded/e.md"]);
+        expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map(toPosix), `failing after ${after}`).toEqual(["README.md", "build/a.md", "excluded/e.md"]);
         expect(warnings, `failing after ${after}`).toEqual([expect.stringMatching(after === "0" ? /what it ignores in \S+ \(git exited with 128\): every file/u : /what it ignores in \S+ after the walk \(git exited with 128\)/u)]);
       }
     } finally {
@@ -260,7 +309,7 @@ describe("auditedFiles", () => {
     expect(spawnSync("git", ["-C", path.join(root, "proj"), "status", "--porcelain", "--ignored", "-uall"], { encoding: "utf8" }).stdout).toBe("A  .gitignore\nA  a.md\nA  settings.cfg.md\n!! dist/b.md\n");
     const warnings: string[] = [];
     // Until this round every file found was read: `proj/dist/b.md`, which `proj` ignores, among them.
-    expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map((file) => path.relative(root, file))).toEqual(["README.md", "loose.cfg.md", "proj/a.md", "proj/settings.cfg.md"]);
+    expect(auditedFiles(root, ["**/*.md"], [], (message) => warnings.push(message)).map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual(["README.md", "loose.cfg.md", "proj/a.md", "proj/settings.cfg.md"]);
     expect(warnings).toEqual([]);
   });
 
@@ -308,15 +357,26 @@ describe("auditedFiles", () => {
   });
 
   it("passes over an unreadable folder that its own repository's git ignores, with or without a repository around, and stops at one it would read", () => {
-    const locked: string[] = [];
+    const locked = new Set<string>();
+    const readdirSync = fs.readdirSync;
+    const lockFolder = (folder: string): void => {
+      locked.add(path.resolve(folder));
+      if (process.platform !== "win32") fs.chmodSync(folder, 0);
+    };
+    const spy = process.platform === "win32"
+      ? vi.spyOn(fs, "readdirSync").mockImplementation(((...args: unknown[]) => {
+          const folder = String(args[0]);
+          if (locked.has(path.resolve(folder))) throw Object.assign(new Error(`EACCES: permission denied, scandir '${folder}'`), { code: "EACCES", syscall: "scandir", path: folder });
+          return Reflect.apply(readdirSync, fs, args);
+        }) as unknown as typeof fs.readdirSync)
+      : undefined;
     try {
       for (const around of [true, false]) {
         const root = workspace();
         write(root, { "README.md": "", "proj/a.md": "", "proj/.gitignore": "pgdata/\n", "proj/pgdata/b.md": "" });
         if (around) git(root, "init", "-q");
         git(path.join(root, "proj"), "init", "-q");
-        fs.chmodSync(path.join(root, "proj", "pgdata"), 0);
-        locked.push(path.join(root, "proj", "pgdata"));
+        lockFolder(path.join(root, "proj", "pgdata"));
         // The system's word, and git's: the folder cannot be read, and the clone's own rules ignore it unread.
         expect(() => fs.readdirSync(path.join(root, "proj", "pgdata"))).toThrow(/EACCES/u);
         expect(spawnSync("git", ["-C", path.join(root, "proj"), "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { encoding: "utf8" })).toMatchObject({ stdout: "pgdata/\0", stderr: "" });
@@ -326,8 +386,7 @@ describe("auditedFiles", () => {
       const root = workspace();
       write(root, { "README.md": "", "docs/a.md": "" });
       git(root, "init", "-q");
-      fs.chmodSync(path.join(root, "docs"), 0);
-      locked.push(path.join(root, "docs"));
+      lockFolder(path.join(root, "docs"));
       let stopped: unknown;
       try {
         audited(root);
@@ -339,23 +398,36 @@ describe("auditedFiles", () => {
       // The audit's own ignore globs leave it unread.
       expect(audited(root, ["**/*.md"], ["docs/**"])).toEqual(["README.md"]);
     } finally {
-      for (const folder of locked) fs.chmodSync(folder, 0o755);
+      spy?.mockRestore();
+      if (process.platform !== "win32") {
+        for (const folder of locked) fs.chmodSync(folder, 0o755);
+      }
     }
   });
 
   it("stops at an unreadable folder in no repository though the workspace's .gitignore names it, and says git is a way past it only within a repository", () => {
     const root = workspace();
     write(root, { "README.md": "", ".gitignore": "pgdata/\n", "pgdata/b.md": "" });
-    fs.chmodSync(path.join(root, "pgdata"), 0);
+    const target = path.join(root, "pgdata");
+    const readdirSync = fs.readdirSync;
+    const spy = process.platform === "win32"
+      ? vi.spyOn(fs, "readdirSync").mockImplementation(((...args: unknown[]) => {
+          const folder = String(args[0]);
+          if (path.resolve(folder) === path.resolve(target)) throw Object.assign(new Error(`EACCES: permission denied, scandir '${folder}'`), { code: "EACCES", syscall: "scandir", path: folder });
+          return Reflect.apply(readdirSync, fs, args);
+        }) as unknown as typeof fs.readdirSync)
+      : undefined;
+    if (process.platform !== "win32") fs.chmodSync(target, 0);
     try {
       // The system's word, and git's: the folder cannot be read, and no repository holds the workspace.
-      expect(() => fs.readdirSync(path.join(root, "pgdata"))).toThrow(/EACCES/u);
+      expect(() => fs.readdirSync(target)).toThrow(/EACCES/u);
       expect(spawnSync("git", ["-C", root, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).status).not.toBe(0);
       // The audits read no `.gitignore` of their own, so the root one cannot pass it over; the reviewer's run of
       // 2026-11-20, where the message still told a person to have git ignore it.
-      expect(() => audited(root)).toThrow(`cannot read the folder ${path.join(root, "pgdata")} (EACCES: permission denied, scandir '${path.join(root, "pgdata")}'), and the audit cannot tell that everything in it would be left out: make it readable, name it in the audit's ignore globs, or, where it lies in a repository, have that repository's git ignore the folder itself.`);
+      expect(() => audited(root)).toThrow(`cannot read the folder ${target} (EACCES: permission denied, scandir '${target}'), and the audit cannot tell that everything in it would be left out: make it readable, name it in the audit's ignore globs, or, where it lies in a repository, have that repository's git ignore the folder itself.`);
     } finally {
-      fs.chmodSync(path.join(root, "pgdata"), 0o755);
+      spy?.mockRestore();
+      if (process.platform !== "win32") fs.chmodSync(target, 0o755);
     }
   });
 

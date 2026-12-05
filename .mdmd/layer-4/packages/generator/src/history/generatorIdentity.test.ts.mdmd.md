@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/history/generatorIdentity.test.ts`
-- Generated At: 2026-11-20T14:59:49.309Z
+- Generated At: 2026-12-05T04:30:15.168Z
 
 ## Authored
 ### Purpose
@@ -25,9 +25,10 @@ _No public symbols detected_
 - `node:child_process` - `execFileSync`
 - `node:fs` - `mkdirSync`, `mkdtempSync`, `readFileSync`, `readdirSync`, `rmSync`, `writeFileSync`
 - `node:module` - `isBuiltin`
-- `node:os` - `devNull`, `tmpdir`
+- `node:os` - `tmpdir`
 - `node:path` - `path`
 - [`liveDocumentationConfig.DEFAULT_LIVE_DOCUMENTATION_CONFIG`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-default_live_documentation_config)
+- [`git.emptyGitConfigFile`](../../../engine/src/live-docs/history/git.ts.mdmd.md#symbol-emptygitconfigfile)
 - [`generatorIdentity.HISTORY_FOLDERS`](./generatorIdentity.ts.mdmd.md#symbol-history_folders)
 - [`generatorIdentity.LOCK_ROOTS`](./generatorIdentity.ts.mdmd.md#symbol-lock_roots)
 - [`generatorIdentity.SUMMARY_ENTRIES`](./generatorIdentity.ts.mdmd.md#symbol-summary_entries)

@@ -52,7 +52,7 @@ export const GRAMMARS = [
 /** A file's path from the repository's root, with forward slashes, as `inputs.json` names the files a page was built from. */
 const fromRepo = (file) => path.relative(REPO, file).split(path.sep).join("/");
 
-const grammarKey = (file) => /tree-sitter-([^/]+)\.wasm$/u.exec(file)?.[1] ?? "runtime";
+const grammarKey = (file) => /tree-sitter-([^/\\]+)\.wasm$/u.exec(file)?.[1] ?? "runtime";
 
 const standIn = (name) => path.join(here, "stand-ins", name);
 const inside = (file, folder) => !path.relative(path.join(REPO, folder), file).startsWith("..");

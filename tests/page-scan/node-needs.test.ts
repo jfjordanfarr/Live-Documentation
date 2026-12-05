@@ -97,7 +97,7 @@ describe("the grammars the page carries", () => {
     for (const file of sources) {
       for (const match of fs.readFileSync(path.join(REPO, "packages", "engine", "src", file), "utf8").matchAll(/\breadTree\(\s*"([^"]+)"/gu)) named.add(match[1]);
     }
-    const carried = new Set(GRAMMARS.map((file) => /tree-sitter-([^/]+)\.wasm$/u.exec(file)?.[1]));
+    const carried = new Set(GRAMMARS.map((file) => /tree-sitter-([^/\\]+)\.wasm$/u.exec(file)?.[1]));
     expect(named.size).toBeGreaterThan(0);
     expect(Array.from(named).filter((grammar) => !carried.has(grammar)).sort()).toEqual([]);
   });

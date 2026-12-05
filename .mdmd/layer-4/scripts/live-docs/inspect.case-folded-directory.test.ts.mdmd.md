@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/live-docs/inspect.case-folded-directory.test.ts`
-- Generated At: 2026-11-22T05:38:31.204Z
+- Generated At: 2026-12-05T04:30:15.637Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,8 @@ _No public symbols detected_
 - `node:fs`
 - `node:os`
 - `node:path`
-- [`generator.generateLiveDocs`](../../packages/generator/src/generator.ts.mdmd.md#symbol-generatelivedocs)
+- [`document.DEFAULT_AUTHORED_BLOCK`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-default_authored_block)
+- [`document.LiveDoc`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-livedoc) (type-only)
+- [`document.renderLiveDoc`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
 - `vitest` - `afterAll`, `beforeAll`, `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

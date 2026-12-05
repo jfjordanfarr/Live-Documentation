@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../config/liveDocumentationConfig";
-import { bringTreeForward, followLink, openGitRepository, parseMainline, parseNameStatus, parseTags, placeEntry, realDisk, sameStamp, writeStoredTree, writeTreeAnew, type DiskEntry, type FileStamp, type TreeDisk } from "./git";
+import { bringTreeForward, emptyGitConfigFile, followLink, openGitRepository, parseMainline, parseNameStatus, parseTags, placeEntry, realDisk, sameStamp, writeStoredTree, writeTreeAnew, type DiskEntry, type FileStamp, type TreeDisk } from "./git";
 import { lensOf } from "./lens";
 
 const OUT = "it is a symbolic link out of the tree, which the history does not follow";
@@ -68,7 +68,7 @@ describe("parseTags", () => {
  */
 describe("a commit's tree for the history", () => {
   // The repository's own git is kept from the person's configuration; the person's configuration is set per test.
-  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
   const git = (cwd: string, args: string[]): string => execFileSync("git", args, { cwd, env: isolated, encoding: "utf8" });
   let scratch: string;
   let repository: string;
@@ -167,7 +167,7 @@ describe("a commit's tree for the history", () => {
       GIT_WORK_TREE: path.join(scratch, "a"),
       GIT_INDEX_FILE: path.join(scratch, "a.index"),
       GIT_CONFIG_NOSYSTEM: "1",
-      GIT_CONFIG_GLOBAL: os.devNull,
+      GIT_CONFIG_GLOBAL: emptyGitConfigFile(),
       GIT_NO_REPLACE_OBJECTS: "1",
       // Nothing fetched for a partial clone's missing object, and no prompt for credentials (since 2026-11-20); the
       // tree's writer sets the same, the tree's environment being made from the writer's.
@@ -178,7 +178,7 @@ describe("a commit's tree for the history", () => {
       GIT_CONFIG_KEY_0: "core.fsmonitor",
       GIT_CONFIG_VALUE_0: "false",
       GIT_CONFIG_KEY_1: "core.excludesFile",
-      GIT_CONFIG_VALUE_1: os.devNull
+      GIT_CONFIG_VALUE_1: emptyGitConfigFile()
     });
     expect(a.unwritten).toEqual([]);
     expect(execFileSync("git", ["ls-files"], { cwd: a.root, env: { ...isolated, ...a.environment }, encoding: "utf8" }).split("\n").filter(Boolean).sort()).toEqual(["link.ts", "run.sh", "src/a.ts"]);
@@ -201,7 +201,7 @@ describe("a commit's tree for the history", () => {
  * carry them: a clone does not check its objects by default (`transfer.fsckObjects` is off).
  */
 describe("a tree the writer must not follow out of its folder", () => {
-  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
   let scratch: string;
   let repository: string;
   let outside: string;
@@ -769,7 +769,7 @@ describe("a tree the writer must not follow out of its folder", () => {
 });
 
 describe("every git call of the history command", () => {
-  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
   const git = (cwd: string, args: string[], env: NodeJS.ProcessEnv = isolated): string => execFileSync("git", args, { cwd, env, encoding: "utf8" }).trim();
   let scratch: string;
 
@@ -852,7 +852,7 @@ describe("every git call of the history command", () => {
  * these calls, they fail.
  */
 describe("the repository's own settings and a tree's calls", () => {
-  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
   let scratch: string;
   let repository: string;
   let change: string;

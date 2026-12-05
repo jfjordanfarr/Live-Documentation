@@ -201,25 +201,32 @@ function valueOf(args, index, flag) {
 // ---------------------------------------------------------------------------------------------------------------------
 // The machine: processes, tickets, the older lock.
 
-/** A process's start time in clock ticks since boot, which with its pid names it uniquely; undefined where unknown. */
-function processStart(pid) {
+/** A process's state and start time in clock ticks since boot, read from /proc; undefined where unknown. */
+function processInfo(pid) {
   try {
     const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
-    return Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]);
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    return { state: fields[0], start: Number(fields[19]) };
   } catch {
     return undefined;
   }
 }
 
-/** Whether the process that took a ticket still runs: its pid answers and, where it can be read, began when it did. */
+/** A process's start time in clock ticks since boot, which with its pid names it uniquely; undefined where unknown. */
+function processStart(pid) {
+  return processInfo(pid)?.start;
+}
+
+/** Whether the process that took a ticket still runs: its pid answers, is not a zombie, and began when it did. */
 function ownerAlive(ticket) {
   try {
     process.kill(ticket.pid, 0);
   } catch (error) {
     if (error.code !== "EPERM") return false;
   }
-  const start = processStart(ticket.pid);
-  return start === undefined || ticket.start === undefined || start === ticket.start;
+  const info = processInfo(ticket.pid);
+  if (info?.state === "Z" || info?.state === "X") return false;
+  return info?.start === undefined || ticket.start === undefined || info.start === ticket.start;
 }
 
 /** The processes, other than this one, whose environment carries a hold's mark; an empty list where /proc is absent. */
@@ -280,6 +287,16 @@ function signal(pid, name) {
   } catch {
     return false;
   }
+}
+
+/** Ends the child process and any children it started: a POSIX process group on Unix, `taskkill /T /F` on Windows. */
+function endChildTree(pid, force = false) {
+  if (!pid) return false;
+  if (process.platform !== "win32") {
+    return signal(-pid, force ? "SIGKILL" : "SIGTERM");
+  }
+  const result = spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+  return result.status === 0 || signal(pid, "SIGKILL");
 }
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -425,7 +442,7 @@ async function hold(places, request) {
   const leave = () => fs.rmSync(mine.file, { force: true });
   process.on("exit", leave);
   const onSignal = name => {
-    if (child && !ended) signal(-child.pid, "SIGTERM");
+    if (child && !ended) endChildTree(child.pid, false);
     else {
       leave();
       process.exit(128 + os.constants.signals[name]);
@@ -471,7 +488,7 @@ async function hold(places, request) {
       let partial = "";
       stream.on("data", chunk => {
         sink.write(chunk);
-        const lines = (partial + chunk.toString()).split("\n");
+        const lines = (partial + chunk.toString()).split(/\r?\n/);
         partial = lines.pop();
         for (const line of lines) progress = readProgressLine(progress, line);
       });
@@ -480,8 +497,8 @@ async function hold(places, request) {
       capped = true;
       progressAtCut = progress;
       console.error(`\nbrowser-lane: the ${request.maxSeconds} s cap is reached; ending the command (${finished(progress)} of ${progress.total} cases had finished)`);
-      signal(-child.pid, "SIGTERM");
-      setTimeout(() => signal(-child.pid, "SIGKILL"), GRACE_SECONDS * 1000).unref();
+      endChildTree(child.pid, false);
+      setTimeout(() => endChildTree(child.pid, true), GRACE_SECONDS * 1000).unref();
     }, request.maxSeconds * 1000);
     child.on("error", error => {
       clearTimeout(cap);
@@ -494,7 +511,7 @@ async function hold(places, request) {
   });
   ended = true;
   // The group first, for what stayed in it, then whatever carries the mark outside it.
-  signal(-child.pid, "SIGKILL");
+  endChildTree(child.pid, true);
   const leftBehind = await endLeftBehind(token);
   const releasedAt = Date.now();
   lock.release();

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/scripted-repository.ts`
-- Generated At: 2026-12-04T13:35:01.689Z
+- Generated At: 2026-12-05T04:30:18.053Z
 
 ## Authored
 ### Purpose
@@ -160,9 +160,9 @@ the mirror the generator writes at the head, so that the history's last step can
 ### Dependencies
 - `node:child_process` - `execFileSync`
 - `node:fs`
-- `node:os`
 - `node:path`
 - [`document.renderLiveDoc`](../../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
+- [`git.emptyGitConfigFile`](../../../packages/engine/src/live-docs/history/git.ts.mdmd.md#symbol-emptygitconfigfile)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

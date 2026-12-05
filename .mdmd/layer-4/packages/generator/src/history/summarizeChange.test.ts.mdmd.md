@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/history/summarizeChange.test.ts`
-- Generated At: 2026-11-20T15:53:19.225Z
+- Generated At: 2026-12-05T04:30:15.208Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,7 @@ _No public symbols detected_
 - `node:fs` - `promises`
 - `node:os` - `os`
 - `node:path` - `path`
+- [`git.emptyGitConfigFile`](../../../engine/src/live-docs/history/git.ts.mdmd.md#symbol-emptygitconfigfile)
 - [`git.openGitRepository`](../../../engine/src/live-docs/history/git.ts.mdmd.md#symbol-opengitrepository)
 - [`summarizeChange.standingFiles`](./summarizeChange.ts.mdmd.md#symbol-standingfiles)
 - [`summarizeChange.withoutTree`](./summarizeChange.ts.mdmd.md#symbol-withouttree)
