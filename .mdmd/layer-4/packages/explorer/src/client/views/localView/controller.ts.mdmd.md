@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-12-04T04:47:09.124Z
+- Generated At: 2026-12-05T15:48:45.008Z
 
 ## Authored
 ### Purpose
@@ -89,6 +89,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`moment.HistoryMoment`](../../history/moment.ts.mdmd.md#symbol-historymoment) (type-only)
 - [`spatial-legend.syncLocalGatheredLegend`](../../panels/spatial-legend.ts.mdmd.md#symbol-synclocalgatheredlegend)
 - [`reading-state.readingFiles`](../../reading-state.ts.mdmd.md#symbol-readingfiles)
+- [`types.DirectoryLayout`](../../types.ts.mdmd.md#symbol-directorylayout) (type-only)
 - [`types.InspectionTarget`](../../types.ts.mdmd.md#symbol-inspectiontarget) (type-only)
 - [`branch-motion.easeInOutCubic`](./branch-motion.ts.mdmd.md#symbol-easeinoutcubic)
 - [`branch-renderer.BranchStage`](./branch-renderer.ts.mdmd.md#symbol-branchstage) (type-only)
@@ -132,6 +133,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`connections.clearConnections`](./connections.ts.mdmd.md#symbol-clearconnections)
 - [`connections.drawConnections`](./connections.ts.mdmd.md#symbol-drawconnections)
 - [`connections.refreshDirectoryConduits`](./connections.ts.mdmd.md#symbol-refreshdirectoryconduits)
+- [`connections.refreshStructureHoverWires`](./connections.ts.mdmd.md#symbol-refreshstructurehoverwires)
 - [`cut-signs.CutCard`](./cut-signs.ts.mdmd.md#symbol-cutcard) (type-only)
 - [`cut-signs.CutSigns`](./cut-signs.ts.mdmd.md#symbol-cutsigns) (type-only)
 - [`cut-signs.createCutSigns`](./cut-signs.ts.mdmd.md#symbol-createcutsigns)

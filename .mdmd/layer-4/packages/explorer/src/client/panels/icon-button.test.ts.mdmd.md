@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-Unit checks for the shared toolbar and map icon drawings in `packages/explorer/src/client/panels/icon-button.ts`, verifying that `FLOW_ICON` and `STRUCTURE_ICON` stay distinct, `FLOW_ICON` uses directional arrowheads rather than a 1-to-2 Share-like fan, and no shared icon hardcodes colour literals.
+Unit checks for the shared toolbar and map icon drawings in `packages/explorer/src/client/panels/icon-button.ts`, verifying that `STRUCTURE_ICON` uses the 2×2 rounded-square grid, `FLOW_ICON` uses two open-ring pins joined by a single horizontal-tangent cubic Bézier wire (with no Share-like fan or stepped-stream leftovers), and no shared icon hardcodes colour literals.
 
 ### Notes
-Added on 2026-12-05 alongside the stepped directional `FLOW_ICON` replacement requested on 2026-12-04 (Turn 3) to replace the Share-like 1-to-2 fan at 18 px.
+Updated on 2026-12-05 (Turn 5) after the owner selected the 2×2 rounded-square grid and open-ring S-curve Bézier wire pair from the matched comparison sheets to distinguish Structure and Flow cleanly at 18 px.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

@@ -266,7 +266,22 @@
 /* From the far look out More stands alone on its row, a name to its left 4 px off and nothing else near, and its area
    reaches a little round it (2026-12-01). */
 :is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-symbol-more::after { inset: -4px; height: auto; }
-.local-symbol-pin[aria-pressed="true"], .local-file-pin[aria-pressed="true"] { color: var(--state-selected); }
+.local-symbol-pin[aria-pressed="true"], .local-file-pin[aria-pressed="true"] {
+    color: var(--state-selected);
+    background: var(--selected-subtle);
+    border-color: rgba(var(--state-selected-rgb), 0.45);
+}
+/* Pinned file card presence at every zoom level even when not the focused subject (2026-12-05): makes the pinned
+   anchor card unmistakable in 2D Structure when pins pull neighbour cards into other directories, honoring the owner's
+   standing exception for a subtle glow on pinned items while keeping the documentation edge clear right inside it. */
+.node-card.file-pinned:not(.local-focus) {
+    border-color: var(--state-selected);
+    box-shadow: 0 0 0 2px var(--state-selected), 0 0 12px rgba(var(--state-selected-rgb), 0.22);
+}
+.node-card.file-pinned:not(.local-focus).doc-backed::after {
+    inset: 1px;
+    border-radius: 4px;
+}
 
 /* Visual indicator that a symbol is "pinned" (sticky highlight) */
 /* Target the label wrapper since .symbol-row has display:contents and can't be styled directly */
@@ -809,6 +824,7 @@ span.local-disclosure { cursor: default; }
    is faded, by the dims a hovered symbol uses. Nothing is boosted, moved or added. A hovered symbol's own highlight
    outranks it. */
 .flow-hover:not(.symbol-hover-active) .connection-path:not(.flow-lit) { opacity: var(--hover-dim-connections, 0.1); }
+.structure-hover-wire { fill: none; opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit),
 .flow-hover:not(.symbol-hover-active) .local-directory-closed { opacity: var(--hover-dim-symbols, 0.5); }
 /* Dimmed cards shed their test-backed and documented marks so non-partner cards do not glow brighter than the hovered

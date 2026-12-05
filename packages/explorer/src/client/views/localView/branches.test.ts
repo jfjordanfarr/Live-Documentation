@@ -628,7 +628,7 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       const orderedGrid = orderExploration(grid);
       expect(orderedGrid.unshownConnections).toBe(2);
       expect(orderedGrid.unshownPairs).toEqual(grid.unshownPairs);
-      // Pinning d/a draws d/b->d/a explicitly, leaving only d/c->d/b as unshown (1).
+      // Legacy directoryFlow: false without `structure: true` still preserves pinned wires; explicit `structure: true` suppresses them.
       const pinnedGrid = exploreBranches(null, g, retainFile(EMPTY_PIN_SET, "d/a"), () => true, { openDirectories: new Set(["d"]), directoryFlow: false });
       expect(pinnedGrid.subgraph.links.some(e => e.sourceId === "d/b" && e.targetId === "d/a")).toBe(true);
       expect(pinnedGrid.unshownConnections).toBe(1);
@@ -637,6 +637,71 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       const inFlow = exploreBranches(null, g, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["d"]), directoryFlow: true });
       expect(inFlow.unshownConnections).toBe(0);
       expect(inFlow.unshownPairs).toEqual([]);
+    });
+
+    it("in 2D Structure mode (structure: true), drops permanent wires on pinned files, regroups shown cards into folder grids without adding unasked siblings, and keeps hiddenConnections honest (2026-12-05)", () => {
+      const files = [
+        "app/cli.ts", "app/unasked.ts",
+        "lib/a.ts", "lib/b.ts", "lib/unasked-lib.ts",
+        "cfg/settings.ts", "tests/cli.test.ts"
+      ].map(id => node(id));
+      files[6] = { ...files[6], archetype: "test" };
+      const g: ExplorerGraphPayload = {
+        nodes: files,
+        links: [
+          { source: "app/cli.ts", target: "lib/a.ts", kind: "dependency" },
+          { source: "app/cli.ts", target: "lib/b.ts", kind: "dependency" },
+          { source: "lib/b.ts", target: "lib/a.ts", kind: "dependency" },
+          { source: "app/cli.ts", target: "cfg/settings.ts", kind: "dependency" },
+          { source: "tests/cli.test.ts", target: "app/cli.ts", kind: "dependency" },
+          { source: "app/cli.ts", target: "app/cli.ts", kind: "dependency" }
+        ],
+        stats: { nodes: files.length, links: 6, references: 6, dependenciesOutsideScan: 0 }
+      };
+      const noTests = (n: ExplorerNodePayload): boolean => n.archetype !== "test";
+      const center = files[0];
+      const pins = retainFile(EMPTY_PIN_SET, "app/cli.ts");
+      const inFlow = exploreBranches(center, g, pins, noTests, { directoryFlow: true });
+      const inStructure = exploreBranches(center, g, pins, noTests, { structure: true });
+
+      // Option 2: exact same shown cards — no unasked sibling files (`app/unasked.ts`, `lib/unasked-lib.ts`) pulled in.
+      expect(inStructure.subgraph.nodes.map(n => n.id).sort()).toEqual(inFlow.subgraph.nodes.map(n => n.id).sort());
+      expect(inStructure.subgraph.nodes.map(n => n.id)).not.toContain("app/unasked.ts");
+      expect(inStructure.subgraph.nodes.map(n => n.id)).not.toContain("lib/unasked-lib.ts");
+      // Calm Structure: zero permanent wires (including self-loops) and zero cycle back-edges.
+      expect(inStructure.structure).toBe(true);
+      expect(inStructure.flow).toBe(false);
+      expect(inStructure.subgraph.links).toEqual([]);
+      expect(inStructure.ranking.back.size).toBe(0);
+      expect(inStructure.ranking.cycles).toEqual([]);
+      // Every inter-file pair among shown cards is recorded in unshownPairs for the Flow dot and on-demand hover wires.
+      expect(inStructure.unshownConnections).toBe(4);
+      expect(inStructure.unshownPairs.map(e => `${e.sourceId}->${e.targetId}`).sort()).toEqual([
+        "app/cli.ts->cfg/settings.ts",
+        "app/cli.ts->lib/a.ts",
+        "app/cli.ts->lib/b.ts",
+        "lib/b.ts->lib/a.ts"
+      ]);
+      // hiddenConnections counts ONLY what display filters actually hide (the filtered test file), never on-screen retained links!
+      expect(inStructure.hiddenConnections.get("app/cli.ts")).toBe(1);
+      expect(inStructure.hiddenConnections.get("lib/a.ts")).toBeUndefined();
+      // Folder grouping: lib/a.ts and lib/b.ts stand side-by-side in a 2-col grid (cols 0 and 1), not stacked in a single Flow column.
+      const libCols = inStructure.ranking.columns.flatMap((col, idx) => col.filter(n => n.id.startsWith("lib/")).map(() => idx));
+      expect(libCols.sort()).toEqual([0, 1]);
+
+      // Journey 2: pinning inside an opened directory in Structure keeps 0 permanent wires and preserves calm folder grids.
+      const openedBefore = exploreBranches(null, g, EMPTY_PIN_SET, noTests, { openDirectories: new Set(["app"]), structure: true });
+      const openedPinned = exploreBranches(null, g, pins, noTests, { openDirectories: new Set(["app"]), structure: true });
+      expect(openedBefore.subgraph.links).toEqual([]);
+      expect(openedPinned.subgraph.links).toEqual([]);
+      expect(openedPinned.unshownConnections).toBe(4);
+      // Both app files keep their exact relative grid order (app/cli.ts in col 0, app/unasked.ts in col 1).
+      const colOf = (res: ReturnType<typeof exploreBranches>, id: string): number =>
+        res.ranking.columns.findIndex(col => col.some(n => n.id === id));
+      expect(colOf(openedPinned, "app/cli.ts")).toBe(colOf(openedBefore, "app/cli.ts"));
+      expect(colOf(openedPinned, "app/unasked.ts")).toBe(colOf(openedBefore, "app/unasked.ts"));
+      // And `orderExploration` preserves `structure: true`.
+      expect(orderExploration(openedPinned).structure).toBe(true);
     });
 
     it("under flowAncestors: 'local', left-aligns disconnected ancestor components and prevents deep child chains and cross-directory outliers from flinging ancestor loose files (2026-11-24)", () => {

@@ -6,7 +6,7 @@ import { requireElement } from "../../dom";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import { readingFiles } from "../../reading-state";
-import type { InspectionTarget } from "../../types";
+import type { DirectoryLayout, InspectionTarget } from "../../types";
 import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, type PinSet } from "../pin-state";
 import {
   buildNormalizedAnchorKey,
@@ -18,7 +18,7 @@ import type { BranchGraph } from "./branches";
 import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, FILES_FLOOR_RATIO, framingTravel, keepFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import type { CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
-import { clearConnections, drawConnections, refreshDirectoryConduits } from "./connections";
+import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
 import { createCutSigns, type CutCard, type CutSigns } from "./cut-signs";
 import { flowNeighbours } from "./directory-flow";
 import { NO_OPEN_DIRECTORIES, type OpenDirectories } from "./directory-state";
@@ -152,6 +152,10 @@ export class LocalViewController implements LocalViewApi {
   readonly expandedCards = new Map<string, StoredExpansionLevel>();
   /** The card under the pointer or holding the keyboard's focus while opened directories stand in flow order; null otherwise. */
   private flowHover: string | null = null;
+  /** Explicit 2D arrangement chosen in-session (toolbar or Tuning), or preserved across folder open/close (2026-12-05). */
+  private explicitLayout: DirectoryLayout | null = null;
+  /** Last observed Tuning `directoryLayout` so external Tuning or reset changes take effect immediately. */
+  private lastTuningDirectoryLayout: DirectoryLayout | null = null;
   /** The closed directory box under the pointer or holding the keyboard's focus (reveals macro conduits); null otherwise. */
   private closedDirectoryHover: string | null = null;
   /** Cached visual-layer endpoints for currently focused wires so pan/zoom updates exit portals without DOM thrashing. */
@@ -944,16 +948,47 @@ export class LocalViewController implements LocalViewApi {
     this.scheduleConnectionRedraw();
   }
 
+  /**
+   * The active 2D arrangement (`"structure"` or `"flow"`):
+   * - An active Path always stands in `"flow"`.
+   * - An empty scan root landing always follows `state.tuning.localMap.directoryLayout` (default `"structure"`).
+   * - Opened-directory arrivals follow `state.tuning.localMap.directoryLayout` (default `"structure"`).
+   * - Pinned-file-only arrivals (no opened directories) start in `"flow"` so file links show their connections
+   *   immediately while keeping Structure one click away.
+   * - An explicit toolbar/Tuning choice (or opening/closing a folder from a non-root scope) holds steady until
+   *   cleared back to the empty scan root or switched again.
+   */
+  getEffectiveLayout(): DirectoryLayout {
+    const tuningLayout = this.options.state.tuning.localMap.directoryLayout;
+    if (this.lastTuningDirectoryLayout !== null && tuningLayout !== this.lastTuningDirectoryLayout) {
+      this.explicitLayout = tuningLayout;
+    }
+    this.lastTuningDirectoryLayout = tuningLayout;
+    if (this.getActivePath()) return "flow";
+    const rootLanding = !this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0 && this.openDirectories.size === 0;
+    if (rootLanding) {
+      this.explicitLayout = null;
+      return tuningLayout;
+    }
+    if (this.explicitLayout !== null) return this.explicitLayout;
+    if (this.openDirectories.size > 0) return tuningLayout;
+    return "flow";
+  }
+
+  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration. */
+  setEffectiveLayout(layout: DirectoryLayout): void {
+    this.explicitLayout = layout;
+  }
+
   private structureGridHoverActive(): boolean {
     const branches = this.branches;
-    return !!branches && !branches.flow && this.options.state.tuning.localMap.directoryLayout === "structure" && !this.getActivePath()
-      && (branches.unshownPairs.length > 0 || this.openDirectories.size > 0 || branches.subgraph.center === null);
+    return !!branches && !!branches.structure && !this.getActivePath();
   }
 
   /**
-   * Card-level hover (Flow since 2026-11-12; extended to 2D Structure grid on 2026-11-24): the card the pointer is
-   * over, or the card holding the keyboard's focus, as the pointer moves between elements and focus between controls.
-   * The cards are built afresh by every render, so the map's container listens for them all.
+   * Card-level hover (Flow since 2026-11-12; extended to 2D Structure grid on 2026-11-24 and pinned Structure on
+   * 2026-12-05): the card the pointer is over, or the card holding the keyboard's focus, as the pointer moves between
+   * elements and focus between controls. The cards are built afresh by every render, so the map's container listens for them all.
    */
   private readonly handleCardAttention = (event: Event): void => {
     const leaving = event.type === "pointerleave" || event.type === "focusout";
@@ -963,7 +998,7 @@ export class LocalViewController implements LocalViewApi {
       ? card?.dataset.id ?? null : null;
     if (id !== this.flowHover) {
       this.flowHover = id;
-      this.applyFlowHover();
+      this.applyFlowHover(true);
     }
     const closedBox = target instanceof Element && this.container.contains(target)
       ? target.closest<HTMLElement>(".local-directory-closed[data-directory]") : null;
@@ -976,14 +1011,13 @@ export class LocalViewController implements LocalViewApi {
 
   /**
    * Lights the hovered card's partners and fades the rest: in Flow and overview files-only, lights its lines and far-end
-   * cards; in 2D Structure (grid), lights cards connected via undrawn inter-file links or drawn pinned wires while
-   * drawing zero pair lines. Nothing moves and nothing is added. A hovered symbol row's own highlight outranks it
-   * (local.css). Marked again after every drawing of the wires, since a render makes new cards under a resting pointer.
+   * cards; in unpinned 2D Structure (grid), lights connected partner cards via `unshownPairs` without drawing lines;
+   * in pinned 2D Structure, also draws clean on-demand Offers → Uses hover wires between the hovered card and its
+   * connected partners (2026-12-05). Nothing moves and nothing is added at rest. A hovered symbol row's own highlight
+   * outranks it (local.css). Marked again after every drawing of the wires, since a render makes new cards under a resting pointer.
    */
-  private applyFlowHover(): void {
+  private applyFlowHover(refreshWires = true): void {
     const branches = this.branches, id = this.flowHover;
-    // Files only at the overview (2026-11-13) draws Flow's lines, and takes Flow's hover with them; 2D Structure (grid)
-    // highlights connected partner cards via `unshownPairs` without drawing lines (2026-11-24).
     const flowing = !!branches?.flow || this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE) || this.structureGridHoverActive();
     const hoverLinks = branches ? (branches.unshownPairs.length ? [...branches.subgraph.links, ...branches.unshownPairs] : branches.subgraph.links) : [];
     const lit = id && branches && flowing ? flowNeighbours(hoverLinks, new Set(branches.subgraph.nodes.map(node => node.id)), id) : null;
@@ -991,6 +1025,9 @@ export class LocalViewController implements LocalViewApi {
     if (!on && !this.container.classList.contains("flow-hover")) return;
     this.container.classList.toggle("flow-hover", on);
     this.overlay.classList.toggle("flow-hover", on);
+    if (refreshWires && branches?.structure) {
+      refreshStructureHoverWires(this.connectionsContext());
+    }
     for (const path of this.overlay.querySelectorAll<SVGElement>(".connection-path")) {
       path.classList.toggle("flow-lit", on && (path.dataset.sourceId === id || path.dataset.targetId === id));
     }
@@ -1005,6 +1042,7 @@ export class LocalViewController implements LocalViewApi {
     const pinned = this.pins.entries.length
       ? [...new Set(this.pins.entries.map(pin => pin.nodeId))].sort().join("\0")
       : "";
+    const hasPinnedOrSelected = this.subject !== null || this.pins.entries.length > 0;
     return {
       runtime: this.runtime,
       state: this.options.state,
@@ -1017,7 +1055,9 @@ export class LocalViewController implements LocalViewApi {
       graph: this.graph,
       includeNode: (node: ExplorerNodePayload) => this.shouldIncludeNode(node),
       includeSignature: `${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showUnsupported === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
-      hoveredClosedDirectory: this.closedDirectoryHover
+      hoveredClosedDirectory: this.closedDirectoryHover,
+      effectiveLayout: this.getEffectiveLayout(),
+      structureHoverId: this.branches?.structure && hasPinnedOrSelected ? this.flowHover : null
     };
   }
 
@@ -1043,7 +1083,7 @@ export class LocalViewController implements LocalViewApi {
       this.options.onBackwardConnections?.(backward);
       this.options.onUnshownConnections?.(this.branches?.unshownConnections ?? 0);
     }
-    if (this.flowHover) this.applyFlowHover();
+    if (this.flowHover) this.applyFlowHover(false);
     else syncWireFlowPulses(this.overlay);
     this.wireAnswers.redrawn();
     this.refreshExitPortals(false);
@@ -1328,7 +1368,7 @@ export class LocalViewController implements LocalViewApi {
    */
   highlightSymbolConnections(nodeId: string, symbol: string, fromPin = false): void {
     const { currentSubgraph, options } = this;
-    if (!currentSubgraph) return;
+    if (!currentSubgraph || this.branches?.structure) return;
 
     clearSymbolHighlightDOM(this.container, this.overlay, () => this.drawConnections());
 
@@ -1460,6 +1500,9 @@ export class LocalViewController implements LocalViewApi {
     this.lastInteractedSymbol = null;
     const wasRootLanding = this.isShown() && !this.getActivePath() && !this.subject && this.pins.entries.length === 0
       && this.openDirectories.size === 0 && this.readingFiles.size === 0;
+    if (!wasRootLanding && this.explicitLayout === null && !this.getActivePath()) {
+      this.explicitLayout = this.getEffectiveLayout();
+    }
     const label = `.local-directory-label[data-directory="${CSS.escape(directory)}"]`;
     const closed = `.local-directory-closed[data-directory="${CSS.escape(directory)}"]`;
     // Priority-ordered selectors: prefer the new membrane label over any fading closed box in document order.

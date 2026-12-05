@@ -124,15 +124,15 @@ test("the toolbar's groups stand parted by rules, each choice group with one cho
   expect(facts.map(group => group.rule)).toEqual(["0px", "1px", "1px", "1px"]);
   await expect(page.locator(".scene-nav-info")).toHaveCount(0);
   // One pair of names and icons in both maps (2026-12-04), each map's pair its own (2026-11-25): 2D shows Structure / Flow
-  // (Structure aria-disabled when no directory is open) while 3D keeps its own beside Hops, the same two icons in each,
-  // and Mirror stands beside Fit in 2D alone.
+  // (both available on pinned files since 2026-12-05; Structure is disabled only while an explicit Path is shown) while
+  // 3D keeps its own beside Hops, the same two icons in each, and Mirror stands beside Fit in 2D alone.
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(page.locator(".local-placed")).toBeVisible();
   await expect(groups).toHaveCount(4);
   expect(await groups.evaluateAll(elements => elements.map(element => getComputedStyle(element).borderLeftWidth))).toEqual(["0px", "1px", "1px", "1px"]);
   expect(await groups.first().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Fit current scope", "Mirror the map"]);
   expect(await groups.last().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Structure", "Flow"]);
-  await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "Structure", exact: true })).not.toHaveAttribute("aria-disabled", "true");
   const drawings = await page.locator(".perspective-controls button").evaluateAll(buttons => buttons
     .filter(button => ["Structure", "Flow"].includes(button.getAttribute("aria-label") ?? ""))
     .map(button => [button.getAttribute("aria-label"), button.querySelector("svg")!.innerHTML] as const));

@@ -304,15 +304,15 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   // the click is dispatched to Open rather than aimed at the frame, as the member's Pin and the X are below.
   await label(page, LIVE_DOCS).locator(".local-directory-open").evaluate(button => (button as HTMLButtonElement).click());
   await settled(page);
-  // Open: every file of live-docs is drawn, the ones not party compact, and its subdirectories are boxes; the wires between
-  // symbols are the same, and in Flow one line joins each pair of the opened directory's cards where one uses the other.
+  // Open: every file of live-docs is drawn, the ones not party compact, and its subdirectories are boxes. Because the
+  // arrival on pinned files stood in Flow, Open keeps the map in Flow so wires do not vanish mid-inspection (2026-12-05):
+  // symbol wires stay identical and one gathered line joins each pair of opened-directory cards where one uses the other.
   await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toBeVisible();
   await expect(more).toHaveCount(0);
   expect(await cards(page).count()).toBeGreaterThan(partyCards);
   await expect(page.locator("#map-container .node-card.branch-member .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(drawn);
-  if (layout === "structure") await expect(wires(page)).toHaveCount(drawn);
-  else expect(await wires(page).count()).toBeGreaterThan(drawn);
+  expect(await wires(page).count()).toBeGreaterThan(drawn);
   await expect(box(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
   await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
   // No wire's end lies inside a closed box.
@@ -331,6 +331,17 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   const inside = ends.flatMap(end => boxes.filter(b => end.x >= b.left && end.x <= b.right && end.y >= b.top && end.y <= b.bottom).map(b => ({ end, box: b })));
   expect(inside, "a wire ends inside a closed box").toEqual([]);
   await expectNoTextFault(page);
+  if (layout === "structure") {
+    // Switching explicitly to 2D Structure drops all permanent wires while keeping every opened card and closed box (2026-12-05).
+    await page.getByRole("button", { name: "Structure", exact: true }).click();
+    await settled(page);
+    await expect(wires(page)).toHaveCount(0);
+    await expect(box(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
+    await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
+    await page.getByRole("button", { name: "Flow", exact: true }).click();
+    await settled(page);
+    expect(await wires(page).count()).toBeGreaterThan(drawn);
+  }
   // A compact member's Pin retains it and reveals its wires; the directory stays open. The map does
   // not scroll and the opened picture is wide, so the click is dispatched to Pin rather than aimed at the frame.
   const member = page.locator("#map-container .node-card.branch-member").first();
