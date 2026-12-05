@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { incompleteExpectedLegs } from "./compare";
 import { copySample, LONG_PATH_LENGTH, withCrlf } from "./copies";
 import { compareDigests, say, type DigestFile } from "./digests";
 
@@ -93,6 +94,71 @@ describe("compareDigests", () => {
     ]);
     expect(result.disagreed).toEqual([{ kind: "node", name: "b", by: { "node on linux": "2", "node on win32": "9" } }]);
     expect(result.alone).toEqual([{ kind: "node", name: "c", label: "node on linux" }]);
+  });
+});
+
+describe("incompleteExpectedLegs", () => {
+  const leg = (kind: "node" | "page", label: string, digests: Record<string, string>): DigestFile => ({ format: 1, kind, label, digests });
+
+  it("flags an expected page leg that omitted dropped or remaining sample digests (the run 47468348490 failure shape)", () => {
+    const files = [
+      leg("page", "page in chromium on linux", {
+        "csharp/estate": "a1",
+        "csharp/estate (dropped)": "a2",
+        "typescript/tidepool": "b1",
+        "typescript/tidepool (dropped)": "b2"
+      }),
+      leg("page", "page in chromium on win32", {
+        "csharp/estate": "a1",
+        "typescript/tidepool": "b1"
+      }),
+      leg("page", "page in msedge on win32", {
+        "csharp/estate": "a1"
+      })
+    ];
+    expect(
+      incompleteExpectedLegs(files, [
+        "page in chromium on linux",
+        "page in chromium on win32",
+        "page in msedge on win32"
+      ])
+    ).toEqual([
+      {
+        kind: "page",
+        label: "page in chromium on win32",
+        missing: ["csharp/estate (dropped)", "typescript/tidepool (dropped)"]
+      },
+      {
+        kind: "page",
+        label: "page in msedge on win32",
+        missing: ["csharp/estate (dropped)", "typescript/tidepool", "typescript/tidepool (dropped)"]
+      }
+    ]);
+  });
+
+  it("returns empty when all expected legs cover every committed sample folder, ignoring missing external real/ repos", () => {
+    const files = [
+      leg("node", "node on linux", { "csharp/estate": "1", "real/dnn-platform": "2" }),
+      leg("node", "node on win32", { "csharp/estate": "1" }),
+      leg("page", "page in chromium on linux", { "csharp/estate": "a", "csharp/estate (dropped)": "b" }),
+      leg("page", "page in msedge on win32", { "csharp/estate": "a", "csharp/estate (dropped)": "b" })
+    ];
+    expect(
+      incompleteExpectedLegs(files, [
+        "node on linux",
+        "node on win32",
+        "page in chromium on linux",
+        "page in msedge on win32"
+      ])
+    ).toEqual([]);
+  });
+
+  it("does not complain when no --expect legs were requested (partial local comparison)", () => {
+    const files = [
+      leg("page", "page in chromium on linux", { "csharp/estate": "a", "csharp/estate (dropped)": "b" }),
+      leg("page", "page in msedge on win32", { "csharp/estate": "a" })
+    ];
+    expect(incompleteExpectedLegs(files, [])).toEqual([]);
   });
 });
 
