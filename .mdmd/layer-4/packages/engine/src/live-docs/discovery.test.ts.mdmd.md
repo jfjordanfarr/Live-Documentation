@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/discovery.test.ts`
-- Generated At: 2026-11-24T07:54:04.185Z
+- Generated At: 2026-12-05T04:40:19.438Z
 
 ## Authored
 ### Purpose
@@ -24,7 +24,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `node:child_process` - `execFileSync`, `spawnSync`
+- `node:child_process` - `childProcess`, `execFileSync`, `spawnSync`
 - `node:fs` - `nodeFs`
 - `node:fs/promises`
 - `node:module` - `syncBuiltinESMExports`

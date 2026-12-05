@@ -274,7 +274,7 @@ const MSBUILD_REFUSED = "/corpus/DNN Platform/Admin Modules/Dnn.Modules.Console/
 
 describe("MSBuild's answer for a project's references", () => {
   it("is read for the full path of every project it names", () => {
-    expect(projectReferencesFrom("/repo/estate/Gateway/Gateway.csproj", { status: 0, stdout: MSBUILD_EVALUATED, stderr: "" })).toEqual(["/repo/estate/Contracts/Contracts.csproj"]);
+    expect(projectReferencesFrom("/repo/estate/Gateway/Gateway.csproj", { status: 0, stdout: MSBUILD_EVALUATED, stderr: "" })).toEqual([path.resolve("/repo/estate/Contracts/Contracts.csproj")]);
     expect(projectReferencesFrom("/repo/A.csproj", { status: 0, stdout: "{\n  \"Items\": {\n    \"ProjectReference\": []\n  }\n}\n", stderr: "" })).toEqual([]);
   });
 

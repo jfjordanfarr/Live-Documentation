@@ -27,9 +27,19 @@ describe("NODE_OUTPUT_SINK", () => {
     expect(await NODE_OUTPUT_SINK.readText(target)).toBe(content);
   });
 
-  it("propagates ENAMETOOLONG on readText rather than mistaking it for absence", async () => {
+  it("propagates non-ENOENT read errors rather than mistaking them for absence, and rejects unwriteably long names", async () => {
+    const folder = path.join(root, "doc-is-a-folder.md");
+    await fs.mkdir(folder);
+    await expect(NODE_OUTPUT_SINK.readText(folder)).rejects.toMatchObject({ code: "EISDIR" });
+
     const tooLong = path.join(root, `${"n".repeat(300)}.md`);
-    await expect(NODE_OUTPUT_SINK.readText(tooLong)).rejects.toMatchObject({ code: "ENAMETOOLONG" });
+    if (process.platform === "win32") {
+      // On Windows NTFS libuv maps CreateFileW's ERROR_INVALID_NAME for >255-character segments to ENOENT on read;
+      // verify that writing such a path still fails rather than succeeding silently.
+      await expect(NODE_OUTPUT_SINK.writeText(tooLong, "# too long\n")).rejects.toMatchObject({ code: expect.stringMatching(/^(?:ENAMETOOLONG|ENOENT|EINVAL)$/u) });
+    } else {
+      await expect(NODE_OUTPUT_SINK.readText(tooLong)).rejects.toMatchObject({ code: "ENAMETOOLONG" });
+    }
   });
 
   it("checks directory presence cleanly and distinguishes files from directories", async () => {

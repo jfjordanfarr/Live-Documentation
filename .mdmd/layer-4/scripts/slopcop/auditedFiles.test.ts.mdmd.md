@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/slopcop/auditedFiles.test.ts`
-- Generated At: 2026-11-20T16:44:36.151Z
+- Generated At: 2026-12-05T04:30:16.093Z
 
 ## Authored
 ### Purpose
@@ -25,8 +25,9 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `node:child_process` - `spawnSync`
+- `node:child_process` - `childProcess`, `spawnSync`
 - `node:fs` - `fs`
+- `node:module` - `syncBuiltinESMExports`
 - `node:os` - `os`
 - `node:path` - `path`
 - [`processMark.machineFailure`](../../packages/engine/src/live-docs/processMark.ts.mdmd.md#symbol-machinefailure)

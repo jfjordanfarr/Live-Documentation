@@ -7,13 +7,62 @@
  *
  * @module
  */
-import { statSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { type LiveDocumentationConfigInput, parseLiveDocumentationConfigBytes } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { gitIgnores, type GitUnanswered, liesInNoRepository } from "@live-documentation/engine/tooling/gitIgnored";
+
+const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/u;
+
+function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
+  if (env[name] !== undefined) {
+    return env[name];
+  }
+  const lower = name.toLowerCase();
+  for (const [key, value] of Object.entries(env)) {
+    if (key.toLowerCase() === lower) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
+function commandWords(command: string): string[] {
+  const words: string[] = [];
+  for (const match of command.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/gu)) {
+    const word = match[1] ?? match[2] ?? match[3];
+    if (word) {
+      words.push(word);
+    }
+  }
+  return words;
+}
+
+function stripWindowsExtendedPrefix(file: string): string {
+  if (file.startsWith("\\\\?\\UNC\\") || file.startsWith("\\\\?\\unc\\")) {
+    return `\\\\${file.slice(8)}`;
+  }
+  if (file.startsWith("\\\\?\\")) {
+    return file.slice(4);
+  }
+  return file;
+}
+
+function filePathOf(entry: string): string {
+  if (!entry.startsWith("file:")) {
+    return entry;
+  }
+  try {
+    const decoded = fileURLToPath(entry);
+    return /^\/[A-Za-z]:\//u.test(decoded) ? decoded.slice(1) : decoded;
+  } catch {
+    return entry;
+  }
+}
 
 /**
  * The folder the person ran the command from: the workspace when they name
@@ -30,15 +79,42 @@ import { gitIgnores, type GitUnanswered, liesInNoRepository } from "@live-docume
  * @param script - The script this process runs, as Node names it.
  */
 export function invocationFolder(env: NodeJS.ProcessEnv = process.env, cwd: string = process.cwd(), script: string | undefined = process.argv[1]): string {
-  const stoodIn = env.INIT_CWD;
-  const ranByNpm = env.npm_lifecycle_script;
+  const stoodIn = envValue(env, "INIT_CWD");
+  const ranByNpm = envValue(env, "npm_lifecycle_script");
   if (!stoodIn || !ranByNpm || !script) {
     return cwd;
   }
-  // A path's case is not the person's to get right on Windows, where npm and Node may spell a drive letter differently.
-  const same = (a: string, b: string): boolean => process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
-  const words = ranByNpm.split(/\s+/u).map((word) => word.replace(/^["']|["']$/gu, "")).filter(Boolean);
-  return words.some((word) => same(path.resolve(cwd, word), path.resolve(script))) ? path.resolve(stoodIn) : cwd;
+  const normalizedScript = filePathOf(script);
+  const windowsStyle = process.platform === "win32" || WINDOWS_ABSOLUTE.test(cwd) || WINDOWS_ABSOLUTE.test(normalizedScript) || WINDOWS_ABSOLUTE.test(stoodIn);
+  const pathOps = windowsStyle ? path.win32 : path.posix;
+  // Compare canonical paths so drive-letter casing, slashes, Windows extended-length prefixes (\\?\),
+  // 8.3 short names, junctions, and symlinks between npm's working directory and Node's argv[1] still match.
+  const canonical = (base: string, target: string): string => {
+    const cleanedBase = stripWindowsExtendedPrefix(base);
+    const cleanedTarget = stripWindowsExtendedPrefix(target);
+    let resolved = pathOps.resolve(cleanedBase, cleanedTarget);
+    if ((process.platform === "win32") === windowsStyle) {
+      try {
+        resolved = stripWindowsExtendedPrefix(realpathSync.native(resolved));
+      } catch {
+        // Keep the resolved path when the entry is not on disk (for example, synthetic paths in unit tests).
+      }
+    }
+    return windowsStyle ? resolved.replace(/\//gu, "\\").toLowerCase() : resolved;
+  };
+  const running = canonical(cwd, normalizedScript);
+  const bases = [cwd];
+  const manifest = envValue(env, "npm_package_json");
+  if (manifest) {
+    const manifestDir = pathOps.dirname(stripWindowsExtendedPrefix(manifest));
+    if (manifestDir) {
+      bases.push(manifestDir);
+    }
+  }
+  const words = commandWords(ranByNpm);
+  return words.some((word) => bases.some((base) => canonical(base, word) === running))
+    ? pathOps.resolve(stripWindowsExtendedPrefix(stoodIn))
+    : cwd;
 }
 
 /** A path the person typed, made absolute from the folder they ran the command from ({@link invocationFolder}). */

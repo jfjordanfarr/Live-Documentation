@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { openGitRepository } from "@live-documentation/engine/live-docs/history/git";
+import { emptyGitConfigFile, openGitRepository } from "@live-documentation/engine/live-docs/history/git";
 
 import { standingFiles, withoutTree } from "./summarizeChange";
 
@@ -15,7 +15,7 @@ import { standingFiles, withoutTree } from "./summarizeChange";
  * can, and holds the answer to the index.
  */
 describe("the files that stand in a commit's tree", () => {
-  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
   let scratch: string;
   let repository: string;
 

@@ -92,6 +92,47 @@ describe("invocationFolder", () => {
     expect(invocationFolder({}, stoodIn, script)).toBe(stoodIn);
     expect(invocationFolder({ INIT_CWD: checkout }, stoodIn, script)).toBe(stoodIn);
   });
+
+  it("matches Windows drive letters, casing, slashes, extended-length prefixes, quoted paths, and file URLs", () => {
+    const winCheckout = "D:\\a\\Live-Documentation\\Live-Documentation";
+    const winStoodIn = "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\mine";
+    const winNpm = { INIT_CWD: winStoodIn, npm_lifecycle_script: "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/generate.ts" };
+
+    expect(invocationFolder(winNpm, winCheckout, "D:\\a\\Live-Documentation\\Live-Documentation\\scripts\\live-docs\\generate.ts")).toBe(winStoodIn);
+    expect(invocationFolder(winNpm, winCheckout, "d:\\a\\live-documentation\\live-documentation\\scripts\\live-docs\\generate.ts")).toBe(winStoodIn);
+    expect(invocationFolder(winNpm, winCheckout, "D:/a/Live-Documentation/Live-Documentation/scripts/live-docs/generate.ts")).toBe(winStoodIn);
+    expect(invocationFolder(winNpm, winCheckout, "\\\\?\\D:\\a\\Live-Documentation\\Live-Documentation\\scripts\\live-docs\\generate.ts")).toBe(winStoodIn);
+    expect(invocationFolder(winNpm, winCheckout, "file:///D:/a/Live-Documentation/Live-Documentation/scripts/live-docs/generate.ts")).toBe(winStoodIn);
+    expect(invocationFolder(winNpm, winCheckout, "scripts/live-docs/generate.ts")).toBe(winStoodIn);
+    expect(invocationFolder(
+      { init_cwd: winStoodIn, NPM_LIFECYCLE_SCRIPT: 'tsx --tsconfig ./tsconfig.base.json "my scripts/live-docs/generate.ts"' },
+      winCheckout,
+      "D:\\a\\Live-Documentation\\Live-Documentation\\my scripts\\live-docs\\generate.ts"
+    )).toBe(winStoodIn);
+    // An unrelated npm script inherited by a child process still uses its own working directory on Windows.
+    expect(invocationFolder(
+      { INIT_CWD: winStoodIn, npm_lifecycle_script: "vitest run --project integration" },
+      winCheckout,
+      "D:\\a\\Live-Documentation\\Live-Documentation\\scripts\\live-docs\\generate.ts"
+    )).toBe(winCheckout);
+  });
+
+  it("matches when the working directory reaches the same script through a symlink", () => {
+    if (process.platform === "win32") return;
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "cli-invocation-"));
+    folders.push(base);
+    const real = path.join(base, "real");
+    const link = path.join(base, "link");
+    const target = path.join(real, "scripts", "live-docs", "generate.ts");
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, "", "utf8");
+    fs.symlinkSync(real, link);
+    expect(invocationFolder(
+      { INIT_CWD: stoodIn, npm_lifecycle_script: "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/generate.ts" },
+      link,
+      target
+    )).toBe(stoodIn);
+  });
 });
 
 /**

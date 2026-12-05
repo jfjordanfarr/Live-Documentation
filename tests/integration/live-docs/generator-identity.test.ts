@@ -95,10 +95,11 @@ function identity(modulePath: string, cwd: string): GeneratorIdentity {
   return JSON.parse(execFileSync(process.execPath, ["-e", runIdentity, modulePath], { cwd, encoding: "utf8" })) as GeneratorIdentity;
 }
 
+const runSequenceCode = "require(process.argv[1]).sequenceCodeIdentity().then(value => process.stdout.write(value), error => { console.error(error); process.exitCode = 1; });";
+
 /** The identity of the code that reads summaries into a sequence, of the fixture's checkout, with the variables given. */
 function sequenceCode(modulePath: string, cwd: string, env: NodeJS.ProcessEnv = process.env): string {
-  const run = "require(process.argv[1]).sequenceCodeIdentity().then(value => process.stdout.write(value), error => { console.error(error); process.exitCode = 1; });";
-  return execFileSync(process.execPath, ["-e", run, modulePath], { cwd, encoding: "utf8", env });
+  return execFileSync(process.execPath, ["-e", runSequenceCode, modulePath], { cwd, encoding: "utf8", env });
 }
 
 function key(value: GeneratorIdentity): string {
@@ -277,6 +278,37 @@ describe("the tool lock in the history lens", () => {
     // A git that says it is another version and is otherwise the same, first on the path, as a container rebuilt with
     // another git would be: the lens, which keys the summaries, does not move, and the reading's identity does.
     const { root, modulePath } = fixture(true);
+    if (process.platform === "win32") {
+      // On Windows execFile("git", ...) without a shell searches PATH only for git.exe (ignoring .cmd and shell shims),
+      // so preload a hook in the child Node process that intercepts `git ... --version` while forwarding every other call.
+      const hook = path.join(scratch, "other-git-version.cjs");
+      fs.writeFileSync(hook, [
+        "const cp = require(\"node:child_process\");",
+        "const util = require(\"node:util\");",
+        "const orig = cp.execFile;",
+        "const origCustom = orig[util.promisify.custom];",
+        "const isVersion = (file, args) => file === \"git\" && Array.isArray(args) && args.includes(\"--version\");",
+        "function wrapped(file, args, options, callback) {",
+        "  if (isVersion(file, args)) {",
+        "    const cb = typeof options === \"function\" ? options : callback;",
+        "    if (cb) { process.nextTick(() => cb(null, \"git version 0.0.0.other\\n\", \"\")); return; }",
+        "  }",
+        "  return orig.apply(this, arguments);",
+        "}",
+        "wrapped[util.promisify.custom] = function (file, args, options) {",
+        "  if (isVersion(file, args)) return Promise.resolve({ stdout: \"git version 0.0.0.other\\n\", stderr: \"\" });",
+        "  return origCustom.apply(this, arguments);",
+        "};",
+        "cp.execFile = wrapped;"
+      ].join("\n"), "utf8");
+      const seqElsewhere = execFileSync(process.execPath, ["-r", hook, "-e", runSequenceCode, modulePath], { cwd: root, encoding: "utf8" });
+      const seqElsewhereAgain = execFileSync(process.execPath, ["-r", hook, "-e", runSequenceCode, modulePath], { cwd: root, encoding: "utf8" });
+      expect(seqElsewhere).not.toBe(sequenceCode(modulePath, root));
+      expect(seqElsewhereAgain).toBe(seqElsewhere);
+      const lensElsewhere = JSON.parse(execFileSync(process.execPath, ["-r", hook, "-e", runIdentity, modulePath], { cwd: root, encoding: "utf8" })) as GeneratorIdentity;
+      expect(key(lensElsewhere)).toBe(key(identity(modulePath, root)));
+      return;
+    }
     const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
     const other = fs.mkdtempSync(path.join(scratch, "other-git-"));
     fs.writeFileSync(path.join(other, "git"), `#!/bin/sh\nif [ "$1" = "-C" ] && [ "$3" = "--version" ]; then echo "git version 0.0.0.other"; exit 0; fi\nexec "${real}" "$@"\n`, { mode: 0o755 });

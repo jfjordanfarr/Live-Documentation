@@ -72,16 +72,46 @@ jobs:
         run: npm run build
 
       # Each proof below runs whatever the one before it found, once the build stands, so that one red verdict hides no other.
-      - name: Windows PowerShell 5.1 hands npm the options after --
+      - name: Windows PowerShell 5.1 runs npm.cmd with options after --
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         shell: powershell
         run: |
-          $expected = node -p "require('./packages/generator/package.json').version"
-          $printed = ((npm run -s live-docs:generate -- --version) | Out-String).Trim()
-          if ($printed -eq $expected) {
-            Write-Output "::notice title=Windows PowerShell $($PSVersionTable.PSVersion)::npm run live-docs:generate -- --version printed $printed, the generator's version: the documented command lines reach the tool as typed."
-          } else {
-            Write-Output "::error title=Windows PowerShell $($PSVersionTable.PSVersion)::npm run live-docs:generate -- --version printed '$printed' where the generator's version is $expected: PowerShell or npm took the options after -- for npm's own, and every documented command line misbehaves there."
+          $ErrorActionPreference = 'Stop'
+          try {
+            $expected = (node -p "require('./packages/generator/package.json').version" | Out-String).Trim()
+            $viaCmd = (npm.cmd run -s live-docs:generate -- --version | Out-String).Trim()
+            $viaCmdExit = $LASTEXITCODE
+            $viaNpm = ''
+            try {
+              $viaNpmLines = npm run -s live-docs:generate -- --version
+              $viaNpm = ($viaNpmLines | Out-String).Trim()
+            } catch {
+              $viaNpm = "error: $($_.Exception.Message)"
+            }
+            $checkout = (Get-Location).Path
+            $probeDir = Join-Path ([System.IO.Path]::GetTempPath()) ("live-docs-ps51-" + [System.Guid]::NewGuid().ToString("N"))
+            New-Item -ItemType Directory -Path $probeDir | Out-Null
+            try {
+              Set-Content -Path (Join-Path $probeDir "sample.ts") -Value "export const sample = 1;" -Encoding Ascii
+              Push-Location $probeDir
+              try {
+                $fromElsewhere = (npm.cmd --prefix $checkout run -s live-docs:generate -- --dry-run | Out-String)
+                $fromElsewhereExit = $LASTEXITCODE
+              } finally {
+                Pop-Location
+              }
+            } finally {
+              Remove-Item -LiteralPath $probeDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            $fromElsewhereOk = ($fromElsewhereExit -eq 0) -and ($fromElsewhere -match 'Base layer processed 1 file\(s\) \(dry-run\)')
+            if (($viaCmdExit -eq 0) -and ($viaCmd -eq $expected) -and $fromElsewhereOk) {
+              Write-Output "::notice title=Windows PowerShell $($PSVersionTable.PSVersion)::npm.cmd run live-docs:generate -- --version printed ${viaCmd} (npm printed '${viaNpm}'), and npm.cmd --prefix from another folder mapped that 1-file folder."
+            } else {
+              Write-Output "::error title=Windows PowerShell $($PSVersionTable.PSVersion)::expected generator version '${expected}' and 1-file dry-run from another folder; got npm.cmd='${viaCmd}' (exit=${viaCmdExit}), npm='${viaNpm}', from-elsewhere exit=${fromElsewhereExit}."
+              exit 1
+            }
+          } catch {
+            Write-Output "::error title=Windows PowerShell $($PSVersionTable.PSVersion)::$($_.Exception.Message)"
             exit 1
           }
 

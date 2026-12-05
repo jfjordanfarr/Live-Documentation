@@ -1,6 +1,6 @@
 # Internal Tooling Reference
 
-_Current as of 2026-12-04._
+_Current as of 2026-12-05._
 
 ## Metadata
 
@@ -161,7 +161,7 @@ Run it before a landing of reader code and on a schedule, never on every push: a
 | Job | What it proves |
 | --- | --- |
 | Scanning page in chromium,msedge on windows-latest | The page (`dist/scanner/live-documentation-scanner.html`), opened from disk in the machine's Edge and in Chromium, takes five sample folders (C# with Web Forms, PowerShell, SQL Server, TypeScript with pictures) chosen through Choose Folder and dropped by the browser's own drag, each as checked out, with CRLF line endings, and under a path past 260 characters with spaces (`scripts/windows-proof/scanning-page.spec.ts`); one stored form per road, the same facts by both roads, no error in the page; one picture of the first map kept per browser. Then the suite's walk of the page (`scanner-page.spec.ts`: leave-out, scan, 2D and 3D, the saved copies reopened) in both, and the engine in a page against Node over every sample (`page-scan.spec.ts`) in Chromium |
-| Command line on windows-latest and ubuntu-latest | Under Windows PowerShell 5.1, `npm run live-docs:generate -- --version` reaches the tool as typed; `live-docs:generate -- --check` finds every Live Doc of this repository already what Windows writes; every sample folder scanned three ways (as checked out, CRLF, a long path) gives one stored form (`scripts/windows-proof/facts.ts`); and, on a schedule or on demand only, the standing run over real repositories, each corpus to finish with every file mapped (`real-verdict.ts`) |
+| Command line on windows-latest and ubuntu-latest | Under Windows PowerShell 5.1, `npm.cmd run live-docs:generate -- --version` reaches the tool as typed (bypassing `npm.ps1`, while also reporting what plain `npm` prints) and `npm.cmd --prefix <checkout> run live-docs:generate -- --dry-run` from another folder maps that caller folder; `live-docs:generate -- --check` finds every Live Doc of this repository already what Windows writes; every sample folder scanned three ways (as checked out, CRLF, a long path) gives one stored form (`scripts/windows-proof/facts.ts`); and, on a schedule or on demand only, the standing run over real repositories, each corpus to finish with every file mapped (`real-verdict.ts`) |
 | Engine's own tests on Windows | `npm run test:unit` and `npm run test:integration` on a checkout with the whole history, as `ci.yml` takes it |
 | Same bytes on Windows as on Linux | Every folder's stored form, from the command line and from the page in each browser, held byte for byte across both machines (`scripts/windows-proof/compare.ts`); a leg that never ran is an error, not a silence |
 

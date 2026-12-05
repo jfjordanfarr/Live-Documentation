@@ -149,16 +149,25 @@ async function until(what: string, condition: () => boolean, limitMs = 20_000): 
 }
 
 const node = (script: string, ...args: string[]) => [process.execPath, "-e", script, ...args];
-const marks = () => (fs.existsSync(path.join(root, "marks")) ? fs.readFileSync(path.join(root, "marks"), "utf8").trim().split("\n") : []);
+const marks = () => (fs.existsSync(path.join(root, "marks")) ? fs.readFileSync(path.join(root, "marks"), "utf8").trim().split(/\r?\n/) : []);
 const tickets = () => (fs.existsSync(path.join(root, "lane", "tickets")) ? fs.readdirSync(path.join(root, "lane", "tickets")).filter(name => name.endsWith(".json")) : []);
-const laneLog = () => fs.readFileSync(path.join(root, "lane", "lane.log"), "utf8").trim().split("\n");
+const laneLog = () => fs.readFileSync(path.join(root, "lane", "lane.log"), "utf8").trim().split(/\r?\n/);
 const alive = (pid: number) => {
   try {
     process.kill(pid, 0);
-    return true;
   } catch {
     return false;
   }
+  // On Linux inside a PID namespace whose init does not reap reparented orphans immediately,
+  // a killed detached process stays in state Z (zombie) where kill(pid, 0) still succeeds.
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
+    const state = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[0];
+    if (state === "Z" || state === "X") return false;
+  } catch {
+    // No /proc (Windows, macOS) or already reaped.
+  }
+  return true;
 };
 
 /** A stand-in that marks its start, waits for the test to release it by a file, and marks its end. */
@@ -208,7 +217,7 @@ describe("the lane, driven", () => {
     const pidFile = path.join(root, "pid");
     const run = await lane(["--label", "slow", "--max-seconds", "1", "--", ...node(`require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`)]);
     expect(run.code).toBe(CAPPED_EXIT);
-    expect(run.stderr.trim().split("\n").at(-1)).toContain("CUT by the 1 s cap");
+    expect(run.stderr.trim().split(/\r?\n/).at(-1)).toContain("CUT by the 1 s cap");
     expect(alive(Number(fs.readFileSync(pidFile, "utf8")))).toBe(false);
     expect(laneLog()[0]).toContain("capped=yes");
     const next = await lane(["--label", "next", "--", ...node("")]);
@@ -224,11 +233,11 @@ describe("the lane, driven", () => {
       console.log("  ✘  3 [chromium] › a.spec.ts:3:1 › three (1.0s)");
       setInterval(() => {}, 1000);`)]);
     expect(run.code).toBe(CAPPED_EXIT);
-    expect(run.stderr.trim().split("\n").at(-1)).toContain("3 of 5 cases had finished (2 passed, 1 failed, 0 skipped)");
+    expect(run.stderr.trim().split(/\r?\n/).at(-1)).toContain("3 of 5 cases had finished (2 passed, 1 failed, 0 skipped)");
     expect(laneLog()[0]).toContain("cases=3/5");
   }, 30_000);
 
-  it("ends a server the command left listening outside its process group", async () => {
+  it.skipIf(!fs.existsSync("/proc/self/environ"))("ends a server the command left listening outside its process group", async () => {
     const serverFile = path.join(root, "server");
     // The command starts a server in a session of its own, as Playwright starts its web server, and exits without it.
     const run = await lane(["--label", "leaver", "--", ...node(`
@@ -246,7 +255,7 @@ describe("the lane, driven", () => {
     expect(laneLog()[0]).toContain(`left-behind=${pid}(port ${port})`);
   }, 30_000);
 
-  it("waits for a holder of the older lock outside the lane before it runs", async () => {
+  it.skipIf(process.platform === "win32")("waits for a holder of the older lock outside the lane before it runs", async () => {
     const outside = spawn("flock", ["-x", path.join(root, "old.lock"), ...node(GATED, "outside", root)], { stdio: "ignore" });
     const outsideClosed = new Promise(resolve => outside.on("close", resolve));
     await until("the outside holder has the lock", () => marks().includes("outside start"));

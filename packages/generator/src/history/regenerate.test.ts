@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { HistoryLens } from "@live-documentation/engine/live-docs/history/format";
-import { writeStoredTree } from "@live-documentation/engine/live-docs/history/git";
+import { emptyGitConfigFile, writeStoredTree } from "@live-documentation/engine/live-docs/history/git";
 import { lensOf } from "@live-documentation/engine/live-docs/history/lens";
 import type { MainlineChange } from "@live-documentation/engine/live-docs/history/versionControl";
 
@@ -21,7 +21,7 @@ import { summarizeChange, treeOptions, type WorkerReport } from "./summarizeChan
  * is still found, and the generator still warns of it.
  */
 describe("a commit's tree as the history writes it, emptying the images and recordings the configuration excludes", () => {
-  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+  const isolated = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
   const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", exclude: ["archive/**"] });
   let scratch: string;
   let repository: string;
@@ -332,7 +332,7 @@ describe("a worker's memory", () => {
 
 describe("a worker's summary", () => {
   it("writes nothing of a change, neither a text nor the summary nor the index, when it may not be kept", async () => {
-    const isolated = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1" };
+    const isolated = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1" };
     const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "history-refused-"));
     try {
       const tree = path.join(scratch, "tree");

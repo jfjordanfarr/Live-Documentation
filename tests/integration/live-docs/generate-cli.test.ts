@@ -76,6 +76,9 @@ const LOCKED = "src/locked.py";
 const CAN_LOCK = process.platform !== "win32" && process.getuid?.() !== 0;
 /** A name the disk holds, whose doc's name it does not (`<name>.mdmd.md` is longer than 255 bytes): a fault of the tool's. */
 const LONG = `src/${"n".repeat(247)}.ts`;
+/** On Windows libuv maps a >255-char lookup to ENOENT (skipped by --dry-run), so place a folder where the doc goes (EISDIR, also a name failure). */
+const DOC_IS_FOLDER = "src/doc-is-a-folder.ts";
+const UNMAPPABLE = process.platform === "win32" ? DOC_IS_FOLDER : LONG;
 
 /**
  * The code paths of the orphans workspace's docs, each written by the engine's own writer: an ordinary file, a file
@@ -108,7 +111,7 @@ beforeAll(async () => {
   at.other = makeWorkspace({ root: "docs", baseLayer: "mirror" });
   fs.mkdirSync(path.join(at.other, "src", "deep"));
   fs.writeFileSync(path.join(at.other, "src", "deep", "b.ts"), "export const b = 2;\n", "utf8");
-  at.bare = fs.mkdtempSync(path.join(os.tmpdir(), "generate-cli-bare-"));
+  at.bare = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "generate-cli-bare-")));
   workspaces.push(at.bare);
   fs.mkdirSync(path.join(at.bare, "sub"));
   fs.writeFileSync(path.join(at.bare, "top.ts"), "export const top = 0;\n", "utf8");
@@ -126,11 +129,14 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(at.encodings, "src", "wide.py"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("def wide():\r\n    pass\r\n", "utf16le")]));
   fs.writeFileSync(path.join(at.encodings, "src", "ansi.py"), Buffer.from([...Buffer.from("# caf"), 0xe9, ...Buffer.from("\r\ndef ansi():\r\n    pass\r\n")]));
   fs.writeFileSync(path.join(at.encodings, "src", "noise.py"), Buffer.from([0x64, 0x65, 0x66, 0x00, 0x01, 0xff, 0x00]));
-  // A file the machine will not let the run read, and one whose doc's path the disk cannot hold.
+  // A file the machine will not let the run read, and one whose doc's path the disk cannot hold as a file.
   at.failing = makeWorkspace(MDMD);
-  fs.writeFileSync(path.join(at.failing, LONG), "export const x = 1;\n", "utf8");
-  // The doc's folder stands, as after a first run, so that the doc's own name is what the disk refuses.
+  fs.writeFileSync(path.join(at.failing, UNMAPPABLE), "export const x = 1;\n", "utf8");
+  // The doc's folder stands, as after a first run, so that the doc's own path is what the disk refuses.
   fs.mkdirSync(path.join(at.failing, ".mdmd", "layer-4", "src"), { recursive: true });
+  if (process.platform === "win32") {
+    fs.mkdirSync(path.join(at.failing, ".mdmd", "layer-4", `${DOC_IS_FOLDER}.mdmd.md`));
+  }
   if (CAN_LOCK) {
     fs.writeFileSync(path.join(at.failing, LOCKED), "def locked():\n    pass\n", "utf8");
     fs.chmodSync(path.join(at.failing, LOCKED), 0o000);
@@ -312,7 +318,8 @@ describe("a file the run could not map", () => {
   it("is said to be the tool's fault, and one the machine would not let the run read is said apart, with the system's reason", () => {
     const result = ran("generate, failing files");
     expect(result.status).toBe(1);
-    const tools = `[live-docs] Could not map 1 file; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's "exclude".\n  ${LONG}: ENAMETOOLONG: name too long`;
+    const reason = process.platform === "win32" ? "EISDIR: illegal operation on a directory" : "ENAMETOOLONG: name too long";
+    const tools = `[live-docs] Could not map 1 file; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's "exclude".\n  ${UNMAPPABLE}: ${reason}`;
     expect(result.stderr).toContain(tools);
     if (!CAN_LOCK) return;
     expect(result.stderr).toContain(`[live-docs] Could not read 1 file, or something it needs, and went on without it; the rest of the map was written. The system's reason:\n  ${LOCKED}: EACCES: permission denied, open '${path.join(at.failing, LOCKED)}'\n`);
@@ -441,7 +448,7 @@ describe("the board a configuration names", () => {
 });
 
 function makeWorkspace(config: Record<string, string>): string {
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "generate-cli-"));
+  const workspace = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "generate-cli-")));
   workspaces.push(workspace);
   fs.mkdirSync(path.join(workspace, "src"));
   fs.writeFileSync(path.join(workspace, "src", "a.ts"), "export const a = 1;\n", "utf8");
@@ -467,10 +474,16 @@ function run(script: string, args: string[], env: Record<string, string> = {}): 
 /** Runs one of this checkout's npm scripts from another folder, as a person standing in their own repository would: `npm --prefix <checkout> run <script> -- <args>`. */
 function runNpm(cwd: string, script: string, args: string[]): Promise<Run> {
   return new Promise((resolve) => {
+    const cleanEnv: NodeJS.ProcessEnv = { ...process.env };
+    for (const key of Object.keys(cleanEnv)) {
+      if (/^(?:init_cwd|npm_lifecycle_|npm_package_|npm_command$|npm_config_local_prefix$)/iu.test(key)) {
+        delete cleanEnv[key];
+      }
+    }
     execFile(
       process.platform === "win32" ? "npm.cmd" : "npm",
       ["--prefix", repoRoot, "run", "--silent", script, "--", ...args],
-      { cwd, encoding: "utf8", maxBuffer: 1 << 26, shell: process.platform === "win32" },
+      { cwd, env: cleanEnv, encoding: "utf8", maxBuffer: 1 << 26, shell: process.platform === "win32" },
       (error, stdout, stderr) => {
         const status = error === null ? 0 : typeof error.code === "number" ? error.code : null;
         resolve({ status, stdout, stderr });

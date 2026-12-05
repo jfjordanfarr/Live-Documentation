@@ -3,8 +3,11 @@
  * 2026-11-22. `inspect` takes a directory as an end "found in any case when not as spelled" (`resolveEnd`), and folds
  * every file's path to match it, so that `src/PAY` in a workspace holding both `src/Pay/` and `src/pay/` stands for the
  * files of both: two directories become one end, and the answer is a path from a file of a directory nobody named, told
- * as `src/PAY/`. Such a workspace is ordinary on Linux, where the scan reads names as written. The answer must not be
- * the union; the honest one says that the name is ambiguous and names both.
+ * as `src/PAY/`. Such a workspace is ordinary on Linux, where the scan reads names as written, and a person on Windows
+ * may still inspect docs generated on Linux. Because Windows NTFS collapses `src/Pay` and `src/pay` into one folder on
+ * disk, the fixture writes the Live Docs directly with distinct on-disk doc folders while declaring `src/Pay/p.ts` and
+ * `src/pay/q.ts` as their code paths. The answer must not be the union; the honest one says that the name is ambiguous
+ * and names both.
  */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -12,7 +15,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { generateLiveDocs } from "../../packages/generator/src/generator";
+import { DEFAULT_AUTHORED_BLOCK, renderLiveDoc, type LiveDoc } from "@live-documentation/engine/live-docs/document";
 
 const repoRoot = path.resolve(__dirname, "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
@@ -24,21 +27,43 @@ function inspect(args: string[]): { status: number; stdout: string; stderr: stri
   return { status: result.status ?? 0, stdout: result.stdout, stderr: result.stderr };
 }
 
-beforeAll(async () => {
+function writeDoc(docRelativePath: string, doc: Omit<LiveDoc, "layer" | "archetype" | "entries" | "authored">): void {
+  const fullPath = path.join(workspace, ".live-documentation", "source", docRelativePath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, renderLiveDoc({
+    layer: 4,
+    archetype: "implementation",
+    entries: [],
+    authored: DEFAULT_AUTHORED_BLOCK,
+    ...doc
+  }), "utf8");
+}
+
+beforeAll(() => {
   workspace = fs.mkdtempSync(path.join(os.tmpdir(), "case-folded-"));
-  const files: Record<string, string> = {
-    "package.json": '{ "name": "case-folded", "private": true }\n',
-    "src/a.ts": "export const a = 1;\n",
-    "src/Pay/p.ts": 'import { a } from "../a";\nexport const p = a;\n',
-    "src/PaymentService/s.ts": "export const s = 2;\n",
-    "src/pay/q.ts": 'import { s } from "../PaymentService/s";\nexport const q = s;\n'
-  };
-  for (const [file, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(workspace, file)), { recursive: true });
-    fs.writeFileSync(path.join(workspace, file), text);
-  }
-  await generateLiveDocs({ workspaceRoot: workspace, logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
-}, 120_000);
+  // Store the lowercase `src/pay/q.ts` doc under `src/pay-case/` on disk at the same depth so Windows NTFS keeps both
+  // docs apart while the graph still holds both `src/Pay/p.ts` and `src/pay/q.ts` and relative links resolve identically.
+  writeDoc("src/a.ts.md", {
+    codePath: "src/a.ts",
+    symbols: [{ name: "a", kind: "const", flags: [], references: [], sections: [] }],
+    dependencies: []
+  });
+  writeDoc("src/Pay/p.ts.md", {
+    codePath: "src/Pay/p.ts",
+    symbols: [{ name: "p", kind: "const", flags: [], references: [], sections: [] }],
+    dependencies: [{ label: "../a", link: "../a.ts.md", qualifiers: [] }]
+  });
+  writeDoc("src/PaymentService/s.ts.md", {
+    codePath: "src/PaymentService/s.ts",
+    symbols: [{ name: "s", kind: "const", flags: [], references: [], sections: [] }],
+    dependencies: []
+  });
+  writeDoc("src/pay-case/q.ts.md", {
+    codePath: "src/pay/q.ts",
+    symbols: [{ name: "q", kind: "const", flags: [], references: [], sections: [] }],
+    dependencies: [{ label: "../PaymentService/s", link: "../PaymentService/s.ts.md", qualifiers: [] }]
+  });
+});
 
 afterAll(() => {
   fs.rmSync(workspace, { recursive: true, force: true });
@@ -46,11 +71,13 @@ afterAll(() => {
 
 describe("a directory typed in a case two directories share", () => {
   it("is not answered as the files of both: the command says the name is ambiguous, names both, and fails", () => {
-    const answer = inspect(["--from", "src/PAY", "--to", "src/PaymentService", "--json"]);
-    // Seen 2026-11-22: exit 0 and { "kind": "path", ... "src/pay/q.ts" ... }, a path from a directory not named.
-    expect(answer.status).not.toBe(0);
-    expect(answer.stderr).toContain("src/Pay");
-    expect(answer.stderr).toContain("src/pay");
+    for (const typed of ["src/PAY", "src\\PAY"]) {
+      const answer = inspect(["--from", typed, "--to", "src/PaymentService", "--json"]);
+      // Seen 2026-11-22: exit 0 and { "kind": "path", ... "src/pay/q.ts" ... }, a path from a directory not named.
+      expect(answer.status, typed).not.toBe(0);
+      expect(answer.stderr, typed).toContain("src/Pay");
+      expect(answer.stderr, typed).toContain("src/pay");
+    }
   }, 60_000);
 
   it("is answered as the one directory when only one matches, as before", () => {

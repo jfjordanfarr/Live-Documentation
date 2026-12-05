@@ -42,6 +42,7 @@ Then open `http://127.0.0.1:8766/`.
 - The Explorer has to be served, as the last line does. A browser will not let a page opened as a file read the data beside it, and the page says so if you try.
 - In a git repository, files that git ignores are left out. Elsewhere, name build output to leave out in the [configuration](#configuration). If git cannot be asked, because it is not on the path or does not trust the folder's owner, `generate` says so: only the folder's own `.gitignore` is then read.
 - Every command prints its options with `--help`, for example `npm run live-docs:generate -- --help`.
+- In Windows PowerShell 5.1, write `npm.cmd` instead of `npm` (for example `npm.cmd run live-docs:generate -- --workspace <folder>`): `npm.cmd` passes `--` and your options straight to npm and avoids PowerShell's `npm.ps1` wrapper.
 - A path you give, `<folder>` among them, is taken from the folder you run the command in. With no `--workspace`, a command works on the nearest folder, from there up, that holds a `.live-docs.config.json`, else on the folder itself: run from `scripts/` here, `npm run live-docs:generate` still maps this whole checkout. Standing in your own folder, `npm --prefix <path to this checkout> run live-docs:generate` maps it.
 
 To try it without a repository of your own, leave out `--workspace`: the same three commands map this one.
