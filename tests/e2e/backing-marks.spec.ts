@@ -209,7 +209,21 @@ for (const choice of ["edge", "rings"] as const) {
     test.setTimeout(90_000);
     await openGrid(page, choice);
     // A card's hover in the folder grid keeps the cards joined to it and fades every other (local.css).
-    await page.locator(`#map-container .node-card[data-id="${SUBJECT}"] .node-title`).hover();
+    // Hover a card whose title sits inside the visible viewport at reading size so growing directories cannot push the hover target off-screen.
+    const hoverTargetId = await page.evaluate(() => {
+      const view = document.getElementById("map-container")!.getBoundingClientRect();
+      for (const card of document.querySelectorAll<HTMLElement>("#map-container .node-card[data-id]")) {
+        const title = card.querySelector<HTMLElement>(".node-title");
+        if (!title) continue;
+        const box = title.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0 && box.left >= view.left + 8 && box.right <= view.right - 8 && box.top >= view.top + 8 && box.bottom <= view.bottom - 8) {
+          return card.dataset.id ?? null;
+        }
+      }
+      return null;
+    });
+    expect(hoverTargetId, "at least one card title sits inside the viewport at reading size").not.toBeNull();
+    await page.locator(`#map-container .node-card[data-id="${hoverTargetId}"] .node-title`).hover();
     await expect(page.locator("#map-container")).toHaveClass(/flow-hover/);
     await page.waitForTimeout(300);
     const { cards, colours } = await readMarks(page);
