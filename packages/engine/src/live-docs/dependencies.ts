@@ -22,7 +22,7 @@ import type {
   ReExportedSymbolInfo
 } from "./coreTypes";
 import { displayDependencyKey, getNodeLocation } from "./coreUtils";
-import { typeScriptBeyondDepth } from "./processMark";
+import { typeScriptBeyondDepth } from "./typeScriptDepth";
 import { inferScriptKind, collectExportedSymbols } from "./symbolExtraction";
 
 // ============================================================================

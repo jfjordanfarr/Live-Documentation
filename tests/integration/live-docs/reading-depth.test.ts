@@ -23,7 +23,8 @@ import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/c
 import { readXmlElements } from "../../../packages/engine/src/live-docs/adapters/pom";
 import { readTree, type SyntaxNode } from "../../../packages/engine/src/live-docs/adapters/treeSitter";
 import { summarizedConfiguration } from "../../../packages/engine/src/live-docs/history/lens";
-import { jsonChildren, READING_DEPTH, TREE_DEPTH, typeScriptExtent } from "../../../packages/engine/src/live-docs/processMark";
+import { jsonChildren, READING_DEPTH, TREE_DEPTH } from "../../../packages/engine/src/live-docs/processMark";
+import { typeScriptExtent } from "../../../packages/engine/src/live-docs/typeScriptDepth";
 import { summarizingEnvironment, summarizingFlags } from "../../../packages/generator/src/history/regenerate";
 import type { WorkerReport, WorkerTask } from "../../../packages/generator/src/history/summarizeChange";
 import { buildRepository, git } from "./scripted-repository";

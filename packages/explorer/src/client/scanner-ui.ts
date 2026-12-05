@@ -97,8 +97,8 @@ export interface ScannerControllerOptions {
   shell: HTMLElement;
   /** Pristine clone of `document.documentElement` captured before any runtime DOM mutation. */
   pristineRoot: HTMLElement;
-  /** The page's own executable script, from which a scan's worker is made (`scan-worker.ts`). */
-  ownScript: () => string;
+  /** The scan's worker script, carried in the page and checked against its build (`worker-block.ts`); refused in words otherwise. */
+  workerScript: () => Promise<string>;
   /** Callback that mounts the hydrated Explorer bundle and reveals `#sidebar` + `#main`. */
   onOpenExplorer: (payload: OpenExplorerPayload) => void;
   /** Callback that cleanly resets back to a fresh scan session. */
@@ -535,15 +535,11 @@ export function createPageGrammars(doc: Document = document): GrammarHost {
     const promise = (async (): Promise<Uint8Array> => {
       const selector = `script[type="application/octet-stream"][data-grammar="${CSS.escape(key)}"]`;
       const node = doc.querySelector<HTMLScriptElement>(selector);
-      const b64 = node?.textContent?.trim();
-      if (!b64) {
+      if (!node?.textContent) {
         throw new Error(`The scanning page holds no WebAssembly payload for grammar "${key}".`);
       }
-      const packed = base64ToBytes(b64);
-      const stream = new Blob([new Uint8Array(packed)])
-        .stream()
-        .pipeThrough(new DecompressionStream("gzip"));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
+      // Compiled only when it is the grammar the page was built with (`worker-block.ts`, 2026-12-04).
+      return unpackedBlock(await checkedBlock(key, node.textContent));
     })();
     cache.set(key, promise);
     return promise;
@@ -2727,12 +2723,14 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   }
 
   /**
-   * Runs the scan in a worker made from the page's own script (`scan-worker.ts`), answering what it asks of the folder
-   * from `host`, and resolves with the stored form's bytes. The page's thread only answers and draws while it runs.
+   * Runs the scan in a worker made from the worker script the page carries (`scan-worker-entry.ts`), answering what it
+   * asks of the folder from `host`, and resolves with the stored form's bytes. The page's thread only answers and draws
+   * while it runs.
    */
-  function scanInWorker(host: FileHost, request: ScanRequest, onProgress: (event: ScanProgressEvent) => void): Promise<Uint8Array> {
+  async function scanInWorker(host: FileHost, request: ScanRequest, onProgress: (event: ScanProgressEvent) => void): Promise<Uint8Array> {
+    const script = await options.workerScript();
     return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(new Blob([options.ownScript()], { type: "text/javascript" }));
+      const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
       const worker = new Worker(url);
       const end = (): void => {
         worker.terminate();

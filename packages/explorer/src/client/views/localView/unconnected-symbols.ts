@@ -21,36 +21,64 @@ import { countOf } from "./word-seams";
 
 const endpointId = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
 
+/** Each file's unconnected symbols, asked a file at a time: its symbols' normalized names, or nothing when it has none. */
+export interface UnconnectedSymbols {
+  get(file: string): ReadonlySet<string> | undefined;
+  has(file: string): boolean;
+}
+
 /**
  * Each file's unconnected symbols, by the file's id, as their normalized names. A file whose every symbol is touched,
  * or that has none, is absent.
+ *
+ * Worked out for a file when it is first asked for, from the links that touch it and its own laces, and kept: a map
+ * draws a few cards, and until 2026-12-04 every symbol of every file of the graph was worked out before the first of
+ * them, 2.0 s of the first picture's 2.8 s on WebsitePanel's whole export (45,247 files, 598,906 symbols) unslowed on
+ * two cores (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/the-page.md`). What a link
+ * touches is still read from every link of the graph, once, into each file's own list, so that a row's kind is the
+ * graph's and never the picture's, as before.
  */
-export function unconnectedSymbols(graph: Pick<ExplorerGraphPayload, "nodes" | "links">): ReadonlyMap<string, ReadonlySet<string>> {
-  const touched = new Set<string>();
-  const touch = (file: string, symbol: string | undefined): void => {
-    const name = normalizeSymbolIdentifier(symbol);
-    if (name) touched.add(`${file}\0${name}`);
+export function unconnectedSymbols(graph: Pick<ExplorerGraphPayload, "nodes" | "links">): UnconnectedSymbols {
+  // Across files: a link names the symbol that uses at its source and the symbol used at its target, when it names
+  // either. Gathered by file, as written, each name normalized only when its file is asked for.
+  const linked = new Map<string, Array<string | undefined>>();
+  const note = (file: string, symbol: string | undefined): void => {
+    if (symbol === undefined) return;
+    const names = linked.get(file);
+    if (names) names.push(symbol);
+    else linked.set(file, [symbol]);
   };
-  // Across files: a link names the symbol that uses at its source and the symbol used at its target, when it names either.
   for (const link of graph.links) {
-    touch(endpointId(link.source), link.sourceSymbol);
-    touch(endpointId(link.target), link.targetSymbol);
+    note(endpointId(link.source), link.sourceSymbol);
+    note(endpointId(link.target), link.targetSymbol);
   }
-  const result = new Map<string, ReadonlySet<string>>();
-  for (const node of graph.nodes) {
-    // Within the file: the references the card draws as its laces.
-    for (const edge of buildSelfLoopEdges(node)) {
-      touch(node.id, edge.sourceSymbol);
-      touch(node.id, edge.targetSymbol);
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const worked = new Map<string, ReadonlySet<string> | undefined>();
+  const of = (file: string): ReadonlySet<string> | undefined => {
+    if (worked.has(file)) return worked.get(file);
+    const node = nodes.get(file);
+    let alone: Set<string> | undefined;
+    if (node) {
+      const touched = new Set<string>();
+      const touch = (symbol: string | undefined): void => {
+        const name = normalizeSymbolIdentifier(symbol);
+        if (name) touched.add(name);
+      };
+      for (const symbol of linked.get(file) ?? []) touch(symbol);
+      // Within the file: the references the card draws as its laces.
+      for (const edge of buildSelfLoopEdges(node)) {
+        touch(edge.sourceSymbol);
+        touch(edge.targetSymbol);
+      }
+      for (const symbol of node.publicSymbols ?? []) {
+        const name = normalizeSymbolIdentifier(symbol);
+        if (name && !touched.has(name)) (alone ??= new Set()).add(name);
+      }
     }
-    const alone = new Set<string>();
-    for (const symbol of node.publicSymbols ?? []) {
-      const name = normalizeSymbolIdentifier(symbol);
-      if (name && !touched.has(`${node.id}\0${name}`)) alone.add(name);
-    }
-    if (alone.size) result.set(node.id, alone);
-  }
-  return result;
+    worked.set(file, alone);
+    return alone;
+  };
+  return { get: of, has: (file) => of(file) !== undefined };
 }
 
 /** What one row of a card pinned whole is under the lever: drawn as today, drawn faded, or not drawn. */

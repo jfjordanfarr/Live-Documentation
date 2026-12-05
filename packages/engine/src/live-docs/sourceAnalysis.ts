@@ -25,7 +25,7 @@ import {
 } from "./dependencies";
 import { inferDomDependencies } from "./heuristics/dom";
 import { inferRouteDependencies } from "./heuristics/routes";
-import { typeScriptBeyondDepth } from "./processMark";
+import { typeScriptBeyondDepth } from "./typeScriptDepth";
 import { inferScriptKind, collectExportedSymbols } from "./symbolExtraction";
 
 // ============================================================================

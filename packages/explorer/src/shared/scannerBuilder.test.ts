@@ -110,6 +110,20 @@ describe("buildScannerHtml", () => {
     expect(Object.keys(blankResult.metafile.inputs).some((input) => input.startsWith("packages/explorer/src/client/"))).toBe(true);
   });
 
+  it("carries the engine in the worker's block, held to the hash the page's script carries, and none of it in the page's script", () => {
+    const block = /<script id="live-docs-scan-worker" type="text\/plain">([\s\S]*?)<\/script>/u.exec(blankHtml)?.[1] ?? "";
+    expect(block.length).toBeGreaterThan(1_000_000);
+    const blockHash = createHash("sha256").update(block, "utf8").digest("base64");
+    expect(blockHash).toBe(blankResult.workerHash);
+    // The page's script carries that hash, and the filled page the same block and hash.
+    expect(extractExecutableScript(blankHtml)).toContain(JSON.stringify(blockHash));
+    expect(/<script id="live-docs-scan-worker" type="text\/plain">([\s\S]*?)<\/script>/u.exec(filledHtml)?.[1]).toBe(block);
+    // The page's own script holds none of the engine's readers, its generator or TypeScript: the worker's does.
+    const pageInputs = Object.keys(blankResult.pageMetafile.inputs);
+    expect(pageInputs.filter((input) => /node_modules\/typescript\/|packages\/generator\/src\/|packages\/engine\/src\/live-docs\/adapters\//u.test(input))).toEqual([]);
+    expect(Object.keys(blankResult.metafile.inputs).some((input) => input.includes("node_modules/typescript/"))).toBe(true);
+  });
+
   it("emits the strict file:// CSP matching the exact SHA-256 hash of the executable <script>", () => {
     const executable = extractExecutableScript(blankHtml);
     const actualHash = createHash("sha256").update(executable, "utf8").digest("base64");

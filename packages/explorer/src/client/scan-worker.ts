@@ -10,15 +10,16 @@
  * "Connecting Files..."). In a worker the page's thread only answers the worker and draws the progress. The engine is
  * handed the same answers it was handed on the page, so the same folder gives the same bytes.
  *
- * The worker is made from the page's one executable script (a `blob:` URL, which the page's policy allows as
- * `worker-src blob:`), so that the page carries the engine once: the script's entry runs {@link serveScan} where there
- * is no document.
+ * The worker is made (a `blob:` URL, which the page's policy allows as `worker-src blob:`) from a script of its own,
+ * carried in the page as a block the browser does not run and checked against the hash the page's script was built
+ * with (`scan-worker-entry.ts`, `worker-block.ts`, since 2026-12-04). Until then it was made from the page's one
+ * script, which so carried the engine and TypeScript onto the page's thread at its start.
  *
  * @module scan-worker
  */
 
 import type { FileHost, FolderEntries } from "@live-documentation/engine/tooling/workspaceFiles";
-import { runLiveDocs, type ScanProgressEvent } from "@live-documentation/generator/generatorCore";
+import type { runLiveDocs, ScanProgressEvent } from "@live-documentation/generator/generatorCore";
 import type { LeftOut } from "@live-documentation/stored-form";
 
 /** What the page asks the worker to scan: everything `runLiveDocs` is handed but the host, which stays the page's. */
@@ -101,8 +102,12 @@ function requireGrammars(host: FileHost): NonNullable<FileHost["grammars"]> {
   return host.grammars;
 }
 
-/** In the worker: runs the scan the page asks for, asking the page for every file, folder and grammar. */
-export function serveScan(scope: WorkerScope): void {
+/**
+ * In the worker: runs the scan the page asks for with `run` (the engine's `runLiveDocs`), asking the page for every
+ * file, folder and grammar. The engine is handed in by the worker's own entry (`scan-worker-entry.ts`), so that this
+ * module, whose page side the page's script imports, brings none of the engine into the page.
+ */
+export function serveScan(scope: WorkerScope, run: typeof runLiveDocs): void {
   let nextId = 0;
   const waiting = new Map<number, { resolve: (value: Uint8Array | FolderEntries) => void; reject: (error: Error) => void }>();
   function ask(question: { op: "read"; path: string } | { op: "head"; path: string; bytes: number } | { op: "runtime" } | { op: "grammar"; name: string }): Promise<Uint8Array>;
@@ -132,7 +137,7 @@ export function serveScan(scope: WorkerScope): void {
     }
     void (async () => {
       try {
-        const result = await runLiveDocs({
+        const result = await run({
           workspaceRoot: message.workspaceRoot,
           host,
           leaveOut: { list: message.list, ignoreCase: message.ignoreCase, ownOutput: message.ownOutput },

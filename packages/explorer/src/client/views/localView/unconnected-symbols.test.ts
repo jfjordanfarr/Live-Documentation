@@ -45,6 +45,43 @@ describe("unconnectedSymbols", () => {
     expect([...found.get("x.ts") ?? []]).toEqual(["one", "two"]);
   });
 
+  it("works out a file only when it is asked for, from the links that touch it", () => {
+    // A file whose symbols cannot be read: asking for another file must not read them.
+    const unreadable = node("z.ts", []);
+    Object.defineProperty(unreadable, "publicSymbols", { get: () => { throw new Error("z.ts was read"); } });
+    const found = unconnectedSymbols({ nodes: [...graph.nodes, unreadable], links: [...graph.links, link("z.ts", "a.ts", "zed", "alone")] });
+    expect([...found.get("a.ts") ?? []]).toEqual([]);
+    expect(found.has("a.ts")).toBe(false);
+    expect(() => found.get("z.ts")).toThrow("z.ts was read");
+  });
+
+  it("gives what working out every file of the graph at once gave, on graphs made at random", () => {
+    // The whole-graph rule as it stood until 2026-12-04, kept here as the oracle.
+    const whole = (g: { nodes: ExplorerNodePayload[]; links: ExplorerLinkPayload[] }): Map<string, string[]> => {
+      const touched = new Set<string>();
+      const touch = (file: string, symbol: string | undefined): void => { if (symbol?.trim()) touched.add(`${file}\0${symbol.trim()}`); };
+      for (const l of g.links) { touch(l.source as string, l.sourceSymbol); touch(l.target as string, l.targetSymbol); }
+      const out = new Map<string, string[]>();
+      for (const n of g.nodes) {
+        const alone = (n.publicSymbols ?? []).map((s) => s.trim()).filter((s, i, all) => !touched.has(`${n.id}\0${s}`) && all.indexOf(s) === i);
+        if (alone.length) out.set(n.id, alone);
+      }
+      return out;
+    };
+    let seed = 7;
+    const random = (n: number): number => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    for (let round = 0; round < 50; round += 1) {
+      const files = Array.from({ length: 2 + random(6) }, (_, i) => node(`f${i}.ts`, Array.from({ length: random(5) }, (_, j) => `s${random(4)}${j % 2 ? "x" : ""}`)));
+      const links = Array.from({ length: random(10) }, () => {
+        const [from, to] = [files[random(files.length)], files[random(files.length)]];
+        return link(from.id, to.id, random(3) ? from.publicSymbols[random(from.publicSymbols.length + 1)] : undefined, random(3) ? to.publicSymbols[random(to.publicSymbols.length + 1)] : undefined);
+      });
+      const found = unconnectedSymbols({ nodes: files, links });
+      const expected = whole({ nodes: files, links });
+      for (const file of files) expect([...found.get(file.id) ?? []].sort()).toEqual([...expected.get(file.id) ?? []].sort());
+    }
+  });
+
   it("reads endpoints that a force simulation has replaced with objects", () => {
     const found = unconnectedSymbols({ nodes: [node("x.ts", ["one", "two"])], links: [{ ...link("y.ts", "x.ts", "u", "one"), target: { id: "x.ts" } }] });
     expect([...found.get("x.ts") ?? []]).toEqual(["two"]);

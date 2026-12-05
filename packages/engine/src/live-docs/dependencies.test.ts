@@ -131,9 +131,10 @@ describe("the reader of a provider behind `export *`", () => {
   it("marks the process for a provider nested beyond the nesting bound, and not for one at it", async () => {
     vi.resetModules();
     const mark = await vi.importActual<typeof import("./processMark")>("./processMark");
+    const depth = await vi.importActual<typeof import("./typeScriptDepth")>("./typeScriptDepth");
     // An exported table: its statement lies four levels down, each array is one more, and the `1` within one more.
     const table = (levels: number) => `export const table = ${"[".repeat(levels)}1${"]".repeat(levels)};\n`;
-    const nesting = (text: string) => mark.typeScriptExtent(ts.createSourceFile("provider.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)).nesting;
+    const nesting = (text: string) => depth.typeScriptExtent(ts.createSourceFile("provider.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)).nesting;
     expect([nesting(table(mark.READING_DEPTH - 5)), nesting(table(mark.READING_DEPTH - 4))]).toEqual([mark.READING_DEPTH, mark.READING_DEPTH + 1]);
     expect((await reExportsOf(table(mark.READING_DEPTH - 5))).reExports.map((entry) => entry.name)).toEqual(["table"]);
     expect(mark.processMarks()).toEqual([]);

@@ -14,7 +14,7 @@ import { compareSymbolNames, edgeKey, isClosedDirectory, type BranchGraph } from
 import { HANDLE_STRIP } from "../../packages/explorer/src/client/views/localView/directory-handle";
 import { connectionCount, returningConnections } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import type { LocalEdge } from "../../packages/explorer/src/client/views/localView/types";
-import { symbolDisclosurePlan, unconnectedRow } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
+import { symbolDisclosurePlan, unconnectedRow, type UnconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { countOf } from "../../packages/explorer/src/client/views/localView/word-seams";
 import type { PinSet } from "../../packages/explorer/src/client/views/pin-state";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
@@ -29,7 +29,7 @@ export interface MeasurerOptions {
   collapseOnPin: boolean;
   symbolOrder: SymbolOrder;
   /** The page's Unconnected setting and the whole graph's unconnected symbols; absent for older captures (Shown). */
-  unconnected?: { choice: UnconnectedRows; alone: ReadonlyMap<string, ReadonlySet<string>> };
+  unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols };
 }
 
 /** Every card's view under an exploration, as `dressCards` would dress it. */

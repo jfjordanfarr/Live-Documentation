@@ -2,7 +2,8 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { throwIfMachineFailure } from "../tooling/sourceText";
-import { failedCall, machineFailure, READING_DEPTH, typeScriptBeyondDepth, typeScriptExtent } from "./processMark";
+import { failedCall, machineFailure, READING_DEPTH } from "./processMark";
+import { typeScriptBeyondDepth, typeScriptExtent } from "./typeScriptDepth";
 
 const parsed = (file: string, text: string): ts.SourceFile => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 const nestingOf = (file: string, text: string): number => typeScriptExtent(parsed(file, text)).nesting;
