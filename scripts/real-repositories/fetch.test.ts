@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 
-import { fetchCorpus, gitEnvironment, withFetchLock } from "./fetch";
+import { fetchCorpus, gitEnvironment, gitVersion, headOf, pathsChanged, withFetchLock } from "./fetch";
 
 /** The variables of this process that name a home, a proxy or a locale, as they stand, to put back after a case changes them. */
 const MACHINE_VARIABLES = ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "NO_PROXY", "no_proxy", "LANG", "LANGUAGE", "LC_ALL", "LC_MESSAGES"] as const;
@@ -153,4 +153,29 @@ describe("two fetches into one cache", () => {
     await waiting;
     expect(ran).toBe(true);
   }, 30_000);
+
+  it("serializes git helper queries with concurrent fetches and never deletes a lock taken over by another holder", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "fetch-helpers-"));
+    made.push(root);
+    const { url, commit } = localRepository(root);
+    const cache = path.join(root, "cache");
+    const [fetched, version, head, changed] = await Promise.all([
+      fetchCorpus({ name: "corpus", url, commit }, cache),
+      gitVersion(cache),
+      headOf(url, cache),
+      pathsChanged(url, cache)
+    ]);
+    expect(fetched.ok).toBe(true);
+    expect(version).toMatch(/^git version /u);
+    expect(head).toBe(commit);
+    expect(changed).toEqual([]);
+
+    // If a lock's contents were replaced while held (e.g. reclaimed after a long stall), releasing it leaves the new holder's lock intact.
+    const lock = path.join(cache, "fetch.lock");
+    await withFetchLock(cache, async () => {
+      fs.writeFileSync(lock, `${process.pid} another-holder\n`);
+    });
+    expect(fs.readFileSync(lock, "utf8")).toBe(`${process.pid} another-holder\n`);
+    fs.rmSync(lock);
+  }, 60_000);
 });

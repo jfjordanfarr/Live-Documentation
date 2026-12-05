@@ -70,7 +70,8 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       symbols.push({ name, kind, location: { line, character: 1 } });
     };
 
-    const typeNames       = new Set<string>();
+    const serviceNames    = new Set<string>();
+    const contractNames   = new Set<string>();
     const clientAddresses = new Set<string>();
     const models          = new Map<string, EntityModelName>();
     const packages: DependencyEntry[] = [];
@@ -96,7 +97,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           const name = attribute(element, "name");
           if (name && under("services")) {
             publish(name, "service", element.line);
-            typeNames.add(name);
+            serviceNames.add(name);
             baseAddress = undefined;
           }
           break;
@@ -105,7 +106,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           const name     = attribute(element, "name");
           const address  = attribute(element, "address");
           const contract = attribute(element, "contract");
-          if (contract) typeNames.add(contract);
+          if (contract) contractNames.add(contract);
           if (under("client")) {
             if (name) publish(name, "endpoint", element.line);
             if (address && /^[a-z][a-z0-9+.-]*:\/\//iu.test(address)) clientAddresses.add(address);
@@ -133,15 +134,26 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     // project declares, or several, is said, not drawn.
     const byFile = new Map<string, Set<string>>();
     const typeNotices: SourceNotice[] = [];
-    for (const typeName of typeNames) {
-      const { targets, reason } = await resolveWorkspaceTypes(workspaceRoot, fileIndex, typeName, thisFile);
-      if (reason) typeNotices.push({ reason, subject: typeName });
-      for (const target of targets) {
-        const names = byFile.get(target.file) ?? new Set<string>();
-        names.add(target.name);
-        byFile.set(target.file, names);
+    const noticedKeys = new Set<string>();
+    const resolveConfigTypes = async (names: Iterable<string>, role: "service" | "contract") => {
+      for (const typeName of names) {
+        const { targets, reason } = await resolveWorkspaceTypes(workspaceRoot, fileIndex, typeName, thisFile, role);
+        if (reason) {
+          const key = `${reason}\u0000${typeName}`;
+          if (!noticedKeys.has(key)) {
+            noticedKeys.add(key);
+            typeNotices.push({ reason, subject: typeName });
+          }
+        }
+        for (const target of targets) {
+          const symbolsForFile = byFile.get(target.file) ?? new Set<string>();
+          symbolsForFile.add(target.name);
+          byFile.set(target.file, symbolsForFile);
+        }
       }
-    }
+    };
+    await resolveConfigTypes(serviceNames, "service");
+    await resolveConfigTypes(contractNames, "contract");
     const dependencies: DependencyEntry[] = Array.from(byFile.entries())
       .sort(([left], [right]) => compareText(left, right))
       .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const }));

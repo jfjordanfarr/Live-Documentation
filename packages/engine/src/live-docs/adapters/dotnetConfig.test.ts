@@ -215,6 +215,30 @@ describe("dotnetConfigAdapter", () => {
     }
   });
 
+  it("matches a WCF contract by its ServiceContract ConfigurationName while still matching a service by its CLR type name", async () => {
+    const files: Record<string, string> = {
+      "App/App.csproj": "<Project></Project>",
+      "App/Reference.cs": "namespace App.Proxy { [System.ServiceModel.ServiceContract(ConfigurationName = \"ServiceReference.ISocialNetwork\")] public interface ISocialNetwork { } }",
+      "App/CalcService.cs": "namespace App.Svc { [System.ServiceModel.ServiceContract(ConfigurationName = \"ICalc\")] public class CalcService { } }",
+      "App/App.config": [
+        "<configuration><system.serviceModel>",
+        "  <services><service name=\"App.Svc.CalcService\"><endpoint address=\"http://localhost/calc\" contract=\"ICalc\" /></service></services>",
+        "  <client><endpoint address=\"http://localhost/social\" contract=\"ServiceReference.ISocialNetwork\" /><endpoint address=\"http://localhost/wrong\" contract=\"App.Proxy.ISocialNetwork\" /></client>",
+        "</system.serviceModel></configuration>"
+      ].join("\n")
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "App/App.config"), workspaceRoot, fileIndex: new Set(Object.keys(files)) });
+    expect(result?.dependencies.filter((entry) => entry.resolvedPath).map((entry) => `${entry.resolvedPath}:${entry.symbols.join(",")}`)).toEqual([
+      "App/CalcService.cs:CalcService",
+      "App/Reference.cs:ISocialNetwork"
+    ]);
+    expect(result?.notices).toBeUndefined();
+  });
+
   describe("an Entity Framework connection string's model", () => {
     const connection = (metadata: string) =>
       `<configuration><connectionStrings><add name="ShopEntities" connectionString="metadata=${metadata};provider=System.Data.SqlClient;provider connection string=&quot;data source=.;initial catalog=Shop&quot;" providerName="System.Data.EntityClient" /></connectionStrings></configuration>`;

@@ -192,11 +192,17 @@ function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, manifest: boo
       return none;
     }
     // A project or assembly a manifest names by name (a project reference whose file is not in its scan, an assembly
-    // reference no project of its scan builds) keeps the readers' rule of one creator too: joined where exactly one
-    // project file of the other scans has that name, and said where several do. Until 2026-12-04 it was joined to every
-    // one, so that a checkout's copies scanned apart drew each copy's DLL reference to every other copy's project (an
-    // independent review of the shared Bin rule, `Probes/shared-bin/README.md`).
-    const named = projects.filter((project) => project.scan !== scan && (project.name === edge.label || stem(project.file) === edge.label));
+    // reference no project of its scan builds) keeps the readers' rule of one creator: joined across scans only when no
+    // project of its own scan has that name and exactly one project file of the other scans does, and said in `unjoined`
+    // when several of the other scans do. Matching ignores case, as .NET assembly and project file names do. When the
+    // file's own scan already has a project of that name (for example a DLL reference whose HintPath settled on no
+    // build and was already said in Left Unlinked), it is never stolen across to another copy in another scan.
+    const label = edge.label.toLowerCase();
+    const matchesProject = (project: Target): boolean => project.name.toLowerCase() === label || stem(project.file).toLowerCase() === label;
+    if (projects.some((project) => project.scan === scan && matchesProject(project))) {
+      return none;
+    }
+    const named = projects.filter((project) => project.scan !== scan && matchesProject(project));
     return new Set(named.map((project) => project.file)).size <= 1 ? { targets: named, several: [] } : { targets: [], several: named };
   }
   const landed = edge.to === undefined ? undefined : doorOf(files[edge.to], edge.toSymbol);

@@ -627,6 +627,62 @@ describe("csharpAdapter", () => {
           await write("App/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
           expect(await links("App/Uses.cs")).toEqual([]);
         });
+
+        it("reads MSBuild 15 attribute HintPath and SpecificVersion, decoded %XX in Include, blocks when an unnamed project builds into the same folder, and does not self-block when one project mixes placed and unplaced outputs", async () => {
+          await write("Lib/Lib.csproj", [
+            "<Project ToolsVersion=\"4.0\">",
+            "  <PropertyGroup><AssemblyName>My%20Lib</AssemblyName></PropertyGroup>",
+            "  <PropertyGroup Condition=\" '$(Configuration)' == 'Debug' \"><OutputPath>..\\Bin\\</OutputPath></PropertyGroup>",
+            "  <PropertyGroup Condition=\" '$(Configuration)' == 'Release' \"><OutputPath>$(SolutionDir)Bin\\</OutputPath></PropertyGroup>",
+            "</Project>"
+          ]);
+          await write("Lib/Widget.cs", ["namespace Shop { public class Widget { } }"]);
+          await write("Attr/Attr.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><Reference include=\"My%20Lib, Version=1.0.0.0\" SpecificVersion=\"false\" HintPath=\"..\\Bin\\My%20Lib.dll\" /></ItemGroup></Project>"]);
+          await write("Attr/Uses.cs", ["namespace Shop { class Uses { Widget w; } }"]);
+          await write("Named/Named.csproj", built("..\\Shared\\"));
+          await write("Named/Part.cs", ["namespace Shop { public class Part { } }"]);
+          await write("Dynamic/Dynamic.csproj", built("..\\Shared\\", [], ["  <PropertyGroup><AssemblyName>$(RootNamespace)</AssemblyName></PropertyGroup>"]));
+          await write("Dynamic/Hidden.cs", ["namespace Shop { public class Hidden { } }"]);
+          await write("Caller/Caller.csproj", built("bin\\", [["Named", "..\\Shared\\Named.dll"]]));
+          await write("Caller/Uses.cs", ["namespace Shop { class Uses { Part p; } }"]);
+          expect(await links("Attr/Uses.cs")).toEqual(["Lib/Widget.cs"]);
+          expect(await links("Caller/Uses.cs")).toEqual([]);
+        });
+
+        it("reads file-based ASP.NET Web Site projects and their ProjectReferences from Visual Studio solutions", async () => {
+          for (const copy of ["Coded", "Designer"]) {
+            await write(`${copy}/Common/Common.csproj`, built("bin\\"));
+            await write(`${copy}/Common/Vendor.cs`, ["namespace Purchase { public class Vendor { } }"]);
+            await write(`${copy}/Site/Default.aspx.cs`, ["namespace Purchase.Web { public class Default { Vendor v; } }"]);
+            await write(`${copy}/Purchase.sln`, [
+              "Microsoft Visual Studio Solution File, Format Version 11.00",
+              "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Common\", \"Common\\Common.csproj\", \"{11111111-1111-1111-1111-111111111111}\"",
+              "EndProject",
+              "Project(\"{E24C65DC-7377-472B-9ABA-BC803B73C61A}\") = \"Site\", \"Site\\\", \"{22222222-2222-2222-2222-222222222222}\"",
+              "\tProjectSection(WebsiteProperties) = preProject",
+              "\t\tProjectReferences = \"{11111111-1111-1111-1111-111111111111}|Common.dll;\"",
+              "\tEndProjectSection",
+              "EndProject"
+            ]);
+          }
+          // IIS-URL Web Site entry resolved through Debug.AspNetCompiler.PhysicalPath.
+          await write("Iis/Core/Core.csproj", built("bin\\"));
+          await write("Iis/Core/Order.cs", ["namespace Iis { public class Order { } }"]);
+          await write("Iis/Portal/Home.aspx.cs", ["namespace Iis.Portal { public class Home { Order o; } }"]);
+          await write("Iis/Iis.sln", [
+            "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"Core\", \"Core\\Core.csproj\", \"{33333333-3333-3333-3333-333333333333}\"",
+            "EndProject",
+            "Project(\"{E24C65DC-7377-472B-9ABA-BC803B73C61A}\") = \"http://localhost/Portal\", \"http://localhost/Portal\", \"{44444444-4444-4444-4444-444444444444}\"",
+            "\tProjectSection(WebsiteProperties) = preProject",
+            "\t\tProjectReferences = \"{33333333-3333-3333-3333-333333333333}|Core.dll;\"",
+            "\t\tDebug.AspNetCompiler.PhysicalPath = \"Portal\\\"",
+            "\tEndProjectSection",
+            "EndProject"
+          ]);
+          expect(await links("Coded/Site/Default.aspx.cs")).toEqual(["Coded/Common/Vendor.cs"]);
+          expect(await links("Designer/Site/Default.aspx.cs")).toEqual(["Designer/Common/Vendor.cs"]);
+          expect(await links("Iis/Portal/Home.aspx.cs")).toEqual(["Iis/Core/Order.cs"]);
+        });
       });
 
       describe("a name in a string or a variable (Probes/what-a-file-sees)", () => {
@@ -729,6 +785,84 @@ describe("csharpAdapter", () => {
           const page = await analyze("Web/Page.cs");
           expect(page.dependencies.map((entry) => entry.resolvedPath ?? entry.specifier)).toEqual(["Lib/Globals.cs", "Mojo/Adapter.cs"]);
           expect(page.notices).toEqual([{ reason: "type names declared only outside the project's reach, left unlinked", subject: "Models.User" }]);
+        });
+
+        it("skips method calls, initializer/pattern member names, and labels as type uses while keeping partial-class peer calls, qualified Color-Color checks, LINQ query variables, and reflection generic arity", async () => {
+          await write("P/P.csproj", sdk());
+          await write("P/Types.cs", [
+            "namespace Other { public class Status { public static Status Active; } }",
+            "namespace N {",
+            "  public class Status { public static Status Active; }",
+            "  public class Text { }",
+            "  public class Message { }",
+            "  public class Name { }",
+            "  public class Mode { }",
+            "  public class MyLabel { }",
+            "  public class RightType { public static int Value = 1; }",
+            "  public class Repo { }",
+            "  public class Repo<T> { }",
+            "  public record Box(string Name, int Mode);",
+            "  public class Widget { public string Text; }",
+            "}"
+          ]);
+          await write("P/Members.cs", [
+            "namespace N {",
+            "  class Members {",
+            "    int Status() => 0;",
+            "    void Run(Box b, object o) {",
+            "      var k = Status();",
+            "      var w = new Widget { Text = \"a\" };",
+            "      var anon = new { Message = 1 };",
+            "      var copy = b with { Name = \"x\" };",
+            "      var pat = o is { Mode: 1 };",
+            "      MyLabel: if (k > 0) goto MyLabel;",
+            "    }",
+            "  }",
+            "}"
+          ]);
+          // Partial peer method call must still link to peer half even though bare calls are not type uses.
+          await write("P/Page.cs", ["namespace N { public partial class Page { void Run() { Helper(); } } }"]);
+          await write("P/Page.Peer.cs", ["namespace N { public partial class Page { public void Helper() { } } }"]);
+          // Qualified variable type `Other.Status Status` does not satisfy the unqualified Color-Color exception for `N.Status`.
+          await write("P/Qualified.cs", ["namespace N { class Qualified { Other.Status Status; object M() => Status.Active; } }"]);
+          // LINQ query variables suppress false type links while RHS expressions (`RightType.Value`) still link.
+          await write("P/Query.cs", [
+            "using System.Linq;",
+            "namespace N {",
+            "  class Query {",
+            "    void M(object[] xs, object[] ys) {",
+            "      var a = from x in xs select x into Status select Status.ToString();",
+            "      var b = from x in xs let Status = RightType.Value select Status;",
+            "      var c = from x in xs join object Status in ys on RightType.Value equals Status.GetHashCode() into Mode select Mode;",
+            "    }",
+            "  }",
+            "}"
+          ]);
+          // Reflection generic arity disambiguates Repo vs Repo<T> and handles closed generic arguments with commas.
+          await write("P/RepoPlain.cs", ["namespace Gen { public class Repo { } }"]);
+          await write("P/RepoGeneric.cs", ["namespace Gen { public class Repo<T> { } }"]);
+          await write("P/OnlyPlain.cs", ["namespace Gen { public class Plain { } }"]);
+          await write("P/Reflect.cs", [
+            "namespace Gen {",
+            "  class Reflect {",
+            "    object a = System.Type.GetType(\"Gen.Repo`1\");",
+            "    object b = System.Type.GetType(\"Gen.Repo`1[[System.Int32, mscorlib]], P\");",
+            "    object c = System.Type.GetType(\"Gen.Plain`1\");",
+            "  }",
+            "}"
+          ]);
+          const members = await analyze("P/Members.cs");
+          expect(members.dependencies.filter((entry) => entry.resolvedPath).map((entry) => `${entry.resolvedPath}:${entry.symbols.join(",")}`)).toEqual(["P/Types.cs:Box,Widget"]);
+          expect(members.notices).toBeUndefined();
+          expect(await links("P/Page.cs")).toEqual(["P/Page.Peer.cs"]);
+          const qualified = await analyze("P/Qualified.cs");
+          expect(qualified.notices).toEqual([{ reason: "names that may be the file's variable or a type, left unlinked", subject: "Status.Active" }]);
+          const query = await analyze("P/Query.cs");
+          expect(query.dependencies.filter((entry) => entry.resolvedPath).map((entry) => `${entry.resolvedPath}:${entry.symbols.join(",")}`)).toEqual(["P/Types.cs:RightType"]);
+          expect(query.notices?.map((notice) => notice.subject).sort()).toEqual(["Mode", "Status", "Status.GetHashCode", "Status.ToString"]);
+          const reflect = await analyze("P/Reflect.cs");
+          expect(reflect.dependencies.filter((entry) => entry.resolvedPath)).toEqual([{ specifier: "P/RepoGeneric.cs", resolvedPath: "P/RepoGeneric.cs", symbols: ["Repo"], kind: "import" }]);
+          expect(reflect.notices).toBeUndefined();
         });
       });
 

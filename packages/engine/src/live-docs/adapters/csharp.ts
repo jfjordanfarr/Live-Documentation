@@ -260,9 +260,9 @@ function isTypePlace(node: SyntaxNode): boolean {
 }
 
 /**
- * Whether an identifier names a member or a method and never a type: a method called by its name (`Status()`), a member
- * an object initializer, `with` or an anonymous object's `Name = …` sets, a property pattern's `{ Mode: 1 }` (the
- * fresh review of 2026-12-04, each a line to a type of the name, none the compiler's).
+ * Whether an identifier names a member, method, or statement label and never a type: a method called by its name
+ * (`Status()`), a member an object initializer, `with` or an anonymous object's `Name = …` sets, a property pattern's
+ * `{ Mode: 1 }`, or a `label:` / `goto label;` (the fresh reviews of 2026-12-04 and 2026-12-05).
  */
 function isMemberNamePlace(node: SyntaxNode): boolean {
   const parent = node.parent;
@@ -278,6 +278,10 @@ function isMemberNamePlace(node: SyntaxNode): boolean {
       return next === "=";
     case "subpattern":
       return next === ":";
+    case "labeled_statement":
+      return next === ":";
+    case "goto_statement":
+      return true;
     default:
       return false;
   }
@@ -328,12 +332,14 @@ function fileVariables(root: SyntaxNode): Map<string, string | undefined> {
         for (const child of node.namedChildren) if (child.type === "identifier") declare(child.text, null);
         break;
       case "join_clause":
-        for (const child of bare(node)) declare(child.text, node.childForFieldName("type"));
+        for (const child of bare(node)) if (child.nextSibling?.type === "in") declare(child.text, node.childForFieldName("type"));
+        break;
+      case "let_clause":
+        for (const child of bare(node)) if (child.nextSibling?.type === "=") declare(child.text, null);
         break;
       case "query_expression":
-      case "let_clause":
       case "join_into_clause":
-        for (const child of bare(node)) declare(child.text, null);
+        for (const child of bare(node)) if (child.previousSibling?.type === "into") declare(child.text, null);
         break;
       default:
         if (node.type === "lambda_expression" && node.childForFieldName("parameters")?.type === "identifier") declare(node.childForFieldName("parameters")!.text, null);
@@ -1086,6 +1092,9 @@ function isDeclaredName(node: SyntaxNode): boolean {
   if (parent.type === "name_colon" || parent.type === "name_equals" || parent.type === "member_binding_expression") {
     return true;
   }
+  if (parent.type === "let_clause" && node.nextSibling?.type === "=") return true;
+  if (parent.type === "join_clause" && node.nextSibling?.type === "in") return true;
+  if ((parent.type === "query_expression" || parent.type === "join_into_clause") && node.previousSibling?.type === "into") return true;
   const nameNode = parent.childForFieldName("name");
   if (!nameNode || !nameNode.equals(node)) return false;
   return parent.type !== "attribute" && parent.type !== "alias_qualified_name";
@@ -1648,8 +1657,10 @@ class FileExtractor {
     if (contract && (declared.kind === "interface" || declared.kind === "class")) {
       // The name a configuration's `contract` names the contract by, where it is not the type's full name: a generated
       // service reference writes `ConfigurationName = "ServiceReference.ISocialNetwork"` (the fresh review of 2026-12-04).
+      // A non-literal ConfigurationName (null) stores "" so CLR full name does not match by mistake.
       const configured = argument(contract, "ConfigurationName");
       if (typeof configured === "string" && configured !== "") declared.configurationName = configured;
+      else if (configured === null) declared.configurationName = "";
       const name      = argument(contract, "Name");
       const namespace = argument(contract, "Namespace");
       // An empty `Name` is no name: WCF and ASMX then take the type's (the second review of the ASMX rule, its c01).
@@ -1838,7 +1849,14 @@ class FileExtractor {
         return;
       }
       case "identifier":
-        if (!isDeclaredName(node) && !isMemberNamePlace(node)) this.recordNameUse([node.text], scope, [0], !isTypePlace(node));
+        if (isMemberNamePlace(node)) {
+          // A bare call inside a partial type (`Helper()`) may still name a method declared in a peer half.
+          if (scope.partial && node.parent?.type === "invocation_expression" && node.parent.childForFieldName("function")?.equals(node) === true) {
+            this.recordPeerMemberUse(node.text, scope);
+          }
+          return;
+        }
+        if (!isDeclaredName(node)) this.recordNameUse([node.text], scope, [0], !isTypePlace(node));
         return;
       case "attribute": {
         const nameNode = node.childForFieldName("name");
@@ -2362,7 +2380,7 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
       const records = table.byQualifiedName.get(type.qualifiedName) ?? [];
       records.push({ file, type });
       table.byQualifiedName.set(type.qualifiedName, records);
-      if (type.configurationName !== undefined) table.byConfigurationName.set(type.configurationName, [...(table.byConfigurationName.get(type.configurationName) ?? []), { file, type }]);
+      if (type.configurationName) table.byConfigurationName.set(type.configurationName, [...(table.byConfigurationName.get(type.configurationName) ?? []), { file, type }]);
     }
   }
   return table;
@@ -2508,12 +2526,24 @@ function nearestFor(file: string | undefined, reach: ProjectReach, assembly?: st
 }
 
 
-/** A type named as text, its assembly apart: `"Ns.Type, Assembly, Version=…"`; a nested type's `+` read as a dot. */
-function textTypeName(written: string): { name: string; assembly?: string } {
-  const [name, assembly] = written.split(",").map((part) => part.trim());
-  // A generic type's name as reflection writes it, `Repo`1`, is the type `Repo` of one type parameter; the table holds
-  // a type by its name without its arity, so the count is set aside.
-  return { name: name.replace(/`\d+/gu, "").replace(/\+/gu, "."), ...(assembly ? { assembly } : {}) };
+/** A type named as text, its assembly apart: `"Ns.Type, Assembly, Version=…"`; a nested type's `+` read as a dot and trailing `` `N `` as its generic arity. */
+function textTypeName(written: string): { name: string; arity: number; assembly?: string } {
+  // Strip bracketed generic type arguments (`Repo`1[[System.Int32, mscorlib]]`) before splitting on `,`, so a comma
+  // inside a type argument is never mistaken for the outer type's assembly.
+  let withoutArgs = "";
+  let depth = 0;
+  for (const ch of written) {
+    if (ch === "[") depth += 1;
+    else if (ch === "]") depth = Math.max(0, depth - 1);
+    else if (depth === 0) withoutArgs += ch;
+  }
+  const [rawName, assembly] = withoutArgs.split(",").map((part) => part.trim());
+  const parts = rawName.split("+");
+  const last = parts[parts.length - 1] ?? "";
+  const arityMatch = /`(\d+)$/u.exec(last);
+  const arity = arityMatch ? Number.parseInt(arityMatch[1], 10) : 0;
+  const name = parts.map((part) => part.replace(/`\d+$/u, "")).join(".");
+  return { name, arity, ...(assembly ? { assembly } : {}) };
 }
 
 /** The kinds of type a class or record inherits members from: its base class, never an interface it implements. */
@@ -3084,8 +3114,9 @@ function toDependencies(
   // A type named in a string is loaded by reflection by its full name, never relative to a namespace or a `using`, from
   // the place the running program finds it (`nearestFor`).
   const resolveText = (typeName: string): ResolvedTypeTarget[] => {
-    const { name, assembly } = textTypeName(typeName);
-    const found = nearestFor(thisFile, reach, assembly)(table.byQualifiedName.get(name) ?? []);
+    const { name, arity, assembly } = textTypeName(typeName);
+    const candidates = (table.byQualifiedName.get(name) ?? []).filter((record) => record.type.arity === arity);
+    const found = nearestFor(thisFile, reach, assembly)(candidates);
     if (found.reason) noticed.set(`${found.reason}\u0000${typeName}`, { reason: found.reason, subject: typeName });
     return found.records.filter((record) => record.file !== thisFile).map((record) => ({ file: record.file, name: record.type.name }));
   };
@@ -3414,14 +3445,19 @@ export async function resolveWorkspaceTypes(
   workspaceRoot: string,
   fileIndex: WorkspaceFileIndex | undefined,
   qualifiedName: string,
-  fromFile: string
+  fromFile: string,
+  role: "contract" | "service" = "contract"
 ): Promise<{ targets: ResolvedTypeTarget[]; reason?: string }> {
   beginRun(fileIndex);
   const table   = await typeTable(workspaceRoot, fileIndex);
-  const { name, assembly } = textTypeName(qualifiedName);
+  const { name, arity, assembly } = textTypeName(qualifiedName);
   // WCF loads a configuration's service and contract types from the program's own assemblies, those its output holds;
-  // a contract that writes a `ConfigurationName` is named by that and not by its full name.
-  const named   = [...(table.byQualifiedName.get(name) ?? []).filter((record) => record.type.configurationName === undefined), ...(table.byConfigurationName.get(name) ?? [])];
+  // a contract that writes `[ServiceContract(ConfigurationName = "…")]` is named by that for `<endpoint contract>`,
+  // while `<service name>` still names the service class by its CLR type name.
+  const byType = (table.byQualifiedName.get(name) ?? []).filter((record) => record.type.arity === arity);
+  const named = role === "service"
+    ? byType
+    : [...byType.filter((record) => record.type.configurationName === undefined), ...(table.byConfigurationName.get(qualifiedName.trim()) ?? [])];
   const found   = nearestFor(fromFile, table.reach, assembly, true)(named);
   return { targets: found.records.map((record) => ({ file: record.file, name: record.type.name })), ...(found.reason ? { reason: found.reason } : {}) };
 }

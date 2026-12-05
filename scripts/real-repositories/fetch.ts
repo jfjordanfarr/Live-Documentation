@@ -11,6 +11,7 @@
  * @module
  */
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -61,10 +62,17 @@ const STALE_LOCK_MS = 2 * 60 * 60 * 1000;
 export async function withFetchLock<T>(cache: string, fetch: () => Promise<T>): Promise<T> {
   await fs.mkdir(cache, { recursive: true });
   const lock = path.join(cache, FETCH_LOCK);
+  const stamp = `${process.pid} ${randomUUID()}\n`;
   for (;;) {
     try {
       const handle = await fs.open(lock, "wx");
-      await handle.writeFile(`${process.pid}\n`);
+      try {
+        await handle.writeFile(stamp);
+      } catch (writeError) {
+        await handle.close().catch(() => undefined);
+        await fs.rm(lock, { force: true }).catch(() => undefined);
+        throw writeError;
+      }
       await handle.close();
       break;
     } catch (error) {
@@ -79,7 +87,12 @@ export async function withFetchLock<T>(cache: string, fetch: () => Promise<T>): 
   try {
     return await fetch();
   } finally {
-    await fs.rm(lock, { force: true });
+    // Only remove the lock if it still carries our stamp, so a lock reclaimed after a long stall is never removed under its new holder.
+    try {
+      if (await fs.readFile(lock, "utf8") === stamp) await fs.rm(lock, { force: true });
+    } catch {
+      // Already gone or unreadable; nothing left to release.
+    }
   }
 }
 
@@ -94,7 +107,7 @@ async function lockLeftBehind(lock: string): Promise<boolean> {
     return false;
   }
   if (Date.now() - modified > STALE_LOCK_MS) return true;
-  const pid = Number.parseInt(text.trim(), 10);
+  const pid = Number.parseInt(text.trim().split(/\s+/u)[0] ?? "", 10);
   if (!Number.isInteger(pid) || pid <= 0) return Date.now() - modified > 5000;
   try {
     process.kill(pid, 0);
@@ -137,6 +150,10 @@ async function fetchUnlocked(corpus: { name: string; url: string; commit: string
  * ignored: empty when a scan wrote nothing into it. `undefined` when git cannot say.
  */
 export async function pathsChanged(folder: string, cache: string, withIgnored = true): Promise<string[] | undefined> {
+  return withFetchLock(cache, () => pathsChangedUnlocked(folder, cache, withIgnored));
+}
+
+async function pathsChangedUnlocked(folder: string, cache: string, withIgnored = true): Promise<string[] | undefined> {
   const result = await git(["-C", folder, "status", "--porcelain", ...(withIgnored ? ["--ignored"] : []), "--untracked-files=all"], cache);
   if (result.code !== 0) return undefined;
   return result.stdout.split("\n").filter((line) => line.trim() !== "").map((line) => line.slice(3));
@@ -144,14 +161,20 @@ export async function pathsChanged(folder: string, cache: string, withIgnored = 
 
 /** The commit a checkout is at, or `undefined` when git cannot say. */
 export async function headOf(folder: string, cache: string): Promise<string | undefined> {
+  return withFetchLock(cache, () => headOfUnlocked(folder, cache));
+}
+
+async function headOfUnlocked(folder: string, cache: string): Promise<string | undefined> {
   const result = await git(["-C", folder, "rev-parse", "HEAD"], cache);
   return result.code === 0 ? result.stdout.trim() : undefined;
 }
 
 /** The version git gives of itself, or `undefined` when git cannot be run. */
 export async function gitVersion(cache: string): Promise<string | undefined> {
-  const result = await git(["--version"], cache);
-  return result.code === 0 ? result.stdout.trim() : undefined;
+  return withFetchLock(cache, async () => {
+    const result = await git(["--version"], cache);
+    return result.code === 0 ? result.stdout.trim() : undefined;
+  });
 }
 
 /** True when the folder is a checkout of exactly `commit` with nothing changed or added. */
@@ -161,8 +184,8 @@ async function asFetched(folder: string, commit: string, cache: string): Promise
   } catch {
     return false;
   }
-  if (await headOf(folder, cache) !== commit) return false;
-  const changed = await pathsChanged(folder, cache);
+  if (await headOfUnlocked(folder, cache) !== commit) return false;
+  const changed = await pathsChangedUnlocked(folder, cache);
   return changed !== undefined && changed.length === 0;
 }
 
@@ -210,7 +233,7 @@ async function git(args: string[], cache: string): Promise<{ code: number; stdou
   await fs.writeFile(path.join(cache, EMPTY_CONFIGURATION), "");
   // Emptied before every command, so that nothing written there, by git or anyone, is read by the next.
   await fs.rm(path.join(cache, GIT_HOME), { recursive: true, force: true });
-  await fs.mkdir(path.join(cache, GIT_HOME));
+  await fs.mkdir(path.join(cache, GIT_HOME), { recursive: true });
   const env = gitEnvironment(process.env, cache);
   return new Promise((resolve) => {
     const child = spawn("git", [...GIT_SETTINGS, ...args], { env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
