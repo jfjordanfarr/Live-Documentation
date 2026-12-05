@@ -170,6 +170,8 @@ test("3D docs-only mode renders project documentation without source files when 
   await expect(page.locator(".force-graph-empty")).toContainText("No files match the current filters.");
   await expect.poll(async () => (await renderedNodes(page)).length, { timeout: 15_000 }).toBe(0);
   await expect(page.locator("#spatial-legend .legend-row")).toHaveCount(0);
+  await expect(page.locator("#stats-line")).toContainText("0 of 0 files shown");
+  await expect(page.locator("#stats-line")).not.toContainText("groups");
 
   // Verify localStorage saved showCode: false as the user's own preference.
   await expect.poll(() => page.evaluate(key => {
@@ -190,6 +192,8 @@ test("3D docs-only mode renders project documentation without source files when 
   expect(structureFiles, "no source file spheres drawn when all file filters are off").toEqual([]);
   await expect(page.locator("#spatial-legend .legend-word", { hasText: /^Document$/u })).toHaveCount(1);
   await expect(page.locator("#spatial-legend .legend-word", { hasText: /^(?:Implementation|Test|Asset|Unsupported)$/u })).toHaveCount(0);
+  await expect(page.locator("#stats-line")).not.toContainText("0 of 0 files shown");
+  await expect(page.locator("#stats-line")).toHaveText(/· [1-9][\d,]* of [1-9][\d,]* documents? shown$/u);
 
   // Switch to 3D Flow while in docs-only mode: every rendered sphere is a document, zero dangling edges to hidden files.
   await page.getByRole("button", { name: "Flow", exact: true }).click();
@@ -199,6 +203,7 @@ test("3D docs-only mode renders project documentation without source files when 
   expect(flowNodes.every(node => node.id.startsWith("related:")), "only documentation nodes drawn in 3D Flow").toBe(true);
   expect(flowLinks.every(link => link.source.startsWith("related:") && link.target.startsWith("related:")), "no dangling edges to hidden source files").toBe(true);
   await expect(page.locator("#spatial-legend .legend-word", { hasText: /^Document$/u })).toHaveCount(1);
+  await expect(page.locator("#stats-line")).toHaveText(/· [1-9][\d,]* of [1-9][\d,]* documents? shown$/u);
 
   // URL round-trip: reloading the docs-only URL restores the exact docs-only 3D view.
   expect(urlFilters(page)).toEqual({

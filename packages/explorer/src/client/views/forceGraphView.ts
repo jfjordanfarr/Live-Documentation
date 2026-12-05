@@ -188,8 +188,8 @@ export interface ForceGraphViewOptions {
   onCloseDirectory: (directory: string) => void;
   /** The drawn path's files as the picture shown names them: a moment's names while a moment is shown, asked over its wires (2026-10-30). */
   getPath?: () => readonly string[] | undefined;
-  /** How many files the picture shows of those the filters allow, and when all groups are shown, the groups of two or more files and the lone files (2026-11-02, scoped 2026-12-01). */
-  onShown?: (shown: number, total: number, groups?: number, alone?: number) => void;
+  /** How many files (or documents, in docs-only mode) the picture shows of those the filters allow, and when all file groups are shown, the groups of two or more files and the lone files (2026-11-02, scoped 2026-12-01, docs-only 2026-12-05). */
+  onShown?: (shown: number, total: number, groups?: number, alone?: number, kind?: "files" | "documents") => void;
   /** How many file-to-file reference links among currently shown files are not drawn as opaque wires in 3D Structure (2026-11-24). */
   onUnshownConnections?: (count: number) => void;
   /** Initial popped 3D directory bubbles restored from the URL (2026-12-01). */
@@ -2056,10 +2056,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const roomChanged = JSON.stringify([...room]) !== JSON.stringify([...wrapperRoom]);
     wrapperRoom = room;
     const hasFrontier = [...scopeHops.keys()].some(atFrontier);
-    // Only report repository-wide group/alone counts when every group is represented on screen (unpinned overview,
-    // Whole, or Group Wrappers Off / Beyond Hops: Everything); when a pinned question hides unreached groups behind
-    // the horizon, printing stale "51 groups, 91 alone" beside "1 of 1,430 files shown" contradicts the picture (2026-12-01).
-    const showGroups = (!horizon && !(cellsMode && hasQuestion)) || wholeRoot;
+    const isFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !node.id.startsWith("related:");
+    const isDoc = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && node.id.startsWith("related:");
+    const totalFiles = data.nodes.filter(isFile).length;
+    const totalDocs = data.nodes.filter(isDoc).length;
+    const docsOnly = totalFiles === 0 && totalDocs > 0;
+    // Only report repository-wide group/alone counts when source files are eligible and every group is represented on screen
+    // (unpinned overview, Whole, or Group Wrappers Off / Beyond Hops: Everything); when a pinned question hides unreached groups
+    // behind the horizon or no source files are eligible (docs-only / empty), printing stale or zero group counts contradicts the picture.
+    const showGroups = totalFiles > 0 && ((!horizon && !(cellsMode && hasQuestion)) || wholeRoot);
     const groupSizes = showGroups
       ? [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc"), data.links, link => linkPulls(link, "flow"))).values()]
       : null;
@@ -2084,12 +2089,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     openDeeper.textContent = `Open ${deeperPath.split("/").pop() || "Scan root"}`;
     openDeeper.setAttribute("aria-label", `Open ${deeperPath || "Scan root"}`);
     openDeeper.title = `Show every eligible file under ${deeperPath || "the scan root"}`;
-    const isFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !node.id.startsWith("related:");
     options.onShown?.(
-      picture.nodes.filter(isFile).length,
-      data.nodes.filter(isFile).length,
+      docsOnly ? picture.nodes.filter(isDoc).length : picture.nodes.filter(isFile).length,
+      docsOnly ? totalDocs : totalFiles,
       groupSizes ? groupSizes.filter(size => size > 1).length : undefined,
-      groupSizes ? groupSizes.filter(size => size === 1).length : undefined
+      groupSizes ? groupSizes.filter(size => size === 1).length : undefined,
+      docsOnly ? "documents" : "files"
     );
     // Keep node data by id and link data by pair across membership changes. Positions and stable instance bindings
     // follow those data objects, including through historical renames; the 2D wires keep their elements the same way.
