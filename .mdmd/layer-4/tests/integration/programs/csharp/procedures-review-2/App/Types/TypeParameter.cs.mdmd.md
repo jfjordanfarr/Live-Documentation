@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Types/TypeParameter.cs`
-- Generated At: 2026-12-03T18:11:50.001Z
+- Generated At: 2026-12-05T04:33:20.213Z
 
 ## Authored
 ### Purpose
@@ -26,10 +26,10 @@ Broken at 4fd9fd166: a type parameter taken for a workspace type of its name. Th
 #### `Find` {#symbol-find}
 - Type: method
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures-review-2/App/Types/TypeParameter.cs#L6)
-- Returns: [`Entity`](./Entity.cs.mdmd.md#symbol-entity)
+- Returns: `Entity`
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`Entity`](./Entity.cs.mdmd.md#symbol-entity)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

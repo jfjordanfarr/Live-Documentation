@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/fetch.test.ts`
-- Generated At: 2026-11-27T15:54:19.543Z
+- Generated At: 2026-12-05T04:33:17.371Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- `node:child_process` - `spawnSync`
 - `node:fs`
 - `node:http` - `http`
 - `node:net` - `AddressInfo` (type-only)
@@ -29,4 +30,8 @@ _No public symbols detected_
 - `node:path` - `path`
 - [`fetch.fetchCorpus`](./fetch.ts.mdmd.md#symbol-fetchcorpus)
 - [`fetch.gitEnvironment`](./fetch.ts.mdmd.md#symbol-gitenvironment)
+- [`fetch.gitVersion`](./fetch.ts.mdmd.md#symbol-gitversion)
+- [`fetch.headOf`](./fetch.ts.mdmd.md#symbol-headof)
+- [`fetch.pathsChanged`](./fetch.ts.mdmd.md#symbol-pathschanged)
+- [`fetch.withFetchLock`](./fetch.ts.mdmd.md#symbol-withfetchlock)
 <!-- LIVE-DOC:END Dependencies -->

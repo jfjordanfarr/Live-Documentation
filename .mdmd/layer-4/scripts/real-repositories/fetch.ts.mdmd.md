@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/fetch.ts`
-- Generated At: 2026-12-04T13:34:53.959Z
+- Generated At: 2026-12-05T04:33:17.380Z
 
 ## Authored
 ### Purpose
@@ -22,22 +22,35 @@ Fetches one corpus of the standing run: an anonymous, shallow fetch of exactly i
 ### Public Symbols
 #### `FetchOutcome` {#symbol-fetchoutcome}
 - Type: type
-- Source: [source](../../../../scripts/real-repositories/fetch.ts#L19)
+- Source: [source](../../../../scripts/real-repositories/fetch.ts#L20)
 
 ##### `FetchOutcome` — Summary
 What became of a fetch: the folder holding the checkout, or why there is none.
 
 #### `fetchCorpus` {#symbol-fetchcorpus}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/fetch.ts#L44)
+- Source: [source](../../../../scripts/real-repositories/fetch.ts#L45)
 
 ##### `fetchCorpus` — Summary
 Makes sure `<cache>/<name>` holds the corpus's commit exactly as fetched: kept as it is when it already does, with
 nothing changed or added, and otherwise removed and fetched again.
 
+#### `withFetchLock` {#symbol-withfetchlock}
+- Type: function
+- Source: [source](../../../../scripts/real-repositories/fetch.ts#L73)
+
+##### `withFetchLock` — Summary
+Runs a fetch while holding the cache's lock, so that no two processes (or two calls of one) fetch into one cache at
+once: until 2026-12-04 two standing runs of one cache, started minutes apart, each found the other's half-made
+checkout "not as fetched" and removed it under the other's git (ENOTEMPTY, then "unable to get current working
+directory"), and both shared the cache's git home. The lock is a file made only if it is not there (`wx`), holding
+the process's id and a unique stamp; a lock whose process no longer runs on this machine, or older than
+{@link STALE_LOCK_MS}, is reclaimed through a short-lived exclusive guard (`fetch.lock.reclaim`) that re-verifies
+staleness before removing it, so two concurrent callers racing on a dead lock cannot delete each other's fresh lock.
+
 #### `pathsChanged` {#symbol-pathschanged}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/fetch.ts#L76)
+- Source: [source](../../../../scripts/real-repositories/fetch.ts#L214)
 
 ##### `pathsChanged` — Summary
 The paths of a checkout that differ from its commit, the untracked among them and, unless asked otherwise, the
@@ -45,21 +58,21 @@ ignored: empty when a scan wrote nothing into it. `undefined` when git cannot sa
 
 #### `headOf` {#symbol-headof}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/fetch.ts#L83)
+- Source: [source](../../../../scripts/real-repositories/fetch.ts#L225)
 
 ##### `headOf` — Summary
 The commit a checkout is at, or `undefined` when git cannot say.
 
 #### `gitVersion` {#symbol-gitversion}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/fetch.ts#L89)
+- Source: [source](../../../../scripts/real-repositories/fetch.ts#L235)
 
 ##### `gitVersion` — Summary
 The version git gives of itself, or `undefined` when git cannot be run.
 
 #### `gitEnvironment` {#symbol-gitenvironment}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/fetch.ts#L118)
+- Source: [source](../../../../scripts/real-repositories/fetch.ts#L266)
 - Returns: `NodeJS.ProcessEnv`
 - Parameters: `machine`: `NodeJS.ProcessEnv`
 
@@ -79,6 +92,7 @@ passed. Git's messages are then English too, so the table's reasons read the sam
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `node:child_process` - `spawn`
+- `node:crypto` - `randomUUID`
 - `node:fs/promises`
 - `node:path` - `path`
 - `node:process` - `process`

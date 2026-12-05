@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetProjects.ts`
-- Generated At: 2026-12-04T19:23:05.364Z
+- Generated At: 2026-12-05T04:33:11.462Z
 
 ## Authored
 ### Purpose
@@ -22,28 +22,28 @@ Says which projects a C# file's names can bind to, the way the compiler sees the
 ### Public Symbols
 #### `ASSEMBLY_REFERENCE_REASON` {#symbol-assembly_reference_reason}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L61)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L90)
 
 ##### `ASSEMBLY_REFERENCE_REASON` — Summary
 Why a project's reference to a built file draws no line though a project of the scan builds an assembly of its name.
 
 #### `AssemblyReference` {#symbol-assemblyreference}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L64)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L93)
 
 ##### `AssemblyReference` — Summary
 A file a project references by a `<Reference>` with a `<HintPath>`, and what of the scan builds it.
 
 #### `ProjectReach (interface)` {#symbol-projectreach-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L87)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L116)
 
 ##### `ProjectReach (interface)` — Summary
 The projects of a workspace, and what a file's project lets it see.
 
 #### `projectReach (function)` {#symbol-projectreach-function}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L108)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L137)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `projectReach (function)` — Summary
@@ -51,7 +51,7 @@ The workspace's project graph, read once per file index.
 
 #### `readProjectReferences` {#symbol-readprojectreferences}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L119)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L148)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `readProjectReferences` — Summary
@@ -59,7 +59,7 @@ The project folders a project file references for its compiler, and whether it p
 
 #### `projectProperty` {#symbol-projectproperty}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L137)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L167)
 
 ##### `projectProperty` — Summary
 A property a project file sets, as MSBuild reads it: the last element of that name, its text trimmed; undefined when
@@ -67,7 +67,7 @@ it sets none. The project reader's name and kind of a project and the reading of
 
 #### `readProjectBuild` {#symbol-readprojectbuild}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L188)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L218)
 
 ##### `readProjectBuild` — Summary
 Where a project file may put its assembly, and which files it references by a `HintPath`, each a path as
@@ -94,7 +94,7 @@ builds a `.dll`, a `.winmd`), the second time a review broke that promise; this 
 - [`dotnetPaths.folderOf`](./dotnetPaths.ts.mdmd.md#symbol-folderof)
 - [`dotnetPaths.isProjectFile`](./dotnetPaths.ts.mdmd.md#symbol-isprojectfile)
 - [`dotnetPaths.joinWorkspacePath`](./dotnetPaths.ts.mdmd.md#symbol-joinworkspacepath)
-- [`dotnetPaths.nearestProjectFolder`](./dotnetPaths.ts.mdmd.md#symbol-nearestprojectfolder)
+- [`dotnetPaths.projectFolders`](./dotnetPaths.ts.mdmd.md#symbol-projectfolders)
 - [`dotnetPaths.workspaceFile`](./dotnetPaths.ts.mdmd.md#symbol-workspacefile)
 - [`dotnetXml.XmlElement`](./dotnetXml.ts.mdmd.md#symbol-xmlelement) (type-only)
 - [`dotnetXml.withoutXmlComments`](./dotnetXml.ts.mdmd.md#symbol-withoutxmlcomments)

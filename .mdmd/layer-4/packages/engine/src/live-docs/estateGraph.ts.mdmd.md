@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
-- Generated At: 2026-12-04T15:50:44.558Z
+- Generated At: 2026-12-05T04:33:12.384Z
 
 ## Authored
 ### Purpose
@@ -21,21 +21,21 @@ The estate's graph: the scans a board names, one graph per folder scanned alone,
 ### Public Symbols
 #### `EstateScan` {#symbol-estatescan}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L35)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L36)
 
 ##### `EstateScan` — Summary
 One scan of the estate: the folder it covers and the graph its docs derive.
 
 #### `EstateUnjoined` {#symbol-estateunjoined}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L45)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L46)
 
 ##### `EstateUnjoined` — Summary
 A name a file of one scan keeps, that two or more files of the other scans serve, and so joined to none.
 
 #### `EstateGraph` {#symbol-estategraph}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L56)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L57)
 - Extends: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `EstateGraph` — Summary
@@ -43,7 +43,7 @@ The estate's graph: the scans' graphs as one, and what its join left unjoined fo
 
 #### `deriveEstateGraph` {#symbol-deriveestategraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L81)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L82)
 - Returns: [`EstateGraph`](#symbol-estategraph)
 - Parameters: `scans`: [`EstateScan`](#symbol-estatescan)[]; `location`: [`DocLocation`](./graph.ts.mdmd.md#symbol-doclocation)
 
@@ -59,7 +59,7 @@ Joins the scans of an estate into one graph.
 
 #### `contains` {#symbol-contains}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L238)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L261)
 
 ##### `contains` — Summary
 True when `inner` is the same folder as `outer` or lies inside it; the empty folder is the root and contains everything.
@@ -67,6 +67,7 @@ True when `inner` is the same folder as `outer` or lies inside it; the empty fol
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`dotnetProjects.ASSEMBLY_REFERENCE_REASON`](./adapters/dotnetProjects.ts.mdmd.md#symbol-assembly_reference_reason)
 - [`board.DOOR_KINDS`](./board.ts.mdmd.md#symbol-door_kinds)
 - [`document.symbolName`](./document.ts.mdmd.md#symbol-symbolname)
 - [`graph.DocLocation`](./graph.ts.mdmd.md#symbol-doclocation) (type-only)
@@ -76,7 +77,6 @@ True when `inner` is the same folder as `outer` or lies inside it; the empty fol
 - [`graph.graphFilesByPath`](./graph.ts.mdmd.md#symbol-graphfilesbypath)
 - [`openings.ADDRESS_KIND`](./openings.ts.mdmd.md#symbol-address_kind)
 - [`openings.DATABASE_OBJECT_KIND`](./openings.ts.mdmd.md#symbol-database_object_kind)
-- [`openings.MANIFEST_KINDS`](./openings.ts.mdmd.md#symbol-manifest_kinds)
 - [`openings.PROJECT_KINDS`](./openings.ts.mdmd.md#symbol-project_kinds)
 - [`openings.ROUTE_KIND`](./openings.ts.mdmd.md#symbol-route_kind)
 - [`openings.SERVICE_CONTRACT_KIND`](./openings.ts.mdmd.md#symbol-service_contract_kind)
