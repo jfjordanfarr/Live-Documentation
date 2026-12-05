@@ -43,7 +43,7 @@ jobs:
         run: git config --system core.longpaths true
 
       - name: Checkout, without the record's pictures
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           # The clone without pictures of AI-Agent-Workspace/README.md: every file but the record's pictures and video.
           filter: blob:none
@@ -59,7 +59,7 @@ jobs:
             !/AI-Agent-Workspace/**/*.zip
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -183,7 +183,7 @@ jobs:
         run: git config --system core.longpaths true
 
       - name: Checkout, without the record's pictures
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           filter: blob:none
           sparse-checkout-cone-mode: false
@@ -198,7 +198,7 @@ jobs:
             !/AI-Agent-Workspace/**/*.zip
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -254,7 +254,7 @@ jobs:
         run: git config --system core.longpaths true
 
       - name: Checkout, without the record's pictures, with the whole history
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           # The history tests read this repository's own renames of September 2026, as in ci.yml.
           fetch-depth: 0
@@ -271,7 +271,7 @@ jobs:
             !/AI-Agent-Workspace/**/*.zip
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -300,7 +300,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout, without the record's pictures
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           filter: blob:none
           sparse-checkout-cone-mode: false
@@ -315,7 +315,7 @@ jobs:
             !/AI-Agent-Workspace/**/*.zip
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -324,7 +324,7 @@ jobs:
         run: npm ci
 
       - name: Gather every leg's digests
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: windows-proof-*
           path: legs
