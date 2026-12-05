@@ -33,3 +33,5 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 ## December 5, session 1 — Antigravity, Gemini 4 Neon
 
 - [Maintained root record](2026-12-05/2026-12-05.1.record.md): opened by the owner at 02:35 UTC on December 5 on `day/2026-12-05` (cut from `day/2026-12-04` at `b91dc2a78`, two close/record commits past `main` `0a0c2eb14`). Agent-maintained by root; owner turns verbatim, work notes and delivered replies separated.
+- Pictures: [large-folder memory warning banner](2026-12-05/Screenshots/large-folder-banner/README.md) (6 JPEGs across multi-copy, single-copy, weak-tab, non-Chromium, and ordinary repos); [Explorer Flow icon comparison, 3D hollow unsupported mark, and amber 3D cue](2026-12-05/Screenshots/explorer-icons-and-cue/README.md) (6 JPEGs across Graphite Vivid and Paper).
+- Probes: [large-folder banner memory model & 24-repo false-positive measurement](2026-12-05/Probes/large-folder-banner/README.md); [linking C# projects sharing compiled DLLs across scans & legacy .NET measurements](2026-12-05/Probes/shared-bin-linking/README.md).
