@@ -140,13 +140,13 @@ test("perspective copies captured during a look change (.local-look-fading) forc
 });
 
 test("scroll zooms within each perspective; only the 2D and 3D buttons change it", async ({ page }) => {
-  // At one hop, so that the 3D picture the bridge carries holds the subject's first hop as spheres, the neighbourhood the
-  // 2D picture showed (zero hops, the default since 2026-11-27, holds it in bubbles); merged into what the suite saves.
+  // With Group Wrappers Off (one hop in Flow), the 3D picture the bridge carries holds the subject's first hop as
+  // spheres, the neighbourhood the 2D picture showed (zero hops with wrappers on holds it in bubbles); merged into what the suite saves.
   await page.addInitScript(({ key, version }) => {
     let saved: { version?: number; tuning?: { forceGraph?: Record<string, unknown> } } = { version };
     try { saved = JSON.parse(localStorage.getItem(key) ?? "") ?? saved; } catch { /* nothing saved yet */ }
     saved.version = version;
-    saved.tuning = { ...saved.tuning, forceGraph: { ...saved.tuning?.forceGraph, hops: 1 } };
+    saved.tuning = { ...saved.tuning, forceGraph: { ...saved.tuning?.forceGraph, groupWrappers: "off" } };
     localStorage.setItem(key, JSON.stringify(saved));
   }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION });
   await page.goto(`/?view=local&node=${ROOT}helpers.ts`);

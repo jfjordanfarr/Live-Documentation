@@ -243,11 +243,10 @@ test("on a page opened from disk, under its policy, Ctrl+C on a card copies its 
   }
 });
 
-/** `types.ts` pinned in 3D, in this layout (Group Wrappers Off gives 1 hop so neighbours stand as spheres). */
+/** `types.ts` pinned in 3D, in this layout (default wrappers draw directory bubbles alongside file spheres). */
 const spatialPicture = (layout: "structure" | "flow"): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, selectedNodeId: "packages/explorer/src/shared/types.ts",
-  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] },
-  layout: { forceGraph: { groupWrappers: "off" } }
+  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] }
 } as UrlStateSnapshot)}`;
 
 async function openSpatial(page: Page, layout: "structure" | "flow"): Promise<void> {

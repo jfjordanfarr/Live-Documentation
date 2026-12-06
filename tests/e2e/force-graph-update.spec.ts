@@ -241,11 +241,17 @@ test("a Display switch at full energy comes to rest and stays still, switching b
   clock();
 });
 
-/** The owner's picture of 2026-12-02: `types.ts` pinned in 3D Flow (bare spheres at 1 hop), Show Tests as given. */
+/** The owner's picture of 2026-12-02: `types.ts` pinned in 3D Flow with its client shells popped, Show Tests as given. */
 const ownersPicture = (showTests: boolean): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: "packages/explorer/src/shared/types.ts",
-  layout: { forceGraph: { groupWrappers: "off" } }, filters: { showTests, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
-  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] }
+  filters: { showTests, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
+  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] },
+  poppedDirectories: new Set([
+    "packages/explorer", "packages/explorer/src", "packages/explorer/src/client",
+    "packages/explorer/src/client/views", "packages/explorer/src/client/history",
+    "packages/explorer/src/client/panels", "packages/explorer/src/client/search",
+    "tests/e2e"
+  ])
 })}`;
 
 type Screen = Record<string, [number, number]>;
@@ -413,7 +419,9 @@ test("a lone file's sphere hangs on a wire drawn at rest, as its directory's she
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   await stillPicture(page);
   const { spheres, unwired } = await unwiredAtRest(page);
-  expect(spheres, "the lone file stands as itself beyond the hop shown").toContain("Portal/Portal.csproj");
+  // At 0-hop Flow, Gateway/Gateway.csproj (alongside Estate.sln, Hub.csproj, PaymentService.csproj) is a lone hidden
+  // file one step from Contracts.csproj standing where its directory's shell would stand.
+  expect(spheres, "the lone file stands as itself beyond the hop shown").toContain("Gateway/Gateway.csproj");
   expect(unwired, "spheres with no wire drawn").toEqual([]);
 });
 

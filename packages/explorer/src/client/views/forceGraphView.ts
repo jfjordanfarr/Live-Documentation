@@ -79,7 +79,7 @@ import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, 
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
-import { componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, directoryMembersWithinHops, emergentCommunities, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
+import { componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
 import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
@@ -1938,7 +1938,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         for (const node of data.nodes) if (node.directoryPath === undefined && under(node.codeRelativePath, explored)) members.add(node.id);
       } else {
         const tree = spatialGraphOf(source, includeNode, shownDocLinks, "structure");
-        for (const id of directoryMembersWithinHops(tree.nodes, tree.links, explored, hops)) members.add(id);
+        for (const id of discoveredDirectoryMembers(tree.nodes, tree.links, explored, hops)) members.add(id);
       }
     }
     // The bag of cells (2026-11-07): in the structure layout with Group Wrappers on, an opened directory is asked about as
@@ -1968,7 +1968,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Horizon: with wrappers on in the Flow layout while something is asked about, unreached groups' seeds are not
     // drawn and shells hold only files one step past what stands (`nextStepFiles`).
     const horizon = hasQuestion && wrapping() && state.spatialLayout === "flow";
-    const scopeSeeds = state.spatialLayout === "structure" && hasQuestion && !path?.length
+    const scopeSeeds = state.spatialLayout === "structure" && hasQuestion
       ? new Set([...structureSeeds(data.nodes, data.links, asked), ...members])
       : new Set([...asked, ...members]);
     const reached = spatialScope(data.nodes, data.links, scopeSeeds, hopsShown, pulls, { question: hasQuestion });
@@ -2007,7 +2007,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // page's timeline measures this partition as "live-docs:shells" and each frame's hulls as "live-docs:wrapper-hulls".
     // In the structure layout (2026-11-07) the bodies are the bubbles of its hubs at the frontier (`cells`), packed alike.
     const building = performance.now();
-    const scanRootFlow = !hasQuestion && state.spatialLayout === "flow" && wrapping();
+    // Defer Scan-root Leiden community partitioning while a scan is actively streaming files in (`!arriving`):
+    // partial graphs re-partition every cut, discarding in-progress skins and turning clickable growing seeds into
+    // transient unskinned shells. Once the scan ends (`arriving === null`), the finished graph partitions identically to off.
+    const scanRootFlow = !hasQuestion && !arriving && state.spatialLayout === "flow" && wrapping();
     scanRootFlowActive = scanRootFlow;
     if (!scanRootFlow) { poppedCommunities = new Set(); macroCommunities = []; }
     const nextWrapped = new Map<string, string>();

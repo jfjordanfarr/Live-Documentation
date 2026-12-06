@@ -534,7 +534,7 @@ test("a moment draws the documents its files' authored words linked to then, the
 
 test("a pin whose file is not yet created is said so in the tray and never dropped, and its birth is the one major tick the step key moves to", async ({ page }) => {
   await observeGraph(page);
-  await page.goto(entry("/samples/history/"));
+  await page.goto(entry("/samples/history/", { openDirectories: new Set() }));
   await settled(page);
   await page.locator("#search-subject").fill("huge");
   await page.locator("#search-subject-results .search-row--file").first().click();
@@ -577,7 +577,7 @@ test("a pin whose file is not yet created is said so in the tray and never dropp
  */
 test("the coarse pair, Page Up and Page Down and play move between the pins' marks, the fine pair a commit", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
-  await page.goto(entry("/samples/history/", { commit: commits[0].id, pinSet: { entries: [{ nodeId: "src/app/main.ts", symbol: "*" }] } }));
+  await page.goto(entry("/samples/history/", { openDirectories: new Set(), commit: commits[0].id, pinSet: { entries: [{ nodeId: "src/app/main.ts", symbol: "*" }] } }));
   await expect(track(page)).toHaveAttribute("aria-valuenow", "0");
   await expect(page.locator(".history-tick.is-major")).toHaveCount(2);
   await expect(page.locator(".history-tick.is-minor")).toHaveCount(2);
@@ -634,7 +634,7 @@ test("the coarse pair, Page Up and Page Down and play move between the pins' mar
   expect(await page.evaluate(() => (window as unknown as { seenSteps: string[] }).seenSteps), "step 5, quiet, is passed by").toEqual(["0", "1", "2", "3", "4", "6"]);
 
   // With nothing pinned the marks are every drawn tick, here every step, and play goes a step at a time.
-  await page.goto(entry("/samples/history/", { commit: commits[2].id }));
+  await page.goto(entry("/samples/history/", { openDirectories: new Set(), commit: commits[2].id }));
   await expect(track(page)).toHaveAttribute("aria-valuenow", "2");
   await expect(button("Play")).toHaveAttribute("title", "Play, one step after another");
   await button("Next marked commit").click();
@@ -719,7 +719,7 @@ test("the wheel and the keys widen, slide and narrow the track's range, play goe
 test("an absent historical request shows only the tree's root, dimmed, and resumes normal motion at its birth", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
-  await page.goto(entry("/samples/history/", { selectedNodeId: "lib/huge.ts", pinSet: { entries: [{ nodeId: "lib/huge.ts", symbol: "*" }] },
+  await page.goto(entry("/samples/history/", { openDirectories: new Set(), selectedNodeId: "lib/huge.ts", pinSet: { entries: [{ nodeId: "lib/huge.ts", symbol: "*" }] },
     commit: commits[0].id, layout: { forceGraph: { updateEnergy: 1 } } }));
   await settled(page);
   // What was asked about is not here yet, so the picture holds only the handle of what is: the tree's root, dimmed (2026-11-02).

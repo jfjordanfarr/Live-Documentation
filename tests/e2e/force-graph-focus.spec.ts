@@ -15,17 +15,16 @@ const GRAPH = "packages/engine/src/live-docs/graph.ts";
 const DOCUMENT = "packages/engine/src/live-docs/document.ts";
 
 /**
- * These cases point at, press and focus a subject's neighbours as spheres of their own: the picture at one hop, the
- * default they were written at. Since zero became the default (the owner's word, 2026-11-27) the neighbours stand in
- * bubbles, so every case here says one hop, merged into what the suite saves; a link that carries its own hop count says
- * its own.
+ * These cases point at, press and focus a subject's neighbours as spheres of their own: one hop in Flow, which Group
+ * Wrappers Off selects (with wrappers on, zero hops holds the neighbours in bubbles), merged into what the suite saves;
+ * a link that carries its own layout settings overrides it.
  */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(({ key, version }) => {
     let saved: { version?: number; tuning?: { forceGraph?: Record<string, unknown> } } = { version };
     try { saved = JSON.parse(localStorage.getItem(key) ?? "") ?? saved; } catch { /* nothing saved yet */ }
     saved.version = version;
-    saved.tuning = { ...saved.tuning, forceGraph: { ...saved.tuning?.forceGraph, hops: 1 } };
+    saved.tuning = { ...saved.tuning, forceGraph: { ...saved.tuning?.forceGraph, groupWrappers: "off" } };
     localStorage.setItem(key, JSON.stringify(saved));
   }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION });
 });

@@ -55,6 +55,50 @@ export function directoryMembersWithinHops<N extends StartableNode>(nodes: reado
     && under(node.codeRelativePath ?? node.id, directory)).map(node => node.id));
 }
 
+/**
+ * Files/documents carrying a discovered directory into 3D Flow: takes its containment neighborhood within `hops`, and
+ * when that neighborhood holds only subdirectories (no direct files within `hops`, such as `Database/` -> `Oracle/`,
+ * `SqlServer/` at 1 hop), descends level by level to the shallowest depth under `directory` that holds files, still
+ * without opening deeper subtrees.
+ */
+export function discoveredDirectoryMembers<N extends StartableNode>(
+  nodes: readonly N[],
+  links: readonly SpatialLink<N>[],
+  directory: string,
+  hops: number
+): Set<string> {
+  const hub = directoryHubOf(nodes, directory);
+  if (!hub) return new Set();
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const children = new Map<string, string[]>();
+  for (const link of links) {
+    if (link.kind !== "containment") continue;
+    const parent = endpointId(link.source), child = endpointId(link.target);
+    if (!byId.has(parent) || !byId.has(child)) continue;
+    (children.get(parent) ?? children.set(parent, []).get(parent)!).push(child);
+  }
+  const files = new Set<string>();
+  const seen = new Set<string>([hub]);
+  let frontier = [hub];
+  for (let depth = 1; frontier.length > 0 && (depth <= hops || files.size === 0); depth++) {
+    const next: string[] = [];
+    for (const id of frontier) {
+      for (const child of children.get(id) ?? []) {
+        if (seen.has(child)) continue;
+        seen.add(child);
+        const node = byId.get(child)!;
+        if (node.directoryPath === undefined) {
+          if (under(node.codeRelativePath ?? node.id, directory)) files.add(node.id);
+        } else {
+          next.push(child);
+        }
+      }
+    }
+    frontier = next;
+  }
+  return files;
+}
+
 /** The shown part of a picture: each shown sphere's hop from what was asked about, and the frontier's counts beyond. */
 export interface SpatialScope {
   /**

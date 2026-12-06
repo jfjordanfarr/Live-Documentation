@@ -71,21 +71,19 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   // The estate has no tests or citations. This eight-file history sample has both, without a repository-sized scene.
   const subject = "src/app/main.ts", retainedTest = "tests/main.test.ts";
   await observeGraph(page);
-  // With Group Wrappers Off (1 hop), every connected file of this sample stands as its own sphere.
+  // With default wrappers (0 hops in Flow), main.ts and retainedTest stand at hop 0, lone 1-hop neighbours stand dimmed
+  // as Beyond, src/engine's two files stand in a directory shell, and main.ts wears both the Test-backed ring and Documented rim.
   await page.goto(`/samples/history/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: subject, layout: { forceGraph: { groupWrappers: "off" } },
+    ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: subject,
     pinSet: { entries: [{ nodeId: retainedTest, symbol: "*" }] },
     filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false }
   })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
-  // The subject is selected and a test pinned: the picture is their hop, which here reaches every connected file in one
-  // hop, so no hop is dimmed as a frontier (discovery, 2026-10-31; until then pins faded the rest of the picture and the
-  // key carried a Faded row for it); the sample's other groups stand by their seeds, dimmed, and the key says so (2026-11-02).
   // The files are plain by default (again since 2026-11-19), so the key has no row for the marbles' veins, and a kind's
   // sample is the colour a sphere of that kind is drawn in. Since 2026-11-27 (the backing marks' 3D trial) main.ts, which a
   // test uses and a document cites, wears the tests' ring and the documentation's rim, and the key names both marks.
-  await expect(page.locator("#spatial-legend .legend-word")).toHaveText(["Implementation", "Test", "Test-backed", "Documented", "Symbols", "References", "Beyond"]);
-  await expect(page.locator("#spatial-legend .legend-row")).toHaveCount(6);
+  await expect(page.locator("#spatial-legend .legend-word")).toHaveText(["Implementation", "Test", "Test-backed", "Documented", "Symbols", "References", "Beyond", "Directory shell"]);
+  await expect(page.locator("#spatial-legend .legend-row")).toHaveCount(7);
   await expect(page.locator("#local-legend")).toBeHidden();
   await matchesNodeColour(page, "Implementation", subject);
   await matchesNodeColour(page, "Test", retainedTest);
@@ -118,28 +116,14 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
 test("the Local Map shows the matching legend and lends neither key to another view", async ({ page }) => {
   await page.goto("/samples/estate/?view=local&mode=3d&node=Portal/Services/GatewayClient.cs");
   await expect(page.locator("#spatial-legend")).toBeVisible();
-  // At the default of zero hops (since 2026-11-27; one until then, with the same rows) what is one step away is the
-  // frontier, lone files dimmed and a directory shell. With the default next-step horizon
-  // (promoted 2026-11-24) unreached islands are omitted so "Wrapped group" appears only when beyondHops is "everything".
+  // At zero hops with wrappers on, what is one step away is the frontier: lone files dimmed and directory shells;
+  // unreached islands are omitted under the locked next-step horizon so no Wrapped group row appears here.
   // With the wrappers on no sphere wears a ring, so the key has no row for it (2026-11-18). The marbles' veins have no
   // row: the files are plain by default (again since 2026-11-19).
   await expect(page.locator("#spatial-legend .legend-row")).toHaveText([
     "Implementation", "Symbols", "References", "Beyond", "Directory shell"
   ]);
   expectFewWords(await rowsOf(page, "#spatial-legend"), "the 3D key");
-  await page.evaluate(() => {
-    const select = document.getElementById("tuning-force-beyond-hops") as HTMLSelectElement;
-    select.value = "everything";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  await expect(page.locator("#spatial-legend .legend-row")).toHaveText([
-    "Implementation", "Symbols", "References", "Beyond", "Wrapped group", "Directory shell"
-  ]);
-  await page.evaluate(() => {
-    const select = document.getElementById("tuning-force-beyond-hops") as HTMLSelectElement;
-    select.value = "next-step";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
   // With the wrappers Off the ring is the picture's only sign of more (the owner's choice of 2026-11-02), and the key says
   // what it means.
   await page.evaluate(() => {

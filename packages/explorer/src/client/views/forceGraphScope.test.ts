@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getDefaultTuning } from "../persistence/local-storage";
 import { linkPulls, type SpatialLink } from "./forceGraphLayout";
-import { communityShellId, componentLandmarks, componentMembers, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, emergentCommunities, isCommunityShellId, spatialScope, startHops, startOf, structureSeeds, subCommunityShellId, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
+import { communityShellId, componentLandmarks, componentMembers, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, discoveredDirectoryMembers, emergentCommunities, isCommunityShellId, spatialScope, startHops, startOf, structureSeeds, subCommunityShellId, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
 
 const node = (id: string, more: Partial<StartableNode> = {}): StartableNode => ({ id, publicSymbols: [], ...more });
 const link = (source: string, target: string, kind = "dependency"): SpatialLink<StartableNode> => ({ source, target, count: 1, kind });
@@ -50,6 +50,34 @@ describe("what the picture shows around what was asked about", () => {
     expect(directoryHubOf([...collapsed, node("src/direct")], "src")).toBeUndefined();
     expect(directoryMembersWithinHops(collapsed, [link("directory:src/deep", "src/deep/child", "containment")], "src", 1))
       .toEqual(new Set(["src/deep/child"]));
+    // When direct files exist within hops, discoveredDirectoryMembers stays bounded and never opens deeper subtrees.
+    expect(discoveredDirectoryMembers(nodes, links, "src", 1)).toEqual(new Set(["src/direct"]));
+    // When a container directory holds only subfolders at 1 hop (e.g. Database/ -> Oracle/, SqlServer/), it descends
+    // to the shallowest depth holding files without opening deeper subtrees.
+    const nested = [
+      node("directory:", { directoryPath: "" }),
+      node("directory:Database", { directoryPath: "Database" }),
+      node("directory:Database/Oracle", { directoryPath: "Database/Oracle" }),
+      node("directory:Database/SqlServer", { directoryPath: "Database/SqlServer" }),
+      node("directory:Database/SqlServer/Archive", { directoryPath: "Database/SqlServer/Archive" }),
+      node("Database/Oracle/CENTRAL.ACCOUNT.sql"),
+      node("Database/SqlServer/dbo.usp_PostPayment.sql"),
+      node("Database/SqlServer/Archive/old.sql"),
+      node("Estate.sln")
+    ];
+    const nestedLinks = [
+      link("directory:", "directory:Database", "containment"),
+      link("directory:", "Estate.sln", "containment"),
+      link("directory:Database", "directory:Database/Oracle", "containment"),
+      link("directory:Database", "directory:Database/SqlServer", "containment"),
+      link("directory:Database/Oracle", "Database/Oracle/CENTRAL.ACCOUNT.sql", "containment"),
+      link("directory:Database/SqlServer", "Database/SqlServer/dbo.usp_PostPayment.sql", "containment"),
+      link("directory:Database/SqlServer", "directory:Database/SqlServer/Archive", "containment"),
+      link("directory:Database/SqlServer/Archive", "Database/SqlServer/Archive/old.sql", "containment")
+    ];
+    expect(discoveredDirectoryMembers(nested, nestedLinks, "Database", 1))
+      .toEqual(new Set(["Database/Oracle/CENTRAL.ACCOUNT.sql", "Database/SqlServer/dbo.usp_PostPayment.sql"]));
+    expect(discoveredDirectoryMembers(nested, nestedLinks, "missing", 1)).toEqual(new Set());
   });
 
   it("names every disconnected group and isolated file, choosing the most connected member deterministically", () => {
@@ -140,6 +168,34 @@ describe("what the picture shows around what was asked about", () => {
       "directory:PaymentService",
       "directory:PaymentService/Data"
     ]);
+    // Multi-file path seeds in Structure likewise expand to their parent hubs so siblings and the shared parent
+    // folder enter at 1 containment hop while distant branches stay excluded.
+    const pathNodes = [
+      node("directory:", { directoryPath: "" }),
+      node("directory:src", { directoryPath: "src" }),
+      node("directory:src/core", { directoryPath: "src/core" }),
+      node("directory:src/app", { directoryPath: "src/app" }),
+      node("directory:lib", { directoryPath: "lib" }),
+      node("src/core/model.ts"),
+      node("src/core/util.ts"),
+      node("src/app/view.ts"),
+      node("lib/legacy.ts")
+    ];
+    const pathLinks = [
+      link("directory:", "directory:src", "containment"),
+      link("directory:", "directory:lib", "containment"),
+      link("directory:src", "directory:src/core", "containment"),
+      link("directory:src", "directory:src/app", "containment"),
+      link("directory:src/core", "src/core/model.ts", "containment"),
+      link("directory:src/core", "src/core/util.ts", "containment"),
+      link("directory:src/app", "src/app/view.ts", "containment"),
+      link("directory:lib", "lib/legacy.ts", "containment")
+    ];
+    const pathExpanded = structureSeeds(pathNodes, pathLinks, new Set(["src/core/model.ts", "src/app/view.ts"]));
+    const pathScope = spatialScope(pathNodes, pathLinks, pathExpanded, 1, structure);
+    expect(pathScope.hops.has("src/core/util.ts")).toBe(true);
+    expect(pathScope.hops.has("directory:src")).toBe(true);
+    expect(pathScope.hops.has("lib/legacy.ts")).toBe(false);
   });
 
   it("stands a tree by its top hub when the hops reach nothing of it, as a group stands by its seed", () => {

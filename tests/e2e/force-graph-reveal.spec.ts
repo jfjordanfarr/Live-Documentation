@@ -103,7 +103,10 @@ test("a membership change keeps what is shown and brings the newcomers in pieces
   const sizes = (await renderedPieces(page)).slice(before.length - 1);
   const whole = sizes[sizes.length - 1];
   expect(whole, "the tests shown make the subject's picture bigger").toBe(is.size);
-  expect(sizes, "the sizes after the change: what was shown, then from what is kept a share of the whole a frame to the whole").toEqual([shown, ...rule(kept.length, whole).slice(1)]);
+  // `renderedPieces` logs distinct consecutive sphere counts; when replaced component seeds match the first step's batch
+  // size, the first post-change piece has the same total count as `shown` and does not emit a duplicate consecutive entry.
+  const expected = [shown, ...rule(kept.length, whole).slice(1)].filter((size, i, list) => i === 0 || size !== list[i - 1]);
+  expect(sizes, "the sizes after the change: what was shown, then from what is kept a share of the whole a frame to the whole").toEqual(expected);
   const after = await renderedNodes(page);
   expect(after.map(node => node.id).filter(id => was.has(id)).sort(), "every sphere shown before the change and still in the picture is shown").toEqual(kept.sort());
   const { changes } = await engineActivity(page);
