@@ -21,7 +21,7 @@ import { loadGraph } from "./still-picture";
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const entry = `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
   layout: { forceGraph: { groupWrappers: "off", revealFrames: 240 } }
 })}`;
 

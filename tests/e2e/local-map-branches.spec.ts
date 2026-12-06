@@ -329,7 +329,9 @@ test("a retained exploration threads skipped references through lanes: nothing o
   // path for each segment since (`readPicture`), the same to the last digit, and costs 12 to 16 seconds; the case, alone
   // on one worker, takes 25 to 45 seconds as the machine's load runs from light to about 18, the rest being the page
   // drawing 113 cards (that day's probe, Probes/instrument-and-look-cost). The minute is its limit, not its measure.
-  test.setTimeout(60_000);
+  // With all 5 Display filters defaulted on (2026-12-06), this unfolded 5-file scope carries test and document cards
+  // alongside code, so allow 120 s for reading every 8 px sample across all wires.
+  test.setTimeout(120_000);
   // The picture at reading size is this case's subject: its wires are sampled every eight of the screen's pixels, and
   // its top rule sets the wires' points beside the cards' boxes read a moment later. The arrival that ships eases back
   // to the neighbours' frame after a rest (2026-11-22), and the fixed wait below read the wires mid-motion and the
@@ -592,7 +594,8 @@ test("a card's rows stand where their wires lead by default, and Tuning offers t
   await page.reload();
   await settle();
   expect(await rowsOf()).toEqual(alphabetical);
-  const lastRows = await page.locator("#map-container .node-card").evaluateAll(cards => cards.map(card => [...card.querySelectorAll<HTMLElement>(".symbol-row")].at(-1)?.dataset.symbol));
+  const lastRows = await page.locator("#map-container .node-card:not(.local-file-asset):not(.local-file-document):not(.local-file-unsupported)").evaluateAll(cards => cards.map(card => [...card.querySelectorAll<HTMLElement>(".symbol-row")].at(-1)?.dataset.symbol));
+  expect(lastRows.length).toBeGreaterThan(0);
   expect(lastRows.every(symbol => symbol === "__internals__")).toBe(true);
   // Chosen again, the layout order stands the rows where their wires lead once more. It need not reproduce the first
   // picture: a re-render starts the order search from the picture on the page, under the churn cost, where a cold render

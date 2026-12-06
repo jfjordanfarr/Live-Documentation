@@ -71,7 +71,7 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
     await expect(page.locator("#tuning-force-link-width")).toHaveValue("1.6");
     await expect(page.locator("#tuning-force-node-zoom-resistance")).toHaveValue("0.35");
     await expect(page.locator("#tuning-force-wire-zoom-resistance")).toHaveValue("0.95");
-    await page.locator("#filter-toggle-related-docs").check();
+    await page.locator("#filter-toggle-docs").uncheck();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export layout settings", exact: true }).click();
     const download = await downloadPromise;
@@ -91,7 +91,7 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
     try {
       await fresh.goto(shared);
       await fresh.locator("#view-graph.active canvas").waitFor();
-      await expect(fresh.locator("#filter-toggle-related-docs")).toBeChecked();
+      await expect(fresh.locator("#filter-toggle-docs")).not.toBeChecked();
       expect(JSON.parse((await fresh.locator("#graph-svg").getAttribute("data-layout-settings"))!)).toEqual(settings.forceGraph);
       await fresh.getByRole("button", { name: "2D", exact: true }).click();
       await localMapSettled(fresh);

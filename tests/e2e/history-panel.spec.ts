@@ -41,7 +41,7 @@ const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `${BASE}
   ...DEFAULT_SNAPSHOT,
   perspective: "3d",
   spatialLayout: "structure",
-  filters: { showTests: true, showAssets: false },
+  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
   // Open the scan root so the whole scripted sample stands in view.
   openDirectories: new Set([""]),
   layout: { forceGraph: { updateEnergy: 0 } },
@@ -207,7 +207,7 @@ test("with the reader open beside the picture, Escape closes the dialog alone, w
   await page.setViewportSize({ width: 1920, height: 1080 });
   const commits = await commitsOf(page);
   // Step 4 unlinks the design document, which the bundle carries.
-  await page.goto(entry({ commit: commits[4].id, filters: { showTests: true, showAssets: false, showRelatedDocs: true } }));
+  await page.goto(entry({ commit: commits[4].id, filters: { showCode: true, showTests: true, showAssets: false, showDocs: true, showUnsupported: true } }));
   await settled(page);
   await more(page).click();
   await dialog(page).locator('button[data-read="docs/design.md"]').click();
@@ -389,7 +389,7 @@ test("the panel hides by its own button and comes back by the scrubber's toggle,
 const pathEntry = (origin: string, destination: string, commit: string | null = null): string => pathAddress(BASE, origin, { kind: "file", nodeId: destination }, origin, {
   perspective: "3d",
   spatialLayout: "structure",
-  filters: { showTests: true, showAssets: false },
+  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
   layout: { forceGraph: { updateEnergy: 0 } },
   commit
 });

@@ -209,7 +209,7 @@ export interface Capture {
   /** Where Pretext's layout of a text at the page's width disagreed with the page by more than half a pixel. */
   warnings: string[];
   /** The page's filters; older retained-scope captures used the compressed URL's default filters. */
-  filters?: Pick<ExplorerFilters, "showTests" | "showAssets">;
+  filters?: Partial<ExplorerFilters>;
   /** The page's Unconnected setting at capture; absent in older captures (when Shown was the default). */
   unconnected?: CaptureUnconnected;
   /** Whether the page drew Pin That Many Use's folded picture; absent for every card a card (`EVERY_CARD`) and in older captures. */
@@ -635,6 +635,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         const { dotHeight, testsStyle, badgeStyle, disclosureStyle, disclosureFont, disclosurePillPad, disclosureGroupStyle, metaStyle, internalsDot, placeholder } = probeReadings.get(card)!;
         const gridStyle = getComputedStyle(grid);
         const titleStyle = getComputedStyle(title);
+        const labelWrapper = grid.querySelector(".symbol-label-wrapper") ?? root.querySelector(".symbol-label-wrapper");
         constants = {
           internalsDotMarginTop: px(internalsDot.marginTop),
           placeholderHeight: px(placeholder.height) + px(placeholder.marginTop),
@@ -648,7 +649,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
           gridSideColumn: px(gridStyle.gridTemplateColumns.split(" ")[0]),
           dotHeight,
           badgeHeight: px(badgeStyle.height),
-          badgeGap: px(getComputedStyle(grid.querySelector(".symbol-label-wrapper")!).gap),
+          badgeGap: labelWrapper ? px(getComputedStyle(labelWrapper).gap) : 0,
           testsMarginTop: px(testsStyle.marginTop),
           testsMarginBottom: px(testsStyle.marginBottom),
           testsGap: px(testsStyle.gap || testsStyle.columnGap),
@@ -847,8 +848,11 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       warnings,
       titleChecks,
       filters: {
+        showCode: document.querySelector<HTMLInputElement>("#filter-toggle-code")?.checked ?? true,
         showTests: document.querySelector<HTMLInputElement>("#filter-toggle-tests")!.checked,
-        showAssets: document.querySelector<HTMLInputElement>("#filter-toggle-assets")!.checked
+        showAssets: document.querySelector<HTMLInputElement>("#filter-toggle-assets")!.checked,
+        showDocs: document.querySelector<HTMLInputElement>("#filter-toggle-docs")?.checked ?? true,
+        showUnsupported: document.querySelector<HTMLInputElement>("#filter-toggle-unsupported")?.checked ?? true
       },
       unconnected: "folded" as const
     };

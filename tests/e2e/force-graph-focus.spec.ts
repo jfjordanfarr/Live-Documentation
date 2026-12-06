@@ -785,7 +785,7 @@ test("hover peeks outside the retained scope, leaving restores it, and clearing 
   await observeGraph(page);
   const subject = "tests/integration/programs/typescript/rosetta/src/helpers.ts";
   // This exact bare-sphere scope oracle excludes directory shells.
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: subject, pinSet: { entries: [{ nodeId: subject, symbol: "*" }] }, filters: { showTests: true, showAssets: true }, layout: { forceGraph: { groupWrappers: "off" } } })}`);
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: subject, pinSet: { entries: [{ nodeId: subject, symbol: "*" }] }, filters: { showCode: true, showTests: true, showAssets: true, showDocs: false, showUnsupported: true }, layout: { forceGraph: { groupWrappers: "off" } } })}`);
   // Compressed links carry their own representation; use the public control.
   if (await page.getByRole("button", { name: "3D", exact: true }).getAttribute("aria-pressed") !== "true") {
     await page.getByRole("button", { name: "3D", exact: true }).click();

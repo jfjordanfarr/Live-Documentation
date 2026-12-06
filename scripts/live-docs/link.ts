@@ -74,11 +74,10 @@ function usage(): string {
     `                           Repeat for more.\n` +
     `  --code <shown|hidden>    Show Code (default: shown).\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
-    `  --assets <shown|hidden>  Show Assets (default: hidden).\n` +
+    `  --assets <shown|hidden>  Show Assets (default: shown).\n` +
+    `  --docs <shown|hidden>    Show Docs (default: shown), in both 2D and 3D.\n` +
     `  --unsupported <shown|hidden>  Show Unsupported Files (default: shown). Hidden excludes unsupported files in\n` +
     `                           both 2D and 3D (unless pinned, selected, or on a path).\n` +
-    `  --related-docs <shown|hidden>  With --3d: Show Related Docs (default: hidden).\n` +
-    `  --citing-docs <shown|hidden>   With --3d: Show Citing Docs (default: hidden).\n` +
     `  Every switch, and every layout setting as a fresh page writes them, is written into the link, so that it\n` +
     `  opens the same on every screen whatever the visitor saved; it changes nothing the visitor saved.\n` +
     `Where and how it is printed:\n` +

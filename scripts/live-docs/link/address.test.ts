@@ -59,7 +59,7 @@ const refusal = (...argv: string[]): string => {
   throw new Error(`${argv.join(" ")} was not refused`);
 };
 const state = (...argv: string[]) => stateOf(addressOf(snapshot(...argv)));
-const COLD = { code: true, tests: true, assets: false, unsupported: true, relatedDocs: false, citingDocs: false };
+const COLD = { code: true, tests: true, assets: true, docs: true, unsupported: true };
 
 describe("parseLinkArgs", () => {
   it("keeps the pins and the opened directories in the order given", () => {
@@ -153,16 +153,20 @@ describe("snapshotOf", () => {
     expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure")).toMatchObject({ layout: "structure" });
   });
 
-  it("refuses what only the 3D map draws when 2D is asked, and --layout structure with --to in 2D", () => {
+  it("refuses --layout structure with --to in 2D and carries unified --docs in both 2D and 3D", () => {
     expect(refusal("--pin", "src/a.ts", "--layout", "structure", "--to", "src/b.ts")).toBe("--layout structure is unavailable with --to; paths always stand in flow order.");
-    expect(refusal("--pin", "src/a.ts", "--related-docs", "shown")).toBe("--related-docs shown draws documents in the 3D map only; add --3d.");
-    expect(refusal("--pin", "src/a.ts", "--citing-docs", "shown")).toBe("--citing-docs shown draws documents in the 3D map only; add --3d.");
-    expect(state("--pin", "src/a.ts", "--related-docs", "hidden").display.relatedDocs).toBe(false);
+    expect(state("--pin", "src/a.ts").display.docs).toBe(true);
+    expect(state("--pin", "src/a.ts", "--docs", "shown").display.docs).toBe(true);
+    expect(state("--pin", "src/a.ts", "--docs", "hidden").display.docs).toBe(false);
+    expect(state("--pin", "src/a.ts", "--3d", "--docs", "hidden").display.docs).toBe(false);
+    expect(refusal("--pin", "src/a.ts", "--docs", "gone")).toBe("--docs takes shown or hidden.");
   });
 
-  it("writes every Display switch as asked", () => {
-    expect(state("--pin", "src/a.ts", "--3d", "--code", "hidden", "--tests", "hidden", "--assets", "shown", "--unsupported", "hidden", "--related-docs", "shown", "--citing-docs", "shown").display)
-      .toEqual({ code: false, tests: false, assets: true, unsupported: false, relatedDocs: true, citingDocs: true });
+  it("writes every Display switch as asked and defaults all five to shown", () => {
+    expect(state("--pin", "src/a.ts").display)
+      .toEqual({ code: true, tests: true, assets: true, docs: true, unsupported: true });
+    expect(state("--pin", "src/a.ts", "--3d", "--code", "hidden", "--tests", "hidden", "--assets", "hidden", "--docs", "hidden", "--unsupported", "hidden").display)
+      .toEqual({ code: false, tests: false, assets: false, docs: false, unsupported: false });
   });
 
   it("carries Open Connected, the hub trial's second act on a directory: the 2D map's alone, each directory once", () => {

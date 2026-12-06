@@ -10,6 +10,7 @@ import * as fs from "node:fs/promises";
 import path from "node:path";
 
 
+import { withRelatedDocuments } from "../../packages/explorer/src/client/graph-helpers";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
@@ -82,9 +83,11 @@ export async function admitCompiledFunctions(page: Page): Promise<void> {
   await page.evaluate("window.__name = window.__name || ((target) => target)");
 }
 
-/** The scope's bundle as the client projects it, read from disk. */
-export async function loadBundleGraph(run: ScopeRun): Promise<ExplorerGraphPayload> {
-  return explorerGraphOf((await loadBundleData(run)).graph);
+/** The scope's bundle as the client projects it, read from disk (with related documents attached by default, matching 2D). */
+export async function loadBundleGraph(run: ScopeRun, includeDocs = true): Promise<ExplorerGraphPayload> {
+  const data = await loadBundleData(run);
+  const graph = explorerGraphOf(data.graph);
+  return includeDocs ? withRelatedDocuments(graph, data.relatedDocLinks) : graph;
 }
 
 /** The complete static bundle, including the related-documentation links available to the spatial view. */

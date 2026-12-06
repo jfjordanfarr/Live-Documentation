@@ -23,30 +23,34 @@ test.use({ viewport: { width: 1400, height: 900 } });
 
 const bundleOf = async (page: import("@playwright/test").Page): Promise<Bundle> => (await page.request.get("/explorer-data.json")).json() as Promise<Bundle>;
 
-test("the 3D picture draws the citing documents by their own filter, from the document to the file", async ({ page }) => {
+test("the 3D picture draws both citing and related documents under unified Show Docs, from document to file for citations", async ({ page }) => {
   const bundle = await bundleOf(page);
-  // The spheres shown by default: assets are hidden, so a document citing only an asset is not drawn.
-  const citing = (bundle.relatedDocLinks ?? []).filter(link => link.direction === "cited-by" && bundle.graph.files[link.sourceId]?.archetype !== "asset");
+  const liveDocs = new Set(Object.values(bundle.graph.files).map(file => file.docPath.replace(/\\/g, "/")));
+  const validLinks = (bundle.relatedDocLinks ?? []).filter(link => {
+    if (!link.sourceId || !link.targetPath) return false;
+    if (liveDocs.has(link.targetPath.replace(/\\/g, "/"))) return false;
+    if (link.sourceId.startsWith("related:")) return !liveDocs.has(link.sourceId.slice(8).replace(/\\/g, "/"));
+    return bundle.graph.files[link.sourceId] !== undefined;
+  });
+  const citing = validLinks.filter(link => link.direction === "cited-by");
   expect(citing.length, "this repository's files are cited by its design documents").toBeGreaterThan(0);
   await observeGraph(page);
-  // The root opened: every file asked about, so every citing document is in the picture (discovery, 2026-10-31).
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", openDirectories: new Set([""]), filters: { ...DEFAULT_SNAPSHOT.filters, showCitingDocs: true } })}`);
+  // The root opened: every file asked about, and all 5 Display switches default ON (Show Docs checked).
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", openDirectories: new Set([""]) })}`);
   await page.locator("#view-graph.active canvas").waitFor();
-  await expect(page.locator("#filter-toggle-citing-docs")).toBeChecked();
-  await expect(page.locator("#filter-toggle-related-docs")).not.toBeChecked();
+  await expect(page.locator("#filter-toggle-docs")).toBeChecked();
   const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(id => id.startsWith("related:")).sort();
-  const expected = [...new Set(citing.map(link => `related:${link.targetPath}`))].sort();
+  const expected = [...new Set(validLinks.flatMap(link => link.sourceId.startsWith("related:") ? [link.sourceId, `related:${link.targetPath}`] : [`related:${link.targetPath}`]))].sort();
   await expect.poll(documents, { timeout: 30_000 }).toEqual(expected);
   const links = await renderedLinks(page);
   const drawn = links.filter(link => link.kind === "cited-by");
   expect(drawn.length).toBeGreaterThan(0);
   expect(drawn.every(link => link.source.startsWith("related:") && bundle.graph.files[link.target] !== undefined), "a citation is drawn from the document to the file").toBe(true);
-  expect(links.some(link => link.kind === "related-doc"), "the documents the files cite stay hidden under their own filter").toBe(false);
   // The filter rides the address, and unchecking it takes the documents away.
-  expect(currentSnapshot(page).filters.showCitingDocs).toBe(true);
-  await page.locator("#filter-toggle-citing-docs").uncheck();
+  expect(currentSnapshot(page).filters.showDocs).toBe(true);
+  await page.locator("#filter-toggle-docs").uncheck();
   await expect.poll(documents, { timeout: 30_000 }).toEqual([]);
-  expect(currentSnapshot(page).filters.showCitingDocs).toBe(false);
+  expect(currentSnapshot(page).filters.showDocs).toBe(false);
 });
 
 test("the reader lists the documents that cite a file and opens one", async ({ page }) => {

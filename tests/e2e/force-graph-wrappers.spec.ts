@@ -22,7 +22,7 @@ import { loadGraph } from "./still-picture";
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const entry = (): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false } })}`;
+const entry = (): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true } })}`;
 
 /** Choose the wrappers before the page starts, as a saved Tuning choice, keeping the suite's still Local Map search and its arrival at reading size (still-picture.ts, AT_READING_SIZE, written out here because the page runs this). */
 async function chooseWrappers(page: Page, look: GroupWrappers): Promise<void> {
@@ -160,7 +160,7 @@ test("the skin wraps every group of two files or more, in place of its seed's ri
  */
 const OWNER_PIN = "packages/engine/src/live-docs/archetype.ts";
 const ownerPicture = (groupWrappers: GroupWrappers): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
-  pinSet: { entries: [{ nodeId: OWNER_PIN, symbol: "*" }] }, filters: { showTests: true, showAssets: false, showRelatedDocs: true, showCitingDocs: true },
+  pinSet: { entries: [{ nodeId: OWNER_PIN, symbol: "*" }] }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: true, showUnsupported: true },
   layout: { forceGraph: { groupWrappers } } })}`;
 
 test("with any wrapper on, the owner's picture with documents shown wears no ring; with the wrappers Off it keeps them", async ({ page }) => {

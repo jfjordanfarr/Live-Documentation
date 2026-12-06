@@ -193,7 +193,7 @@ test("a 3D link to a moment of the history shows that moment in 2D", async ({ pa
   const commit = sequence.steps[1].commit.id;
   const file = "src/app/main.ts";
   await page.goto(`${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", selectedNodeId: file, commit,
-    pinSet: { entries: [{ nodeId: file, symbol: "*" }] }, filters: { showTests: true, showAssets: false } })}`);
+    pinSet: { entries: [{ nodeId: file, symbol: "*" }] }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true } })}`);
   await expectTwoDOf(page, file, faults);
   await expectThreeDRefused(page);
   await expect(page.locator(".history-track")).toHaveAttribute("aria-valuenow", "2");

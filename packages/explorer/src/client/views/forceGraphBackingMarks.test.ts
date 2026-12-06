@@ -41,17 +41,17 @@ describe("the backing a sphere's marks state", () => {
     expect(facts("related:guide.md")).toEqual({ tested: false, documented: false });
   });
 
-  it("is the same whatever kinds the sidebar's three switches show", () => {
-    // Show Tests, Show Related Docs and Show Citing Docs choose which nodes are drawn; the facts are read from today's
-    // whole graph, so every file drawn wears the same marks in each of the eight positions.
-    const kindsShown = (showTests: boolean, showRelated: boolean, showCiting: boolean) => nodes.filter(each =>
-      each.archetype === "test" ? showTests : each.archetype === "related-doc" ? showRelated || showCiting : true);
+  it("is the same whether Show Tests or Show Docs is on or off", () => {
+    // Show Tests and Show Docs choose which nodes are drawn; the backing facts come from today's
+    // whole graph and relatedDocLinks, so Documented rims and Test-backed rings never vanish when toggled.
+    const kindsShown = (showTests: boolean, showDocs: boolean) => nodes.filter(each =>
+      each.archetype === "test" ? showTests : each.archetype === "related-doc" ? showDocs : true);
     const marksOf = (shown: readonly ExplorerNodePayload[]) =>
       Object.fromEntries(shown.map(each => [each.id, sphereBacking(facts(each.id), today())]));
     const all = marksOf(nodes);
-    for (const showTests of [true, false]) for (const showRelated of [true, false]) for (const showCiting of [true, false]) {
-      const shown = kindsShown(showTests, showRelated, showCiting);
-      expect(marksOf(shown), `tests ${showTests}, related ${showRelated}, citing ${showCiting}`)
+    for (const showTests of [true, false]) for (const showDocs of [true, false]) {
+      const shown = kindsShown(showTests, showDocs);
+      expect(marksOf(shown), `tests ${showTests}, docs ${showDocs}`)
         .toEqual(Object.fromEntries(shown.map(each => [each.id, all[each.id]])));
     }
   });

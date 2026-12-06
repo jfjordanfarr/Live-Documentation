@@ -462,11 +462,12 @@ test.describe("Wire Answers", () => {
       const view = document.querySelector("#view-map")!.getBoundingClientRect();
       const button = [...document.querySelectorAll<HTMLElement>(count)].find(each => {
         const box = each.getBoundingClientRect();
-        return box.width > 4 && each.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && box.left > view.left + 60 && box.right < view.right - 60 && box.top > view.top + 60 && box.bottom < view.bottom - 60;
+        return box.width > 4 && each.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && box.left > view.left + 20 && box.right < view.right - 20 && box.top > view.top + 16 && box.bottom < view.bottom - 16;
       });
       const band = document.querySelector<SVGPathElement>(".wire-band:not(.run-band)");
       if (!button || !band) return null;
       const box = button.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+      const approachY = y - 40 > view.top + 8 ? y - 40 : y + 40;
       const ground = (at: number): boolean => {
         const hit = document.elementsFromPoint(at, y).find(element => !element.classList.contains("wire-band") && !element.classList.contains("wire-hand"));
         return !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, .local-directory-label, button, a, input, select, .connection-path");
@@ -479,7 +480,7 @@ test.describe("Wire Answers", () => {
       const inverse = band.ownerSVGElement!.getScreenCTM()!.inverse(), from = new DOMPoint(free, y).matrixTransform(inverse), to = new DOMPoint(x + Math.sign(x - free) * 20, y).matrixTransform(inverse);
       band.setAttribute("d", `M ${from.x} ${from.y} L ${to.x} ${to.y}`);
       button.addEventListener("click", () => { (window as unknown as { pressedUnderAWire?: boolean }).pressedUnderAWire = true; }, { once: true, capture: true });
-      return { x, y, ground: free, route: band.getAttribute("d")!, key: band.dataset.connectionKey!, what: button.getAttribute("aria-label") ?? "" };
+      return { x, y, approachY, ground: free, route: band.getAttribute("d")!, key: band.dataset.connectionKey!, what: button.getAttribute("aria-label") ?? "" };
     }, count);
     const route = (key: string) => page.evaluate(key => document.querySelector<SVGElement>(`.wire-band[data-connection-key="${CSS.escape(key)}"]`)?.getAttribute("d") ?? null, key);
     // `src/cli`'s: its two files drawn, its line has room for its name and the count that folds them back.
@@ -487,7 +488,7 @@ test.describe("Wire Answers", () => {
       const under = await laid(count);
       expect(under, `${what} in view, with ground beside it for a wire's route`).not.toBeNull();
       // On the ground, the laid wire answers: the reach is its route's.
-      await page.mouse.move(under!.ground, under!.y - 40);
+      await page.mouse.move(under!.ground, under!.approachY);
       await page.mouse.move(under!.ground, under!.y, { steps: 3 });
       await page.waitForTimeout(REST_DWELL + 150);
       expect(await answer(page), `the laid wire answers on the ground beside ${what}`).not.toBeNull();

@@ -125,6 +125,10 @@ export class CardReading {
   toggle(nodeId: string, symbol: string | undefined, control: ReadingControl): boolean {
     const model = this.cards.get(nodeId);
     if (!model) return false;
+    if (model.node.archetype === "related-doc") {
+      this.options.inspect({ kind: "bundled-doc", path: model.node.docPath });
+      return true;
+    }
     if (symbol === undefined ? !model.purpose && !model.symbols.size : !model.symbols.has(symbol)) return false;
     if (control === "name") {
       // A fixed slot never opens in the layout: the name opens the full text in the reader (the 2026-11-05 comparison).
@@ -139,7 +143,27 @@ export class CardReading {
   /** Add canonical Purpose, symbol summaries and recorded signature facts to a newly constructed native card. */
   attach(card: HTMLElement, node: ExplorerNodePayload): void {
     const file = this.options.links.files[node.id];
-    if (!file) return;
+    if (!file) {
+      if (node.archetype !== "related-doc") return;
+      const summary = documentSummaryOf(this.options.links.bundledMarkdown?.[node.docPath]);
+      const purpose = summary ? this.block(node, summary, false) : null;
+      purpose?.element.classList.add("local-reading-purpose");
+      if (purpose) card.querySelector(".node-path")?.after(purpose.element);
+      if (purpose && summary) {
+        const kept = document.createElement("span");
+        kept.className = "local-file-kept";
+        kept.setAttribute("aria-hidden", "true");
+        kept.textContent = (purpose.prose.textContent ?? "").replace(/\s+/gu, " ").trim();
+        card.querySelector(".node-title")?.after(kept);
+      }
+      const names = new Map<string | undefined, HTMLElement>();
+      const title = card.querySelector<HTMLElement>(".local-file-name");
+      if (title) names.set(undefined, title);
+      const model: ReadingCard = { card, node, purpose, symbols: new Map(), controls: new Map(), names };
+      this.cards.set(node.id, model);
+      this.updateCard(model);
+      return;
+    }
     const summary = purposeOf(file);
     // Only create the Purpose slot when the file actually has authored Purpose prose; unannotated files skip the empty
     // block and divider border, reserving only minimal --head-gap if a two-line file name needs room at connections look.
@@ -1163,6 +1187,43 @@ function applyRoomWrite([element, name, value]: RoomWrite): void {
   else if (name.startsWith("data-")) element.setAttribute(name, value);
   else if (value === "") element.style.removeProperty(name);
   else element.style.setProperty(name, value);
+}
+
+/** Extracts the first authored summary paragraph (or heading) from a bundled Markdown document for its 2D card slot. */
+function documentSummaryOf(markdown: string | undefined): string {
+  if (!markdown) return "";
+  let text = markdown.replace(/^\uFEFF/, "").trim();
+  if (text.startsWith("---")) {
+    const end = text.indexOf("\n---", 3);
+    if (end !== -1) text = text.slice(end + 4).trim();
+  }
+  const lines = text.split(/\r?\n/);
+  let headingFallback = "";
+  const paragraph: string[] = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) {
+      if (paragraph.length > 0) break;
+      continue;
+    }
+    if (/^#{1,6}\s+/u.test(line)) {
+      if (!headingFallback) headingFallback = line.replace(/^#{1,6}\s+/u, "").trim();
+      if (paragraph.length > 0) break;
+      continue;
+    }
+    if (/^([-*_])\1{2,}$/u.test(line) || /^!\[/u.test(line) || /^<[^>]+>$/u.test(line)) {
+      if (paragraph.length > 0) break;
+      continue;
+    }
+    paragraph.push(line.replace(/^>\s?/u, ""));
+  }
+  const chosen = (paragraph.join(" ").trim() || headingFallback)
+    .replace(/\[([^\]]+)\]\([^)]+\)/gu, "$1")
+    .replace(/`([^`]+)`/gu, "$1")
+    .replace(/[*_]{1,3}([^*_]+)[*_]{1,3}/gu, "$1")
+    .replace(/\s+/gu, " ")
+    .trim();
+  return chosen.length > 240 ? `${chosen.slice(0, 239)}…` : chosen;
 }
 
 /** Empty generated placeholders are not a file description. The complete authored text remains in the reader. */

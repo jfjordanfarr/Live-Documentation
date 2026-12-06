@@ -12,6 +12,7 @@ import { OPENING_KINDS } from "@live-documentation/engine/live-docs/openings";
 
 import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerSymbolBinding, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
+import { filePathOf, isRelatedDocId } from "../../graph-helpers";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
 import { NOT_SUPPORTED_YET, UNSUPPORTED_COUNT, unsupportedReason } from "../../panels/sources-facts";
 import type { DocBackingEntry, SymbolOrder } from "../../types";
@@ -121,6 +122,8 @@ const UNFOLD_GLYPH = "M6 7l6 5 6-5M6 13l6 5 6-5";
 const FOLD_GLYPH = "M6 17l6-5 6 5M6 11l6-5 6 5";
 /** Arched doorway with light rays from above: marks an external World Map opening on a 2D symbol row. */
 const DOORWAY_GLYPH = "M4 20h16M7.5 20V11a4.5 4.5 0 0 1 9 0v9M12 2.5v2M5.5 5.5l1.4 1.4M18.5 5.5l-1.4 1.4";
+/** Open book glyph matching `card-reading.ts` for opening a 2D Document card in the detail panel reader. */
+const DOCUMENT_BOOK_GLYPH = "M12 5C8 2 4 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-2-1-6-2-10 1Zm0 0v15";
 
 const actionAnchor = (element: HTMLElement): { x: number; y: number } => {
   const rect = element.getBoundingClientRect();
@@ -156,17 +159,22 @@ export function createNodeCard(
   }
   // A whole-file pin, which the card itself says at the overview band, where its rows are silent (2026-11-06).
   card.classList.toggle("file-pinned", presentation.filePinned);
+  const archetype = (node.archetype || "").toLowerCase();
+  const isAsset = archetype === "asset";
+  const isDocument = archetype === "related-doc" || archetype === "document";
+  const isNoSymbolKind = isAsset || isDocument;
+
   // A file no reader read, which the card says (`notSupported`) and draws standing back (local.css).
   card.classList.toggle("local-file-unsupported", unsupportedReason(node) !== null);
+  // A hand-authored documentation card, styled via `palette.ts` `kind.document` tokens (local.css).
+  card.classList.toggle("local-file-document", isDocument);
 
   const registerAnchor = (key: string, element: HTMLElement) => context.registerAnchor(node.id, columnRole, key, element);
 
   registerAnchor("card", card);
 
-  const isAsset = (node.archetype || "").toLowerCase() === "asset";
-
-  // For assets: add node-wide inbound AND outbound hubs since they don't have symbol rows
-  if (isAsset) {
+  // For assets and documents: add node-wide inbound AND outbound hubs since they have no symbol rows or Internals row.
+  if (isNoSymbolKind) {
     const inboundHub = document.createElement("div");
     inboundHub.className = "symbol-anchor hub inbound";
     card.appendChild(inboundHub);
@@ -184,7 +192,7 @@ export function createNodeCard(
   // - Center: for connections to dependents when symbol resolution isn't available
   // - Upstream (dependencies): for file-level dependency edges (e.g., require_relative)
   // This ensures connections anchor at the card edge, not the card center.
-  if ((columnRole === "center" || columnRole === "upstream") && !isAsset) {
+  if ((columnRole === "center" || columnRole === "upstream") && !isNoSymbolKind) {
     const outboundHub = document.createElement("div");
     outboundHub.className = "symbol-anchor hub outbound" + (columnRole === "center" ? " center-hub" : "");
     card.appendChild(outboundHub);
@@ -195,7 +203,7 @@ export function createNodeCard(
   // card's left edge, at the existing hub's height. A file-level wire at the closer bands still arrives at Internals'
   // dot (`inbound:*`, below), so this hub has a key of its own, and a class that says so to a reader of the page, such
   // as the layout lab's capture, which reads every other hub as its side's `*` pin.
-  if (!isAsset) {
+  if (!isNoSymbolKind) {
     const inboundHub = document.createElement("div");
     inboundHub.className = "symbol-anchor hub inbound overview-hub";
     card.appendChild(inboundHub);
@@ -235,6 +243,16 @@ export function createNodeCard(
   // The node's controls follow the name in its header, and in its focus order.
   const actions = document.createElement("div");
   actions.className = "local-card-actions";
+  if (isDocument) {
+    const readDoc = document.createElement("button");
+    readDoc.type = "button";
+    readDoc.className = "local-file-read";
+    readDoc.setAttribute("aria-label", `Read ${node.name}`);
+    readDoc.title = `Read ${node.name}`;
+    readDoc.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${DOCUMENT_BOOK_GLYPH}"/></svg>`;
+    readDoc.addEventListener("click", event => { event.stopPropagation(); void context.inspectNode(node); });
+    actions.append(readDoc);
+  }
   const filePin = document.createElement("button");
   filePin.type = "button";
   filePin.className = "local-file-pin";
@@ -288,12 +306,11 @@ export function createNodeCard(
 
   card.appendChild(createSymbolSection(context, presentation, node, columnRole));
 
-  const archetype = (node.archetype || "").toLowerCase();
   // A card whose file tests use wears the tests' ring whatever the sidebar's switches say (the owner, 2026-11-27: "those
   // rings are exactly what should make the user _want_ to enable 'Show Tests' ... The test-backed and doc-backed nodes
   // are things which are somehow 'truer' than others"); the row naming the tests is what Show Tests shows. A test file
-  // never wears the ring.
-  const backing = archetype !== "test" ? presentation.testBacking : undefined;
+  // or document never wears the ring.
+  const backing = archetype !== "test" && !isDocument ? presentation.testBacking : undefined;
   if (backing && backing.length > 0) {
     card.classList.add("test-backed");
     card.dataset.testCount = String(backing.length);
@@ -334,7 +351,7 @@ export function createNodeCard(
 
   const directory = document.createElement("div");
   directory.className = "node-directory";
-  directory.textContent = parentDirectory(node.id) || "(root)";
+  directory.textContent = parentDirectory(node.codeRelativePath) || "(root)";
   card.appendChild(directory);
 
   // A press on the card's body is not an action of its own; it must not reach the map behind it either.
@@ -639,18 +656,19 @@ export function openConnectedPicker(
     const buttons: HTMLButtonElement[] = [];
     list.replaceChildren();
     for (const file of matched) {
+      const displayPath = filePathOf(file);
       const button = document.createElement("button");
       button.type = "button";
       button.className = "local-cells-picker__item local-cells-picker__item--file";
       button.dataset.path = file;
-      button.setAttribute("aria-label", `Pin ${file}`);
+      button.setAttribute("aria-label", `Pin ${displayPath}`);
       const swatch = document.createElement("span");
       swatch.className = "local-cells-picker__swatch";
-      swatch.dataset.kind = "implementation";
+      swatch.dataset.kind = isRelatedDocId(file) ? "document" : "implementation";
       swatch.setAttribute("aria-hidden", "true");
       const name = document.createElement("span");
       name.className = "local-cells-picker__name";
-      name.textContent = file.slice(file.lastIndexOf("/") + 1);
+      name.textContent = displayPath.slice(displayPath.lastIndexOf("/") + 1);
       button.append(swatch, name);
       button.addEventListener("click", event => {
         event.stopPropagation();
@@ -1141,14 +1159,15 @@ function openCellsPicker(
   hidden.files.forEach((path, index) => {
     const file = hidden.contents.files[index];
     const kind = cellKind(file?.kind);
+    const displayPath = filePathOf(path);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "local-cells-picker__item local-cells-picker__item--file";
     button.dataset.kind = "file";
     button.dataset.path = path;
-    button.setAttribute("aria-label", `Pin ${path}`);
+    button.setAttribute("aria-label", `Pin ${displayPath}`);
     // A file no reader read says so on hover, as its card and its search row do: its cell's kind is its archetype.
-    const unsupported = unsupportedReason({ codePath: path, archetype: file?.kind });
+    const unsupported = unsupportedReason({ codePath: displayPath, archetype: file?.kind });
     if (unsupported) button.title = unsupported;
     const swatch = document.createElement("span");
     swatch.className = "local-cells-picker__swatch";
@@ -1156,7 +1175,7 @@ function openCellsPicker(
     swatch.setAttribute("aria-hidden", "true");
     const name = document.createElement("span");
     name.className = "local-cells-picker__name";
-    name.textContent = file?.name ?? path.split("/").pop() ?? path;
+    name.textContent = file?.name ?? displayPath.split("/").pop() ?? displayPath;
     button.append(swatch, name);
     button.addEventListener("pointerenter", () => highlightPath(path));
     button.addEventListener("pointerleave", () => highlightPath(null));
@@ -1370,11 +1389,18 @@ function createSymbolSection(
   // A file at a past moment of the history: its count is known, its rows as they were are not kept (2026-11-19).
   const unkept = hasPublicSymbols ? 0 : node.symbolCount ?? 0;
 
+  const archetype = (node.archetype || "").toLowerCase();
+  const isAsset = archetype === "asset";
+  const isDocument = archetype === "related-doc" || archetype === "document";
+  const isNoSymbolKind = isAsset || isDocument;
+
   const unsupported = unsupportedReason(node);
   if (unkept > 0) {
     wrapper.appendChild(unkeptSymbols(unkept));
   } else if (unsupported) {
     wrapper.appendChild(notSupported(unsupported));
+  } else if (isDocument) {
+    // Hand-authored documents carry their own opening prose in CardReading's purpose slot; avoid boilerplate text.
   } else if (!hasPublicSymbols) {
     const empty = document.createElement("div");
     empty.className = "node-meta";
@@ -1489,9 +1515,8 @@ function createSymbolSection(
 
   // Add the "Internals" pseudo-symbol at the end — represents private implementation
   // This row only has an inbound anchor (data flows IN but doesn't flow OUT to other files)
-  // Skip for assets — they use the node-wide inbound hub instead (no internal logic to represent)
-  const isAsset = (node.archetype || "").toLowerCase() === "asset";
-  if (!isAsset) {
+  // Skip for assets and documents — they use the node-wide hubs instead (no internal logic to represent)
+  if (!isNoSymbolKind) {
     // Wrapper element for hover targeting (uses display: contents to preserve grid layout)
     const internalsRow = document.createElement("div");
     internalsRow.className = "symbol-row internals-row";

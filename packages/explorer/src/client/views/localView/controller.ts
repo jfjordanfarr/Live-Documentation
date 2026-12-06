@@ -1,8 +1,10 @@
+import type { RelatedDocLink } from "../../../shared/staticExplorerData";
 import type {
   ExplorerGraphPayload,
   ExplorerNodePayload
 } from "../../../shared/types";
 import { requireElement } from "../../dom";
+import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import { readingFiles } from "../../reading-state";
@@ -357,8 +359,19 @@ export class LocalViewController implements LocalViewApi {
     if (this.isShown()) this.render();
     else this.renderOwed = true;
   }
-  /** The graph the picture draws: the moment's, or today's. */
-  get graph(): ExplorerGraphPayload { return this.moment?.graph ?? this.options.graphData; }
+  private cachedDocGraph: { base: ExplorerGraphPayload; links: readonly RelatedDocLink[] | undefined; showDocs: boolean; graph: ExplorerGraphPayload } | null = null;
+  /** The graph the picture draws: the moment's or today's, with projected documents when Display's Show Docs is ticked. */
+  get graph(): ExplorerGraphPayload {
+    const base = this.moment?.graph ?? this.options.graphData;
+    const showDocs = this.options.state.filters.showDocs !== false;
+    const links = showDocs ? (this.moment ? this.moment.relatedDocLinks : this.options.relatedDocLinks) : undefined;
+    if (this.cachedDocGraph && this.cachedDocGraph.base === base && this.cachedDocGraph.links === links && this.cachedDocGraph.showDocs === showDocs) {
+      return this.cachedDocGraph.graph;
+    }
+    const graph = showDocs ? withRelatedDocuments(base, links) : base;
+    this.cachedDocGraph = { base, links, showDocs, graph };
+    return graph;
+  }
   /** The subject as it stands at the moment shown; null where it does not stand there. */
   get subject(): ExplorerNodePayload | null {
     const node = this.options.state.selectedNode ?? null;
@@ -1031,7 +1044,7 @@ export class LocalViewController implements LocalViewApi {
       activePath: this.getActivePath(),
       graph: this.graph,
       includeNode: (node: ExplorerNodePayload) => this.shouldIncludeNode(node),
-      includeSignature: `${filters.showCode === false ? 0 : 1}:${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showUnsupported === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
+      includeSignature: `${filters.showCode === false ? 0 : 1}:${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showDocs === false ? 0 : 1}:${filters.showUnsupported === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
       hoveredClosedDirectory: this.closedDirectoryHover,
       effectiveLayout: this.getEffectiveLayout(),
       structureHoverId: this.branches?.structure && hasPinnedOrSelected ? this.flowHover : null
@@ -2969,14 +2982,16 @@ export class LocalViewController implements LocalViewApi {
    */
   keepInspectionVisible(target: InspectionTarget): void {
     this.moveFramePlace = null;
-    if (!this.isShown() || target.kind === "bundled-doc") return;
+    if (!this.isShown()) return;
     const layer = this.container.parentElement ?? this.viewport;
     const place = this.framePlace();
     if (place.width >= layer.offsetWidth) return;
     const view = this.viewport.getBoundingClientRect();
     const selector = target.kind === "file"
       ? `.node-card[data-id="${CSS.escape(target.nodeId)}"]`
-      : `.local-directory-label[data-directory="${CSS.escape(target.directory)}"], .local-directory-closed[data-directory="${CSS.escape(target.directory)}"]`;
+      : target.kind === "bundled-doc"
+        ? `.node-card[data-id="${CSS.escape(relatedDocNodeId(target.path))}"]`
+        : `.local-directory-label[data-directory="${CSS.escape(target.directory)}"], .local-directory-closed[data-directory="${CSS.escape(target.directory)}"]`;
     const element = this.container.querySelector<HTMLElement>(selector);
     if (!element) return;
     const box = element.getBoundingClientRect();

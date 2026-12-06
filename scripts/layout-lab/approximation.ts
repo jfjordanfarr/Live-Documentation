@@ -17,7 +17,7 @@ import { performance } from "node:perf_hooks";
 import { applyLayoutSettings } from "../../packages/explorer/src/client/layout-presets";
 import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultFilters, getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { ForceGraphTuning, SpatialLayout } from "../../packages/explorer/src/client/types";
+import { fileAllowedByFilters, type ForceGraphTuning, type SpatialLayout } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf, type SpatialGraphNode } from "../../packages/explorer/src/client/views/forceGraphData";
 import { easeSpatialLayout, spatialFieldOf, type SpatialLink, type SpatialNode } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { diagonalOf, SpatialField } from "../../packages/explorer/src/client/views/forceGraphPhysics";
@@ -50,9 +50,8 @@ export function savedPicture(data: StaticExplorerData, address: string): SavedPi
     ...(snapshot.destination?.kind === "file" ? [snapshot.destination.nodeId] : [])]);
   const picture = spatialGraphOf(graph, node => {
     if (kept.has(node.id)) return true;
-    const archetype = (node.archetype || "").toLowerCase();
-    return !(archetype === "test" && !snapshot.filters.showTests || archetype === "asset" && !snapshot.filters.showAssets);
-  }, [], snapshot.spatialLayout);
+    return fileAllowedByFilters(node.archetype, snapshot.filters);
+  }, snapshot.filters.showDocs !== false ? (data.relatedDocLinks ?? []) : [], snapshot.spatialLayout);
   return { nodes: picture.nodes, links: picture.links, tuning: applyLayoutSettings(getDefaultTuning(), snapshot.layout).forceGraph, layout: snapshot.spatialLayout };
 }
 

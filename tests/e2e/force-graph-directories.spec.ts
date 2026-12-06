@@ -12,7 +12,7 @@ const entry = (spatialLayout: SpatialLayout, extra: Partial<typeof DEFAULT_SNAPS
   ...DEFAULT_SNAPSHOT,
   perspective: "3d",
   spatialLayout,
-  filters: { showTests: true, showAssets: false },
+  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
   ...extra
 })}`;
 
@@ -240,7 +240,7 @@ for (const representation of ["bare spheres", "default Skin"] as const) {
       pinSet: { entries: [{ nodeId: file, symbol: "*" }] },
       openDirectories: new Set([directory]),
       ...(representation === "bare spheres" ? { layout: { forceGraph: { groupWrappers: "off", structureLines: "on-demand" } } } : {}),
-      filters: { showTests: true, showAssets: false }
+      filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
     })}`);
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
     const nodes = await renderedNodes(page);

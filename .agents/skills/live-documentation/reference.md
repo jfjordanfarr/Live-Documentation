@@ -74,7 +74,7 @@ The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from
 | `--subject <path>` | The map's subject; default the newest pinned file |
 | `--to <path>[#Symbol]` | The end of a path from the newest pin: a file, a symbol or a directory |
 | `--3d`, `--layout structure\|flow` | The 3D map (`--3d`) and how the picture is arranged (`structure` by folder or `flow` by connections, in both 2D and 3D); in 2D `--layout structure` cannot be combined with `--to` |
-| `--tests`, `--assets`, `--related-docs`, `--citing-docs` `shown\|hidden` | The Display switches, each written into the link; the last two only with `--3d` |
+| `--code`, `--tests`, `--assets`, `--docs`, `--unsupported` `shown\|hidden` | The Display switches (all default: `shown`), each written into the link and active in both 2D and 3D |
 | `--base <address>` | What the query follows, as `http://localhost:8766`; without it, `/?s=…` |
 | `--json` | `{ kind: "link", address, state }`, the state as the page reads it back: `perspective`, `layout`, `subject`, `pins` (oldest first), `destination`, `display` |
 

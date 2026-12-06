@@ -26,7 +26,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const DIRECTORY = "packages/explorer/src/client";
 const HUB = "packages/engine/src/config/liveDocumentationConfig.ts";
 const FILE = "packages/explorer/src/client/pathfind.ts";
-const FILTERS = { showTests: true, showAssets: false };
+const FILTERS = { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true };
 
 const entry = (extra: Partial<UrlStateSnapshot>): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: FILTERS, ...extra })}`;

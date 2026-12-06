@@ -53,7 +53,7 @@ const pulses = (page: Page) => page.evaluate(() => (window as unknown as { cuePu
 
 /** What the picture draws against its order: the returning routes' references, the overlay's count and the cards' feet. */
 const drawnAgainst = (page: Page) => page.evaluate(() => {
-  const routes = [...document.querySelectorAll<SVGElement>("#map-connections path.back-route")];
+  const routes = [...document.querySelectorAll<SVGElement>('#map-connections path.back-route:not([data-kind="related-doc"]):not([data-kind="cited-by"])')];
   const feet = [...document.querySelectorAll<HTMLElement>(".node-card .local-back-references")]
     .map(note => Number(/^\d+/u.exec(note.textContent ?? "")?.[0] ?? Number.NaN));
   return {

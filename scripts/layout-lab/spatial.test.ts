@@ -33,7 +33,7 @@ it("reports documented multiplicity, actual radius and the same preferred spacin
 it("keeps explicitly retained tests/assets and can include the same documentation overlay", () => {
   // Two hops reach the retained files' provider and then that provider's documentation.
   const report = spatialReport(graph, { ...run, scope: ["test", "asset"] }, getDefaultTuning().forceGraph, 400,
-    { showTests: false, showAssets: false, showRelatedDocs: true }, [{ sourceId: "a", targetPath: "README.md", direction: "cites" }], "flow", false, 2);
+    { showTests: false, showAssets: false, showDocs: true }, [{ sourceId: "a", targetPath: "README.md", direction: "cites" }], "flow", false, 2);
   expect(report.nodes.map(file => file.id)).toEqual(["a", "b", "test", "asset", "related:README.md"]);
   expect(report.links).toHaveLength(4);
   expect(() => spatialReport(graph, { ...run, scope: ["gone"] }, getDefaultTuning().forceGraph)).toThrow("no retained file");

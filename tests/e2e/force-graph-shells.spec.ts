@@ -30,7 +30,7 @@ const HOPS = 0;
 /** A file whose zero-hop frontier in the estate forms a `Portal` shell holding both files and a `Portal/Models` sub-shell. */
 const ESTATE_PIN = "Portal/Controllers/PaymentsController.cs";
 const entry = (base: string, pin: string): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
-  filters: { showTests: true, showAssets: false }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
+  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
 
 /** Choose the wrappers and the shells' depth before the page starts, as saved Tuning choices. */
 async function choose(page: Page, look: GroupWrappers, shellDepth = getDefaultTuning().forceGraph.shellDepth): Promise<void> {
@@ -412,7 +412,7 @@ test("a shell over a chain shows every file it holds, and its pop leaves more th
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
   await page.clock.install();
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
-    filters: { showTests: true, showAssets: false }, openDirectories: new Set([java]) })}`);
+    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }, openDirectories: new Set([java]) })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 200_000 });
   const id = `shell:${java}`;
   await expect.poll(async () => (await shownUnits(page)).filter(unit => unit.seed === id && unit.kind === "file").length, { timeout: 10_000 }).toBe(14);

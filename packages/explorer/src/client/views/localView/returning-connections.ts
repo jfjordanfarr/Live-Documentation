@@ -17,17 +17,21 @@ export interface ReturningConnections {
   byFile: Map<string, LocalEdge[]>;
 }
 
+/** Whether a link represents a hand-authored documentation citation rather than a code dependency. */
+const isDocCitation = (kind: string | undefined): boolean => kind === "related-doc" || kind === "cited-by";
+
 /**
- * The returning references among `links`: each that runs between two different files, that `isBack` says the ranking
- * reads backward, and that `drawn` says the picture draws. A file's references to itself, its laces within one card,
- * join no two files and never count.
+ * The returning references among `links`: each code dependency that runs between two different files, that `isBack`
+ * says the ranking reads backward, and that `drawn` says the picture draws. A file's references to itself, its laces
+ * within one card, join no two files and never count; mutual documentation citations (`related-doc` / `cited-by`) are
+ * bidirectional cross-links rather than code dependency cycles and never trigger the 3D cycle cue.
  */
 export function returningConnections(
   links: readonly LocalEdge[],
   isBack: (edge: LocalEdge) => boolean,
   drawn: (edge: LocalEdge) => boolean = () => true
 ): ReturningConnections {
-  const edges = links.filter(edge => edge.sourceId !== edge.targetId && isBack(edge) && drawn(edge));
+  const edges = links.filter(edge => edge.sourceId !== edge.targetId && !isDocCitation(edge.kind) && isBack(edge) && drawn(edge));
   const byFile = new Map<string, LocalEdge[]>();
   for (const edge of edges) for (const id of [edge.sourceId, edge.targetId]) (byFile.get(id) ?? byFile.set(id, []).get(id)!).push(edge);
   return { edges, total: connectionCount(edges), byFile };
@@ -65,7 +69,7 @@ export interface FoldedCycleInput {
   /** Files currently drawn as cards in the picture; any neighbor outside this set was folded away. */
   drawnFiles: ReadonlySet<string>;
   /** Inter-file links of the graph currently shown (`source` uses `target`). */
-  links: readonly { source: string | { id: string }; target: string | { id: string } }[];
+  links: readonly { source: string | { id: string }; target: string | { id: string }; kind?: string }[];
   /** Display-filter predicate; defaults to including every file. */
   include?: (nodeId: string) => boolean;
 }
@@ -75,6 +79,7 @@ export interface FoldedCycleInput {
  * Only a strongly connected component (cycle) inside the filtered 1-hop neighborhood that contains BOTH a folded-around
  * file AND at least one undrawn (folded) neighbor counts: pure leaf/type hubs (e.g. `types.ts`, whose consumers may have
  * cycles among themselves without involving the hub) return 0, and cycles whose members are already drawn as cards return 0.
+ * Mutual documentation citations (`related-doc` / `cited-by`) are excluded so documented leaf hubs never raise false alarms.
  * Counts returning references with the provider-first weighted greedy order (`greedyOrder`).
  */
 export function foldedCycleConnections(input: FoldedCycleInput): number {
@@ -83,6 +88,7 @@ export function foldedCycleConnections(input: FoldedCycleInput): number {
   const endpointOf = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
   const neighborhood = new Set<string>(foldedAround);
   for (const link of links) {
+    if (isDocCitation(link.kind)) continue;
     const source = endpointOf(link.source), target = endpointOf(link.target);
     if (source === target) continue;
     if (foldedAround.has(source) && (!include || include(target) || foldedAround.has(target))) neighborhood.add(target);
@@ -92,6 +98,7 @@ export function foldedCycleConnections(input: FoldedCycleInput): number {
   const successors = new Map(ids.map(id => [id, new Set<string>()]));
   const referencesOf = new Map<string, number>();
   for (const link of links) {
+    if (isDocCitation(link.kind)) continue;
     const source = endpointOf(link.source), target = endpointOf(link.target);
     if (source === target || !neighborhood.has(source) || !neighborhood.has(target)) continue;
     // Provider-first: `source` uses `target`, so the flow edge runs from `target` (provider) to `source` (consumer).

@@ -293,4 +293,52 @@ describe("Scan-root Flow emergent Leiden communities adapter", () => {
     }
     expect(emergentCommunities(cliqueNodes, cliqueLinks, cliqueNodes.map(n => n.id), flow)).toEqual([]);
   });
+
+  it("preserves emergent code communities and code hub names when Show Docs adds cross-cutting related-doc nodes", () => {
+    const cliques = ["alpha", "beta", "gamma", "delta", "epsilon"];
+    const codeNodes: StartableNode[] = [];
+    const codeLinks: SpatialLink<StartableNode>[] = [];
+    for (const name of cliques) {
+      const ids = [`${name}/index.ts`, `${name}/a.ts`, `${name}/b.ts`, `${name}/c.ts`, `${name}/d.ts`, `${name}/e.ts`];
+      for (const id of ids) codeNodes.push(node(id, { codeRelativePath: id, archetype: "implementation" }));
+      for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+        codeLinks.push({ source: ids[i], target: ids[j], count: i === 0 ? 4 : 2, kind: "dependency" });
+      }
+    }
+    for (let c = 0; c < cliques.length; c++) {
+      codeLinks.push({ source: `${cliques[c]}/index.ts`, target: `${cliques[(c + 1) % cliques.length]}/index.ts`, count: 1, kind: "dependency" });
+    }
+    const pureCode = emergentCommunities(codeNodes, codeLinks, codeNodes.map(n => n.id), flow, { maxCommunities: 8, minCommunities: 5 });
+
+    // Add a doc citing mostly alpha plus a cross-cutting session log citing all 5 cliques, plus a doc->doc chain.
+    const docNodes: StartableNode[] = [
+      node("related:docs/alpha.md", { codeRelativePath: "docs/alpha.md", archetype: "related-doc" }),
+      node("related:docs/alpha-notes.md", { codeRelativePath: "docs/alpha-notes.md", archetype: "related-doc" }),
+      node("related:docs/session-log.md", { codeRelativePath: "docs/session-log.md", archetype: "related-doc" })
+    ];
+    const docLinks: SpatialLink<StartableNode>[] = [
+      { source: "related:docs/alpha.md", target: "alpha/index.ts", count: 3, kind: "cited-by" },
+      { source: "related:docs/alpha.md", target: "alpha/a.ts", count: 2, kind: "cited-by" },
+      { source: "related:docs/alpha-notes.md", target: "related:docs/alpha.md", count: 1, kind: "related-doc" },
+      ...cliques.map(name => ({ source: "related:docs/session-log.md", target: `${name}/index.ts`, count: 1, kind: "cited-by" as const })),
+      { source: "related:docs/session-log.md", target: "beta/a.ts", count: 2, kind: "cited-by" }
+    ];
+
+    const withDocsNodes = [...codeNodes, ...docNodes];
+    const withDocsLinks = [...codeLinks, ...docLinks];
+    const withDocs = emergentCommunities(withDocsNodes, withDocsLinks, withDocsNodes.map(n => n.id), flow, { maxCommunities: 8, minCommunities: 5 });
+
+    // Same 5 macro code communities and code hubs — docs never collapse or rename code hubs.
+    expect(withDocs.map(c => ({ id: c.id, hub: c.hub, name: c.name }))).toEqual(pureCode.map(c => ({ id: c.id, hub: c.hub, name: c.name })));
+    // Every code file stays in its identical code community.
+    for (let i = 0; i < pureCode.length; i++) {
+      expect(withDocs[i].files.filter(id => !id.startsWith("related:"))).toEqual(pureCode[i].files);
+    }
+    // Docs attach deterministically to their strongest-linked code community (and doc->doc chains follow).
+    const alphaComm = withDocs.find(c => c.hub === "alpha/index.ts")!;
+    const betaComm = withDocs.find(c => c.hub === "beta/index.ts")!;
+    expect(alphaComm.files).toContain("related:docs/alpha.md");
+    expect(alphaComm.files).toContain("related:docs/alpha-notes.md");
+    expect(betaComm.files).toContain("related:docs/session-log.md");
+  });
 });

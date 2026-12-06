@@ -230,8 +230,8 @@ npm run -s live-docs:link -- --pin packages/explorer/src/client/palette.ts --bas
 # A symbol pinned beside a file, and a directory opened; the last given is the newest pin
 npm run live-docs:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
 
-# The 3D map in Structure layout, its related documents shown
-npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --related-docs shown
+# The 3D map in Structure layout, with docs hidden
+npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
 
 # A path from a pinned file, with the view it opens as data
 npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts --json
@@ -247,9 +247,9 @@ npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engi
 | `--3d` | The 3D Local Map (default: 2D, as a fresh page opens) |
 | `--layout <structure\|flow>` | How the picture is arranged in both 2D and 3D: `structure`, by folder, or `flow`, by the connections among the files. Defaults to `structure` in 3D and when opening directories in 2D, or `flow` when pinning files in 2D without opening a directory. In 2D, `--layout structure` cannot be combined with `--to`. Until December 4, 2026 Flow was called `connections`; a link written before then still opens as it was |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory's bubble open (`.` for the scan root); repeat for more. Refused in Structure, where `--open` opens a folder |
-| `--code <shown\|hidden>`, `--tests <shown\|hidden>`, `--assets <shown\|hidden>` | Show Code (default: shown), Show Tests (default: shown), and Show Assets (default: hidden) |
-| `--unsupported <shown\|hidden>` | Show Unsupported Files (default: shown) in both 2D and 3D: when hidden, unsupported files (those whose docs say no reader read them) are excluded cleanly from both maps, following the same rule as Show Code, Show Tests and Show Assets (unless a pin or subject holds one) |
-| `--related-docs <shown\|hidden>`, `--citing-docs <shown\|hidden>` | Show Related Docs and Show Citing Docs (default: hidden); shown only with `--3d`, the map that draws them |
+| `--code <shown\|hidden>`, `--tests <shown\|hidden>`, `--assets <shown\|hidden>` | Show Code, Show Tests, and Show Assets (all default: shown) |
+| `--docs <shown\|hidden>` | Show Docs (default: shown) in both 2D and 3D: when shown, related and citing hand-authored documents appear alongside code and open in the reader; when hidden, document nodes are omitted while `Documented` backing marks remain |
+| `--unsupported <shown\|hidden>` | Show Unsupported Files (default: shown) in both 2D and 3D: when hidden, unsupported files (those whose docs say no reader read them) are excluded cleanly from both maps, following the same rule as Show Code, Show Tests, Show Assets and Show Docs (unless a pin or subject holds one) |
 | `--base <address>` | The address the query follows: a web address (`http://localhost:8766`) or a path of the site (`/samples/estate/`), with no query or fragment of its own (default: none, so `/?s=…`) |
 | `--json` | Print `{ kind: "link", address, state }`, the state read back from the address by the page's own reader: `perspective`, `layout`, `subject`, `pins` (the pin tray's rows, oldest first, each `{ file, symbol? }` or `{ directory }`), `destination` and `display` |
 | `--workspace <path>`, `--config <file>`, `--root <path>`, `--base-layer <name>`, `--extension <suffix>` | Where the docs are, as for `live-docs:inspect` |

@@ -10,7 +10,7 @@
 import { applyLayoutPreset, type LayoutPreset } from "../../packages/explorer/src/client/layout-presets";
 import { payloadToSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { LocalMapTuning, SymbolOrder } from "../../packages/explorer/src/client/types";
+import { fileAllowedByFilters, type ExplorerFilters, type LocalMapTuning, type SymbolOrder } from "../../packages/explorer/src/client/types";
 import type { BoundaryAlignment } from "../../packages/explorer/src/client/views/localView/branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, signalsOf, startName, startOrder, type StartSignals } from "../../packages/explorer/src/client/views/localView/branch-restarts";
 import { layoutScene, planBranches, type Scene } from "../../packages/explorer/src/client/views/localView/branch-scene";
@@ -112,12 +112,11 @@ export function scopePins(run: ScopeRun): PinSet {
  * The captured filters, or for older captures the filters the page read from the retained URL they were taken at (a
  * version 1 payload without filters, which means both shown); a pinned or selected file is always kept.
  */
-export function includeNode(pins: PinSet, subject: string, filters = payloadToSnapshot({ v: 1 }).filters): (node: ExplorerNodePayload) => boolean {
+export function includeNode(pins: PinSet, subject: string, filters: Partial<ExplorerFilters> = payloadToSnapshot({ v: 1 }).filters): (node: ExplorerNodePayload) => boolean {
   const pinned = new Set(pins.entries.map(pin => pin.nodeId));
   return node => {
     if (pinned.has(node.id) || node.id === subject) return true;
-    const archetype = (node.archetype || "").toLowerCase();
-    return !(archetype === "asset" && !filters.showAssets || archetype === "test" && !filters.showTests);
+    return fileAllowedByFilters(node.archetype, filters);
   };
 }
 
@@ -147,8 +146,16 @@ export function layOut(capture: Capture, graph: ExplorerGraphPayload, run: Scope
 }
 
 /** The page's first draw over a capture, with what the cycle trials start from: the exploration, a way to explore again and the chosen picture's price. */
-function layOutStarts(capture: Capture, graph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, orders?: ReadonlyMap<string, readonly string[]>):
+function layOutStarts(capture: Capture, rawGraph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, orders?: ReadonlyMap<string, readonly string[]>):
   Layout & { explore: (orders?: ReadonlyMap<string, readonly string[]>) => Exploration; exploration: Exploration; score: number } {
+  // Match LocalViewController.graph: when Show Docs is off, related-doc nodes and their links are absent from the graph.
+  const graph: ExplorerGraphPayload = capture.filters?.showDocs === false
+    ? {
+      ...rawGraph,
+      nodes: rawGraph.nodes.filter(node => node.archetype !== "related-doc"),
+      links: rawGraph.links.filter(link => link.kind !== "related-doc" && link.kind !== "cited-by")
+    }
+    : rawGraph;
   const byId = new Map(graph.nodes.map(node => [node.id, node]));
   const center = byId.get(retainedSubject(run));
   if (!center) throw new Error(`The bundle has no file ${JSON.stringify(retainedSubject(run))}.`);

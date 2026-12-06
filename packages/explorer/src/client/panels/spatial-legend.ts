@@ -182,6 +182,14 @@ export function watchLocalKinds(): void {
       const kind = styles[cell.dataset.kind ?? ""];
       if (kind && !drawn.has(kind) && cell.checkVisibility({ visibilityProperty: true })) drawn.add(kind);
     }
+    if (!drawn.has(styles.document)) {
+      for (const docCard of map.querySelectorAll<HTMLElement>(".node-card.local-file-document")) {
+        if (docCard.checkVisibility({ visibilityProperty: true })) {
+          drawn.add(styles.document);
+          break;
+        }
+      }
+    }
     const marks = kindMarks(drawn), signature = `${marks.map(mark => `${mark.label}${mark.color}`).join()}${unsupported ? `,${UNSUPPORTED}` : ""}`;
     if (signature === shown) return;
     shown = signature;
@@ -190,10 +198,11 @@ export function watchLocalKinds(): void {
   const schedule = (): void => {
     if (!pending && isActive()) pending = requestAnimationFrame(draw);
   };
-  // The cells are drawn and redrawn inside closed boxes and encasing directory handles, and a look shows or hides them by the map's attributes.
+  // The cells are drawn and redrawn inside closed boxes and encasing directory handles, Document cards appear directly on
+  // the map when Show Docs is ticked, and a look shows or hides cells by the map's attributes.
   const concerns = (node: Node): boolean => node instanceof Element
-    && (node.matches(".local-directory-closed, .local-directory-closed *, .local-handle-cells, .local-handle-cells *")
-      || !!node.querySelector(".local-directory-closed, .local-handle-cells"));
+    && (node.matches(".local-directory-closed, .local-directory-closed *, .local-handle-cells, .local-handle-cells *, .node-card.local-file-document")
+      || !!node.querySelector(".local-directory-closed, .local-handle-cells, .node-card.local-file-document"));
   new MutationObserver(changes => {
     if (isActive() && !pending && changes.some(change => change.type === "attributes" || concerns(change.target) || [...change.addedNodes, ...change.removedNodes].some(concerns))) {
       pending = requestAnimationFrame(draw);

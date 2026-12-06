@@ -148,4 +148,18 @@ describe("cycles hidden inside folded hub folders (2026-12-05)", () => {
     }), "filtered-out cycle partner is ignored").toBe(0);
     expect(foldedCycleConnections({ foldedAround: new Set(), drawnFiles: new Set(["a"]), links })).toBe(0);
   });
+
+  it("ignores mutual documentation citations in both returningConnections and foldedCycleConnections", () => {
+    const docCites: LocalEdge = { sourceId: "related:adr.md", targetId: "types.ts", kind: "cited-by", direction: "inbound" };
+    const codeCites: LocalEdge = { sourceId: "types.ts", targetId: "related:adr.md", kind: "related-doc", direction: "outbound" };
+    expect(returningConnections([docCites, codeCites], () => true).total).toBe(0);
+    expect(foldedCycleConnections({
+      foldedAround: new Set(["types.ts"]),
+      drawnFiles: new Set(["types.ts"]),
+      links: [
+        { source: "related:adr.md", target: "types.ts", kind: "cited-by" },
+        { source: "types.ts", target: "related:adr.md", kind: "related-doc" }
+      ]
+    })).toBe(0);
+  });
 });

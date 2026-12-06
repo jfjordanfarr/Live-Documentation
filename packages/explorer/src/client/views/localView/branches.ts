@@ -1,6 +1,7 @@
 import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
+import { filePathOf } from "../../graph-helpers";
 import { readingFiles, type ReadingChoice } from "../../reading-state";
 import type { SymbolOrder } from "../../types";
 import { fileShares, marbleCounts } from "../forceGraphAppearance";
@@ -567,10 +568,13 @@ export function exploreBranches(
   // A file no reader read is its archetype's cell, `unsupported`, sunk in no kind's colour and with no marble, since what
   // reaches it says nothing of what it offers or uses (2026-12-03; its doc says it since 2026-12-04).
   const cellOf = (file: string): ClosedFile => {
-    const kind = kinds.get(file) ?? "";
-    if (kind === UNSUPPORTED_KIND) return { name: file.slice(file.lastIndexOf("/") + 1), kind };
+    const rawKind = kinds.get(file) ?? "";
+    const kind = rawKind === "related-doc" ? "document" : rawKind;
+    const displayPath = filePathOf(file);
+    const name = displayPath.slice(displayPath.lastIndexOf("/") + 1);
+    if (kind === UNSUPPORTED_KIND) return { name, kind };
     const marble = fileShares(file, kind, counts);
-    return { name: file.slice(file.lastIndexOf("/") + 1), kind, ...(marble.offers || marble.uses ? { marble } : null) };
+    return { name, kind, ...(marble.offers || marble.uses ? { marble } : null) };
   };
   // A pin on a file that many use (the hub trial): past N joined files, what a file explorer collapsed around the pin
   // shows; the joined files folded away leave the retained set for a closed directory's count or their directory's cells.
@@ -582,6 +586,7 @@ export function exploreBranches(
   for (const file of fold?.folded ?? []) retained.delete(file);
   const members = new Set<string>();
   const closed = new Map<string, ClosedDirectory>();
+  const retainedPaths = new Set([...retained].map(file => filePathOf(byId.get(file) ?? file)));
   for (const directory of [...opened].sort()) {
     const contents = index.get(directory);
     if (!contents) continue;
@@ -590,7 +595,7 @@ export function exploreBranches(
       if (node && !retained.has(file) && include(node)) members.add(file);
     }
     for (const subdirectory of contents.subdirectories) {
-      if (directoryState(subdirectory, opened, retained) === "closed") closed.set(subdirectory, closedDirectory(subdirectory, index, cellOf));
+      if (directoryState(subdirectory, opened, retainedPaths) === "closed") closed.set(subdirectory, closedDirectory(subdirectory, index, cellOf));
     }
   }
   // The hub's closed directories: each beside the pin's path that holds joined files, unless a drawn file now stands in
@@ -605,7 +610,7 @@ export function exploreBranches(
   }
   for (const list of directFolded.values()) list.sort();
   for (const [box, joined] of fold?.boxes ?? []) {
-    if ([...retained].some(file => under(file, box))) {
+    if ([...retainedPaths].some(file => under(file, box))) {
       const at = cellCounts.get(box) ?? { users: 0, used: 0 };
       cellCounts.set(box, { users: at.users + joined.users, used: at.used + joined.used });
       continue;
@@ -805,7 +810,7 @@ export function exploreBranches(
       if (directories.has(directory)) continue;
       const contents = index.get(directory);
       const files = (contents?.files ?? []).filter(file => !shown.has(file));
-      const subdirectories = (contents?.subdirectories ?? []).filter(subdirectory => ![...shown].some(path => under(path, subdirectory)));
+      const subdirectories = (contents?.subdirectories ?? []).filter(subdirectory => ![...shown].some(path => under(filePathOf(path), subdirectory)));
       const ownFolded = directFolded.get(directory);
       directories.set(directory, {
         state: opened.has(directory) ? "open" : "encasing",
@@ -1096,6 +1101,11 @@ export function compareSymbolNames(a: string, b: string): number {
   return a.localeCompare(b, undefined, { sensitivity: "base" }) || a.localeCompare(b);
 }
 
+const isDocumentNode = (node: ExplorerNodePayload): boolean => {
+  const kind = (node.archetype || "").toLowerCase();
+  return kind === "related-doc" || kind === "document";
+};
+
 /**
  * Rank providers before consumers so that the references cross the fewest
  * columns in all: every forward reference costs the columns it spans, and the
@@ -1113,6 +1123,160 @@ export function compareSymbolNames(a: string, b: string): number {
  * 2026-11-16), not for the ranking.
  */
 export function rankBranches(nodes: ExplorerNodePayload[], links: LocalEdge[], options: RankingOptions = {}): BranchRanking {
+  const docNodes = nodes.filter(isDocumentNode);
+  if (docNodes.length === 0 || docNodes.length === nodes.length) {
+    return rankBranchesCore(nodes, links, options);
+  }
+  const docIds = new Set(docNodes.map(node => node.id));
+  const codeNodes = nodes.filter(node => !docIds.has(node.id));
+  const codeLinks = links.filter(edge => !docIds.has(edge.sourceId) && !docIds.has(edge.targetId));
+  // Rank code/non-document nodes strictly on code references so mutual document citations
+  // (`file <-> doc`) never merge unrelated code files into artificial cycles or displace
+  // anchored directory columns (mirrors 3D Flow's code-core community partitioning).
+  const codeRanked = rankBranchesCore(codeNodes, codeLinks, options);
+  const colOf = new Map<string, number>();
+  codeRanked.columns.forEach((column, idx) => column.forEach(node => colOf.set(node.id, idx)));
+  const maxCodeCol = Math.max(0, codeRanked.columns.length - 1);
+
+  const present = new Set(nodes.map(node => node.id));
+  const docEdges = links.filter(edge =>
+    edge.sourceId !== edge.targetId
+    && present.has(edge.sourceId)
+    && present.has(edge.targetId)
+    && (docIds.has(edge.sourceId) || docIds.has(edge.targetId))
+  );
+
+  // Pair weights per doc edge: provider -> consumer (forward requires col[provider] < col[consumer]).
+  // Direct (non-gathered) wires are prioritized over compact opened-directory pair-lines so opening
+  // a folder around pinned files never flips an already-placed document across the diagram.
+  const docPairWeights = new Map<string, { provider: string; consumer: string; weight: number; directWeight: number }>();
+  for (const edge of docEdges) {
+    const pairKey = `${edge.targetId}\0${edge.sourceId}`;
+    const w = linksOf(edge);
+    const dw = edge.gathered === undefined ? w : 0;
+    const existing = docPairWeights.get(pairKey);
+    if (existing) {
+      existing.weight += w;
+      existing.directWeight += dw;
+    } else {
+      docPairWeights.set(pairKey, { provider: edge.targetId, consumer: edge.sourceId, weight: w, directWeight: dw });
+    }
+  }
+  const pairsTouching = new Map<string, { provider: string; consumer: string; weight: number; directWeight: number }[]>();
+  for (const pair of docPairWeights.values()) {
+    if (docIds.has(pair.provider)) (pairsTouching.get(pair.provider) ?? pairsTouching.set(pair.provider, []).get(pair.provider)!).push(pair);
+    if (docIds.has(pair.consumer)) (pairsTouching.get(pair.consumer) ?? pairsTouching.set(pair.consumer, []).get(pair.consumer)!).push(pair);
+  }
+
+  // Place each document directly linked to code at the column minimizing backward doc citations
+  // (direct wires first, then total weight, then forward span, tie-breaking right so mutual
+  // code<->doc pairs sit to the right of code).
+  const sortedDocs = [...docNodes].sort((a, b) => a.codeRelativePath.localeCompare(b.codeRelativePath));
+  const unplacedDocs: ExplorerNodePayload[] = [];
+  const pickColumn = (id: string, minCol: number, maxCol: number): number | null => {
+    const pairs = (pairsTouching.get(id) ?? []).filter(pair => {
+      const other = pair.provider === id ? pair.consumer : pair.provider;
+      return colOf.has(other);
+    });
+    if (pairs.length === 0) return null;
+    let bestCol = maxCol + 1;
+    let bestDirectBack = Infinity;
+    let bestBack = Infinity;
+    let bestSpan = Infinity;
+    for (let c = minCol - 1; c <= maxCol + 1; c++) {
+      let directBackWeight = 0;
+      let backWeight = 0;
+      let spanCost = 0;
+      for (const pair of pairs) {
+        if (pair.consumer === id) {
+          const pCol = colOf.get(pair.provider)!;
+          if (pCol >= c) {
+            directBackWeight += pair.directWeight;
+            backWeight += pair.weight;
+          } else {
+            spanCost += (c - pCol) * pair.weight;
+          }
+        } else {
+          const cCol = colOf.get(pair.consumer)!;
+          if (c >= cCol) {
+            directBackWeight += pair.directWeight;
+            backWeight += pair.weight;
+          } else {
+            spanCost += (cCol - c) * pair.weight;
+          }
+        }
+      }
+      const better = directBackWeight < bestDirectBack
+        || (directBackWeight === bestDirectBack && (
+          backWeight < bestBack
+          || (backWeight === bestBack && (spanCost < bestSpan || (spanCost === bestSpan && c > bestCol)))
+        ));
+      if (better) {
+        bestDirectBack = directBackWeight;
+        bestBack = backWeight;
+        bestSpan = spanCost;
+        bestCol = c;
+      }
+    }
+    return bestCol;
+  };
+
+  for (const doc of sortedDocs) {
+    const col = pickColumn(doc.id, 0, maxCodeCol);
+    if (col !== null) colOf.set(doc.id, col);
+    else unplacedDocs.push(doc);
+  }
+
+  // Iteratively place documents linked only through other placed documents.
+  let remaining = unplacedDocs;
+  while (remaining.length > 0) {
+    const nextRemaining: ExplorerNodePayload[] = [];
+    const currentMin = Math.min(0, ...colOf.values());
+    const currentMax = Math.max(maxCodeCol, ...colOf.values());
+    let progress = false;
+    for (const doc of remaining) {
+      const col = pickColumn(doc.id, currentMin, currentMax);
+      if (col !== null) {
+        colOf.set(doc.id, col);
+        progress = true;
+      } else {
+        nextRemaining.push(doc);
+      }
+    }
+    if (!progress) break;
+    remaining = nextRemaining;
+  }
+
+  // Any remaining disconnected doc-only components rank cleanly among themselves.
+  if (remaining.length > 0) {
+    const remIds = new Set(remaining.map(node => node.id));
+    const remLinks = docEdges.filter(edge => remIds.has(edge.sourceId) && remIds.has(edge.targetId));
+    const remRanked = rankBranchesCore(remaining, remLinks, options);
+    const offset = (options.alignComponents ?? "right") === "left"
+      ? 0
+      : Math.max(0, maxCodeCol - Math.max(0, remRanked.columns.length - 1));
+    remRanked.columns.forEach((col, idx) => col.forEach(node => colOf.set(node.id, offset + idx)));
+  }
+
+  // Normalize columns to contiguous 0..k and classify every doc edge against the final columns.
+  const used = [...new Set(colOf.values())].sort((a, b) => a - b);
+  const norm = new Map(used.map((value, idx) => [value, idx] as const));
+  const back = new Set(codeRanked.back);
+  for (const edge of docEdges) {
+    if (colOf.get(edge.targetId)! >= colOf.get(edge.sourceId)!) {
+      back.add(edgeKey(edge));
+    }
+  }
+  const columns: ExplorerNodePayload[][] = [];
+  for (const node of nodes) {
+    const col = norm.get(colOf.get(node.id)!)!;
+    (columns[col] ??= []).push(node);
+  }
+  for (const list of columns) list.sort((a, b) => a.codeRelativePath.localeCompare(b.codeRelativePath));
+  return { columns, back, cycles: codeRanked.cycles };
+}
+
+function rankBranchesCore(nodes: ExplorerNodePayload[], links: LocalEdge[], options: RankingOptions = {}): BranchRanking {
   const pull = Math.max(0, options.pull ?? 0);
   const tie = options.tie ?? "fewest";
   const ids = nodes.map(node => node.id);

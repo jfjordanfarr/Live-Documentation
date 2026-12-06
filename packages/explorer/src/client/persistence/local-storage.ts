@@ -39,14 +39,13 @@ export type PersistedUi = {
   tuning?: SavedTuning;
 };
 
-/** Returns the factory-default filter set (code, tests, and unsupported visible; assets and documents, cited and citing, hidden). */
+/** Returns the factory-default filter set: all five Display checkboxes ticked (`true`). */
 export const getDefaultFilters = (): ExplorerFilters => ({
   showCode: true,
   showTests: true,
-  showAssets: false,
-  showUnsupported: true,
-  showRelatedDocs: false,
-  showCitingDocs: false
+  showAssets: true,
+  showDocs: true,
+  showUnsupported: true
 });
 
 /** Returns the factory-default tuning configuration for bezier curves and the local-map layout. */
@@ -184,17 +183,15 @@ export const readPersistedUi = (): PersistedUi | null => {
       const showCode = readBoolean(parsedFilters.showCode);
       const showTests = readBoolean(parsedFilters.showTests);
       const showAssets = readBoolean(parsedFilters.showAssets);
+      const showDocs = readBoolean(parsedFilters.showDocs);
       // Show Unsupported Files was saved as `showUnread` from 2026-12-03 until the rename of 2026-12-04, and is read under either name.
       const showUnsupported = readBoolean(parsedFilters.showUnsupported ?? parsedFilters.showUnread);
-      const showRelatedDocs = readBoolean(parsedFilters.showRelatedDocs);
-      const showCitingDocs = readBoolean(parsedFilters.showCitingDocs);
       result.filters = {
         ...(showCode !== undefined ? { showCode } : null),
         ...(showTests !== undefined ? { showTests } : null),
         ...(showAssets !== undefined ? { showAssets } : null),
-        ...(showUnsupported !== undefined ? { showUnsupported } : null),
-        ...(showRelatedDocs !== undefined ? { showRelatedDocs } : null),
-        ...(showCitingDocs !== undefined ? { showCitingDocs } : null)
+        ...(showDocs !== undefined ? { showDocs } : null),
+        ...(showUnsupported !== undefined ? { showUnsupported } : null)
       };
     }
 

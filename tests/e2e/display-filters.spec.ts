@@ -41,7 +41,7 @@ test("Show Unsupported Files is visible in 3D, hides unsupported spheres and leg
     view: "map",
     perspective: "3d",
     spatialLayout: "structure",
-    filters: { showCode: true, showTests: true, showAssets: false, showUnsupported: true, showRelatedDocs: false, showCitingDocs: false }
+    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
   })}`);
   await settled3D(page, "3D Structure initial with Unsupported checked");
 
@@ -75,7 +75,7 @@ test("Show Unsupported Files is visible in 3D, hides unsupported spheres and leg
     perspective: "3d",
     spatialLayout: "structure",
     pinSet: { entries: [{ nodeId: UNSUPPORTED_ROOT, symbol: "*" }] },
-    filters: { showCode: true, showTests: true, showAssets: false, showUnsupported: false, showRelatedDocs: false, showCitingDocs: false }
+    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: false }
   })}`);
   await settled3D(page, "3D Structure pinned unsupported with filter unchecked");
   await expect(unsupportedToggle).not.toBeChecked();
@@ -105,16 +105,21 @@ test("Show Code filters working code out of 2D cards, closed folder cells and le
   await expect(codeToggle).toBeVisible();
   await expect(codeToggle).toBeChecked();
   await expect(page.locator("label", { has: codeToggle })).toHaveText("Show Code");
-  // Show Code stands first in Display filters, before Show Tests.
+  // Exact Display checkbox order in both 2D and 3D: Code, Tests, Assets, Docs, Unsupported Files (all checked by default).
   const displayLabels = await page.locator(".sidebar-section", { has: codeToggle }).locator(".sidebar-checkbox").allInnerTexts();
-  expect(displayLabels.slice(0, 4)).toEqual(["Show Code", "Show Tests", "Show Assets", "Show Unsupported Files"]);
+  expect(displayLabels).toEqual(["Show Code", "Show Tests", "Show Assets", "Show Docs", "Show Unsupported Files"]);
+  for (const id of ["code", "tests", "assets", "docs", "unsupported"]) {
+    await expect(page.locator(`#filter-toggle-${id}`), `#filter-toggle-${id} defaults checked`).toBeChecked();
+  }
 
-  // Uncheck Show Code and Show Unsupported Files -> only tests remain.
+  // Uncheck Show Code, Show Assets, Show Docs, and Show Unsupported Files -> only tests remain.
   await codeToggle.uncheck();
+  await page.locator("#filter-toggle-assets").uncheck();
+  await page.locator("#filter-toggle-docs").uncheck();
   await page.locator("#filter-toggle-unsupported").uncheck();
   await localMapStill(page);
 
-  await expect.poll(() => urlFilters(page)).toMatchObject({ showCode: false, showTests: true, showAssets: false, showUnsupported: false });
+  await expect.poll(() => urlFilters(page)).toMatchObject({ showCode: false, showTests: true, showAssets: false, showDocs: false, showUnsupported: false });
   const cardIds = await page.locator("#map-container .node-card").evaluateAll(els => els.map(el => el.getAttribute("data-id") ?? ""));
   expect(cardIds.length, "test cards remain visible").toBeGreaterThan(0);
   expect(cardIds.every(id => id.endsWith(".test.ts")), `only test cards shown: ${cardIds.join(", ")}`).toBe(true);
@@ -163,9 +168,11 @@ test("3D docs-only mode renders project documentation without source files when 
   })}`);
   await settled3D(page, "3D Structure default");
 
-  // Uncheck all four source file filters -> clean empty state, zero spheres, empty legend.
+  // Uncheck all five Display filters -> clean empty state, zero spheres, empty legend.
   await page.locator("#filter-toggle-code").uncheck();
   await page.locator("#filter-toggle-tests").uncheck();
+  await page.locator("#filter-toggle-assets").uncheck();
+  await page.locator("#filter-toggle-docs").uncheck();
   await page.locator("#filter-toggle-unsupported").uncheck();
   await expect(page.locator(".force-graph-empty")).toBeVisible();
   await expect(page.locator(".force-graph-empty")).toContainText("No files match the current filters.");
@@ -180,9 +187,8 @@ test("3D docs-only mode renders project documentation without source files when 
     return raw ? (JSON.parse(raw) as { filters?: { showCode?: boolean } }).filters?.showCode : undefined;
   }, PERSISTED_UI_KEY)).toBe(false);
 
-  // Enable Related Docs and Citing Docs -> pure documentation tree appears in 3D Structure!
-  await page.locator("#filter-toggle-related-docs").check();
-  await page.locator("#filter-toggle-citing-docs").check();
+  // Enable unified Show Docs -> pure documentation tree appears in 3D Structure!
+  await page.locator("#filter-toggle-docs").check();
   await settled3D(page, "3D Structure docs-only");
   await expect(page.locator(".force-graph-empty")).toBeHidden();
 
@@ -211,16 +217,85 @@ test("3D docs-only mode renders project documentation without source files when 
     showCode: false,
     showTests: false,
     showAssets: false,
-    showUnsupported: false,
-    showRelatedDocs: true,
-    showCitingDocs: true
+    showDocs: true,
+    showUnsupported: false
   });
   await page.reload();
   await settled3D(page, "3D Flow docs-only after reload");
   await expect(page.locator("#filter-toggle-code")).not.toBeChecked();
-  await expect(page.locator("#filter-toggle-related-docs")).toBeChecked();
+  await expect(page.locator("#filter-toggle-docs")).toBeChecked();
   const reloadedFlow = await renderedNodes(page);
   expect(reloadedFlow.length).toBeGreaterThan(0);
   expect(reloadedFlow.every(node => node.id.startsWith("related:"))).toBe(true);
+  expect(errors, "no console or page errors").toEqual([]);
+});
+
+test("Show Docs works in 2D: renders clickable Document cards, updates the legend, opens Markdown in the reader, and preserves Documented backing marks", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(err.message));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+
+  const subject = "packages/explorer/src/client/palette.ts";
+  await page.goto(`/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    selectedNodeId: subject,
+    pinSet: { entries: [{ nodeId: subject, symbol: "*" }] }
+  })}`);
+  await page.locator(`#map-container .node-card[data-id="${subject}"]`).waitFor({ timeout: 30_000 });
+  await localMapStill(page);
+
+  const docsToggle = page.locator("#filter-toggle-docs");
+  await expect(docsToggle).toBeVisible();
+  await expect(docsToggle).toBeChecked();
+  // Documented backing mark stays visible on palette.ts when Show Docs is enabled.
+  const paletteCard = page.locator(`#map-container .node-card[data-id="${subject}"]`);
+  await expect(paletteCard).toHaveClass(/doc-backed/);
+
+  // Real Document cards or closed Document cells appear by default for palette.ts's citing/related docs.
+  const docCards = page.locator("#map-container .node-card.local-file-document");
+  const docCells = page.locator('#map-container .local-cell[data-kind="document"]');
+  await expect.poll(async () => (await docCards.count()) + (await docCells.count())).toBeGreaterThan(0);
+  await expect(page.locator("#local-legend-kinds .legend-word", { hasText: /^Document$/u })).toHaveCount(1);
+
+  // Open a direct 2D Document card (pinning README.md's directory or clicking a visible doc card).
+  await page.goto(`/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    openDirectories: new Set([""])
+  })}`);
+  await page.locator("#map-container .branch-mode").waitFor({ timeout: 30_000 });
+  await localMapStill(page);
+  const firstDocCard = page.locator("#map-container .node-card.local-file-document").first();
+  await expect(firstDocCard).toBeVisible();
+  await expect(page.locator("#local-legend-kinds .legend-word", { hasText: /^Document$/u })).toHaveCount(1);
+
+  // Clicking the Document card's name opens its Markdown in the Detail Panel reader.
+  const docId = (await firstDocCard.getAttribute("data-id"))!;
+  const docFileName = docId.replace(/^related:/u, "").split("/").pop()!;
+  await firstDocCard.locator(".local-file-name").click();
+  const detailPanel = page.locator("#detail-panel");
+  await expect(detailPanel).toHaveClass(/visible/);
+  await expect(detailPanel).toContainText(docFileName);
+
+  // Unchecking Show Docs removes Document cards and Document kind from legend while preserving Documented marks.
+  await page.goto(`/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    selectedNodeId: subject,
+    pinSet: { entries: [{ nodeId: subject, symbol: "*" }] }
+  })}`);
+  await page.locator(`#map-container .node-card[data-id="${subject}"]`).waitFor({ timeout: 30_000 });
+  await localMapStill(page);
+  await docsToggle.uncheck();
+  await localMapStill(page);
+  await expect(page.locator("#map-container .node-card.local-file-document")).toHaveCount(0);
+  await expect(page.locator('#map-container .local-cell[data-kind="document"]')).toHaveCount(0);
+  await expect(page.locator("#local-legend-kinds .legend-word", { hasText: /^Document$/u })).toHaveCount(0);
+  await expect(page.locator(`#map-container .node-card[data-id="${subject}"]`)).toHaveClass(/doc-backed/);
   expect(errors, "no console or page errors").toEqual([]);
 });

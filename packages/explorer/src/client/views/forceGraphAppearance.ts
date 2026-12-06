@@ -22,7 +22,7 @@ export interface SpatialNodeStyle { color: Colour; label: string; hollow?: true 
 
 /** The kind each archetype is drawn as; a document cited or citing is a `related-doc`. */
 const KIND_OF_ARCHETYPE: Readonly<Record<string, SpatialKind>> = {
-  implementation: "implementation", test: "test", asset: "asset", [UNSUPPORTED_ARCHETYPE]: "unsupported", "related-doc": "document", directory: "directory", other: "other"
+  implementation: "implementation", test: "test", asset: "asset", [UNSUPPORTED_ARCHETYPE]: "unsupported", "related-doc": "document", document: "document", directory: "directory", other: "other"
 };
 
 /**

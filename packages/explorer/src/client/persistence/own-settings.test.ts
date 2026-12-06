@@ -12,17 +12,17 @@ import { createOwnSettings, type Settings } from "./own-settings";
 
 const defaults = (): Settings => ({ filters: getDefaultFilters(), tuning: getDefaultTuning() });
 
-/** A reader whose own settings are Related Docs shown and a column gap of 140. */
+/** A reader whose own settings are Docs hidden and a column gap of 140. */
 const readersOwn = (): Settings => {
   const own = defaults();
-  own.filters.showRelatedDocs = true;
+  own.filters.showDocs = false;
   own.tuning.localMap.columnGap = 140;
   return own;
 };
 
 /** The page as it starts on a link: the reader's own with the link's layout and switches over them. */
 const onLink = (own: Settings): Settings => ({
-  filters: { ...own.filters, showTests: false, showCitingDocs: true, showRelatedDocs: false },
+  filters: { ...own.filters, showTests: false, showDocs: true },
   tuning: applyLayoutSettings(own.tuning, { localMap: { columnGap: 60, bandGap: 40 } })
 });
 
@@ -35,16 +35,16 @@ describe("the reader's own settings beside what the page shows", () => {
     const settings = createOwnSettings(own, shown);
     shown.tuning.localMap.itemGap = 40;
     settings.act(shown);
-    expect(saved(settings.own())).toEqual({ filters: { showRelatedDocs: true }, tuning: { localMap: { columnGap: 140, itemGap: 40 } } });
+    expect(saved(settings.own())).toEqual({ filters: { showDocs: false }, tuning: { localMap: { columnGap: 140, itemGap: 40 } } });
   });
 
   it("saves only the Display switch the reader turned", () => {
     const own = readersOwn();
     const shown = onLink(own);
     const settings = createOwnSettings(own, shown);
-    shown.filters.showAssets = true;
+    shown.filters.showAssets = false;
     settings.act(shown);
-    expect(saved(settings.own())).toEqual({ filters: { showRelatedDocs: true, showAssets: true }, tuning: { localMap: { columnGap: 140 } } });
+    expect(saved(settings.own())).toEqual({ filters: { showDocs: false, showAssets: false }, tuning: { localMap: { columnGap: 140 } } });
   });
 
   it("takes a lever moved to a link's own value as the reader's choice", () => {
@@ -78,7 +78,7 @@ describe("the reader's own settings beside what the page shows", () => {
     expect(settings.own().tuning.localMap.columnGap, "the entry's value is not the reader's").toBe(120);
     shown.tuning.localMap.itemGap = 40;
     settings.act(shown);
-    expect(saved(settings.own())).toEqual({ filters: { showRelatedDocs: true }, tuning: { localMap: { columnGap: 120, itemGap: 40 } } });
+    expect(saved(settings.own())).toEqual({ filters: { showDocs: false }, tuning: { localMap: { columnGap: 120, itemGap: 40 } } });
   });
 
   it("Reset to defaults is the reader's act on every Tuning setting, the frame and the reading kept, the switches untouched", () => {
@@ -91,7 +91,7 @@ describe("the reader's own settings beside what the page shows", () => {
     Object.assign(shown.tuning.localMap, getDefaultTuning().localMap);
     settings.resetTuning(getDefaultTuning(), shown);
     settings.act(shown);
-    expect(saved(settings.own())).toEqual({ filters: { showRelatedDocs: true }, tuning: { appearance: { frame: "bare", reads: "usesFirst" } } });
+    expect(saved(settings.own())).toEqual({ filters: { showDocs: false }, tuning: { appearance: { frame: "bare", reads: "usesFirst" } } });
   });
 
   it("a reset taken back gives the reader their own Tuning as it was, not the link's", () => {
@@ -105,7 +105,7 @@ describe("the reader's own settings beside what the page shows", () => {
     Object.assign(shown.tuning.localMap, before.localMap);
     settings.undoResetTuning(shown);
     settings.act(shown);
-    expect(saved(settings.own())).toEqual({ filters: { showRelatedDocs: true }, tuning: { localMap: { columnGap: 140 } } });
+    expect(saved(settings.own())).toEqual({ filters: { showDocs: false }, tuning: { localMap: { columnGap: 140 } } });
   });
 
   it("a reset taken back keeps a change of the reading made while the reset stood", () => {

@@ -22,7 +22,7 @@ import { loadGraph } from "./still-picture";
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const ESTATE = "/samples/estate/";
-const entry = (base = "/"): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", filters: { showTests: true, showAssets: false } })}`;
+const entry = (base = "/"): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true } })}`;
 
 /** Choose the wrappers and the hops before the page starts, as saved Tuning choices, keeping the suite's still Local Map search and its arrival at reading size (still-picture.ts, AT_READING_SIZE, written out here because the page runs this). */
 async function choose(page: Page, look: GroupWrappers, hops: number): Promise<void> {

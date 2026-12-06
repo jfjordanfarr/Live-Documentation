@@ -507,7 +507,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   delete root.dataset.flowShapes;
   delete root.dataset.flowShapeMs;
   if (explored.arrangement) {
-    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showCode !== false, state.filters.showTests, state.filters.showAssets, state.filters.showUnsupported !== false, tuning]);
+    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showCode !== false, state.filters.showTests, state.filters.showAssets, state.filters.showDocs !== false, state.filters.showUnsupported !== false, tuning]);
     let chosenShape = stage.flowShapes.get(key);
     if (!chosenShape) {
       const shaping = performance.now();
