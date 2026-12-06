@@ -6,7 +6,7 @@ import type { ArrivalFraming, CameraFraming, StepFraming } from "../../packages/
 import { ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S } from "../../packages/explorer/src/client/views/localView/camera-intent";
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
 import { choose } from "./search-bar";
-import { askEveryCard, AT_READING_SIZE, EVERY_CARD, loadGraph, localMapSettled } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, EVERY_CARD, loadGraph, localMapSettled, panIntoView } from "./still-picture";
 
 /**
  * The 2D camera follows the intent a gesture declares (2026-11-19). A step from inside the map keeps the camera's scale
@@ -83,7 +83,15 @@ const card = (id: string): string => `#map-container .node-card[data-id="${id}"]
 async function openHistoryFiles(page: Page) {
   const trigger = page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-field .local-directory-cells-trigger:not([hidden])`).first();
   await expect(trigger).toBeVisible();
-  await trigger.click();
+  const following = (await follow(page).count()) > 0 && await follow(page).getAttribute("aria-pressed") === "true";
+  if (following) {
+    // Keyboard activation keeps Follow pins active even when the repository's growth shifts history's handle above the frame.
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+  } else {
+    await panIntoView(page, trigger);
+    await trigger.click();
+  }
   const picker = page.locator(`.local-cells-picker[data-directory="${HISTORY}"]`);
   await expect(picker).toBeVisible();
   return picker.locator(".local-cells-picker__item--file");
@@ -751,7 +759,9 @@ test("Least Pan: a directory opened by the handle on its drawn label is a step, 
   test.setTimeout(120_000);
   const { context, page } = await visitStep(browser, "least");
   const before = await scaleOf(page);
-  await page.getByRole("button", { name: `Open ${HISTORY}`, exact: true }).click();
+  const openHistory = page.getByRole("button", { name: `Open ${HISTORY}`, exact: true });
+  await panIntoView(page, openHistory);
+  await openHistory.click();
   await expect(page.locator(`${band(HISTORY)}`)).toHaveCount(1, { timeout: 15_000 });
   await still(page);
   expect(await scaleOf(page), "a step keeps the scale").toBeCloseTo(before, 6);
@@ -767,7 +777,9 @@ for (const step of ["whole", "lines"] as const) {
     test.setTimeout(120_000);
     const { context, page } = await visitStep(browser, step);
     const before = await scaleOf(page);
-    await page.getByRole("button", { name: `Open ${HISTORY}`, exact: true }).click();
+    const openHistory = page.getByRole("button", { name: `Open ${HISTORY}`, exact: true });
+    await panIntoView(page, openHistory);
+    await openHistory.click();
     await expect(page.locator(`${band(HISTORY)}`)).toHaveCount(1, { timeout: 15_000 });
     await still(page);
     expect(await scaleOf(page), "the scale kept: an ease out that cannot deliver the whole is not taken").toBeCloseTo(before, 6);
@@ -813,7 +825,9 @@ test("Cut Counted: the edges past which an opened directory goes on each say how
   test.setTimeout(120_000);
   const { context, page } = await visitStep(browser, "least");
   await expect(page.locator("#tuning-cut-counted")).toHaveCount(0);
-  await page.getByRole("button", { name: `Open ${HISTORY}`, exact: true }).click();
+  const openHistory = page.getByRole("button", { name: `Open ${HISTORY}`, exact: true });
+  await panIntoView(page, openHistory);
+  await openHistory.click();
   await expect(page.locator(`${band(HISTORY)}`)).toHaveCount(1, { timeout: 15_000 });
   await still(page);
   // What the page says is what the page shows: each sign's count is the number of the directory's cards past its edge.
@@ -869,11 +883,11 @@ test("a folder chosen in the search stands whole in the frame, not centred on it
   const page = await context.newPage();
   await page.goto(ESTATE);
   await page.waitForSelector("#view-world.active", { timeout: 20_000 });
-  await choose(page, "subject", "PaymentService", { directory: "PaymentService" });
-  await expect(page.locator(band("PaymentService"))).toHaveCount(1, { timeout: 15_000 });
+  await choose(page, "subject", "PaymentService/Data", { directory: "PaymentService/Data" });
+  await expect(page.locator(band("PaymentService/Data"))).toHaveCount(1, { timeout: 15_000 });
   await still(page);
-  const frame = await frameOf(page), drawn = (await boxOf(page, band("PaymentService")))!;
-  expect(drawn.bottom - drawn.top, "the estate's PaymentService fits the frame at its scale").toBeLessThan(frame.bottom - frame.top);
+  const frame = await frameOf(page), drawn = (await boxOf(page, band("PaymentService/Data")))!;
+  expect(drawn.bottom - drawn.top, "the estate's PaymentService/Data fits the frame at its scale").toBeLessThan(frame.bottom - frame.top);
   expect(inside(drawn, frame), `the folder ${JSON.stringify(drawn)} whole inside ${JSON.stringify(frame)}`).toBe(true);
   const above = drawn.top - frame.top, below = frame.bottom - drawn.bottom;
   expect(Math.abs(above - below), `centred: ${above} px above it, ${below} px below`).toBeLessThan(24);

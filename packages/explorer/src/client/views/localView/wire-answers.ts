@@ -59,8 +59,8 @@ export const WIRE_LIT = "wire-lit";
 /** How far a press may travel and still be a press (the 2D map's slop, controller.ts). */
 const PRESS_SLOP = 6;
 
-/** What takes the pointer before a wire's reach does: everything of a card, any control, and a returning lace. */
-const BEFORE_A_WIRE = ".node-card, .local-directory-closed, button, a[href], input, select, textarea, summary, [role='button'], .connection-path.returning";
+/** What takes the pointer before a wire's reach does: everything of a card, any closed folder or Show/Fold control, any control, and a returning lace. */
+const BEFORE_A_WIRE = ".node-card, .local-directory-closed, .local-directory-joined, button, a[href], input, select, textarea, summary, [role='button'], .connection-path.returning";
 /** A wire's reach on the screen, in pixels (local.css, `.wire-band`), and what a wire's own width adds where it is wider. */
 const REACH_PX = 12, REACH_OVER_WIRE = 6;
 
@@ -299,10 +299,15 @@ export class WireAnswers {
     const size = { width: this.panel.offsetWidth, height: this.panel.offsetHeight };
     if (!shown.offset) {
       const ends = new Set([shown.band.dataset.sourceId, shown.band.dataset.targetId]);
-      const avoid: Avoid[] = [...this.host.container.querySelectorAll<HTMLElement>(".node-card")].flatMap(card => {
-        const box = card.getBoundingClientRect();
-        if (box.right < view.left || box.left > view.right || box.bottom < view.top || box.top > view.bottom) return [];
-        return [{ box: { left: box.left - view.left, top: box.top - view.top, right: box.right - view.left, bottom: box.bottom - view.top }, weight: ends.has(card.dataset.id) ? 4 : 1 }];
+      const avoid: Avoid[] = [...this.host.container.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-joined")].flatMap(element => {
+        const box = element.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0 || box.right < view.left || box.left > view.right || box.bottom < view.top || box.top > view.bottom) return [];
+        const weight = element.classList.contains("local-directory-joined")
+          ? 4
+          : element.classList.contains("local-directory-closed")
+            ? 2
+            : ends.has(element.dataset.id) ? 4 : 1;
+        return [{ box: { left: box.left - view.left, top: box.top - view.top, right: box.right - view.left, bottom: box.bottom - view.top }, weight }];
       });
       const room = { left: 12, top: 12, right: view.width - 12, bottom: view.height - 12 };
       const at = panelBeside({ left: x - 6, top: y - 6, right: x + 6, bottom: y + 6 }, size, room, avoid);
@@ -367,17 +372,23 @@ export class WireAnswers {
     const at = { x: event.clientX, y: event.clientY };
     const band = this.bandUnder(event.target, at.x, at.y);
     this.point(band, at);
-    this.lookAtRest(band, at);
+    this.lookAtRest(band, at, event.target);
   };
 
   /**
    * Whether a rested pointer's words stay though the pointer is off their wire: it is on the panel, a press begun in the
-   * panel is still held, or it is on its way to the panel from the point the words were asked at (pointerRest.ts).
+   * panel is still held, or it is over map ground on its way to the panel from the point the words were asked at
+   * (pointerRest.ts). Anything that takes the pointer before a wire (a card, closed folder, or control outside the panel)
+   * claims the pointer at once rather than staying dimmed behind a wire's words.
    */
-  private keepsWords(at: { x: number; y: number } | null): boolean {
+  private keepsWords(at: { x: number; y: number } | null, target: EventTarget | null = null): boolean {
     const shown = this.shown;
     if (!shown || shown.pinned || !at) return false;
     if (this.pressInPanel) return true;
+    let element = target instanceof Element ? target : null;
+    if (element === this.hand) element = document.elementsFromPoint(at.x, at.y).find(hit => hit !== this.hand) ?? null;
+    if (element && this.panel.contains(element)) return true;
+    if (element?.closest(BEFORE_A_WIRE)) return false;
     const panel = this.panel.getBoundingClientRect();
     const rect = this.host.layer()?.getBoundingClientRect();
     if (!rect) return false;
@@ -391,7 +402,7 @@ export class WireAnswers {
     this.lookAtRest(null, null);
   };
 
-  private lookAtRest(band: SVGElement | null, at: { x: number; y: number } | null): void {
+  private lookAtRest(band: SVGElement | null, at: { x: number; y: number } | null, target: EventTarget | null = null): void {
     const now = performance.now();
     this.touched = band;
     if (at) this.touchedAt = at;
@@ -408,7 +419,7 @@ export class WireAnswers {
       if (!rested || rested === shown.band) return;
     }
     if (rested && rested !== shown?.band && rested !== this.dismissed && this.touchedAt) this.show(rested, this.anchorAt(this.touchedAt.x, this.touchedAt.y), false);
-    else if (!rested && shown && !shown.pinned && shown.band !== document.activeElement && !this.keepsWords(at)) this.close();
+    else if (!rested && shown && !shown.pinned && shown.band !== document.activeElement && !this.keepsWords(at, target)) this.close();
     else if (!rested && shown && !shown.pinned) this.relight();
   }
 

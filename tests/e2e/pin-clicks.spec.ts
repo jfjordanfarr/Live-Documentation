@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { localMapSettled, panIntoView } from "./still-picture";
+import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
 
 /**
  * Direct Pin controls retain what they name while a name's click reads its description (2026-11-05; from 2026-10-19 to
@@ -23,7 +23,8 @@ const PAYMENT_RESULT = "Portal/Models/PaymentResultModel.cs";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-/** These journeys read the growing composition's recorded facts and in-place descriptions, so they keep it (2026-11-05). */
+/** These journeys press direct symbol Pin and Centre controls at reading size rather than testing pull-back arrival. */
+test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
 /** The pins the address carries, as file#symbol. */
 const pins = (page: Page): string[] => {
@@ -134,12 +135,12 @@ test("Centre makes a neighbour the subject without a pin; double-clicking anothe
   await localMapSettled(page);
   expect(pins(page), "reading never adds a pin").toEqual([]);
   expect(await subject(page), "and nothing recentres").toBe(MODELS);
-  await expect(page.locator("#detail-panel"), "a name reads its card; the evidence reader is behind More").not.toHaveClass(/visible/);
+  await expect(page.locator("#detail-panel"), "double-clicking a card title does not open the evidence reader").not.toHaveClass(/visible/);
 });
 
 for (const gesture of [
-  { name: "symbol label", selector: ".symbol-label", inspectsType: false },
-  { name: "recorded return type", selector: ".local-reading-types a", inspectsType: true }
+  { name: "symbol label", inspectsType: false },
+  { name: "recorded return type", inspectsType: true }
 ] as const) {
   test(`double-clicking an estate ${gesture.name} keeps the source as subject and adds no pin`, async ({ page }) => {
     await page.goto(`/samples/estate/?view=local&node=${encodeURIComponent(GATEWAY_CLIENT)}`);
@@ -148,12 +149,18 @@ for (const gesture of [
 
     const labelWrapper = row(page, GATEWAY_CLIENT, "GetPaymentAsync");
     await panIntoView(page, labelWrapper);
-    const target = gesture.inspectsType
-      ? card(page, GATEWAY_CLIENT).locator('.symbol-row[data-symbol="GetPaymentAsync"]').locator(gesture.selector).first()
-      : labelWrapper.locator(gesture.selector);
-    if (gesture.inspectsType) await expect(target).toHaveAttribute("data-node-id", PAYMENT_RESULT);
-    await panIntoView(page, target);
-    await target.dblclick();
+    if (gesture.inspectsType) {
+      // On fixed-slot cards, recorded return types live inside the symbol inspector rather than inline on the card.
+      await labelWrapper.locator(".local-symbol-more").click();
+      await page.getByRole("menuitem", { name: "Inspect GetPaymentAsync", exact: true }).click();
+      const target = page.locator(`#detail-panel .node-link[data-node-id="${PAYMENT_RESULT}"]`).first();
+      await expect(target).toBeVisible();
+      await target.dblclick();
+    } else {
+      const target = labelWrapper.locator(".symbol-label");
+      await panIntoView(page, target);
+      await target.dblclick();
+    }
     await localMapSettled(page);
 
     await expect(page.locator("#map-container .node-card.local-focus"), "a pin, reading or inspection must not move the subject").toHaveAttribute("data-id", GATEWAY_CLIENT);
@@ -164,10 +171,11 @@ for (const gesture of [
       await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
       await expect(page.locator("#detail-title")).toHaveText("PaymentResultModel.cs");
     } else {
-      // A name reads its description (2026-11-05); two clicks open and fold it, and the evidence reader stays closed.
-      await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+      // On fixed-slot cards, clicking a described symbol name opens its reading dialog without pinning or moving the subject.
+      await expect(page.locator("#detail-panel")).toHaveClass(/reading-dialog/u);
+      await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
       const snapshot = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-      expect(snapshot.inspection ?? null).toBeNull();
+      expect(snapshot.inspection).toMatchObject({ kind: "file", nodeId: GATEWAY_CLIENT, symbol: "GetPaymentAsync", presentation: "reading" });
     }
   });
 }

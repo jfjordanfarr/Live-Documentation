@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { AT_READING_SIZE, EVERY_CARD, localMapSettled, SHELF, SHELF_HUB } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapSettled, panIntoView, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * Hidden Files, a trial of 2026-11-17 behind Tuning → 2D Layout (the owner: "Could those be represented as cute little
@@ -263,7 +263,9 @@ test("the bundled cell cluster is one stop in the tab order; Enter opens the pic
 test("under the name the bundled field trigger is >= 24 px, fans out to pin a file into view, and open air in the field still opens the directory", async ({ browser }) => {
   test.setTimeout(240_000);
   let { context, page } = await visit(browser);
-  const field = page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-field`);
+  const label = page.locator(`.local-directory-label[data-directory="${HISTORY}"]`);
+  await panIntoView(page, label);
+  const field = label.locator(".local-directory-field");
   const trigger = field.locator(".local-directory-cells-trigger:not([hidden])");
   await expect(trigger).toBeVisible();
   const triggerBox = (await trigger.boundingBox())!;
@@ -287,6 +289,7 @@ test("under the name the bundled field trigger is >= 24 px, fans out to pin a fi
   await context.close();
   // The field's air outside the cluster trigger is still the handle's strip: a press there opens the directory.
   ({ context, page } = await visit(browser));
+  await panIntoView(page, page.locator(`.local-directory-label[data-directory="${HISTORY}"]`));
   const air = await page.evaluate(directory => {
     const label = document.querySelector<HTMLElement>(`.local-directory-label[data-directory="${directory}"]`)!;
     const handle = label.querySelector(".local-directory-handle")!.getBoundingClientRect(), box = label.querySelector(".local-directory-field")!.getBoundingClientRect();

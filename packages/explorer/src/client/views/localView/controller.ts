@@ -3365,7 +3365,8 @@ export class LocalViewController implements LocalViewApi {
         // A directory's body can begin a pan. A stationary hold ends that press before showing its actions.
         this.pointers.delete(pending.pointerId);
         if (this.isDragging) handleDragEnd(this.runtime, this.viewport, () => this.updateMapTransform());
-        context(target, { x: pending.x, y: pending.y });
+        // Inset by 4 px so the finger's lift point sits inside the menu's 6 px padding ground rather than outside its 8 px border-radius corner.
+        context(target, { x: pending.x - 4, y: pending.y - 4 });
       }, 550);
     };
     const pointerMove = (event: PointerEvent): void => {
@@ -3378,6 +3379,10 @@ export class LocalViewController implements LocalViewApi {
         clearTimer();
         if (event.type === "pointercancel") press.cancelled = true;
       }
+    };
+    const mouseDown = (event: MouseEvent): void => {
+      // If a held touch opened a menu clamped away from the finger, keep the compatibility mousedown from stealing menu focus.
+      if (press?.held) event.preventDefault();
     };
     const click = (event: MouseEvent): void => {
       const suppress = event.detail !== 0 && (multiPointerGesture || (press && (press.cancelled || press.held)));
@@ -3421,6 +3426,7 @@ export class LocalViewController implements LocalViewApi {
     const blur = (): void => { cancel(); pressed.clear(); };
     const visibility = (): void => { if (document.visibilityState !== "visible") blur(); };
     this.viewport.addEventListener("pointerdown", pointerDown, true);
+    this.viewport.addEventListener("mousedown", mouseDown, true);
     this.viewport.addEventListener("click", click, true);
     this.viewport.addEventListener("contextmenu", contextMenu);
     this.viewport.addEventListener("keydown", keyDown);
@@ -3436,6 +3442,7 @@ export class LocalViewController implements LocalViewApi {
     this.disposeItemEvents = () => {
       clearTimer();
       this.viewport.removeEventListener("pointerdown", pointerDown, true);
+      this.viewport.removeEventListener("mousedown", mouseDown, true);
       this.viewport.removeEventListener("click", click, true);
       this.viewport.removeEventListener("contextmenu", contextMenu);
       this.viewport.removeEventListener("keydown", keyDown);

@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { localMapSettled } from "./still-picture";
+import { EVERY_CARD, localMapSettled } from "./still-picture";
 
-const SUBJECT = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
+// A described subject whose symbol rows still cross when the continuing search improves on the ranked order after first
+// paint (PaymentService.cs dropped to three rows once synthetic endpoint duplicates were merged into doorway rows).
+const SUBJECT = "packages/engine/src/live-docs/graph.ts";
 
 interface RowFrame { moving: boolean; order: string[]; overlaps: number; exposed: number }
 
@@ -11,11 +13,10 @@ test.use({ viewport: { width: 900, height: 700 } });
 
 for (const searching of [false, true]) {
   test(`expanded symbol text stays separate ${searching ? "while the search changes row order" : "with the search disabled"}`, async ({ page }) => {
-    // The searching case needs the search to move this card's rows after the picture. Since eight starts before the
-    // picture and a least gain of 0.1 per cent became the defaults (2026-11-30) it does not here: the order it used to
-    // move to is found before the picture, or gains less than the least, and the rows never change. So this case asks
-    // for the search as it was until then, two starts and no least gain, whose moves are made by the same code.
-    const search = searching ? { searchStarts: 32, orderStarts: 2, searchLeastGain: 0 } : { searchStarts: 0 };
+    // The searching case needs the continuing search to reorder this card's rows after first paint: starting from the
+    // ranked order alone (`orderStarts: 0`) with every connected file a card (`EVERY_CARD`) lets the continuing search
+    // adopt a better row order and move described rows across one another.
+    const search = searching ? { ...EVERY_CARD, searchStarts: 32, orderStarts: 0, searchLeastGain: 0 } : { ...EVERY_CARD, searchStarts: 0 };
     await page.addInitScript(({ key, version, search, subject }) => {
       localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", ...search, moveMs: 1500 } } }));
       const frames: RowFrame[] = [];

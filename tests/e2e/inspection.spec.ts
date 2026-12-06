@@ -2,9 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import type { Camera } from "three";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
-import { localMapSettled, panIntoView } from "./still-picture";
+import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
 
 const A = "Portal/Services/GatewayClient.cs";
 const B = "Portal/Models/PaymentResultModel.cs";
@@ -36,7 +35,8 @@ const geometry = (page: Page) => page.locator("#map-container .node-card").evalu
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-/** These journeys read the growing composition's recorded facts and in-place descriptions, so they keep it (2026-11-05). */
+/** These journeys inspect cards and symbol controls at reading size rather than testing pull-back arrival. */
+test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
 test("inspection and Back preserve the map; direct pins and shared evidence remain independent", async ({ page, browser }) => {
   await page.goto(`/samples/estate/?view=local&node=${encodeURIComponent(A)}`);
@@ -46,7 +46,10 @@ test("inspection and Back preserve the map; direct pins and shared evidence rema
   const originalMap = await page.locator(".local-placed").elementHandle();
   const before = await geometry(page);
 
-  await row.locator(`.local-reading-types a[data-node-id="${B}"]`).first().click();
+  await row.locator(".local-symbol-more").click();
+  await page.getByRole("menuitem", { name: "Inspect GetPaymentAsync", exact: true }).click();
+  await expect(page.locator("#detail-panel.visible")).toContainText("GetPaymentAsync");
+  await page.locator(`#detail-panel .node-link[data-node-id="${B}"]`).first().click();
   await expect(page.locator("#detail-panel.visible")).toContainText(B);
   expect(snapshot(page)).toMatchObject({
     selectedNodeId: A, pinSet: { entries: [] },
@@ -55,6 +58,7 @@ test("inspection and Back preserve the map; direct pins and shared evidence rema
   expect(await geometry(page)).toEqual(before);
   expect(await originalMap!.evaluate(element => element === document.querySelector(".local-placed"))).toBe(true);
 
+  await page.goBack();
   await page.goBack();
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
   expect(snapshot(page).inspection).toBeNull();
@@ -387,36 +391,29 @@ test("keys typed in the full-screen reader do not reach the World Map behind it"
 
 test("3D Pin keeps the camera, inspection preserves its bearing and stays clear of the reader, and both keep the subject", async ({ page }) => {
   await observeGraph(page);
-  // The case points at the subject's neighbour as a sphere of its own: the picture at one hop, the default it was written
-  // at. Since zero became the default (the owner's word, 2026-11-27) the neighbours stand in bubbles, so it says one hop,
-  // merged into what the suite saves.
-  await page.addInitScript(({ key, version }) => {
-    let saved: { version?: number; tuning?: { forceGraph?: Record<string, unknown> } } = { version };
-    try { saved = JSON.parse(localStorage.getItem(key) ?? "") ?? saved; } catch { /* nothing saved yet */ }
-    saved.version = version;
-    saved.tuning = { ...saved.tuning, forceGraph: { ...saved.tuning?.forceGraph, hops: 1 } };
-    localStorage.setItem(key, JSON.stringify(saved));
-  }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION });
+  // At 0-hop 3D Flow (the shipped behavior since eef8bb70e retired the Hops selector), Gateway/Controllers/PaymentsController.cs
+  // stands as a loose neighbor sphere beside GatewayClient.cs while Portal/Models stands in a 2-file directory shell.
+  const neighbor3D = "Gateway/Controllers/PaymentsController.cs";
   await page.goto(`/samples/estate/?view=local&mode=3d&node=${encodeURIComponent(A)}`);
   // The picture enters over the tuning's frames and then settles (discovery, 2026-10-31): longer than a default wait.
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   await page.waitForTimeout(900);
-  const point = (await renderedNodes(page)).find(node => node.id === B)!;
+  const point = (await renderedNodes(page)).find(node => node.id === neighbor3D)!;
   const camera = () => page.evaluate(() => {
     const observed = (window as unknown as { renderedGraph: { camera: Camera } }).renderedGraph.camera;
     return { position: observed.position.toArray(), matrix: [...observed.matrixWorld.elements] };
   });
   const beforePin = await camera();
   await page.mouse.move(point.x, point.y);
-  await page.getByRole("button", { name: "Pin PaymentResultModel.cs", exact: true }).click();
+  await page.getByRole("button", { name: "Pin PaymentsController.cs", exact: true }).click();
   expect(snapshot(page)).toMatchObject({
-    selectedNodeId: A, pinSet: { entries: [{ nodeId: B, symbol: "*" }] }, inspection: null
+    selectedNodeId: A, pinSet: { entries: [{ nodeId: neighbor3D, symbol: "*" }] }, inspection: null
   });
   expect(await camera(), "Pin does not steer the camera").toEqual(beforePin);
   const before = await camera();
-  await page.locator(".force-graph-actions").getByRole("button", { name: "More actions for PaymentResultModel.cs", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Inspect PaymentResultModel.cs", exact: true }).click();
-  await expect(page.locator("#detail-panel.visible")).toContainText(B);
+  await page.locator(".force-graph-actions").getByRole("button", { name: "More actions for PaymentsController.cs", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Inspect PaymentsController.cs", exact: true }).click();
+  await expect(page.locator("#detail-panel.visible")).toContainText(neighbor3D);
   expect(snapshot(page).selectedNodeId).toBe(A);
   const canvas = (await page.locator("#graph-svg").boundingBox())!;
   const readerLeft = await page.locator("#detail-panel").evaluate(element => {
@@ -424,17 +421,17 @@ test("3D Pin keeps the camera, inspection preserves its bearing and stays clear 
     return (panel.offsetParent ?? document.body).getBoundingClientRect().left + panel.offsetLeft;
   });
   await expect.poll(async () => {
-    const target = (await renderedNodes(page)).find(node => node.id === B)!;
+    const target = (await renderedNodes(page)).find(node => node.id === neighbor3D)!;
     return target.x - target.screenRadius >= canvas.x && target.x + target.screenRadius <= readerLeft;
   }, { message: "the inspected sphere remains in the space beside the reader" }).toBe(true);
   const after = await camera();
   for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) expect(after.matrix[i], "framing preserves the viewing direction").toBeCloseTo(before.matrix[i], 7);
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(card(page, A)).toBeVisible();
-  await expect(page.locator("#detail-panel.visible")).toContainText(B);
+  await expect(page.locator("#detail-panel.visible")).toContainText(neighbor3D);
   expect(snapshot(page)).toMatchObject({
-    selectedNodeId: A, perspective: "2d", inspection: { kind: "file", nodeId: B },
-    pinSet: { entries: [{ nodeId: B, symbol: "*" }] }
+    selectedNodeId: A, perspective: "2d", inspection: { kind: "file", nodeId: neighbor3D },
+    pinSet: { entries: [{ nodeId: neighbor3D, symbol: "*" }] }
   });
 });
 

@@ -90,11 +90,20 @@ test("a name wraps only at its seams, and a count stays with its unit and agrees
   // A count and its unit are one word, the unit agreeing with the count, the reveal "+1 symbol" for one.
   // Every count the cards and the directory labels say, read as written: a number joined to its unit by a no-break
   // space, the unit agreeing with the number; the tests row's bare "+10" names no unit and is not one.
-  const texts = await page.locator(".local-disclosure, .local-directory-more, .local-directory-closed__count").evaluateAll(elements => elements.map(element => element.textContent ?? ""));
-  const counts = texts.filter(text => /\d/u.test(text) && /[a-z]/u.test(text));
-  expect(counts.length, `count phrases among ${JSON.stringify(texts)}`).toBeGreaterThan(0);
-  expect(counts.some(text => /^(?:\+\d+\u00a0(?:connected|unconnected)|(?:Connected|All)\u00a0\+\d+)$/u.test(text)), "a symbol reveal").toBe(true);
-  for (const phrase of counts) {
+  const items = await page.locator(".local-disclosure, .local-directory-more, .local-directory-closed__count").evaluateAll(elements => elements.map(element => ({
+    text: element.textContent ?? "",
+    isJoinedPill: element.classList.contains("local-directory-joined__toggle"),
+    whiteSpace: getComputedStyle(element).whiteSpace
+  })));
+  const counts = items.filter(item => /\d/u.test(item.text) && /[a-z]/u.test(item.text));
+  expect(counts.length, `count phrases among ${JSON.stringify(items.map(item => item.text))}`).toBeGreaterThan(0);
+  expect(counts.some(item => /^(?:\+\d+\u00a0(?:connected|unconnected)|(?:Connected|All)\u00a0\+\d+)$/u.test(item.text)), "a symbol reveal").toBe(true);
+  for (const { text: phrase, isJoinedPill, whiteSpace } of counts) {
+    if (isJoinedPill) {
+      expect(phrase, "Show/Fold folder pill separates verb, count(s), and unit cleanly").toMatch(/^(?:Show|Fold) \d[\d,]*(?: \d[\d,]*)?(?: more)? connected$/u);
+      expect(whiteSpace, `${phrase}: pill never wraps between count and unit`).toBe("nowrap");
+      continue;
+    }
     if (/^(?:Connected|All)\u00a0\+\d+$/u.test(phrase)) continue;
     for (const part of phrase.replace(/^\+/u, "").split(", ")) {
       const match = /^(\d+)\u00a0([a-z]+)/u.exec(part);

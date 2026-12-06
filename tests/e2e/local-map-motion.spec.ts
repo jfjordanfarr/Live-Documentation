@@ -47,16 +47,18 @@ const moving = (page: Page): Promise<boolean> => page.evaluate(() => document.qu
 const LONG_MOVE_MS = 1500;
 
 test("wires keep their elements and follow pins through interrupted, zoomed pin transitions", async ({ page }) => {
-  // The stepped ladder, which at the wheel's zoom below still draws a row's Pin to press and to press again by the
-  // keyboard: the three looks, the default since 2026-11-13, draw only a row's More there.
   await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); },
     { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 1200, searchStarts: 0 } } }) });
   await page.goto(`/?view=local&node=${ROOT}main.ts`);
   await localMapSettled(page);
   await page.waitForTimeout(700);
+  // Zoom out within the reading look (where direct symbol Pin controls stay visible under the shipped three-looks system)
+  // so wire endpoints are verified under a changed, non-reading scale transform throughout the interrupted pin move.
+  const beforeScale = await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a);
   await page.mouse.move(1050, 500);
-  await page.mouse.wheel(0, 500);
+  await page.mouse.wheel(0, 200);
   await page.waitForTimeout(500);
+  expect(await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a), "zoomed below reading scale").toBeLessThan(beforeScale * 0.95);
   await page.evaluate(root => {
     const stored = window as unknown as { wireFrames: WireFrame[]; wireFramesDone: boolean };
     stored.wireFrames = []; stored.wireFramesDone = false;
