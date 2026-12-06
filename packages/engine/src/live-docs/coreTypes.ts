@@ -9,9 +9,9 @@
  * @module
  */
 
-import type { LineSpan } from "./document";
+import type { LineSpan, SymbolBinding } from "./document";
 
-export type { LineSpan };
+export type { LineSpan, SymbolBinding };
 
 // ============================================================================
 // Source Analysis Result Types
@@ -173,6 +173,14 @@ export interface ResolvedSymbolLocation {
 
   /** A provider established by this file's re-export syntax, never inferred by name proximity. */
   reExport?: { sourcePath: string; exportedName: string };
+
+  /**
+   * Present when the name indexed is not the symbol's own but one it answers to outside its language
+   * ({@link PublicSymbolEntry.openings}, {@link PublicSymbolEntry.contracts}): `opening` for a name it serves, `contract`
+   * for a contract it declares. The location's `kind` is then the binding's (`route`, `service-contract`) and its
+   * `anchor` the symbol's, so that a call matched to the name lands on the symbol that answers it.
+   */
+  binding?: "opening" | "contract";
 }
 
 /**
@@ -342,6 +350,19 @@ export interface PublicSymbolEntry {
    * primitive types (string, number, boolean, etc.) are excluded.
    */
   typeReferences?: TypeReference[];
+
+  /**
+   * The names a caller outside the scan reaches this symbol by, each served here: a route an action answers, the SOAP
+   * contract a hosted service answers. Written on the symbol as its `Opening:` lines (`SymbolBlock.openings`); the file
+   * is an entry by each, and a World Map thing that holds it offers each as a door.
+   */
+  openings?: SymbolBinding[];
+
+  /**
+   * The contracts this symbol declares without serving them here, such as a WCF `[ServiceContract]` interface's
+   * `{namespace}Name`: a generated proxy is joined to it by that name, and it is never a door or an entry by it.
+   */
+  contracts?: SymbolBinding[];
 }
 
 // ============================================================================

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
-- Generated At: 2026-12-05T04:33:12.384Z
+- Generated At: 2026-12-06T05:37:07.068Z
 
 ## Authored
 ### Purpose
@@ -68,7 +68,8 @@ True when `inner` is the same folder as `outer` or lies inside it; the empty fol
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`dotnetProjects.ASSEMBLY_REFERENCE_REASON`](./adapters/dotnetProjects.ts.mdmd.md#symbol-assembly_reference_reason)
-- [`board.DOOR_KINDS`](./board.ts.mdmd.md#symbol-door_kinds)
+- [`board.doorLandedOn`](./board.ts.mdmd.md#symbol-doorlandedon)
+- [`board.symbolDoors`](./board.ts.mdmd.md#symbol-symboldoors)
 - [`document.symbolName`](./document.ts.mdmd.md#symbol-symbolname)
 - [`graph.DocLocation`](./graph.ts.mdmd.md#symbol-doclocation) (type-only)
 - [`graph.GraphEdge`](./graph.ts.mdmd.md#symbol-graphedge) (type-only)

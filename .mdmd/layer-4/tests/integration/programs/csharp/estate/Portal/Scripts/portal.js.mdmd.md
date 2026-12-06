@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Portal/Scripts/portal.js`
-- Generated At: 2026-11-19T21:10:26.797Z
+- Generated At: 2026-12-06T05:37:19.788Z
 
 ## Authored
 ### Purpose
@@ -21,8 +21,8 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`PaymentsController.GET api/payments/{paymentId}`](../Controllers/PaymentsController.cs.mdmd.md#symbol-get-apipaymentspaymentid) (contract)
-- [`PaymentsController.POST api/payments`](../Controllers/PaymentsController.cs.mdmd.md#symbol-post-apipayments) (contract)
+- [`PaymentsController.GET api/payments/{paymentId}`](../Controllers/PaymentsController.cs.mdmd.md#symbol-get) (contract)
+- [`PaymentsController.POST api/payments`](../Controllers/PaymentsController.cs.mdmd.md#symbol-post) (contract)
 - [`Default.paymentForm`](../Pages/Default.aspx.mdmd.md#symbol-paymentform)
 - [`Default.paymentStatus`](../Pages/Default.aspx.mdmd.md#symbol-paymentstatus)
 <!-- LIVE-DOC:END Dependencies -->

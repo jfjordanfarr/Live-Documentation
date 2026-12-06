@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Hub/PaymentHub.cs`
-- Generated At: 2026-11-22T02:42:24.579Z
+- Entry: opening [`{http://estate.example/payments/hub}IPaymentHub`](#symbol-paymenthub)
+- Generated At: 2026-12-06T05:37:19.718Z
 
 ## Authored
 ### Purpose
@@ -19,6 +20,7 @@ The on-prem WCF hub: it does no payment work itself, but picks the payment servi
 #### `PaymentHub` {#symbol-paymenthub}
 - Type: class
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/estate/Hub/PaymentHub.cs#L14)
+- Opening: `{http://estate.example/payments/hub}IPaymentHub` (service-contract)
 - Implements: [`IPaymentHub`](../Contracts/IPaymentHub.cs.mdmd.md#symbol-ipaymenthub)
 
 ##### `PaymentHub` — Summary

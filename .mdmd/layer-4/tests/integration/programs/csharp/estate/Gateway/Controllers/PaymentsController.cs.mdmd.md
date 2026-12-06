@@ -4,9 +4,9 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs`
-- Entry: opening [`POST api/payments`](#symbol-post-apipayments)
-- Entry: opening [`GET api/payments/{paymentId}`](#symbol-get-apipaymentspaymentid)
-- Generated At: 2026-11-19T21:10:26.550Z
+- Entry: opening [`POST api/payments`](#symbol-post)
+- Entry: opening [`GET api/payments/{paymentId}`](#symbol-get)
+- Generated At: 2026-12-06T05:37:19.689Z
 
 ## Authored
 ### Purpose
@@ -26,23 +26,17 @@ The gateway's Web API 2 controller: bridges the portal's REST calls into WCF cal
 ##### `PaymentsController` — Summary
 Bridges the portal's REST calls into WCF calls on the on-prem hub.
 
-#### `POST api/payments` {#symbol-post-apipayments}
-- Type: route
-- Source: [source](../../../../../../../../../tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs#L13)
-
 #### `Post` {#symbol-post}
 - Type: method
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs#L15)
+- Opening: `POST api/payments` (route)
 - Returns: `IHttpActionResult`
 - Parameters: `request`: [`PaymentRequest`](../../Contracts/PaymentRequest.cs.mdmd.md#symbol-paymentrequest)
-
-#### `GET api/payments/{paymentId}` {#symbol-get-apipaymentspaymentid}
-- Type: route
-- Source: [source](../../../../../../../../../tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs#L22)
 
 #### `Get` {#symbol-get}
 - Type: method
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs#L24)
+- Opening: `GET api/payments/{paymentId}` (route)
 - Returns: `IHttpActionResult`
 <!-- LIVE-DOC:END Public Symbols -->
 

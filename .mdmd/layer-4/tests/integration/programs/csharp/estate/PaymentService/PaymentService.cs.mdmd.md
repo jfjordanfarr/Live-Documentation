@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs`
-- Generated At: 2026-11-19T21:10:26.680Z
+- Entry: opening [`{http://estate.example/payments/service}IPaymentService`](#symbol-paymentservice)
+- Generated At: 2026-12-06T05:37:19.742Z
 
 ## Authored
 ### Purpose
@@ -19,6 +20,7 @@ The on-prem WCF payment service, the implementation of `IPaymentService`: postin
 #### `PaymentService` {#symbol-paymentservice}
 - Type: class
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs#L7)
+- Opening: `{http://estate.example/payments/service}IPaymentService` (service-contract)
 - Implements: [`IPaymentService`](../Contracts/IPaymentService.cs.mdmd.md#symbol-ipaymentservice)
 
 ##### `PaymentService` — Summary

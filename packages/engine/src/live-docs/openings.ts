@@ -310,9 +310,16 @@ export function serviceContractName(namespace: string, name: string): string {
  * copies of a system side by side (a legacy and a modernized solution, a trunk and its branches, a folder of samples),
  * and joining every copy would draw a line to each that the proxy was not made from. The probe of 2026-12-04,
  * `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md`.
+ *
+ * A contract is declared where a symbol carries it as a contract (a WCF `[ServiceContract]` interface), and the files
+ * that only serve it (the service class an `.svc` or a configuration's `<service>` hosts) are not its declarers. Where
+ * no file declares it, the files that serve it are: an ASMX service's contract is written nowhere but on the class an
+ * `.asmx` names (since 2026-12-06).
  */
 export function serviceContractDeclarers(name: string, index: WorkspaceSymbolIndex | undefined): string[] {
-  const files = new Set((index?.get(name) ?? []).filter((location) => location.kind === SERVICE_CONTRACT_KIND).map((location) => location.sourcePath));
+  const named = (index?.get(name) ?? []).filter((location) => location.kind === SERVICE_CONTRACT_KIND);
+  const declared = named.filter((location) => location.binding !== "opening");
+  const files = new Set((declared.length > 0 ? declared : named).map((location) => location.sourcePath));
   return [...files].sort();
 }
 

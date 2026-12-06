@@ -231,6 +231,12 @@ export function composeSymbolBlocks(args: {
         line: symbol.location.line
       };
     }
+    if (symbol.openings && symbol.openings.length > 0) {
+      block.openings = symbol.openings.map((binding) => ({ name: binding.name, kind: binding.kind }));
+    }
+    if (symbol.contracts && symbol.contracts.length > 0) {
+      block.contracts = symbol.contracts.map((binding) => ({ name: binding.name, kind: binding.kind }));
+    }
     return block;
   });
 }
@@ -917,8 +923,13 @@ export function composeEntries(args: {
   }
 
   for (const info of args.headings) {
-    if (OPENING_KINDS.has(info.symbol.kind) && info.slug) {
+    if (!info.slug) continue;
+    if (OPENING_KINDS.has(info.symbol.kind)) {
       entries.push({ reason: "opening", symbol: { name: info.symbol.name, link: `#${info.slug}` } });
+    }
+    // An opening a named symbol answers is an entry by that name, linked to the symbol that answers it.
+    for (const opening of info.symbol.openings ?? []) {
+      entries.push({ reason: "opening", symbol: { name: opening.name, link: `#${info.slug}` } });
     }
   }
 

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Portal/Services/GatewayClient.cs`
-- Generated At: 2026-11-19T21:10:26.805Z
+- Generated At: 2026-12-06T05:37:19.794Z
 
 ## Authored
 ### Purpose
@@ -42,8 +42,8 @@ same cloud; the only ties are the base URL in Web.config and the route strings h
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`PaymentsController.GET api/payments/{paymentId}`](../../Gateway/Controllers/PaymentsController.cs.mdmd.md#symbol-get-apipaymentspaymentid) (contract)
-- [`PaymentsController.POST api/payments`](../../Gateway/Controllers/PaymentsController.cs.mdmd.md#symbol-post-apipayments) (contract)
+- [`PaymentsController.GET api/payments/{paymentId}`](../../Gateway/Controllers/PaymentsController.cs.mdmd.md#symbol-get) (contract)
+- [`PaymentsController.POST api/payments`](../../Gateway/Controllers/PaymentsController.cs.mdmd.md#symbol-post) (contract)
 - [`PaymentRequestModel`](../Models/PaymentRequestModel.cs.mdmd.md#symbol-paymentrequestmodel)
 - [`PaymentResultModel`](../Models/PaymentResultModel.cs.mdmd.md#symbol-paymentresultmodel)
 <!-- LIVE-DOC:END Dependencies -->

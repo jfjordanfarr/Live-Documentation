@@ -15,8 +15,7 @@
  * @module
  */
 
-import { DOOR_KINDS, type Board, type BoardIssue, type Door, type Thing } from "./board";
-import { symbolName } from "./document";
+import { doorLandedOn, symbolDoors, type Board, type BoardIssue, type Door, type Thing } from "./board";
 import type { EstateGraph } from "./estateGraph";
 import type { EdgeBasis, GraphFile, LiveDocGraph } from "./graph";
 import { MANIFEST_KINDS } from "./openings";
@@ -198,7 +197,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
         if (!target || target === entry) {
           continue;
         }
-        const door = edge.toSymbol ? doorNamed(graph.files[edge.to], edge.toSymbol) : undefined;
+        const door = edge.toSymbol ? doorNamed(graph.files[edge.to], edge.toSymbol, edge.label, target.doors) : undefined;
         const basis: WireBasis = edge.basis ?? "source";
         const key = wireKey(entry.thing.name, target.thing.name, door, basis);
         const line: WireLine = { from: codePath, to: edge.to, label: edge.label };
@@ -247,14 +246,23 @@ export function folderOf(from: string, boardPath: string): string | undefined {
   return folder.startsWith("../") || folder === ".." || folder.startsWith("/") ? undefined : folder;
 }
 
-/** The doors a file serves: its public symbols whose kind is an opening kind. */
+/** The doors a file serves: each of its public symbols' ({@link symbolDoors}). */
 export function doorsOf(file: GraphFile): Door[] {
-  return file.symbols.filter((symbol) => DOOR_KINDS.has(symbol.kind)).map((symbol) => ({ name: symbolName(symbol), kind: symbol.kind }));
+  return file.symbols.flatMap(symbolDoors);
 }
 
-function doorNamed(file: GraphFile, slug: string): WireDoor | undefined {
+/**
+ * The door a wire lands on, by the symbol its line names: the symbol's own door ({@link doorLandedOn}); else, for a
+ * symbol that declares a contract (a WCF interface a proxy is joined to), the door of that name the target thing serves
+ * elsewhere, as the service class an `.svc` hosts serves it.
+ */
+function doorNamed(file: GraphFile, slug: string, label: string, served: readonly Door[]): WireDoor | undefined {
   const symbol = file.symbols.find((candidate) => candidate.slug === slug);
-  return symbol && DOOR_KINDS.has(symbol.kind) ? { name: symbolName(symbol), kind: symbol.kind } : undefined;
+  if (!symbol) return undefined;
+  const own = doorLandedOn(symbol, label);
+  if (own) return own;
+  const contract = (symbol.contracts ?? []).find((candidate) => served.some((door) => door.name === candidate.name && door.kind === candidate.kind));
+  return contract ? { name: contract.name, kind: contract.kind } : undefined;
 }
 
 function wireKey(from: string, to: string, door: WireDoor | undefined, basis: WireBasis): string {

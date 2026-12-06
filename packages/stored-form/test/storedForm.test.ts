@@ -56,6 +56,65 @@ describe("the stored form", () => {
     expect(read.ok && { head: read.value.head, files: read.value.files }).toEqual(scan);
   });
 
+  it("round-trips attached symbol openings and contracts through binary, text, and graphViewOf, and decodes older symbols without those bits", async () => {
+    const base = everyFact();
+    // 1. Backwards compatibility: an older scan whose symbols carry no openings/contracts (mark bits 2 & 3 unset) decodes identically.
+    const legacyBytes = await bytesOf(base);
+    const legacyRead = await readScan(legacyBytes);
+    expect(legacyRead.ok).toBe(true);
+    if (legacyRead.ok) {
+      const firstSym = legacyRead.value.files[0].symbols[0];
+      expect(firstSym.openings).toBeUndefined();
+      expect(firstSym.contracts).toBeUndefined();
+    }
+
+    // 2. New symbols carrying attached openings and contracts survive .fpk binary, text form, and graphViewOf.
+    const enriched: Scan = {
+      ...base,
+      files: base.files.map((file, index) =>
+        index === 0
+          ? {
+              ...file,
+              symbols: file.symbols.map((sym, symIndex) =>
+                symIndex === 0
+                  ? {
+                      ...sym,
+                      openings: [
+                        { name: "GET api/payments/{id}", kind: "route" },
+                        { name: "GET alive", kind: "route" }
+                      ]
+                    }
+                  : {
+                      ...sym,
+                      contracts: [{ name: "{http://tempuri.org/}IPaymentHub", kind: "service-contract" }]
+                    }
+              )
+            }
+          : file
+      )
+    };
+    const encoded = await bytesOf(enriched);
+    const decoded = await readScan(encoded);
+    expect(decoded.ok && { head: decoded.value.head, files: decoded.value.files }).toEqual(enriched);
+
+    const text = await textOf(encoded);
+    if (!text.ok) throw new Error(text.reason);
+    expect(text.value).toBe(textOfScan(enriched));
+    const fromText = await bytesOfText(text.value);
+    expect(fromText.ok && Buffer.from(fromText.value)).toEqual(Buffer.from(encoded));
+
+    if (!decoded.ok) throw new Error(decoded.reason);
+    const graph = graphOf(decoded.value);
+    const symbols = graph.files["src/a.ts"].symbols as Array<{ name: string; openings?: { name: string; kind: string }[]; contracts?: { name: string; kind: string }[] }>;
+    expect(symbols[0].openings).toEqual([
+      { name: "GET api/payments/{id}", kind: "route" },
+      { name: "GET alive", kind: "route" }
+    ]);
+    expect(symbols[0].contracts).toBeUndefined();
+    expect(symbols[1].contracts).toEqual([{ name: "{http://tempuri.org/}IPaymentHub", kind: "service-contract" }]);
+    expect(symbols[1].openings).toBeUndefined();
+  });
+
   it("writes the same bytes as facts arrive one at a time, in the pieces it hands on, as all at once", async () => {
     const scan = seededScan(7, CHUNK * 2 + 17);
     const pieces: Uint8Array[] = [];

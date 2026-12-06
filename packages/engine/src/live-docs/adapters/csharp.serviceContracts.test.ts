@@ -39,18 +39,34 @@ describe("csharpAdapter: SOAP service contracts", () => {
     return result;
   }
 
-  /** The contracts each file declares, as the first pass gives them, `name @line`. */
+  /**
+   * The service-contract bindings each file's real symbols carry (ASMX doors in `openings`, WCF contracts in
+   * `contracts`), `name @symbolLine`. Under the "third way" (2026-12-06) no duplicate sibling `service-contract` symbol
+   * is emitted beside the class or interface.
+   */
   async function declared(relativePath: string): Promise<string[]> {
-    return (await analyze(relativePath)).symbols.filter((symbol) => symbol.kind === "service-contract").map((symbol) => `${symbol.name} @${symbol.location?.line}`);
+    const result = await analyze(relativePath);
+    expect(result.symbols.some((symbol) => symbol.kind === "service-contract")).toBe(false);
+    const bindings: string[] = [];
+    for (const symbol of result.symbols) {
+      for (const b of [...(symbol.openings ?? []), ...(symbol.contracts ?? [])]) {
+        if (b.kind === "service-contract") bindings.push(`${b.name} @${symbol.location?.line}`);
+      }
+    }
+    return bindings;
   }
 
-  /** The symbol index of every file written, as the generator's first pass builds it. */
+  /** The symbol index of every file written, as the generator's first pass builds it (including symbol bindings). */
   async function symbolIndex(): Promise<Map<string, ResolvedSymbolLocation[]>> {
     const index = new Map<string, ResolvedSymbolLocation[]>();
+    const add = (name: string, loc: ResolvedSymbolLocation) => index.set(name, [...(index.get(name) ?? []), loc]);
     for (const file of written) {
       if (!file.endsWith(".cs")) continue;
       for (const symbol of (await analyze(file)).symbols) {
-        index.set(symbol.name, [...(index.get(symbol.name) ?? []), { liveDocPath: `${file}.md`, sourcePath: file, anchor: `symbol-${symbol.name}`, kind: symbol.kind }]);
+        const anchor = `symbol-${symbol.name}`;
+        add(symbol.name, { liveDocPath: `${file}.md`, sourcePath: file, anchor, kind: symbol.kind });
+        for (const o of symbol.openings ?? []) add(o.name, { liveDocPath: `${file}.md`, sourcePath: file, anchor, kind: o.kind, binding: "opening" });
+        for (const c of symbol.contracts ?? []) add(c.name, { liveDocPath: `${file}.md`, sourcePath: file, anchor, kind: c.kind, binding: "contract" });
       }
     }
     return index;
@@ -155,10 +171,10 @@ describe("csharpAdapter: SOAP service contracts", () => {
       await write("Service/ICatalogService.cs", wcfContract("ICatalogService"));
       await write("Hub/IPaymentHub.cs", wcfContract("IPaymentHub", "[ServiceContract(Namespace = \"http://estate.example/payments/hub\", Name = \"PaymentHub\")]"));
 
-      expect(await declared("EnterpriseServer/esPackages.asmx.cs")).toEqual([`{${ES}}esPackagesSoap @4`]);
-      expect(await declared("EnterpriseServer/esOCS.asmx.cs")).toEqual(["{http://tempuri.org/}OCSSoap @4"]);
-      expect(await declared("Service/ICatalogService.cs")).toEqual(["{http://tempuri.org/}ICatalogService @4"]);
-      expect(await declared("Hub/IPaymentHub.cs")).toEqual(["{http://estate.example/payments/hub}PaymentHub @4"]);
+      expect(await declared("EnterpriseServer/esPackages.asmx.cs")).toEqual([`{${ES}}esPackagesSoap @6`]);
+      expect(await declared("EnterpriseServer/esOCS.asmx.cs")).toEqual(["{http://tempuri.org/}OCSSoap @6"]);
+      expect(await declared("Service/ICatalogService.cs")).toEqual(["{http://tempuri.org/}ICatalogService @5"]);
+      expect(await declared("Hub/IPaymentHub.cs")).toEqual(["{http://estate.example/payments/hub}PaymentHub @5"]);
     });
 
     it("an ASMX service with no WebService attribute declares its class's name in the default namespace, at its name", async () => {
@@ -218,7 +234,7 @@ describe("csharpAdapter: SOAP service contracts", () => {
           "public partial class CalculatorClient : System.ServiceModel.ClientBase<ICalculator>, ICalculator { public double Add(double n1, double n2) { return base.Channel.Add(n1, n2); } }"
         ]);
         await write("client/Reference.cs", wcfReference("ICalculator", "[System.ServiceModel.ServiceContractAttribute(Namespace=\"http://Microsoft.Samples.UserNamePasswordValidator\")]"));
-        expect(await declared("client/generatedProxy.cs")).toEqual(["{http://Microsoft.Samples.UserNamePasswordValidator}ICalculator @1"]);
+        expect(await declared("client/generatedProxy.cs")).toEqual(["{http://Microsoft.Samples.UserNamePasswordValidator}ICalculator @2"]);
         expect((await joined("client/Reference.cs")).lines).toEqual([]);
       });
 
@@ -452,6 +468,91 @@ describe("csharpAdapter: SOAP service contracts", () => {
       await write("Client/Constant.cs", asmxProxy("Constant", `[WebServiceBinding(Name = Bindings.Packages, Namespace = "${ES}")]`, "SoapHttpClientProtocol"));
       expect((await joined("Client/Lookalike.cs")).lines).toEqual([]);
       expect((await joined("Client/Constant.cs")).lines).toEqual([]);
+    });
+  });
+
+  describe("WCF hosting decoupled from [ServiceContract] declaration (the third way)", () => {
+    it("gives a bare [ServiceContract] interface only contract identity, while .svc Service=\"…\" without CodeBehind grants server openings on the hosted class and .svc file", async () => {
+      await write("Contracts/Contracts.csproj", ["<Project />"]);
+      await write("Contracts/ICalculator.cs", [
+        "using System.ServiceModel;",
+        "namespace Samples.Contracts;",
+        "[ServiceContract(Namespace = \"http://samples.example/\")]",
+        "public interface ICalculator { [OperationContract] double Add(double a, double b); }"
+      ]);
+      await write("Service/Service.csproj", [
+        "<Project><ItemGroup><ProjectReference Include=\"..\\Contracts\\Contracts.csproj\" /></ItemGroup></Project>"
+      ]);
+      await write("Service/CalculatorService.cs", [
+        "using Samples.Contracts;",
+        "namespace Samples.Service;",
+        "public class CalculatorService : ICalculator { public double Add(double a, double b) => a + b; }"
+      ]);
+      // 89% of real .svc files omit CodeBehind and write only Service="Namespace.Type".
+      await write("Service/Calculator.svc", [
+        "<%@ ServiceHost Language=\"C#\" Debug=\"true\" Service=\"Samples.Service.CalculatorService\" %>"
+      ]);
+      await write("Client/Client.csproj", ["<Project />"]);
+      await write("Client/ClientCopy.cs", [
+        "using System.ServiceModel;",
+        "namespace Samples.Client;",
+        "[ServiceContract(Namespace = \"http://samples.example/\")]",
+        "public interface ICalculator { [OperationContract] double Add(double a, double b); }"
+      ]);
+
+      // Shared library interface: contract identity ONLY (not a server opening).
+      const contractRes = await analyze("Contracts/ICalculator.cs");
+      expect(contractRes.symbols.find((s) => s.name === "ICalculator")?.contracts).toEqual([
+        { name: "{http://samples.example/}ICalculator", kind: "service-contract" }
+      ]);
+      expect(contractRes.symbols.find((s) => s.name === "ICalculator")?.openings).toBeUndefined();
+
+      // Client-side hand-written copy: contract identity ONLY (never a false server opening).
+      const clientRes = await analyze("Client/ClientCopy.cs");
+      expect(clientRes.symbols.find((s) => s.name === "ICalculator")?.openings).toBeUndefined();
+
+      // Hosted service class: receives the opening because Calculator.svc names it.
+      const svcClassRes = await analyze("Service/CalculatorService.cs");
+      expect(svcClassRes.symbols.find((s) => s.name === "CalculatorService")?.openings).toEqual([
+        { name: "{http://samples.example/}ICalculator", kind: "service-contract" }
+      ]);
+
+      // The .svc file itself links to CalculatorService.cs and declares the hosted opening without needing CodeBehind.
+      const svcMarkup = await aspNetMarkupAdapter.analyze({
+        absolutePath: path.join(workspaceRoot, "Service/Calculator.svc"),
+        workspaceRoot,
+        fileIndex: written
+      });
+      expect(svcMarkup?.dependencies.map((d) => d.resolvedPath)).toEqual(["Service/CalculatorService.cs"]);
+      expect(svcMarkup?.symbols).toEqual([
+        {
+          name: "Samples.Service.CalculatorService",
+          kind: "service",
+          location: { line: 1, character: 1 },
+          openings: [{ name: "{http://samples.example/}ICalculator", kind: "service-contract" }]
+        }
+      ]);
+    });
+
+    it("resolves Factory-only .svc directives to the custom ServiceHostFactory class and emits an IIS endpoint door", async () => {
+      await write("Service/Service.csproj", ["<Project />"]);
+      await write("Service/EchoHostFactory.cs", [
+        "namespace Samples.Custom;",
+        "public class EchoServiceHostFactory { }"
+      ]);
+      await write("Service/Echo.svc", [
+        "<%@ ServiceHost Language=\"C#\" Factory=\"Samples.Custom.EchoServiceHostFactory\" %>"
+      ]);
+
+      const svcMarkup = await aspNetMarkupAdapter.analyze({
+        absolutePath: path.join(workspaceRoot, "Service/Echo.svc"),
+        workspaceRoot,
+        fileIndex: written
+      });
+      expect(svcMarkup?.dependencies.map((d) => d.resolvedPath)).toEqual(["Service/EchoHostFactory.cs"]);
+      expect(svcMarkup?.symbols).toEqual([
+        { name: "Echo.svc", kind: "address", location: { line: 1, character: 1 } }
+      ]);
     });
   });
 });

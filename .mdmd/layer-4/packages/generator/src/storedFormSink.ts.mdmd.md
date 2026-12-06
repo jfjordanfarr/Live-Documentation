@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/storedFormSink.ts`
-- Generated At: 2026-12-04T22:39:19.043Z
+- Generated At: 2026-12-06T05:37:12.767Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,7 @@ leading slash, or URI scheme / Windows drive prefix; otherwise returns `undefine
 
 #### `liveDocToStoredFile` {#symbol-livedoctostoredfile}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L152)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L158)
 - Returns: `StoredFile`
 - Parameters: `doc`: [`LiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedoc); `_location`: [`DocLocation`](../../engine/src/live-docs/graph.ts.mdmd.md#symbol-doclocation)
 
@@ -42,21 +42,21 @@ in `@live-documentation/stored-form` from `head.location` and `codePath`.
 
 #### `StoredFormCollectorOptions` {#symbol-storedformcollectoroptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L233)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L239)
 
 ##### `StoredFormCollectorOptions` — Summary
 Options accepted by {@link createStoredFormCollector}.
 
 #### `StoredFormCollectorResult` {#symbol-storedformcollectorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L245)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L251)
 
 ##### `StoredFormCollectorResult` — Summary
 Output returned by {@link StoredFormCollector.finish}.
 
 #### `StoredFormCollector` {#symbol-storedformcollector}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L254)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L260)
 
 ##### `StoredFormCollector` — Summary
 Collects generated {@link LiveDoc} or {@link StoredFile} records in any order and writes them in strict UTF-8
@@ -64,7 +64,7 @@ Collects generated {@link LiveDoc} or {@link StoredFile} records in any order an
 
 #### `createStoredFormCollector` {#symbol-createstoredformcollector}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L282)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L288)
 - Returns: [`StoredFormCollector`](#symbol-storedformcollector)
 - Parameters: `head`: `ScanHead`; `options`: [`StoredFormCollectorOptions`](#symbol-storedformcollectoroptions)
 

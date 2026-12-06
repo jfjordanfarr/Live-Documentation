@@ -419,4 +419,35 @@ describe("dotnetConfigAdapter", () => {
       expect(clients?.symbols.map((symbol) => symbol.name)).toEqual(["Payments"]);
     });
   });
+
+  it("attaches IIS empty-address WCF <endpoint address=\"\"> contracts as service-contract openings on the <service> symbol (skipping IMetadataExchange)", async () => {
+    const files: Record<string, string> = {
+      "eShopWCFService/eShopWCFService.csproj": "<Project></Project>",
+      "eShopWCFService/ICatalogService.cs": "using System.ServiceModel;\nnamespace eShopWCFService { [ServiceContract] public interface ICatalogService { [OperationContract] string List(); } }",
+      "eShopWCFService/CatalogService.svc.cs": "namespace eShopWCFService { public class CatalogService : ICatalogService { public string List() => \"\"; } }",
+      "eShopWCFService/Web.config": [
+        "<configuration>",
+        "  <system.serviceModel>",
+        "    <services>",
+        "      <service name=\"eShopWCFService.CatalogService\">",
+        "        <endpoint address=\"\" binding=\"basicHttpBinding\" contract=\"eShopWCFService.ICatalogService\" />",
+        "        <endpoint address=\"mex\" binding=\"mexHttpBinding\" contract=\"IMetadataExchange\" />",
+        "      </service>",
+        "    </services>",
+        "  </system.serviceModel>",
+        "</configuration>"
+      ].join("\n")
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    const result = await dotnetConfigAdapter.analyze({
+      absolutePath: path.join(workspaceRoot, "eShopWCFService/Web.config"),
+      workspaceRoot,
+      fileIndex: new Set(Object.keys(files))
+    });
+    const serviceSym = result?.symbols.find((s) => s.kind === "service" && s.name === "eShopWCFService.CatalogService");
+    expect(serviceSym?.openings).toEqual([{ name: "{http://tempuri.org/}ICatalogService", kind: "service-contract" }]);
+  });
 });

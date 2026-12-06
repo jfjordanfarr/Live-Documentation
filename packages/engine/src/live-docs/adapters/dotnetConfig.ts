@@ -15,8 +15,8 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
 import type { SourceNotice } from "../coreTypes";
-import { ADDRESS_KIND } from "../openings";
-import { resolveWorkspaceTypes } from "./csharp";
+import { ADDRESS_KIND, SERVICE_CONTRACT_KIND } from "../openings";
+import { resolveWorkspaceTypes, wcfServiceContracts } from "./csharp";
 import { projectReach } from "./dotnetProjects";
 import { xmlAncestor, xmlElements, xmlRoot, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
@@ -90,6 +90,8 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       symbols.push({ name, kind, location: { line, character: 1 } });
     };
 
+    const serviceSymbols  = new Map<XmlElement, PublicSymbolEntry>();
+    const hostedContracts = new Map<XmlElement, Set<string>>();
     const serviceNames    = new Set<string>();
     const contractNames   = new Set<string>();
     const clientAddresses = new Set<string>();
@@ -124,6 +126,8 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           if (name && under("services")) {
             publish(name, "service", element.line);
             serviceNames.add(name);
+            const entry = symbols.find((candidate) => candidate.kind === "service" && candidate.name === name);
+            if (entry) serviceSymbols.set(element, entry);
           }
           break;
         }
@@ -136,10 +140,21 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           if (under("client")) {
             if (name) publish(name, "endpoint", element.line);
             if (address && /^[a-z][a-z0-9+.-]*:\/\//iu.test(address)) clientAddresses.add(address);
-          } else if (under("service") && address !== undefined) {
+          } else if (under("service")) {
             const service = xmlAncestor(element, "service");
-            const listening = absoluteAddress(address, baseAddressFor(service ? (serviceBases.get(service) ?? []) : [], binding));
-            if (listening) publish(listening, ADDRESS_KIND, element.line);
+            const listening = address !== undefined
+              ? absoluteAddress(address, baseAddressFor(service ? (serviceBases.get(service) ?? []) : [], binding))
+              : undefined;
+            if (listening) {
+              publish(listening, ADDRESS_KIND, element.line);
+            } else if (service && contract && !/^(?:System\.ServiceModel\.Description\.)?IMetadataExchange$/u.test(contract.trim())) {
+              // IIS-hosted WCF services use a relative or empty address (`address=""`) with no `<baseAddresses>`: the
+              // host base URI comes from the `.svc` / virtual directory, so attach the served contract directly as an
+              // opening on the `<service>` symbol (skipping WCF's built-in `IMetadataExchange` mex endpoint).
+              const set = hostedContracts.get(service) ?? new Set<string>();
+              set.add(contract.trim());
+              hostedContracts.set(service, set);
+            }
           }
           break;
         }
@@ -181,6 +196,22 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     };
     await resolveConfigTypes(serviceNames, "service");
     await resolveConfigTypes(contractNames, "contract");
+
+    // Attach IIS-hosted empty/relative-address WCF endpoint contracts as openings on their `<service>` symbol so the
+    // configuration itself is an honest server door even when the service class lives in an external assembly or VB.
+    for (const [serviceElement, contracts] of hostedContracts) {
+      const symbol = serviceSymbols.get(serviceElement);
+      if (!symbol) continue;
+      for (const contractName of Array.from(contracts).sort(compareText)) {
+        const soapNames = await wcfServiceContracts(workspaceRoot, fileIndex, contractName, thisFile);
+        const openings = (symbol.openings ??= []);
+        for (const soapName of soapNames) {
+          if (!openings.some((opening) => opening.name === soapName && opening.kind === SERVICE_CONTRACT_KIND)) {
+            openings.push({ name: soapName, kind: SERVICE_CONTRACT_KIND });
+          }
+        }
+      }
+    }
     const dependencies: DependencyEntry[] = Array.from(byFile.entries())
       .sort(([left], [right]) => compareText(left, right))
       .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const }));

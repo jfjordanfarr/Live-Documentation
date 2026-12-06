@@ -113,9 +113,11 @@ import {
 } from "../openings";
 import { readDirectives, resolveDirectivePath } from "./aspnet";
 import { extractDynamicDependencies, type ConfigReference, type ResolvedTypeTarget } from "./csharp.dependencies";
+import { composeEndpoints, readEndpointFacts, type ComposedEndpoint, type ComposedHub, type EndpointFacts } from "./csharp.minimalApis";
 import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
 import { solutionIndex, type SolutionIndex } from "./dotnetSolutions";
+import { xmlAncestor, xmlElements } from "./dotnetXml";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
 import { joinedSpans, rangesOf, readTree, unreadLines, writtenOver, type SyntaxNode } from "./treeSitter";
@@ -156,15 +158,23 @@ interface DeclaredRoute {
   name:      string;
   line:      number;
   character: number;
+  /** The line of the name of the member that answers it, an action's method, which carries it as an opening. */
+  memberLine?: number;
 }
+
+/**
+ * A route template as an attribute writes it: a plain string, a constant expression built from literals and `const string`
+ * fields (`+`), or `null` when the argument is something the reader cannot fold (e.g. a non-constant expression).
+ */
+type RouteTemplateExpr = StringPart[] | null;
 
 /** An action an attribute routes, as its own text writes it (`recordRoutes`); `attributeRoutes` names its routes. */
 interface RoutedAction {
   methodName:  string;
   /** `[ActionName]`'s plain string; null when it is not one. */
   actionName?: string | null;
-  /** The templates of its own `Route` attributes, and of ASP.NET Core's verb attributes that carry one; undefined where one is not a plain string. Empty: the class's `Route` serves it. */
-  templates:   Array<string | undefined>;
+  /** The templates of its own `Route` attributes, and of ASP.NET Core's verb attributes that carry one; null where an argument cannot be folded. Empty: the class's `Route` serves it. */
+  templates:   RouteTemplateExpr[];
   /** The methods its verb attributes name, in upper case, each with the attribute's name as written; unread when an `AcceptVerbs` names one the text does not settle. */
   verbs:       Array<{ verb: string; written: string[] }>;
   verbsUnread: boolean;
@@ -174,6 +184,8 @@ interface RoutedAction {
   coreOnly:    boolean;
   line:        number;
   character:   number;
+  /** The line of the method's name, where its symbol stands. */
+  memberLine:  number;
 }
 
 /** The three frameworks whose route attributes the reader reads, by the namespace that declares them. */
@@ -201,12 +213,12 @@ interface DeclaredType {
   bases:           NameUse[];
   /** True for a controller: named so, or derived from one, or given a route prefix. */
   isController:    boolean;
-  /** The template a `RoutePrefix` attribute (Web API 2's and MVC 5's) puts before each route of the class; null when it is not a plain string. */
-  routePrefix?:    string | null;
-  /** The template a class-level `Route` attribute gives each action with none of its own; null when it is not a plain string. */
-  classRoute?:     string | null;
-  /** The prefix MVC 5's `RouteArea` puts before the `RoutePrefix`; null when it is not a plain string. */
-  areaPrefix?:     string | null;
+  /** The template a `RoutePrefix` attribute (Web API 2's and MVC 5's) puts before each route of the class; null when it cannot be folded. */
+  routePrefix?:    RouteTemplateExpr;
+  /** The template a class-level `Route` attribute gives each action with none of its own; null when it cannot be folded. */
+  classRoute?:     RouteTemplateExpr;
+  /** The prefix MVC 5's `RouteArea` puts before the `RoutePrefix`; null when it cannot be folded. */
+  areaPrefix?:     RouteTemplateExpr;
   /** A class the frameworks can take for a controller, as this part writes it: public, with every enclosing type public, not abstract, static or generic. */
   selectable:      boolean;
   /** Every type it is nested in is public: a class nested in a hidden one no framework sees. */
@@ -513,6 +525,8 @@ interface FileFacts {
   declarations:   Map<string, number>;
   /** The names the file declares as variables or methods, each with the type and namespace its declarations write ({@link fileVariables}). */
   variables:      Map<string, DeclaredVariable>;
+  /** Minimal API (`MapGet`…`MapGroup`) and SignalR (`MapHub<T>`) registrations and mounts read from this file's syntax tree. */
+  endpoints:      EndpointFacts;
 }
 
 // Maps, not object literals: a name the code writes, such as `[constructor]` or `http.toString(…)`, must not be found
@@ -959,6 +973,25 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
   return { names, constants, commands };
 }
 
+/**
+ * A route attribute's template expression as a flat list of literals and identifier chains joined by `+` (including a
+ * bare `const string` identifier or `Type.Const`, e.g. `[RoutePrefix(ApiRoutes.Base + "/orders")]`); `null` when any
+ * piece is neither a string literal nor an identifier chain.
+ */
+function routeExprOf(node: SyntaxNode | undefined): RouteTemplateExpr {
+  if (!node) return null;
+  if (node.type === "parenthesized_expression") return routeExprOf(node.namedChildren[0]);
+  const literal = wholeLiteral(node);
+  if (literal !== undefined) return [{ literal }];
+  if (node.type === "binary_expression" && node.children.some((child) => child.type === "+")) {
+    const left  = routeExprOf(node.childForFieldName("left")  ?? node.namedChildren[0]);
+    const right = routeExprOf(node.childForFieldName("right") ?? node.namedChildren[1]);
+    return left && right ? [...left, ...right] : null;
+  }
+  const chain = identifierChain(node);
+  return chain && chain.length > 0 ? [{ chain }] : null;
+}
+
 /** The single string literal an attribute argument holds, if that is what it is. */
 function literalOf(node: SyntaxNode | undefined): string | undefined {
   return node ? stringLiteralValue(node) : undefined;
@@ -1027,12 +1060,58 @@ function httpClientNames(root: SyntaxNode): Map<string, number> {
   return clients;
 }
 
-/** What `attributeRoutes` needs of the scan: the other parts of a partial class, and whose a route attribute's name may be. */
+/** What `attributeRoutes` needs of the scan: the other parts of a partial class, its inherited bases, constant resolution, and whose a route attribute's name may be. */
 interface RouteContext {
   /** Every part of the type's partial class in its project, itself among them; just itself when it is not partial. */
   parts: DeclaredType[];
+  /** Base classes nearest-first, so an action on a concrete controller inherits a base controller's `[RoutePrefix]`, `[Route]`, or `[RouteArea]`. */
+  bases: Array<{ type: DeclaredType; context: () => RouteContext }>;
+  /** Folds a route template expression (`literal` + `const string` references in the declaring type's scope); undefined when any constant cannot be resolved uniquely. */
+  evalTemplate: (expr: RouteTemplateExpr | undefined) => string | null | undefined;
   /** The frameworks an attribute name as written may belong to; empty where the text does not say; null where it is none of theirs (the project's own, or another namespace's). */
   frameworksOf: (written: string[]) => Set<RouteFramework> | null;
+}
+
+/** Resolved class-level route attributes for a controller, combining its own attributes with any inherited from its base controller chain. */
+interface EffectiveClassRoutes {
+  routePrefix?: string | null;
+  classRoute?:  string | null;
+  areaPrefix?:  string | null;
+  routeNames:   Array<{ written: string[]; frameworksOf: RouteContext["frameworksOf"] }>;
+}
+
+/**
+ * Resolves a controller's own class-level `[RoutePrefix]`, `[Route]`, and `[RouteArea]`, falling back to its nearest
+ * base class when the controller itself writes none (matching ASP.NET Web API 2's `Inherit = true` on `RoutePrefix` and
+ * ASP.NET Core's inherited `[Route]` on abstract base controllers). Each attribute expression is evaluated in the scope
+ * of the class that wrote it so base-class `const string` references and framework usings resolve in the base class.
+ */
+function effectiveClassRoutes(type: DeclaredType, context: RouteContext): EffectiveClassRoutes {
+  const result: EffectiveClassRoutes = {
+    routePrefix: context.evalTemplate(type.routePrefix),
+    classRoute:  context.evalTemplate(type.classRoute),
+    areaPrefix:  context.evalTemplate(type.areaPrefix),
+    routeNames:  type.routeNames.map((written) => ({ written, frameworksOf: context.frameworksOf }))
+  };
+  for (const base of context.bases) {
+    const baseCtx = base.context();
+    const baseType = base.type;
+    if (baseType.routeNames.some((written) => baseCtx.frameworksOf(written) === null)) continue;
+    const baseNames = baseType.routeNames.map((written) => ({ written, frameworksOf: baseCtx.frameworksOf }));
+    if (result.routePrefix === undefined && baseType.routePrefix !== undefined) {
+      result.routePrefix = baseCtx.evalTemplate(baseType.routePrefix);
+      result.routeNames.push(...baseNames);
+    }
+    if (result.classRoute === undefined && baseType.classRoute !== undefined) {
+      result.classRoute = baseCtx.evalTemplate(baseType.classRoute);
+      result.routeNames.push(...baseNames);
+    }
+    if (result.areaPrefix === undefined && baseType.areaPrefix !== undefined) {
+      result.areaPrefix = baseCtx.evalTemplate(baseType.areaPrefix);
+      result.routeNames.push(...baseNames);
+    }
+  }
+  return result;
 }
 
 /**
@@ -1051,7 +1130,14 @@ interface RouteContext {
  * reviews: AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-api-routes/README.md).
  */
 function attributeRoutes(type: DeclaredType, context: RouteContext): DeclaredRoute[] {
-  if (type.routedActions.length === 0 || !(type.isController || type.routePrefix !== undefined)) return [];
+  // A class whose attribute routes are inherited from a base controller must not silently fail when a partial part
+  // overrides class attributes, and a base controller's own `Route`/`RoutePrefix` does not duplicate on an abstract base.
+  const inherited = effectiveClassRoutes(type, context);
+  const hasClassRoute = inherited.classRoute !== undefined;
+  const isController = type.isController || inherited.routePrefix !== undefined || hasClassRoute || context.bases.some((base) => base.type.isController);
+  // An action whose class inherits `[Route("...")]` from a base controller may have empty `templates` and still be routed by that inherited class route.
+  const candidateActions = type.routedActions.filter((action) => action.templates.length > 0 || hasClassRoute);
+  if (candidateActions.length === 0 || !isController) return [];
   // A part draws nothing while another part writes route attributes of the class: what joins its routes is not all here
   // (the fourth review of 2026-12-04 found a part's own class `[Route]` taken while another part wrote the prefix).
   const others = context.parts.filter((part) => part !== type);
@@ -1062,15 +1148,15 @@ function attributeRoutes(type: DeclaredType, context: RouteContext): DeclaredRou
   if (modifiers.has("abstract") || modifiers.has("static")) return [];
   // An attribute none of the frameworks declares (the project's own, or another namespace's) routes nothing.
   if (type.routeNames.some((written) => context.frameworksOf(written) === null)) return [];
-  const actions = type.routedActions.filter((action) => action.routeNames.every((written) => context.frameworksOf(written) !== null));
+  const actions = candidateActions.filter((action) => action.routeNames.every((written) => context.frameworksOf(written) !== null));
   // The frameworks the route attributes leave open: each attribute's, and only ASP.NET Core's where a verb carries the template.
   const all: RouteFramework[] = ["webapi", "mvc5", "core"];
   let open = new Set<RouteFramework>(all);
-  const narrow = (written: string[]) => {
-    const frameworks = context.frameworksOf(written);
+  const narrow = (written: string[], frameworksOf: RouteContext["frameworksOf"] = context.frameworksOf) => {
+    const frameworks = frameworksOf(written);
     if (frameworks && frameworks.size > 0) open = new Set([...open].filter((framework) => frameworks.has(framework)));
   };
-  for (const written of type.routeNames) narrow(written);
+  for (const { written, frameworksOf } of inherited.routeNames) narrow(written, frameworksOf);
   for (const action of actions) {
     for (const written of action.routeNames) narrow(written);
     if (action.coreOnly) open = new Set([...open].filter((framework) => framework === "core"));
@@ -1080,8 +1166,12 @@ function attributeRoutes(type: DeclaredType, context: RouteContext): DeclaredRou
 
   const routes: DeclaredRoute[] = [];
   for (const action of actions) {
+    const evaluatedTemplates = action.templates.map((expr) => {
+      const value = context.evalTemplate(expr);
+      return value === null ? undefined : value;
+    });
     // The paths each framework left open gives; drawn only where they all give the same.
-    const byFramework = [...open].map((framework) => actionPaths(type, action, framework));
+    const byFramework = [...open].map((framework) => actionPaths(type, inherited, action, evaluatedTemplates, framework));
     const paths = byFramework[0].filter((path) => byFramework.every((others) => others.includes(path)));
     const verbs = action.verbs
       .filter(({ written }) => { const of = context.frameworksOf(written); return settled === undefined || (of !== null && (of.size !== 1 || of.has(settled))); })
@@ -1092,7 +1182,7 @@ function attributeRoutes(type: DeclaredType, context: RouteContext): DeclaredRou
     for (const path of paths) {
       for (const method of methods) {
         const name = routeSymbolName(method, path);
-        if (!routes.some((route) => route.name === name)) routes.push({ name, line: action.line, character: action.character });
+        if (!routes.some((route) => route.name === name && route.memberLine === action.memberLine)) routes.push({ name, line: action.line, character: action.character, memberLine: action.memberLine });
       }
     }
   }
@@ -1105,14 +1195,121 @@ function attributeRoutes(type: DeclaredType, context: RouteContext): DeclaredRou
  * (`using RouteAttribute = System.Web.Http.RouteAttribute;`), or by the framework namespaces the `using` directives in
  * scope open, the project's `global using`s among them; none where they open none.
  */
+/**
+ * Resolves a C# `const string` expression written inside a route attribute: a plain identifier looks in the declaring
+ * type, its base classes, and enclosing types; a qualified reference (`Type.Const` or `Ns.Type.Const`) resolves the type
+ * in the file's scope and reads its `const string` field. Returns `undefined` if any reference cannot be resolved
+ * uniquely to a literal constant.
+ */
+function resolveRouteConstant(
+  chain: string[],
+  scope: Scope,
+  facts: FileFacts,
+  seen: FileFacts,
+  table: TypeTable,
+  narrow: Narrow,
+  thisFile: string,
+  depth = 0
+): string | undefined {
+  if (chain.length === 0 || depth > 8) return undefined;
+  const constantOf = (record: TypeRecord, fieldName: string): string | undefined => {
+    const ownerFacts = table.facts.get(record.file);
+    return ownerFacts?.ownConstants.get(record.type.qualifiedName)?.constants.get(fieldName);
+  };
+  if (chain.length === 1) {
+    const fieldName = chain[0];
+    for (const enclosing of scope.enclosingTypes) {
+      const own = facts.ownConstants.get(enclosing)?.constants.get(fieldName);
+      if (own !== undefined) return own;
+      const records = narrow(table.byQualifiedName.get(enclosing) ?? []) ?? [];
+      for (const record of records) {
+        const fromPart = constantOf(record, fieldName);
+        if (fromPart !== undefined) return fromPart;
+      }
+      for (const baseName of inheritedTypes(records, table)) {
+        const baseRecords = narrow(table.byQualifiedName.get(baseName) ?? []) ?? [];
+        for (const baseRecord of baseRecords) {
+          const fromBase = constantOf(baseRecord, fieldName);
+          if (fromBase !== undefined) return fromBase;
+        }
+      }
+    }
+    return undefined;
+  }
+  const typeChain = chain.slice(0, -1);
+  const fieldName = chain[chain.length - 1];
+  const targets = resolveChain(typeChain, scope, seen, table, narrow);
+  const values = new Set<string>();
+  for (const target of targets) {
+    const value = constantOf(target, fieldName);
+    if (value !== undefined) values.add(value);
+    else {
+      for (const baseName of inheritedTypes([target], table)) {
+        for (const baseRecord of narrow(table.byQualifiedName.get(baseName) ?? []) ?? []) {
+          const inherited = constantOf(baseRecord, fieldName);
+          if (inherited !== undefined) values.add(inherited);
+        }
+      }
+    }
+  }
+  return values.size === 1 ? [...values][0] : undefined;
+}
+
+/**
+ * Walks the concrete/abstract base class chain of `type` nearest-first, guarding cycles, for inheriting `[RoutePrefix]`
+ * / `[Route]` / `[RouteArea]` on base controllers.
+ */
+function controllerBaseChain(record: TypeRecord, table: TypeTable): TypeRecord[] {
+  const result: TypeRecord[] = [];
+  const seen = new Set<DeclaredType>([record.type]);
+  let queue: TypeRecord[] = directBases(record, table);
+  while (queue.length > 0) {
+    const next: TypeRecord[] = [];
+    for (const base of queue) {
+      if (seen.has(base.type)) continue;
+      seen.add(base.type);
+      result.push(base);
+      next.push(...directBases(base, table));
+    }
+    queue = next;
+  }
+  return result;
+}
+
 function routeContext(type: DeclaredType, facts: FileFacts, seen: FileFacts, thisFile: string, table: TypeTable, narrow: Narrow): RouteContext {
   const project = table.reach.projectOf(thisFile);
   const parts = type.partial
     ? (table.byQualifiedName.get(type.qualifiedName) ?? []).filter((record) => record.type.partial && table.reach.projectOf(record.file) === project).map((record) => record.type)
     : [];
   const opened = new Set(containersOf(type.docScope, seen, table, narrow).flatMap((container) => { const framework = ROUTE_FRAMEWORKS.get(container); return framework ? [framework] : []; }));
+  const bases = controllerBaseChain({ file: thisFile, type }, table).map((baseRecord) => ({
+    type: baseRecord.type,
+    context: () => {
+      const baseFacts = table.facts.get(baseRecord.file) ?? facts;
+      const baseSeen = withProjectUsings(baseFacts, baseRecord.file, table, table.reach);
+      const baseNarrow = narrowFor(baseRecord.file, table.reach);
+      return routeContext(baseRecord.type, baseFacts, baseSeen, baseRecord.file, table, baseNarrow);
+    }
+  }));
+  const evalTemplate = (expr: RouteTemplateExpr | undefined): string | null | undefined => {
+    if (expr === undefined) return undefined;
+    if (expr === null) return null;
+    let out = "";
+    for (const part of expr) {
+      if ("literal" in part) {
+        out += part.literal;
+      } else {
+        const value = resolveRouteConstant(part.chain, type.docScope, facts, seen, table, narrow, thisFile);
+        if (value === undefined) return null;
+        out += value;
+      }
+    }
+    return out;
+  };
   return {
     parts: parts.includes(type) ? parts : [type, ...parts],
+    bases,
+    evalTemplate,
     frameworksOf: (written) => {
       // An attribute of the project's own, by the name as written, is no framework's (the fourth review of 2026-12-04:
       // a `RouteAttribute` of the controller's namespace beat the file's `using System.Web.Http`).
@@ -1131,7 +1328,7 @@ function routeContext(type: DeclaredType, facts: FileFacts, seen: FileFacts, thi
 }
 
 /** The paths one framework gives an action of a type, by its rules of joining and tokens (`attributeRoutes`); none where the text leaves them unknown. */
-function actionPaths(type: DeclaredType, action: RoutedAction, framework: RouteFramework): string[] {
+function actionPaths(type: DeclaredType, effective: EffectiveClassRoutes, action: RoutedAction, evaluatedTemplates: Array<string | undefined>, framework: RouteFramework): string[] {
   const core = framework === "core";
   // Web API 2 and MVC 5 take a class for a controller only by its name (measured: `CatalogController2` answers nothing).
   if (!core && !/.controller$/iu.test(type.name)) return [];
@@ -1139,21 +1336,21 @@ function actionPaths(type: DeclaredType, action: RoutedAction, framework: RouteF
   let fulls: Array<string | undefined>;
   if (core) {
     // ASP.NET Core has no `RoutePrefix` or `RouteArea`; a name that reads as one is an alias of its `Route`, or no route.
-    if (type.areaPrefix !== undefined || !known(type.routePrefix) || !known(type.classRoute)) return [];
-    const before = joinRoute(type.routePrefix ?? "", type.classRoute ?? "");
-    const hasBefore = type.routePrefix !== undefined || type.classRoute !== undefined;
-    fulls = action.templates.length > 0
-      ? action.templates.map((template) => (template === undefined ? undefined : template.startsWith("~/") || template.startsWith("/") ? template.replace(/^~?\//u, "") : joinRoute(before, template)))
+    if (effective.areaPrefix !== undefined || !known(effective.routePrefix) || !known(effective.classRoute)) return [];
+    const before = joinRoute(effective.routePrefix ?? "", effective.classRoute ?? "");
+    const hasBefore = effective.routePrefix !== undefined || effective.classRoute !== undefined;
+    fulls = evaluatedTemplates.length > 0
+      ? evaluatedTemplates.map((template) => (template === undefined ? undefined : template.startsWith("~/") || template.startsWith("/") ? template.replace(/^~?\//u, "") : joinRoute(before, template)))
       : [hasBefore ? before : undefined];
   } else {
-    if (!known(type.routePrefix) || !known(type.areaPrefix)) {
-      fulls = action.templates.map((template) => (template?.startsWith("~/") ? template.slice(2) : undefined));
+    if (!known(effective.routePrefix) || !known(effective.areaPrefix)) {
+      fulls = evaluatedTemplates.map((template) => (template?.startsWith("~/") ? template.slice(2) : undefined));
     } else {
-      const prefix = joinRoute(type.areaPrefix ?? "", type.routePrefix ?? "");
+      const prefix = joinRoute(effective.areaPrefix ?? "", effective.routePrefix ?? "");
       // A template beginning `/` makes Web API 2 refuse to start; `~/` sets one apart from the prefix.
-      fulls = action.templates.length > 0
-        ? action.templates.map((template) => (template === undefined || template.startsWith("/") ? undefined : joinRoute(prefix, template)))
-        : [type.classRoute === undefined || type.classRoute === null ? undefined : joinRoute(prefix, type.classRoute)];
+      fulls = evaluatedTemplates.length > 0
+        ? evaluatedTemplates.map((template) => (template === undefined || template.startsWith("/") ? undefined : joinRoute(prefix, template)))
+        : [effective.classRoute === undefined || effective.classRoute === null ? undefined : joinRoute(prefix, effective.classRoute)];
     }
   }
   const paths: string[] = [];
@@ -1348,7 +1545,8 @@ class FileExtractor {
     contractUses:    [],
     ownConstants:    new Map(),
     declarations:    new Map(),
-    variables:       new Map()
+    variables:       new Map(),
+    endpoints:       { maps: [], hubs: [], mounts: [], groupMethods: [] }
   };
 
   extract(root: SyntaxNode): FileFacts {
@@ -1422,6 +1620,7 @@ class FileExtractor {
       return;
     }
     const constants = known?.constants ?? new Map<string, string>();
+    const pending: Array<{ name: string; expr: RouteTemplateExpr }> = [];
     for (const field of sectionedBody(node).filter((child) => child.type === "field_declaration")) {
       if (!modifiersOf(field).has("const")) continue;
       const declaration = field.namedChildren.find((child) => child.type === "variable_declaration");
@@ -1430,9 +1629,40 @@ class FileExtractor {
       for (const declarator of declaration?.namedChildren.filter((child) => child.type === "variable_declarator") ?? []) {
         const name  = declarator.childForFieldName("name")?.text;
         const value = declarator.namedChildren.find((child) => child.type !== "identifier");
-        const text  = stringLiteralValue(value?.type === "equals_value_clause" ? value.namedChildren[0] : value);
-        if (name && text !== undefined) constants.set(name, text);
+        const inner = value?.type === "equals_value_clause" ? value.namedChildren[0] : value;
+        const text  = stringLiteralValue(inner);
+        if (name && text !== undefined) {
+          constants.set(name, text);
+        } else if (name && inner) {
+          const expr = routeExprOf(inner);
+          if (expr) pending.push({ name, expr });
+        }
       }
+    }
+    // Fold intra-class `const string` concatenations (e.g. `const string Prefix = Base + "/orders";`) in a bounded fixed-point pass.
+    for (let pass = 0; pass < 4 && pending.length > 0; pass += 1) {
+      let progressed = false;
+      for (let i = pending.length - 1; i >= 0; i -= 1) {
+        const item = pending[i];
+        let out = "";
+        let ok = true;
+        for (const part of item.expr ?? []) {
+          if ("literal" in part) {
+            out += part.literal;
+          } else if (part.chain.length === 1 && constants.has(part.chain[0])) {
+            out += constants.get(part.chain[0])!;
+          } else {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) {
+          constants.set(item.name, out);
+          pending.splice(i, 1);
+          progressed = true;
+        }
+      }
+      if (!progressed) break;
     }
     this.facts.ownConstants.set(qualifiedName, { partial, constants });
   }
@@ -1481,16 +1711,18 @@ class FileExtractor {
     for (const attribute of attributesOf(node)) {
       if (attribute.name === "RoutePrefix" || attribute.name === "Route") {
         // As written: ASP.NET Core's `[controller]` is replaced only where its joining applies (`attributeRoutes`). One that
-        // is not a plain string leaves every path under it unknown, not empty.
-        const written = attribute.positional.length === 0 ? "" : literalOf(attribute.positional[0]);
-        if (attribute.name === "Route") declared.classRoute = written ?? null;
-        else declared.routePrefix = written ?? null;
+        // is neither a plain string nor a resolvable `const string` expression leaves every path under it unknown, not empty.
+        const written: RouteTemplateExpr = attribute.positional.length === 0 ? [{ literal: "" }] : routeExprOf(attribute.positional[0]);
+        if (attribute.name === "Route") declared.classRoute = written;
+        else declared.routePrefix = written;
         declared.isController = true;
         declared.routeNames.push(writtenName(attribute));
       } else if (attribute.name === "RouteArea") {
         // MVC 5 puts an area's prefix, its name unless `AreaPrefix` says otherwise, before the `RoutePrefix`.
-        const area = attribute.named.has("AreaPrefix") ? literalOf(attribute.named.get("AreaPrefix")) : attribute.positional.length === 0 ? "" : literalOf(attribute.positional[0]);
-        declared.areaPrefix = area ?? null;
+        const area: RouteTemplateExpr = attribute.named.has("AreaPrefix")
+          ? routeExprOf(attribute.named.get("AreaPrefix"))
+          : attribute.positional.length === 0 ? [{ literal: "" }] : routeExprOf(attribute.positional[0]);
+        declared.areaPrefix = area;
         declared.routeNames.push(writtenName(attribute));
       } else if (attribute.name === "Table") {
         const table  = literalOf(attribute.positional[0]);
@@ -1666,7 +1898,7 @@ class FileExtractor {
    */
   private recordRoutes(node: SyntaxNode, nameNode: SyntaxNode, owner: DeclaredType, modifiers: ReadonlySet<string>): void {
     const verbs: RoutedAction["verbs"] = [];
-    const templates: Array<string | undefined> = [];
+    const templates: RouteTemplateExpr[] = [];
     const routeNames: string[][] = [];
     let verbsUnread = false;
     let coreOnly = false;
@@ -1679,7 +1911,7 @@ class FileExtractor {
         verbs.push({ verb, written: writtenName(attribute) });
         first ??= attribute.node;
         if (attribute.positional.length > 0) {
-          templates.push(literalOf(attribute.positional[0]));
+          templates.push(routeExprOf(attribute.positional[0]));
           coreOnly = true;
         }
       } else if (attribute.name === "AcceptVerbs") {
@@ -1691,12 +1923,12 @@ class FileExtractor {
         }
         // ASP.NET Core's `[AcceptVerbs("GET", Route = "items")]` carries the action's own template.
         if (attribute.named.has("Route")) {
-          templates.push(literalOf(attribute.named.get("Route")));
+          templates.push(routeExprOf(attribute.named.get("Route")));
           coreOnly = true;
         }
       } else if (attribute.name === "Route") {
         first ??= attribute.node;
-        templates.push(attribute.positional.length === 0 ? "" : literalOf(attribute.positional[0]));
+        templates.push(attribute.positional.length === 0 ? [{ literal: "" }] : routeExprOf(attribute.positional[0]));
         routeNames.push(writtenName(attribute));
       } else if (attribute.name === "NonAction") {
         nonAction = true;
@@ -1706,11 +1938,12 @@ class FileExtractor {
     }
     // Only a public instance method that overrides nothing and is not `[NonAction]` is an action, with a route of its own
     // or not (the third review of 2026-12-04: Web API 2's route table holds no `[Route]` of an internal, protected,
-    // static or `[NonAction]` member).
+    // static or `[NonAction]` member). Keep a method with verb attributes even when the class has no own `[Route]` so an
+    // inherited base-controller `[Route]` can supply the template during `attributeRoutes`.
     if (!modifiers.has("public") || modifiers.has("static") || modifiers.has("override") || nonAction) return;
-    if (templates.length === 0 && owner.classRoute === undefined) return;
+    if (templates.length === 0 && owner.classRoute === undefined && verbs.length === 0 && owner.bases.length === 0) return;
     const at = first ?? node;
-    owner.routedActions.push({ methodName: nameNode.text, actionName, templates, verbs, verbsUnread, routeNames, coreOnly, line: at.startPosition.row + 1, character: at.startPosition.column + 1 });
+    owner.routedActions.push({ methodName: nameNode.text, actionName, templates, verbs, verbsUnread, routeNames, coreOnly, line: at.startPosition.row + 1, character: at.startPosition.column + 1, memberLine: nameNode.startPosition.row + 1 });
   }
 
   /**
@@ -2425,7 +2658,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
   const read = (): Promise<FileFacts> => readTree("c-sharp", readable.text, (root) => {
     const places = procedureNamePlaces(root);
     grammarUnread = unreadLines(root);
-    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: joinedSpans(grammarUnread, readable.unread), writtenLines: readable.written, procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), variables: fileVariables(root), httpClients: httpClientNames(root) };
+    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: joinedSpans(grammarUnread, readable.unread), writtenLines: readable.written, procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), variables: fileVariables(root), httpClients: httpClientNames(root), endpoints: readEndpointFacts(root) };
   });
   let facts = await read();
   // A conditional section the grammar could not read a line of is read again in one branch.
@@ -2465,6 +2698,12 @@ interface TypeTable {
   globalUsings:    Map<string, string[]>;
   /** Each file's facts, so that a name a declaration writes, as a base class, is resolved where it is written. */
   facts:           Map<string, FileFacts>;
+  /** Composed Minimal API and SignalR hub routes across the scan, keyed by declaring file. */
+  composedEndpoints: Map<string, { endpoints: ComposedEndpoint[]; hubs: ComposedHub[] }>;
+  /** SignalR hub doors resolved from `MapHub<T>("path")` calls onto their Hub classes (`file -> HostedDoor[]`). */
+  hubDoors: Map<string, HostedDoor[]>;
+  /** For each file declaring `MapHub<T>`, the subset of its hubs that could not resolve to a workspace Hub class. */
+  unresolvedHubs: Map<string, ComposedHub[]>;
   /** What each file's project lets it see. */
   reach:           ProjectReach;
 }
@@ -2490,6 +2729,9 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
     lastSegments:      new Set(),
     globalUsings:      new Map(),
     facts:             new Map(),
+    composedEndpoints: new Map(),
+    hubDoors:          new Map(),
+    unresolvedHubs:    new Map(),
     reach:             await projectReach(workspaceRoot, fileIndex)
   };
   for (const file of await listCSharpFiles(workspaceRoot, fileIndex)) {
@@ -2514,6 +2756,44 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
       if (type.configurationName) table.byConfigurationName.set(type.configurationName, [...(table.byConfigurationName.get(type.configurationName) ?? []), { file, type }]);
       if (type.serviceConfigurationName) table.byServiceConfigurationName.set(type.serviceConfigurationName, [...(table.byServiceConfigurationName.get(type.serviceConfigurationName) ?? []), { file, type }]);
     }
+  }
+  // Compose Minimal API and SignalR hub routes across the scan, stripping mounts from test paths so test harnesses do
+  // not inject synthetic prefixes onto production endpoint extension libraries.
+  const endpointInput = new Map<string, EndpointFacts>();
+  for (const [file, facts] of table.facts) {
+    const isTestFile = /(?:^|\/)(?:test|tests|__tests__)\/|Tests?\.cs$/iu.test(file);
+    endpointInput.set(file, isTestFile ? { ...facts.endpoints, mounts: [] } : facts.endpoints);
+  }
+  table.composedEndpoints = composeEndpoints(endpointInput);
+  // Resolve SignalR `MapHub<T>("path")` registrations onto the real Hub class symbol (`openings` of kind `route`)
+  // whenever `T` resolves cleanly in the registration file's scope; fall back to standalone `route` on the registration
+  // file only when `T` lives outside the scan.
+  for (const [regFile, { hubs }] of table.composedEndpoints) {
+    if (hubs.length === 0) continue;
+    const regFacts = table.facts.get(regFile);
+    if (!regFacts) continue;
+    const regSeen = withProjectUsings(regFacts, regFile, table, table.reach);
+    const regNarrow = narrowFor(regFile, table.reach);
+    const rootScope: Scope = { namespace: [...regFacts.namespaces][0] ?? "", enclosingTypes: [], partial: false };
+    const unresolved: ComposedHub[] = [];
+    for (const hub of hubs) {
+      const scope = regFacts.types[0]?.docScope ?? rootScope;
+      const resolved = resolveChain(hub.hubType, scope, regSeen, table, regNarrow).filter((record) => record.type.kind === "class");
+      if (resolved.length > 0) {
+        const carrier = resolved.sort((a, b) => compareText(a.file, b.file) || a.type.line - b.type.line)[0];
+        const placed = table.hubDoors.get(carrier.file) ?? [];
+        const door = placed.find((candidate) => candidate.type === carrier.type.qualifiedName && candidate.line === carrier.type.line && candidate.kind === ROUTE_KIND);
+        if (door) {
+          if (!door.names.includes(hub.name)) door.names.push(hub.name);
+        } else {
+          placed.push({ type: carrier.type.qualifiedName, line: carrier.type.line, names: [hub.name], kind: ROUTE_KIND });
+        }
+        table.hubDoors.set(carrier.file, placed);
+      } else {
+        unresolved.push(hub);
+      }
+    }
+    if (unresolved.length > 0) table.unresolvedHubs.set(regFile, unresolved);
   }
   return table;
 }
@@ -3027,41 +3307,103 @@ function withTargets(documentation: SymbolDocumentation | undefined, scope: Scop
 // Adapter output
 // ---------------------------------------------------------------------------
 
-/** The file's symbols, each documentation's references given the declarations they name (`resolve`). */
+/**
+ * The file's symbols, each documentation's references given the declarations they name (`resolve`).
+ *
+ * @remarks
+ * What a caller outside the scan reaches a symbol by is written on the symbol itself, never as a symbol beside it (the
+ * owner's "third way", 2026-12-05 Turn 9, built 2026-12-06): an action's routes are its method's openings, the SOAP
+ * contract a hosted service answers is its class's opening ({@link HostedDoor}), and a `[ServiceContract]` a type
+ * declares is that type's contract, which joins a proxy to it and is no door. Before, each was a symbol of its own, and
+ * Bitwarden's 115 controllers drew 689 route rows beside their 707 methods
+ * (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-05/Probes/real-open-source-endpoints/README.md`).
+ */
 function toSymbols(
   facts: FileFacts,
   resolve: (documentation: SymbolDocumentation | undefined, scope: Scope) => SymbolDocumentation | undefined,
   bind: (references: TypeReference[] | undefined, scope: Scope) => TypeReference[] | undefined,
   routesOf: (type: DeclaredType) => DeclaredRoute[],
-  asmxDoors: readonly DeclaredRoute[] = []
+  hostedDoors: readonly HostedDoor[] = [],
+  minimalRoutes: readonly ComposedEndpoint[] = [],
+  hubRoutes: readonly ComposedHub[] = []
 ): PublicSymbolEntry[] {
-  const entries: PublicSymbolEntry[] = asmxDoors.map((door) => ({ name: door.name, kind: SERVICE_CONTRACT_KIND, location: { line: door.line, character: door.character } }));
+  const entries: PublicSymbolEntry[] = [];
+  const opened = (entry: PublicSymbolEntry, name: string, kind: string): void => {
+    const openings = (entry.openings ??= []);
+    if (!openings.some((opening) => opening.name === name && opening.kind === kind)) openings.push({ name, kind });
+  };
+  const allMethods = new Map<string, PublicSymbolEntry[]>();
+  const allClasses = new Map<string, PublicSymbolEntry[]>();
   for (const type of facts.types) {
     // A type's base list and constraints are read where the type stands, outside it.
     const outside: Scope = { ...type.docScope, enclosingTypes: type.docScope.enclosingTypes.slice(1) };
-    entries.push({
+    const typeEntry: PublicSymbolEntry = {
       name:           type.name,
       kind:           type.kind,
       qualifiedName:  type.qualifiedName !== type.name ? type.qualifiedName : undefined,
       location:       { line: type.line, character: type.character },
       documentation:  resolve(type.documentation, type.docScope),
       typeReferences: bind(type.typeReferences.length > 0 ? type.typeReferences : undefined, outside)
-    });
+    };
+    entries.push(typeEntry);
+    if (type.kind === "class") {
+      allClasses.set(type.qualifiedName, [...(allClasses.get(type.qualifiedName) ?? []), typeEntry]);
+      allClasses.set(type.name, [...(allClasses.get(type.name) ?? []), typeEntry]);
+    }
+    if (type.serviceContracts.length > 0) {
+      typeEntry.contracts = type.serviceContracts.map((contract) => ({ name: contract.name, kind: SERVICE_CONTRACT_KIND }));
+    }
+    for (const door of hostedDoors) {
+      if (door.type === type.qualifiedName && door.line === type.line) {
+        const doorKind = door.kind ?? SERVICE_CONTRACT_KIND;
+        for (const name of door.names) opened(typeEntry, name, doorKind);
+      }
+    }
+    const members = new Map<number, PublicSymbolEntry>();
     for (const member of type.members) {
       if (!member.published) continue;
-      entries.push({
+      const memberEntry: PublicSymbolEntry = {
         name:           member.name,
         kind:           member.kind,
         location:       { line: member.line, character: member.character },
         documentation:  resolve(member.documentation, member.docScope),
         typeReferences: bind(member.typeReferences, member.docScope)
-      });
+      };
+      entries.push(memberEntry);
+      if (member.kind === "method") {
+        members.set(member.line, memberEntry);
+        allMethods.set(member.name, [...(allMethods.get(member.name) ?? []), memberEntry]);
+      }
     }
     for (const route of routesOf(type)) {
-      entries.push({ name: route.name, kind: ROUTE_KIND, location: { line: route.line, character: route.character } });
+      const answering = route.memberLine === undefined ? undefined : members.get(route.memberLine);
+      if (answering) opened(answering, route.name, ROUTE_KIND);
+      else entries.push({ name: route.name, kind: ROUTE_KIND, location: { line: route.line, character: route.character } });
     }
-    for (const contract of type.serviceContracts) {
-      entries.push({ name: contract.name, kind: SERVICE_CONTRACT_KIND, location: { line: contract.line, character: contract.character } });
+  }
+  // Minimal API routes: attach to a uniquely named public handler method in this file when one exists; otherwise emit
+  // a standalone `route` symbol (the owner's "third way": anonymous lambdas have no named public symbol to attach to).
+  const standaloneSeen = new Set<string>();
+  for (const endpoint of minimalRoutes) {
+    const matching = endpoint.handler ? allMethods.get(endpoint.handler) : undefined;
+    if (matching && matching.length === 1) {
+      opened(matching[0], endpoint.name, ROUTE_KIND);
+    } else if (!standaloneSeen.has(endpoint.name)) {
+      standaloneSeen.add(endpoint.name);
+      entries.push({ name: endpoint.name, kind: ROUTE_KIND, location: { line: endpoint.line, character: endpoint.character } });
+    }
+  }
+  // SignalR hubs registered in this file whose hub class lives in this file attach to that class; cross-file hubs
+  // are attached via `hubDoors` on the hub class itself, or fall back to standalone `route` if the hub class is external.
+  for (const hub of hubRoutes) {
+    const byQualified = allClasses.get(hub.hubType.join("."));
+    const bySimple = allClasses.get(hub.hubType[hub.hubType.length - 1]);
+    const matching = byQualified?.length === 1 ? byQualified : bySimple?.length === 1 ? bySimple : undefined;
+    if (matching) {
+      opened(matching[0], hub.name, ROUTE_KIND);
+    } else if (!standaloneSeen.has(hub.name)) {
+      standaloneSeen.add(hub.name);
+      entries.push({ name: hub.name, kind: ROUTE_KIND, location: { line: hub.line, character: hub.character } });
     }
   }
   return entries.sort((left, right) =>
@@ -3465,8 +3807,21 @@ function serviceContractDependencies(facts: FileFacts, thisFile: string, symbolI
   return { dependencies, notices };
 }
 
+/**
+ * A door a class of the file serves by the scan's word: an `.asmx`, an `.svc` or a configuration's `<service>` names it
+ * (`asmxServices`, `wcfServices`). The class is its qualified name and the line it is declared at, which tells a partial
+ * class's part apart; the names are the SOAP contracts it answers, each its opening.
+ */
+interface HostedDoor {
+  type:  string;
+  line:  number;
+  names: string[];
+  /** Opening kind (`service-contract` by default; `route` for hosted SignalR hubs). */
+  kind?: string;
+}
+
 /** The ASMX doors of the scan, by the file each stands in: one for each class an `.asmx` file names that the scan finds. */
-type AsmxDoors = Map<string, DeclaredRoute[]>;
+type AsmxDoors = Map<string, HostedDoor[]>;
 
 /** What one `.asmx` file's `WebService` directive names, and what the scan made of it ({@link asmxServicesOf}). */
 export interface AsmxService {
@@ -3513,7 +3868,7 @@ const asmxCache = new WeakMap<WorkspaceFileIndex, Promise<AsmxServices>>();
  * gives the same doors.
  */
 function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, table: TypeTable): Promise<AsmxServices> {
-  if (!fileIndex) return Promise.resolve({ doors: new Map<string, DeclaredRoute[]>(), byAsmx: new Map<string, AsmxService[]>() });
+  if (!fileIndex) return Promise.resolve({ doors: new Map<string, HostedDoor[]>(), byAsmx: new Map<string, AsmxService[]>() });
   let pending = asmxCache.get(fileIndex);
   if (!pending) {
     pending = (async () => {
@@ -3549,12 +3904,12 @@ function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | und
             say(file, { className: written, unlinked: carrier.type.asmx === undefined ? ASMX_REASONS.unread : ASMX_REASONS.partial });
             continue;
           }
-          const { attributed: _attributed, ...door } = carrier.type.asmx;
-          say(file, { className: written, file: carrier.file, contract: door.name });
+          const contract = carrier.type.asmx.name;
+          say(file, { className: written, file: carrier.file, contract });
           const key = `${carrier.file}\u0000${written}`;
           if (placed.has(key)) continue;
           placed.add(key);
-          doors.set(carrier.file, [...(doors.get(carrier.file) ?? []), door]);
+          doors.set(carrier.file, [...(doors.get(carrier.file) ?? []), { type: carrier.type.qualifiedName, line: carrier.type.line, names: [contract] }]);
         }
       }
       return { doors, byAsmx };
@@ -3575,6 +3930,181 @@ export async function asmxServicesOf(workspaceRoot: string, fileIndex: Workspace
   return (await asmxServices(workspaceRoot, fileIndex, table)).byAsmx;
 }
 
+// ---------------------------------------------------------------------------
+// WCF services a host names
+// ---------------------------------------------------------------------------
+
+/** What one `.svc` file's `ServiceHost` directive names, and what the scan made of it ({@link svcServicesOf}). */
+export interface SvcService {
+  /** The service class as the directive's `Service` writes it, an assembly after a comma dropped, CLR's `Outer+Inner` read as `Outer.Inner`. */
+  className: string;
+  /** The C# file whose class the directive hosts, where the scan declares it where WCF would load it from. */
+  file?: string;
+  /** The SOAP contracts the class answers, its doors; absent when it implements none the scan declares. */
+  contracts?: string[];
+  /** Why the class is not drawn, or gives no door ({@link WCF_SERVICE_REASONS}, `TYPE_NAME_REASONS`). */
+  unlinked?: string;
+}
+
+/** Why a WCF service a host names gives no door. */
+export const WCF_SERVICE_REASONS = {
+  undeclared: "WCF services an .svc names that no C# class of the scan declares, left without a door",
+  noContract: "WCF services whose class implements no service contract the scan declares, left without a door"
+} as const;
+
+/** The scan's hosted WCF services: the doors by the file each stands in, and what each `.svc` file's directive names. */
+interface WcfServices {
+  doors: Map<string, HostedDoor[]>;
+  bySvc: Map<string, SvcService[]>;
+}
+
+const wcfCache = new WeakMap<WorkspaceFileIndex, Promise<WcfServices>>();
+
+/**
+ * The WCF services the scan's hosts name, read once per run, each a door on the class it names: *a class is a WCF server
+ * where an `.svc` file's `ServiceHost` directive names it in `Service`, or a configuration's `<service name>` does, and
+ * its doors are the SOAP contracts it implements, its own `[ServiceContract]` and every one its interfaces and base
+ * classes declare*. The class is the one WCF would load from where the host stands, as a configuration's types are found
+ * (`resolveWorkspaceTypes`): the host's own project, else the projects its output holds. An `.svc` needs no `CodeBehind`:
+ * 120 of 135 real `.svc` files write only `Service` (`Probes/real-open-source-endpoints/README.md`, 2026-12-05). A
+ * `Factory` builds the host for the same class and changes nothing here. A contract a type declares is only its
+ * contract; this is what makes it a door (the owner's "third way", 2026-12-05 Turns 7 and 9): a `[ServiceContract]` in
+ * a shared library or a client's copy serves nothing (`Probes/service-contract-entries-vs-doors/README.md`).
+ */
+function wcfServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, table: TypeTable): Promise<WcfServices> {
+  if (!fileIndex) return Promise.resolve({ doors: new Map<string, HostedDoor[]>(), bySvc: new Map<string, SvcService[]>() });
+  let pending = wcfCache.get(fileIndex);
+  if (!pending) {
+    pending = (async () => {
+      const doors = new Map<string, HostedDoor[]>();
+      const bySvc = new Map<string, SvcService[]>();
+      const host = (written: string, from: string): SvcService => {
+        const found = textTypeRecords(table, written, from, "service");
+        const classes = found.records.filter((record) => record.type.kind === "class").sort((a, b) => compareText(a.file, b.file) || a.type.line - b.type.line);
+        if (classes.length === 0) {
+          const declared = (table.byQualifiedName.get(textTypeName(written).name) ?? []).length > 0;
+          return { className: written, unlinked: found.reason ?? (declared ? TYPE_NAME_REASONS.outside : WCF_SERVICE_REASONS.undeclared) };
+        }
+        // A partial class's door is written once, on its first part.
+        const carrier = classes[0];
+        const contracts = servedContracts(classes, table);
+        if (contracts.length === 0) return { className: written, file: carrier.file, unlinked: WCF_SERVICE_REASONS.noContract };
+        const placed = doors.get(carrier.file) ?? [];
+        const door = placed.find((candidate) => candidate.type === carrier.type.qualifiedName && candidate.line === carrier.type.line);
+        if (door) door.names = [...new Set([...door.names, ...contracts])];
+        else placed.push({ type: carrier.type.qualifiedName, line: carrier.type.line, names: contracts });
+        doors.set(carrier.file, placed);
+        return { className: written, file: carrier.file, contracts };
+      };
+      const files = Array.from(fileIndex).sort(compareText);
+      for (const file of files.filter((candidate) => /\.svc$/iu.test(candidate))) {
+        const text = await readHostText(workspaceRoot, file, fileIndex);
+        for (const directive of readDirectives(text ?? "", "servicehost").filter((candidate) => candidate.name === "servicehost")) {
+          const written = directive.attributes.get("service")?.split(",")[0]?.trim().replace(/\+/gu, ".");
+          if (written) bySvc.set(file, [...(bySvc.get(file) ?? []), host(written, file)]);
+          const factory = directive.attributes.get("factory")?.split(",")[0]?.trim().replace(/\+/gu, ".");
+          if (factory && !/^System\.ServiceModel\./iu.test(factory)) {
+            const factoryRecords = textTypeRecords(table, factory, file, "service");
+            const factoryClasses = factoryRecords.records.filter((record) => record.type.kind === "class").sort((a, b) => compareText(a.file, b.file) || a.type.line - b.type.line);
+            if (factoryClasses.length > 0) {
+              const carrier = factoryClasses[0];
+              bySvc.set(file, [...(bySvc.get(file) ?? []), { className: factory, file: carrier.file }]);
+            } else if (!written) {
+              const declared = (table.byQualifiedName.get(textTypeName(factory).name) ?? []).length > 0;
+              bySvc.set(file, [...(bySvc.get(file) ?? []), { className: factory, unlinked: factoryRecords.reason ?? (declared ? TYPE_NAME_REASONS.outside : WCF_SERVICE_REASONS.undeclared) }]);
+            }
+          }
+        }
+      }
+      for (const file of files.filter((candidate) => /\.config$/iu.test(candidate))) {
+        const text = await readHostText(workspaceRoot, file, fileIndex);
+        // Only a file that may hold a `<service>` is parsed: a scan may hold thousands of `.config` files of no service.
+        if (text === undefined || !/<services\b/u.test(text)) continue;
+        const { elements } = xmlElements(text);
+        for (const element of elements) {
+          if (element.prefix !== undefined || element.name !== "service" || xmlAncestor(element, "services") === undefined || xmlAncestor(element, "system.serviceModel") === undefined) continue;
+          const name = [...element.attributes].find(([written]) => written.toLowerCase() === "name")?.[1]?.trim();
+          if (name) host(name, file);
+        }
+      }
+      return { doors, bySvc };
+    })();
+    wcfCache.set(fileIndex, pending);
+  }
+  return pending;
+}
+
+/** A host file's text, or undefined where it cannot be read for a cause of its own; a failure of the machine's is thrown on. */
+async function readHostText(workspaceRoot: string, file: string, fileIndex: WorkspaceFileIndex): Promise<string | undefined> {
+  try {
+    return await readSourceText(path.join(workspaceRoot, file), fileIndex);
+  } catch (error) {
+    throwIfMachineFailure(error);
+    return undefined;
+  }
+}
+
+/**
+ * The SOAP contracts a service class answers: the `[ServiceContract]` it declares itself, and every one declared by the
+ * interfaces it or a base class implements, and by their base interfaces, each resolved as the compiler would from where
+ * its base list is written (`directBases`); a base the scan does not declare adds none.
+ */
+function servedContracts(parts: TypeRecord[], table: TypeTable): string[] {
+  const names: string[] = [];
+  const seen = new Set<DeclaredType>();
+  const visit = (record: TypeRecord): void => {
+    if (seen.has(record.type)) return;
+    seen.add(record.type);
+    for (const contract of record.type.serviceContracts) if (!names.includes(contract.name)) names.push(contract.name);
+    for (const base of [...directBases(record, table), ...implementedInterfaces(record, table)]) visit(base);
+  };
+  for (const part of parts) visit(part);
+  return names;
+}
+
+/** The interfaces a class's base list names, resolved as `directBases` resolves its base class. */
+function implementedInterfaces(record: TypeRecord, table: TypeTable): TypeRecord[] {
+  const facts = table.facts.get(record.file);
+  if (!facts || record.type.kind === "interface" || record.type.bases.length === 0) return [];
+  const seen   = withProjectUsings(facts, record.file, table, table.reach);
+  const narrow = narrowFor(record.file, table.reach);
+  return record.type.bases.flatMap((use) => resolveChain(use.chain, use.scope, seen, table, narrow, use.arities).filter((base) => base.type.kind === "interface"));
+}
+
+/**
+ * What each `.svc` file of the scan names, by the file's path, and what the scan made of each: the C# file of the class
+ * it hosts and the contracts that class answers, or why it gives none. For the ASP.NET reader of the `.svc` itself; read
+ * once per run, as the C# reader's own WCF doors are.
+ */
+export async function svcServicesOf(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<ReadonlyMap<string, readonly SvcService[]>> {
+  beginRun(fileIndex);
+  const table = await typeTable(workspaceRoot, fileIndex);
+  return (await wcfServices(workspaceRoot, fileIndex, table)).bySvc;
+}
+
+/**
+ * Resolves a WCF `<endpoint contract="…">` name written in a `.config` file to the SOAP contract name(s)
+ * (`{namespace}Name`) declared on the matching workspace interface/class; returns an empty list when no workspace
+ * `[ServiceContract]` type answers to that name in reach.
+ */
+export async function wcfServiceContracts(
+  workspaceRoot: string,
+  fileIndex: WorkspaceFileIndex | undefined,
+  contractName: string,
+  fromFile: string
+): Promise<string[]> {
+  beginRun(fileIndex);
+  const table = await typeTable(workspaceRoot, fileIndex);
+  const found = textTypeRecords(table, contractName, fromFile, "contract");
+  const names: string[] = [];
+  for (const record of found.records) {
+    for (const contract of record.type.serviceContracts) {
+      if (!names.includes(contract.name)) names.push(contract.name);
+    }
+  }
+  return names;
+}
+
 /**
  * The workspace files that declare a qualified type name a file of another kind names (a configuration file's `type`
  * or `contract`), the declaration a running program loads from where that file stands ({@link nearestFor}); `reason`
@@ -3589,6 +4119,12 @@ export async function resolveWorkspaceTypes(
 ): Promise<{ targets: ResolvedTypeTarget[]; reason?: string }> {
   beginRun(fileIndex);
   const table   = await typeTable(workspaceRoot, fileIndex);
+  const found   = textTypeRecords(table, qualifiedName, fromFile, role);
+  return { targets: found.records.map((record) => ({ file: record.file, name: record.type.name })), ...(found.reason ? { reason: found.reason } : {}) };
+}
+
+/** The declarations a type named as text in a file of another kind stands for ({@link resolveWorkspaceTypes}), as records of the table. */
+function textTypeRecords(table: TypeTable, qualifiedName: string, fromFile: string, role: "contract" | "service"): { records: TypeRecord[]; reason?: string } {
   const { name, arity, assembly } = textTypeName(qualifiedName);
   // WCF loads a configuration's service and contract types from the program's own assemblies, those its output holds;
   // a contract that writes `[ServiceContract(ConfigurationName = "…")]` is named by that for `<endpoint contract>`,
@@ -3600,8 +4136,7 @@ export async function resolveWorkspaceTypes(
   const overridden = new Set(byType.filter((record) => (role === "service" ? record.type.serviceConfigurationName : record.type.configurationName) !== undefined).map(keyOf));
   const byConfig = role === "service" ? table.byServiceConfigurationName : table.byConfigurationName;
   const named = [...byType.filter((record) => !overridden.has(keyOf(record))), ...(byConfig.get(qualifiedName.trim()) ?? [])];
-  const found   = nearestFor(fromFile, table.reach, assembly, true)(named);
-  return { targets: found.records.map((record) => ({ file: record.file, name: record.type.name })), ...(found.reason ? { reason: found.reason } : {}) };
+  return nearestFor(fromFile, table.reach, assembly, true)(named);
 }
 
 /** Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name resolution across the workspace. */
@@ -3621,13 +4156,20 @@ export const csharpAdapter: LanguageAdapter = {
     // A documentation reference is resolved as a name in code is, from the file with what its project sees.
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);
+    const composed = table.composedEndpoints.get(thisFile);
     const result: SourceAnalysisResult = {
       symbols:      toSymbols(
         facts,
         (documentation, scope) => withTargets(documentation, scope, seen, table, narrow),
         (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile),
         (type) => attributeRoutes(type, routeContext(type, facts, seen, thisFile, table, narrow)),
-        (await asmxServices(workspaceRoot, fileIndex, table)).doors.get(thisFile) ?? []
+        [
+          ...((await asmxServices(workspaceRoot, fileIndex, table)).doors.get(thisFile) ?? []),
+          ...((await wcfServices(workspaceRoot, fileIndex, table)).doors.get(thisFile) ?? []),
+          ...(table.hubDoors.get(thisFile) ?? [])
+        ],
+        composed?.endpoints ?? [],
+        table.unresolvedHubs.get(thisFile) ?? []
       ),
       dependencies: resolved.dependencies
     };

@@ -155,7 +155,8 @@ describe("aspNetMarkupAdapter", () => {
     // The class the directive names is no class of the scan here (its code-behind is empty): kept by its name, and said.
     expect(await linksOf("Web/Lookup.asmx", fileIndex)).toEqual(["Web/App_Code/Lookup.cs", "unresolved Web.Lookup"]);
     expect(await linksOf("Web/Global.asax", fileIndex)).toEqual(["Web/Global.asax.cs"]);
-    expect(await linksOf("Web/Pricing.svc", fileIndex)).toEqual(["Web/Pricing.svc.cs"]);
+    // Like `.asmx`, `.svc` reads `Service="Web.Pricing"` too; when the class is undeclared, it is kept by name and said.
+    expect(await linksOf("Web/Pricing.svc", fileIndex)).toEqual(["Web/Pricing.svc.cs", "unresolved Web.Pricing"]);
     expect(await linksOf("Web/Bare.aspx", fileIndex)).toEqual(["Web/Bare.aspx.cs"]);
     expect(aspNetMarkupAdapter.extensions).toEqual(expect.arrayContaining([".ascx", ".master", ".ashx", ".asmx", ".asax", ".svc"]));
   });

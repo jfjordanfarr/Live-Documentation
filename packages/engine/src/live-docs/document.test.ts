@@ -108,6 +108,44 @@ describe("the Live Doc grammar", () => {
     expect(renderLiveDoc(parseLiveDoc(text))).toBe(text);
   });
 
+  it("renders and reads back Opening and Contract binding lines on public symbols", () => {
+    const doc: LiveDoc = {
+      ...EMPTY,
+      codePath: "src/PaymentsController.cs",
+      archetype: "implementation",
+      symbols: [
+        {
+          name: "GetAlive",
+          slug: "symbol-getalive",
+          kind: "method",
+          flags: [],
+          source: { path: "../../src/PaymentsController.cs", line: 12 },
+          openings: [
+            { name: "GET alive", kind: "route" },
+            { name: "GET now", kind: "route" }
+          ],
+          references: [],
+          sections: []
+        },
+        {
+          name: "IPaymentHub",
+          slug: "symbol-ipaymenthub",
+          kind: "interface",
+          flags: [],
+          contracts: [{ name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }],
+          references: [],
+          sections: []
+        }
+      ]
+    };
+    const text = renderLiveDoc(doc);
+    expect(text).toContain("- Opening: `GET alive` (route)");
+    expect(text).toContain("- Opening: `GET now` (route)");
+    expect(text).toContain("- Contract: `{http://estate.example/payments/hub}IPaymentHub` (service-contract)");
+    expect(parseLiveDoc(text)).toEqual(doc);
+    expect(renderLiveDoc(parseLiveDoc(text))).toBe(text);
+  });
+
   it("renders and reads back (left out) dependency qualifiers on imports, type-only imports and re-exports", () => {
     const doc: LiveDoc = {
       ...EMPTY,

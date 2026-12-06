@@ -124,19 +124,30 @@ describe("the estate scanned as seven things", () => {
       }
       // [Route("api/payments")] under [HttpPost] and [Route("api/payments/{paymentId}")] under [HttpGet] in both controllers; the
       // endpoint each service listens on in its App.config; CREATE TABLE and CREATE PROCEDURE in the SQL Server scripts and
-      // CREATE TABLE in the Oracle one; and since 2026-12-04 each WCF contract by its name in its namespace, its
-      // [ServiceContract(Namespace = ...)] in the shared contracts project.
+      // CREATE TABLE in the Oracle one; and since 2026-12-06 ("the third way") each hosted WCF service class whose host
+      // `<service name="…">` binds it serves its contract as an opening (`Hub/PaymentHub.cs`, `PaymentService/PaymentService.cs`),
+      // while the shared `Contracts/` interfaces carry only `- Contract:` identity and never claim server doors.
       expect(openings).toEqual({
-        "Contracts/IPaymentHub.cs": ["{http://estate.example/payments/hub}IPaymentHub"],
-        "Contracts/IPaymentService.cs": ["{http://estate.example/payments/service}IPaymentService"],
         "Database/Oracle/CENTRAL.ACCOUNT.sql": ["CENTRAL.ACCOUNT"],
         "Database/SqlServer/dbo.Payment.sql": ["dbo.Payment"],
         "Database/SqlServer/dbo.usp_PostPayment.sql": ["dbo.usp_PostPayment"],
         "Gateway/Controllers/PaymentsController.cs": ["POST api/payments", "GET api/payments/{paymentId}"],
         "Hub/App.config": ["net.tcp://hub.onprem.example:8731/PaymentHub"],
+        "Hub/PaymentHub.cs": ["{http://estate.example/payments/hub}IPaymentHub"],
         "PaymentService/App.config": ["net.tcp://payments.onprem.example:8732/PaymentService"],
+        "PaymentService/PaymentService.cs": ["{http://estate.example/payments/service}IPaymentService"],
         "Portal/Controllers/PaymentsController.cs": ["POST api/payments", "GET api/payments/{paymentId}"]
       });
+      // Shared contracts carry contract identity without claiming server openings or duplicate sibling symbols.
+      expect(graph.files["Contracts/IPaymentHub.cs"].symbols.find((s) => s.name === "IPaymentHub")?.contracts).toEqual([
+        { name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }
+      ]);
+      expect(graph.files["Contracts/IPaymentHub.cs"].symbols.some((s) => s.kind === "service-contract")).toBe(false);
+      // Controller routes attach directly to the C# action methods without emitting duplicate sibling `route` symbols.
+      expect(graph.files["Gateway/Controllers/PaymentsController.cs"].symbols.some((s) => s.kind === "route")).toBe(false);
+      expect(graph.files["Gateway/Controllers/PaymentsController.cs"].symbols.find((s) => s.name === "Post")?.openings).toEqual([
+        { name: "POST api/payments", kind: "route" }
+      ]);
       expect(tooling.sort()).toEqual([
         "Contracts/Contracts.csproj", "Gateway/Gateway.csproj", "Gateway/Web.config", "Hub/App.config", "Hub/Hub.csproj",
         "PaymentService/App.config", "PaymentService/PaymentService.csproj", "Portal/Portal.csproj", "Portal/Web.config"
