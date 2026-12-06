@@ -282,7 +282,8 @@ export function closedFamily(siblings: readonly ClosedSibling[], look: number, f
     // has them, held beside the name's last line or on the line after it, as a header's controls are.
     const roomAt = (scale: number): HeldRoom => ({ width: room.width / scale - HANDLE_INDENT, height: room.height / scale, line: room.line,
       controlsWidth: counts?.width ?? 0, controlsHeight: counts?.height ?? 0, gap: counts ? CLOSED_COUNTS_GAP : 0 });
-    const fit = fitHandle(segments, roomAt, measure, Math.max(1, Math.min(look, room.height / room.line)), floor);
+    const countCap = counts && counts.width > 0 ? Math.max(floor, room.width / counts.width) : look;
+    const fit = fitHandle(segments, roomAt, measure, Math.max(1, Math.min(look, countCap, room.height / room.line)), floor);
     const { lines, controls } = fit.header;
     // What the name and its counts take down, in the name's units: the counts' own line where they do not share one.
     const taken = counts ? Math.max(lines.length * room.line, controls.top + counts.height) : lines.length * room.line;

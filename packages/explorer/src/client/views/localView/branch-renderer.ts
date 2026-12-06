@@ -8,8 +8,8 @@ import type { BoundaryAlignment } from "./branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type Start, type StartCosts, type StartSignals } from "./branch-restarts";
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
-import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, type BranchGraph, type DirectoryDisclosure, type Exploration } from "./branches";
-import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, hasCloseAction, PIN_GLYPH } from "./card-factory";
+import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration } from "./branches";
+import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, describeJoinedCounts, hasCloseAction, PIN_GLYPH } from "./card-factory";
 import { markFirstPin, textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
@@ -51,6 +51,8 @@ export interface BranchStage {
   labels: Map<string, HTMLElement>;
   /** What each drawn directory's label says of it, from the exploration drawn: its state and what it hides. */
   disclosures: Map<string, DirectoryDisclosure>;
+  /** Closed directories drawn as boxes in the current exploration, for the directory More menu. */
+  closed: Map<string, ClosedDirectory>;
   /** The pose the page shows: the picture's once a move has ended, the frame's while one runs; null before the first picture. */
   pose: Pose | null;
   move: Move | null;
@@ -159,7 +161,7 @@ interface Search {
 
 /** A stage for a root that holds nothing yet. */
 export function createStage(root: HTMLElement): BranchStage {
-  return { root, wrappers: new Map(), boxes: new Map(), shapes: new Map(), corners: new Map(), labels: new Map(), disclosures: new Map(), pose: null, move: null, search: null, flowShapes: new Map(), rowsPicture: null };
+  return { root, wrappers: new Map(), boxes: new Map(), shapes: new Map(), corners: new Map(), labels: new Map(), disclosures: new Map(), closed: new Map(), pose: null, move: null, search: null, flowShapes: new Map(), rowsPicture: null };
 }
 
 /** Ends whatever move the stage runs, where it stands, and its search; the stage's elements are the caller's to remove. */
@@ -422,6 +424,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   }
   // Every drawn directory's label says what this picture makes of it; the labels already made are refilled.
   stage.disclosures = explored.directories;
+  stage.closed = explored.closed;
   for (const [directory, label] of stage.labels) fillLabel(controller, label, directory, explored.directories.get(directory));
   root.classList.add("branch-mode", "local-placed");
   root.classList.toggle("path-mode", !!path);
@@ -786,7 +789,7 @@ function labelFor(controller: LocalViewController, stage: BranchStage, directory
     label.style.height = `${HANDLE_STRIP}px`;
     label.style.setProperty("--dir-line", String(HANDLE_LINE));
     label.style.setProperty("--dir-hold", String(HANDLE_HOLD));
-    label.style.setProperty("--dir-floor", String(HANDLE_FLOOR));
+    label.style.setProperty("--dir-floor", "1");
     label.style.setProperty("--dir-strip", String(HANDLE_STRIP));
     label.style.setProperty("--dir-air", String(HANDLE_AIR));
     fillLabel(controller, label, directory, stage.disclosures.get(directory));
@@ -811,21 +814,37 @@ function labelFor(controller: LocalViewController, stage: BranchStage, directory
  */
 function fillLabel(controller: LocalViewController, label: HTMLElement, directory: string, disclosure: DirectoryDisclosure | undefined): void {
   const open = disclosure?.state === "open";
-  const act = open ? "Close" : "Open";
-  const toggle = (): void => { if (open) controller.options.onCloseDirectory(directory); else controller.options.onOpenDirectory(directory); };
+  const asked = disclosure?.asked;
+  const joined = disclosure?.hidden.joined;
+  const foldConnectedOnHandle = !open && !!asked;
+  const toggle = (): void => {
+    if (open) controller.options.onCloseDirectory(directory);
+    else if (foldConnectedOnHandle) controller.options.onToggleOpenConnected(directory);
+    else controller.options.onOpenDirectory(directory);
+  };
   const handle = document.createElement("button");
   handle.type = "button";
-  handle.className = `local-directory-handle ${open ? "local-directory-close" : "local-directory-open"}`;
-  handle.setAttribute("aria-label", `${act} ${directory}`);
-  handle.setAttribute("aria-expanded", String(open));
-  handle.title = open ? `Close ${directory}; what other pins need stays` : `Open ${directory}: show the files and subdirectories inside`;
+  handle.className = `local-directory-handle ${open ? "local-directory-close" : foldConnectedOnHandle ? "local-directory-close local-directory-fold-connected" : "local-directory-open"}`;
+  if (open) {
+    handle.setAttribute("aria-label", `Close ${directory}`);
+    handle.setAttribute("aria-expanded", "true");
+    handle.title = `Close ${directory}; what other pins need stays`;
+  } else if (foldConnectedOnHandle && asked) {
+    const info = describeJoinedCounts(directory, asked, true);
+    handle.setAttribute("aria-label", info.fullLabel);
+    handle.setAttribute("aria-expanded", "true");
+    handle.title = info.fullLabel;
+  } else {
+    handle.setAttribute("aria-label", `Open ${directory}`);
+    handle.setAttribute("aria-expanded", "false");
+    handle.title = `Open ${directory}: show the files and subdirectories inside`;
+  }
   handle.addEventListener("click", event => { event.stopPropagation(); toggle(); });
-  // The button's one line, which clips what does not fit: the chevron, the parent's path, the directory's own name, and
-  // what an encasing directory hides. The parent's path is drawn right to left so that its cut falls at its start, with
-  // a left-to-right mark at each end so that a leading dot and the closing slash keep their places (2026-11-06).
+  // Every drawn directory membrane visibly shows children underneath its header, so its disclosure chevron always
+  // points down (only collapsed closed-folder boxes show a right-pointing chevron).
   const caption = document.createElement("span");
   caption.className = "local-directory-caption";
-  caption.innerHTML = chevronMarkup(open);
+  caption.innerHTML = chevronMarkup(true);
   const { parent, leaf } = handleParts(directory);
   if (parent) {
     const path = document.createElement("span");
@@ -870,18 +889,30 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   });
   const controls = document.createElement("span");
   controls.className = "local-directory-controls";
-  // Under the hub trial, the files joined to the pins that this directory holds among its cells, counted by side, each a
-  // press of Open Connected on it, as a closed directory's box counts its own (2026-12-03).
-  // A directory whose connected part the person opened by its count counts them again, with a minus, as the press that
-  // folds the part back (2026-12-04): what one press did, the same place undoes.
-  // The counts stand after the cells and before More, and give way before the name does (2026-12-04, the header's first
-  // principle since 2026-11-08: the name leads, whole before cut): drawn whole where the line holds the name, the counts
-  // and the controls (--dir-joined, local.css), else not at all; until then they stood among the controls, which never
-  // give way, and `views` was cut to "v." beside "−34 −1".
-  const asked = disclosure?.asked, joined = disclosure?.hidden.joined;
-  const counts = asked ? createJoinedCounts(directory, asked, path => controller.options.onToggleOpenConnected(path), "span", true)
-    : joined ? createJoinedCounts(directory, joined, disclosure?.hidden.opensNothing ? null : path => controller.options.onToggleOpenConnected(path)) : null;
+  // Under hub folding, the folder carries one self-evident Show/Fold connected button: positioned on a clean sub-line
+  // inside the 60 px header strip at reading zoom (so the full folder name never truncates and `⋯` never spills past
+  // the border) and inline beside the name at far/overview zoom when room allows.
+  const counts = asked
+    ? createJoinedCounts({
+        path: directory,
+        joined: asked,
+        fold: true,
+        onToggle: path => controller.options.onToggleOpenConnected(path),
+        onPinFile: file => controller.pinFromHandle(file, directory)
+      })
+    : joined
+      ? createJoinedCounts({
+          path: directory,
+          joined,
+          alreadyOpen: true,
+          directJoined: disclosure?.hidden.directJoined,
+          joinedFiles: disclosure?.hidden.joinedFiles,
+          onToggle: path => controller.options.onToggleOpenConnected(path),
+          onPinFile: file => controller.pinFromHandle(file, directory)
+        })
+      : null;
   counts?.classList.add("local-directory-joined--handle");
+  label.classList.toggle("local-directory-label--has-joined", !!counts);
   controls.append(more, ancestryButton(controller, directory));
   const row = document.createElement("span");
   row.className = "local-directory-row";
@@ -897,6 +928,7 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   label.style.removeProperty("--dir-name");
   label.style.removeProperty("--cells-words");
   label.style.removeProperty("--dir-joined");
+  label.style.removeProperty("--dir-joined-sub");
   if (!focused) return;
   const trigger = focused.classList.contains("local-directory-cells-trigger")
     ? toolbar?.querySelector<HTMLButtonElement>(".local-directory-cells-trigger:not([hidden])") ?? null
@@ -929,6 +961,10 @@ function parentFit(label: HTMLElement): { path: HTMLElement; text: string } | nu
   const cells = label.querySelector<HTMLElement>(".local-directory-cells"), cellsStyle = cells && getComputedStyle(cells);
   if (count?.offsetWidth && count.offsetTop === leaf?.offsetTop) room -= count.offsetWidth + (parseFloat(getComputedStyle(count).marginLeft) || 0);
   else if (cellsStyle && cellsStyle.display !== "none") room -= Math.min(parseFloat(cellsStyle.flexBasis) || 0, parseFloat(cellsStyle.maxWidth) || Infinity);
+  if (label.classList.contains("local-directory-label--joined-inline")) {
+    const joined = label.querySelector<HTMLElement>(".local-directory-joined--handle");
+    if (joined?.offsetWidth && joined.offsetTop === leaf?.offsetTop) room -= joined.offsetWidth + 4;
+  }
   return { path, text: fitParentPath(full, room, textMeasure(getComputedStyle(path))) };
 }
 
@@ -950,9 +986,19 @@ function writeHandleNeeds(labels: readonly HTMLElement[]): void {
     const needName = !label.style.getPropertyValue("--dir-name"), needWords = !label.style.getPropertyValue("--cells-words"), needCount = !label.style.getPropertyValue("--dir-need");
     const count = needCount ? label.querySelector<HTMLElement>(".local-directory-more") : null;
     const words = needWords ? label.querySelector<HTMLElement>(".local-directory-cells-words") : null;
-    // The counts' natural width with the gap before them, in the line's own units, whether drawn now or not.
+    // Full sub-row width (`--dir-joined-sub`, so hidden-file cells sit cleanly to the right of the button at reading
+    // zoom) and compact far-zoom inline width (`--dir-joined`, excluding `.local-directory-joined__noun` which hides
+    // below reading scale, so narrow headers keep their full name and never push `⋯` past the right border).
     const joined = !label.style.getPropertyValue("--dir-joined") ? label.querySelector<HTMLElement>(".local-directory-joined--handle") : null;
-    if (joined?.scrollWidth) writes.push([label, "--dir-joined", String(Math.ceil(joined.scrollWidth + 4))]);
+    if (joined?.scrollWidth) {
+      const noun = joined.querySelector<HTMLElement>(".local-directory-joined__noun");
+      const nounWidth = noun && noun.offsetWidth > 0 ? noun.offsetWidth + 4 : 0;
+      const compactWidth = Math.max(24, joined.scrollWidth - nounWidth);
+      writes.push(
+        [label, "--dir-joined-sub", `${Math.ceil(joined.scrollWidth)}px`],
+        [label, "--dir-joined", String(Math.ceil(compactWidth + 4))]
+      );
+    }
     if (!needName && !words && !count) continue;
     const leaf = label.querySelector<HTMLElement>(".local-directory-leaf");
     if (!leaf || !leaf.scrollWidth) continue;
@@ -967,6 +1013,16 @@ function writeHandleNeeds(labels: readonly HTMLElement[]): void {
     if (count && count.offsetWidth) writes.push([label, "--dir-need", String(Math.ceil(nameWidth + count.offsetWidth + (parseFloat(getComputedStyle(count).marginLeft) || 0)))]);
   }
   for (const [label, prop, value] of writes) label.style.setProperty(prop, value);
+  for (const label of labels) {
+    const dirJoined = parseFloat(label.style.getPropertyValue("--dir-joined")) || 0;
+    if (!dirJoined) { label.classList.remove("local-directory-label--joined-inline"); continue; }
+    const room = parseFloat(label.style.getPropertyValue("--dir-room")) || 0;
+    const dirName = parseFloat(label.style.getPropertyValue("--dir-name")) || 0;
+    // Inline beside the folder name at middle/far zoom when the membrane has comfortable room for the name,
+    // full-size 13 px Show/Fold pill, and More button without crowding or truncating the folder name.
+    const inlineFits = room / HANDLE_FLOOR >= dirName + dirJoined + 36;
+    label.classList.toggle("local-directory-label--joined-inline", inlineFits);
+  }
 }
 
 /**

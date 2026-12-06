@@ -70,13 +70,29 @@ export interface ExplorerTypeReference {
 }
 
 /**
- * Extended symbol information including type references.
+ * An external binding attached to a public symbol: a name a caller outside the
+ * scan reaches the symbol by (such as an HTTP route or a hosted SOAP contract)
+ * or a contract the symbol declares without serving it, with its kind.
+ */
+export interface ExplorerSymbolBinding {
+    name: string;
+    kind: string;
+}
+
+/**
+ * Extended symbol information including kind, external openings/contracts, and type references.
  */
 export interface ExplorerPublicSymbol {
     /** The complete documented heading, including any kind or overload distinction. */
     name: string;
     /** The document's exact anchor, including distinctions a bare type name cannot carry. */
     anchor?: string;
+    /** The symbol's kind from its `Type:` line (e.g., `method`, `class`, `procedure`, `table`, `route`). */
+    kind?: string;
+    /** External openings served by this symbol (the doc's `Opening:` lines). */
+    openings?: ExplorerSymbolBinding[];
+    /** Contracts declared by this symbol without serving them (the doc's `Contract:` lines). */
+    contracts?: ExplorerSymbolBinding[];
     /** Type references extracted from the symbol's signature. */
     typeReferences?: ExplorerTypeReference[];
 }

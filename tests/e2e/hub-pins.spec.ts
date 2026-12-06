@@ -85,20 +85,21 @@ test.afterAll(() => {
 });
 
 /** The counts on the picture's folders, by side, summed. */
-// A folder opened by its count counts its part again with a minus, the press that folds it back (2026-12-04): that is
+// A folder opened by its count shows "Fold …" (`aria-pressed="true"`), the press that folds it back: that is
 // no place a file stands, and is not summed.
 const counted = (page: Page) => page.evaluate(() => {
-  const sum = (selector: string): number => [...document.querySelectorAll(`#map-container ${selector}:not([aria-pressed="true"])`)].reduce((total, button) => total + Number((button.textContent ?? "").replace(/[^\d]/gu, "")), 0);
+  const sum = (selector: string): number => [...document.querySelectorAll(`#map-container .local-directory-joined__toggle:not([aria-pressed="true"]) ${selector}`)].reduce((total, item) => total + Number((item.textContent ?? "").replace(/[^\d]/gu, "")), 0);
   return { users: sum(".local-directory-joined__users"), used: sum(".local-directory-joined__used") };
 });
 
-test("a pin that 300 files use draws at most N cards and the pin, counts every connected file on its folder, and a count's press draws its part", async ({ page }) => {
+test("a pin that 300 files use draws at most N cards and the pin, counts every connected file with working Show/Fold buttons, and unfolds nested, direct, and >96 folders cleanly", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.addInitScript(() => {
     const w = window as unknown as { __long: number[] };
     w.__long = [];
     new PerformanceObserver(list => { for (const entry of list.getEntries()) w.__long.push(entry.duration); }).observe({ type: "longtask", buffered: true });
   });
-  // Pin That Many Use as it ships: folders, the default since 2026-12-04.
+  // Pin That Many Use as it ships: folders, the default since 2026-12-04, with performance-backed HUB_LIMIT = 48.
   const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
     pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
   await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
@@ -108,38 +109,76 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   const cards = await page.locator("#map-container .node-card[data-id]").count();
   expect(cards, "the cards: at most N and the pin").toBeLessThanOrEqual(HUB_LIMIT + 1);
   expect(await counted(page), "every connected file counted on its folder, by side").toEqual({ users: USERS.own + USERS.app + USERS.tools, used: USED });
-  // The pin's own folder counts its 120 on its handle; `src/app` and `tools` stand closed with theirs.
-  await expect(page.locator('#map-container .local-directory-closed[data-directory="src/app"] .local-directory-joined__users')).toHaveText(`+${USERS.app}`);
-  await expect(page.locator('#map-container .local-directory-closed[data-directory="tools"] .local-directory-joined__users')).toHaveText(`+${USERS.tools}`);
-  // A count whose press would draw nothing more is said and not offered (2026-12-04): `tools` holds its 80 users itself,
-  // more than N, and no folder deeper, so its press would leave them among its cells; so does the pin's own folder.
-  await expect(page.locator('#map-container .local-directory-closed[data-directory="tools"] button.local-directory-joined__users')).toHaveCount(0);
-  await expect(page.locator('#map-container .local-directory-label[data-directory="src/core"] button.local-directory-joined__users')).toHaveCount(0);
-  await expect(page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__users')).toHaveCount(1);
-  // Nothing the trial folded is said to be hidden by a filter.
+  // Every visible count is a real clickable button — zero dead look-alike spans (`opensNothing` is gone).
+  await expect(page.locator('#map-container .local-directory-joined span.local-disclosure')).toHaveCount(0);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__toggle')).toHaveCount(1);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory="tools"] button.local-directory-joined__toggle')).toHaveCount(1);
+  await expect(page.locator('#map-container .local-directory-label[data-directory="src/core"] button.local-directory-joined__toggle')).toHaveCount(1);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory="src/app"] .local-directory-joined__users')).toHaveText(`${USERS.app}`);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory="tools"] .local-directory-joined__users')).toHaveText(`${USERS.tools}`);
+  // Nothing folded by the hub budget is said to be hidden by a filter.
   await expect(page.locator('#map-container .node-card[data-id="src/core/hub.ts"]')).not.toContainText("hidden by filters");
   const longest = await page.evaluate(() => Math.max(0, ...(window as unknown as { __long: number[] }).__long));
   expect(longest, "the pin's longest task").toBeLessThan(LONGEST_TASK_MS);
 
-  // Open Connected on `src/app`: its part, its ten folders closed and counted, and every connected file still counted.
-  const press = page.locator('#map-container .local-directory-closed[data-directory="src/app"] .local-directory-joined__users');
-  await expect(press).toHaveAttribute("aria-label", `Open connected: the ${USERS.app} files in src/app that use the pinned files`);
+  // 1. Nested folder (`src/app`, 100 users across 10 subfolders): Show opens its 10 subfolders, Fold collapses them back,
+  //    and the folder's More (`⋯`) menu carries the explicit "Fold connected (100)" command.
+  const press = page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__toggle');
+  await expect(press).toHaveAttribute("aria-label", `Show ${USERS.app} connected: ${USERS.app} files that use the pinned files in src/app`);
   await press.click();
   await localMapSettled(page);
   await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(10);
   expect(await counted(page)).toEqual({ users: USERS.own + USERS.app + USERS.tools, used: USED });
   expect(await page.locator("#map-container .node-card[data-id]").count()).toBeLessThanOrEqual(HUB_LIMIT + 1);
 
-  // What the press opened, the same place takes back (2026-12-04): `src/app`'s line counts its part with a minus, and a
-  // press on it stands the folder closed with its count again.
-  const fold = page.locator('#map-container .local-directory-label[data-directory="src/app"] .local-directory-joined__users');
-  await expect(fold).toHaveText(`−${USERS.app}`);
+  const fold = page.locator('#map-container .local-directory-label[data-directory="src/app"] button.local-directory-joined__toggle');
   await expect(fold).toHaveAttribute("aria-pressed", "true");
-  await expect(fold).toHaveAttribute("aria-label", `Fold connected: the ${USERS.app} files in src/app that use the pinned files`);
+  await expect(fold.locator(".local-directory-joined__verb")).toHaveText("Fold");
+  await expect(fold.locator(".local-directory-joined__users")).toHaveText(`${USERS.app}`);
+  await expect(fold).toHaveAttribute("aria-label", `Fold connected (${USERS.app}): collapse ${USERS.app} files that use the pinned files in src/app`);
+  // Explicit menu backup inside `⋯`
+  await page.locator('#map-container .local-directory-label[data-directory="src/app"] .local-directory-actions').click();
+  await expect(page.locator(".item-menu button", { hasText: `Fold connected (${USERS.app})` })).toBeVisible();
+  await page.keyboard.press("Escape");
+
   await fold.click();
   await localMapSettled(page);
-  await expect(press).toHaveText(`+${USERS.app}`);
+  await expect(press.locator(".local-directory-joined__verb")).toHaveText("Show");
   await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(0);
+
+  // 2. Direct-files folder past HUB_LIMIT but within the direct-unfold cap (`tools`, 80 direct users <= 96):
+  //    one click unfolds all 80 tool cards directly onto the map, and clicking its handle (or Fold pill) collapses them back!
+  const toolsShow = page.locator('#map-container .local-directory-closed[data-directory="tools"] button.local-directory-joined__toggle');
+  await toolsShow.click();
+  await localMapSettled(page);
+  await expect(page.locator('#map-container .node-card[data-id^="tools/tool"]')).toHaveCount(USERS.tools);
+  const toolsFold = page.locator('#map-container .local-directory-label[data-directory="tools"] button.local-directory-joined__toggle');
+  await expect(toolsFold).toHaveAttribute("aria-pressed", "true");
+  // Fit brings the 80-card folder's handle back into view; clicking the folder's handle folds its connected expansion back,
+  // then fitting the folded scope brings the map back from overview so the continuing search finishes cleanly.
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await localMapSettled(page);
+  await page.locator('#map-container .local-directory-label[data-directory="tools"] .local-directory-handle').click();
+  await expect(page.locator('#map-container .node-card[data-id^="tools/tool"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await localMapSettled(page);
+
+  // 3. Giant flat folder above the direct-unfold cap (`src/core`, 120 direct users > 96):
+  //    clicking `src/core`'s Show button opens the spacious connected-files picker offering individual pins AND
+  //    "Show all 120 connected cards".
+  const map = page.locator("#map-container");
+  for (let presses = 0; presses < 8 && await map.getAttribute("data-lod") === "overview"; presses += 1) {
+    await page.getByRole("button", { name: "Zoom In", exact: true }).click();
+    await localMapSettled(page);
+  }
+  const coreShow = page.locator('#map-container .local-directory-label[data-directory="src/core"] button.local-directory-joined__toggle');
+  await expect(coreShow).toHaveAttribute("aria-haspopup", "dialog");
+  await coreShow.click();
+  const picker = page.locator('.local-connected-picker[data-directory="src/core"]');
+  await expect(picker).toBeVisible();
+  await expect(picker.locator(".local-connected-picker__show-all")).toContainText(`Show all ${USERS.own} connected cards`);
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
 });
 
 test("a closed folder's count is held at its name's size from afar, and pressed over 24 px at the connections look", async ({ page }) => {
@@ -157,12 +196,12 @@ test("a closed folder's count is held at its name's size from afar, and pressed 
   expect(await map.getAttribute("data-look")).toBe("connections");
   const read = await page.locator('#map-container .local-directory-closed[data-directory="src/app"]').evaluate(box => {
     const px = (element: HTMLElement): number => parseFloat(getComputedStyle(element).fontSize) * element.getBoundingClientRect().height / Math.max(1, element.offsetHeight);
-    const name = box.querySelector<HTMLElement>(".local-directory-closed__held")!, count = box.querySelector<HTMLElement>(".local-directory-joined__users")!;
-    const scale = count.getBoundingClientRect().height / Math.max(1, count.offsetHeight);
-    const area = parseFloat(getComputedStyle(count, "::after").height) * scale;
-    const r = count.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const name = box.querySelector<HTMLElement>(".local-directory-closed__held")!, button = box.querySelector<HTMLElement>(".local-directory-joined__toggle")!;
+    const scale = button.getBoundingClientRect().height / Math.max(1, button.offsetHeight);
+    const area = parseFloat(getComputedStyle(button, "::after").height) * scale;
+    const r = button.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const onScreen = x > 0 && y > 0 && x < innerWidth && y < innerHeight, at = onScreen ? document.elementFromPoint(x, y) : null;
-    return { name: px(name), count: px(count), area, reached: !onScreen || at === count || count.contains(at) };
+    return { name: px(name), count: px(button), area, reached: !onScreen || at === button || button.contains(at) };
   });
   expect(read.count, "the count is drawn at its folder's name's size").toBeCloseTo(read.name, 1);
   expect(read.area, "its press area").toBeGreaterThanOrEqual(24 - 0.5);
@@ -204,7 +243,7 @@ test("no count stands outside its folder's box or over a name, where folders of 
   await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
   await localMapSettled(page);
   // `src/app`'s part: its ten folders closed and counted, side by side.
-  await page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__users').click();
+  await page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__toggle').click();
   await localMapSettled(page);
   await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(10);
   const map = page.locator("#map-container");

@@ -292,6 +292,79 @@ describe("hydrateStoredScan", () => {
     const truncated = written.value.subarray(0, 16);
     await expect(hydrateStoredScan(truncated)).rejects.toThrow(ExplorerRefusal);
   });
+
+  it("preserves symbol kind, openings, and contracts through writeScan -> hydrateStoredScan -> explorerGraphOf", async () => {
+    const scan: Scan = {
+      head: {
+        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        scanner: "live-documentation 0.0.0",
+        leftOut: []
+      },
+      files: [
+        {
+          codePath: "Contracts/IPaymentHub.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [],
+          authored: "### Purpose\nShared contract.\n",
+          symbols: [
+            {
+              name: "IPaymentHub",
+              slug: "symbol-ipaymenthub",
+              kind: "interface",
+              flags: [],
+              contracts: [{ name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }],
+              references: [],
+              sections: [],
+              documentation: []
+            }
+          ],
+          dependencies: []
+        },
+        {
+          codePath: "Gateway/Controllers/PaymentsController.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [],
+          authored: "### Purpose\nPayments API.\n",
+          symbols: [
+            {
+              name: "Post",
+              slug: "symbol-post",
+              kind: "method",
+              flags: [],
+              openings: [{ name: "POST api/payments", kind: "route" }],
+              references: [],
+              sections: [],
+              documentation: []
+            }
+          ],
+          dependencies: []
+        }
+      ]
+    };
+    const written = await writeScan(scan);
+    if (!written.ok) throw new Error(written.reason);
+
+    const hydrated = await hydrateStoredScan(written.value);
+    const projected = explorerGraphOf(hydrated.data.graph);
+    expect(projected.nodes.find(n => n.id === "Gateway/Controllers/PaymentsController.cs")?.publicSymbolsExtended).toEqual([
+      {
+        name: "Post",
+        anchor: "symbol-post",
+        kind: "method",
+        openings: [{ name: "POST api/payments", kind: "route" }]
+      }
+    ]);
+    expect(projected.nodes.find(n => n.id === "Contracts/IPaymentHub.cs")?.publicSymbolsExtended).toEqual([
+      {
+        name: "IPaymentHub",
+        anchor: "symbol-ipaymenthub",
+        kind: "interface",
+        contracts: [{ name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }]
+      }
+    ]);
+  });
 });
 
 describe("readEmbeddedScan and serializeSelfContainedHtml", () => {

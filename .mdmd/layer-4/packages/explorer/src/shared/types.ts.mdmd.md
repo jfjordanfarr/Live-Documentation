@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/types.ts`
-- Generated At: 2026-12-04T15:54:39.067Z
+- Generated At: 2026-12-06T07:26:38.948Z
 
 ## Authored
 ### Purpose
@@ -70,16 +70,25 @@ When a symbol's return type, parameter type, or inheritance clause references
 a type defined in another Live Doc, we capture this information to enable
 click-to-navigate in the Local Map view.
 
+#### `ExplorerSymbolBinding` {#symbol-explorersymbolbinding}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L77)
+
+##### `ExplorerSymbolBinding` — Summary
+An external binding attached to a public symbol: a name a caller outside the
+scan reaches the symbol by (such as an HTTP route or a hosted SOAP contract)
+or a contract the symbol declares without serving it, with its kind.
+
 #### `ExplorerPublicSymbol` {#symbol-explorerpublicsymbol}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L75)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L85)
 
 ##### `ExplorerPublicSymbol` — Summary
-Extended symbol information including type references.
+Extended symbol information including kind, external openings/contracts, and type references.
 
 #### `ExplorerNodePayload` {#symbol-explorernodepayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L99)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L115)
 
 ##### `ExplorerNodePayload` — Summary
 The full payload for a single node in the explorer graph.
@@ -98,7 +107,7 @@ for type-reference navigation in the Local Map.
 
 #### `ExplorerLinkPayload` {#symbol-explorerlinkpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L141)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L157)
 
 ##### `ExplorerLinkPayload` — Summary
 A directed edge in the explorer graph, connecting two node IDs.
@@ -115,14 +124,14 @@ in the dependency columns rather than just file-level cards.
 
 #### `ExplorerGraphStats` {#symbol-explorergraphstats}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L152)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L168)
 
 ##### `ExplorerGraphStats` — Summary
 Summary statistics for the explorer graph, which the sidebar's line prints.
 
 #### `ExplorerGraphPayload` {#symbol-explorergraphpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L171)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L187)
 
 ##### `ExplorerGraphPayload` — Summary
 The node-and-link payload the Explorer views render.

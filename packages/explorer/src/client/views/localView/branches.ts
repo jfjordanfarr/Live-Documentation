@@ -143,13 +143,22 @@ export interface BranchOptions {
 }
 
 /**
- * N, the most files joined to the pins that Pin That Many Use draws as cards unasked: what a person reads at once, the
- * cards the shipped arrival frames whole and readable at 1280 by 800, 14 to 18 on this repository and 9 to 15 on DNN
- * Platform whatever the number connected (root's ruling of 2026-12-04 on the measurement in
- * `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/pin-that-many-use/`; the owner's to reverse). The
- * trial's first guess, 24, was set by Fit, which leaves no name readable at any number with every card a card.
+ * Performance-backed ceiling for unasked connected cards when pinning a hub (updated 2026-12-06 from the arbitrary
+ * `16` cap of 2026-12-04): measured on `dbatools` (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/
+ * pin-on-a-hub/README.md`) where 22–52 cards lay out in 0.9–1.4 s (and faster after inversion crossing counts and
+ * simplex caching) while multi-second freezes begin past ~90–223 cards (3.8–6.6 s; 24.7 s at 706; 246.8 s on DNN
+ * `Globals.cs`). At 48, ordinary 20–48 connection files render directly as cards without forcing users to dig through
+ * closed folders, while true giant hubs still fold smoothly and instantaneously.
  */
-export const HUB_LIMIT = 16;
+export const HUB_LIMIT = 48;
+
+/**
+ * Direct-file ceiling for instant one-click folder unfolding: clicking a folded folder's connected control with at most
+ * this many direct connected files unfolds them onto the map immediately, even past {@link HUB_LIMIT}; folders with
+ * more direct connected files (e.g. a 120–706 file flat folder) open a connected-files picker with a clear "Show all N
+ * connected cards" confirmation button so every visible control works and never freezes the browser unwarned.
+ */
+export const EXPLICIT_UNFOLD_DIRECT_LIMIT = 96;
 
 /** The hub trial's dials: the most joined files drawn as cards unasked, and the directories whose joined files the person asked for. */
 export interface HubOptions {
@@ -184,8 +193,10 @@ export interface ClosedDirectory {
   contents?: ClosedContents;
   /** Under the hub trial, how many of the files under it are joined to the pins, by side; absent where none is or the trial is off. */
   joined?: JoinedCounts;
-  /** Its counts' press would draw nothing more (more than N connected files of its own and none deeper): not offered. */
-  opensNothing?: true;
+  /** How many folded connected files stand directly inside this directory (not deeper subdirectories). */
+  directJoined?: number;
+  /** Sorted paths of folded connected files standing directly inside this directory, for picker/confirmation when large. */
+  joinedFiles?: readonly string[];
 }
 
 /** A drawn directory's state and what it does not draw: its own files, and its immediate subdirectories, not in the picture. */
@@ -214,8 +225,12 @@ export interface HiddenContents {
   contents: ClosedContents;
   /** Under the hub trial, how many of its undrawn files under it are joined to the pins, by side, as a closed directory counts them. */
   joined?: JoinedCounts;
-  /** Those counts' press would draw nothing more (more than N of its own, already among its cells): not offered. */
-  opensNothing?: true;
+  /** How many folded connected files stand directly inside this directory. */
+  directJoined?: number;
+  /** Sorted paths of folded connected files standing directly inside this directory, for picker/confirmation when large. */
+  joinedFiles?: readonly string[];
+  /** For the scan root (`""`), counts of connected files currently unfolded via `openConnected`, so its bar can fold them back. */
+  asked?: JoinedCounts;
 }
 
 /**
@@ -378,8 +393,10 @@ export function foldHub(input: HubInput): HubFold {
     folded.add(file);
     count(boxes, box, file);
   }
-  // One budget for what the pin draws unasked, nearest a pin first; each asked directory its own. A directory whose
-  // joined files go to its cells counts them on its own handle, as a closed directory does.
+  // One budget for what the pin draws unasked, nearest a pin first. A directory the person explicitly asked for
+  // (`openConnected`) always discloses its own direct connected files as cards (never silently throwing them back into
+  // cells, which previously produced dead `opensNothing` badges). Its deeper connected subdirectories still stand closed
+  // and counted until asked for in turn.
   const toCells = (directory: string, files: readonly string[]): void => {
     for (const file of files) { folded.add(file); count(cells, directory, file); }
   };
@@ -389,11 +406,6 @@ export function foldHub(input: HubInput): HubFold {
     const files = own.get(directory)!;
     if (files.length <= budget) budget -= files.length;
     else toCells(directory, files);
-  }
-  // A directory the person asked for, the pin's own among them once its count is pressed, spends a budget of its own.
-  for (const directory of [...own.keys()].filter(key => openConnected.has(key))) {
-    const files = own.get(directory)!;
-    if (files.length > limit) toCells(directory, files);
   }
   return { folded, boxes, cells, asked };
 
@@ -574,48 +586,38 @@ export function exploreBranches(
   // The hub's closed directories: each beside the pin's path that holds joined files, unless a drawn file now stands in
   // it, when it is drawn around that file and counts its joined files on its own handle instead.
   const cellCounts = new Map(fold?.cells ?? []);
-  // Each folded file by the directory directly holding it, and by every directory above that one.
-  const direct = new Map<string, number>(), deeper = new Map<string, number>();
+  // Folded connected files directly in each directory, sorted, so large flat folders (> EXPLICIT_UNFOLD_DIRECT_LIMIT)
+  // can offer an immediate picker + "Show all N connected cards" action instead of a dead span.
+  const directFolded = new Map<string, string[]>();
   for (const file of fold?.folded ?? []) {
-    let at = parentDirectory(byId.get(file)?.codeRelativePath ?? file);
-    direct.set(at, (direct.get(at) ?? 0) + 1);
-    while (at !== "") { at = parentDirectory(at); deeper.set(at, (deeper.get(at) ?? 0) + 1); }
+    const at = parentDirectory(byId.get(file)?.codeRelativePath ?? file);
+    (directFolded.get(at) ?? directFolded.set(at, []).get(at)!).push(file);
   }
-  const merged = new Set<string>();
+  for (const list of directFolded.values()) list.sort();
   for (const [box, joined] of fold?.boxes ?? []) {
     if ([...retained].some(file => under(file, box))) {
       const at = cellCounts.get(box) ?? { users: 0, used: 0 };
       cellCounts.set(box, { users: at.users + joined.users, used: at.used + joined.used });
-      merged.add(box);
       continue;
     }
-    closed.set(box, { ...(closed.get(box) ?? closedDirectory(box, index, cellOf)), joined });
+    const ownFolded = directFolded.get(box);
+    closed.set(box, {
+      ...(closed.get(box) ?? closedDirectory(box, index, cellOf)),
+      joined,
+      ...(ownFolded?.length ? { directJoined: ownFolded.length, joinedFiles: ownFolded } : null)
+    });
   }
-  // A directory asked for its joined files that holds more than N of them and nothing else to draw stays closed with
-  // its counts: drawn as nothing, it would leave them counted on no folder.
-  for (const directory of options.hub?.openConnected ?? []) {
-    const joined = cellCounts.get(directory);
-    if (!joined || [...retained].some(file => under(file, directory)) || [...closed.keys()].some(box => box !== directory && under(box, directory))) continue;
-    closed.set(directory, { ...closedDirectory(directory, index, cellOf), joined });
-    cellCounts.delete(directory);
-  }
-  // A count whose press would draw nothing more is not offered as a press (2026-12-04, root: "A press must do something a
-  // person can see, or not be offered"): a directory whose own connected files are more than N stands them among its
-  // cells pressed or not, so its count opens something only where connected files stand deeper in it (a closed box's
-  // subdirectories, which its press stands closed and counted) or where it counts a drawn box's (a handle that took one).
-  const limit = options.hub?.limit ?? HUB_LIMIT;
-  const opensNothing = (directory: string, box: boolean): boolean => (direct.get(directory) ?? 0) > limit
-    && (box ? !(deeper.get(directory) ?? 0) : !merged.has(directory));
-  for (const [path, box] of closed) if (box.joined && opensNothing(path, true)) closed.set(path, { ...box, opensNothing: true });
   // A cell of a file joined to the pins is told from the rest of its directory's cells, which fade (local.css).
   const joinedUndrawn = new Set(fold?.folded ?? []);
   const hiddenCellOf = (file: string): ClosedFile => joinedUndrawn.has(file) ? { ...cellOf(file), joined: true } : cellOf(file);
-  // Under the hub trial, the scan root's own joined files that the budget leaves among its cells stand at the head of the map.
+  // Under the hub trial, the scan root's own joined files that the budget leaves among its cells stand at the head of the map,
+  // or its fold-back bar when explicitly unfolded via `openConnected`.
   const rootUnsupported: string[] = [];
   if (!opened.has("")) for (const file of fold?.folded ?? []) if (parentDirectory(byId.get(file)?.codeRelativePath ?? file) === "") rootUnsupported.push(file);
+  const rootAsked = !opened.has("") ? fold?.asked.get("") : undefined;
   const files = [...retained, ...members].flatMap(key => byId.get(key) ?? []);
   const boxes = [...closed.values()].map(closedDirectoryNode);
-  const rootPlace = rootUnsupported.length ? [rootUnsupportedNode()] : [];
+  const rootPlace = rootUnsupported.length || rootAsked ? [rootUnsupportedNode()] : [];
   const nodes = [...files, ...boxes, ...rootPlace];
   for (const box of [...boxes, ...rootPlace]) byId.set(box.id, box);
   const shown = new Set(nodes.map(node => node.id));
@@ -741,13 +743,16 @@ export function exploreBranches(
       const contents = index.get(directory);
       const files = (contents?.files ?? []).filter(file => !shown.has(file));
       const subdirectories = (contents?.subdirectories ?? []).filter(subdirectory => ![...shown].some(path => under(path, subdirectory)));
+      const ownFolded = directFolded.get(directory);
       directories.set(directory, {
         state: opened.has(directory) ? "open" : "encasing",
         hiddenFiles: files.length,
         hiddenDirectories: subdirectories.length,
         hidden: { files, directories: subdirectories,
           contents: { files: files.map(hiddenCellOf), subdirectories: subdirectories.map(subdirectory => nestedContents(subdirectory, 1, index, cellOf)) },
-          ...(cellCounts.has(directory) ? { joined: cellCounts.get(directory), ...(opensNothing(directory, false) ? { opensNothing: true as const } : null) } : null) },
+          ...(cellCounts.has(directory)
+            ? { joined: cellCounts.get(directory), ...(ownFolded?.length ? { directJoined: ownFolded.length, joinedFiles: ownFolded } : null) }
+            : null) },
         ...(fold?.asked.has(directory) ? { asked: fold.asked.get(directory) } : null)
       });
     }
@@ -776,8 +781,16 @@ export function exploreBranches(
     closed,
     joinedUndrawn,
     ...(fold?.folded.size ? { foldedAround: pinnedFiles } : null),
-    rootUnsupported: rootUnsupported.length
-      ? { files: rootUnsupported, directories: [], contents: { files: rootUnsupported.map(hiddenCellOf), subdirectories: [] }, ...(cellCounts.has("") ? { joined: cellCounts.get(""), ...(opensNothing("", false) ? { opensNothing: true as const } : null) } : null) }
+    rootUnsupported: rootUnsupported.length || rootAsked
+      ? {
+          files: rootUnsupported,
+          directories: [],
+          contents: { files: rootUnsupported.map(hiddenCellOf), subdirectories: [] },
+          ...(cellCounts.has("")
+            ? { joined: cellCounts.get(""), ...(directFolded.get("")?.length ? { directJoined: directFolded.get("")!.length, joinedFiles: directFolded.get("")! } : null) }
+            : null),
+          ...(rootAsked ? { asked: rootAsked } : null)
+        }
       : null,
     flow,
     structure,

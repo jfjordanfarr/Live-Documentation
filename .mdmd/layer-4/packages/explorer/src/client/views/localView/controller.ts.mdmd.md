@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-12-06T05:59:59.925Z
+- Generated At: 2026-12-06T07:26:38.088Z
 
 ## Authored
 ### Purpose
@@ -102,6 +102,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`branch-renderer.renderBranches`](./branch-renderer.ts.mdmd.md#symbol-renderbranches)
 - [`branch-renderer.syncHandleParents`](./branch-renderer.ts.mdmd.md#symbol-synchandleparents)
 - [`branches.BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph) (type-only)
+- [`branches.EXPLICIT_UNFOLD_DIRECT_LIMIT`](./branches.ts.mdmd.md#symbol-explicit_unfold_direct_limit)
 - [`camera-intent.ARRIVAL_ENDING_INPUTS`](./camera-intent.ts.mdmd.md#symbol-arrival_ending_inputs)
 - [`camera-intent.ARRIVAL_FLOOR_RATIO`](./camera-intent.ts.mdmd.md#symbol-arrival_floor_ratio)
 - [`camera-intent.ARRIVAL_LOOK_LEAD_MS`](./camera-intent.ts.mdmd.md#symbol-arrival_look_lead_ms)
@@ -129,6 +130,8 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`camera-intent.stepWholeFrame`](./camera-intent.ts.mdmd.md#symbol-stepwholeframe)
 - [`camera-intent.unionOf`](./camera-intent.ts.mdmd.md#symbol-unionof)
 - [`card-factory.CardContext`](./card-factory.ts.mdmd.md#symbol-cardcontext) (type-only)
+- [`card-factory.describeJoinedCounts`](./card-factory.ts.mdmd.md#symbol-describejoinedcounts)
+- [`card-factory.openConnectedPicker`](./card-factory.ts.mdmd.md#symbol-openconnectedpicker)
 - [`card-reading.CardReading`](./card-reading.ts.mdmd.md#symbol-cardreading)
 - [`card-reading.ReadingTarget`](./card-reading.ts.mdmd.md#symbol-readingtarget) (type-only)
 - [`connections.clearConnections`](./connections.ts.mdmd.md#symbol-clearconnections)

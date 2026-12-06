@@ -156,7 +156,7 @@ function shortfalls(palette: Palette): string[] {
   };
   // The colours that identify. `kind.other` is left out on purpose: it is the neutral, the colour of no kind, which a
   // file no reader read wears in 3D (`forceGraphAppearance.ts`) and the 2D map draws hollow.
-  const { role, kind, hasTests, hasDocs, history, signal, state, ground, scene, text, world, secondValues } = palette;
+  const { role, kind, hasTests, hasDocs, history, doorway, signal, state, ground, scene, text, world, secondValues } = palette;
   const identities = { offers: role.offers, uses: role.uses, implementation: kind.implementation, test: kind.test, asset: kind.asset, document: kind.document, directory: kind.directory, changed: history.changed };
   pairs(identities);
   stands(identities, { "the page": ground.page, "a card": ground.card, "the 3D ground": scene.ground }, 3);
@@ -202,6 +202,17 @@ function shortfalls(palette: Palette): string[] {
   stands(words, { "a card": ground.card }, 4.5);
   stands({ cardUnconnected: text.cardUnconnected }, { "a hovered card": ground.cardHover }, 4.5);
   stands({ onSelected: text.onSelected }, { selected: state.selected }, 4.5);
+
+  // External doorway light tokens: threshold bar clears 3:1 UI contrast and route badge text clears 4.5:1 WCAG AA
+  // against both the card ground and the blended doorway light wash.
+  const blend = (base: string, over: string, alpha: number): string => {
+    const a = channels(base), b = channels(over);
+    return `#${a.map((v, i) => Math.round(v * (1 - alpha) + b[i] * alpha).toString(16).padStart(2, "0")).join("")}`;
+  };
+  const doorwaySurface = blend(ground.card, doorway.wash, groundKey(palette) === "light" ? 0.36 : 0.22);
+  stands({ "doorway.beam": doorway.beam }, { "a card": ground.card }, 3);
+  stands({ "doorway.text": doorway.text }, { "a card": ground.card, "a hovered card": ground.cardHover, "the doorway wash": doorwaySurface }, 4.5);
+  stands({ cardSymbolName: text.cardSymbolName }, { "the doorway wash": doorwaySurface }, 4.5);
 
   // Every `secondValues` entry matches its true semantic meaning (no legacy drift).
   const expectedSecond: Array<[keyof Palette["secondValues"], string]> = [

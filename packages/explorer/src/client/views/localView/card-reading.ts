@@ -901,14 +901,21 @@ function closedBoxWrites(boxes: readonly HTMLElement[]): RoomWrite[] {
 }
 
 /**
- * A closed box's counts of its files connected to the pins (Pin That Many Use), as the far looks hold them beside its
- * name (2026-12-04): in the name's own type and line, each count padded across by CLOSED_COUNT_PAD and the two apart by
- * CLOSED_COUNTS_BETWEEN, so that the stylesheet (reading.css) draws what is measured here. None where the box has none.
+ * A closed box's Show-connected button as the far looks hold it beside or below its name: at far/overview zoom
+ * `.local-directory-joined__noun` ("connected") hides so the pill stays compact (`icon + Show + dot + count`),
+ * measured here in the name's own type and line so `closedFamily` reserves its exact width with zero overflow.
  */
 function heldCounts(box: HTMLElement, measure: (text: string) => number, line: number): { counts?: { width: number; height: number } } {
   const buttons = [...box.querySelectorAll<HTMLElement>(":scope > .local-directory-joined--box > .local-disclosure")];
   if (!buttons.length) return {};
-  const width = buttons.reduce((sum, button) => sum + measure(button.textContent ?? "") + 2 * CLOSED_COUNT_PAD, 0) + (buttons.length - 1) * CLOSED_COUNTS_BETWEEN;
+  const width = buttons.reduce((sum, button) => {
+    const verb = button.querySelector<HTMLElement>(".local-directory-joined__verb")?.textContent ?? "";
+    const counts = [...button.querySelectorAll<HTMLElement>(".local-directory-joined__count")];
+    if (!verb && !counts.length) return sum + measure(button.textContent ?? "") + 2 * CLOSED_COUNT_PAD;
+    // Icon (10) + gap (3) + verb + each side (3 px gap + 5 px dot + 2 px gap + digits) + horizontal padding (2 * 3) + 2 px border.
+    const countParts = counts.reduce((acc, el) => acc + 3 + 5 + 2 + measure(el.textContent ?? ""), 0);
+    return sum + 10 + 3 + measure(verb) + countParts + 8;
+  }, 0) + (buttons.length - 1) * CLOSED_COUNTS_BETWEEN;
   return { counts: { width, height: line } };
 }
 
