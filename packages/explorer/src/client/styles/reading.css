@@ -204,20 +204,22 @@
 /* A symbol row keeps its allotment in every band; when the slot leaves, its track stays and takes the room below, so the
    name keeps the row's top (measured 2026-11-06: an alignment to the centre had no free space to act on). */
 .local-slot-card .symbol-row:not(.internals-row) { height: calc(32px + var(--slot-lines, 2) * 17px); grid-template-rows: auto minmax(0, 1fr); align-content: start; }
-/* Doorway rows carry a compact single-line route/opening badge below the symbol name while preserving the exact
-   44 px short-row and 66 px described-row heights so layout-lab card geometry stays pixel-identical. */
+/* Doorway rows carry a compact single-line route/opening badge below the symbol name. Undescribed doorway rows fit
+   inside the standard 44 px short-row height; described doorway rows grow cleanly by the badge's 20 px allotment so
+   description prose keeps its full 12 px / 17 px line height without ever shrinking text to make room. */
 .local-slot-card .symbol-row.symbol-doorway:not(.internals-row) { grid-template-rows: auto auto minmax(0, 1fr); }
+.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short):not(.internals-row) { height: calc(52px + var(--slot-lines, 2) * 17px); }
 .local-slot-card .symbol-row.symbol-doorway.local-row-short .symbol-doorway-badge { margin-top: -2px; }
-.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .symbol-doorway-badge { height: 16px; line-height: 16px; margin-top: -3px; margin-bottom: -4px; }
-.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .local-reading-slot { padding: 0 2px 2px; font-size: 11px; line-height: 14px; }
-.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .local-reading-slot .local-reading-prose { height: calc(var(--slot-lines, 2) * 14px); }
 /* In middle/far/overview looks, `.symbol-doorway-badge` is hidden and the row head shifts/scales via `--row-held-y`
    and `--row-held-h`: track the held head cleanly on the unified column-2 `::after` pill so held names and More never
-   cross the doorway border. */
+   cross the doorway border and never spill into the next row's highlight. */
 :is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-row.symbol-doorway::after {
-    top: calc((var(--row-held-y, 0) - 2) * 1px);
+    top: calc((var(--row-held-y, 0) + var(--row-wrapper-y, -2)) * 1px);
     bottom: auto;
-    height: clamp(calc(100% - 2px), calc((max((var(--row-name-y, 0) + var(--row-name-h, 0) + (var(--row-lines, 1) - 1 + var(--row-kept, 0)) * var(--row-line, 0)) * var(--name-scale, 1), var(--row-more-y, 0) + var(--row-more-h, 17) * var(--row-control-scale, 1)) - var(--row-wrapper-y, -2) + 2) * 1px), calc((var(--row-held-h, var(--row-h, 44)) - var(--row-wrapper-y, -2)) * 1px));
+    height: min(
+        calc((max((var(--row-name-y, 0) + var(--row-name-h, 0) + (var(--row-lines, 1) - 1 + var(--row-kept, 0)) * var(--row-line, 0)) * var(--name-scale, 1), var(--row-more-y, 0) + var(--row-more-h, 17) * var(--row-control-scale, 1)) - var(--row-wrapper-y, -2) + 2) * 1px),
+        calc((var(--row-held-h, var(--row-h, 44)) - var(--row-wrapper-y, -2)) * 1px)
+    );
 }
 /* A symbol whose description is not shown, none written or folded with its book, has a short row and no slot (the
    owner, 2026-11-13: "symbols with no description shown to occupy less vertical space on their row"), as tall as its
@@ -733,6 +735,10 @@
 #detail-panel.reading-dialog .metadata-label { flex-shrink: 0; }
 #detail-panel.reading-dialog .detail-label { font-size: 13px; }
 #detail-panel.reading-dialog .metadata-row { font-size: 13px; }
+@media (max-width: 600px) {
+    /* On narrow phone screens, cap slot cards to the frame's reading width so long file paths never clip card actions off-screen. */
+    .local-slot-card { max-width: var(--reading-card-width, 310px); }
+}
 @media (max-width: 600px), (max-height: 480px) {
     #detail-panel.reading-dialog { inset: 8px; max-height: calc(100dvh - 16px); }
     #detail-panel.reading-dialog .detail-scroll { padding: 16px; }

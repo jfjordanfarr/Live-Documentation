@@ -2,7 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { AT_READING_SIZE, dragBy, LOCAL_MAP, localMapSettled, panIntoView } from "./still-picture";
+import { arriveAtReadingSize, AT_READING_SIZE, dragBy, LOCAL_MAP, localMapSettled, panIntoView } from "./still-picture";
+
+/** These journeys inspect reading-size controls, cycle menus, and phone reading frames rather than pull-back arrival. */
+test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
 const config = "tests/integration/programs/csharp/estate/PaymentService/App.config";
@@ -80,9 +83,13 @@ test("relationship counts name connected files and follow one without acquiring 
   await subject.waitFor();
   await localMapSettled(page);
   const original = await stableSubject(page);
-  await subject.getByRole("button", { name: "Used by 3 files", exact: true }).click();
-  const menu = page.getByRole("menu", { name: "PaymentService.cs · used by 3 files", exact: true });
-  await expect(menu.getByRole("menuitem")).toHaveCount(3);
+  // On fixed-slot cards, the cycle cue opens a relationship menu naming the returning dependency cycle, and the
+  // evidence reader lists every dependent and dependency file without acquiring pins.
+  const cue = subject.locator(".local-back-references");
+  await panIntoView(page, cue);
+  await cue.click();
+  const menu = page.getByRole("menu", { name: "Connections returning in a cycle", exact: true });
+  await expect(menu.getByRole("menuitem")).toHaveCount(1);
   await expect(menu).toContainText("File dependency cycle: PaymentService.cs → PaymentsContext.cs → App.config → PaymentService.cs");
   await menu.getByRole("menuitem", { name: /^App\.config/u }).click();
   await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", config);
@@ -96,9 +103,13 @@ test("relationship counts name connected files and follow one without acquiring 
   expect(returned.x).toBeCloseTo(original.x, 0);
   expect(returned.y).toBeCloseTo(original.y, 0);
   expect(returned.scale).toBeCloseTo(original.scale, 5);
-  await subject.getByRole("button", { name: "Uses 7 files", exact: true }).click();
-  await expect(page.getByRole("menuitem")).toHaveCount(7);
-  await expect(page.getByRole("menuitem", { name: /^PaymentsContext\.cs/u })).toBeVisible();
+  await subject.locator(".local-file-more").click();
+  await page.getByRole("menuitem", { name: "Inspect PaymentService.cs", exact: true }).click();
+  const deps = page.locator('#detail-body [data-reader-section="dependencies"] .dep-item');
+  const dependents = page.locator('#detail-body [data-reader-section="dependents"] .dep-item');
+  await expect(dependents).toHaveCount(3);
+  await expect(deps).toHaveCount(7);
+  await expect(deps.filter({ hasText: "PaymentsContext.cs" }).first()).toBeVisible();
 });
 
 test("the cycle cue names its actual consumer and provider and is keyboard accessible", async ({ page }) => {
@@ -127,13 +138,15 @@ test.describe("phone reading", () => {
     const subject = page.locator(`.node-card[data-id="${payment}"]`);
     await subject.waitFor();
     const original = await stableSubject(page);
-    await subject.getByRole("button", { name: "Read full description", exact: true }).first().click();
+    // Open the full reading dialog via the file's name, close it, then follow a related file via the cycle menu.
+    await subject.locator(".local-file-name").click();
+    await expect(page.locator("#detail-panel.reading-dialog.visible")).toBeVisible();
     await page.keyboard.press("Escape");
-    await subject.getByRole("button", { name: "Used by 3 files", exact: true }).click();
-    await page.keyboard.press("Escape");
-    await subject.getByRole("button", { name: "Uses 7 files", exact: true }).click();
-    await page.getByRole("menuitem", { name: /^PaymentRequest\.cs/u }).click();
-    await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", "tests/integration/programs/csharp/estate/Contracts/PaymentRequest.cs");
+    await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
+    const cue = subject.locator(".local-back-references");
+    await cue.click();
+    await page.getByRole("menuitem", { name: /^App\.config/u }).click();
+    await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", config);
     await stableSubject(page);
     await page.evaluate(nodeId => {
       const observation = { complete: false, samples: 0, outside: [] as Array<{ x: number; y: number }> };

@@ -142,7 +142,18 @@ const readInPage = (segmentsOf: Record<string, string[]>) => {
     if (map.dataset.look && map.dataset.look !== "reading") {
       const cardBox = card.getBoundingClientRect();
       const rows = [...card.querySelectorAll<HTMLElement>(".symbol-row")].filter(row => getComputedStyle(row).display !== "none");
-      const rowBoxes = rows.map(row => ({ row, box: row.getBoundingClientRect() }));
+      // In the far looks, evenRows redistributes hidden description/badge space across drawn rows via --row-held-y and
+      // --row-held-h while leaving the reading-size layout boxes untouched; each row's occupied band is its held share.
+      const rowBoxes = rows.map(row => {
+        const rect = row.getBoundingClientRect();
+        const rowStyle = getComputedStyle(row);
+        const evenH = parseFloat(rowStyle.getPropertyValue("--row-even-h"));
+        if (!Number.isFinite(evenH)) return { row, box: rect };
+        const heldY = parseFloat(rowStyle.getPropertyValue("--row-held-y")) || 0;
+        const heldH = parseFloat(rowStyle.getPropertyValue("--row-held-h")) || evenH;
+        const top = rect.top + heldY * k;
+        return { row, box: { left: rect.left, right: rect.right, top, bottom: top + heldH * k } };
+      });
       const heads = rows.map(row => {
         const parts = [...row.querySelectorAll<HTMLElement>(".symbol-label-text, .symbol-anchor.dot, .local-symbol-more, .local-symbol-pin, .local-symbol-read")].filter(shown);
         return { row, parts: parts.map(part => ({ part, box: part.getBoundingClientRect() })) };
@@ -162,7 +173,7 @@ const readInPage = (segmentsOf: Record<string, string[]>) => {
           const theirs = union(other.parts.map(({ box: rect }) => rect));
           if (row.compareDocumentPosition(other.row) & Node.DOCUMENT_POSITION_FOLLOWING && across(head, theirs) > half && down(head, theirs) > half) broken.push(`${name}: its head overlaps ${other.row.dataset.symbol}'s`);
         }
-        // Every border and layer the row's name box draws either holds the head's parts it lies across or keeps clear of them.
+        // Every border and layer the row's name box (or doorway row pill) draws either holds the head's parts it lies across or keeps clear of them.
         const wrapper = row.querySelector<HTMLElement>(".symbol-label-wrapper");
         if (!wrapper || !shown(wrapper)) continue;
         const own = wrapper.getBoundingClientRect(), style = getComputedStyle(wrapper);
@@ -175,6 +186,14 @@ const readInPage = (segmentsOf: Record<string, string[]>) => {
           if (!(layer.borderBottomStyle !== "none" && drawn(layer.borderBottomColor)) && layer.boxShadow === "none" && !drawn(layer.backgroundColor)) continue;
           const top = own.top + (wrapper.clientTop + parseFloat(layer.top)) * k;
           edges.push({ what: pseudo, box: { left: own.left, right: own.right, top, bottom: top + parseFloat(layer.height) * k } });
+        }
+        if (row.classList.contains("symbol-doorway")) {
+          const rowAfter = getComputedStyle(row, "::after");
+          if (rowAfter.content !== "none" && rowAfter.content !== "normal" && rowAfter.display !== "none") {
+            const rowRect = row.getBoundingClientRect();
+            const top = rowRect.top + parseFloat(rowAfter.top) * k;
+            edges.push({ what: "doorway::after", box: { left: own.left, right: own.right, top, bottom: top + parseFloat(rowAfter.height) * k } });
+          }
         }
         for (const edge of edges) for (const { part, box: rect } of parts) {
           if (across(edge.box, rect) <= half || down(edge.box, rect) <= half) continue;
@@ -564,10 +583,26 @@ const headsOf = (page: Page, id: string) => page.evaluate(cardId => {
   return [...card.querySelectorAll<HTMLElement>(".symbol-row:not(.internals-row)")].filter(row => row.offsetHeight > 0).map(row => {
     const parts = [...row.querySelectorAll<HTMLElement>(".symbol-label-text, .local-symbol-more, .symbol-anchor.dot, .local-row-kept")].filter(shown).map(part => part.getBoundingClientRect());
     const wrapper = row.querySelector<HTMLElement>(".symbol-label-wrapper")!;
-    const layer = getComputedStyle(wrapper, "::before");
-    const k = wrapper.getBoundingClientRect().height / wrapper.offsetHeight;
-    const highlight = row.classList.contains("symbol-pinned") && layer.content !== "none"
-      ? { top: wrapper.getBoundingClientRect().top + parseFloat(layer.top) * k, bottom: wrapper.getBoundingClientRect().top + (parseFloat(layer.top) + parseFloat(layer.height)) * k } : null;
+    const wrapperBefore = getComputedStyle(wrapper, "::before");
+    let highlight: { top: number; bottom: number } | null = null;
+    if (row.classList.contains("symbol-pinned")) {
+      if (wrapperBefore.content !== "none" && wrapperBefore.display !== "none") {
+        const k = wrapper.getBoundingClientRect().height / wrapper.offsetHeight;
+        highlight = {
+          top: wrapper.getBoundingClientRect().top + parseFloat(wrapperBefore.top) * k,
+          bottom: wrapper.getBoundingClientRect().top + (parseFloat(wrapperBefore.top) + parseFloat(wrapperBefore.height)) * k
+        };
+      } else if (row.classList.contains("symbol-doorway")) {
+        const rowAfter = getComputedStyle(row, "::after");
+        if (rowAfter.content !== "none" && rowAfter.display !== "none") {
+          const k = row.getBoundingClientRect().height / row.offsetHeight;
+          highlight = {
+            top: row.getBoundingClientRect().top + parseFloat(rowAfter.top) * k,
+            bottom: row.getBoundingClientRect().top + (parseFloat(rowAfter.top) + parseFloat(rowAfter.height)) * k
+          };
+        }
+      }
+    }
     return { symbol: row.dataset.symbol!, top: Math.min(...parts.map(part => part.top)), bottom: Math.max(...parts.map(part => part.bottom)), highlight };
   }).sort((a, b) => a.top - b.top);
 }, id);

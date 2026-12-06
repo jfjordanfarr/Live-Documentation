@@ -1,11 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
-import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
+import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
 import { askEveryCard, AT_READING_SIZE, displayNames, gesture, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreExpanded, scoreForeign, scoreOcclusion, symbolCounts } from "./still-picture";
 
-/** These journeys read the growing composition's recorded facts and in-place descriptions, so they keep it (2026-11-05). */
+/** These journeys inspect symbol pins, labels, and controls at reading size rather than testing pull-back arrival.
+ * Merging preserves tuning choices written before a reload (such as symbolOrder and askEveryCard). */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(({ key, version, arrival }) => {
+    let saved: { version?: number; tuning?: { localMap?: Record<string, unknown> } } = { version };
+    try { saved = JSON.parse(localStorage.getItem(key) ?? "") ?? saved; } catch { /* nothing saved yet */ }
+    saved.version = version;
+    saved.tuning = { ...saved.tuning, localMap: { searchStarts: 0, ...saved.tuning?.localMap, ...arrival } };
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION, arrival: AT_READING_SIZE });
+});
 
 const ROOT = "tests/integration/programs/typescript/rosetta/src/";
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${ROOT}${file}"]`);
@@ -271,6 +281,8 @@ test("closing a retained file keeps only symbols needed elsewhere and removes it
   const file = (name: string) => page.locator(`#map-container .node-card[data-id="scripts/slopcop/${name}"]`);
   await page.goto("/?view=local&node=scripts/slopcop/symbolReferences.ts");
   await file("symbolReferences.ts").locator(".local-file-pin").click();
+  await localMapSettled(page);
+  await panIntoView(page, file("check-symbols.ts").locator(".local-file-pin"));
   await file("check-symbols.ts").locator(".local-file-pin").click();
   await expect(file("symbolReferences.ts").locator('.symbol-row[data-symbol="SymbolIssueSeverity"] .symbol-label-wrapper')).toBeVisible();
   await localMapSettled(page);
@@ -483,8 +495,12 @@ test("directories are membranes: one connected shape per directory, siblings nev
 test("a recorded type inspects the referenced file without pinning or changing the subject across perspectives", async ({ page }) => {
   const graph = "packages/engine/src/live-docs/graph.ts";
   await page.goto(`/?view=local&node=${graph}`);
-  const type = page.locator('.local-focus .symbol-row[data-symbol="GraphFile"] .local-reading-types a').first();
-  await panIntoView(page, type);
+  await localMapSettled(page);
+  const graphFileRow = page.locator('.local-focus .symbol-row[data-symbol="GraphFile"]');
+  await panIntoView(page, graphFileRow.locator(".symbol-label-wrapper"));
+  await graphFileRow.locator(".local-symbol-more").click();
+  await page.getByRole("menuitem", { name: "Inspect GraphFile", exact: true }).click();
+  const type = page.locator('#detail-panel a.node-link[data-node-id="packages/engine/src/live-docs/document.ts"]').first();
   await type.click();
   await expect(page.locator("#context-name")).toHaveText(graph);
   await expect(page.locator("#detail-panel")).toHaveClass(/visible/);

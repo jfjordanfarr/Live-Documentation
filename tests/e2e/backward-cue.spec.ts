@@ -5,7 +5,7 @@ import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../pa
 import { PERSISTED_NAV_KEY, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backwardStrength } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
-import { askEveryCard, AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, EVERY_CARD, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
  * The 3D button's cue (2026-11-15): it lights while the 2D picture draws connections against its left-to-right order,
@@ -122,6 +122,7 @@ test("the estate's ring of three files lights the cue, and a picture with no ret
 
 test("the number is the same at the reading, connections and overview looks", async ({ page }) => {
   test.setTimeout(90_000);
+  await tuning(page, {});
   await countPulses(page);
   await page.goto(local(renderer));
   await still(page);
@@ -293,14 +294,20 @@ test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cle
 
 test("with default hub folding, a cyclic folded pin lights the 3D cue honestly while a leaf hub stays dark (2026-12-05)", async ({ page }) => {
   await tuning(page, { hubPins: "folders" });
-  await page.goto(local(renderer));
+  // With HUB_LIMIT = 48 (2026-12-06), pinning branches.ts + controller.ts exceeds the 48-card budget and folds their
+  // cyclic localView neighbors into cells/closed folders while leaving 0 drawn backward wires.
+  const cyclicHubs = [
+    "packages/explorer/src/client/views/localView/branches.ts",
+    "packages/explorer/src/client/views/localView/controller.ts"
+  ];
+  await page.goto(localRetainUrl("/", cyclicHubs));
   await still(page);
   const foldedState = await page.evaluate(() => ({
     backward: Number(document.querySelector<HTMLElement>("#map-connections")?.dataset.backwardConnections ?? 0),
     folded: Number(document.querySelector<HTMLElement>("#map-connections")?.dataset.foldedCycleConnections ?? 0)
   }));
   expect(foldedState.backward, "hub folding hides the returning wires inside closed folders/cells").toBe(0);
-  expect(foldedState.folded, "branch-renderer.ts participates in a cycle with folded neighbors").toBeGreaterThan(0);
+  expect(foldedState.folded, "branches.ts + controller.ts participate in a cycle with folded neighbors").toBeGreaterThan(0);
   await expect(button(page)).toHaveClass(/has-backward-wires/);
   await expect(button(page)).toHaveAttribute("title", `${foldedState.folded} ${foldedState.folded === 1 ? "connection" : "connections"} in folded folders return in a cycle. Explore this scope in 3D.`);
 

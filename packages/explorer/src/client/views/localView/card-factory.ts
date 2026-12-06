@@ -520,6 +520,7 @@ export function createJoinedCounts(options: JoinedControlOptions): HTMLElement {
   button.append(verb);
 
   // Preserve Offers-left / Uses-right colour coherence with role dots beside crisp high-contrast digits.
+  // ASCII space text nodes between flex spans collapse visually in flexbox while keeping textContent / copy clean.
   for (const [side, count] of [["used", joined.used], ["users", joined.users]] as const) {
     if (!count) continue;
     const item = document.createElement("span");
@@ -528,20 +529,20 @@ export function createJoinedCounts(options: JoinedControlOptions): HTMLElement {
     dot.className = "local-directory-joined__dot";
     dot.setAttribute("aria-hidden", "true");
     item.append(dot, count.toLocaleString());
-    button.append(item);
+    button.append(" ", item);
   }
 
   if (!fold && alreadyOpen) {
     const more = document.createElement("span");
     more.className = "local-directory-joined__more";
     more.textContent = "more";
-    button.append(more);
+    button.append(" ", more);
   }
 
   const noun = document.createElement("span");
   noun.className = "local-directory-joined__noun";
   noun.textContent = "connected";
-  button.append(noun);
+  button.append(" ", noun);
 
   const needsPicker = !fold && directJoined > EXPLICIT_UNFOLD_DIRECT_LIMIT && !!joinedFiles?.length && !!onPinFile;
   if (needsPicker) {
