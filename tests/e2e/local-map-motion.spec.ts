@@ -50,7 +50,7 @@ test("wires keep their elements and follow pins through interrupted, zoomed pin 
   // The stepped ladder, which at the wheel's zoom below still draws a row's Pin to press and to press again by the
   // keyboard: the three looks, the default since 2026-11-13, draw only a row's More there.
   await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); },
-    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 1200, searchStarts: 0, zoomLooks: "stepped" } } }) });
+    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 1200, searchStarts: 0 } } }) });
   await page.goto(`/?view=local&node=${ROOT}main.ts`);
   await localMapSettled(page);
   await page.waitForTimeout(700);
@@ -256,43 +256,35 @@ for (const way of ["the move length at zero", "motion reduced"] as const) {
  * takes longer (every frame: each frame moves it on by the time since the one before, at most a third of its length).
  * The page is made slow here by a frame loop of the case's own that spends 200 ms in every frame while the move runs.
  */
-for (const clock of ["default", "every-frame"] as const) {
-  test(`Move Clock ${clock}: a 450 ms move on frames of 200 ms ${clock === "default" ? "keeps its time" : "is drawn in at least three steps after its start"}`, async ({ page }) => {
-    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION,
-      tuning: { localMap: { ...AT_READING_SIZE, moveMs: 450, searchStarts: 0, ...(clock === "every-frame" ? { moveClock: "every-frame" } : null) } } }) });
-    await openPicture(page);
-    await expect(page.locator("#tuning-move-clock")).toHaveValue(clock === "default" ? "on-time" : "every-frame");
-    const row = await rowToPin(page);
-    await page.evaluate(() => {
-      const seen: Array<{ t: number; moving: boolean }> = [];
-      (window as unknown as { __slow: typeof seen }).__slow = seen;
-      const t0 = performance.now();
-      const tick = (): void => {
-        const moving = document.querySelector<HTMLElement>("#map-container .local-placed")?.dataset.moving === "true";
-        seen.push({ t: performance.now() - t0, moving });
-        const from = performance.now();
-        while (performance.now() - from < 200) { /* a slow frame */ }
-        if (performance.now() - t0 < 6000) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    await row.locator(".local-symbol-pin").click();
-    await localMapSettled(page);
-    const seen = await page.evaluate(() => (window as unknown as { __slow: Array<{ t: number; moving: boolean }> }).__slow);
-    const moving = seen.filter(frame => frame.moving);
-    expect(moving.length, "the move was drawn").toBeGreaterThan(0);
-    const ran = moving.at(-1)!.t - moving[0].t;
-    if (clock === "default") {
-      // On time: the move ends within its length and a slow frame or two.
-      expect(ran, JSON.stringify(seen)).toBeLessThanOrEqual(450 + 2 * 220);
-      expect(moving.length, "fewer pictures than every frame would give").toBeLessThan(5);
-    } else {
-      // Every frame: the start, then steps of at most 150 ms each, however long the frames.
-      expect(moving.length, JSON.stringify(seen)).toBeGreaterThanOrEqual(3);
-      expect(ran, "the move takes the frames' time").toBeGreaterThanOrEqual(2 * 200);
-    }
+test("Move Clock keeps its time on slow 200 ms frames and retired Move Clock control is absent", async ({ page }) => {
+  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION,
+    tuning: { localMap: { ...AT_READING_SIZE, moveMs: 450, searchStarts: 0 } } }) });
+  await openPicture(page);
+  await expect(page.locator("#tuning-move-clock")).toHaveCount(0);
+  const row = await rowToPin(page);
+  await page.evaluate(() => {
+    const seen: Array<{ t: number; moving: boolean }> = [];
+    (window as unknown as { __slow: typeof seen }).__slow = seen;
+    const t0 = performance.now();
+    const tick = (): void => {
+      const moving = document.querySelector<HTMLElement>("#map-container .local-placed")?.dataset.moving === "true";
+      seen.push({ t: performance.now() - t0, moving });
+      const from = performance.now();
+      while (performance.now() - from < 200) { /* a slow frame */ }
+      if (performance.now() - t0 < 6000) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   });
-}
+  await row.locator(".local-symbol-pin").click();
+  await localMapSettled(page);
+  const seen = await page.evaluate(() => (window as unknown as { __slow: Array<{ t: number; moving: boolean }> }).__slow);
+  const moving = seen.filter(frame => frame.moving);
+  expect(moving.length, "the move was drawn").toBeGreaterThan(0);
+  const ran = moving.at(-1)!.t - moving[0].t;
+  // On time: the move ends within its length and a slow frame or two.
+  expect(ran, JSON.stringify(seen)).toBeLessThanOrEqual(450 + 2 * 220);
+  expect(moving.length, "fewer pictures than every frame would give").toBeLessThan(5);
+});
 
 /**
  * A change of look on slow frames leaves nothing standing (2026-12-01): the fade's clock moves a third of its 200 ms a
@@ -304,7 +296,7 @@ for (const clock of ["default", "every-frame"] as const) {
 test("a change of look on frames of 200 ms ends with nothing paused and no description drawn in the connections look", async ({ page }) => {
   const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
   await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION,
-    tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardText: "slot" } } }) });
+    tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } }) });
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: payment })}`);
   await page.locator("#view-map.active .local-placed").waitFor({ state: "visible", timeout: 60_000 });
   await localMapStill(page);

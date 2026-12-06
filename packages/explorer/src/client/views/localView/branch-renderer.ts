@@ -17,7 +17,6 @@ import { cycleOrdersOf, horizontalWire, nextCycleTrial, returningLinks, standing
 import { ancestryButton } from "./directory-ancestry";
 import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ShapeSearch } from "./directory-flow";
 import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HANDLE_FLOOR, HANDLE_HOLD, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, type Standing } from "./directory-handle";
-import { createFrameClock } from "./frame-clock";
 import { CONTROLS_GAP } from "./held-lines";
 import { FILE_KEPT_AIR, footStackHold, headHeight, layoutTopOf, NAME_LINE, type FootCount } from "./ladder-rooms";
 import { LOOK_SCALES } from "./ladder-steps";
@@ -191,8 +190,6 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     path: moment ? undefined : controller.getActivePath() ?? undefined,
     directoryFlow: effectiveLayout === "flow",
     structure: effectiveLayout === "structure",
-    flowAncestors: tuning.flowAncestors,
-    drawUnsupported: state.filters.showUnsupported !== false,
     // Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): past N joined files, the pin's
     // path in the tree with its folders closed, counted.
     ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {})
@@ -233,7 +230,7 @@ const startCostsOf = (tuning: LocalMapTuning): StartCosts => ({ crossing: tuning
 /** Update fixed-slot text and its controls without rebuilding an unchanged scene or restarting its search. */
 export function refreshReadingPresentation(controller: LocalViewController, stage: BranchStage): boolean {
   const reading = controller.reading, search = stage.search;
-  if (!reading || !search || !stage.pose || controller.options.state.tuning.localMap.cardText !== "slot") return false;
+  if (!reading || !search || !stage.pose) return false;
   const next = explorationOf(controller);
   if (!sameReadingScope(search.exploration, next)) return false;
   const presentRow = rowPresentation(controller, next);
@@ -311,7 +308,6 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
   const key = (id: string, symbol?: string): string => `${id}\0${normalizeSymbolIdentifier(symbol) ?? "__internals__"}`;
   for (const [id, rows] of exploration.relevantSymbols) for (const row of rows) connected.add(key(id, row));
   if (!path) for (const pin of controller.pins.entries) connected.add(key(pin.nodeId, pin.symbol));
-  const choice = state.tuning.localMap.unconnected;
   const alone = unconnectedOf(controller.graph);
   const inspected = state.inspection?.kind === "file" ? state.inspection : null;
   return (id, symbol) => {
@@ -345,7 +341,7 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
     }
 
     const hiddenAtCollapsed = whole
-      ? unconnectedRow(choice, { unconnected: globallyUnconnected, wholeCard: true, asked, revealed: wholeFile }) === "folded"
+      ? unconnectedRow({ unconnected: globallyUnconnected, wholeCard: true, asked, revealed: wholeFile }) === "folded"
       : !wholeFile && Boolean(path || !read) && Boolean(path || state.tuning.localMap.collapseOnPin) && !joined;
 
     const isC = hiddenAtCollapsed && !globallyUnconnected;
@@ -353,9 +349,9 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
     const hidden = (isC && level === "collapsed") || (isU && level !== "all");
     const expandedConnected = isC && level !== "collapsed";
     const expandedUnconnected = isU && level === "all";
-    // Globally unconnected rows stay visibly dimmer than connected rows whenever shown under Folded (expanded) or
-    // Dimmed, unless the person specifically asked for that symbol (pinned by name, inspected, or explicitly read).
-    const dimmedUnconnected = !hidden && globallyUnconnected && choice !== "shown" && !asked;
+    // Globally unconnected rows stay visibly dimmer than connected rows when expanded, unless the person
+    // specifically asked for that symbol (pinned by name, inspected, or explicitly read).
+    const dimmedUnconnected = !hidden && globallyUnconnected && !asked;
     // Non-joined connected rows on unpinned non-expanded cards stay subordinate to wired rows; explicitly expanded
     // connected rows stand inside primary .node-symbols at full connected brightness.
     const muted = !dimmedUnconnected && !controller.isPinned(id, "*") && !read && !joined && level === "collapsed";
@@ -644,12 +640,10 @@ function startOracle(controller: LocalViewController, stage: BranchStage, explor
 function shapeOfDirectories(controller: LocalViewController, sceneTuning: SceneTuning, costs: StartCosts): ShapeSearch {
   const { state } = controller.options, graphData = controller.graph;
   const tuning = state.tuning.localMap;
-  const filtered = (node: ExplorerNodePayload): boolean => fileAllowedByFilters(node.archetype, state.filters, {
-    excludeUnsupported: state.filters.showCode === false && !state.filters.showTests && !state.filters.showAssets
-  });
+  const filtered = (node: ExplorerNodePayload): boolean => fileAllowedByFilters(node.archetype, state.filters);
   const own = exploreBranches(null, graphData, EMPTY_PIN_SET, filtered, {
     symbolOrder: tuning.symbolOrder, ranking: { pull: tuning.rankingPull, tie: tuning.rankingTie }, membraneDepth: tuning.membraneDepth,
-    openDirectories: controller.openDirectories, directoryFlow: true, flowAncestors: tuning.flowAncestors, drawUnsupported: state.filters.showUnsupported !== false
+    openDirectories: controller.openDirectories, directoryFlow: true
   });
   const input = own.arrangement;
   if (!input || !own.subgraph.nodes.length) return { shape: NARROW_SHAPE, price: 0, priced: [] };
@@ -844,34 +838,22 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   own.className = "local-directory-leaf";
   own.textContent = leaf;
   caption.append(own);
-  // What an encasing directory hides: the count's words in the caption, or, with Hidden Files' cells (2026-11-17), a
-  // mark for each beside the handle, never inside it, so that a press on a mark does not also open or close the
-  // directory, the count's words moving to the handle's hover text and description; with the cells under the name, the
-  // same marks in the strip's free height under the line at the reading look, and beside the name from the connections
-  // look out (local.css shows the one or the other).
+  // What an encasing directory hides: marks in the strip's free height under the line at the reading look,
+  // and beside the name from the connections look out (local.css shows the one or the other).
   let cells: HTMLElement | null = null, field: HTMLElement | null = null, words: HTMLElement | null = null;
-  const look = controller.options.state.tuning.localMap.hiddenFiles;
   if (!open && disclosure && (disclosure.hiddenFiles || disclosure.hiddenDirectories)) {
     const counted = `+${countsOf(disclosure.hiddenFiles, disclosure.hiddenDirectories)}`;
-    if (look !== "count") {
-      handle.title = `${handle.title}\n${counted}`;
-      handle.setAttribute("aria-description", counted);
-      const style = controller.cardContext.closedStyle?.() ?? { look: "cells", shape: "tab", cells: "kind" } as const;
-      const actions = { pin: (file: string) => controller.pinFromHandle(file, directory), open: (path: string) => controller.options.onOpenDirectory(path) };
-      cells = createHiddenCells(directory, disclosure.hidden, style, actions);
-      if (look === "under") field = createHiddenField(directory, disclosure.hidden, style, actions);
-      // The count's words, laid out unseen in the line's own type, for the room the marks may claim against the parent's
-      // path (writeHandleNeeds): the marks stand in the count's room, and cost the path no more than its words did.
-      words = document.createElement("span");
-      words.className = "local-directory-cells-words";
-      words.setAttribute("aria-hidden", "true");
-      words.textContent = counted;
-    } else {
-      const hidden = document.createElement("span");
-      hidden.className = "local-directory-more";
-      hidden.textContent = counted;
-      caption.append(hidden);
-    }
+    handle.title = `${handle.title}\n${counted}`;
+    handle.setAttribute("aria-description", counted);
+    const actions = { pin: (file: string) => controller.pinFromHandle(file, directory), open: (path: string) => controller.options.onOpenDirectory(path) };
+    cells = createHiddenCells(directory, disclosure.hidden, actions);
+    field = createHiddenField(directory, disclosure.hidden, actions);
+    // The count's words, laid out unseen in the line's own type, for the room the marks may claim against the parent's
+    // path (writeHandleNeeds): the marks stand in the count's room, and cost the path no more than its words did.
+    words = document.createElement("span");
+    words.className = "local-directory-cells-words";
+    words.setAttribute("aria-hidden", "true");
+    words.textContent = counted;
   }
   handle.append(caption);
   const more = document.createElement("button");
@@ -1096,7 +1078,7 @@ function standHubs(stage: BranchStage, scale: number): void {
   const lines: Array<[NodeListOf<HTMLElement>, number]> = [];
   const range = document.createRange();
   for (const wrapper of stage.wrappers.values()) {
-    const card = wrapper.querySelector<HTMLElement>(".node-card:not(.local-reading-card)");
+    const card = wrapper.querySelector<HTMLElement>(".node-card");
     const header = card?.querySelector<HTMLElement>(":scope > .node-title"), name = header?.querySelector<HTMLElement>(".local-file-name");
     const room = name?.querySelector<HTMLElement>(".local-file-name-room");
     if (!card || !header || !name || !room) continue;
@@ -1385,11 +1367,6 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
   controller.drawConnections();
   applyHoldDelta(initialDelta);
   const start = performance.now();
-  // Move Clock (a trial of 2026-11-30): on time, the move's time is the time since the press; every frame, it is the
-  // frames' own clock (frame-clock.ts), started at the press, which moves the move on by the time since the frame before
-  // and at most a third of its length a frame: the first frame after the press's long task shows one step of it, not its
-  // end, and frames that keep up show it in its own time, as on time does.
-  const frames = controller.options.state.tuning.localMap.moveClock === "every-frame" ? createFrameClock(duration, start) : null;
   const step = (now: number): void => {
     // A real zoom already moved the visible anchor. Rebase before changing the pose so holding corrects only
     // layout motion, rather than retaining zoom's translation while cancelling its scale.
@@ -1404,7 +1381,7 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
       Object.assign(cameraAtStart, controller.mapTransform);
       layerTopAtStart = layerTop();
     }
-    const t = Math.min(1, (frames ? frames(now) : now - start) / duration);
+    const t = Math.min(1, (now - start) / duration);
     if (t < 1) {
       const eased = easeInOutCubic(t);
       const frame = tweenPose(from, to, eased);
@@ -2166,8 +2143,6 @@ function offsetInCard(element: HTMLElement, card: HTMLElement): { top: number; l
  * cleanly onto two stacked lines at 2.2× without overflowing a 232 px card or colliding with Internals / `+E connections`.
  */
 function measureDisclosureGroups(controller: LocalViewController, stage: BranchStage): void {
-  const tuning = controller.options.state.tuning.localMap;
-  const looks = tuning.zoomLooks === "three" && tuning.cardText === "slot";
   const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
   const scale = LOOK_SCALES.connections;
 
@@ -2183,7 +2158,7 @@ function measureDisclosureGroups(controller: LocalViewController, stage: BranchS
         btn.style.removeProperty("--foot-dy");
       }
     }
-    if (!looks || filesOnly) continue;
+    if (filesOnly) continue;
 
     const cardStyle = getComputedStyle(card);
     const contentLeft = card.clientLeft + (parseFloat(cardStyle.paddingLeft) || 0);

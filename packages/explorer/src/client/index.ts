@@ -10,7 +10,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyBackingMarks, applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
+import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint, getInputById } from "./graph-helpers";
@@ -29,7 +29,6 @@ import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } f
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf } from "./panels/stats-line";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
-import { whyFewestHops } from "./panels/tuning-levers";
 import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathHop, type Reach } from "./pathfind";
 import {
   parseInitialState,
@@ -41,16 +40,15 @@ import {
   createPersistUiScheduler,
   createPersistNavScheduler
 } from "./persistence";
-import { compressSnapshot, readUrlState, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
+import { compressSnapshot, readUrlState, resolveSharedLocalLayout, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
 import { canGoBack, canGoForward, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
 import { createOwnSettings } from "./persistence/own-settings";
 import { placeOf } from "./persistence/place";
-import { chooseReading, readingFiles, releaseReading } from "./reading-state";
+import { chooseReading, releaseReading } from "./reading-state";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import type { DirectoryLayout, DiscoveryTarget, ExplorerState, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "./types";
-import { hopsDrawn, leastHopsDrawn } from "./views/forceGraphScope";
 import { createForceGraphView } from "./views/forceGraphView";
 import { createLocalView } from "./views/localView";
 import { closeDirectory as closeOpenedDirectory, openDirectory as addOpenedDirectory, under, type OpenDirectories } from "./views/localView/directory-state";
@@ -212,7 +210,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const files = bundle.graph.files;
   const { bundledMarkdown, bundledMarkdownTree, relatedDocLinks } = bundle;
 
-  // Related markdown, as the Knowledge Sources view lists it
+  // Related markdown, as the Knowledge Center view lists it
   const bundledDocs = bundledMarkdownTree && bundledMarkdown
     ? { tree: bundledMarkdownTree, count: Object.keys(bundledMarkdown).length }
     : undefined;
@@ -225,6 +223,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   const defaults = { filters: getDefaultFilters(), tuning: getDefaultTuning() };
   const persistedUi = readPersistedUi();
+  let savedDirectoryLayout: DirectoryLayout | undefined = persistedUi?.tuning?.localMap?.directoryLayout;
   const initialUi = applyPersistedUi(defaults, persistedUi);
 
   const savedNav = mountOptions?.freshNavigation ? null : readPersistedNav();
@@ -270,7 +269,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   };
   applyPalette(state.tuning.appearance.palette);
   applyMarbles(state.tuning.appearance.marbles);
-  applyBackingMarks(state.tuning.localMap.backingMarks);
 
   const currentNodesById = new Map(graphData.nodes.map(node => [node.id, node]));
   // Historical selection identities are a lookup alongside today's files, never additional nodes in today's graph.
@@ -485,6 +483,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     docCoverage,
     nodesById
   });
+  const initialLocalLayout = resolveSharedLocalLayout(initialExploration, savedDirectoryLayout);
+  if (initialLocalLayout) localView.setEffectiveLayout(initialLocalLayout);
 
   const forceGraphView = createForceGraphView({
     getPath: () => localView.getActivePath()?.nodeIds,
@@ -847,12 +847,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // directories (synced with Tuning's Opened Directory); 3D arranges the whole picture (`spatialLayout`, in the address).
   const STRUCTURE_WORDS = "Structure: files arranged by their folders";
   const FLOW_WORDS = "Flow: files arranged by the connections among them";
-  const hasOpenDirectoryIn2D = (): boolean => {
-    if (localView.getActivePath()) return false;
-    if ((state.openDirectories?.size ?? 0) > 0) return true;
-    // Matches branches.ts: an empty 2D exploration lands on a browseable scan root (opened = {""}).
-    return !state.selectedNode && !(state.pins?.entries.length) && readingFiles(state.reading ?? []).size === 0;
-  };
   const directoryStructureButton = iconButton("Structure", STRUCTURE_ICON);
   directoryStructureButton.addEventListener("click", () => {
     if (!localView.getActivePath()) changeDirectoryLayout("structure");
@@ -865,23 +859,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   spatialStructureButton.addEventListener("click", () => changeSpatialLayout("structure"));
   const spatialFlowButton = iconButton("Flow", FLOW_ICON);
   spatialFlowButton.addEventListener("click", () => changeSpatialLayout("flow"));
-  const hopsSelect = document.createElement("select");
-  hopsSelect.setAttribute("aria-label", "Hops shown");
-  const hopsWords = "How far to explore from your pins or discovery; fewer hops reveal a smaller neighborhood.";
-  hopsSelect.title = hopsWords;
-  const hopsRange = requireElement<HTMLInputElement>("tuning-force-hops");
-  for (let hops = Number(hopsRange.min); hops <= Number(hopsRange.max); hops += Number(hopsRange.step)) {
-    hopsSelect.add(new Option(`${hops} ${hops === 1 ? "hop" : "hops"}`, String(hops)));
-  }
-  hopsSelect.addEventListener("change", () => {
-    historyControl.pause();
-    state.tuning.forceGraph.hops = Number(hopsSelect.value);
-    syncTuningControls();
-    schedulePersistUi();
-    renderCurrentView();
-    forceGraphView.fit();
-    persistExploration();
-  });
   // The history: beside the 3D layout's buttons for now, as those went beside 3D, until the consolidation pass the
   // owner expects decides where the control lives (the plan's C4). Offered only when the bundle carries a history.
   const historyButton = iconButton("History", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
@@ -932,7 +909,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     return element;
   };
   perspectiveControls.append(group(fitButton, mirrorButton), group(wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
-    group(directoryStructureButton, directoryFlowButton), group(spatialStructureButton, spatialFlowButton, hopsSelect), group(historyButton));
+    group(directoryStructureButton, directoryFlowButton), group(spatialStructureButton, spatialFlowButton), group(historyButton));
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
     hasBoard: !!bundle.board,
@@ -1444,22 +1421,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       fitButton.removeAttribute("aria-pressed");
       fitButton.setAttribute("aria-label", "Fit current scope");
     }
-    hopsSelect.hidden = state.perspective !== "3d";
-    hopsSelect.disabled = changingPerspective || !!localView.getActivePath();
-    // The hops the picture is drawn at (2026-11-27, `hopsDrawn`): with Group Wrappers Off, and in the structure layout,
-    // zero is not offered, its choice left in the list disabled and its reason the control's title and accessible
-    // description; the choice itself is kept.
-    const fewestHops = leastHopsDrawn(state.tuning.forceGraph.groupWrappers, state.spatialLayout);
-    for (const option of hopsSelect.options) option.disabled = Number(option.value) < fewestHops;
-    hopsSelect.value = String(hopsDrawn(state.tuning.forceGraph, state.spatialLayout));
-    const whyFewest = whyFewestHops(state.tuning.forceGraph.groupWrappers, state.spatialLayout);
-    if (whyFewest) {
-      hopsSelect.title = `${hopsWords} ${whyFewest}`;
-      hopsSelect.setAttribute("aria-description", hopsSelect.title);
-    } else {
-      hopsSelect.title = hopsWords;
-      hopsSelect.removeAttribute("aria-description");
-    }
     historyButton.hidden = !historyControl.available;
     historyButton.setAttribute("aria-pressed", String(historyControl.isOpen()));
     // The arrangement's two buttons, each map's pair shown in its own map. In both, a quiet neutral dot on Flow while
@@ -1579,21 +1540,17 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     searchBar.sync(newest ? chipWordsOf(newest) : null, state.destination ? chipWordsOf(itemOf(state.destination)) : null, reach, state.view === "map");
   }
 
-  /** Change how the 2D Local Map arranges its cards; stays synced with Tuning's Opened Directory control whenever a directory is open. */
+  /** Change how the 2D Local Map arranges its cards; saves the choice and updates the shareable URL. */
   function changeDirectoryLayout(layout: DirectoryLayout): void {
     if (changingPerspective || localView.getActivePath()) return;
-    const openedIn2D = hasOpenDirectoryIn2D();
-    if (localView.getEffectiveLayout() === layout && (!openedIn2D || state.tuning.localMap.directoryLayout === layout)) return;
+    if (localView.getEffectiveLayout() === layout && state.tuning.localMap.directoryLayout === layout) return;
     localView.setEffectiveLayout(layout);
-    if (openedIn2D) {
-      state.tuning.localMap.directoryLayout = layout;
-      schedulePersistUi();
-      syncTuningControls();
-      renderCurrentView();
-      persistExploration();
-    } else {
-      renderCurrentView();
-    }
+    savedDirectoryLayout = layout;
+    state.tuning.localMap.directoryLayout = layout;
+    schedulePersistUi();
+    syncTuningControls();
+    renderCurrentView();
+    persistExploration();
   }
 
   /** Change how the 3D Local Map places its files; the picture re-settles from where it stands, a step in the history. */
@@ -2095,11 +2052,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const nextTuning = applyLayoutSettings(state.tuning, exploration.layout);
     const nextFilters = new URLSearchParams(window.location.search).has("s")
       ? { ...state.filters, ...exploration.filters } : state.filters;
+    const nextLocalLayout = resolveSharedLocalLayout(exploration, savedDirectoryLayout);
+    const currentSnapshot = explorationSnapshot();
     const nextMap = {
       ...exploration,
       view,
       perspective,
       spatialLayout: place.spatialLayout ?? state.spatialLayout,
+      ...(perspective === "2d" ? { localLayout: nextLocalLayout ?? currentSnapshot.localLayout } : {}),
       selectedNodeId: place.nodeId ?? null,
       layout: layoutSettingsOf(nextTuning),
       filters: nextFilters,
@@ -2107,7 +2067,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     };
     itemMenu.close();
     // Evidence-only Back/Forward leaves camera, DOM identity and the running layout search untouched.
-    if (compressSnapshot(nextMap) === compressSnapshot({ ...explorationSnapshot(), inspection: null })) {
+    if (compressSnapshot(nextMap) === compressSnapshot({ ...currentSnapshot, inspection: null })) {
       state.inspection = exploration.inspection ?? null;
       renderInspection();
       rewriteRefused();
@@ -2148,6 +2108,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       restoringPath = true;
       try { runPath(); } finally { restoringPath = false; }
     }
+    localView.setEffectiveLayout(nextLocalLayout);
     renderCurrentView();
     rewriteRefused();
     // The moment the address names, or today; the history turns the write this makes into a rewrite of the entry.
@@ -2492,6 +2453,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       view: state.view,
       perspective: state.perspective,
       spatialLayout: state.spatialLayout,
+      ...(state.perspective === "2d" ? { localLayout: localView.getEffectiveLayout() } : {}),
       selectedNodeId: state.selectedNode?.id ?? null,
       pinSet: state.pins ?? EMPTY_PIN_SET,
       openDirectories: state.openDirectories ?? new Set(),

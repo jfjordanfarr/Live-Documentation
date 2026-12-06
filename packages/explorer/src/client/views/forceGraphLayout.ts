@@ -3,7 +3,7 @@ import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-
 import type { ForceGraphTuning, SpatialLayout } from "../types";
 import { diagonalOf, SpatialField, SpatialMotion, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
 import { nextRevealCount, REVEAL, revealLayers, type RevealAttention, type RevealSettings } from "./forceGraphReveal";
-import { hopsDrawn, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
+import { defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
 import { under } from "./localView/directory-state";
 
 /** The documented interface and mutable position of a file, or of a directory hub, in the spatial layout. */
@@ -1093,11 +1093,13 @@ export interface EaseOptions {
   strength?: number;
   start?: MotionStart;
   maxTicks?: number;
+  /** Optional explicit hop count around asked nodes (defaults to {@link defaultHops} when omitted). */
+  hops?: number;
   /**
    * How the picture is revealed: what was asked about enters first, directly or as an open directory's files, and the
    * warm-up defaults to `REVEAL`; the frames the whole takes are the tuning's. Asked about something that is in the
-   * picture, the picture is scoped as the page scopes it, to the tuning's hops around it (2026-10-31); asked about
-   * nothing that is, every node given is eased, entering from where the page would start (`startOf`).
+   * picture, the picture is scoped as the page scopes it (2026-10-31); asked about nothing that is, every node given is
+   * eased, entering from where the page would start (`startOf`).
    */
   reveal?: Partial<RevealSettings> & Partial<RevealAttention>;
 }
@@ -1105,17 +1107,17 @@ export interface EaseOptions {
 /**
  * Ease a picture headlessly as the page does: D3's simulation seats the spheres without a position, as the library does,
  * resolves the links and drives the ticks, and the motion force moves the spheres at the strength given until they are
- * still or `maxTicks` have passed. The picture is the page's (2026-10-31): what was asked about and the tuning's hops
- * around it, with the seeds of the groups the hops do not reach, or the start where nothing was asked, the archipelago
- * in the connections layout and the root with its hops in the structure layout (2026-11-02); a whole picture is asked
- * for as members. It enters in pieces as the page reveals it (2026-10-28): the first
- * piece, the first layer of the order, warmed for the hidden ticks the page gives its first picture, then a share of the
- * whole at every tick so that the whole is in within the tuning's frames, each sphere placed beside what holds it as it
- * enters. A first picture unfolds (the default); a change carried from a still picture is held from where its spheres
- * stand. Inputs are not mutated; the result says whether the picture came to rest, over the spheres shown.
+ * still or `maxTicks` have passed. The picture is the page's (2026-10-31): what was asked about and its hops around it,
+ * with the seeds of the groups the hops do not reach, or the start where nothing was asked, the archipelago in the
+ * connections layout and the root with its hops in the structure layout (2026-11-02); a whole picture is asked for as
+ * members. It enters in pieces as the page reveals it (2026-10-28): the first piece, the first layer of the order,
+ * warmed for the hidden ticks the page gives its first picture, then a share of the whole at every tick so that the
+ * whole is in within the tuning's frames, each sphere placed beside what holds it as it enters. A first picture unfolds
+ * (the default); a change carried from a still picture is held from where its spheres stand. Inputs are not mutated;
+ * the result says whether the picture came to rest, over the spheres shown.
  */
 export function easeSpatialLayout(nodes: readonly StartableNode[], links: readonly SpatialLink[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  { strength = 1, start = "unfold", maxTicks = 20_000, reveal = {} }: EaseOptions = {}): { nodes: SpatialNode[]; links: SpatialLink[]; ticks: number; still: boolean } {
+  { strength = 1, start = "unfold", maxTicks = 20_000, hops, reveal = {} }: EaseOptions = {}): { nodes: SpatialNode[]; links: SpatialLink[]; ticks: number; still: boolean } {
   if (!Number.isInteger(maxTicks) || maxTicks < 0) throw new Error("Spatial easing's tick bound must be a nonnegative integer.");
   // D3 treats NaN positions/velocities as a request for its seed. Missing coordinates are a new sphere; corrupted
   // coordinates are a failure, never a replacement picture that the caller could mistake for a successful easing.
@@ -1137,9 +1139,9 @@ export function easeSpatialLayout(nodes: readonly StartableNode[], links: readon
   const given_asked = present(reveal.asked);
   const scoped = given_asked.size > 0 || members.size > 0;
   const asked = scoped ? given_asked : startOf(nodes, given, layout, pulls);
-  // As on the page: the hops drawn around what was asked about, one at least with Group Wrappers Off or in the structure
-  // layout (2026-11-27), or around the start what the start shows (2026-11-02).
-  const scope = spatialScope(nodes, given, new Set([...asked, ...members]), scoped ? hopsDrawn(tuning, layout) : startHops(layout, tuning), pulls, { question: scoped });
+  // As on the page: 1 hop in Structure or with Group Wrappers Off, 0 hops in Flow with wrappers on (2026-11-27),
+  // or around the start what the start shows (2026-11-02).
+  const scope = spatialScope(nodes, given, new Set([...asked, ...members]), scoped ? (hops ?? defaultHops(layout, tuning.groupWrappers)) : startHops(layout), pulls, { question: scoped });
   const placed: SpatialNode[] = nodes.filter(node => scope.hops.has(node.id)).map(node => ({ ...node }));
   const byId = new Map(placed.map(node => [node.id, node]));
   const edges = given.filter(link => byId.has(idOf(link.source)) && byId.has(idOf(link.target)));

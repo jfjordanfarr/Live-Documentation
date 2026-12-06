@@ -1,8 +1,8 @@
-import { isUnsupported, UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { readingFiles, type ReadingChoice } from "../../reading-state";
-import type { FlowAncestors, SymbolOrder } from "../../types";
+import type { SymbolOrder } from "../../types";
 import { fileShares, marbleCounts } from "../forceGraphAppearance";
 import { getVisibleConnections, retainFile, type PinSet } from "../pin-state";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
@@ -134,13 +134,6 @@ export interface BranchOptions {
    * on-demand hover wires.
    */
   structure?: boolean;
-  /** Whether Flow propagates to ancestor folders ("whole-tree", default) or stays local to direct ranked files ("local"). */
-  flowAncestors?: FlowAncestors;
-  /**
-   * Display's Show Unsupported Files: false leaves an opened directory's unsupported files that no pin holds and no link joins to
-   * a drawn file among its cells rather than drawn as cards (`rootUnsupported` at the scan root). Omitted or true, all drawn.
-   */
-  drawUnsupported?: boolean;
   /**
    * A pin on a file that many use (the hub trial, 2026-12-03): given, once the files joined to what the picture holds
    * unasked number more than `limit`, they are drawn as a file explorer collapsed around the pin would show them
@@ -509,7 +502,7 @@ export function exploreBranches(
   graph: ExplorerGraphPayload,
   pins: PinSet,
   include: (node: ExplorerNodePayload) => boolean,
-  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "structure" | "flowAncestors" | "drawUnsupported" | "hub"> = {}
+  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "structure" | "hub"> = {}
 ): Exploration {
   const symbolOrder = options.symbolOrder ?? "layout";
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
@@ -617,38 +610,8 @@ export function exploreBranches(
   // A cell of a file joined to the pins is told from the rest of its directory's cells, which fade (local.css).
   const joinedUndrawn = new Set(fold?.folded ?? []);
   const hiddenCellOf = (file: string): ClosedFile => joinedUndrawn.has(file) ? { ...cellOf(file), joined: true } : cellOf(file);
-  // Display's Show Unsupported Files unticked (2026-12-03): an opened directory's own files that no reader read, that no pin
-  // holds and that no link joins to a file drawn are not drawn as cards; they stand among that directory's cells, as a
-  // file it holds and does not draw does, counted and picked from the same fan-out. No file leaves its own directory and
-  // no subdirectory is gathered. A directory that would then draw nothing of its own keeps them drawn, since a directory
-  // drawing nothing has no line for its cells; the scan's root, which has no line either, gets its own place at the
-  // picture's head (`rootUnsupported`, stood there by the scene's plan: `planBranches`), and keeps them drawn as any directory
-  // does when nothing else would be drawn.
+  // Under the hub trial, the scan root's own joined files that the budget leaves among its cells stand at the head of the map.
   const rootUnsupported: string[] = [];
-  if (options.drawUnsupported === false && !path) {
-    const drawnFiles = new Set([...retained, ...members]);
-    const joined = new Set<string>();
-    for (const link of graph.links) {
-      const sourceId = id(link.source), targetId = id(link.target);
-      if (sourceId === targetId) continue;
-      if (drawnFiles.has(targetId)) joined.add(sourceId);
-      if (drawnFiles.has(sourceId)) joined.add(targetId);
-    }
-    const undrawn = new Map<string, string[]>();
-    for (const file of members) {
-      if (joined.has(file) || !isUnsupported(byId.get(file))) continue;
-      const directory = parentDirectory(byId.get(file)?.codeRelativePath ?? file);
-      (undrawn.get(directory) ?? undrawn.set(directory, []).get(directory)!).push(file);
-    }
-    for (const [directory, unsupported] of undrawn) {
-      const keeps = [...members, ...retained].some(file => !unsupported.includes(file) && under(file, directory))
-        || [...closed.keys()].some(box => parentDirectory(box) === directory);
-      if (!keeps) continue;
-      for (const file of unsupported) members.delete(file);
-      if (directory === "") rootUnsupported.push(...unsupported);
-    }
-  }
-  // Under the hub trial, the scan root's own joined files that the budget leaves among its cells stand at the same place.
   if (!opened.has("")) for (const file of fold?.folded ?? []) if (parentDirectory(byId.get(file)?.codeRelativePath ?? file) === "") rootUnsupported.push(file);
   const files = [...retained, ...members].flatMap(key => byId.get(key) ?? []);
   const boxes = [...closed.values()].map(closedDirectoryNode);
@@ -720,7 +683,7 @@ export function exploreBranches(
     if (pinned?.has(row(edge.targetSymbol))) remember(node.id, edge.sourceSymbol);
   }
   const directoryOfNode = (nodeId: string): string => parentDirectory(byId.get(nodeId)?.codeRelativePath ?? nodeId);
-  const alignComponents = flow && options.flowAncestors === "local" ? "left" as const : options.ranking?.alignComponents;
+  const alignComponents = flow ? "left" as const : options.ranking?.alignComponents;
   const baseRankingOptions = alignComponents ? { ...options.ranking, alignComponents } : options.ranking;
   const anchors = flow && retained.size > 0 ? ownFlowAnchors(graph, opened, index, byId, include, baseRankingOptions) : undefined;
   const rankingOptions = anchors ? { ...baseRankingOptions, anchors } : baseRankingOptions;
@@ -732,7 +695,7 @@ export function exploreBranches(
   const membersOf = (directory: string): string[] => (index.get(directory)?.files ?? []).filter(file => members.has(file));
   const filesInDirectory = (directory: string): string[] =>
     files.filter(node => directoryOfNode(node.id) === directory).map(node => node.id).sort();
-  const internalIds = flow && options.flowAncestors === "local" ? new Set<string>() : undefined;
+  const internalIds = flow ? new Set<string>() : undefined;
   if (internalIds) {
     for (const edge of links) {
       if (edge.sourceId === edge.targetId) continue;
@@ -751,7 +714,6 @@ export function exploreBranches(
     : placed;
   const arrangement: FlowInput | null = flow
     ? { ranked: rankedIds, opened: placed, boxesOf, looseOf: directory => membersOf(directory).filter(file => !joined.has(file)), directoryOf: directoryOfNode,
-        ...(options.flowAncestors ? { ancestors: options.flowAncestors } : null),
         ...(internalIds ? { internalIds } : null) }
     : null;
   const columns = arrangement

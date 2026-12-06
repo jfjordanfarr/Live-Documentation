@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { BackingMarks, GroupWrappers } from "../../packages/explorer/src/client/types";
+import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { BACKING_FULL_RADIUS, BACKING_LEAST_RADIUS } from "../../packages/explorer/src/client/views/forceGraphBackingMarks";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
@@ -28,18 +28,17 @@ interface Filters { showTests: boolean; showRelatedDocs: boolean; showCitingDocs
 const DEFAULT_FILTERS: Filters = { showTests: true, showRelatedDocs: false, showCitingDocs: false };
 
 /** The saved tuning: the suite's still Local Map search, and the choices of the case. */
-async function seed(page: Page, choice: BackingMarks, groupWrappers?: GroupWrappers): Promise<void> {
-  await page.addInitScript(([key, version, backingMarks, wrappers]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading", backingMarks },
+async function seed(page: Page, groupWrappers?: GroupWrappers): Promise<void> {
+  await page.addInitScript(([key, version, wrappers]) => {
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" },
       ...(wrappers ? { forceGraph: { groupWrappers: wrappers } } : {}) } }));
-  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, choice, groupWrappers ?? null] as const);
+  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, groupWrappers ?? null] as const);
 }
 
-/** The subject in 3D at one hop, where its neighbours stand free as spheres of their own; a moment of a sample whole. */
+/** The subject in 3D, or a moment of a sample whole. */
 const subjectIn3d = (filters: Filters, base = "/", subject: string | null = SUBJECT, commit: string | null = null): string => `${base}?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: subject,
   filters: { showTests: filters.showTests, showAssets: false, showRelatedDocs: filters.showRelatedDocs, showCitingDocs: filters.showCitingDocs },
-  ...(subject ? { layout: { forceGraph: { hops: 1 } } } : {}),
   ...(commit || !subject ? { openDirectories: new Set([""]) } : {}), ...(commit ? { commit } : {})
 })}`;
 
@@ -77,11 +76,10 @@ function witness(facts: Facts, want: { tested: boolean; documented: boolean }, l
  */
 const SILHOUETTE = 1.02;
 
-/** The rule, written out: the ring's code (1 tests, 2 documentation, 3 both) and whether the documentation's rim is drawn. */
-function expectedMarks(facts: { tested: boolean; documented: boolean } | undefined, choice: BackingMarks, wrappersOff: boolean): { rim: boolean; ring: number } {
+/** The rule, written out: the tests' ring code (1 tests, 0 none) and whether the documentation's rim is drawn. */
+function expectedMarks(facts: { tested: boolean; documented: boolean } | undefined, wrappersOff: boolean): { rim: boolean; ring: number } {
   if (!facts) return { rim: false, ring: 0 };
   if (wrappersOff) return { rim: facts.documented, ring: 0 };
-  if (choice === "rings") return { rim: false, ring: (facts.tested ? 1 : 0) + (facts.documented ? 2 : 0) };
   return { rim: facts.documented, ring: facts.tested ? 1 : 0 };
 }
 
@@ -102,12 +100,12 @@ async function marked(page: Page) {
  * Hold every drawn sphere's marks to the rule: the codes on every sphere; the drawing, at full strength, on every sphere
  * at least the rule's full radius on screen; and none on a sphere under its least radius. Between, the marks come in.
  */
-function holdMarks(drawn: Awaited<ReturnType<typeof marked>>, facts: Facts, choice: BackingMarks, wrappersOff: boolean): void {
+function holdMarks(drawn: Awaited<ReturnType<typeof marked>>, facts: Facts, wrappersOff: boolean): void {
   for (const sphere of drawn) {
-    const want = expectedMarks(facts.get(sphere.id), choice, wrappersOff);
-    expect.soft(sphere.ringEnabled ? sphere.ringCode : 0, `${sphere.id}'s backing ring under ${choice}`).toBe(want.ring);
+    const want = expectedMarks(facts.get(sphere.id), wrappersOff);
+    expect.soft(sphere.ringEnabled ? sphere.ringCode : 0, `${sphere.id}'s backing ring`).toBe(want.ring);
     if (sphere.screenRadius >= BACKING_FULL_RADIUS) {
-      expect.soft(sphere.rim, `${sphere.id}'s rim under ${choice}, ${sphere.screenRadius.toFixed(1)} px in radius`).toBe(want.rim ? "documented" : "none");
+      expect.soft(sphere.rim, `${sphere.id}'s rim, ${sphere.screenRadius.toFixed(1)} px in radius`).toBe(want.rim ? "documented" : "none");
       if (want.rim) expect.soft(sphere.rimWidth, `${sphere.id}'s rim is a line of 1 to 2 px`).toBeGreaterThanOrEqual(1);
       expect.soft(sphere.ringDrawn, `${sphere.id}'s ring is drawn on a sphere that carries it`).toBe(want.ring > 0);
       if (want.ring) expect.soft(sphere.ringWidth).toBeGreaterThanOrEqual(1);
@@ -117,20 +115,12 @@ function holdMarks(drawn: Awaited<ReturnType<typeof marked>>, facts: Facts, choi
   }
 }
 
-/** Choose Backing Marks in Tuning, as a person does: one lever for both maps. */
-async function choose(page: Page, choice: BackingMarks): Promise<void> {
-  await page.locator("#tuning-backing-marks").evaluate((select, value) => {
-    (select as HTMLSelectElement).value = value; select.dispatchEvent(new Event("change", { bubbles: true }));
-  }, choice);
-  await expect(page.locator("html")).toHaveAttribute("data-backing-marks", choice);
-}
-
 const legendRow = (page: Page, label: string) => page.locator("#spatial-legend .legend-row").filter({ hasText: new RegExp(`^${label}$`) });
 
-test("the subject that is both, a test-backed sphere and a documented one wear the right marks under each choice", async ({ page }) => {
+test("the subject that is both, a test-backed sphere and a documented one wear the right marks (Edge and ring)", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
-  await seed(page, "edge");
+  await seed(page);
   const facts = await expectedFacts(page);
   expect(facts.get(SUBJECT), "palette.ts is both test-backed and documented").toMatchObject({ tested: true, documented: true });
   // The two witnesses, each of one kind of backing alone, pinned beside the subject, so that all three are asked about
@@ -142,36 +132,36 @@ test("the subject that is both, a test-backed sphere and a documented one wear t
     pinSet: { entries: [{ nodeId: tested, symbol: "*" }, { nodeId: documented, symbol: "*" }] } })}`);
   await settled(page, "palette.ts and the two witnesses in 3D");
   const witnesses = [[SUBJECT, "the subject, both"], [tested, "test-backed only"], [documented, "documented only"]] as const;
-  for (const choice of ["edge", "rings", "edge"] as const) {
-    await choose(page, choice);
-    await expect.poll(async () => (await marked(page)).find(sphere => sphere.id === SUBJECT)?.ringCode, { message: `the subject's ring under ${choice}` }).toBe(choice === "rings" ? 3 : 1);
-    const drawn = await marked(page);
-    // Each witness stands large enough to carry its marks at full strength, or the case says which did not and its size.
-    for (const [id, label] of witnesses) {
-      const sphere = drawn.find(one => one.id === id);
-      expect(sphere, `${label}, ${id}, is drawn as a sphere`).toBeDefined();
-      expect(sphere!.screenRadius, `${label}, ${id}, is ${sphere!.screenRadius.toFixed(1)} px in radius, large enough to carry its marks at full strength`).toBeGreaterThanOrEqual(BACKING_FULL_RADIUS);
-    }
-    holdMarks(drawn, facts, choice, false);
-    // The key draws what the picture draws.
-    await expect(legendRow(page, "Test-backed")).toHaveCount(1);
-    await expect(legendRow(page, "Documented").locator(".spatial-legend-sample")).toHaveClass(choice === "rings" ? /--documented-ring/ : /--documented(?!-)/);
+  await expect.poll(async () => (await marked(page)).find(sphere => sphere.id === SUBJECT)?.ringCode, { message: "the subject's tests ring" }).toBe(1);
+  const drawn = await marked(page);
+  // Each witness stands large enough to carry its marks at full strength, or the case says which did not and its size.
+  for (const [id, label] of witnesses) {
+    const sphere = drawn.find(one => one.id === id);
+    expect(sphere, `${label}, ${id}, is drawn as a sphere`).toBeDefined();
+    expect(sphere!.screenRadius, `${label}, ${id}, is ${sphere!.screenRadius.toFixed(1)} px in radius, large enough to carry its marks at full strength`).toBeGreaterThanOrEqual(BACKING_FULL_RADIUS);
   }
+  holdMarks(drawn, facts, false);
+  // The key draws what the picture draws.
+  await expect(legendRow(page, "Test-backed")).toHaveCount(1);
+  await expect(legendRow(page, "Documented").locator(".spatial-legend-sample")).toHaveClass(/--documented(?!-)/);
 });
 
 test("with Show Tests off, and with all three switches off, a press on a marked sphere brings no file of a switched-off kind", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
-  await seed(page, "edge");
+  await seed(page);
   for (const filters of [{ ...DEFAULT_FILTERS, showTests: false }, { showTests: false, showRelatedDocs: false, showCitingDocs: false }]) {
-    await page.goto(subjectIn3d(filters));
     const facts = await expectedFacts(page);
+    const tested = witness(facts, { tested: true, documented: false }, "test-backed and not documented");
+    await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: SUBJECT,
+      filters: { showTests: filters.showTests, showAssets: false, showRelatedDocs: filters.showRelatedDocs, showCitingDocs: filters.showCitingDocs },
+      pinSet: { entries: [{ nodeId: tested, symbol: "*" }] } })}`);
     await settled(page, `tests ${filters.showTests}, documents ${filters.showRelatedDocs}/${filters.showCitingDocs}`);
     const switchedOff = async (): Promise<string[]> => (await renderedNodes(page)).map(sphere => sphere.id)
       .filter(id => id.startsWith("related:") || (!filters.showTests && /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/.test(id)));
     expect(await switchedOff(), "no file of a switched-off kind before any press").toEqual([]);
     const drawn = await marked(page);
-    holdMarks(drawn, facts, "edge", false);
+    holdMarks(drawn, facts, false);
     // The subject and up to three marked neighbours, each large enough to wear its marks and under the pointer at its centre.
     const candidates = drawn.filter(sphere => (sphere.rim === "documented" || sphere.ringDrawn) && sphere.screenRadius >= BACKING_FULL_RADIUS)
       .sort((a, b) => Number(b.id === SUBJECT) - Number(a.id === SUBJECT) || b.screenRadius - a.screenRadius).slice(0, 4);
@@ -196,7 +186,7 @@ test("with Show Tests off, and with all three switches off, a press on a marked 
 test("at a past moment of the history no sphere wears a mark, and today the sample's marked files do", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
-  await seed(page, "edge");
+  await seed(page);
   const data = await (await page.request.get("/samples/history/explorer-data.json")).json() as { history: { file: string } };
   const sequence = await (await page.request.get(`/samples/history/${data.history.file}`)).json() as { steps: Array<{ commit: { id: string } }> };
   const facts = await expectedFacts(page, "/samples/history/");
@@ -220,17 +210,14 @@ test("at a past moment of the history no sphere wears a mark, and today the samp
 test("with Group Wrappers Off, where a ring means more, no ring of backing is drawn and the documented keep their rim", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
-  for (const choice of ["edge", "rings"] as const) {
-    await page.context().clearCookies();
-    await seed(page, choice, "off");
-    await page.goto(subjectIn3d(DEFAULT_FILTERS));
-    const facts = await expectedFacts(page);
-    await settled(page, `wrappers off, ${choice}`);
-    const drawn = await marked(page);
-    expect(drawn.filter(sphere => sphere.ringEnabled).map(sphere => sphere.id), `no ring of backing under ${choice}`).toEqual([]);
-    holdMarks(drawn, facts, choice, true);
-    expect(drawn.find(sphere => sphere.id === SUBJECT)?.rim, "the documented subject keeps its rim").toBe("documented");
-    await expect(legendRow(page, "Test-backed")).toHaveCount(0);
-    await expect(legendRow(page, "Documented").locator(".spatial-legend-sample")).toHaveClass(/--documented(?!-)/);
-  }
+  await seed(page, "off");
+  await page.goto(subjectIn3d(DEFAULT_FILTERS));
+  const facts = await expectedFacts(page);
+  await settled(page, "wrappers off");
+  const drawn = await marked(page);
+  expect(drawn.filter(sphere => sphere.ringEnabled).map(sphere => sphere.id), "no ring of backing").toEqual([]);
+  holdMarks(drawn, facts, true);
+  expect(drawn.find(sphere => sphere.id === SUBJECT)?.rim, "the documented subject keeps its rim").toBe("documented");
+  await expect(legendRow(page, "Test-backed")).toHaveCount(0);
+  await expect(legendRow(page, "Documented").locator(".spatial-legend-sample")).toHaveClass(/--documented(?!-)/);
 });

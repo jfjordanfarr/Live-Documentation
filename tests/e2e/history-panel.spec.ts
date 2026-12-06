@@ -42,8 +42,9 @@ const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `${BASE}
   perspective: "3d",
   spatialLayout: "structure",
   filters: { showTests: true, showAssets: false },
-  // Four hops show the whole scripted sample from its start with nothing pinned (discovery, 2026-10-31).
-  layout: { forceGraph: { updateEnergy: 0, hops: 4 } },
+  // Open the scan root so the whole scripted sample stands in view.
+  openDirectories: new Set([""]),
+  layout: { forceGraph: { updateEnergy: 0 } },
   ...extra
 })}`;
 
@@ -389,7 +390,7 @@ const pathEntry = (origin: string, destination: string, commit: string | null = 
   perspective: "3d",
   spatialLayout: "structure",
   filters: { showTests: true, showAssets: false },
-  layout: { forceGraph: { updateEnergy: 0, hops: 4 } },
+  layout: { forceGraph: { updateEnergy: 0 } },
   commit
 });
 

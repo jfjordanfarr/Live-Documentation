@@ -76,7 +76,7 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   await expect(gridBtn).toBeVisible();
   await expect(gridBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#tuning-directory-layout")).toHaveValue("structure");
+  await expect(page.locator("#tuning-directory-layout")).toHaveCount(0);
   await expect(page.locator("#map-connections")).toHaveAttribute("data-unshown-connections", "0");
   await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
 
@@ -84,14 +84,13 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   await settled2D(page);
   await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
   await expect(gridBtn).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#tuning-directory-layout")).toHaveValue("flow");
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").layout?.localMap?.directoryLayout).toBe("flow");
+  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").localLayout).toBe("flow");
 
   await gridBtn.click();
   await settled2D(page);
   await expect(gridBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").layout?.localMap?.directoryLayout).toBeUndefined();
+  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").localLayout).toBe("structure");
 
   // 2. Estate root in default 2D Structure: opening Portal stays calm (0 wires, 0 outside column shifts) and marks Flow with exact count (1).
   await page.goto(`/samples/estate/?s=${compressSnapshot({
@@ -143,7 +142,6 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   await settled2D(page);
   await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
-  await expect(page.locator("#tuning-directory-layout")).toHaveValue("flow");
   expect(await page.locator("#map-connections path.connection-path.gathered").count()).toBe(count);
 });
 
@@ -211,101 +209,50 @@ test("2D Structure card hover highlights connected partner cards and fades unrel
   await expect(page.locator("#map-container")).not.toHaveClass(/flow-hover/);
 });
 
-test("2D Flow Ancestors = local cuts outside-item displacement on opening client with zero design-audit faults", async ({ page }) => {
+test("2D Flow keeps ancestor loose blocks in place on opening client with zero design-audit faults", async ({ page }) => {
   test.setTimeout(90_000);
   await seed2D(page, {});
 
-  // The walk is this repository's own, so its cards, lines and widths move with whatever the repository holds that day.
-  // The case therefore states what the two layouts promise of the files they place, in columns read from the pictures
-  // it draws, and not numbers the map happened to give: it was corrected on 2026-11-25 twice and again on 2026-11-27,
-  // each time because the content moved a number it leaned on. A file directly in one of client's opened ancestors that
-  // no line joins stands loose, in its directory's block (`layFlow`, directory-flow.ts). Under whole-tree the block
-  // stands after every column its directory's subtree holds, so opening client flings it past client's last column;
-  // under local it stands after its directory's own connected files, which opening client leaves where they were.
   const ancestors = ["", "packages", "packages/explorer", "packages/explorer/src"];
   const client = "packages/explorer/src/client";
   const inClient = (id: string): boolean => id === client || id.startsWith(`${client}/`);
   const directoryOf = (id: string): string => id.slice(0, Math.max(0, id.lastIndexOf("/")));
 
-  const measureOpenClient = async (mode: "whole-tree" | "local") => {
-    const open = (directories: string[]) => page.goto(`/?s=${compressSnapshot({
-      ...DEFAULT_SNAPSHOT,
-      view: "map",
-      perspective: "2d",
-      openDirectories: new Set(directories),
-      layout: { localMap: { directoryLayout: "flow", ...(mode === "whole-tree" ? { flowAncestors: "whole-tree" } : {}) } }
-    })}`);
-    await open(ancestors);
-    await settled2D(page);
-    const before = await layoutItems(page), joinedBefore = await joinedFiles(page);
-    await open([...ancestors, client]);
-    await settled2D(page);
-    const after = await layoutItems(page), joinedAfter = await joinedFiles(page);
+  const open = (directories: string[]) => page.goto(`/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    openDirectories: new Set(directories),
+    localLayout: "flow",
+    layout: { localMap: { directoryLayout: "flow" } }
+  })}`);
+  await open(ancestors);
+  await settled2D(page);
+  await expect(page.locator("#tuning-flow-ancestors")).toHaveCount(0);
+  const before = await layoutItems(page), joinedBefore = await joinedFiles(page);
+  await open([...ancestors, client]);
+  await settled2D(page);
+  const after = await layoutItems(page), joinedAfter = await joinedFiles(page);
 
-    let colChanged = 0;
-    let maxDx = 0;
-    for (const [id, b] of before) {
-      if (inClient(id)) continue;
-      const a = after.get(id);
-      if (!a) continue;
-      if (a.col !== b.col) colChanged++;
-      maxDx = Math.max(maxDx, Math.abs(a.left - b.left));
-    }
-    const dxOf = (id: string): number => {
-      const b = before.get(id), a = after.get(id);
-      return b && a ? Math.abs(a.left - b.left) : -1;
-    };
-    const clientLast = Math.max(...[...after].filter(([id]) => inClient(id)).map(([, item]) => item.col));
-    // Each ancestor's loose block: its files drawn in both pictures that no line joins in either.
-    const loose = [...before].filter(([id, item]) => item.file && after.has(id) && ancestors.includes(directoryOf(id))
-      && !joinedBefore.has(id) && !joinedAfter.has(id)).map(([id]) => id);
-    const blocks = Object.fromEntries(ancestors.flatMap(directory => {
-      const files = loose.filter(id => directoryOf(id) === directory);
-      if (!files.length) return [];
-      const first = (items: typeof before): number => Math.min(...files.map(id => items.get(id)!.col));
-      // The least any of them moved: the block's first file in reading order stands at its first column however the
-      // block wraps, so under local this is at most how far that column moved.
-      return [[directory, { files, firstBefore: first(before), firstAfter: first(after), leastDx: Math.min(...files.map(dxOf)) }] as const];
-    }));
-    if (mode === "local") {
-      const boxes = await textBoxes(page, LOCAL_MAP.text);
-      expect(boxes.length).toBeGreaterThan(20);
-      const overlaps = overlapsAmong(boxes);
-      const cut = await truncations(page, LOCAL_MAP.text);
-      expect(overlaps.length + cut.length, describeFaults(overlaps, cut)).toBe(0);
-    }
-    return {
-      colChanged,
-      maxDx,
-      rootAnchorDx: dxOf(".gitattributes"),
-      eslintDx: dxOf("eslint.config.js"),
-      pkgJsonDx: dxOf("packages/explorer/package.json"),
-      totalCols: Math.max(0, ...[...after.values()].map(v => v.col)) + 1,
-      clientLast,
-      blocks
-    };
-  };
+  const loose = [...before].filter(([id, item]) => item.file && after.has(id) && ancestors.includes(directoryOf(id))
+    && !joinedBefore.has(id) && !joinedAfter.has(id)).map(([id]) => id);
+  const blocks = Object.fromEntries(ancestors.flatMap(directory => {
+    const files = loose.filter(id => directoryOf(id) === directory);
+    if (!files.length) return [];
+    const first = (items: typeof before): number => Math.min(...files.map(id => items.get(id)!.col));
+    return [[directory, { files, firstBefore: first(before), firstAfter: first(after) }] as const];
+  }));
+  const boxes = await textBoxes(page, LOCAL_MAP.text);
+  expect(boxes.length).toBeGreaterThan(20);
+  const overlaps = overlapsAmong(boxes);
+  const cut = await truncations(page, LOCAL_MAP.text);
+  expect(overlaps.length + cut.length, describeFaults(overlaps, cut)).toBe(0);
 
-  const wholeTree = await measureOpenClient("whole-tree");
-  const local = await measureOpenClient("local");
-  await test.info().attach("flow-ancestors-measures", { body: JSON.stringify({ wholeTree, local }), contentType: "application/json" });
-  expect(Object.keys(wholeTree.blocks), "client's ancestors hold loose files to compare, the root's among them").toContain("");
-  expect(Object.keys(local.blocks), "both layouts see the same loose files, since the lines do not depend on the layout").toEqual(Object.keys(wholeTree.blocks));
-  for (const [directory, block] of Object.entries(wholeTree.blocks)) {
-    expect(block.firstAfter, `whole-tree flings ${directory || "the root"}'s loose files (${block.files.join(", ")}) past client's last column`).toBeGreaterThan(wholeTree.clientLast);
-  }
-  for (const [directory, block] of Object.entries(local.blocks)) {
+  expect(Object.keys(blocks), "client's ancestors hold loose files, the root's among them").toContain("");
+  for (const [directory, block] of Object.entries(blocks)) {
     expect(block.firstAfter, `local keeps ${directory || "the root"}'s loose files in the block they stood in`).toBe(block.firstBefore);
-    expect(block.leastDx, `local moves ${directory || "the root"}'s loose block less than whole-tree flings it`).toBeLessThan(wholeTree.blocks[directory].leastDx);
   }
-  expect(local.colChanged, "local changes fewer outside columns than whole-tree").toBeLessThan(wholeTree.colChanged);
-  // Not expected: fewer columns in all, or a file's distance in pixels against a fixed number or fraction. How wide each
-  // picture is, is the price's choice of shape (searchFlowShape), which trades width against height and changed with the
-  // content: on 2026-11-27 two added links into palette.ts made whole-tree's first wrap dearer (149,268 against 148,712
-  // unwrapped, where it had been 147,639 against 147,830), so its walk stopped unwrapped at 10 columns instead of wrapping
-  // at five rows to 12, while local, which wraps at six rows and spreads the root's loose files over four columns, stayed
-  // at 10. The same client drew both counts from the two days' maps, so the layout did not change; the map did
-  // (AgentSessionHistory/2026/11/2026-11-27/Probes/gate-reds/).
+  expect([...after].filter(([id]) => inClient(id)).length, "client's items rendered").toBeGreaterThan(0);
 });
 
 test("3D Structure bug fixes: hub hover submits zero ghost reference wires and legend omits References at rest", async ({ page }) => {

@@ -17,16 +17,13 @@ async function settled(page: Page): Promise<void> {
 }
 
 /**
- * The choices in force: the wrappers, and the hop count saved and carried, as the page's layout settings say it. The
- * toolbar's Hops and Tuning's Hops Shown read the hops the picture is drawn at, which since 2026-11-27 is one at least
- * with the wrappers Off or in the structure layout (written out here), the choice itself kept as it is.
+ * The choices in force: the wrappers, as the page's layout settings say it. The retired Hops controls are absent.
  */
-async function choices(page: Page, wrappers: string, hops: number, layout: "structure" | "flow" = "structure"): Promise<void> {
+async function choices(page: Page, wrappers: string): Promise<void> {
   await expect(page.locator("#tuning-force-group-wrappers")).toHaveValue(wrappers);
-  const drawn = String(wrappers === "off" || layout === "structure" ? Math.max(1, hops) : hops);
-  await expect(page.getByRole("combobox", { name: "Hops shown", exact: true })).toHaveValue(drawn);
-  await expect(page.locator("#tuning-force-hops")).toHaveValue(drawn);
-  await expect.poll(async () => JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings")) ?? "{}")).toMatchObject({ hops, groupWrappers: wrappers });
+  await expect(page.locator("#tuning-force-hops")).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Hops shown", exact: true })).toHaveCount(0);
+  await expect.poll(async () => JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings")) ?? "{}")).toMatchObject({ groupWrappers: wrappers });
 }
 
 /** Seed once, so a reload reads what the application actually saved. */
@@ -55,17 +52,12 @@ async function skin(page: Page): Promise<{ look: string; wrappers: number; trian
   });
 }
 
-/** The default Hops Shown: zero since the owner's word of 2026-11-27, one from 2026-11-07 until then. */
-const DEFAULT_HOPS = 0;
-
 for (const layout of ["structure", "flow"] as const) {
-  // With nothing asked about, the start is the same at the default of zero as it was at one: the root with its children
-  // in Structure, the archipelago in Flow; so the default skin holds files either way.
-  test(`a fresh ${layout} arrival draws Skin and its contained files at the default of zero hops`, async ({ page }) => {
+  test(`a fresh ${layout} arrival draws Skin and its contained files`, async ({ page }) => {
     await observeGraph(page);
     await page.goto(entry(layout));
     await settled(page);
-    await choices(page, "skin", DEFAULT_HOPS, layout);
+    await choices(page, "skin");
     const drawn = await skin(page);
     expect(drawn.look).toBe("skin");
     expect(drawn.wrappers).toBeGreaterThan(0);
@@ -74,39 +66,38 @@ for (const layout of ["structure", "flow"] as const) {
   });
 }
 
-test("sparse preferences inherit Skin and the default of zero hops without losing independent saved tuning", async ({ page }) => {
+test("sparse preferences inherit Skin without losing independent saved tuning", async ({ page }) => {
   await saved(page, { forceGraph: { gravity: 0.03 }, history: { playRate: 0.5 } });
   await page.goto(entry());
   await settled(page);
-  await choices(page, "skin", DEFAULT_HOPS);
+  await choices(page, "skin");
   const tuning = JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!);
   expect(tuning.gravity).toBe(0.03);
   await expect(page.locator("#tuning-history-play-rate")).toHaveValue("0.5");
 });
 
-test("saved Off and two hops survive a link without layout settings, a preference write and reload", async ({ page }) => {
-  await saved(page, { forceGraph: { groupWrappers: "off", hops: 2 } });
+test("saved Off survives a link without layout settings, a preference write and reload", async ({ page }) => {
+  await saved(page, { forceGraph: { groupWrappers: "off" } });
   await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure" })}`);
   await settled(page);
-  await choices(page, "off", 2);
+  await choices(page, "off");
   await page.getByRole("checkbox", { name: "Show Tests", exact: true }).uncheck();
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), PERSISTED_UI_KEY))
-    .toMatchObject({ version: 2, tuning: { forceGraph: { groupWrappers: "off", hops: 2 } } });
+    .toMatchObject({ version: 2, tuning: { forceGraph: { groupWrappers: "off" } } });
   await page.reload();
   await settled(page);
-  await choices(page, "off", 2);
+  await choices(page, "off");
 });
 
 for (const [stored, shared] of [["skin", "off"], ["off", "skin"]] as const) {
-  test(`a shared ${shared} setting overrides saved ${stored}, including its hop count`, async ({ page }) => {
-    await saved(page, { forceGraph: { groupWrappers: stored, hops: stored === "off" ? 2 : 1 } });
-    const hops = shared === "off" ? 2 : 1;
-    await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { groupWrappers: shared, hops } } })}`);
+  test(`a shared ${shared} setting overrides saved ${stored}`, async ({ page }) => {
+    await saved(page, { forceGraph: { groupWrappers: stored } });
+    await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { groupWrappers: shared } } })}`);
     await settled(page);
-    await choices(page, shared, hops);
+    await choices(page, shared);
     await page.reload();
     await settled(page);
-    await choices(page, shared, hops);
+    await choices(page, shared);
   });
 }
 

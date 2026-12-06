@@ -207,8 +207,6 @@ async function watchMotion(page: Page): Promise<void> {
 interface MirrorWatch { seen: string[]; heldFaintest: number; heldDimmedBy: string; otherFaintest: number }
 const watched = (page: Page): Promise<MirrorWatch> => page.evaluate(() => (window as unknown as { mirrorWatch: MirrorWatch }).mirrorWatch);
 const motions = async (page: Page): Promise<string[]> => (await watched(page)).seen;
-const seedTurn = async (page: Page, mirrorTurn: string): Promise<void> => void await page.addInitScript(({ key, value }) => localStorage.setItem(key, value),
-  { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: 2, tuning: { localMap: { searchStarts: 0, mirrorTurn } } }) });
 /** The picture at rest in one of its two states: no motion named, the layer and the button agreeing. */
 async function atRest(page: Page, mirrored: boolean): Promise<void> {
   await expect(layer(page)).not.toHaveAttribute("data-turning", /.*/u);
@@ -218,10 +216,10 @@ async function atRest(page: Page, mirrored: boolean): Promise<void> {
   await localMapStill(page);
 }
 
-test("by default the press turns the picture's plane, and the lever chooses the slide or the cut", async ({ page }) => {
+test("the press turns the picture's plane and retired Mirror Turn control is absent", async ({ page }) => {
   await page.goto(ADDRESS);
   await localMapStill(page);
-  await expect(page.locator("#tuning-mirror-turn")).toHaveValue("turn");
+  await expect(page.locator("#tuning-mirror-turn")).toHaveCount(0);
   const before = await middles(page);
   /** As the plane stands edge-on everything but the held card is faded; the held card never is. */
   const othersFadeAndTheHeldCardDoesNot = async (on: Page, form: string): Promise<void> => {
@@ -234,36 +232,17 @@ test("by default the press turns the picture's plane, and the lever chooses the 
   await watchMotion(page);
   await button(page).click();
   await atRest(page, true);
-  expect(await motions(page), "the default names the turn, and the plane turns").toEqual(["turn:turned"]);
+  expect(await motions(page), "the press names the turn, and the plane turns").toEqual(["turn:turned"]);
   await othersFadeAndTheHeldCardDoesNot(page, "turn");
   // The turn ends in the mirror image: every other card as far from the subject on the other side, clamped/centered cleanly.
   const after = await middles(page);
   for (const id of Object.keys(before)) expect(Math.abs((after[id].x - after[SUBJECT].x) + (before[id].x - before[SUBJECT].x)), id).toBeLessThan(1);
-
-  for (const [form, seen] of [["slide", ["slide:turned"]], ["cut", []]] as const) {
-    const other = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 1280, height: 800 } });
-    const chosen = await other.newPage();
-    await seedTurn(chosen, form);
-    await chosen.goto(ADDRESS);
-    await localMapStill(chosen);
-    await expect(chosen.locator("#tuning-mirror-turn")).toHaveValue(form);
-    await watchMotion(chosen);
-    await button(chosen).click();
-    await atRest(chosen, true);
-    expect(await motions(chosen), form).toEqual(seen);
-    if (form === "slide") await othersFadeAndTheHeldCardDoesNot(chosen, form);
-    // Each form ends where the turn does, to the pixel.
-    const ended = await middles(chosen);
-    for (const id of Object.keys(after)) expect(Math.abs(ended[id].x - after[id].x), `${form}: ${id}`).toBeLessThan(1);
-    await other.close();
-  }
 });
 
-test("reduced motion takes the cut whatever the lever says", async ({ page }) => {
+test("reduced motion takes the cut", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(ADDRESS);
   await localMapStill(page);
-  await expect(page.locator("#tuning-mirror-turn")).toHaveValue("turn");
   await watchMotion(page);
   await button(page).click();
   await atRest(page, true);
@@ -294,8 +273,8 @@ test("a second press before the turn ends leaves the picture in one of its two s
   for (const id of Object.keys(before)) expect(Math.abs(again[id].x - before[id].x), id).toBeLessThan(1);
 });
 
-test("the cut fades everything but the held card, which a mirror does not move and so never leaves", async ({ page }) => {
-  await seedTurn(page, "cut");
+test("the reduced-motion cut fades everything but the held card, which a mirror does not move and so never leaves", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(ADDRESS);
   await localMapStill(page);
   const before = await middles(page);
@@ -320,7 +299,7 @@ test("the cut fades everything but the held card, which a mirror does not move a
 test("a step's cut is counted again when the picture is mirrored: the signs say what lies past each edge now", async ({ page }) => {
   const subject = "packages/engine/src/live-docs/pathfind.ts", history = "packages/engine/src/live-docs/history";
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value),
-    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: 2, tuning: { localMap: { searchStarts: 0, step: "least", cutCounted: "on" } } }) });
+    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: 2, tuning: { localMap: { searchStarts: 0, step: "least" } } }) });
   await page.goto(`/?view=local&node=${subject}`);
   await localMapStill(page);
   // Pressed by its own click: where the handle stands is not what is read here.

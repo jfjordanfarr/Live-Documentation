@@ -495,10 +495,10 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       const b = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["b"]), directoryFlow: true });
       expect(b.subgraph.links).toEqual([]);
       expect(ids(b.ranking.columns)).toEqual(ids(exploreBranches(null, graph, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["b"]) }).ranking.columns));
-      // With a and b both open, z's use of x is drawn across the two directories, and w stands after b's last column.
+      // With a and b both open, z's use of x is drawn across the two directories; b has no intra-directory lines so w stays local at col 0.
       const both = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["a", "b"]), directoryFlow: true });
       expect(both.subgraph.links.map(edge => [edge.targetId, edge.sourceId, edge.gathered]).sort()).toEqual([["a/x.ts", "a/y.ts", 1], ["a/x.ts", "b/z.ts", 1]]);
-      expect(ids(both.ranking.columns)).toEqual([["a/sub", "a/x.ts"], ["a/y.ts", "b/z.ts"], ["b/w.ts"]]);
+      expect(ids(both.ranking.columns)).toEqual([["a/sub", "a/x.ts", "b/w.ts"], ["a/y.ts", "b/z.ts"]]);
       expect(both.hiddenConnections.size).toBe(0);
     });
 
@@ -705,7 +705,7 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
       expect(orderExploration(openedPinned).structure).toBe(true);
     });
 
-    it("under flowAncestors: 'local', left-aligns disconnected ancestor components and prevents deep child chains and cross-directory outliers from flinging ancestor loose files (2026-11-24)", () => {
+    it("left-aligns disconnected ancestor components locally and prevents deep child chains and cross-directory outliers from flinging ancestor loose files (2026-11-24)", () => {
       const files = ["r0", "r1", "rl1", "rl2", "r_cross", "pkg/sub/c0", "pkg/sub/c1", "pkg/sub/c2", "pkg/sub/c3", "pkg/sub/lone"].map(id => node(id));
       const g: ExplorerGraphPayload = {
         nodes: files,
@@ -720,16 +720,12 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
         stats: { nodes: files.length, links: 5, references: 5, dependenciesOutsideScan: 0 }
       };
       const opened = new Set(["", "pkg", "pkg/sub"]);
-      const whole = exploreBranches(null, g, EMPTY_PIN_SET, () => true, { openDirectories: opened, directoryFlow: true, flowAncestors: "whole-tree" });
-      const local = exploreBranches(null, g, EMPTY_PIN_SET, () => true, { openDirectories: opened, directoryFlow: true, flowAncestors: "local" });
+      const local = exploreBranches(null, g, EMPTY_PIN_SET, () => true, { openDirectories: opened, directoryFlow: true });
       const colOf = (res: ReturnType<typeof exploreBranches>): Record<string, number> =>
         Object.fromEntries(res.ranking.columns.flatMap((col, i) => col.map(f => [f.id, i] as const)));
-      const wholeCols = colOf(whole), localCols = colOf(local);
-      // In whole-tree, r0->r1 shifts right to cols 2..3 and root loose rl1/rl2 get flung past pkg/sub/lone to col 5.
-      expect(wholeCols["r0"]).toBe(2);
-      expect(wholeCols["rl1"]).toBeGreaterThan(wholeCols["pkg/sub/c3"]);
-      // In local, r0->r1 stays left-aligned at cols 0..1 and root loose rl1/rl2 stay right behind r1 at col 2,
-      // even though r_cross sits beside its consumer pkg/sub/c3 at col 2!
+      const localCols = colOf(local);
+      // r0->r1 stays left-aligned at cols 0..1 and root loose rl1/rl2 stay right behind r1 at col 2,
+      // even though r_cross sits beside its consumer pkg/sub/c3 at col 2.
       expect(localCols["r0"]).toBe(0);
       expect(localCols["r1"]).toBe(1);
       expect(localCols["rl1"]).toBe(2);
@@ -896,67 +892,97 @@ describe("filter honesty on closed directories (2026-12-01)", () => {
       stats: { nodes: 5, links: 0, references: 0, dependenciesOutsideScan: 0 }
     };
     const testsOnly = (item: ExplorerNodePayload): boolean =>
-      fileAllowedByFilters(item.archetype, { showCode: false, showTests: true, showAssets: false, showUnsupported: false }, { excludeUnsupported: true });
+      fileAllowedByFilters(item.archetype, { showCode: false, showTests: true, showAssets: false, showUnsupported: false });
 
-    const pkgOpen = exploreBranches(null, graph, EMPTY_PIN_SET, testsOnly, { openDirectories: new Set(["pkg"]), drawUnsupported: false });
+    const pkgOpen = exploreBranches(null, graph, EMPTY_PIN_SET, testsOnly, { openDirectories: new Set(["pkg"]) });
     expect([...pkgOpen.closed.keys()]).toEqual(["pkg/core"]);
     expect(pkgOpen.closed.get("pkg/core")!.files).toBe(1);
     expect(pkgOpen.closed.get("pkg/core")!.contents!.files.map(file => [file.name, file.kind])).toEqual([["engine.test.ts", "test"]]);
 
     const allOff = (item: ExplorerNodePayload): boolean =>
-      fileAllowedByFilters(item.archetype, { showCode: false, showTests: false, showAssets: false, showUnsupported: false }, { excludeUnsupported: true });
-    const empty = exploreBranches(null, graph, EMPTY_PIN_SET, allOff, { openDirectories: new Set([""]), drawUnsupported: false });
+      fileAllowedByFilters(item.archetype, { showCode: false, showTests: false, showAssets: false, showUnsupported: false });
+    const empty = exploreBranches(null, graph, EMPTY_PIN_SET, allOff, { openDirectories: new Set([""]) });
     expect(empty.subgraph.nodes).toEqual([]);
     expect(empty.closed.size).toBe(0);
   });
 });
 
-describe("Show Unsupported Files unticked (2026-12-03)", () => {
-  // At the root two files no reader read and one read; in src one unsupported file beside read ones, one of which a
-  // pinned file's link joins to an unsupported file; conf holds only an unsupported file. Each doc says it, as its
-  // archetype, never its path (2026-12-04): `src/Contracts.xsd` is a plain XML schema, which a reader's extension claims.
-  const unsupported = new Set([".gitattributes", "LICENSE", "src/ci.yml", "src/used.yml", "conf/only.yml", "src/Contracts.xsd"]);
+describe("unified Show Assets and Show Unsupported Files filter logic in 2D (2026-12-06)", () => {
+  // Mirror-image fixture: identical directory structure with an asset and an unsupported file in each location so we can
+  // assert that unticking Show Assets and unticking Show Unsupported Files follow the exact same exclusion rule.
   const graph: ExplorerGraphPayload = {
-    nodes: [".gitattributes", "LICENSE", "index.ts", "src/app.ts", "src/main.ts", "src/ci.yml", "src/used.yml", "src/Contracts.xsd", "src/deep/x.ts", "conf/only.yml"].map(id => node(id, unsupported.has(id) ? "unsupported" : "implementation")),
-    links: [{ source: "src/app.ts", target: "src/used.yml", sourceSymbol: "value", targetSymbol: "*", kind: "dependency" as const }],
-    stats: { nodes: 10, links: 1, references: 1, dependenciesOutsideScan: 0 }
+    nodes: [
+      node("index.ts", "implementation"),
+      node("logo.png", "asset"),
+      node(".gitattributes", "unsupported"),
+      node("src/app.ts", "implementation"),
+      node("src/banner.svg", "asset"),
+      node("src/ci.yml", "unsupported"),
+      node("src/sub/deep.ts", "implementation"),
+      node("src/sub/icon.png", "asset"),
+      node("src/sub/schema.xsd", "unsupported"),
+      node("assets-only/sprite.png", "asset"),
+      node("unsupported-only/config.yml", "unsupported")
+    ],
+    links: [
+      { source: "src/app.ts", target: "src/banner.svg", sourceSymbol: "value", targetSymbol: "*", kind: "dependency" as const },
+      { source: "src/app.ts", target: "src/ci.yml", sourceSymbol: "value", targetSymbol: "*", kind: "dependency" as const }
+    ],
+    stats: { nodes: 11, links: 2, references: 2, dependenciesOutsideScan: 0 }
   };
-  const openDirectories = new Set(["", "src", "conf"]);
+  const openDirectories = new Set(["", "src"]);
   const drawn = (result: ReturnType<typeof exploreBranches>) => result.subgraph.nodes.filter(item => !isClosedDirectory(item)).map(item => item.id).sort();
+  const predicateFor = (filters: { showCode: boolean; showTests: boolean; showAssets: boolean; showUnsupported: boolean }, pins = EMPTY_PIN_SET) =>
+    (item: ExplorerNodePayload): boolean =>
+      pins.entries.some(pin => pin.nodeId === item.id) || fileAllowedByFilters(item.archetype, filters);
 
-  it("draws every unsupported file when ticked, and the root has no place of its own", () => {
-    const ticked = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, { openDirectories });
-    expect(drawn(ticked)).toEqual([".gitattributes", "LICENSE", "conf/only.yml", "index.ts", "src/Contracts.xsd", "src/app.ts", "src/ci.yml", "src/main.ts", "src/used.yml"]);
-    expect(ticked.rootUnsupported).toBeNull();
-  });
-
-  it("counts an opened directory's unsupported files among its cells, keeps a file a link joins, and gathers no folder", () => {
-    const unticked = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/app.ts", "*"), () => true, { openDirectories, drawUnsupported: false });
-    const cards = drawn(unticked).filter(id => !isRootUnsupported(unticked.subgraph.nodes.find(item => item.id === id)!));
-    // used.yml stays: the pinned app.ts uses it. conf keeps its one file, since conf would otherwise draw nothing.
-    expect(cards).toEqual(["conf/only.yml", "index.ts", "src/app.ts", "src/main.ts", "src/used.yml"]);
-    expect(unticked.directories.get("src")!.hidden.files).toEqual(["src/Contracts.xsd", "src/ci.yml"]);
-    expect(unticked.directories.get("src")!.hidden.contents.files).toEqual([{ name: "Contracts.xsd", kind: UNSUPPORTED_KIND }, { name: "ci.yml", kind: UNSUPPORTED_KIND }]);
-    // The root's, at one place of its own, as cells sunk in no kind's colour; no box, no subdirectory, no name of ours.
-    expect(unticked.rootUnsupported).toEqual({ files: [".gitattributes", "LICENSE"], directories: [],
-      contents: { files: [{ name: ".gitattributes", kind: UNSUPPORTED_KIND }, { name: "LICENSE", kind: UNSUPPORTED_KIND }], subdirectories: [] } });
-    const place = unticked.subgraph.nodes.filter(isRootUnsupported);
-    expect(place).toHaveLength(1);
-    expect(isClosedDirectory(place[0]!)).toBe(false);
-    expect([...unticked.closed.keys()]).toEqual(["src/deep"]);
-  });
-
-  it("keeps a top level that holds only unsupported files drawn, as any folder that would draw nothing else", () => {
-    const only: ExplorerGraphPayload = { nodes: [node(".gitattributes", "unsupported"), node("LICENSE", "unsupported")], links: [], stats: { nodes: 2, links: 0, references: 0, dependenciesOutsideScan: 0 } };
-    const result = exploreBranches(null, only, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnsupported: false });
-    expect(drawn(result)).toEqual([".gitattributes", "LICENSE"]);
+  it("draws both assets and unsupported files when both checkboxes are ticked", () => {
+    const allOn = predicateFor({ showCode: true, showTests: true, showAssets: true, showUnsupported: true });
+    const result = exploreBranches(null, graph, EMPTY_PIN_SET, allOn, { openDirectories });
+    expect(drawn(result)).toEqual([".gitattributes", "index.ts", "logo.png", "src/app.ts", "src/banner.svg", "src/ci.yml"]);
+    expect([...result.closed.keys()].sort()).toEqual(["assets-only", "src/sub", "unsupported-only"]);
+    expect(result.closed.get("src/sub")!.files).toBe(3);
     expect(result.rootUnsupported).toBeNull();
   });
 
-  it("draws a pinned unsupported file as a card, whatever the switch says", () => {
-    const pinned = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "LICENSE", "*"), () => true, { openDirectories, drawUnsupported: false });
-    expect(drawn(pinned)).toContain("LICENSE");
-    expect(pinned.rootUnsupported?.files).toEqual([".gitattributes"]);
+  it("excludes unsupported files cleanly with zero ghost cells or root line, matching Show Assets identically", () => {
+    const hideAssets = exploreBranches(null, graph, EMPTY_PIN_SET,
+      predicateFor({ showCode: true, showTests: true, showAssets: false, showUnsupported: true }), { openDirectories });
+    const hideUnsupported = exploreBranches(null, graph, EMPTY_PIN_SET,
+      predicateFor({ showCode: true, showTests: true, showAssets: true, showUnsupported: false }), { openDirectories });
+
+    // Neither leaves hidden ghost cells in opened directories or a root-unsupported line.
+    expect(hideAssets.rootUnsupported).toBeNull();
+    expect(hideUnsupported.rootUnsupported).toBeNull();
+    expect(hideAssets.directories.get("src")!.hidden.files).toEqual([]);
+    expect(hideUnsupported.directories.get("src")!.hidden.files).toEqual([]);
+
+    // Unticking Show Assets drops asset cards, drops asset-only closed dirs, and removes assets from mixed closed dirs.
+    expect(drawn(hideAssets)).toEqual([".gitattributes", "index.ts", "src/app.ts", "src/ci.yml"]);
+    expect([...hideAssets.closed.keys()].sort()).toEqual(["src/sub", "unsupported-only"]);
+    expect(hideAssets.closed.get("src/sub")!.files).toBe(2);
+    expect(hideAssets.closed.get("src/sub")!.contents!.files.map(file => file.kind)).toEqual(["implementation", UNSUPPORTED_KIND]);
+
+    // Unticking Show Unsupported Files does the exact symmetric thing for unsupported files.
+    expect(drawn(hideUnsupported)).toEqual(["index.ts", "logo.png", "src/app.ts", "src/banner.svg"]);
+    expect([...hideUnsupported.closed.keys()].sort()).toEqual(["assets-only", "src/sub"]);
+    expect(hideUnsupported.closed.get("src/sub")!.files).toBe(2);
+    expect(hideUnsupported.closed.get("src/sub")!.contents!.files.map(file => file.kind)).toEqual(["implementation", "asset"]);
+  });
+
+  it("keeps an explicitly pinned asset or unsupported file visible even when its checkbox is unticked", () => {
+    const pinAsset = addPin(EMPTY_PIN_SET, "logo.png", "*");
+    const assetResult = exploreBranches(null, graph, pinAsset,
+      predicateFor({ showCode: true, showTests: true, showAssets: false, showUnsupported: true }, pinAsset), { openDirectories });
+    expect(drawn(assetResult)).toContain("logo.png");
+    expect(drawn(assetResult)).not.toContain("src/banner.svg");
+
+    const pinUnsupported = addPin(EMPTY_PIN_SET, ".gitattributes", "*");
+    const unsupportedResult = exploreBranches(null, graph, pinUnsupported,
+      predicateFor({ showCode: true, showTests: true, showAssets: true, showUnsupported: false }, pinUnsupported), { openDirectories });
+    expect(drawn(unsupportedResult)).toContain(".gitattributes");
+    expect(drawn(unsupportedResult)).not.toContain("src/ci.yml");
+    expect(unsupportedResult.rootUnsupported).toBeNull();
   });
 });
 
@@ -1165,12 +1191,18 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
 
   it("holds the oracle with tests hidden and with unsupported files hidden", () => {
     const users = [...range("src/app/u", 3), ...range("tests/t", 3), "src/app/notes.yml", "conf/c.yml"];
-    const graph = hubGraph("src/core/hub.ts", users, [], [], Object.fromEntries(range("tests/t", 3).map(file => [file, "test"])));
-    const noTests = (item: ExplorerNodePayload): boolean => item.archetype !== "test";
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), noTests, { hub: { limit: N }, drawUnsupported: false });
-    expect([...result.closed.keys()].sort()).toEqual(["conf", "src/app"]);
-    // What the Display filter hides, and only that, the pinned card says is hidden by filters: the three tests.
-    expect(result.hiddenConnections.get("src/core/hub.ts")).toBe(3);
-    holdsTheOracle(graph, result, ["src/core/hub.ts"], file => !file.startsWith("tests/"));
+    const archetypes = {
+      ...Object.fromEntries(range("tests/t", 3).map(file => [file, "test"])),
+      "src/app/notes.yml": "unsupported",
+      "conf/c.yml": "unsupported"
+    };
+    const graph = hubGraph("src/core/hub.ts", users, [], [], archetypes);
+    const allowed = (item: ExplorerNodePayload): boolean =>
+      fileAllowedByFilters(item.archetype, { showCode: true, showTests: false, showAssets: true, showUnsupported: false });
+    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), allowed, { hub: { limit: N } });
+    expect([...result.closed.keys()].sort()).toEqual([]);
+    // Both tests (3) and unsupported files (2) are hidden by filters uniformly, totaling 5 hidden connections.
+    expect(result.hiddenConnections.get("src/core/hub.ts")).toBe(5);
+    holdsTheOracle(graph, result, ["src/core/hub.ts"], file => !file.startsWith("tests/") && !file.endsWith(".yml"));
   });
 });

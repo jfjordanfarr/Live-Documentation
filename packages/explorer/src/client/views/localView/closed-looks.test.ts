@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BAND_HEIGHT, CELLS, cellField, clusterBounds, fieldBands, lineMarks, SKIN_HEIGHT, stackEdges, tabOutline, type Cell, type CellField, type CellRoom, type ClosedFile, type NestedContents, type Skin } from "./closed-looks";
+import { BAND_HEIGHT, CELLS, cellField, clusterBounds, fieldBands, lineMarks, SKIN_HEIGHT, tabOutline, type Cell, type CellField, type CellRoom, type ClosedFile, type NestedContents, type Skin } from "./closed-looks";
 
 /** A box's field as the page measures it for a 200 px wide box: from the count's line to the foot of the box's content. */
 const ROOM: CellRoom = { width: 176, height: 40.6 };
@@ -244,12 +244,6 @@ describe("a folder's outline", () => {
     expect(whole).toBe("M10 0H150A10 10 0 0 1 160 10V70A10 10 0 0 1 150 80H10A10 10 0 0 1 0 70V10A10 10 0 0 1 10 0Z");
     expect(tabOutline(160, 80, { width: 400, rise: 26 }, 10)).toBe(whole);
     expect(tabOutline(160, 80, { width: 60, rise: 0 }, 10)).toBe(whole);
-  });
-});
-
-describe("the stack's cards", () => {
-  it("shows one, two or three cards under the top one by the files under it", () => {
-    expect([1, 4, 5, 16, 17, 900].map(stackEdges)).toEqual([1, 1, 2, 2, 3, 3]);
   });
 });
 

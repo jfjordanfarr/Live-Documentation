@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getDefaultTuning } from "../persistence/local-storage";
 import { linkPulls, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
-import { connectedNeighbours, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
+import { connectedNeighbours, defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
 import { bodyShape, shellPicture } from "./forceGraphShells";
 import { burstProgress, GROUP_WRAPPERS, hullExit, mergeWrappers, ringedSpheres, wrappedSeeds, wrapperAt, wrapperHull, wrapperPadding, type GroupShape,
   type WrapperHull } from "./forceGraphWrappers";
@@ -39,7 +39,7 @@ function farthestBeyond(hull: WrapperHull, x: number, y: number, z: number): num
 describe("which groups are wrapped", () => {
   it("is every group the scope shows only by its seed, of two files or more, at the archipelago and beside a pin", () => {
     const { nodes, links } = archipelago();
-    const start = spatialScope(nodes, links, startOf(nodes, links, "flow", pulls), startHops("flow", tuning), pulls);
+    const start = spatialScope(nodes, links, startOf(nodes, links, "flow", pulls), startHops("flow"), pulls);
     expect(wrappedSeeds(start.groups)).toEqual([...start.groups].filter(([, files]) => files >= 2).map(([seed]) => seed).sort());
     expect(wrappedSeeds(start.groups)).toEqual(["a/hub.ts", "b/y.ts", "c/p.ts"]);
     // The scope names each group's files with its count: what a wrapper is drawn around.
@@ -51,7 +51,7 @@ describe("which groups are wrapped", () => {
     expect(wrappedSeeds(pinned.groups)).toEqual(["b/y.ts", "c/p.ts"]);
     expect(pinned.groups.get("lone.ts")).toBe(1);
     // At the default of zero hops (since 2026-11-27) a pinned seed stands for itself, its group not wrapped about it.
-    expect(wrappedSeeds(spatialScope(nodes, links, new Set(["a/hub.ts"]), tuning.hops, pulls, { question: true }).groups)).toEqual(["b/y.ts", "c/p.ts"]);
+    expect(wrappedSeeds(spatialScope(nodes, links, new Set(["a/hub.ts"]), defaultHops("flow", tuning.groupWrappers), pulls, { question: true }).groups)).toEqual(["b/y.ts", "c/p.ts"]);
   });
 });
 
@@ -63,7 +63,7 @@ describe("which spheres wear a ring", () => {
   function picture(): { nodes: Array<StartableNode & { codeRelativePath: string }>; links: SpatialLink[] } {
     const nodes = ["app/main.ts", "app/util.ts", "lib/x/a.ts", "lib/x/b.ts", "solo/c.ts"].map(id => ({ ...file(id), codeRelativePath: id }));
     const doc = { ...file("related:docs/readme.md"), codeRelativePath: "docs/readme.md", archetype: "related-doc" };
-    const links: SpatialLink[] = [link("app/main.ts", "app/util.ts"), link("app/util.ts", "lib/x/a.ts"), link("lib/x/a.ts", "lib/x/b.ts"),
+    const links: SpatialLink[] = [link("app/main.ts", "app/util.ts"), link("app/util.ts", "lib/x/a.ts"), link("app/util.ts", "lib/x/b.ts"),
       link("app/util.ts", "solo/c.ts"), { source: "related:docs/readme.md", target: "app/util.ts", count: 1, kind: "cited-by" }];
     return { nodes: [...nodes, doc], links };
   }
@@ -78,8 +78,8 @@ describe("which spheres wear a ring", () => {
 
   it("is every sphere with connections left out when the wrappers are Off: the ring is that picture's only sign", () => {
     const { scope } = shown();
-    // Off draws no shell, so the page reads the scope's own counts: the hop's file has a shell's files, a lone file and a document behind it.
-    expect(scope.beyond.get("app/util.ts")).toBe(3);
+    // Off draws no shell, so the page reads the scope's own counts: the hop's file has two shell files, a lone file and a document behind it.
+    expect(scope.beyond.get("app/util.ts")).toBe(4);
     expect([...ringedSpheres(scope.beyond, "off")]).toEqual(["app/util.ts"]);
     expect([...ringedSpheres(new Map([["a.ts", 0]]), "off")], "a count of none is no ring").toEqual([]);
   });
@@ -216,7 +216,7 @@ describe("where a wire meets a skin (2026-11-27)", () => {
 describe("the merged wrappers", () => {
   const { nodes, links } = archipelago();
   const padding = wrapperPadding(tuning);
-  const start = spatialScope(nodes, links, startOf(nodes, links, "flow", pulls), startHops("flow", tuning), pulls);
+  const start = spatialScope(nodes, links, startOf(nodes, links, "flow", pulls), startHops("flow"), pulls);
   const seeds = wrappedSeeds(start.groups);
   const groupOf = (seed: string): StartableNode[] => nodes.filter(node => node.id.split("/")[0] === seed.split("/")[0]);
   const hulls = new Map(seeds.map(seed => [seed, wrapperHull(bodyShape(seed, groupOf(seed), tuning, seed), padding)]));

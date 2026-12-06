@@ -197,7 +197,7 @@ test("a shared 3D question survives other views and their reloads, and global de
   await page.goto(pathAddress(BASE, DEPENDENCY, { kind: "file", nodeId: DEPENDENT }, DEPENDENCY, { perspective: "3d" }));
   await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");
   const question = currentSnapshot(page);
-  for (const [name, surface] of [["World Map", "#view-world"], ["Knowledge Sources", "#view-sources"]]) {
+  for (const [name, surface] of [["World Map", "#view-world"], ["Knowledge Center", "#view-sources"]]) {
     await page.getByRole("button", { name, exact: true }).click();
     await expect(page.locator(surface)).toHaveClass(/active/u);
     await expect(page.locator("#path-report")).toBeHidden();
@@ -222,7 +222,7 @@ test("a shared 3D question survives other views and their reloads, and global de
   await readablePathStatus(page);
   expect(currentSnapshot(page).destination).toEqual({ kind: "file", nodeId: "Portal/Portal.csproj" });
 
-  await page.getByRole("button", { name: "Knowledge Sources", exact: true }).click();
+  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
   await choose(page, "destination", "GatewayClient", { file: DEPENDENT });
   await expect(page.locator("#view-graph")).toHaveClass(/active/u);
   await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");

@@ -8,7 +8,7 @@
  *
  * @module layout-lab/measurer
  */
-import type { SymbolOrder, UnconnectedRows } from "../../packages/explorer/src/client/types";
+import type { SymbolOrder } from "../../packages/explorer/src/client/types";
 import type { SceneMeasurer } from "../../packages/explorer/src/client/views/localView/branch-scene";
 import { compareSymbolNames, edgeKey, isClosedDirectory, type BranchGraph } from "../../packages/explorer/src/client/views/localView/branches";
 import { HANDLE_STRIP } from "../../packages/explorer/src/client/views/localView/directory-handle";
@@ -18,7 +18,7 @@ import { symbolDisclosurePlan, unconnectedRow, type UnconnectedSymbols } from ".
 import { countOf } from "../../packages/explorer/src/client/views/localView/word-seams";
 import type { PinSet } from "../../packages/explorer/src/client/views/pin-state";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
-import type { Capture, CardCapture, RowCapture } from "./capture";
+import type { Capture, CaptureUnconnected, CardCapture, RowCapture } from "./capture";
 import { cardMetrics, pinOffset, synthesizedHeight, textHeight, type CardMetrics, type CardView } from "./card-model";
 
 /** What the measurer needs to know of the page's state beyond the exploration: the pins, the subject and the collapse tuning. */
@@ -29,7 +29,7 @@ export interface MeasurerOptions {
   collapseOnPin: boolean;
   symbolOrder: SymbolOrder;
   /** The page's Unconnected setting and the whole graph's unconnected symbols; absent for older captures (Shown). */
-  unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols };
+  unconnected?: { choice: CaptureUnconnected; alone: UnconnectedSymbols };
 }
 
 /** Every card's view under an exploration, as `dressCards` would dress it. */
@@ -78,7 +78,7 @@ export function cardViews(capture: Capture, branches: BranchGraph, options: Meas
       return row.symbol !== "__internals__" && !!name && !!alone?.get(card.id)?.has(name);
     };
     const visible = (row: RowCapture): boolean => {
-      const folded = unconnectedRow(choice, { unconnected: isUnconnected(row), wholeCard: all, asked: false, revealed: false }) === "folded";
+      const folded = choice === "folded" && unconnectedRow({ unconnected: isUnconnected(row), wholeCard: all, asked: false, revealed: false }) === "folded";
       return !folded && (all || !options.collapseOnPin || connected.has(key(card.id, row.symbol)));
     };
     const shown = rows.filter(visible);

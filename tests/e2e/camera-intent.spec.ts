@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { ArrivalFraming, CameraFraming, CutCounted, StepFraming } from "../../packages/explorer/src/client/types";
+import type { ArrivalFraming, CameraFraming, StepFraming } from "../../packages/explorer/src/client/types";
 import { ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S } from "../../packages/explorer/src/client/views/localView/camera-intent";
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
 import { choose } from "./search-bar";
@@ -721,10 +721,10 @@ test("following, pins that cannot all be framed leave the oldest out, always fra
  * from a cut-off view). Opening `live-docs/history` from pathfind.ts at reading size, a directory too large to stand
  * whole at that scale. Least Pan, the default, is the case above; these are the trial's other camera values.
  */
-async function visitStep(browser: Browser, step: StepFraming, cutCounted: CutCounted = "off") {
+async function visitStep(browser: Browser, step: StepFraming) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step, cutCounted } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step } } })
   });
   const page = await context.newPage();
   await page.goto(`/?view=local&node=${encodeURIComponent(SUBJECT)}`);
@@ -811,18 +811,12 @@ test("Step, With Its Lines: Data opened inside the estate's PaymentService is fr
  */
 test("Cut Counted: the edges past which an opened directory goes on each say how many of its cards lie there, and a press pans to them", async ({ browser }) => {
   test.setTimeout(120_000);
-  const signs = (page: Page) => page.locator(".map-cut-sign:not([hidden])");
-  for (const cutCounted of ["off", "on"] as const) {
-    const { context, page } = await visitStep(browser, "least", cutCounted);
-    await page.getByRole("button", { name: `Open ${HISTORY}`, exact: true }).click();
-    await expect(page.locator(`${band(HISTORY)}`)).toHaveCount(1, { timeout: 15_000 });
-    await still(page);
-    if (cutCounted === "off") {
-      await expect(signs(page), "off, nothing is said").toHaveCount(0);
-      await context.close();
-      continue;
-    }
-    // What the page says is what the page shows: each sign's count is the number of the directory's cards past its edge.
+  const { context, page } = await visitStep(browser, "least");
+  await expect(page.locator("#tuning-cut-counted")).toHaveCount(0);
+  await page.getByRole("button", { name: `Open ${HISTORY}`, exact: true }).click();
+  await expect(page.locator(`${band(HISTORY)}`)).toHaveCount(1, { timeout: 15_000 });
+  await still(page);
+  // What the page says is what the page shows: each sign's count is the number of the directory's cards past its edge.
     const read = () => page.evaluate(directory => {
       const label = document.querySelector(`.local-directory-label[data-directory="${directory}"]`)!;
       const band = label.closest(".local-directory-band")!;
@@ -856,7 +850,6 @@ test("Cut Counted: the edges past which an opened directory goes on each say how
     expect(second.said).toEqual(second.past);
     expect(second.said[edge] ?? 0, `fewer of its cards past the ${edge} edge after its sign was pressed`).toBeLessThan(first.said[edge]);
     await context.close();
-  }
 });
 
 test("a link carries Step: a fresh browser opens the link's choice", async ({ browser }) => {

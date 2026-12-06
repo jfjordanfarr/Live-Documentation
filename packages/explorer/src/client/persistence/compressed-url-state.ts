@@ -20,7 +20,7 @@ import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from
 
 import { readLayoutSettings, type LayoutSettings } from "../layout-presets";
 import { readReadingChoices, scrubReadingChoices, type ReadingChoice } from "../reading-state";
-import type { DiscoveryTarget, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "../types";
+import type { DirectoryLayout, DiscoveryTarget, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "../types";
 import type { PinSet } from "../views/pin-state";
 import { serializePins, deserializePins, EMPTY_PIN_SET, INTERNAL_SYMBOL } from "../views/pin-state";
 import { reconcileRetained } from "../views/retained-state";
@@ -87,11 +87,13 @@ export interface CompressedPayload {
    * link written before then omits it for Flow; a link to Structure says so.
    */
   y?: SpatialLayout;
+  /** The 2D Local Map's active layout (`"structure"` or `"flow"`); omitted by older links, which fall back to the recipient's preference. */
+  z?: DirectoryLayout;
   /** Shared packing and spatial encoding settings, including advanced edits. */
   l?: LayoutSettings;
   /** The end of the path asked for (2026-10-14): a file `n` with perhaps one symbol `s`, or a directory `d`. The start is the newest pin. */
   x?: { n: string; s?: string } | { d: string };
-  /** What the Knowledge Sources panel walks from in place of the entry points (2026-10-15): a file `n` or a directory `d`. */
+  /** What the Knowledge Center panel walks from in place of the entry points (2026-10-15): a file `n` or a directory `d`. */
   a?: { n: string; s?: string } | { d: string };
   /** The commit of the history the 3D Local Map shows (2026-10-18); omitted for today. */
   h?: string;
@@ -117,6 +119,8 @@ export interface UrlStateSnapshot {
   perspective: LocalMapPerspective;
   /** The 3D Local Map's layout, remembered and shared like the perspective. */
   spatialLayout: SpatialLayout;
+  /** The 2D Local Map's active layout (`"structure"` or `"flow"`), carried by shared links; absent on older links. */
+  localLayout?: DirectoryLayout;
   selectedNodeId: string | null;
   /** The reader is closed when absent, including in links written before this field existed. */
   inspection?: InspectionTarget | null;
@@ -130,7 +134,7 @@ export interface UrlStateSnapshot {
   layout?: LayoutSettings;
   /** The end of the path asked for, drawn from the newest pin; null when no path is asked. */
   destination: PathDestination | null;
-  /** The file or directory the Knowledge Sources panel walks from in place of the entry points; null for the entry points. */
+  /** The file or directory the Knowledge Center panel walks from in place of the entry points; null for the entry points. */
   reachFrom: PathDestination | null;
   /** The commit of the history the 3D Local Map shows; null for today (2026-10-18). */
   commit: string | null;
@@ -192,6 +196,7 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   }
   if (snapshot.perspective !== DEFAULT_SNAPSHOT.perspective) payload.q = snapshot.perspective;
   if (snapshot.spatialLayout !== DEFAULT_SNAPSHOT.spatialLayout) payload.y = snapshot.spatialLayout;
+  if (snapshot.localLayout === "structure" || snapshot.localLayout === "flow") payload.z = snapshot.localLayout;
   if (snapshot.selectedNodeId) {
     payload.n = snapshot.selectedNodeId;
   }
@@ -256,6 +261,7 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
   const view = readView(payload.w);
   const perspective = readPerspective(payload.q, payload.w);
   const spatialLayout = readSpatialLayout(payload.y);
+  const localLayout = readDirectoryLayout(payload.z);
   const selectedNodeId = payload.n ?? null;
   const pinSet = payload.p ? deserializePins(payload.p) : EMPTY_PIN_SET;
   const legacyDirectories = payload.v === 1 && (!payload.w || payload.w === "membrane" || payload.w === "circuit")
@@ -280,6 +286,7 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
   return {
     ...(connectedList.length > 0 ? { openConnected: new Set(connectedList) } : {}),
     view, perspective, spatialLayout, selectedNodeId, inspection: readInspection(payload.i), pinSet, openDirectories, filters,
+    ...(localLayout ? { localLayout } : {}),
     ...(retentionOrder ? { retentionOrder } : {}),
     ...(layout ? { layout } : {}),
     ...(discovery ? { discovery } : {}),
@@ -290,6 +297,30 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     commit: typeof payload.h === "string" && payload.h.trim() ? payload.h.trim() : null,
     authors: payload.b === true
   };
+}
+
+function readDirectoryLayout(value: unknown): DirectoryLayout | undefined {
+  if (value === "grid") return "structure";
+  return value === "structure" || value === "flow" ? value : undefined;
+}
+
+/**
+ * Choose the 2D Local Map layout (`"structure"` or `"flow"`) when opening a URL snapshot:
+ * 1. Respect an explicit `localLayout` (`z`) carried by a shared link — including when files are pinned.
+ * 2. Respect a legacy Tuning `layout.localMap.directoryLayout` carried by a link.
+ * 3. Otherwise fall back to the link recipient's explicitly saved layout preference when present.
+ * 4. Return `null` when neither the link nor the recipient saved an explicit preference (letting the
+ *    view apply its cold-start rule: Structure for opened directories, Flow for pinned-file-only arrivals).
+ */
+export function resolveSharedLocalLayout(
+  snapshot: Pick<UrlStateSnapshot, "localLayout" | "layout">,
+  recipientLayout?: DirectoryLayout
+): DirectoryLayout | null {
+  if (snapshot.localLayout === "structure" || snapshot.localLayout === "flow") return snapshot.localLayout;
+  const legacy = snapshot.layout?.localMap?.directoryLayout;
+  if (legacy === "structure" || legacy === "flow") return legacy;
+  if (recipientLayout === "structure" || recipientLayout === "flow") return recipientLayout;
+  return null;
 }
 
 /** Read only a declared reader target; malformed or older payloads leave the reader closed. */

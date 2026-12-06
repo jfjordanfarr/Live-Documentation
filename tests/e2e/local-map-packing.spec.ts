@@ -6,7 +6,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { DEFAULT_RETURN_COST } from "../../packages/explorer/src/client/views/localView/cycle-order";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { DECK_SCOPES } from "./scopes";
-import { AT_READING_SIZE, keepGrowingComposition, localMapSettled, localRetainUrl } from "./still-picture";
+import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-picture";
 
 const generator = "packages/generator/src/generator.ts";
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -174,7 +174,6 @@ test("instant continuing layouts redraw the actual wires onto their pins", async
 });
 
 test("the default packing aligns the three folded Rosetta cards, and a packing change preserves their facts", async ({ page }) => {
-  await keepGrowingComposition(page); // folded cards are the growing composition's
   const root = "tests/integration/programs/typescript/rosetta/src/";
   await page.goto(`/?view=local&node=${root}main.ts`);
   await page.locator(".local-placed").waitFor();

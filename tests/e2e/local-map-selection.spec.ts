@@ -226,7 +226,7 @@ async function atConnections(page: Page, subject = "main.ts"): Promise<void> {
 /** A symbol's name drawn whole as text at the look, the first line's box from its first letter to its last. */
 const symbolName = (page: Page) => page.evaluate(() => {
   const main = document.querySelector("#main")!.getBoundingClientRect();
-  for (const label of document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-row:not(.internals-row):not(.local-name-cut) .symbol-label-text")) {
+  for (const label of document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-row:not(.internals-row) .symbol-label-text")) {
     if (getComputedStyle(label).visibility !== "visible") continue;
     const range = document.createRange();
     range.selectNodeContents(label);
@@ -367,7 +367,7 @@ for (const look of ["reading", "connections", "overview"] as const) {
           const card = element.closest<HTMLElement>(".node-card")!;
           const y = rect.top + rect.height / 2;
           const top = document.elementFromPoint(rect.left + 1, y);
-          if (top?.closest(".node-card") !== card) continue;
+          if (!top || top.closest(".node-card") !== card) continue;
           // What the press lands on, said when the drag fails: the text's own element, or a box laid over it.
           found[kind] = { left: rect.left, right: rect.right, y, word, card: card.dataset.id!, top: `${top.tagName.toLowerCase()}.${[...top.classList].join(".")}` };
           break;

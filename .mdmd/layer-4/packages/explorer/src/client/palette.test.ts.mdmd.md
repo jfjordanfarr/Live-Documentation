@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/palette.test.ts`
-- Generated At: 2026-12-02T19:46:31.143Z
+- Generated At: 2026-12-06T05:59:58.557Z
 
 ## Authored
 ### Purpose
@@ -47,6 +47,7 @@ _No public symbols detected_
 - [`palette.marblesDrawn`](./palette.ts.mdmd.md#symbol-marblesdrawn)
 - [`palette.mix`](./palette.ts.mdmd.md#symbol-mix)
 - [`palette.paletteStylesheet`](./palette.ts.mdmd.md#symbol-palettestylesheet)
+- [`palette.readPaletteName`](./palette.ts.mdmd.md#symbol-readpalettename)
 - [`palette.rgba`](./palette.ts.mdmd.md#symbol-rgba)
 - [`palette.unitChannels`](./palette.ts.mdmd.md#symbol-unitchannels)
 - [`palette.whenPaletteChanges`](./palette.ts.mdmd.md#symbol-whenpalettechanges)

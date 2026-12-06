@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-12-05T22:18:48.044Z
+- Generated At: 2026-12-06T06:00:00.614Z
 
 ## Authored
 ### Purpose
@@ -222,16 +222,10 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 #### `tuning-arrival-waits` {#symbol-tuning-arrival-waits}
 - Type: variable
 
-#### `tuning-backing-marks` {#symbol-tuning-backing-marks}
-- Type: variable
-
 #### `tuning-band-gap` {#symbol-tuning-band-gap}
 - Type: variable
 
 #### `tuning-band-gap-value` {#symbol-tuning-band-gap-value}
-- Type: variable
-
-#### `tuning-card-text` {#symbol-tuning-card-text}
 - Type: variable
 
 #### `tuning-changed` {#symbol-tuning-changed}
@@ -249,15 +243,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 #### `tuning-churn-cost-value` {#symbol-tuning-churn-cost-value}
 - Type: variable
 
-#### `tuning-closed-cells` {#symbol-tuning-closed-cells}
-- Type: variable
-
-#### `tuning-closed-directory` {#symbol-tuning-closed-directory}
-- Type: variable
-
-#### `tuning-closed-shape` {#symbol-tuning-closed-shape}
-- Type: variable
-
 #### `tuning-column-gap` {#symbol-tuning-column-gap}
 - Type: variable
 
@@ -270,28 +255,13 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 #### `tuning-control-resistance-value` {#symbol-tuning-control-resistance-value}
 - Type: variable
 
-#### `tuning-cut-counted` {#symbol-tuning-cut-counted}
-- Type: variable
-
-#### `tuning-descriptions-zoomed-out` {#symbol-tuning-descriptions-zoomed-out}
-- Type: variable
-
 #### `tuning-direction-marks` {#symbol-tuning-direction-marks}
-- Type: variable
-
-#### `tuning-directory-layout` {#symbol-tuning-directory-layout}
-- Type: variable
-
-#### `tuning-flow-ancestors` {#symbol-tuning-flow-ancestors}
 - Type: variable
 
 #### `tuning-force-approximation` {#symbol-tuning-force-approximation}
 - Type: variable
 
 #### `tuning-force-approximation-value` {#symbol-tuning-force-approximation-value}
-- Type: variable
-
-#### `tuning-force-beyond-hops` {#symbol-tuning-force-beyond-hops}
 - Type: variable
 
 #### `tuning-force-charge` {#symbol-tuning-force-charge}
@@ -337,12 +307,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-force-group-wrappers` {#symbol-tuning-force-group-wrappers}
-- Type: variable
-
-#### `tuning-force-hops` {#symbol-tuning-force-hops}
-- Type: variable
-
-#### `tuning-force-hops-value` {#symbol-tuning-force-hops-value}
 - Type: variable
 
 #### `tuning-force-link-gap` {#symbol-tuning-force-link-gap}
@@ -408,9 +372,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 #### `tuning-force-structure-lines` {#symbol-tuning-force-structure-lines}
 - Type: variable
 
-#### `tuning-force-structure-members` {#symbol-tuning-force-structure-members}
-- Type: variable
-
 #### `tuning-force-symbol-scale` {#symbol-tuning-force-symbol-scale}
 - Type: variable
 
@@ -447,9 +408,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 #### `tuning-height-cost-value` {#symbol-tuning-height-cost-value}
 - Type: variable
 
-#### `tuning-hidden-files` {#symbol-tuning-hidden-files}
-- Type: variable
-
 #### `tuning-history-axis` {#symbol-tuning-history-axis}
 - Type: variable
 
@@ -463,9 +421,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-history-play-rate-value` {#symbol-tuning-history-play-rate-value}
-- Type: variable
-
-#### `tuning-hold-still` {#symbol-tuning-hold-still}
 - Type: variable
 
 #### `tuning-hover-dim-connections` {#symbol-tuning-hover-dim-connections}
@@ -522,12 +477,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 #### `tuning-membrane-simplicity-value` {#symbol-tuning-membrane-simplicity-value}
 - Type: variable
 
-#### `tuning-mirror-turn` {#symbol-tuning-mirror-turn}
-- Type: variable
-
-#### `tuning-move-clock` {#symbol-tuning-move-clock}
-- Type: variable
-
 #### `tuning-move-ms` {#symbol-tuning-move-ms}
 - Type: variable
 
@@ -544,9 +493,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-order-starts-value` {#symbol-tuning-order-starts-value}
-- Type: variable
-
-#### `tuning-overview-files` {#symbol-tuning-overview-files}
 - Type: variable
 
 #### `tuning-palette` {#symbol-tuning-palette}
@@ -627,9 +573,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 #### `tuning-text-resistance-value` {#symbol-tuning-text-resistance-value}
 - Type: variable
 
-#### `tuning-unconnected` {#symbol-tuning-unconnected}
-- Type: variable
-
 #### `tuning-vertical-offset` {#symbol-tuning-vertical-offset}
 - Type: variable
 
@@ -646,12 +589,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-width-cost-value` {#symbol-tuning-width-cost-value}
-- Type: variable
-
-#### `tuning-wire-answers` {#symbol-tuning-wire-answers}
-- Type: variable
-
-#### `tuning-zoom-looks` {#symbol-tuning-zoom-looks}
 - Type: variable
 
 #### `view-graph` {#symbol-view-graph}

@@ -120,7 +120,8 @@ test("Show Code filters working code out of 2D cards, closed folder cells and le
   expect(cardIds.every(id => id.endsWith(".test.ts")), `only test cards shown: ${cardIds.join(", ")}`).toBe(true);
 
   const nonTestCells = await page.locator('#map-container .local-directory-closed .local-cell:not([data-kind="test"])').count();
-  expect(nonTestCells, "closed directory cells exclude hidden code files").toBe(0);
+  expect(nonTestCells, "closed directory cells exclude hidden code, asset, and unsupported files uniformly").toBe(0);
+  await expect(page.locator("#map-container .local-unsupported-place")).toHaveCount(0);
   await expect(page.locator("#local-legend-kinds .legend-word")).toHaveText(["Test"]);
 
   // Reloading the shared URL preserves showCode === false.

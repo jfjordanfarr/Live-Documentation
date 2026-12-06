@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.test.ts`
-- Generated At: 2026-12-05T22:54:22.094Z
+- Generated At: 2026-12-06T05:59:59.296Z
 
 ## Authored
 ### Purpose
@@ -40,7 +40,6 @@ _No public symbols detected_
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphShells.DRAWN_FILES`](./forceGraphShells.ts.mdmd.md#symbol-drawn_files)
 - [`forceGraphShells.HAND_OPENING`](./forceGraphShells.ts.mdmd.md#symbol-hand_opening)
-- [`forceGraphShells.PLATE_GAP_SHARE`](./forceGraphShells.ts.mdmd.md#symbol-plate_gap_share)
 - [`forceGraphShells.ShellPartition`](./forceGraphShells.ts.mdmd.md#symbol-shellpartition) (type-only)
 - [`forceGraphShells.VEILED_BAG_DEPTH`](./forceGraphShells.ts.mdmd.md#symbol-veiled_bag_depth)
 - [`forceGraphShells.VEILED_MAX_BAGS`](./forceGraphShells.ts.mdmd.md#symbol-veiled_max_bags)
@@ -54,7 +53,6 @@ _No public symbols detected_
 - [`forceGraphShells.nextStepFiles`](./forceGraphShells.ts.mdmd.md#symbol-nextstepfiles)
 - [`forceGraphShells.packBall`](./forceGraphShells.ts.mdmd.md#symbol-packball)
 - [`forceGraphShells.packHand`](./forceGraphShells.ts.mdmd.md#symbol-packhand)
-- [`forceGraphShells.packPlate`](./forceGraphShells.ts.mdmd.md#symbol-packplate)
 - [`forceGraphShells.partitionHidden`](./forceGraphShells.ts.mdmd.md#symbol-partitionhidden)
 - [`forceGraphShells.pictureVeils`](./forceGraphShells.ts.mdmd.md#symbol-pictureveils)
 - [`forceGraphShells.poppedAfter`](./forceGraphShells.ts.mdmd.md#symbol-poppedafter)

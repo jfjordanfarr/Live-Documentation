@@ -45,64 +45,24 @@
 .local-reading-prose pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; background: var(--ground-deep); }
 .local-reading-block a { color: var(--link-prose); }
 .local-reading-prose h1, .local-reading-prose h2, .local-reading-prose h3 { font-size: 1em; margin: 12px 0 6px; }
-.local-reading-full { display: block; margin: 7px 0 0; padding: 0; border: 0; background: none; color: var(--link-prose); font: inherit; text-decoration: underline; cursor: pointer; }
-.local-reading-full[hidden] { display: none; }
-.local-reading-file-full { font-size: 14px; line-height: 1.5; margin-top: 12px; }
 .local-reading-types { font-size: 12px; line-height: 1.55; margin: 0 0 6px; overflow-wrap: anywhere; }
 .local-reading-role { display: inline-block; color: var(--text-panel-muted); margin-right: 10px; }
 .local-reading-role::first-letter { text-transform: uppercase; }
 .local-reading-types + .local-reading-prose:not(:empty) { margin-top: 8px; }
 .local-reading-types:has(+ .local-reading-prose:empty) { margin-bottom: 0; }
 
-.local-reading-card {
-    min-width: var(--reading-card-width, 520px);
-    max-width: var(--reading-card-width, 520px);
-    padding: 20px 24px 16px;
-    border-radius: 12px;
-}
-.local-column .local-reading-card .node-title { font-size: 22px; line-height: 1.3; margin-bottom: 12px; --action-size: 28px; }
-.local-reading-card .node-path { font-size: 11px; line-height: 1.5; }
-.local-reading-card .node-symbols { margin-top: 12px; }
-.local-reading-card .symbol-grid { row-gap: 6px; column-gap: 10px; }
-.local-column .local-reading-card .symbol-label { font-size: 16px; line-height: 1.45; }
-.local-reading-card .local-reading-block { font-size: 15px; }
-.local-reading-card .local-reading-purpose { font-size: 16px; }
-.local-reading-card .symbol-row .symbol-label-wrapper { padding: 4px 7px; }
-/* The growing card keeps its hubs at its larger name's first line as it always has, their centre 36 px down: its name's
-   line is not measured (the branch renderer's standHubs reads a slot card's), so that the layout lab's capture still
-   predicts a narrower page from a wider one (view-shared.css). */
-.local-reading-card .symbol-anchor.hub { top: 30px; }
-.local-reading-card .local-card-actions button { width: 28px; height: 28px; color: var(--text-panel-muted); }
-.local-column .local-reading-card .node-title { padding-top: 0; }
-.local-reading-card .internals-row .symbol-label { font-size: 12px; }
-.local-reading-card .node-directory { display: none; }
-
 .local-reading-counts { display: none; }
-.local-reading-card .local-reading-counts { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin: 12px 0 0; padding: 0; border: 0; }
 .local-reading-counts button { flex: 0 0 auto; box-sizing: border-box; white-space: nowrap; min-height: 32px; padding: 6px 8px; border: 1px solid var(--line-interactive); border-radius: 5px; background: var(--ground-deep); color: var(--text-secondary); font: inherit; font-size: 13px; line-height: 18px; cursor: pointer; }
 .local-reading-counts button:hover { border-color: var(--state-selected); color: var(--text-normal); }
 .local-reading-counts button:disabled { cursor: default; opacity: .65; }
 .local-reading-counts button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
-.local-reading-card .local-back-references { font-size: 13px; line-height: 1.5; text-decoration: underline; }
-.local-reading-card .type-refs-indicator { display: none; }
 .local-symbol-read { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 17px; width: 17px; height: 17px; padding: 1px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--text-panel-muted); cursor: pointer; }
 .local-symbol-read svg { width: 12px; height: 12px; }
-.local-reading-card :is(.local-symbol-read, .local-symbol-pin, .local-symbol-more) { flex-basis: 24px; width: 24px; height: 24px; padding: 3px; color: var(--text-panel-muted); }
-.local-reading-card .local-symbol-read svg { width: 14px; height: 14px; }
 .local-symbol-read:hover, .local-symbol-read[aria-pressed=true], .local-file-read[aria-pressed=true] { color: var(--state-selected); }
-.local-reading-card :is(.local-symbol-read, .local-file-read, .local-symbol-pin, .local-file-pin)[aria-pressed=true] { color: var(--state-selected); background: var(--selected-subtle); border-color: var(--line-interactive); }
-.local-symbol-read:focus-visible, .local-file-read:focus-visible, .local-reading-full:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
-.local-column .local-reading-card .symbol-pinned .symbol-label-wrapper { background: var(--selected-muted); }
-
-@media (max-width: 600px) {
-    .local-reading-card { padding: 16px 14px; }
-}
+.local-symbol-read:focus-visible, .local-file-read:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
 
 @media (pointer: coarse) {
     .local-reading-counts button { min-height: 44px; }
-    .local-reading-card .local-card-actions button { width: 32px; height: 32px; }
-    .local-column .local-reading-card .node-title { --action-size: 32px; }
-    .local-reading-card :is(.local-symbol-read, .local-symbol-pin, .local-symbol-more) { flex-basis: 26px; width: 26px; height: 26px; padding: 4px; }
 }
 
 /* A fixed-slot card's box depends on its structure, never on reading choices or zoom. Each slot reserves the same
@@ -116,7 +76,7 @@
 .local-reading-slot .local-reading-prose { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--slot-lines, 2); overflow: clip; height: calc(var(--slot-lines, 2) * 17px); max-height: none; }
 .local-reading-slot .local-reading-prose:empty { display: -webkit-box; }
 .local-reading-slot .local-reading-prose :is(p, ul, ol, h1, h2, h3) { margin: 0; }
-.local-reading-slot .local-reading-types, .local-reading-slot .local-reading-full { display: none; }
+.local-reading-slot .local-reading-types { display: none; }
 /* Hidden facts must not keep the margin the reading card gives prose beneath them: every slot is the same height. */
 .local-reading-slot .local-reading-types + .local-reading-prose:not(:empty) { margin-top: 0; }
 .local-slot-card .local-reading-purpose { padding: 6px 0 8px; }
@@ -132,9 +92,6 @@
    would size by the font is 1.15 of its size, tight enough that two lines of a held name fit a two-line slot's row with
    air to spare; the lines that are stated already (the slots' prose, the held file name) keep theirs. */
 .node-card.local-slot-card { line-height: 1.15; }
-/* Below reading scale the prose of a growing card fades; no box changes with zoom (the owner, 2026-11-05). A slot card
-   follows the ladder below instead. */
-.local-reading-faded:not(.local-slot-card) .local-reading-block { opacity: .35; }
 
 /* The card ladder (2026-11-05, Turn 9; breakpoints since 2026-11-06, Turns 17 to 19; held parts bounded by their boxes
    since the far-zoom review of the same day), slot cards only: inside a box that never changes, the zoom picks a band,
@@ -183,17 +140,6 @@
 .local-slot-card .local-symbol-pin { transform: translateX(calc(var(--row-more-w, 0) * (1 - var(--row-control-scale)) * 1px)) scale(var(--row-control-scale)); transform-origin: right top; }
 .local-slot-card .local-symbol-read { transform: translateX(calc(var(--row-after-read-w, 0) * (1 - var(--row-control-scale)) * 1px)) scale(var(--row-control-scale)); transform-origin: right top; }
 .local-slot-card .type-refs-indicator { transform: translateX(calc(var(--row-controls-w, 0) * (1 - var(--row-control-scale)) * 1px)); }
-/* A symbol's name holds its step's size (on screen between 0.87 and 1.15 of its reading size across the step, Turn 19)
-   in the room across its box less its row's badges and controls at their held size: Pin and More through the middle
-   band, More alone beyond it. Name Growth (1 by default since the far-zoom review, so that every name on screen is one
-   size) lets it grow past that into nine tenths of the room. Its row's height bounds it in every case. A name the room
-   cannot hold at its held size is cut with an ellipsis rather than shrunk. In the reading band the first step out holds
-   a name too, unless it wraps at the reading width, since holding a wrapped name would cut its lines and move its
-   description; the first step itself is reading size. */
-[data-lod="reading"]:not([data-step="0"]) .local-slot-card .symbol-row:not(.local-name-wraps) {
-    --name-room: calc(var(--row-room-w, 0) - var(--row-badges-w, 0) - var(--row-controls-w, 0) * var(--row-control-scale));
-    --name-scale: max(1, min(var(--row-fill-h, 1), var(--text-scale, 1)));
-}
 /* In the far looks the name has the room More leaves, and its button spans that room (2026-11-22). As laid out the
    button ends where the Read, the Pin and the type marks begin, which those looks do not draw, so a name given the room
    up to More ran past its own button, outside what a pointer on the name presses. The button reaches over their room
@@ -223,8 +169,7 @@
    section 5.2.1 (cyclic percentages), treats as its initial value, none, when the box's intrinsic size contribution is
    computed ("specified as an expression containing a percentage (such as 10% or calc(10px + 0%))"); laid out, the 0%
    resolves against the name's button and the cut is what it was. */
-:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-label .symbol-label-text,
-[data-lod="reading"]:not([data-step="0"]) .local-slot-card .symbol-row:not(.local-name-wraps) .symbol-label .symbol-label-text {
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-label .symbol-label-text {
     white-space: nowrap;
     overflow-x: clip;
     overflow-y: visible;
@@ -232,8 +177,7 @@
     max-width: calc(var(--name-room) / var(--name-scale) * 1px + 0%);
 }
 /* The word seams that let a name wrap at reading scale would break it here: Chromium breaks at a wbr under nowrap. */
-:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-label .symbol-label-text wbr,
-[data-lod="reading"]:not([data-step="0"]) .local-slot-card .symbol-row:not(.local-name-wraps) .symbol-label .symbol-label-text wbr { display: none; }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-label .symbol-label-text wbr { display: none; }
 /* A pinned row's highlight is a layer under the row's head that grows downward with it, from the wrapper's top (which
    stands above the row by its margin, into the gap before the row above: the designed look at reading scale, kept at
    every step) to 2 px below the taller of the name and the row's buttons as drawn, both held about the row's top; never
@@ -382,85 +326,10 @@
     transform: scale(var(--title-scale));
     transform-origin: left top;
 }
-/* Each band and step draws its own lines, from the first step to the last (ladder-steps.ts's LAST_STEP, 10; a unit test
-   holds this list to it). A step may meet a band beside its own for a moment, at a band's edge, so every band lists
-   every step. The held name is aria-hidden, so its content needs no alternative text, and must have none: browsers before
-   Firefox 128 and Safari 17.4 reject a declaration of "content: … / """ whole and would draw no name. */
-[data-lod="middle"][data-step="0"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-0); }
-[data-lod="middle"][data-step="1"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-1); }
-[data-lod="middle"][data-step="2"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-2); }
-[data-lod="middle"][data-step="3"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-3); }
-[data-lod="middle"][data-step="4"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-4); }
-[data-lod="middle"][data-step="5"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-5); }
-[data-lod="middle"][data-step="6"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-6); }
-[data-lod="middle"][data-step="7"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-7); }
-[data-lod="middle"][data-step="8"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-8); }
-[data-lod="middle"][data-step="9"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-9); }
-[data-lod="middle"][data-step="10"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-middle-10); }
-[data-lod="far"][data-step="0"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-0); }
-[data-lod="far"][data-step="1"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-1); }
-[data-lod="far"][data-step="2"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-2); }
-[data-lod="far"][data-step="3"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-3); }
-[data-lod="far"][data-step="4"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-4); }
-[data-lod="far"][data-step="5"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-5); }
-[data-lod="far"][data-step="6"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-6); }
-[data-lod="far"][data-step="7"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-7); }
-[data-lod="far"][data-step="8"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-8); }
-[data-lod="far"][data-step="9"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-9); }
-[data-lod="far"][data-step="10"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-far-10); }
-[data-lod="overview"][data-step="0"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-0); }
-[data-lod="overview"][data-step="1"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-1); }
-[data-lod="overview"][data-step="2"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-2); }
-[data-lod="overview"][data-step="3"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-3); }
-[data-lod="overview"][data-step="4"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-4); }
-[data-lod="overview"][data-step="5"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-5); }
-[data-lod="overview"][data-step="6"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-6); }
-[data-lod="overview"][data-step="7"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-7); }
-[data-lod="overview"][data-step="8"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-8); }
-[data-lod="overview"][data-step="9"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-9); }
-[data-lod="overview"][data-step="10"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-overview-10); }
-/* Each band and step stands the node's controls where the card reading chose, their top from the header's top in the
-   map's own units (--controls-y-<band>-<step> on the controls, written at render with the lines). */
-[data-lod="middle"][data-step="0"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-0, 0) * 1px); }
-[data-lod="middle"][data-step="1"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-1, 0) * 1px); }
-[data-lod="middle"][data-step="2"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-2, 0) * 1px); }
-[data-lod="middle"][data-step="3"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-3, 0) * 1px); }
-[data-lod="middle"][data-step="4"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-4, 0) * 1px); }
-[data-lod="middle"][data-step="5"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-5, 0) * 1px); }
-[data-lod="middle"][data-step="6"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-6, 0) * 1px); }
-[data-lod="middle"][data-step="7"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-7, 0) * 1px); }
-[data-lod="middle"][data-step="8"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-8, 0) * 1px); }
-[data-lod="middle"][data-step="9"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-9, 0) * 1px); }
-[data-lod="middle"][data-step="10"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-middle-10, 0) * 1px); }
-[data-lod="far"][data-step="0"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-0, 0) * 1px); }
-[data-lod="far"][data-step="1"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-1, 0) * 1px); }
-[data-lod="far"][data-step="2"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-2, 0) * 1px); }
-[data-lod="far"][data-step="3"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-3, 0) * 1px); }
-[data-lod="far"][data-step="4"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-4, 0) * 1px); }
-[data-lod="far"][data-step="5"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-5, 0) * 1px); }
-[data-lod="far"][data-step="6"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-6, 0) * 1px); }
-[data-lod="far"][data-step="7"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-7, 0) * 1px); }
-[data-lod="far"][data-step="8"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-8, 0) * 1px); }
-[data-lod="far"][data-step="9"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-9, 0) * 1px); }
-[data-lod="far"][data-step="10"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-far-10, 0) * 1px); }
-[data-lod="overview"][data-step="0"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-0, 0) * 1px); }
-[data-lod="overview"][data-step="1"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-1, 0) * 1px); }
-[data-lod="overview"][data-step="2"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-2, 0) * 1px); }
-[data-lod="overview"][data-step="3"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-3, 0) * 1px); }
-[data-lod="overview"][data-step="4"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-4, 0) * 1px); }
-[data-lod="overview"][data-step="5"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-5, 0) * 1px); }
-[data-lod="overview"][data-step="6"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-6, 0) * 1px); }
-[data-lod="overview"][data-step="7"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-7, 0) * 1px); }
-[data-lod="overview"][data-step="8"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-8, 0) * 1px); }
-[data-lod="overview"][data-step="9"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-9, 0) * 1px); }
-[data-lod="overview"][data-step="10"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-overview-10, 0) * 1px); }
 
-/* The zoom looks, a trial beside the ladder (Tuning → 2D Layout → Zoom Looks, 2026-11-10; the owner's hypothesis of
-   2026-11-08, a few quantized looks rather than a change at every press): the controller writes data-looks="three" and
-   each look as a band of the ladder drawn at one held scale for every zoom inside it (ladder-steps.ts's LOOK_BANDS and
-   LOOK_SCALES), the reading look as step 0 and the others with no step, so that the band rules above draw it. Only the
-   held name's lines and its controls' place are the look's own, chosen once a render by the card reading for the look's
-   scale; nothing here applies to the stepped ladder. */
+/* The three zoom looks (reading, connections, overview): the controller writes data-looks="three" and each look at one
+   held scale for every zoom inside it (ladder-steps.ts's LOOK_BANDS and LOOK_SCALES). The held name's lines and its
+   controls' place are chosen once a render by the card reading for each look's scale. */
 [data-looks="three"][data-lod="far"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-look-connections); }
 [data-looks="three"][data-lod="overview"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-look-overview); }
 [data-looks="three"][data-lod="far"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-look-connections, 0) * 1px); }
@@ -638,19 +507,6 @@
     transform: translateY(calc(var(--row-held-y, 0) * 1px)) scale(var(--name-scale, 1));
     transform-origin: left calc((var(--row-name-y, 0) + var(--row-line, 12.65)) * -1px);
     pointer-events: none;
-}
-/* A name held to one line above its kept description and cut (2026-11-15): the card reading writes what is drawn of it
-   beside its text (data-name-cut: its start and the ellipsis, or its first and last pieces with the ellipsis between,
-   name-cut.ts), and this draws that over the text, whose own characters stay the whole name for the page's find and for
-   assistive technology, with the button's label and tooltip. The text is laid out as it is and not painted. */
-[data-looks="three"][data-lod="far"] .local-slot-card .symbol-row.local-name-cut .symbol-label-text { -webkit-text-fill-color: transparent; }
-[data-looks="three"][data-lod="far"] .local-slot-card .symbol-row.local-name-cut .symbol-label-text::after {
-    content: attr(data-name-cut);
-    position: absolute;
-    left: 0;
-    top: 0;
-    white-space: nowrap;
-    -webkit-text-fill-color: currentcolor;
 }
 /* The file's own kept line (2026-11-15; the owner: "why are we not having a line there as well for the node-level
    description if the reader icon is active at the node level?"): where the choice keeps lines and the file's Purpose is

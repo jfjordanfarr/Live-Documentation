@@ -109,16 +109,14 @@ export async function farLookNames(page: Page): Promise<FarLookName[]> {
         .map(rect => ({ left: rect.left, right: clipsAcross ? Math.min(rect.right, own.right) : rect.right, top: rect.top }));
       if (!drawn.length) continue;
       const past = Math.round(Math.max(...drawn.map(rect => Math.max(rect.right - box.right, box.left - rect.left))) * 10) / 10;
-      const written = row.classList.contains("local-name-cut");
       const cutAcross = text.scrollWidth > text.clientWidth + 1, cutDown = text.scrollHeight > text.clientHeight + 1;
       // Blink (Chrome 149+) computes `display: -webkit-box` with `-webkit-line-clamp` to `"flow-root"`; accept both.
       const clampedBox = style.webkitLineClamp !== "none" && (style.display === "-webkit-box" || style.display === "flow-root");
-      const ellipsis = written ? (text.dataset.nameCut ?? "").includes("…")
-        : cutDown ? clampedBox && clipsDown
+      const ellipsis = cutDown ? clampedBox && clipsDown
         : style.textOverflow === "ellipsis" && style.whiteSpace === "nowrap" && clipsAcross;
       const whole = (text.textContent ?? "").trim(), title = label.getAttribute("title");
       const fault = past > 0.5 ? `runs ${past} px past its button`
-        : !(written || cutAcross || cutDown) ? null
+        : !(cutAcross || cutDown) ? null
         : !far ? "is cut at reading size"
         : !ellipsis ? "is clipped with no ellipsis"
         : title !== whole ? `is shortened and its button's title is ${title === null ? "absent" : `"${title}"`}`
@@ -126,7 +124,7 @@ export async function farLookNames(page: Page): Promise<FarLookName[]> {
       found.push({
         row: `${row.closest<HTMLElement>(".node-card")?.dataset.id ?? ""}:${row.dataset.symbol ?? ""}`, name: whole, far, past,
         lines: new Set(drawn.map(rect => Math.round(rect.top))).size,
-        verdict: fault ? "fault" : written || cutAcross || cutDown ? "shortened" : "whole", ...(fault ? { fault } : {})
+        verdict: fault ? "fault" : cutAcross || cutDown ? "shortened" : "whole", ...(fault ? { fault } : {})
       });
     }
     return found;

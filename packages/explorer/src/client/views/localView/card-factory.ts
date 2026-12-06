@@ -12,10 +12,10 @@ import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerTypeReference }
 import { setSeamedText } from "../../dom";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
 import { NOT_SUPPORTED_YET, UNSUPPORTED_COUNT, unsupportedReason } from "../../panels/sources-facts";
-import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, DocBackingEntry, SymbolOrder } from "../../types";
+import type { DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
-import { cellField, clusterBounds, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
+import { cellField, clusterBounds, fieldBands, lineMarks, TAB_CORNER, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, COUNTED_ROOM, HANDLE_FLOOR, HANDLE_INDENT, HANDLE_LINE } from "./directory-handle";
 import type { ColumnRole } from "./types";
@@ -59,20 +59,11 @@ export interface CardContext {
   readNode(node: ExplorerNodePayload, symbol?: string): void | Promise<void>;
   showNodeActions(node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }): void | Promise<void>;
   showDirectoryActions(directory: string, anchor: { x: number; y: number }): void | Promise<void>;
-  /** How a closed directory's box is drawn: its look and, for the skin with cells, its shape and its cells' colour; the defaults when not given. */
-  closedStyle?(): ClosedStyle;
   highlightSymbolConnections(nodeId: string, symbol: string): void;
   clearSymbolHighlight(): void;
   focusTypeTarget(targetId: string): void | Promise<void>;
   /** The reading surface receives canonical documentation separately from the graph's render projection. */
   attachReading?(card: HTMLElement, node: ExplorerNodePayload): void;
-}
-
-/** How a closed directory's box is drawn: Tuning's three choices for it. */
-export interface ClosedStyle {
-  look: ClosedDirectoryLook;
-  shape: ClosedDirectoryShape;
-  cells: ClosedCellColour;
 }
 
 /** The Pin glyph, a pushpin, in a 24-unit box: the card's Pin, a row's Pin and the card's reveal of its connections outside the view. */
@@ -386,7 +377,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
     event.preventDefault();
     context.openDirectory(closed.path);
   });
-  drawClosedLook(box, closed, context.closedStyle?.() ?? { look: "cells", shape: "tab", cells: "kind" });
+  drawClosedLook(box, closed);
   return box;
 }
 
@@ -444,8 +435,8 @@ export function createJoinedCounts(path: string, joined: JoinedCounts, press: ((
 
 const SVG = "http://www.w3.org/2000/svg";
 
-/** What each skin with cells holds and its shape, kept beside its box so that the far looks' drawing can be made from the card reading's rooms. */
-const SKINS = new WeakMap<HTMLElement, { contents: ClosedContents; shape: ClosedDirectoryShape; reading: SVGSVGElement; width: number; height: number }>();
+/** What each skin with cells holds, kept beside its box so that the far looks' drawing can be made from the card reading's rooms. */
+const SKINS = new WeakMap<HTMLElement, { contents: ClosedContents; reading: SVGSVGElement; width: number; height: number }>();
 
 /**
  * Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
@@ -459,43 +450,35 @@ export function drawClosedSkin(box: HTMLElement): void {
   if (!width || (width === skin.width && height === skin.height)) return;
   skin.width = width;
   skin.height = height;
-  if (skin.shape === "tab") { placeTab(box); drawTabs(box); }
-  drawCells(box, skin.reading, skin.contents, skin.shape);
+  placeTab(box);
+  drawTabs(box);
+  drawCells(box, skin.reading, skin.contents);
 }
 
 /** How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells. */
 export const TAB_LIFT = 4;
 
 /**
- * A closed directory's looks: each draws over the box's own layout and never changes its size, its controls or what
- * they do. "stack" shows one to three cards under the box by the files under it. "cells", the default (the owner,
- * 2026-11-15: "Cells is definitely my favorite"), draws a skin holding a cell for each file directly in it and a small
- * skin for each directory inside, around cells of the same size, the count's words kept for assistive technology and
- * the hover text; its shape is the capsule, a card's corners, or a folder's silhouette whose tab rises around the handle
- * at the reading look, and its cells take the colour the 3D map gives a file of their kind, or one grey. The cells and
- * the folder's outline are drawn from the box's measured layout whenever the box's size changes.
+ * Draw a closed directory as a folder-tab skin holding a kind-coloured cell for each file directly in it and a small
+ * folder skin for each directory inside. The cells and the folder's outline are drawn from the box's measured layout
+ * whenever the box's size changes, without changing its size, controls, or actions.
  */
-function drawClosedLook(box: HTMLElement, closed: ClosedDirectory, style: ClosedStyle): void {
-  if (style.look === "box") return;
-  box.classList.add(`local-closed--${style.look}`);
-  if (style.look === "stack") { box.dataset.edges = String(stackEdges(closed.files)); return; }
-  box.classList.add(`local-closed-shape--${style.shape}`, `local-closed-cells--${style.cells}`);
+function drawClosedLook(box: HTMLElement, closed: ClosedDirectory): void {
+  box.classList.add("local-closed--cells", "local-closed-shape--tab", "local-closed-cells--kind");
   box.title = `Open ${closed.path}: ${countsOf(closed.files, closed.directories)}`;
   const reading = document.createElementNS(SVG, "svg"), held = document.createElementNS(SVG, "svg");
   reading.classList.add("local-closed-cells");
   held.classList.add("local-closed-cells-held");
   for (const svg of [reading, held]) svg.setAttribute("aria-hidden", "true");
   box.append(reading, held);
-  if (style.shape === "tab") {
-    // The folder's outline: with its tab for the reading look, and plain for the far looks.
-    const outline = document.createElementNS(SVG, "svg");
-    outline.classList.add("local-closed-outline");
-    outline.setAttribute("aria-hidden", "true");
-    outline.innerHTML = TAB_LOOKS.map(look => `<path class="local-closed-outline__look" data-look="${look}"/>`).join("");
-    box.prepend(outline);
-  }
+  // The folder's outline: with its tab for the reading look, and plain for the far looks.
+  const outline = document.createElementNS(SVG, "svg");
+  outline.classList.add("local-closed-outline");
+  outline.setAttribute("aria-hidden", "true");
+  outline.innerHTML = TAB_LOOKS.map(look => `<path class="local-closed-outline__look" data-look="${look}"/>`).join("");
+  box.prepend(outline);
   const contents: ClosedContents = closed.contents ?? { files: [], subdirectories: [] };
-  SKINS.set(box, { contents, shape: style.shape, reading, width: 0, height: 0 });
+  SKINS.set(box, { contents, reading, width: 0, height: 0 });
   observeLayout(box, () => drawClosedSkin(box));
 }
 
@@ -544,14 +527,14 @@ export function drawTabs(box: HTMLElement): void {
   outline.setAttribute("height", String(height));
   outline.setAttribute("viewBox", `0 0 ${width} ${height}`);
   for (const look of TAB_LOOKS) {
-    const path = tabOutline(width, height, look === "reading" ? { width: tab, rise } : { width, rise: 0 }, SHAPE_CORNER.tab, 0.5);
+    const path = tabOutline(width, height, look === "reading" ? { width: tab, rise } : { width, rise: 0 }, TAB_CORNER, 0.5);
     outline.querySelector(`[data-look="${look}"]`)?.setAttribute("d", path);
     box.style.setProperty(`--tab-clip-${look}`, `path("${path}")`);
   }
 }
 
 /** The skin's field at reading size: below the name, as wide as the count line, down to the foot of the box's content. */
-function drawCells(box: HTMLElement, svg: SVGSVGElement, contents: ClosedContents, shape: ClosedDirectoryShape): void {
+function drawCells(box: HTMLElement, svg: SVGSVGElement, contents: ClosedContents): void {
   const count = box.querySelector<HTMLElement>(".local-directory-closed__count");
   if (!count) return;
   const left = count.offsetLeft, top = count.offsetTop, width = count.offsetWidth;
@@ -561,7 +544,7 @@ function drawCells(box: HTMLElement, svg: SVGSVGElement, contents: ClosedContent
   svg.setAttribute("viewBox", `0 0 ${width.toFixed(2)} ${height.toFixed(2)}`);
   svg.style.left = `${left}px`;
   svg.style.top = `${top}px`;
-  svg.innerHTML = fieldMarkup(cellField(contents, fieldBands({ width, height })), width, height, shape);
+  svg.innerHTML = fieldMarkup(cellField(contents, fieldBands({ width, height })), width, height);
 }
 
 /**
@@ -579,7 +562,7 @@ export function drawHeldLooks(box: HTMLElement): void {
     if (![x, y, width, height, scale].every(value => Number.isFinite(value))) continue;
     const field = cellField(skin.contents, fieldBands({ width: width, height: height }));
     if (!field.cells.length && !field.skins.length) continue;
-    groups.push(`<g class="local-cells-look" data-look="${look}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(3)})">${fieldMarkup(field, width, height, skin.shape)}</g>`);
+    groups.push(`<g class="local-cells-look" data-look="${look}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(3)})">${fieldMarkup(field, width, height)}</g>`);
   }
   svg.innerHTML = groups.join("");
 }
@@ -592,29 +575,22 @@ const escapeText = (text: string): string => text.replaceAll("&", "&amp;").repla
 const NEST_TAB = { rise: 2.5, drop: 1 } as const;
 
 /**
- * A skin inside, in the outer skin's own shape: a pill, a card's corners in small, or a small folder with its tab. The
- * mask, where the field's end fades it, is a group's around it: a mask is read in the user space of the element that
- * names it, which the path's own move would shift.
+ * A small folder skin inside a cell field, with its tab. The mask, where the field's end fades it, is a group's around
+ * it: a mask is read in the user space of the element that names it, which the path's own move would shift.
  */
-function skinPath(skin: Rect, shape: ClosedDirectoryShape, mask: string): string {
-  const tab = shape === "tab" ? { width: Math.max(5, Math.min(skin.w * 0.45, 14)), rise: NEST_TAB.rise } : { width: 0, rise: 0 };
-  const corner = shape === "round" ? skin.h / 2 : shape === "square" ? 1.5 : 3;
-  const path = `<path class="local-cell-skin" transform="translate(${skin.x.toFixed(2)} ${skin.y.toFixed(2)})" d="${tabOutline(skin.w, skin.h, tab, corner)}"/>`;
+function skinPath(skin: Rect, mask: string): string {
+  const tab = { width: Math.max(5, Math.min(skin.w * 0.45, 14)), rise: NEST_TAB.rise };
+  const path = `<path class="local-cell-skin" transform="translate(${skin.x.toFixed(2)} ${skin.y.toFixed(2)})" d="${tabOutline(skin.w, skin.h, tab, 3)}"/>`;
   return mask ? `<g${mask}>${path}</g>` : path;
 }
 
 /**
- * A field's drawing: each directory inside as a skin around its own cells and the skins inside it, which says its
- * name and what it holds on hover; each file's cell, with the fill the 3D map gives its kind written on it (the
- * stylesheet draws one grey over it where that is the choice), which says its file's name on hover, the reader's own
- * word for it and the only words here (the owner, 2026-11-16: "A scan of one's software -- their own words, should do
- * essentially all of the talking"); and the veils. A cell that fades under a veil, or stands for what the room left
- * out, names no file. A skin that holds more than it shows keeps its outline and fades its last cell; the field's own
- * end fades whatever stands there. In the folder's shape a skin's contents stand a unit lower, under its small tab. A
- * handle's marks (`marked`) carry no words in the drawing: their buttons over it say the names, and a title the pointer
- * never reaches is one element more for the browser to style for each mark (2026-11-18).
+ * A field's drawing: each directory inside as a folder skin around its own cells and the skins inside it, which says its
+ * name and what it holds on hover; each file's cell, coloured by the kind the 3D map gives it, which says its file's
+ * name on hover; and the veils. A cell that fades under a veil, or stands for what the room left out, names no file.
+ * A handle's marks (`marked`) carry no words in the drawing: their buttons over it say the names.
  */
-function fieldMarkup(field: CellField, width: number, height: number, shape: ClosedDirectoryShape, marked = false): string {
+function fieldMarkup(field: CellField, width: number, height: number, marked = false): string {
   const id = `local-cells-veil-${veils += 1}`;
   const ends = field.veils.filter(veil => veil.of === "field");
   // Two masks: the cells fade under every veil, the skins' outlines only under the field's own end.
@@ -631,9 +607,9 @@ function fieldMarkup(field: CellField, width: number, height: number, shape: Clo
   };
   const cells = (list: readonly Cell[], from?: number): string =>
     (list.length ? `<g${cellsMask}>${list.map((c, index) => circle(c, from === undefined ? undefined : from + index)).join("")}</g>` : "");
-  const drop = shape === "tab" ? ` transform="translate(0 ${NEST_TAB.drop})"` : "";
+  const drop = ` transform="translate(0 ${NEST_TAB.drop})"`;
   const nest = (skin: Skin, order?: number): string => `<g class="local-cell-nest"${mark(order)}>${marked ? "" : `<title>${escapeText(skin.name)}: ${countsOf(skin.total, skin.directories)}</title>`}`
-    + `${skinPath(skin, shape, skinsMask)}<g${drop}>${skin.skins.map(inner => nest(inner)).join("")}${cells(skin.cells)}</g></g>`;
+    + `${skinPath(skin, skinsMask)}<g${drop}>${skin.skins.map(inner => nest(inner)).join("")}${cells(skin.cells)}</g></g>`;
   const parts = `${field.skins.map((skin, index) => nest(skin, marked ? index : undefined)).join("")}${cells(field.cells, marked ? field.skins.length : undefined)}`;
   if (!field.veils.length) return `<g>${parts}</g>`;
   const frame = `maskUnits="userSpaceOnUse" x="-4" y="-4" width="${(width + 8).toFixed(2)}" height="${(height + 8).toFixed(2)}"><rect x="-4" y="-4" width="${(width + 8).toFixed(2)}" height="${(height + 8).toFixed(2)}" fill="${MASK_KEEP}"/>`;
@@ -683,12 +659,11 @@ export function createRootUnsupported(context: CardContext, hidden: HiddenConten
   place.className = "local-unsupported-place";
   place.setAttribute("role", "group");
   place.setAttribute("aria-label", `${SCAN_ROOT}: ${said}`);
-  const style = context.closedStyle?.() ?? { look: "cells", shape: "tab", cells: "kind" } as const;
   const actions: HiddenCellActions = { pin: file => context.togglePinnedSymbol(file, "*"), open: () => undefined };
   const line = document.createElement("div");
   line.className = "local-unsupported-place__cells";
   line.title = why;
-  const cells = createHiddenCells("", hidden, style, actions);
+  const cells = createHiddenCells("", hidden, actions);
   const words = document.createElement("span");
   words.className = "local-unsupported-place__count";
   words.textContent = said;
@@ -711,9 +686,9 @@ export function createRootUnsupported(context: CardContext, hidden: HiddenConten
  * is drawn again whenever the room the line leaves it changes, at every look, since from the connections look out the
  * whole line is held at the file names' size. What the marks are and do is {@link markToolbar}'s.
  */
-export function createHiddenCells(directory: string, hidden: HiddenContents, style: ClosedStyle, actions: HiddenCellActions): HTMLElement {
+export function createHiddenCells(directory: string, hidden: HiddenContents, actions: HiddenCellActions): HTMLElement {
   const { contents } = hidden;
-  const line = markToolbar("span", "local-directory-cells", directory, hidden, style, actions, CELLS_LEAD, (width, height) => {
+  const line = markToolbar("span", "local-directory-cells", directory, hidden, actions, CELLS_LEAD, (width, height) => {
     const innerWidth = Math.max(0, width - CELLS_LEAD);
     const innerHeight = height || HANDLE_LINE;
     const drawn = lineMarks(contents, { width: innerWidth, height: innerHeight });
@@ -748,9 +723,9 @@ export function createHiddenCells(directory: string, hidden: HiddenContents, sty
  * cluster acts as one generous (>= 28×24) hit target (`clusterBounds`) that opens a spacious fan-out picker popover
  * while keeping open air outside the cluster free for the directory handle beneath it.
  */
-export function createHiddenField(directory: string, hidden: HiddenContents, style: ClosedStyle, actions: HiddenCellActions): HTMLElement {
+export function createHiddenField(directory: string, hidden: HiddenContents, actions: HiddenCellActions): HTMLElement {
   const { contents } = hidden;
-  return markToolbar("div", "local-directory-field", directory, hidden, style, actions, 0, (width, height) => {
+  return markToolbar("div", "local-directory-field", directory, hidden, actions, 0, (width, height) => {
     const field = cellField(contents, fieldBands({ width, height }));
     const trigger = clusterBounds(field, { width, height }, 28, 24);
     const markByPath = new Map<string, number>();
@@ -782,7 +757,6 @@ function openCellsPicker(
   trigger: HTMLButtonElement,
   directory: string,
   hidden: HiddenContents,
-  style: ClosedStyle,
   actions: HiddenCellActions,
   highlightPath: (path: string | null) => void
 ): void {
@@ -792,14 +766,11 @@ function openCellsPicker(
   }
   activeCellsPicker?.close(false);
 
-  // The scan root's cells (its unsupported files, Show Unsupported Files unticked) are counted in the count's words of its
-  // place, as `createRootUnsupported` counts them: in their word when every one is unsupported, by the count alone when a
-  // hub's undrawn joined files are among them; and headed by the words the map's top bar uses.
   const rootSaid = hidden.contents.files.every(file => file.kind === UNSUPPORTED_KIND) ? UNSUPPORTED_COUNT(hidden.files.length) : countsOf(hidden.files.length, 0);
   const summary = directory === "" ? rootSaid : countsOf(hidden.files.length, hidden.directories.length);
   const leaf = directory.split("/").pop() || directory || SCAN_ROOT;
   const picker = document.createElement("div");
-  picker.className = `local-cells-picker local-closed-cells--${style.cells}`;
+  picker.className = "local-cells-picker local-closed-cells--kind";
   picker.dataset.directory = directory;
   picker.setAttribute("role", "dialog");
   picker.setAttribute("aria-label", `${summary} in ${directory || "the scan root"}`);
@@ -957,9 +928,9 @@ function openCellsPicker(
  * form, while a single generous cluster trigger (>= 24 px) spans the drawn marks and opens an anchored fan-out picker
  * with spacious >= 34 px items so no one ever has to aim at a 7 px dot.
  */
-function markToolbar(tag: "span" | "div", className: string, directory: string, hidden: HiddenContents, style: ClosedStyle, actions: HiddenCellActions, svgLeft: number, draw: MarkDrawing): HTMLElement {
+function markToolbar(tag: "span" | "div", className: string, directory: string, hidden: HiddenContents, actions: HiddenCellActions, svgLeft: number, draw: MarkDrawing): HTMLElement {
   const element: HTMLElement = document.createElement(tag);
-  element.className = `${className} local-closed-cells--${style.cells}`;
+  element.className = `${className} local-closed-cells--kind`;
   element.dataset.directory = directory;
   const svg = document.createElementNS(SVG, "svg");
   svg.classList.add("local-handle-cells");
@@ -1004,7 +975,7 @@ function markToolbar(tag: "span" | "div", className: string, directory: string, 
   });
   trigger.addEventListener("click", event => {
     event.stopPropagation();
-    openCellsPicker(trigger, directory, hidden, style, actions, lightOne);
+    openCellsPicker(trigger, directory, hidden, actions, lightOne);
   });
 
   const redraw = (room: Room): void => {
@@ -1013,7 +984,7 @@ function markToolbar(tag: "span" | "div", className: string, directory: string, 
     svg.setAttribute("width", width.toFixed(2));
     svg.setAttribute("height", height.toFixed(2));
     svg.setAttribute("viewBox", `0 0 ${width.toFixed(2)} ${height.toFixed(2)}`);
-    svg.innerHTML = field.cells.length || field.skins.length ? fieldMarkup(field, width, height, style.shape, true) : "";
+    svg.innerHTML = field.cells.length || field.skins.length ? fieldMarkup(field, width, height, true) : "";
     trigger.hidden = !bounds;
     if (!bounds) {
       if (activeCellsPicker?.trigger === trigger) activeCellsPicker.close(false);

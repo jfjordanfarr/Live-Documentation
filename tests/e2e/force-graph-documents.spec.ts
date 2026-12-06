@@ -119,14 +119,14 @@ async function holdDocumentNames(page: Page, hops: number, label: string): Promi
 const documentIds = async (page: Page): Promise<string[]> => (await renderedNodes(page)).map(sphere => sphere.id).filter(id => id.startsWith("related:"));
 const documentWires = async (page: Page): Promise<number> => (await renderedLinks(page)).filter(wire => wire.kind === "related-doc" || wire.kind === "cited-by").length;
 
-for (const hops of [0, 1]) {
-  test(`at ${hops} ${hops === 1 ? "hop" : "hops"}, each document switch draws every document of what was asked about, at the folders' size and full strength, ${hops === 0 ? "named at rest" : "named by Name At"}; with both off, none`, async ({ page }) => {
+for (const [hops, groupWrappers] of [[0, "skin"], [1, "off"]] as const) {
+  test(`at ${hops} ${hops === 1 ? "hop" : "hops"} (${groupWrappers}), each document switch draws every document of what was asked about, at the folders' size and full strength, ${hops === 0 ? "named at rest" : "named by Name At"}; with both off, none`, async ({ page }) => {
     test.setTimeout(240_000);
     await observeGraph(page);
     const facts = await bundleFacts(page);
     // types.ts is the subject and pinned; palette.ts is pinned beside it. Both cite documents and are cited by some.
     await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: TYPES,
-      layout: { forceGraph: { hops } }, filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
+      layout: { forceGraph: { groupWrappers } }, filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
       pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }, { nodeId: PALETTE, symbol: "*" }] } })}`);
     await settled(page, `types.ts and palette.ts at ${hops} hops, no document switch`);
     const asked = [TYPES, PALETTE];

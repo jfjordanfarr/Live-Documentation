@@ -19,9 +19,9 @@ const run: ScopeRun = { bundle: "repository", base: "/", scopeName: "example", s
 
 it("reports documented multiplicity, actual radius and the same preferred spacing as the page, with its filters", () => {
   const before = JSON.stringify(graph);
-  // One hop, so that the wire between the subject and its provider is in the picture (zero is the default since 2026-11-27).
-  const tuning = { ...getDefaultTuning().forceGraph, hops: 1 };
-  const report = spatialReport(graph, run, tuning, 400, { showTests: false, showAssets: false });
+  // One hop, so that the wire between the subject and its provider is in the picture.
+  const tuning = getDefaultTuning().forceGraph;
+  const report = spatialReport(graph, run, tuning, 400, { showTests: false, showAssets: false }, [], "flow", false, 1);
   expect(report.nodes.map(file => [file.id, file.radius])).toEqual([["a", 8], ["b", 4]]);
   expect(report.links).toHaveLength(1);
   const expectedPreferred = 8 + 4 + Math.max(tuning.collisionGap, tuning.linkGap / (1 + tuning.coupling * Math.log2(4)));
@@ -32,8 +32,8 @@ it("reports documented multiplicity, actual radius and the same preferred spacin
 
 it("keeps explicitly retained tests/assets and can include the same documentation overlay", () => {
   // Two hops reach the retained files' provider and then that provider's documentation.
-  const report = spatialReport(graph, { ...run, scope: ["test", "asset"] }, { ...getDefaultTuning().forceGraph, hops: 2 }, 400,
-    { showTests: false, showAssets: false, showRelatedDocs: true }, [{ sourceId: "a", targetPath: "README.md", direction: "cites" }]);
+  const report = spatialReport(graph, { ...run, scope: ["test", "asset"] }, getDefaultTuning().forceGraph, 400,
+    { showTests: false, showAssets: false, showRelatedDocs: true }, [{ sourceId: "a", targetPath: "README.md", direction: "cites" }], "flow", false, 2);
   expect(report.nodes.map(file => file.id)).toEqual(["a", "b", "test", "asset", "related:README.md"]);
   expect(report.links).toHaveLength(4);
   expect(() => spatialReport(graph, { ...run, scope: ["gone"] }, getDefaultTuning().forceGraph)).toThrow("no retained file");
@@ -41,10 +41,10 @@ it("keeps explicitly retained tests/assets and can include the same documentatio
 
 it("reports the declared structure separately, with uniform hubs and references that pull nothing", () => {
   // The bare-junction fixture needs both root files to exercise containment and their non-pulling reference.
-  const tuning = { ...getDefaultTuning().forceGraph, groupWrappers: "off" as const, hops: 2 };
+  const tuning = { ...getDefaultTuning().forceGraph, groupWrappers: "off" as const };
   const filters = { showTests: false, showAssets: false };
-  const tree = spatialReport(graph, run, tuning, 400, filters, [], "structure");
-  const network = spatialReport(graph, run, tuning, 400, filters);
+  const tree = spatialReport(graph, run, tuning, 400, filters, [], "structure", false, 2);
+  const network = spatialReport(graph, run, tuning, 400, filters, [], "flow", false, 2);
   expect(tree.layout).toBe("structure");
   expect(tree.nodes.filter(node => node.kind === "directory")).toEqual([
     expect.objectContaining({ id: "directory:", directory: "", files: 2, radius: 4 * Math.cbrt(4) })
@@ -71,9 +71,9 @@ describe("the spatial report's correspondence to the page", () => {
   it("takes hops from the pins themselves, without silently adding another hop through their retained neighbors", () => {
     const tuning = getDefaultTuning().forceGraph;
     // The isolated file is a group the hops do not reach: it stands in the picture by its seed, past the last hop (2026-11-02), never as a hop.
-    const one = spatialReport(graph, run, { ...tuning, hops: 1 }, 500);
+    const one = spatialReport(graph, run, tuning, 500, { showTests: true, showAssets: true }, [], "flow", false, 1);
     expect(one.nodes.map(node => node.id)).toEqual(["a", "b", "isolated"]);
-    const two = spatialReport(graph, run, { ...tuning, hops: 2 }, 500);
+    const two = spatialReport(graph, run, tuning, 500, { showTests: true, showAssets: true }, [], "flow", false, 2);
     expect(two.nodes.map(node => node.id)).toEqual(["a", "b", "c", "isolated"]);
   });
 

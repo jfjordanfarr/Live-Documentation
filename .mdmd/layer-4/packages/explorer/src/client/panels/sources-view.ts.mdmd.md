@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
-- Generated At: 2026-12-05T15:27:04.389Z
+- Generated At: 2026-12-06T05:59:58.628Z
 
 ## Authored
 ### Purpose
@@ -65,7 +65,7 @@ on the page's own HTTP(S) origin. Rejects cross-origin links and non-HTTP(S) sch
 - Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L109)
 
 ##### `renderBlankCopyCard` — Summary
-Renders the Knowledge Sources card offering a one-click blank single-file HTML download and an in-browser scanner
+Renders the Knowledge Center card offering a one-click blank single-file HTML download and an in-browser scanner
 tab on hosted static Explorers. Returns an empty string when no safe href is given or inside the scanning page.
 
 #### `mountHostedBlankCopyBar` {#symbol-mounthostedblankcopybar}

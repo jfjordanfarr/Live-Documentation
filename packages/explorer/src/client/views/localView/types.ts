@@ -141,8 +141,8 @@ export interface LocalViewApi {
   /** Effective 2D arrangement (`"structure"` or `"flow"`) for the current scope. */
   getEffectiveLayout(): DirectoryLayout;
 
-  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration. */
-  setEffectiveLayout(layout: DirectoryLayout): void;
+  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
+  setEffectiveLayout(layout: DirectoryLayout | null): void;
   
   /** Cleanup method to unsubscribe from state store. */
   dispose(): void;

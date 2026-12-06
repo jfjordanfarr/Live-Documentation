@@ -56,7 +56,7 @@ describe("live-docs:link", () => {
   }, 60_000);
 
   it("prints the same bytes for the same input", () => {
-    const args = ["--open", "src", "--pin", MAIN, "--3d", "--hops", "2", "--to", PROCESSOR, "--json"];
+    const args = ["--open", "src", "--pin", MAIN, "--3d", "--layout", "flow", "--to", PROCESSOR, "--json"];
     const first = link(args);
     expect(first.status, first.stderr).toBe(0);
     expect(link(args).stdout).toBe(first.stdout);
@@ -69,7 +69,7 @@ describe("live-docs:link", () => {
     expect(answer.kind).toBe("link");
     expect(answer.address).toMatch(/^\/\?s=/u);
     expect(answer.state).toEqual({
-      perspective: "3d", layout: "structure", hops: 1, subject: MAIN,
+      perspective: "3d", layout: "structure", subject: MAIN,
       pins: [{ directory: "src" }, { file: MAIN }],
       destination: { file: PROCESSOR, symbol: "summarize" },
       display: { code: true, tests: false, assets: false, unsupported: true, relatedDocs: false, citingDocs: false }
@@ -101,7 +101,7 @@ describe("live-docs:link", () => {
     const run = link(["--help"]);
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("Usage: npm run live-docs:link -- --pin <path>[#Symbol] [options]");
-    for (const flag of ["--pin", "--open", "--subject", "--to", "--3d", "--layout", "--hops", "--code", "--tests", "--assets", "--unsupported", "--related-docs", "--citing-docs", "--base", "--json"]) {
+    for (const flag of ["--pin", "--open", "--subject", "--to", "--3d", "--layout", "--code", "--tests", "--assets", "--unsupported", "--related-docs", "--citing-docs", "--base", "--json"]) {
       expect(run.stdout).toContain(flag);
     }
   }, 60_000);

@@ -21,7 +21,7 @@
  * Pure-function module: no DOM. The page and the headless layout lab scope the same way.
  */
 
-import type { ForceGraphTuning, GroupWrappers, SpatialLayout } from "../types";
+import type { GroupWrappers, SpatialLayout } from "../types";
 import type { SpatialLink, SpatialNode } from "./forceGraphLayout";
 import { under } from "./localView/directory-state";
 
@@ -272,37 +272,20 @@ export function startOf<N extends StartableNode>(nodes: readonly N[], links: rea
 }
 
 /**
- * How many hops a layout's start shows around itself, with nothing asked about: an archipelago's seeds alone, nothing
- * grown, and a tree's root with the hops drawn around it (`hopsDrawn`), so at least its children, one level, since the
- * structure layout draws no fewer (`leastHopsDrawn`). Until 2026-11-27 this function held that floor of one itself, for
- * the start alone; it is now the structure layout's for every picture, said once.
+ * How many hops a layout's start shows around itself, with nothing asked about: an archipelago's seeds alone (0) in
+ * Flow, and the scan root's immediate children (1) in Structure.
  */
-export function startHops(layout: SpatialLayout, tuning: Pick<ForceGraphTuning, "hops" | "groupWrappers">): number {
-  return layout === "structure" ? hopsDrawn(tuning, layout) : 0;
+export function startHops(layout: SpatialLayout): number {
+  return layout === "structure" ? 1 : 0;
 }
 
 /**
- * The fewest hops a picture is drawn at, by the layout and the Group Wrappers chosen (2026-11-27): one with the wrappers
- * Off or in the structure layout, zero otherwise. Zero hops draws what is one step away as a bubble for each directory,
- * a click on which opens it. Off draws no bubble, so at zero nothing one step away would stand, nothing would say what
- * is held back, and a click could not grow the picture. In the structure layout a hop is a step of containment, and zero
- * around a file is the file and its folder's hub, which stand at hop 0 together, so no bubble stands at the frontier and
- * nothing a press opens; the layout every fresh 3D visit starts in (since 2026-12-04; before, any repository with no
- * declared entry) would collapse to two spheres at one click on a file. So in both the smallest picture is one hop, whose last hop is dimmed and grows or opens by a click.
+ * The hops a 3D picture draws around what was asked about: Structure draws 1 hop (containment children), Flow draws 0
+ * hops with directory shells on (the next step as bubbles) and 1 hop when Group Wrappers are Off (so the frontier
+ * still stands and can be clicked to grow).
  */
-export function leastHopsDrawn(groupWrappers: GroupWrappers, layout: SpatialLayout): number {
-  return groupWrappers === "off" || layout === "structure" ? 1 : 0;
-}
-
-/**
- * The hops a picture is drawn at: the Hops Shown chosen, raised to the fewest the layout and the wrappers allow
- * (`leastHopsDrawn`). The view and the headless layout lab draw at it, the start reads it (`startHops`), and the
- * toolbar's Hops and Tuning's Hops Shown read it, so that no control claims a picture the page does not draw. The choice
- * itself is not changed: it is what is saved and what a link carries, so that zero chosen with the wrappers Off or in
- * Structure is drawn at one hop and is zero again in Flow with a wrapper on. One to four hops are drawn as chosen.
- */
-export function hopsDrawn({ hops, groupWrappers }: Pick<ForceGraphTuning, "hops" | "groupWrappers">, layout: SpatialLayout): number {
-  return Math.max(leastHopsDrawn(groupWrappers, layout), hops);
+export function defaultHops(layout: SpatialLayout, groupWrappers: GroupWrappers): number {
+  return layout === "structure" || groupWrappers === "off" ? 1 : 0;
 }
 
 /**

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { RelatedDocLink } from "../../shared/staticExplorerData";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../shared/types";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "../graph-helpers";
-import { BACKING_MARKS, type BackingMarks } from "../types";
 import { BACKING_FULL_RADIUS, BACKING_GLOW_LINES, BACKING_LEAST_RADIUS, backingFacts, backingGap, backingLine, backingRingCode, backingStrength, legendBacking, NO_BACKING, sphereBacking,
   type BackingScene } from "./forceGraphBackingMarks";
 
@@ -29,7 +28,7 @@ const docLinks: RelatedDocLink[] = [
 const tests = buildTestCoverageMap(graph, resolveLinkEndpoint, new Map(nodes.map(each => [each.id, each])));
 const docs = buildDocCoverageMap(docLinks);
 const facts = (id: string) => backingFacts(id, nodes.find(each => each.id === id)!.archetype, tests, docs);
-const today = (choice: BackingMarks, wrappersOff = false): BackingScene => ({ choice, wrappersOff, past: false });
+const today = (wrappersOff = false): BackingScene => ({ wrappersOff, past: false });
 
 describe("the backing a sphere's marks state", () => {
   it("reads the 2D cards' facts: a test file is never test-backed and a document never documented", () => {
@@ -47,55 +46,42 @@ describe("the backing a sphere's marks state", () => {
     // whole graph, so every file drawn wears the same marks in each of the eight positions.
     const kindsShown = (showTests: boolean, showRelated: boolean, showCiting: boolean) => nodes.filter(each =>
       each.archetype === "test" ? showTests : each.archetype === "related-doc" ? showRelated || showCiting : true);
-    const marksOf = (shown: readonly ExplorerNodePayload[], choice: BackingMarks) =>
-      Object.fromEntries(shown.map(each => [each.id, sphereBacking(facts(each.id), today(choice))]));
-    for (const choice of BACKING_MARKS) {
-      const all = marksOf(nodes, choice);
-      for (const showTests of [true, false]) for (const showRelated of [true, false]) for (const showCiting of [true, false]) {
-        const shown = kindsShown(showTests, showRelated, showCiting);
-        expect(marksOf(shown, choice), `${choice}, tests ${showTests}, related ${showRelated}, citing ${showCiting}`)
-          .toEqual(Object.fromEntries(shown.map(each => [each.id, all[each.id]])));
-      }
+    const marksOf = (shown: readonly ExplorerNodePayload[]) =>
+      Object.fromEntries(shown.map(each => [each.id, sphereBacking(facts(each.id), today())]));
+    const all = marksOf(nodes);
+    for (const showTests of [true, false]) for (const showRelated of [true, false]) for (const showCiting of [true, false]) {
+      const shown = kindsShown(showTests, showRelated, showCiting);
+      expect(marksOf(shown), `tests ${showTests}, related ${showRelated}, citing ${showCiting}`)
+        .toEqual(Object.fromEntries(shown.map(each => [each.id, all[each.id]])));
     }
   });
 });
 
 describe("the marks a sphere wears", () => {
-  it("under Edge and ring: the documentation's rim and the tests' ring, both for a file with both", () => {
-    expect(sphereBacking(facts("both.ts"), today("edge"))).toEqual({ rim: true, rings: ["tests"] });
-    expect(sphereBacking(facts("tested.ts"), today("edge"))).toEqual({ rim: false, rings: ["tests"] });
-    expect(sphereBacking(facts("documented.ts"), today("edge"))).toEqual({ rim: true, rings: [] });
-    expect(sphereBacking(facts("plain.ts"), today("edge"))).toBe(NO_BACKING);
-  });
-
-  it("under Rings: a ring for each kind, the tests' inside and the documentation's outside, and no rim", () => {
-    expect(sphereBacking(facts("both.ts"), today("rings"))).toEqual({ rim: false, rings: ["tests", "docs"] });
-    expect(sphereBacking(facts("tested.ts"), today("rings"))).toEqual({ rim: false, rings: ["tests"] });
-    expect(sphereBacking(facts("documented.ts"), today("rings"))).toEqual({ rim: false, rings: ["docs"] });
+  it("uses the documentation's rim and the tests' ring, both for a file with both", () => {
+    expect(sphereBacking(facts("both.ts"), today())).toEqual({ rim: true, rings: ["tests"] });
+    expect(sphereBacking(facts("tested.ts"), today())).toEqual({ rim: false, rings: ["tests"] });
+    expect(sphereBacking(facts("documented.ts"), today())).toEqual({ rim: true, rings: [] });
+    expect(sphereBacking(facts("plain.ts"), today())).toBe(NO_BACKING);
     expect(backingRingCode(["tests"])).toBe(1);
-    expect(backingRingCode(["docs"])).toBe(2);
-    expect(backingRingCode(["tests", "docs"])).toBe(3);
     expect(backingRingCode([])).toBe(0);
   });
 
-  it("with Group Wrappers Off, where a ring means more, wears no ring of backing under either choice", () => {
-    for (const choice of BACKING_MARKS) {
-      expect(sphereBacking(facts("both.ts"), today(choice, true))).toEqual({ rim: true, rings: [] });
-      expect(sphereBacking(facts("tested.ts"), today(choice, true))).toBe(NO_BACKING);
-      expect(sphereBacking(facts("documented.ts"), today(choice, true))).toEqual({ rim: true, rings: [] });
-    }
+  it("with Group Wrappers Off, where a ring means more, wears no ring of backing while keeping the documentation rim", () => {
+    expect(sphereBacking(facts("both.ts"), today(true))).toEqual({ rim: true, rings: [] });
+    expect(sphereBacking(facts("tested.ts"), today(true))).toBe(NO_BACKING);
+    expect(sphereBacking(facts("documented.ts"), today(true))).toEqual({ rim: true, rings: [] });
   });
 
   it("at a moment of the history before today wears none", () => {
-    for (const choice of BACKING_MARKS) for (const wrappersOff of [false, true]) {
-      for (const id of ["both.ts", "tested.ts", "documented.ts"]) expect(sphereBacking(facts(id), { choice, wrappersOff, past: true })).toBe(NO_BACKING);
+    for (const wrappersOff of [false, true]) {
+      for (const id of ["both.ts", "tested.ts", "documented.ts"]) expect(sphereBacking(facts(id), { wrappersOff, past: true })).toBe(NO_BACKING);
     }
   });
 
   it("gives the sphere's edge to the history's rim at today's step, and keeps its ring", () => {
-    expect(sphereBacking(facts("both.ts"), today("edge"), true)).toEqual({ rim: false, rings: ["tests"] });
-    expect(sphereBacking(facts("documented.ts"), today("edge"), true)).toEqual({ rim: false, rings: [] });
-    expect(sphereBacking(facts("both.ts"), today("rings"), true)).toEqual({ rim: false, rings: ["tests", "docs"] });
+    expect(sphereBacking(facts("both.ts"), today(), true)).toEqual({ rim: false, rings: ["tests"] });
+    expect(sphereBacking(facts("documented.ts"), today(), true)).toEqual({ rim: false, rings: [] });
   });
 });
 
@@ -135,11 +121,10 @@ describe("a mark's weight on screen: a mark never outweighs what it marks", () =
 });
 
 describe("the key", () => {
-  it("names the marks the picture's spheres wear, in the shapes they wear them", () => {
-    const of = (choice: BackingMarks, wrappersOff = false) => legendBacking(["both.ts", "tested.ts", "documented.ts", "plain.ts"].map(id => sphereBacking(facts(id), today(choice, wrappersOff))));
-    expect(of("edge")).toEqual({ tested: true, documented: "rim" });
-    expect(of("rings")).toEqual({ tested: true, documented: "ring" });
-    expect(of("rings", true)).toEqual({ tested: false, documented: "rim" });
-    expect(legendBacking([sphereBacking(facts("plain.ts"), today("edge"))])).toEqual({ tested: false, documented: null });
+  it("names the marks the picture's spheres wear", () => {
+    const of = (wrappersOff = false) => legendBacking(["both.ts", "tested.ts", "documented.ts", "plain.ts"].map(id => sphereBacking(facts(id), today(wrappersOff))));
+    expect(of()).toEqual({ tested: true, documented: "rim" });
+    expect(of(true)).toEqual({ tested: false, documented: "rim" });
+    expect(legendBacking([sphereBacking(facts("plain.ts"), today())])).toEqual({ tested: false, documented: null });
   });
 });

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-levers.ts`
-- Generated At: 2026-12-04T15:48:47.539Z
+- Generated At: 2026-12-06T05:59:58.661Z
 
 ## Authored
 ### Purpose
@@ -36,39 +36,14 @@ Since 2026-11-18 the 3D layout's Discovery group holds Beyond the Hops, Everythi
 ### Public Symbols
 #### `TUNING_HELP` {#symbol-tuning_help}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L19)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L16)
 
 ##### `TUNING_HELP` — Summary
 One short sentence per tuning control, keyed by the control's element id.
 
-#### `FEWEST_HOPS_WITHOUT_WRAPPERS` {#symbol-fewest_hops_without_wrappers}
-- Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L132)
-
-##### `FEWEST_HOPS_WITHOUT_WRAPPERS` — Summary
-Why zero hops is not offered in the connections layout while Group Wrappers is Off (2026-11-27, `leastHopsDrawn` in
-forceGraphScope.ts): added to the sentence of Tuning's Hops Shown and to the title of the toolbar's Hops, as a choice
-not offered here says why on its control rather than on the page (`whyFewestHops`).
-
-#### `FEWEST_HOPS_IN_STRUCTURE` {#symbol-fewest_hops_in_structure}
-- Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L135)
-
-##### `FEWEST_HOPS_IN_STRUCTURE` — Summary
-Why zero hops is not offered in the structure layout, whatever the wrappers (2026-11-27), said as Off's reason is.
-
-#### `whyFewestHops` {#symbol-whyfewesthops}
-- Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L141)
-- Parameters: `groupWrappers`: [`GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
-
-##### `whyFewestHops` — Summary
-Why zero hops is not offered under the layout and the wrappers given, or null where it is offered: in the structure
-layout its own reason, which holds whatever the wrappers; in the connections layout, Off's.
-
 #### `tuningHelpId` {#symbol-tuninghelpid}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L147)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L105)
 
 ##### `tuningHelpId` — Summary
 The id of the visually hidden element that carries a control's sentence.
@@ -76,9 +51,7 @@ The id of the visually hidden element that carries a control's sentence.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`types.GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers) (type-only)
-- [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
-- [`forceGraphScope.leastHopsDrawn`](../views/forceGraphScope.ts.mdmd.md#symbol-leasthopsdrawn)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

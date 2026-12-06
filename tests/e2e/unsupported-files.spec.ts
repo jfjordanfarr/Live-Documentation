@@ -202,7 +202,7 @@ const unsupportedInAddress = (page: Page) => {
   return carried ? decompressSnapshot(carried).filters.showUnsupported : undefined;
 };
 
-test("Show Unsupported Files unticked counts the top level's unsupported files on the scan root's line at the head, never a box, and a pick draws one standing back", async ({ page }) => {
+test("Show Unsupported Files unticked cleanly excludes unsupported files in 2D with no ghost cells, matching Show Assets identically", async ({ page }) => {
   await landOnTheTopLevel(page);
   const switched = page.locator("#filter-toggle-unsupported");
   await expect(switched).toBeChecked();
@@ -213,60 +213,37 @@ test("Show Unsupported Files unticked counts the top level's unsupported files o
 
   await switched.uncheck();
   await expect(page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`)).toHaveCount(0);
+  await expect(page.locator("#map-container .node-card.local-file-unsupported")).toHaveCount(0);
+  await expect(page.locator("#map-container .local-unsupported-place")).toHaveCount(0);
+  await expect(page.locator('#map-container .local-cell[data-kind="unsupported"]')).toHaveCount(0);
   await expect.poll(() => unsupportedInAddress(page), "the address carries the switch unticked").toBe(false);
-  // What stays drawn is what a link joins to a file drawn; every other one is counted at the place, by its own cell.
-  const kept = await topLevelUnsupportedCards(page);
-  const counted = ticked.filter(file => !kept.includes(file));
-  const place = page.locator("#map-container .local-unsupported-place");
-  await expect(place).toHaveCount(1);
-  await expect(place).toBeVisible();
-  await expect(place.locator(".local-unsupported-place__count")).toHaveText(`${counted.length} unsupported`);
-  await expect(place.locator(".local-cell")).toHaveCount(counted.length);
-  await expect(place.locator(`.local-cell:not([data-kind="unsupported"])`)).toHaveCount(0);
-  // The scan root's own line, named as the top bar names the root (the owner, 2026-12-04: "Agreed that at the head of
-  // the local map is preferable"): above every card and folder, at the picture's left edge, with room below it. At the
-  // foot, until that day, a stranger took it for the card above it.
-  await expect(place.locator(".local-unsupported-place__name")).toHaveText("Scan root");
-  const where = await page.evaluate(() => {
-    const place = document.querySelector("#map-container .local-unsupported-place")!.getBoundingClientRect();
-    const others = [...document.querySelectorAll("#map-container .node-card, #map-container .local-membrane, #map-container .local-directory-closed")]
-      .map(element => element.getBoundingClientRect()).filter(rect => rect.width > 0);
-    return { bottom: place.bottom, left: place.left, highest: Math.min(...others.map(rect => rect.top)), leftmost: Math.min(...others.map(rect => rect.left)) };
-  });
-  expect(where.highest - where.bottom, "room below the line").toBeGreaterThanOrEqual(12);
-  expect(Math.abs(where.left - where.leftmost), "the line at the picture's left edge").toBeLessThanOrEqual(2);
-  // The key explains the hollow mark, in the card's own word.
+  // Legend drops Unsupported when no unsupported card or cell is on screen.
   const keyed = page.locator("#local-legend-kinds .legend-mark", { has: page.locator(".spatial-legend-sample--unsupported") });
-  await expect(keyed).toHaveText("Unsupported");
-  await expect(keyed).toBeVisible();
-  // Not a folder: no box, no tab, no name of our making.
-  await expect(place.locator(".local-directory-closed, .local-directory-handle")).toHaveCount(0);
-  await expect(page.locator("#map-container .local-directory-closed__name").filter({ hasText: /unread|not read|unsupported/iu })).toHaveCount(0);
+  await expect(keyed).toHaveCount(0);
 
-  // The one trigger opens the picker the folders' cells open; its rows say why on hover; a pick draws the file, standing back.
-  await place.locator(".local-directory-cells-trigger").click();
-  const picker = page.locator(".local-cells-picker");
-  await expect(picker).toBeVisible();
-  await expect(picker.locator(".local-cells-picker__item--file")).toHaveCount(counted.length);
-  const row = picker.locator(`.local-cells-picker__item--file[data-path="${UNSUPPORTED}"]`);
-  await expect(row).toHaveAttribute("title", REASON);
-  await row.click();
-  const drawn = page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`);
-  await expect(drawn).toBeVisible();
-  await expect(drawn).toHaveClass(/local-file-unsupported/u);
-  if (counted.length > 1) await expect(place.locator(".local-cell")).toHaveCount(counted.length - 1);
-  else await expect(place).toHaveCount(0);
-
-  // Ticked again: every one drawn, the place gone, the address back to its two entries.
+  // Ticked again: every unsupported file returns cleanly and the address updates.
   await switched.check();
   await expect(page.locator("#map-container .local-unsupported-place")).toHaveCount(0);
   await expect.poll(() => topLevelUnsupportedCards(page)).toEqual(ticked);
   await expect.poll(() => unsupportedInAddress(page)).toBe(true);
 });
 
-test("a link that carries Show Unsupported Files unticked lands with it unticked", async ({ page }) => {
+test("a link that carries Show Unsupported Files unticked lands with unsupported files excluded, while keeping a pinned unsupported file", async ({ page }) => {
   await landOnTheTopLevel(page, false);
   await expect(page.locator("#filter-toggle-unsupported")).not.toBeChecked();
   await expect(page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`)).toHaveCount(0);
-  await expect(page.locator("#map-container .local-unsupported-place")).toBeVisible();
+  await expect(page.locator("#map-container .local-unsupported-place")).toHaveCount(0);
+
+  // Explicitly pinned unsupported file remains visible even when the checkbox is unticked.
+  await page.goto(`/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    selectedNodeId: UNSUPPORTED,
+    pinSet: { entries: [{ nodeId: UNSUPPORTED, symbol: "*" }] },
+    filters: { showCode: true, showTests: true, showAssets: false, showUnsupported: false }
+  })}`);
+  await page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`).waitFor({ timeout: 25_000 });
+  await expect(page.locator("#filter-toggle-unsupported")).not.toBeChecked();
+  await expect(page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`)).toHaveClass(/local-file-unsupported/u);
 });

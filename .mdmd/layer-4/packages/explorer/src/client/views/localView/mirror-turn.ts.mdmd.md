@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/mirror-turn.ts`
-- Generated At: 2026-12-04T13:34:48.355Z
+- Generated At: 2026-12-06T06:00:00.146Z
 
 ## Authored
 ### Purpose
@@ -23,21 +23,21 @@ Holds the arithmetic of the motion between a 2D picture as laid out and mirrored
 ### Public Symbols
 #### `MIRROR_TURN_MS` {#symbol-mirror_turn_ms}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L20)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L19)
 
 ##### `MIRROR_TURN_MS` — Summary
-How long the turn and the slide take, in milliseconds; the cut's fade is a third of it each way.
+How long the turn takes, in milliseconds; the reduced-motion cut's fade is a third of it each way.
 
 #### `MirrorAxis (interface)` {#symbol-mirroraxis-interface}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L23)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L22)
 
 ##### `MirrorAxis (interface)` — Summary
 The upright axis a picture is mirrored about, and the camera of each of its two pictures.
 
 #### `mirrorAxis (function)` {#symbol-mirroraxis-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L38)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L37)
 - Returns: [`MirrorAxis`](#symbol-mirroraxis-interface)
 
 ##### `mirrorAxis (function)` — Summary
@@ -48,14 +48,14 @@ across, which the mirrored picture's camera gives back.
 
 #### `reflectedSpan` {#symbol-reflectedspan}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L46)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L45)
 
 ##### `reflectedSpan` — Summary
 Horizontal bounds in unscaled container coordinates after reflecting `span` about `rootEdgeInLayer`.
 
 #### `clampMirrorX` {#symbol-clampmirrorx}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L59)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L58)
 - Parameters: `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
 ##### `clampMirrorX` — Summary
@@ -69,17 +69,15 @@ unobstructed viewport `frame` (2026-11-25, using the same padding rule as `compu
 
 #### `turnAngle` {#symbol-turnangle}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L82)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L79)
 
 ##### `turnAngle` — Summary
 How far the picture's plane has turned, in degrees, at `progress` of the motion: 0 as laid out, 180 mirrored, and on
-to 360 on the way back, so that the right side always goes away from the viewer and the left comes toward them. The
-turn eases the angle. The slide eases each card's place across instead, a straight line from where it stands to its
-mirrored place, which is the angle whose cosine is that share of the way.
+to 360 on the way back, so that the right side always goes away from the viewer and the left comes toward them.
 
 #### `turnDistance` {#symbol-turndistance}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L93)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L89)
 
 ##### `turnDistance` — Summary
 How far away the viewer stands from the turning plane, in the page's pixels: far enough that the card swinging
@@ -88,7 +86,7 @@ small picture is not distorted.
 
 #### `turnStrength` {#symbol-turnstrength}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L103)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L99)
 
 ##### `turnStrength` — Summary
 How strongly everything but the held card is drawn at `angle` of the turn, from 1 at rest to a faint 0.12 edge-on:
@@ -98,14 +96,14 @@ holds still, so they and the wires are faded for that moment and the held card a
 
 #### `TurnKeyframe` {#symbol-turnkeyframe}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L108)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L104)
 
 ##### `TurnKeyframe` — Summary
 One moment of the motion as the browser is given it: how far through, the plane's angle, the others' strength, and the eased share of any horizontal camera glide.
 
 #### `turnKeyframes` {#symbol-turnkeyframes}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L115)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-turn.ts#L111)
 - Returns: [`TurnKeyframe`](#symbol-turnkeyframe)[]
 
 ##### `turnKeyframes` — Summary
@@ -116,7 +114,6 @@ horizontal camera glide and the fade stay together to the frame. Twenty steps fo
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`types.MirrorTurn`](../../types.ts.mdmd.md#symbol-mirrorturn) (type-only)
 - [`layout-measure.Frame`](./layout-measure.ts.mdmd.md#symbol-frame) (type-only)
 - [`layout-measure.clamp`](./layout-measure.ts.mdmd.md#symbol-clamp)
 - [`layout-measure.framePadding`](./layout-measure.ts.mdmd.md#symbol-framepadding)

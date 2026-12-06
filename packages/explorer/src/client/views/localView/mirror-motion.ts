@@ -15,15 +15,15 @@
  * @module
  */
 
-import type { MirrorTurn } from "../../types";
 import { MIRROR_TURN_MS, turnDistance, turnKeyframes, type MirrorAxis } from "./mirror-turn";
 
-/** The attribute on the map's layer while the picture turns or slides, holding which: for a reader of the page, not for the stylesheet. */
+/** The attribute on the map's layer while the picture turns, for a reader of the page, not for the stylesheet. */
 export const TURNING_ATTRIBUTE = "data-turning";
 
 /** What a motion needs of the map, and what it gives back. */
 export interface MirrorMotionOptions {
-  form: MirrorTurn;
+  /** The 3D turn by default, or `"cut"` when reduced motion is requested. */
+  form: "turn" | "cut";
   toMirrored: boolean;
   /** The view, which holds the viewer's distance from the turning plane. */
   view: HTMLElement;
@@ -66,7 +66,7 @@ export interface MirrorMotion {
 
 /** Starts the motion; the picture is in its new state when `settle` has been called. */
 export function runMirrorMotion(options: MirrorMotionOptions): MirrorMotion {
-  return options.form === "cut" ? cut(options) : turn(options, options.form);
+  return options.form === "cut" ? cut(options) : turn(options);
 }
 
 /** Everything on the map that fades while the picture changes: every place but the held card's, and the wires. */
@@ -116,7 +116,7 @@ function cut({ layer, overlay, held, settle, done, toMirrored }: MirrorMotionOpt
  * for the stylesheet to turn every card back from, and on 84 cards drew six frames in the motion's 620 ms
  * (2026-11-22; the measurements are in the strips' record).
  */
-function turn(options: MirrorMotionOptions, form: Exclude<MirrorTurn, "cut">): MirrorMotion {
+function turn(options: MirrorMotionOptions): MirrorMotion {
   const { view, layer, overlay, axis, toMirrored } = options;
   let over = false;
   const motion = { holdsWires: true, toMirrored, end };
@@ -125,7 +125,7 @@ function turn(options: MirrorMotionOptions, form: Exclude<MirrorTurn, "cut">): M
   // The attribute names the motion for whoever reads the page; no rule of the stylesheet hangs on it. What the turn
   // needs of the boxes is written on those boxes themselves: a rule under an attribute of the layer restyled every row
   // of every card when the attribute came and when it went, twice the cost of the whole motion (measured 2026-11-22).
-  layer.setAttribute(TURNING_ATTRIBUTE, form);
+  layer.setAttribute(TURNING_ATTRIBUTE, "turn");
   const picture = layer.querySelector<HTMLElement>(".local-layout");
   // Every box between the view and a card keeps the third dimension, or a card's turning back against the plane would
   // be flattened into its directory's plane; the resting reflection, a scale, gives way to the turning.
@@ -136,13 +136,12 @@ function turn(options: MirrorMotionOptions, form: Exclude<MirrorTurn, "cut">): M
   overlay.style.transformOrigin = `${options.rootEdgeInLayer + axis.across}px 0`;
   overlay.style.scale = "none";
   if (picture) Object.assign(picture.style, { transformOrigin: `${axis.across}px 0`, scale: "none" });
-  // The slide is flat: no viewer's distance, so nothing grows or shrinks as it crosses.
   const glidePx = options.glide ?? 0;
   const glideInLayer = glidePx / (options.scale || 1);
   const hasGlide = Math.abs(glideInLayer) > 0.01;
-  view.style.perspective = form === "turn" ? `${turnDistance(options.reach, view.clientWidth)}px` : "none";
+  view.style.perspective = `${turnDistance(options.reach, view.clientWidth)}px`;
   view.style.perspectiveOrigin = `${options.holdAt + glidePx / 2 - view.getBoundingClientRect().left}px 50%`;
-  const frames = turnKeyframes(form, toMirrored);
+  const frames = turnKeyframes(toMirrored);
   const timing: KeyframeAnimationOptions = { duration: MIRROR_TURN_MS, easing: "linear", fill: "both" };
   // The plane turns (and glides horizontally when camera-clamping shifts the endpoint back into view); what a person
   // reads turns back against it by the same angle and fades as the plane stands edge-on; the held card turns back and

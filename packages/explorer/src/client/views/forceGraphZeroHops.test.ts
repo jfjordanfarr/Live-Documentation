@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { LAYOUT_RANGES, readLayoutSettings } from "../layout-presets";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../persistence/compressed-url-state";
+import { readLayoutSettings } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import { GROUP_WRAPPERS, type GroupWrappers, type SpatialLayout } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { easeSpatialLayout, linkPulls } from "./forceGraphLayout";
-import { connectedNeighbours, hopsDrawn, isConnectionsReferenceVisibleAtRest, leastHopsDrawn, pinnedDirectories, spatialScope, startHops, startOf, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
+import { connectedNeighbours, defaultHops, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
 import { shellPicture, type PinnedDirectory } from "./forceGraphShells";
 
 /**
@@ -42,7 +41,7 @@ function zeroHops(asked: readonly string[], pinned: readonly string[] = [], pinn
   const scope = withoutUnreachedSeeds(spatialScope(nodes, links, new Set([...asked, ...members]), 0, pulls, { question: true }), 0);
   const directories: PinnedDirectory[] = pinnedDirectories(pinned).map(directory => ({ directory, files: members.filter(id => !asked.includes(id) && id.startsWith(`${directory}/`)).sort() }));
   const held = shellPicture({ nodes, links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth: DEPTH, popped: new Set(popped), beside: scope.beside,
-    reach: "next-step", expandPops: false, bundles: link => pulls(link), pinned: directories, pinnedPopped: new Set(pinnedPopped) });
+    expandPops: false, bundles: link => pulls(link), pinned: directories, pinnedPopped: new Set(pinnedPopped) });
   const hops = new Map(scope.hops);
   for (const id of [...held.released, ...held.lone]) hops.set(id, 1);
   for (const shell of held.shells) hops.set(shell.id, 1);
@@ -190,77 +189,50 @@ describe("zero hops: a directory", () => {
   });
 });
 
-describe("the control", () => {
-  it("offers zero first and as the default (the owner's word, 2026-11-27), and a saved state or a shared link carrying zero comes back as zero", () => {
-    expect(LAYOUT_RANGES.forceGraph.hops).toEqual([0, 4, 1]);
-    expect(getDefaultTuning().forceGraph.hops).toBe(0);
-    // A shared link carrying one, as every link written while one was the default does, still opens at one.
-    expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: { forceGraph: { hops: 1 } } })).layout?.forceGraph?.hops).toBe(1);
-    // A saved tuning and a link's layout are both read through the ranges.
-    expect(readLayoutSettings({ forceGraph: { hops: 0 } })?.forceGraph?.hops).toBe(0);
-    expect(readLayoutSettings({ forceGraph: { hops: -3 } })?.forceGraph?.hops).toBe(0);
-    expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: { forceGraph: { hops: 0 } } })).layout?.forceGraph?.hops).toBe(0);
+describe("the retired hops control (2026-12-06)", () => {
+  it("silently ignores legacy hops settings in saved layouts", () => {
+    expect(readLayoutSettings({ forceGraph: { hops: 0 } })).toBeUndefined();
+    expect(readLayoutSettings({ forceGraph: { hops: 2 } })).toBeUndefined();
   });
 });
 
-describe("the start at the default of zero hops", () => {
-  it("in Structure is still the root with its children, at least one level, and in Flow the archipelago", () => {
+describe("the start at the locked hop counts", () => {
+  it("in Structure is the root with its children (1 hop), and in Flow the archipelago (0 hops)", () => {
     const tree: StartableNode[] = [{ id: "directory:", publicSymbols: [], directoryPath: "" }, { id: "directory:src", publicSymbols: [], directoryPath: "src" },
       { id: "src/a.ts", publicSymbols: [], codeRelativePath: "src/a.ts" }, { id: "readme.md", publicSymbols: [], codeRelativePath: "readme.md" }];
     const contains = (source: string, target: string) => ({ source, target, count: 1, kind: "containment" });
     const containment = [contains("directory:", "directory:src"), contains("directory:src", "src/a.ts"), contains("directory:", "readme.md")];
     const structure = (link: { kind?: string }): boolean => linkPulls(link, "structure", tuning);
-    const defaults = getDefaultTuning().forceGraph;
-    expect(defaults.hops).toBe(0);
-    for (const groupWrappers of GROUP_WRAPPERS) {
-      const start = spatialScope(tree, containment, startOf(tree, containment, "structure", structure), startHops("structure", { ...defaults, groupWrappers }), structure);
-      // The root and its children, never the root alone; the grandchild waits for a raised lever.
-      expect(new Set(start.hops.keys()), groupWrappers).toEqual(new Set(["directory:", "directory:src", "readme.md"]));
-      expect(startHops("structure", { hops: 3, groupWrappers })).toBe(3);
-      expect(startHops("flow", { ...defaults, groupWrappers })).toBe(0);
-      expect(startHops("flow", { hops: 3, groupWrappers })).toBe(0);
-    }
+    const start = spatialScope(tree, containment, startOf(tree, containment, "structure", structure), startHops("structure"), structure);
+    expect(new Set(start.hops.keys())).toEqual(new Set(["directory:", "directory:src", "readme.md"]));
+    expect(startHops("structure")).toBe(1);
+    expect(startHops("flow")).toBe(0);
   });
 });
 
-describe("with Group Wrappers Off, and in the structure layout, the smallest picture is one hop (2026-11-27)", () => {
-  // Written out by hand: Off has no bubble to stand for what is one step away, and in Structure zero around a file is the
-  // file and its folder's hub with nothing to open, so zero is drawn at one hop in either; in Connections with any
-  // wrapper on, and at one to four hops whatever the layout and the wrappers, the hops are drawn as chosen.
-  const drawn: Record<SpatialLayout, Record<GroupWrappers, readonly number[]>> = {
-    flow: { "off": [1, 1, 2, 3, 4], "skin": [0, 1, 2, 3, 4], "cloud": [0, 1, 2, 3, 4], "cloud-rim": [0, 1, 2, 3, 4] },
-    structure: { "off": [1, 1, 2, 3, 4], "skin": [1, 1, 2, 3, 4], "cloud": [1, 1, 2, 3, 4], "cloud-rim": [1, 1, 2, 3, 4] }
-  };
-  const fewest: Record<SpatialLayout, Record<GroupWrappers, number>> = {
+describe("default hop count by layout and wrappers", () => {
+  const expected: Record<SpatialLayout, Record<GroupWrappers, number>> = {
     flow: { "off": 1, "skin": 0, "cloud": 0, "cloud-rim": 0 },
     structure: { "off": 1, "skin": 1, "cloud": 1, "cloud-rim": 1 }
   };
   const layouts: readonly SpatialLayout[] = ["flow", "structure"];
 
-  it("draws each choice of Hops Shown under each layout and each choice of Group Wrappers", () => {
-    for (const layout of layouts) expect(Object.keys(drawn[layout]).sort()).toEqual([...GROUP_WRAPPERS].sort());
-    for (const layout of layouts) for (const groupWrappers of GROUP_WRAPPERS) for (let hops = 0; hops <= 4; hops++) {
-      expect(hopsDrawn({ hops, groupWrappers }, layout), `${layout}, ${groupWrappers} at ${hops}`).toBe(drawn[layout][groupWrappers][hops]);
-    }
-  });
-
-  it("offers zero only in Flow with a wrapper on, and one at the least otherwise", () => {
+  it("uses zero hops in Flow with a wrapper on, and one hop in Structure or with wrappers Off", () => {
     for (const layout of layouts) for (const groupWrappers of GROUP_WRAPPERS) {
-      expect(leastHopsDrawn(groupWrappers, layout), `${layout}, ${groupWrappers}`).toBe(fewest[layout][groupWrappers]);
+      expect(defaultHops(layout, groupWrappers), `${layout}, ${groupWrappers}`).toBe(expected[layout][groupWrappers]);
     }
   });
 
-  it("eases headlessly, as the page draws, the one-hop picture for zero chosen with the wrappers Off", () => {
-    const shown = (hops: number, groupWrappers: GroupWrappers): string[] =>
-      easeSpatialLayout(nodes, links, { ...tuning, hops, groupWrappers }, "flow", { maxTicks: 0, reveal: { asked: new Set([A]) } }).nodes.map(node => node.id).sort();
+  it("eases headlessly with 1 hop when wrappers are Off and 0 hops with Skin", () => {
+    const shown = (groupWrappers: GroupWrappers): string[] =>
+      easeSpatialLayout(nodes, links, { ...tuning, groupWrappers }, "flow", { maxTicks: 0, reveal: { asked: new Set([A]) } }).nodes.map(node => node.id).sort();
     // A, its neighbours the hub and c, and the island's seed one past the hops.
-    expect(shown(0, "off")).toEqual([A, C, HUB, X].sort());
-    expect(shown(0, "off")).toEqual(shown(1, "off"));
+    expect(shown("off")).toEqual([A, C, HUB, X].sort());
     // With a wrapper on, zero is zero: a, and the island's seed.
-    expect(shown(0, "skin")).toEqual([A, X].sort());
+    expect(shown("skin")).toEqual([A, X].sort());
   });
 
-  it("eases headlessly, as the page draws, the one-level picture for zero chosen in the structure layout, a wrapper on", () => {
+  it("eases headlessly with 1 level in the structure layout", () => {
     // A file asked about in Structure stands with its folder's hub; at one level the folder's other children and its
     // parent's hub stand around them. Written out by hand for a small tree.
     const tree: StartableNode[] = [{ id: "directory:", publicSymbols: [], directoryPath: "" }, { id: "directory:src", publicSymbols: [], directoryPath: "src" },
@@ -270,10 +242,8 @@ describe("with Group Wrappers Off, and in the structure layout, the smallest pic
     const contains = (source: string, target: string) => ({ source, target, count: 1, kind: "containment" });
     const containment = [contains("directory:", "directory:src"), contains("directory:", "readme.md"), contains("directory:src", "src/a.ts"),
       contains("directory:src", "src/b.ts"), contains("directory:src", "directory:src/lib"), contains("directory:src/lib", "src/lib/c.ts")];
-    const shown = (hops: number): string[] =>
-      easeSpatialLayout(tree, containment, { ...tuning, hops, groupWrappers: "skin" }, "structure", { maxTicks: 0, reveal: { asked: new Set(["src/a.ts", "directory:src"]) } }).nodes.map(node => node.id).sort();
-    expect(shown(0)).toEqual(["directory:", "directory:src", "directory:src/lib", "src/a.ts", "src/b.ts"]);
-    expect(shown(0)).toEqual(shown(1));
+    const shown = easeSpatialLayout(tree, containment, { ...tuning, groupWrappers: "skin" }, "structure", { maxTicks: 0, reveal: { asked: new Set(["src/a.ts", "directory:src"]) } }).nodes.map(node => node.id).sort();
+    expect(shown).toEqual(["directory:", "directory:src", "directory:src/lib", "src/a.ts", "src/b.ts"]);
   });
 });
 

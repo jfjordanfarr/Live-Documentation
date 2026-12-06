@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/persistence/compressed-url-state.test.ts`
-- Generated At: 2026-11-22T07:12:54.245Z
+- Generated At: 2026-12-06T05:59:58.712Z
 
 ## Authored
 ### Purpose
@@ -36,6 +36,7 @@ _No public symbols detected_
 - [`compressed-url-state.compressSnapshot`](./compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`compressed-url-state.decompressSnapshot`](./compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
 - [`compressed-url-state.payloadToSnapshot`](./compressed-url-state.ts.mdmd.md#symbol-payloadtosnapshot)
+- [`compressed-url-state.resolveSharedLocalLayout`](./compressed-url-state.ts.mdmd.md#symbol-resolvesharedlocallayout)
 - [`compressed-url-state.scrubSnapshot`](./compressed-url-state.ts.mdmd.md#symbol-scrubsnapshot)
 - [`compressed-url-state.snapshotToPayload`](./compressed-url-state.ts.mdmd.md#symbol-snapshottopayload)
 - [`local-storage.getDefaultTuning`](./local-storage.ts.mdmd.md#symbol-getdefaulttuning)

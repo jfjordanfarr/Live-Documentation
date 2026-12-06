@@ -109,12 +109,10 @@ test("no wire glows, and a hovered row's wires are drawn as a wire at rest while
   expect.soft(dimmed.filter(wire => wire.filter !== "none").length, "no dimmed wire glows").toBe(0);
 });
 
-test("at the overview of cards that keep their size a pinned symbol's own wires are drawn as the gathered lines are, without a glow", async ({ page }) => {
+test("at the overview look a pinned symbol's own wires are drawn as the gathered lines are, without a glow", async ({ page }) => {
   test.setTimeout(60_000);
-  // Files only is Zoomed Out Fully's default since 2026-11-15, a design change by the owner's eye and a comparison with the cards' rows drawn as bars; files only draws
-  // no row and so no wire of a symbol's own, so this case chooses the cards' size.
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, overviewFiles: "keep" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   await open(page, estate({ pinSet: { entries: [{ nodeId: payment, symbol: "PaymentService" }] } }), payment);
   await zoomOut(page, 7);
@@ -179,12 +177,11 @@ const backingSamples = (page: Page) => page.evaluate(() => {
     const ring = style(selector), clear = ring.backgroundColor === "rgba(0, 0, 0, 0)" && ring.borderTopColor === "rgba(0, 0, 0, 0)";
     return { background: style(selector, "::after").backgroundColor, border: style(selector, "::after").borderTopColor, ringBackground: clear ? "none" : ring.backgroundColor, ringBorder: clear ? "none" : ring.borderTopColor };
   };
-  const edge = document.documentElement.dataset.backingMarks !== "rings";
   return {
     // Cards other than the subject, whose border is the selection's.
     card: card("#map-container .node-card.test-backed:not(.doc-backed):not(.selected)", "::before", false),
     cardSample: sample("#local-legend .legend-shadow:not(.legend-shadow--doc)"),
-    docCard: card("#map-container .node-card.doc-backed:not(.test-backed):not(.selected)", "::after", edge),
+    docCard: card("#map-container .node-card.doc-backed:not(.test-backed):not(.selected)", "::after", true),
     docSample: sample("#local-legend .legend-shadow--doc")
   };
 });
@@ -230,17 +227,4 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
   expect.soft(backing.docSample, "a documented card: the card in its purple edge, and no ring").toEqual(backing.docCard);
   expect.soft(backing.docSample.ringBorder, "a documented card wears no ring").toBe("none");
   expect.soft(backing.docSample.border, "the documented edge is not the tests' ring's colour").not.toBe(backing.cardSample.ringBorder);
-});
-
-test("under Backing Marks' Rings each backing sample of the 2D legend is drawn as the ring it names", async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { backingMarks: "rings" } } })
-  });
-  await openClientGrid(page);
-  await expect(page.locator("html")).toHaveAttribute("data-backing-marks", "rings");
-  const backing = await backingSamples(page);
-  expect.soft(backing.cardSample, "a test-backed card: the card in its green border, inside its green ring").toEqual(backing.card);
-  expect.soft(backing.docSample, "a documented card: the card in its purple border, inside its purple ring").toEqual(backing.docCard);
-  expect.soft(backing.docSample.ringBorder, "the two rings are told apart by colour").not.toBe(backing.cardSample.ringBorder);
 });

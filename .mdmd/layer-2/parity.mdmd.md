@@ -19,7 +19,7 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 
 | In the page | For an agent or a pipeline | Equivalent? |
 | --- | --- | --- |
-| **Knowledge Sources** | | |
+| **Knowledge Center** | | |
 | Entry points by reason, what they reach, what nothing reaches, what is not read, what only tests reach | `inspect --reachable` (`--json`) | yes |
 | The disconnected groups and the lone files | `inspect --groups` (`--json`) | yes |
 | "Reachable from" a file | `inspect --from <file> --reachable` | yes |

@@ -12,11 +12,10 @@
  * @module
  */
 
-import type { MirrorTurn } from "../../types";
 import { transitionEase } from "../perspectiveGeometry";
 import { clamp, framePadding, type Frame } from "./layout-measure";
 
-/** How long the turn and the slide take, in milliseconds; the cut's fade is a third of it each way. */
+/** How long the turn takes, in milliseconds; the reduced-motion cut's fade is a third of it each way. */
 export const MIRROR_TURN_MS = 620;
 
 /** The upright axis a picture is mirrored about, and the camera of each of its two pictures. */
@@ -75,14 +74,11 @@ export function clampMirrorX(
 
 /**
  * How far the picture's plane has turned, in degrees, at `progress` of the motion: 0 as laid out, 180 mirrored, and on
- * to 360 on the way back, so that the right side always goes away from the viewer and the left comes toward them. The
- * turn eases the angle. The slide eases each card's place across instead, a straight line from where it stands to its
- * mirrored place, which is the angle whose cosine is that share of the way.
+ * to 360 on the way back, so that the right side always goes away from the viewer and the left comes toward them.
  */
-export function turnAngle(progress: number, form: Exclude<MirrorTurn, "cut">, toMirrored: boolean): number {
+export function turnAngle(progress: number, toMirrored: boolean): number {
   const eased = transitionEase(progress);
-  const angle = form === "turn" ? 180 * eased : Math.acos(1 - 2 * eased) * 180 / Math.PI;
-  return (toMirrored ? 0 : 180) + angle;
+  return (toMirrored ? 0 : 180) + 180 * eased;
 }
 
 /**
@@ -112,10 +108,10 @@ export interface TurnKeyframe { offset: number; angle: number; strength: number;
  * without script, moving in a straight line between each two, so the plane, every card turned back against it, any
  * horizontal camera glide and the fade stay together to the frame. Twenty steps follow the eased angle to within a third of a degree.
  */
-export function turnKeyframes(form: Exclude<MirrorTurn, "cut">, toMirrored: boolean, steps = 20): TurnKeyframe[] {
+export function turnKeyframes(toMirrored: boolean, steps = 20): TurnKeyframe[] {
   const count = Math.max(2, 2 * Math.round(steps / 2));
   return Array.from({ length: count + 1 }, (_, index) => {
-    const offset = index / count, angle = turnAngle(offset, form, toMirrored);
+    const offset = index / count, angle = turnAngle(offset, toMirrored);
     return { offset, angle, strength: turnStrength(angle), glide: transitionEase(offset) };
   });
 }

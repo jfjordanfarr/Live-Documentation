@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { activePalette, AURORA_NIGHT, channels, chooseMarbles, choosePalette, customProperties, DEFAULT_PALETTE, GRAPHITE_VIVID, groundKey, isPaletteName, marblesDrawn, mix, MOONLIT_INK, PALETTES, PAPER, paletteStylesheet, rgba, ROSEWOOD_JADE, SLATE_STRUCTURE, TODAY, unitChannels, whenPaletteChanges, type Palette } from "./palette";
+import { activePalette, AURORA_NIGHT, channels, chooseMarbles, choosePalette, customProperties, DEFAULT_PALETTE, GRAPHITE_VIVID, groundKey, isPaletteName, marblesDrawn, mix, MOONLIT_INK, PALETTES, PAPER, paletteStylesheet, readPaletteName, rgba, ROSEWOOD_JADE, SLATE_STRUCTURE, TODAY, unitChannels, whenPaletteChanges, type Palette } from "./palette";
 import { fileShares, MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VEINS, MARBLE_VERTEX, MARBLE_VERTEX_PARS, marbleAmount, marbleCounts, marbleOf, marbleSeed, marbleShares, marbleTint, type SpatialKind } from "./views/forceGraphAppearance";
 
 describe("the palette", () => {
@@ -50,6 +50,11 @@ describe("the palette", () => {
     expect(isPaletteName("vividKinds")).toBe(false);
     expect(isPaletteName("toString")).toBe(false);
     expect(isPaletteName(undefined)).toBe(false);
+    // Display label renamed from "Today" to "Legacy" (2026-12-06); internal key "today" stays canonical and "legacy" is accepted as an alias.
+    expect(readPaletteName("today")).toBe("today");
+    expect(readPaletteName("legacy")).toBe("today");
+    expect(readPaletteName("graphiteVivid")).toBe("graphiteVivid");
+    expect(readPaletteName("unknown")).toBeUndefined();
   });
 
   it("finds a palette's ground light or dark by its page, never by its name", () => {

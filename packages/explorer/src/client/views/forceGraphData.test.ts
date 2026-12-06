@@ -164,18 +164,29 @@ it("surfaces documentation nodes and doc-to-doc links in docs-only mode when eve
   expect(structure.links).toContainEqual({ source: "related:README.md", target: "related:docs/guide.md", kind: "related-doc", count: 1, forward: 1, backward: 0 });
 });
 
-it("classifies code, test, asset, and unsupported archetypes consistently through the shared filter helper (2026-12-05)", () => {
+it("applies one identical exclusion rule across Show Code, Show Tests, Show Assets, and Show Unsupported Files (2026-12-06)", () => {
   for (const codeKind of ["implementation", "component", "interaction", "data-model", "workflow", "integration", "stub", "", undefined]) {
     expect(isCodeArchetype(codeKind), String(codeKind)).toBe(true);
-    expect(fileAllowedByFilters(codeKind, { showCode: false, showTests: true, showAssets: true, showUnsupported: true }, { excludeUnsupported: true })).toBe(false);
-    expect(fileAllowedByFilters(codeKind, { showCode: true, showTests: false, showAssets: false, showUnsupported: false }, { excludeUnsupported: true })).toBe(true);
+    expect(fileAllowedByFilters(codeKind, { showCode: false, showTests: true, showAssets: true, showUnsupported: true })).toBe(false);
+    expect(fileAllowedByFilters(codeKind, { showCode: true, showTests: false, showAssets: false, showUnsupported: false })).toBe(true);
   }
   for (const nonCode of ["test", "asset", "unsupported", "related-doc", "directory", "shell", "root-unsupported"]) {
     expect(isCodeArchetype(nonCode), nonCode).toBe(false);
   }
-  // 3D excludes unsupported files when showUnsupported is false; 2D keeps them eligible unless excludeUnsupported is set.
-  const hideUnsupported = { showCode: true, showTests: true, showAssets: false, showUnsupported: false };
-  expect(fileAllowedByFilters("unsupported", hideUnsupported, { excludeUnsupported: true })).toBe(false);
-  expect(fileAllowedByFilters("unsupported", hideUnsupported, { excludeUnsupported: false })).toBe(true);
-  expect(fileAllowedByFilters("unsupported", { ...hideUnsupported, showUnsupported: true }, { excludeUnsupported: true })).toBe(true);
+  const allOn = { showCode: true, showTests: true, showAssets: true, showUnsupported: true };
+  // Each of the four Display checkboxes controls only its own archetype with identical exclusion semantics in 2D and 3D.
+  const cases = [
+    ["implementation", "showCode"],
+    ["test", "showTests"],
+    ["asset", "showAssets"],
+    ["unsupported", "showUnsupported"]
+  ] as const;
+  for (const [archetype, key] of cases) {
+    expect(fileAllowedByFilters(archetype, allOn), `${archetype} allowed when all on`).toBe(true);
+    expect(fileAllowedByFilters(archetype, { ...allOn, [key]: false }), `${archetype} excluded when ${key} off`).toBe(false);
+    for (const [otherArchetype, otherKey] of cases) {
+      if (otherKey === key) continue;
+      expect(fileAllowedByFilters(otherArchetype, { ...allOn, [key]: false }), `${otherArchetype} unaffected when ${key} off`).toBe(true);
+    }
+  }
 });

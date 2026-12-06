@@ -23,17 +23,17 @@ import { loadGraph, localMapSettled } from "./still-picture";
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const REPO_PIN = "packages/explorer/src/client/views/forceGraphView.ts";
-/** The shells around a pin are held at one hop, the default these cases were written at until zero became it (2026-11-27). */
-const HOPS = 1;
+/** Flow with directory shells runs at zero hops, with hidden files one step past the picture held in shells. */
+const HOPS = 0;
 const ESTATE_PIN = "PaymentService/PaymentService.cs";
 const entry = (base: string, pin: string): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
   filters: { showTests: true, showAssets: false }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
 
-/** Choose the wrappers and the shells' depth before the page starts, as saved Tuning choices, keeping the suite's still Local Map search, its arrival at reading size, full-group shells (beyondHops: "everything") for full-tree shell geometry checks, and one hop. */
+/** Choose the wrappers and the shells' depth before the page starts, as saved Tuning choices. */
 async function choose(page: Page, look: GroupWrappers, shellDepth = getDefaultTuning().forceGraph.shellDepth): Promise<void> {
-  await page.addInitScript(([key, version, wrappers, depth, hops]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: wrappers, shellDepth: depth, beyondHops: "everything", hops } } }));
-  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, look, shellDepth, HOPS] as const);
+  await page.addInitScript(([key, version, wrappers, depth]) => {
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: wrappers, shellDepth: depth } } }));
+  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, look, shellDepth] as const);
 }
 
 /** The shells a pinned picture holds, by the page's own pure functions over the bundle, with some directories popped. */
@@ -41,7 +41,7 @@ async function expectedShells(page: Page, base: string, pin: string, depth: numb
   const graph = await loadGraph(page, base);
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
-  const scope = spatialScope(data.nodes, data.links, new Set([pin]), HOPS, pulls);
+  const scope = withoutUnreachedSeeds(spatialScope(data.nodes, data.links, new Set([pin]), HOPS, pulls), HOPS);
   return shellPicture({ nodes: data.nodes, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth, popped: new Set(popped),
     beside: connectedNeighbours(data.nodes, data.links, pulls), bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
 }
@@ -254,16 +254,11 @@ test("the one file of a directory beyond the hops stands as itself, dimmed like 
   await page.mouse.move(2, 2);
   const nodes = await renderedNodes(page);
   for (const id of expected.lone) expect(nodes.some(node => node.id === id), `${id} is drawn`).toBe(true);
-  // Dimmer than both the pinned subject and its direct 1-hop partners, sitting at the quiet beyond-hop frontier alpha (0.36 * 0.94, 2026-11-25).
+  // Dimmer than the pinned subject, sitting at the quiet beyond-hop frontier alpha (0.36 * 0.94, 2026-11-25).
   const pinned = nodes.find(node => node.id === pin)!;
-  const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
-  const scope = spatialScope(data.nodes, data.links, new Set([pin]), HOPS, link => linkPulls(link, "flow"));
-  const frontier = nodes.find(node => scope.hops.get(node.id) === HOPS && node.id !== pin && !node.id.startsWith("shell:"))!;
   for (const id of expected.lone) {
     const lone = nodes.find(node => node.id === id)!;
     expect(lone.opacity, `${id} is dimmed`).toBeLessThan(pinned.opacity);
-    expect(lone.opacity, `${id} is at or below direct-hop salience`).toBeLessThanOrEqual(frontier.opacity + 1e-3);
     expect(lone.opacity, `${id} sits at the beyond-hop frontier alpha`).toBeCloseTo(0.36 * 0.94, 3);
     expect(lone.ring, `${id} wears no ring`).toBe(false);
   }
@@ -292,45 +287,32 @@ test("the one file of a directory beyond the hops stands as itself, dimmed like 
  * the default, the picture is today's. This repository pinned on the view at one hop, the lever chosen as a saved tuning
  * and then moved in Tuning.
  */
-test("Beyond the Hops at the next step (default) holds only what is one step past the picture and draws no unreached seed; at everything all hidden files are shelled", async ({ page }) => {
+test("shells always hold only what is one step past the picture and draw no unreached seed; Beyond the Hops control is retired", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
-  await page.addInitScript(([key, version, hops]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin", hops } } }));
-  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, HOPS] as const);
+  await page.addInitScript(([key, version]) => {
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin" } } }));
+  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
   await page.goto(entry("/", REPO_PIN));
-  await expect(page.locator("#tuning-force-beyond-hops")).toHaveValue("next-step");
+  await expect(page.locator("#tuning-force-beyond-hops")).toHaveCount(0);
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
-  const hops = HOPS;
-  const reached = spatialScope(data.nodes, data.links, new Set([REPO_PIN]), hops, pulls);
-  const scope = withoutUnreachedSeeds(reached, hops);
+  const reached = spatialScope(data.nodes, data.links, new Set([REPO_PIN]), HOPS, pulls);
+  const scope = withoutUnreachedSeeds(reached, HOPS);
   const beside = connectedNeighbours(data.nodes, data.links, pulls);
   const horizon = shellPicture({ nodes: data.nodes, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth: 2, popped: new Set(),
-    beside, reach: "next-step", bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
-  const today = await expectedShells(page, "/", REPO_PIN, 2);
-  // What is held is one step past what is shown, and less than today holds; nothing two steps away.
+    beside, bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
   const held = [...horizon.shells.flatMap(shell => shell.files), ...horizon.lone];
   expect(held.length, "the next step holds files").toBeGreaterThan(0);
-  expect(held.length, "and fewer than everything holds").toBeLessThan([...today.shells.flatMap(shell => shell.files), ...today.lone].length);
   for (const file of held) expect([...beside.get(file) ?? []].some(neighbour => scope.hops.has(neighbour)), `${file} is one step past the picture`).toBe(true);
-  const unreached = [...reached.hops].filter(([, hop]) => hop > hops).map(([id]) => id);
+  const unreached = [...reached.hops].filter(([, hop]) => hop > HOPS).map(([id]) => id);
   expect(unreached.length, "this picture has unreached groups").toBeGreaterThan(0);
-  // Drawn so: the shells of the next step, the shown files and the lone ones, and no unreached seed nor its wrapper.
   await expect.poll(async () => (await drawnShells(page)).shells, { timeout: 30_000 }).toEqual(horizon.shells.map(shell => shell.id).sort());
   await expect.poll(async () => (await drawnShells(page)).nodes, { timeout: 30_000 }).toEqual([...scope.hops.keys(), ...horizon.lone].sort());
   const next = await drawnShells(page);
   for (const id of unreached) expect(next.nodes, `${id}, an unreached seed, is not drawn`).not.toContain(id);
   expect(next.wrapped.filter(id => !id.startsWith("shell:")), "no group is wrapped").toEqual([]);
-  // Everything, chosen in Tuning: today's picture, every hidden file held and every unreached group by its seed.
-  await page.evaluate(() => {
-    const select = document.getElementById("tuning-force-beyond-hops") as HTMLSelectElement;
-    select.value = "everything";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  await expect.poll(async () => (await drawnShells(page)).shells, { timeout: 30_000 }).toEqual(today.shells.map(shell => shell.id).sort());
-  await expect.poll(async () => (await drawnShells(page)).nodes, { timeout: 30_000 }).toEqual([...reached.hops.keys(), ...today.lone].sort());
 });
 
 /**
@@ -421,7 +403,7 @@ test("a shell over a chain shows every file it holds, and its pop leaves more th
   const pin = "tests/integration/programs/rosetta-manifest.json", java = "tests/integration/programs/java/rosetta";
   await observeGraph(page);
   await page.addInitScript(([key, version]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin", shellDepth: 4, hops: 1 } } }));
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin", shellDepth: 4 } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
   await page.clock.install();
   await page.goto(entry("/", pin));

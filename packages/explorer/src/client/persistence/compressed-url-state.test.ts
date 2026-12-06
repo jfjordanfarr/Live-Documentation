@@ -9,6 +9,7 @@ import {
   compressSnapshot,
   decompressSnapshot,
   scrubSnapshot,
+  resolveSharedLocalLayout,
   DEFAULT_SNAPSHOT,
 } from "./compressed-url-state";
 import type { UrlStateSnapshot, CompressedPayload } from "./compressed-url-state";
@@ -171,20 +172,20 @@ describe("compress/decompress round-trip", () => {
     expect(restored.filters).toEqual(DEFAULT_SNAPSHOT.filters);
   });
 
-  it("preserves explicit Off and two hops in a shared link over the new factory defaults", () => {
-    const snapshot = { ...DEFAULT_SNAPSHOT, layout: { forceGraph: { groupWrappers: "off" as const, hops: 2 } } };
+  it("preserves explicit Off and custom shell depth in a shared link over the factory defaults", () => {
+    const snapshot = { ...DEFAULT_SNAPSHOT, layout: { forceGraph: { groupWrappers: "off" as const, shellDepth: 4 } } };
     const restored = decompressSnapshot(compressSnapshot(snapshot));
     expect(restored.layout).toEqual(snapshot.layout);
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).forceGraph).toMatchObject({ groupWrappers: "off", hops: 2 });
+    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).forceGraph).toMatchObject({ groupWrappers: "off", shellDepth: 4 });
   });
 
   it("keeps the viewer's preferences for fields omitted by an older or partial shared link", () => {
     const tuning = getDefaultTuning();
     tuning.forceGraph.groupWrappers = "off";
-    tuning.forceGraph.hops = 2;
-    expect(applyLayoutSettings(tuning, payloadToSnapshot({ v: 3 }).layout).forceGraph).toMatchObject({ groupWrappers: "off", hops: 2 });
+    tuning.forceGraph.shellDepth = 4;
+    expect(applyLayoutSettings(tuning, payloadToSnapshot({ v: 3 }).layout).forceGraph).toMatchObject({ groupWrappers: "off", shellDepth: 4 });
     const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: { forceGraph: { gravity: 0.03 } } }));
-    expect(applyLayoutSettings(tuning, restored.layout).forceGraph).toMatchObject({ groupWrappers: "off", hops: 2, gravity: 0.03 });
+    expect(applyLayoutSettings(tuning, restored.layout).forceGraph).toMatchObject({ groupWrappers: "off", shellDepth: 4, gravity: 0.03 });
   });
 
   it("round-trips a complex snapshot with pins, a 3D perspective, directories and filters", () => {
@@ -437,7 +438,7 @@ describe("the path's destination", () => {
   });
 });
 
-describe("the Knowledge Sources panel's start", () => {
+describe("the Knowledge Center panel's start", () => {
   it("is omitted for the entry points, rides the payload apart from the path's destination, and is scrubbed like it", () => {
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).a).toBeUndefined();
     const file = snapshotToPayload({ ...DEFAULT_SNAPSHOT, reachFrom: { kind: "file", nodeId: "src/cli.ts" }, destination: { kind: "directory", directory: "src" } });
@@ -620,5 +621,61 @@ describe("independently shared reading", () => {
     expect(restored.selectedNodeId).toBeNull();
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).u).toBeUndefined();
     expect(payloadToSnapshot({ v: 3, u: [null, { nodeId: "a", open: "false" }] as never }).reading).toEqual([]);
+  });
+});
+
+describe("shared link 2D Structure vs Flow layout preservation (2026-12-06)", () => {
+  it("omits z for DEFAULT_SNAPSHOT and round-trips explicit structure or flow on pinned-file and open-directory links", () => {
+    expect(snapshotToPayload(DEFAULT_SNAPSHOT).z).toBeUndefined();
+    expect(decompressSnapshot(compressSnapshot(DEFAULT_SNAPSHOT)).localLayout).toBeUndefined();
+
+    for (const localLayout of ["structure", "flow"] as const) {
+      const pinnedFile: UrlStateSnapshot = {
+        ...DEFAULT_SNAPSHOT,
+        selectedNodeId: "src/a.ts",
+        pinSet: addPin(EMPTY_PIN_SET, "src/a.ts", "*"),
+        localLayout
+      };
+      const payload = snapshotToPayload(pinnedFile);
+      expect(payload.z).toBe(localLayout);
+      const restored = decompressSnapshot(compressSnapshot(pinnedFile));
+      expect(restored.localLayout).toBe(localLayout);
+      expect(restored.pinSet).toEqual(pinnedFile.pinSet);
+    }
+
+    // Legacy "grid" alias reads as "structure"; unknown strings are ignored.
+    expect(payloadToSnapshot({ v: 3, z: "grid" as unknown as "structure" }).localLayout).toBe("structure");
+    expect(payloadToSnapshot({ v: 3, z: "spiral" as unknown as "structure" }).localLayout).toBeUndefined();
+  });
+
+  it("respects the sharing user's Structure or Flow choice over the recipient's preference, and falls back on older links", () => {
+    const structureLink = decompressSnapshot(compressSnapshot({
+      ...DEFAULT_SNAPSHOT,
+      selectedNodeId: "src/a.ts",
+      pinSet: addPin(EMPTY_PIN_SET, "src/a.ts", "*"),
+      localLayout: "structure"
+    }));
+    const flowLink = decompressSnapshot(compressSnapshot({
+      ...DEFAULT_SNAPSHOT,
+      selectedNodeId: "src/a.ts",
+      pinSet: addPin(EMPTY_PIN_SET, "src/a.ts", "*"),
+      localLayout: "flow"
+    }));
+    // Sharing user's choice wins regardless of recipient's enabled layout.
+    expect(resolveSharedLocalLayout(structureLink, "flow")).toBe("structure");
+    expect(resolveSharedLocalLayout(structureLink, undefined)).toBe("structure");
+    expect(resolveSharedLocalLayout(flowLink, "structure")).toBe("flow");
+    expect(resolveSharedLocalLayout(flowLink, undefined)).toBe("flow");
+
+    // Older link carrying legacy layout.localMap.directoryLayout without z is still respected.
+    const legacyFlow = payloadToSnapshot({ v: 3, n: "src/a.ts", l: { localMap: { directoryLayout: "flow" } } });
+    expect(legacyFlow.localLayout).toBeUndefined();
+    expect(resolveSharedLocalLayout(legacyFlow, "structure")).toBe("flow");
+
+    // Older link specifying neither z nor directoryLayout falls back to the recipient's enabled preference (or null on cold start).
+    const legacyUnset = payloadToSnapshot({ v: 3, n: "src/a.ts", p: [{ n: "src/a.ts", s: "*" }] });
+    expect(resolveSharedLocalLayout(legacyUnset, "structure")).toBe("structure");
+    expect(resolveSharedLocalLayout(legacyUnset, "flow")).toBe("flow");
+    expect(resolveSharedLocalLayout(legacyUnset, undefined)).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { pathAddress } from "./search-bar";
 import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localMapStill } from "./still-picture";
@@ -247,4 +247,78 @@ test("2D Structure is disabled only while an explicit Path is shown, and re-enab
   await page.click("#search-destination-clear");
   await settled2D(page);
   await expect(structureBtn).not.toHaveAttribute("aria-disabled", "true");
+});
+
+test("shared pinned-file links preserve the sharing user's Structure or Flow choice without mutating the recipient's saved preference (2026-12-06)", async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const cli = "scripts/live-docs/cli.ts";
+  const origin = new URL(baseURL!).origin;
+
+  // 1. Sharing user pins cli.ts, switches to Structure, and copies their URL.
+  const sharerCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const sharer = await sharerCtx.newPage();
+  await seed2D(sharer);
+  await sharer.goto(`/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    selectedNodeId: cli,
+    pinSet: { entries: [{ nodeId: cli, symbol: "*" }] },
+    retentionOrder: [cli]
+  })}`);
+  await settled2D(sharer);
+  await sharer.getByRole("button", { name: "Structure", exact: true }).click();
+  await settled2D(sharer);
+  await expect.poll(() => {
+    const s = new URL(sharer.url()).searchParams.get("s");
+    return s ? decompressSnapshot(s).localLayout : undefined;
+  }).toBe("structure");
+  const sharedStructureUrl = sharer.url();
+
+  // Switch back to Flow and copy that URL too.
+  await sharer.getByRole("button", { name: "Flow", exact: true }).click();
+  await settled2D(sharer);
+  await expect.poll(() => {
+    const s = new URL(sharer.url()).searchParams.get("s");
+    return s ? decompressSnapshot(s).localLayout : undefined;
+  }).toBe("flow");
+  const sharedFlowUrl = sharer.url();
+  await sharerCtx.close();
+
+  // 2. Recipient whose own saved layout is Flow opens the shared Structure pinned-file link -> opens in Structure, storage untouched.
+  const seededFlow = JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, moveMs: 0, directoryLayout: "flow" } } });
+  const recipientFlowCtx = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: PERSISTED_UI_KEY, value: seededFlow }] }] }
+  });
+  const recipientFlow = await recipientFlowCtx.newPage();
+  await recipientFlow.goto(sharedStructureUrl);
+  await settled2D(recipientFlow);
+  await expect(recipientFlow.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(recipientFlow.locator("#map-connections .connection-path")).toHaveCount(0);
+  expect(await recipientFlow.evaluate(key => localStorage.getItem(key), PERSISTED_UI_KEY)).toBe(seededFlow);
+
+  // 3. Same recipient opens a legacy pinned-file link with no z field -> falls back to their enabled Flow preference.
+  const legacyPinnedUrl = `/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    selectedNodeId: cli,
+    pinSet: { entries: [{ nodeId: cli, symbol: "*" }] },
+    retentionOrder: [cli]
+  })}`;
+  await recipientFlow.goto(legacyPinnedUrl);
+  await settled2D(recipientFlow);
+  await expect(recipientFlow.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await recipientFlowCtx.close();
+
+  // 4. Recipient whose default preference is Structure opens the shared Flow pinned-file link -> opens in Flow.
+  const recipientStructCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const recipientStruct = await recipientStructCtx.newPage();
+  await seed2D(recipientStruct);
+  await recipientStruct.goto(sharedFlowUrl);
+  await settled2D(recipientStruct);
+  await expect(recipientStruct.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(await recipientStruct.locator("#map-connections .connection-path:not(.bundle-run)").count()).toBeGreaterThan(0);
+  await recipientStructCtx.close();
 });

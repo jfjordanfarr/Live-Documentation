@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { AT_READING_SIZE, dragBy, keepGrowingComposition, LOCAL_MAP, localMapSettled, panIntoView } from "./still-picture";
+import { AT_READING_SIZE, dragBy, LOCAL_MAP, localMapSettled, panIntoView } from "./still-picture";
 
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
 const config = "tests/integration/programs/csharp/estate/PaymentService/App.config";
@@ -34,9 +34,6 @@ async function stableSubject(page: Page): Promise<{ x: number; y: number; width:
   });
 }
 
-/** Every journey here reads the growing composition, which Card Text no longer defaults to (2026-11-05). */
-test.beforeEach(async ({ page }) => { await keepGrowingComposition(page); });
-
 test("header growth does not pull a deliberately offscreen title back into view", async ({ page }) => {
   await page.goto(entry);
   const title = page.locator(`.node-card[data-id="${payment}"] .node-title`);
@@ -56,7 +53,7 @@ test("header growth does not pull a deliberately offscreen title back into view"
 test("a growing pin header keeps a previously visible acted-on title below its new edge", async ({ page }) => {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 1200, searchStarts: 0, cardText: "grow" } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 1200, searchStarts: 0 } } })
   });
   await page.setViewportSize({ width: 900, height: 700 });
   await page.goto(entry);
@@ -178,7 +175,7 @@ test.describe("phone reading", () => {
     // second and a half after it lands, under the case's taps.
     await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
       // With the growing composition every journey of this file reads (the beforeEach above), which a whole stored state would otherwise replace.
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardText: "grow" } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
     });
     await page.goto(entry);
     const subject = page.locator(`.node-card[data-id="${payment}"]`);
@@ -216,14 +213,12 @@ test.describe("phone reading", () => {
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("[role='menu']")), { message: "the menu keeps the focus after the finger lifts" }).toBe(true);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();
-    // Since November 5 a tap on the card's body opens nothing: the file's name folds and opens its reading, and the
-    // evidence reader lives in the More menu above.
     await subject.locator(".node-path").tap();
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
     const name = subject.locator(".local-file-name");
     await name.tap();
-    await expect(name).toHaveAttribute("aria-expanded", "false");
-    await expect(read).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
+    await page.keyboard.press("Escape");
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
     // The menu's other presses are what they were: one outside it closes it, and one on an item acts.
     const more = subject.locator(".local-file-more");
@@ -251,7 +246,7 @@ test.describe("phone reading", () => {
     // reads the composition that ships, fixed slots; the growing one's picture on a phone has no point of a wire's
     // reach in view that is clear of every card by that much.
     await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardText: "slots" } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
     });
     await page.goto(entry);
     await page.locator(`.node-card[data-id="${payment}"]`).waitFor();

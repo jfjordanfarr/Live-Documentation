@@ -18,15 +18,11 @@ import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapStill, scoreText, SHELF
  * steps press by press.
  */
 const payment = "PaymentService/PaymentService.cs";
-const estate = (zoomLooks?: "stepped" | "three"): string => `/samples/estate/?s=${compressSnapshot({
+const estate = (): string => `/samples/estate/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: payment,
   pinSet: { entries: [{ nodeId: payment, symbol: "*" }] },
   // The probe links' reading choices (2026-11-10): the file's Purpose folded, PaymentService's description kept open.
-  reading: [{ nodeId: payment, open: false }, { nodeId: payment, symbol: "PaymentService", open: true }],
-  // A link that carries a setting resets every lever it does not name, the arrival among them, over what the browser
-  // stored. The three looks are the default and are not carried; the ladder is, so its link says that the case begins
-  // at reading size, as the stored state says it for the others (2026-11-22).
-  ...(zoomLooks ? { layout: { localMap: zoomLooks === "stepped" ? { zoomLooks, arrival: "reading" as const } : { zoomLooks } } } : {})
+  reading: [{ nodeId: payment, open: false }, { nodeId: payment, symbol: "PaymentService", open: true }]
 })}`;
 
 /** The smallest size on screen, in pixels at 1440×960 and DPR 1, of any text or control a slot card draws past reading. */
@@ -40,7 +36,7 @@ test.beforeEach(async ({ page }) => {
   // this spec holds the composition of a card whose box no zoom changes, the overview look's included.
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, overviewFiles: "keep" } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
 });
 
@@ -256,7 +252,7 @@ async function walk(page: Page): Promise<{ out: Reading[]; back: Reading[] }> {
 
 test("with three looks, a slot card changes only at two edges, each the same both ways, and nothing changes inside a look", async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto(estate("three"));
+  await page.goto(estate());
   await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
   await localMapStill(page);
   await page.mouse.move(120, 400);
@@ -282,6 +278,7 @@ test("with three looks, a slot card changes only at two edges, each the same bot
     for (const { each, where } of inside) {
       // Every visible name's text, lines and ellipsis are those the look showed first.
       expect.soft(each.names, `${look}, ${where}: names`).toEqual(reference.each.names);
+      expect.soft(each.cards, `${look}, ${where}: card boxes within look`).toEqual(reference.each.cards);
       // Every held part keeps its size in the map's own units: on screen it simply follows the zoom.
       expect.soft(Object.keys(each.held).sort(), `${look}, ${where}: held parts`).toEqual(Object.keys(reference.each.held).sort());
       for (const [part, size] of Object.entries(each.held)) {
@@ -292,8 +289,8 @@ test("with three looks, a slot card changes only at two edges, each the same bot
   }
   for (const [index, each] of [...out, ...back].entries()) {
     const where = `${index <= 10 ? "out" : "back"} press ${index % 11}, ${each.look}`;
-    // A card's box never changes with zoom.
-    expect.soft(each.cards, `${where}: card boxes`).toEqual(first.cards);
+    // Between reading and connections, a card's box never changes; overview compacts into files-only cards.
+    if (each.look !== "overview") expect.soft(each.cards, `${where}: card boxes`).toEqual(first.cards);
     // Past reading, every row's head stays inside its card and clear of the other rows, no border runs through it.
     expect.soft(each.broken, `${where}: boxes`).toEqual([]);
     // In overview, where a file's name is the card's only text, no line of it ends inside a word that fits a line.
@@ -462,7 +459,7 @@ test("the far looks' standard for a name counts a shortened name apart, and stil
 
 test("in the connections and overview looks a symbol's name is cut only where its row holds no further line of it", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto(estate("three"));
+  await page.goto(estate());
   await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
   await still(page);
   await page.mouse.move(120, 400);
@@ -499,7 +496,7 @@ const SEGOE_LINES = ["400", "700"].map(weight => `@font-face { font-family: "Seg
 async function openUnder(browser: Browser, path: string, subject: string, lines: "fallback" | "segoe", presses: number) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, zoomLooks: "three", overviewFiles: "keep" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   if (lines === "segoe") await context.addInitScript(css => {
     const add = (): void => { const style = document.createElement("style"); style.textContent = css; document.documentElement.appendChild(style); };
@@ -714,7 +711,7 @@ test("on the folded picture, at every look out to the overview, no name of a car
 test("in the connections look a card's counts stand at the look's held size or not at all, and +N connections still reveals", async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, zoomLooks: "three", overviewFiles: "keep" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   const links = "scripts/doc-tools/documentationLinks.ts";
   await page.goto("/?view=local&dir=scripts/doc-tools");
@@ -755,55 +752,12 @@ test("in the connections look a card's counts stand at the look's held size or n
   await expect(page.locator(`.node-card[data-id="${links}"]`)).toHaveClass(/file-pinned/u);
 });
 
-test("stepped, chosen by a link, still reports the card ladder's bands and steps at every press", async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.goto(estate("stepped"));
-  await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
-  await localMapStill(page);
-  const states = [await page.locator("#map-container").evaluate(map => `${(map as HTMLElement).dataset.lod} ${(map as HTMLElement).dataset.step} ${(map as HTMLElement).dataset.look ?? "-"}`)];
-  for (let press = 1; press <= 10; press += 1) {
-    await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
-    await localMapStill(page);
-    states.push(await page.locator("#map-container").evaluate(map => `${(map as HTMLElement).dataset.lod} ${(map as HTMLElement).dataset.step} ${(map as HTMLElement).dataset.look ?? "-"}`));
-  }
-  expect(states).toEqual([
-    "reading 0 -", "reading 1 -", "middle 2 -", "middle 3 -", "middle 4 -", "far 5 -", "far 6 -",
-    "overview 7 -", "overview 8 -", "overview 9 -", "overview 10 -"
-  ]);
-  await expect(page.locator("#map-container")).not.toHaveAttribute("data-looks", /./u);
-});
-
-test("the three looks are the default, the ladder is chosen in Tuning, kept for the next visit and carried by the page's link", async ({ page }) => {
-  // Without a switch the page shows the three looks (2026-11-13: the owner judges what the build shows unswitched).
+test("the three looks are always active and the retired Zoom Looks lever is absent", async ({ page }) => {
   await page.goto(estate());
   await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
   await localMapStill(page);
   await expect(page.locator("#map-container")).toHaveAttribute("data-looks", "three");
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  const control = page.locator("#tuning-zoom-looks");
-  await expect(control).toHaveValue("three");
-  await control.selectOption("stepped");
-  await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
-  await localMapStill(page);
-  await expect(page.locator("#map-container")).not.toHaveAttribute("data-looks", /./u);
-  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}"), PERSISTED_UI_KEY);
-  expect(saved.tuning.localMap.zoomLooks).toBe("stepped");
-  // The page's own link shows the ladder to a visitor with no saved choice.
-  const link = page.url();
-  const fresh = await page.context().browser()!.newContext({ viewport: { width: 1440, height: 960 } });
-  const visitor = await fresh.newPage();
-  await visitor.goto(link);
-  await visitor.locator(`.node-card[data-id="${payment}"]`).waitFor();
-  await localMapStill(visitor);
-  await expect(visitor.locator("#map-container")).toHaveAttribute("data-lod", "reading");
-  await expect(visitor.locator("#map-container")).not.toHaveAttribute("data-looks", /./u);
-  await fresh.close();
-  // A link that carries the 2D map's settings but no Zoom Looks, as every link made before the trial does, opens in the
-  // three looks, even in this browser, whose own tuning now holds the ladder.
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: payment, layout: { localMap: { columnGap: 72 } } })}`);
-  await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
-  await localMapStill(page);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-looks", "three");
+  await expect(page.locator("#tuning-zoom-looks")).toHaveCount(0);
 });
 
 /**
@@ -848,15 +802,15 @@ test("a change of look moves the held parts where motion is welcome, and nothing
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1, reducedMotion });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, overviewFiles: "keep" } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
     });
     const page = await context.newPage();
-    await page.goto(estate("three"));
+    await page.goto(estate());
     await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
     await still(page);
     counts[reducedMotion] = [];
-    // Out across both edges and back across both: each press that changes the look is read over the frames after it.
-    for (const [button, presses] of [["Zoom Out", 7], ["Zoom In", 7]] as const) {
+    // Out across reading → connections and back across connections → reading.
+    for (const [button, presses] of [["Zoom Out", 3], ["Zoom In", 3]] as const) {
       for (let press = 1; press <= presses; press += 1) {
         const before = await page.locator("#map-container").getAttribute("data-look");
         const motion = await motionAfterPress(page.getByRole("button", { name: button, exact: true }));
@@ -867,13 +821,10 @@ test("a change of look moves the held parts where motion is welcome, and nothing
     }
     await context.close();
   }
-  // Two changes each way; the check sees motion where it is welcome, so it can see it where it is not.
-  expect(counts["no-preference"].length).toBe(4);
+  expect(counts["no-preference"].length).toBe(2);
   for (const motion of counts["no-preference"]) expect(motion.advancing.length, JSON.stringify(motion)).toBeGreaterThan(0);
-  // Where the person prefers reduced motion a change of look draws nothing in motion: no animation held or running in
-  // the map, and no fade's class.
-  expect(counts.reduce.length).toBe(4);
-  expect(counts.reduce, JSON.stringify(counts.reduce)).toEqual([0, 1, 2, 3].map(() => ({ advancing: [], seen: [], fading: false })));
+  expect(counts.reduce.length).toBe(2);
+  expect(counts.reduce, JSON.stringify(counts.reduce)).toEqual([0, 1].map(() => ({ advancing: [], seen: [], fading: false })));
 });
 
 /**
@@ -934,12 +885,12 @@ const moment = (page: Page) => page.evaluate(() => {
 
 test("at each change of look, nothing held is drawn larger on screen than before or after it, and no name line leaves its card or lies over a row still drawn", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto(estate("three"));
+  await page.goto(estate());
   await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
   await still(page);
   await page.mouse.move(120, 400);
   const changes: string[] = [];
-  for (const [button, presses] of [["Zoom Out", 7], ["Zoom In", 7]] as const) {
+  for (const [button, presses] of [["Zoom Out", 3], ["Zoom In", 3]] as const) {
     for (let press = 1; press <= presses; press += 1) {
       const before = await moment(page);
       await page.getByRole("button", { name: button, exact: true }).click();
@@ -982,5 +933,5 @@ test("at each change of look, nothing held is drawn larger on screen than before
       }
     }
   }
-  expect(changes).toEqual(["reading → connections", "connections → overview", "overview → connections", "connections → reading"]);
+  expect(changes).toEqual(["reading → connections", "connections → reading"]);
 });

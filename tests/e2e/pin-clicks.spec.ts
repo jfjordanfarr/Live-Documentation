@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { keepGrowingComposition, localMapSettled, panIntoView } from "./still-picture";
+import { localMapSettled, panIntoView } from "./still-picture";
 
 /**
  * Direct Pin controls retain what they name while a name's click reads its description (2026-11-05; from 2026-10-19 to
@@ -24,7 +24,6 @@ const PAYMENT_RESULT = "Portal/Models/PaymentResultModel.cs";
 test.use({ viewport: { width: 1600, height: 1000 } });
 
 /** These journeys read the growing composition's recorded facts and in-place descriptions, so they keep it (2026-11-05). */
-test.beforeEach(async ({ page }) => { await keepGrowingComposition(page); });
 
 /** The pins the address carries, as file#symbol. */
 const pins = (page: Page): string[] => {
@@ -173,9 +172,9 @@ for (const gesture of [
   });
 }
 
-test("from Knowledge Sources, one symbol of a far file is one pin in five clicks", async ({ page }) => {
+test("from Knowledge Center, one symbol of a far file is one pin in five clicks", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Knowledge Sources", exact: true }).click();
+  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
   const listed = page.locator("#view-sources").getByText("branches.ts", { exact: true }).first();
   // The panel folds its groups; each closed one above the file is clicked open
   await listed.evaluate(element => {

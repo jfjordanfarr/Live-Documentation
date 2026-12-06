@@ -68,12 +68,12 @@ describe("parseLinkArgs", () => {
     ]);
   });
 
-  it("refuses Hops the page does not offer, a layout and a switch value it does not know, an option twice, and words that are no option", () => {
-    for (const hops of ["5", "-1", "1.5", "one"]) expect(() => parseLinkArgs(["--hops", hops])).toThrow(hops === "-1" ? "--hops takes a value." : "--hops takes a whole number from 0 to 4");
+  it("refuses a layout and a switch value it does not know, an option twice, and words that are no option", () => {
+    expect(() => parseLinkArgs(["--hops", "1"])).toThrow("--hops is not an option.");
     expect(() => parseLinkArgs(["--layout", "tree"])).toThrow("--layout takes structure or flow.");
     expect(() => parseLinkArgs(["--tests", "off"])).toThrow("--tests takes shown or hidden.");
     expect(() => parseLinkArgs(["--subject", "src/a.ts", "--subject", "src/b.ts"])).toThrow("--subject is given twice; give it once.");
-    expect(() => parseLinkArgs(["--hops", "1", "--hops", "2"])).toThrow("--hops is given twice");
+    expect(() => parseLinkArgs(["--layout", "flow", "--layout", "structure"])).toThrow("--layout is given twice");
     expect(() => parseLinkArgs(["--link"])).toThrow("--link is not an option.");
     expect(() => parseLinkArgs(["src/a.ts"])).toThrow("src/a.ts is not an option; pin a file with --pin.");
   });
@@ -87,7 +87,7 @@ describe("snapshotOf", () => {
     expect(made.selectedNodeId).toBe("src/a.ts");
     expect(made.layout, "every layout setting a fresh page writes").toEqual(layoutSettingsOf(getDefaultTuning()));
     expect(state("--pin", "src/a.ts")).toEqual({
-      perspective: "2d", layout: null, hops: null, subject: "src/a.ts", pins: [{ file: "src/a.ts" }], destination: null, display: COLD
+      perspective: "2d", layout: "flow", subject: "src/a.ts", pins: [{ file: "src/a.ts" }], destination: null, display: COLD
     });
   });
 
@@ -137,28 +137,24 @@ describe("snapshotOf", () => {
     ]);
   });
 
-  it("in 3D opens in Structure as a fresh page does, carries the Hops the layout draws, the fewest when none is asked, and refuses fewer than it draws", () => {
-    expect(state("--pin", "src/a.ts", "--3d")).toMatchObject({ perspective: "3d", layout: "structure", hops: 1 });
-    expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow")).toMatchObject({ perspective: "3d", layout: "flow", hops: 0 });
-    // A fresh page's Tuning, Hops among it: Structure draws one at the least, and a press to Flow shows zero, as on a fresh page.
+  it("in 3D opens in Structure as a fresh page does, and carries explicit --layout in both 2D and 3D", () => {
+    expect(state("--pin", "src/a.ts", "--3d")).toMatchObject({ perspective: "3d", layout: "structure" });
+    expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow")).toMatchObject({ perspective: "3d", layout: "flow" });
     expect(snapshot("--pin", "src/a.ts", "--3d").layout).toEqual(layoutSettingsOf(getDefaultTuning()));
     expect(snapshot("--pin", "src/a.ts", "--3d", "--layout", "flow").layout).toEqual(layoutSettingsOf(getDefaultTuning()));
-    // A 2D link carries the same layout, for the press of its 3D button.
+    // A 2D link defaults to Flow when pinning files and Structure when opening directories, and honours explicit --layout.
     expect(snapshot("--pin", "src/a.ts").spatialLayout).toBe("structure");
-    const fresh = getDefaultTuning();
-    expect(snapshot("--pin", "src/a.ts", "--3d", "--hops", "2").layout, "the Hops asked, every other setting a fresh page's")
-      .toEqual(layoutSettingsOf({ ...fresh, forceGraph: { ...fresh.forceGraph, hops: 2 } }));
-    expect(snapshot("--pin", "src/a.ts", "--3d").layout?.forceGraph?.groupWrappers, "the Group Wrappers named, so the floor is exact").toBe("skin");
-    expect(state("--pin", "src/a.ts", "--3d", "--hops", "2")).toMatchObject({ hops: 2 });
-    expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure")).toMatchObject({ layout: "structure", hops: 1 });
-    expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure", "--hops", "3")).toMatchObject({ layout: "structure", hops: 3 });
-    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "structure", "--hops", "0"))
-      .toBe("The Structure layout draws at least 1 hop, so the page would show 1 for --hops 0; give --hops 1 or more, or leave it out.");
+    expect(snapshot("--pin", "src/a.ts").localLayout).toBe("flow");
+    expect(snapshot("--pin", "src/a.ts", "--layout", "structure").localLayout).toBe("structure");
+    expect(state("--pin", "src/a.ts", "--layout", "structure")).toMatchObject({ perspective: "2d", layout: "structure" });
+    expect(state("--open", "src")).toMatchObject({ perspective: "2d", layout: "structure" });
+    expect(state("--open", "src", "--layout", "flow")).toMatchObject({ perspective: "2d", layout: "flow" });
+    expect(snapshot("--pin", "src/a.ts", "--3d").layout?.forceGraph?.groupWrappers).toBe("skin");
+    expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure")).toMatchObject({ layout: "structure" });
   });
 
-  it("refuses what only the 3D map draws when 2D is asked", () => {
-    expect(refusal("--pin", "src/a.ts", "--hops", "1")).toBe("--hops shapes the 3D map; add --3d, or leave it out for the 2D map.");
-    expect(refusal("--pin", "src/a.ts", "--layout", "structure")).toBe("--layout shapes the 3D map; add --3d, or leave it out for the 2D map.");
+  it("refuses what only the 3D map draws when 2D is asked, and --layout structure with --to in 2D", () => {
+    expect(refusal("--pin", "src/a.ts", "--layout", "structure", "--to", "src/b.ts")).toBe("--layout structure is unavailable with --to; paths always stand in flow order.");
     expect(refusal("--pin", "src/a.ts", "--related-docs", "shown")).toBe("--related-docs shown draws documents in the 3D map only; add --3d.");
     expect(refusal("--pin", "src/a.ts", "--citing-docs", "shown")).toBe("--citing-docs shown draws documents in the 3D map only; add --3d.");
     expect(state("--pin", "src/a.ts", "--related-docs", "hidden").display.relatedDocs).toBe(false);
@@ -206,7 +202,7 @@ describe("snapshotOf", () => {
   });
 
   it("writes an address the page's own reader reads back as the state made", () => {
-    const made = snapshot("--open", "lib", "--pin", "src/a.ts#alpha", "--3d", "--hops", "1", "--to", "src/b.ts");
+    const made = snapshot("--open", "lib", "--pin", "src/a.ts#alpha", "--3d", "--to", "src/b.ts");
     const read = decompressSnapshot(new URLSearchParams(addressOf(made).slice(1)).get("s")!);
     expect(read.pinSet).toEqual(made.pinSet);
     expect([...read.openDirectories]).toEqual([...made.openDirectories]);

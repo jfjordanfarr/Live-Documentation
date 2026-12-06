@@ -13,30 +13,6 @@ async function settled(page: Page): Promise<void> {
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
 }
 
-test("the visible hops control narrows a neighborhood without losing pins and survives sharing", async ({ page }) => {
-  test.setTimeout(60_000);
-  await observeGraph(page);
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: "Portal/Services/GatewayClient.cs", layout: { forceGraph: { hops: 2 } } })}`);
-  await settled(page);
-  const before = currentSnapshot(page);
-  // Skin represents the omitted files with shells; narrowing applies to the explicit file neighborhood, not its body count.
-  const files = new Set((await loadGraph(page, "/samples/estate/")).nodes.map(node => node.id));
-  const shownFiles = async () => (await renderedNodes(page)).map(node => node.id).filter(id => files.has(id));
-  const two = await shownFiles();
-  const hops = page.getByRole("combobox", { name: "Hops shown", exact: true });
-  await hops.selectOption("1");
-  await settled(page);
-  const one = await shownFiles();
-  expect(one.length).toBeLessThan(two.length);
-  expect(one.every(id => two.includes(id))).toBe(true);
-  expect(currentSnapshot(page)).toMatchObject({ pinSet: before.pinSet, selectedNodeId: before.selectedNodeId, layout: { forceGraph: { hops: 1 } } });
-  await expect(page.locator("#tuning-force-hops")).toHaveValue("1");
-  await page.reload();
-  await settled(page);
-  await expect(hops).toHaveValue("1");
-  expect((await shownFiles()).sort()).toEqual(one.sort());
-});
-
 /**
  * A file that stands alone, of no group: the C# Rosetta program's project file, which references no project and which
  * no solution names. The estate held one, Estate.sln, until its readers read a solution (2026-11-21): it now depends on
@@ -94,7 +70,7 @@ test("directory discovery survives a layout switch without opening or pinning it
   test.setTimeout(60_000);
   await observeGraph(page);
   // Bare hubs discover; a Skin frontier cell instead opens its directory.
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { groupWrappers: "off", hops: 2 } } })}`);
+  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { groupWrappers: "off" } } })}`);
   await settled(page);
   // A hub not asked about is named on approach or hover (2026-11-02): hovering it names it for the click.
   const hoverHub = async (id: string): Promise<void> => {

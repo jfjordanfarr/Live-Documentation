@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   // a card, which Pin That Many Use folds by default since 2026-12-04, so it asks for every card (EVERY_CARD).
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, overviewFiles: "keep" } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
   });
 });
 
@@ -286,27 +286,10 @@ test("zooming out stops where the whole of a large map stands in the frame, beyo
   await expect(page.getByRole("button", { name: "Zoom Out", exact: true })).toBeEnabled();
 });
 
-test("zooming out a small map stops at the ladder's last step, where its drawing stops changing", async ({ page }) => {
+test("zooming out a small map stops at the ladder's last step, in the overview look", async ({ page }) => {
   test.setTimeout(120_000);
-  // The stepped ladder, whose last step the map reports; the three looks have a case of their own below.
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, zoomLooks: "stepped" } } })
-  });
-  await open(page, payment);
-  const scales = await walkToFarthest(page);
-  // The estate's payment service and its neighbours stand whole in the frame long before the last step. Each scale is
-  // read from the computed transform, six significant digits, so two readings agree to about 3e-6 each.
-  expect(Math.abs(scales.at(-1)! / (scales[0] * STEP_RATIO ** -LAST_STEP) - 1)).toBeLessThan(1e-5);
-  expect(scales).toHaveLength(LAST_STEP + 1);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-step", String(LAST_STEP));
-});
-
-test("in the three looks too, zooming out a small map stops at the ladder's last step, in the overview look", async ({ page }) => {
-  test.setTimeout(120_000);
-  // The default since 2026-11-13: the far limit is the same, and the look there is the overview, whose drawing a further
-  // press could not change.
-  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, zoomLooks: "three", overviewFiles: "keep" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   await open(page, payment);
   const scales = await walkToFarthest(page);

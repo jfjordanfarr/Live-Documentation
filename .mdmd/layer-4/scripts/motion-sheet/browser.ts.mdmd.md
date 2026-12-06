@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/browser.ts`
-- Generated At: 2026-12-04T13:34:52.817Z
+- Generated At: 2026-12-06T06:00:01.314Z
 
 ## Authored
 ### Purpose
@@ -67,7 +67,7 @@ How a capture runs, beside its scenario.
 
 #### `openPage` {#symbol-openpage}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/browser.ts#L98)
+- Source: [source](../../../../scripts/motion-sheet/browser.ts#L96)
 - Parameters: `browser`: `Browser`; `scenario`: [`Scenario`](./scenarios.ts.mdmd.md#symbol-scenario); `options`: [`CaptureOptions`](#symbol-captureoptions)
 
 ##### `openPage` — Summary
@@ -75,14 +75,14 @@ A fresh context and page for one capture, the scenario's tuning written before t
 
 #### `addressOf` {#symbol-addressof}
 - Type: const
-- Source: [source](../../../../scripts/motion-sheet/browser.ts#L116)
+- Source: [source](../../../../scripts/motion-sheet/browser.ts#L114)
 
 ##### `addressOf` — Summary
 The scenario's address under a served site.
 
 #### `mapStill` {#symbol-mapstill}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/browser.ts#L119)
+- Source: [source](../../../../scripts/motion-sheet/browser.ts#L117)
 - Parameters: `page`: `Page`
 
 ##### `mapStill` — Summary
@@ -90,7 +90,7 @@ Waits for the Local Map to be drawn and still, as the browser suite does.
 
 #### `prepare` {#symbol-prepare}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/browser.ts#L125)
+- Source: [source](../../../../scripts/motion-sheet/browser.ts#L123)
 - Parameters: `page`: `Page`
 
 ##### `prepare` — Summary
@@ -98,7 +98,7 @@ Takes the steps from an opened, still page to the scenario's start, waiting the 
 
 #### `AWAY` {#symbol-away}
 - Type: const
-- Source: [source](../../../../scripts/motion-sheet/browser.ts#L145)
+- Source: [source](../../../../scripts/motion-sheet/browser.ts#L143)
 
 ##### `AWAY` — Summary
 Where the pointer goes when it leaves the subject's card: the window's right edge, clear of the map's cards.

@@ -17,11 +17,14 @@ import path from "node:path";
 
 import { LAYOUT_PRESETS, type LayoutPreset } from "../../packages/explorer/src/client/layout-presets";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { ExplorerFilters, UnconnectedRows } from "../../packages/explorer/src/client/types";
+import type { ExplorerFilters } from "../../packages/explorer/src/client/types";
 import { EVERY_CARD, localRetainUrl } from "../../tests/e2e/still-picture";
 import { TEXT_TOLERANCE, titleHeight, type TitleRoom } from "./card-model";
 import type { ReadingFlow } from "./reading-model";
 import { admitCompiledFunctions, ORIGIN, serveBundle, type ScopeRun } from "./scopes";
+
+/** Unconnected-row choice recorded in historical captures before Folded became the sole behaviour. */
+export type CaptureUnconnected = "shown" | "dimmed" | "folded";
 
 /** A text as Pretext prepared it in the page: its segments and their measured widths, laid out again by arithmetic. */
 export interface PreparedText {
@@ -174,7 +177,7 @@ export interface Capture {
   /** The page's filters; older retained-scope captures used the compressed URL's default filters. */
   filters?: Pick<ExplorerFilters, "showTests" | "showAssets">;
   /** The page's Unconnected setting at capture; absent in older captures (when Shown was the default). */
-  unconnected?: UnconnectedRows;
+  unconnected?: CaptureUnconnected;
   /** Whether the page drew Pin That Many Use's folded picture; absent for every card a card (`EVERY_CARD`) and in older captures. */
   folded?: boolean;
   /**
@@ -686,7 +689,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         showTests: document.querySelector<HTMLInputElement>("#filter-toggle-tests")!.checked,
         showAssets: document.querySelector<HTMLInputElement>("#filter-toggle-assets")!.checked
       },
-      unconnected: (document.querySelector<HTMLSelectElement>("#tuning-unconnected")?.value as UnconnectedRows | undefined) ?? "folded"
+      unconnected: "folded" as const
     };
   }, { tolerance: TEXT_TOLERANCE });
 }

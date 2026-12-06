@@ -122,10 +122,6 @@ test("the estate's ring of three files lights the cue, and a picture with no ret
 
 test("the number is the same at the reading, connections and overview looks", async ({ page }) => {
   test.setTimeout(90_000);
-  // Files only is Zoomed Out Fully's default since 2026-11-15, a design change by the owner's eye and a comparison with the cards' rows drawn as bars; this case reads
-  // the overview of cards that keep their size, whose gathered returning pairs it counts, so it chooses that; the default
-  // has the next case.
-  await tuning(page, { overviewFiles: "keep" });
   await countPulses(page);
   await page.goto(local(renderer));
   await still(page);
@@ -137,24 +133,11 @@ test("the number is the same at the reading, connections and overview looks", as
   expect(await drawnAgainst(page)).toMatchObject({ look: "connections", overlay: reading.overlay });
   await expect(button(page)).toHaveAttribute("title", title!);
   await zoomOut(page, 4);
+  await expect(page.locator("#map-container")).toHaveAttribute("data-overview-files", /.*/u);
   const overview = await drawnAgainst(page);
   expect(overview).toMatchObject({ look: "overview", overlay: reading.overlay });
-  // Gathered, the returning pairs carry the same references between them.
-  expect(overview.routes).toBe(reading.routes);
   await expect(button(page)).toHaveAttribute("title", title!);
   expect(await pulses(page), "a change of look that keeps the number does not pulse again").toEqual({ started: 1, repeated: 0 });
-});
-
-test("with files only at the farthest zoom, the default, the cue keeps its number", async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.goto(local(renderer));
-  await still(page);
-  const reading = await drawnAgainst(page);
-  expect(reading.overlay).toBeGreaterThan(0);
-  await zoomOut(page, 7);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-overview-files", /.*/u);
-  expect(await drawnAgainst(page)).toMatchObject({ look: "overview", overlay: reading.overlay });
-  await expect(button(page)).toHaveClass(/has-backward-wires/);
 });
 
 test("the cue does not pulse under reduced motion", async ({ page }) => {

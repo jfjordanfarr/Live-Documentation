@@ -138,24 +138,15 @@ describe("unconnectedSymbols", () => {
 describe("unconnectedRow", () => {
   const row = { unconnected: true, wholeCard: true, asked: false, revealed: false };
 
-  it("leaves every row as it is under Shown", () => {
-    expect(unconnectedRow("shown", row)).toBe("shown");
-  });
-
-  it("fades or folds only an unconnected row of a card that draws every row", () => {
-    expect(unconnectedRow("dimmed", row)).toBe("dimmed");
-    expect(unconnectedRow("folded", row)).toBe("folded");
-    expect(unconnectedRow("folded", { ...row, unconnected: false })).toBe("shown");
-    expect(unconnectedRow("dimmed", { ...row, wholeCard: false })).toBe("shown");
-    expect(unconnectedRow("folded", { ...row, wholeCard: false })).toBe("shown");
+  it("folds only an unconnected row of a card that draws every row", () => {
+    expect(unconnectedRow(row)).toBe("folded");
+    expect(unconnectedRow({ ...row, unconnected: false })).toBe("shown");
+    expect(unconnectedRow({ ...row, wholeCard: false })).toBe("shown");
   });
 
   it("never touches a row the person asked for, and shows the folded rows once the count is pressed", () => {
-    expect(unconnectedRow("folded", { ...row, asked: true })).toBe("shown");
-    expect(unconnectedRow("dimmed", { ...row, asked: true })).toBe("shown");
-    expect(unconnectedRow("folded", { ...row, revealed: true })).toBe("shown");
-    // Faded rows stay faded when the count's press has shown a card's other rows: nothing was hidden to show.
-    expect(unconnectedRow("dimmed", { ...row, revealed: true })).toBe("dimmed");
+    expect(unconnectedRow({ ...row, asked: true })).toBe("shown");
+    expect(unconnectedRow({ ...row, revealed: true })).toBe("shown");
   });
 });
 

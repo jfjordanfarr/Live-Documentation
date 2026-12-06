@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { HiddenFilesLook } from "../../packages/explorer/src/client/types";
 import { NOMINAL_CARD } from "../../packages/explorer/src/client/views/localView/directory-flow";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { askEveryCard, AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStill, localRetainUrl } from "./still-picture";
@@ -47,9 +46,9 @@ async function settled(page: Page): Promise<void> {
 }
 
 /** Chooses how an opened directory stands for every page this test opens, beside the suite's own saved tuning. */
-async function chooseLayout(page: Page, layout: "flow" | "structure", hiddenFiles?: HiddenFilesLook): Promise<void> {
+async function chooseLayout(page: Page, layout: "flow" | "structure"): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: layout, ...(hiddenFiles ? { hiddenFiles } : null) } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: layout } } })
   });
 }
 
@@ -273,12 +272,10 @@ for (const layout of ["flow", "structure"] as const) test(`a closed box opens in
   await expect(page.locator("#map-container .local-directory-closed")).toHaveCount(4);
 });
 
-for (const layout of ["flow", "structure"] as const) test(`an encasing membrane counts what it hides, Open discloses it around pinned files, and no wire reaches a closed box (${layout})`, async ({ page }) => {
+for (const layout of ["flow", "structure"] as const) test(`an encasing membrane shows cells for what it hides, Open discloses it around pinned files, and no wire reaches a closed box (${layout})`, async ({ page }) => {
   const graph = `${LIVE_DOCS}/graph.ts`;
   const builder = "packages/explorer/src/shared/staticBuilder.ts";
-  // The count's words and the rule that a count is drawn whole or not at all are Hidden Files' Count, the default until
-  // 2026-11-18 (Cells under name since), so this case chooses Count; hidden-file-cells.spec.ts reads the cells.
-  await chooseLayout(page, layout, "count");
+  await chooseLayout(page, layout);
   // Every connected file a card, where Open adds live-docs' other files around the cards the pins already drew and every
   // wire stays: folded by Pin That Many Use (the default since 2026-12-04), Open also draws the connected files folded
   // into live-docs' cells, with their wires, as a folder opened whole now does (branches.test.ts holds that).
@@ -288,16 +285,11 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
   const drawn = await wires(page).count();
   expect(drawn).toBeGreaterThan(0);
-  // The live-docs membrane encases graph.ts and whatever its pins reach; the rest of its files and its two subdirectories are counted, and no X shows.
-  const more = label(page, LIVE_DOCS).locator(".local-directory-more");
-  await expect(more).toHaveText(/^\+\d+\sfiles, 2\sdirectories$/);
-  // Every count on a handle's line is drawn whole, on the line, or not drawn at all (2026-11-15): never cut.
-  const counts = await page.locator("#map-container .local-directory-more").evaluateAll(elements => elements.map(element => {
-    const line = element.closest(".local-directory-caption")!.getBoundingClientRect(), own = element.getBoundingClientRect();
-    return { text: element.textContent, opacity: Number(getComputedStyle(element).opacity), onLine: own.top < line.bottom - 1 && own.right <= line.right + 0.5, whole: element.scrollWidth <= element.clientWidth + 1 };
-  }));
-  expect(counts.length).toBeGreaterThan(0);
-  for (const count of counts) expect(count.opacity === 0 || (count.opacity > 0.5 && count.onLine && count.whole), JSON.stringify(count)).toBe(true);
+  // The live-docs membrane encases graph.ts and whatever its pins reach; the rest of its files and its two subdirectories
+  // stand as hidden-file cells under the handle's name, and no X shows.
+  const hiddenCells = label(page, LIVE_DOCS).locator(".local-directory-field .local-directory-cells-trigger");
+  await expect(hiddenCells).toBeVisible();
+  expect(Number(await hiddenCells.getAttribute("data-hidden-count"))).toBeGreaterThan(2);
   await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toHaveCount(0);
   const partyCards = await cards(page).count();
   // The map does not scroll and the encased picture may be wider than the frame, with its label under the sidebar, so
@@ -308,7 +300,7 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   // arrival on pinned files stood in Flow, Open keeps the map in Flow so wires do not vanish mid-inspection (2026-12-05):
   // symbol wires stay identical and one gathered line joins each pair of opened-directory cards where one uses the other.
   await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toBeVisible();
-  await expect(more).toHaveCount(0);
+  await expect(hiddenCells).toHaveCount(0);
   expect(await cards(page).count()).toBeGreaterThan(partyCards);
   await expect(page.locator("#map-container .node-card.branch-member .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(drawn);
@@ -356,7 +348,7 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   await expect(page.locator(`#map-container .node-card[data-id="${memberId}"]`)).toBeVisible();
   await expect(page.locator("#map-container .node-card.branch-member")).toHaveCount(0);
   await expect(page.locator("#map-container .local-directory-closed")).toHaveCount(0);
-  await expect(more).toBeVisible();
+  await expect(hiddenCells).toBeVisible();
 });
 
 test("keyboard release preserves an independently opened child and the enclosure required by a pinned file", async ({ page }) => {
@@ -539,29 +531,25 @@ test("with Opened Directory at Flow, a card's hover or focus lights its lines an
 test("Opened Directory defaults to Structure, Flow is chosen in Tuning and travels in the page's link, and a link that says nothing opens in Structure", async ({ page }) => {
   test.setTimeout(120_000);
   const linesOf = (target: Page) => target.locator("#map-connections path.connection-path.gathered");
-  const layoutOf = (address: string): Record<string, unknown> | undefined =>
-    decompressSnapshot(new URL(address).searchParams.get("s") ?? "").layout?.localMap as Record<string, unknown> | undefined;
   // A directory opened by its address, with nothing saved, stands in Structure: calm, zero gathered pair lines.
   await page.goto(`/?view=local&dir=${CLIENT}`);
   await settled(page);
   await expect(linesOf(page)).toHaveCount(0);
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  const control = page.locator("#tuning-directory-layout");
-  await expect(control).toHaveValue("structure");
-  // The default is offered first, Flow one choice away.
-  await expect(control.locator("option")).toHaveText([/^Structure/u, /^Flow/u]);
-  await control.selectOption("flow");
+  await expect(page.locator("#tuning-directory-layout")).toHaveCount(0);
+  const structureBtn = page.getByRole("button", { name: "Structure", exact: true });
+  const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
+  await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
+  await flowBtn.click();
   await settled(page);
   expect(await linesOf(page).count()).toBeGreaterThan(3);
-  expect(layoutOf(page.url())).toHaveProperty("directoryLayout", "flow");
+  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").localLayout).toBe("flow");
   const flowCount = await linesOf(page).count();
   const flowLink = page.url();
-  // A link made with the default says nothing of it.
-  await control.selectOption("structure");
+  await structureBtn.click();
   await settled(page);
   await expect(linesOf(page)).toHaveCount(0);
-  expect(layoutOf(page.url())).toBeDefined();
-  expect(layoutOf(page.url())).not.toHaveProperty("directoryLayout");
+  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").localLayout).toBe("structure");
   const gridLink = page.url();
   // The Flow link shows Flow to a visitor with no saved choice.
   const fresh = await page.context().browser()!.newContext({ viewport: { width: 1800, height: 1100 } });
@@ -569,12 +557,12 @@ test("Opened Directory defaults to Structure, Flow is chosen in Tuning and trave
   await visitor.goto(flowLink);
   await settled(visitor);
   expect(await linesOf(visitor).count()).toBe(flowCount);
-  await expect(visitor.locator("#tuning-directory-layout")).toHaveValue("flow");
-  // And the link that says nothing shows Structure even there, where Flow was last chosen and is kept for the next visit.
+  await expect(visitor.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // And the Structure link shows Structure even there, where Flow was last chosen.
   await visitor.goto(gridLink);
   await settled(visitor);
   await expect(linesOf(visitor)).toHaveCount(0);
-  await expect(visitor.locator("#tuning-directory-layout")).toHaveValue("structure");
+  await expect(visitor.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   await fresh.close();
 });
 

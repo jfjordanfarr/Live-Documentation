@@ -1,5 +1,5 @@
-import { chooseBackingMarks, chooseMarbles, choosePalette, customProperties, groundKey, paletteNamed } from "./palette";
-import type { BackingMarks, LocalMapPerspective, MarbleChoice, ViewName } from "./types";
+import { chooseMarbles, choosePalette, customProperties, groundKey, paletteNamed } from "./palette";
+import type { LocalMapPerspective, MarbleChoice, ViewName } from "./types";
 import { seamsOf } from "./views/localView/word-seams";
 
 /** Looks up an element by `id` and throws if not found. */
@@ -48,19 +48,6 @@ export function applyMarbles(choice: MarbleChoice): void {
   document.documentElement.dataset.marbles = choice;
   chooseMarbles(choice === "on");
 }
-
-/**
- * Marks a file's backing as Tuning's Backing Marks says (2026-11-27): the page's root says which, for the stylesheet
- * that draws the 2D cards' marks and the legends' samples of them, and the 3D map draws its spheres' marks again, as for
- * a palette chosen (the trial of the same day). Looks only, so nothing is laid out; the root is written only when the
- * choice changes, since every render asks.
- */
-export function applyBackingMarks(choice: BackingMarks): void {
-  const root = document.documentElement;
-  if (root.dataset.backingMarks !== choice) root.dataset.backingMarks = choice;
-  chooseBackingMarks(choice);
-}
-
 
 /** A view that is not the one shown: put away, or on its way there (fading out, or held for a change of perspective). */
 const NOT_SHOWN = ".view-container:not(.active)";

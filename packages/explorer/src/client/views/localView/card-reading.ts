@@ -9,15 +9,14 @@ import { createItemMenu } from "../../panels/item-menu";
 import { createReaderLinkHandler, type ReaderLinkContext } from "../../reader-links";
 import { authoredSections } from "../../reader-sections";
 import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
-import type { DescriptionsZoomedOut, InspectionTarget } from "../../types";
+import type { InspectionTarget } from "../../types";
 import { drawClosedSkin, drawHeldLooks } from "./card-factory";
 import { CELLS } from "./closed-looks";
 import { CLOSED_COUNT_PAD, CLOSED_COUNTS_BETWEEN, CLOSED_FOOT, closedFamily, countPressHeight, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
-import { chooseHeldHeader, chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
+import { chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
 import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount, type HeadBand } from "./ladder-rooms";
-import { FIRST_STEP, LAST_STEP, ladderScales, LOOK_BANDS, LOOK_SCALES, overviewEdge, STEP_RATIO, type LadderResistances, type ZoomLook } from "./ladder-steps";
+import { LAST_STEP, LOOK_BANDS, LOOK_SCALES, overviewEdge, STEP_RATIO, type ZoomLook } from "./ladder-steps";
 import { onLayoutGrid } from "./layout-grid";
-import { oneLineName } from "./name-cut";
 import { COMPACT_AIR, filesNameScale, OVERVIEW_FILES_ATTRIBUTE, pinnedRowScales, wholeNameScale } from "./overview-files";
 import { READS_ATTRIBUTE } from "./reading-direction";
 import type { LocalEdge, ReadingControl } from "./types";
@@ -62,15 +61,6 @@ export interface ReadingTarget { nodeId: string; symbol?: string; }
 export interface CardReadingOptions {
   links: ReaderLinkContext;
   choices(): readonly ReadingChoice[];
-  defaultOpen(nodeId: string, symbol?: string): boolean;
-  /** The card composition the person chose in Tuning: descriptions that open and grow, or fixed slots. */
-  mode(): "grow" | "slot";
-  /** Tuning's resistances, which set each step's held scales: the held name's lines are chosen for them at render. */
-  resistances(): LadderResistances;
-  /** Tuning's Zoom Looks: with the trial's three looks, the held name's lines are chosen for each look's scale too. */
-  zoomLooks(): "stepped" | "three";
-  /** Tuning's Descriptions Zoomed Out: whether a described row keeps its description's first line in the connections look. */
-  descriptionsZoomedOut?(): DescriptionsZoomedOut;
   change(nodeId: string, symbol: string | undefined, open: boolean, control: ReadingControl): void;
   inspect(target: InspectionTarget, fragment?: string): void;
   navigate(node: ExplorerNodePayload): void;
@@ -79,7 +69,6 @@ export interface CardReadingOptions {
 interface ReadingBlock {
   element: HTMLElement;
   prose: HTMLElement;
-  more: HTMLButtonElement;
   hasMore: boolean;
   hasProse: boolean;
 }
@@ -88,7 +77,6 @@ interface ReadingCard {
   card: HTMLElement;
   node: ExplorerNodePayload;
   purpose: ReadingBlock | null;
-  overflow: HTMLButtonElement | null;
   symbols: Map<string, ReadingBlock>;
   /** The book beside the file's name and beside each described symbol. */
   controls: Map<string | undefined, HTMLButtonElement>;
@@ -131,15 +119,14 @@ export class CardReading {
   }
 
   /**
-   * Open or fold the descriptions a book names. Growing-card names share that choice; fixed-slot names open the
-   * reader instead. The application saves the choice. False when the card has nothing to open, so that the caller
-   * can offer what it does have.
+   * Open or fold the descriptions a book names; fixed-slot names open the full description in the reader instead.
+   * The application saves book fold choices. False when the card has nothing to open.
    */
   toggle(nodeId: string, symbol: string | undefined, control: ReadingControl): boolean {
     const model = this.cards.get(nodeId);
     if (!model) return false;
     if (symbol === undefined ? !model.purpose && !model.symbols.size : !model.symbols.has(symbol)) return false;
-    if (this.slots && control === "name") {
+    if (control === "name") {
       // A fixed slot never opens in the layout: the name opens the full text in the reader (the 2026-11-05 comparison).
       this.options.inspect({ kind: "file", nodeId, ...(symbol ? { symbol } : {}), presentation: "reading" });
       return true;
@@ -149,10 +136,6 @@ export class CardReading {
     return true;
   }
 
-  private get slots(): boolean {
-    return this.options.mode() === "slot";
-  }
-
   /** Add canonical Purpose, symbol summaries and recorded signature facts to a newly constructed native card. */
   attach(card: HTMLElement, node: ExplorerNodePayload): void {
     const file = this.options.links.files[node.id];
@@ -160,13 +143,11 @@ export class CardReading {
     const summary = purposeOf(file);
     // Only create the Purpose slot when the file actually has authored Purpose prose; unannotated files skip the empty
     // block and divider border, reserving only minimal --head-gap if a two-line file name needs room at connections look.
-    const purpose = summary ? this.block(node, undefined, summary, false) : null;
+    const purpose = summary ? this.block(node, summary, false) : null;
     purpose?.element.classList.add("local-reading-purpose");
     if (purpose) card.querySelector(".node-path")?.after(purpose.element);
-    // Descriptions Zoomed Out (2026-11-15): the Purpose's first line as plain text, which the connections look may draw
-    // under the file's held name, at the held size, where the card reading keeps it (the owner: "why are we not having a
-    // line there as well for the node-level description if the reader icon is active at the node level?").
-    if (purpose && this.slots && summary) {
+    // The Purpose's first line as plain text, which the connections look draws under the file's held name when it fits.
+    if (purpose && summary) {
       const kept = document.createElement("span");
       kept.className = "local-file-kept";
       kept.setAttribute("aria-hidden", "true");
@@ -177,15 +158,10 @@ export class CardReading {
     const symbols = new Map<string, ReadingBlock>();
     const controls = new Map<string | undefined, HTMLButtonElement>();
     const names = new Map<string | undefined, HTMLElement>();
-    const overflow = this.block(node, undefined, "", false).more;
-    if (overflow) {
-      overflow.classList.add("local-reading-file-full");
-      card.querySelector(".node-path")?.after(overflow);
-    }
-    const model = { card, node, purpose, overflow, symbols, controls, names };
+    const model = { card, node, purpose, symbols, controls, names };
     this.cards.set(node.id, model);
 
-    if (!this.slots || summary || file.symbols.some(symbol => symbol.sections.some(section => section.title === "Summary" && section.body.some(line => line.trim())))) {
+    if (summary || file.symbols.some(symbol => symbol.sections.some(section => section.title === "Summary" && section.body.some(line => line.trim())))) {
       const book = this.readingButton(node);
       card.querySelector(".local-card-actions")?.prepend(book);
       controls.set(undefined, book);
@@ -209,8 +185,7 @@ export class CardReading {
         return { role: reference.role, html: values.join(" · ") };
       }).filter(reference => reference.html);
       const hasMore = symbol.sections.some(section => section.title !== "Summary" && section.body.some(line => line.trim()));
-      if (!this.slots && !text && !references.length && !hasMore) continue;
-      const block = this.block(node, name, text, hasMore);
+      const block = this.block(node, text, hasMore);
       if (references.length) {
         const facts = document.createElement("div");
         facts.className = "local-reading-types";
@@ -227,9 +202,8 @@ export class CardReading {
       }
       block.element.dataset.symbol = name;
       row.append(block.element);
-      // The Descriptions Zoomed Out trial (2026-11-13): the description's first line as plain text, which the
-      // connections look may draw under the name, held at its size, where the card reading keeps it.
-      if (this.slots && text) {
+      // The description's first line as plain text, which the connections look draws under a one-line symbol name when room allows.
+      if (text) {
         const kept = document.createElement("span");
         kept.className = "local-row-kept";
         kept.setAttribute("aria-hidden", "true");
@@ -238,7 +212,7 @@ export class CardReading {
       }
       row.classList.add("local-row-readable");
       symbols.set(name, block);
-      if (!this.slots || text) {
+      if (text) {
         const action = this.readingButton(node, name);
         row.querySelector(".local-symbol-pin")?.before(action);
         controls.set(name, action);
@@ -328,29 +302,10 @@ export class CardReading {
     return descriptionIsOpen(this.options.choices(), nodeId, symbol, false);
   }
 
-  /** Measure overflow after the native layout assigns final widths and before it reads card heights. */
+  /** Measure rooms after the native layout assigns final widths and before it reads card heights. */
   measure(): void {
-    const available = parseFloat(this.container.style.getPropertyValue("--reading-frame-height")) || Infinity;
-    for (const { card, purpose, overflow, symbols } of this.cards.values()) {
-      if (overflow) overflow.hidden = true;
-      for (const block of [...(purpose ? [purpose] : []), ...symbols.values()]) {
-        // A slot's ellipsis says there is more; the name opens it. The link would add a line to every card.
-        block.more.hidden = this.slots || block.element.hidden || !(block.hasMore || block.prose.scrollHeight > block.prose.clientHeight + 1);
-      }
-      if (this.slots) continue;
-      // A file with many individually short descriptions can still exceed a phone's reading frame. Keep its plain
-      // full reader reachable near the top, without shrinking text or installing a scrollbar inside the card.
-      if (purpose && !purpose.element.hidden && card.scrollHeight > available) purpose.more.hidden = false;
-      if (overflow && (!purpose || purpose.element.hidden) && card.classList.contains("local-reading-card") && card.scrollHeight > available) overflow.hidden = false;
-    }
-    if (!this.slots) {
-      for (const box of this.container.querySelectorAll<HTMLElement>(".local-closed--cells")) drawClosedSkin(box);
-      return;
-    }
     // The rooms of every slot card are read before any is written, so that the page lays out once for them all rather
     // than once a row (direction.md's November 6 cost finding).
-    const resistances = this.options.resistances(), looks = this.options.zoomLooks() === "three";
-    const keep: DescriptionsZoomedOut = looks ? this.options.descriptionsZoomedOut?.() ?? "hidden" : "hidden";
     // What the zoom looks drew from the last reading, a name wrapped below its line and the foot's counts held, is taken
     // back first, all at once, so that every box is read as the layout put it (a reading may come between renders).
     for (const { card } of this.cards.values()) {
@@ -359,42 +314,37 @@ export class CardReading {
       card.style.removeProperty("--refold-gap");
       card.classList.remove("local-file-kept-on");
       for (const count of card.querySelectorAll(":scope > button.local-disclosure")) count.classList.remove("local-foot-held");
-      for (const row of card.querySelectorAll(".symbol-row")) row.classList.remove(...HELD_LOOKS.map(look => `local-name-lines-${look}`), ...HELD_LOOKS.map(look => `local-name-clamped-${look}`), "local-row-kept-on", "local-name-cut");
+      for (const row of card.querySelectorAll(".symbol-row")) row.classList.remove(...HELD_LOOKS.map(look => `local-name-lines-${look}`), ...HELD_LOOKS.map(look => `local-name-clamped-${look}`), "local-row-kept-on");
     }
-    const rooms = [...this.cards.values()].flatMap(({ card }) => measureRooms(card, resistances, looks, keep));
-    if (looks) rooms.push(...closedBoxWrites([...this.container.querySelectorAll<HTMLElement>(".local-directory-closed")]));
+    const rooms = [...this.cards.values()].flatMap(({ card }) => measureRooms(card));
+    rooms.push(...closedBoxWrites([...this.container.querySelectorAll<HTMLElement>(".local-directory-closed")]));
     for (const write of rooms) applyRoomWrite(write);
     for (const box of this.container.querySelectorAll<HTMLElement>(".local-closed--cells")) {
       drawClosedSkin(box);
-      if (looks) drawHeldLooks(box);
+      drawHeldLooks(box);
     }
   }
 
   /** Every kept-visible description shows; the books and the names say what each one would do next. */
   private updateCard(model: ReadingCard): void {
-    const slots = this.slots;
     const open = (symbol?: string): boolean => this.held(model.node.id, symbol);
     const present = (block: ReadingBlock, symbol?: string): void => {
       // Folding text in a fixed slot keeps its allotment, so the card and its connections stay put.
-      block.element.hidden = !slots && !open(symbol);
+      block.element.hidden = false;
       block.element.dataset.readingOpen = String(open(symbol));
     };
     if (model.purpose) present(model.purpose);
     for (const [name, block] of model.symbols) {
       present(block, name);
-      // With fixed slots a symbol whose description is not shown, none written or folded with its book, has a short
-      // row (the owner, 2026-11-13: "symbols with no description shown to occupy less vertical space on their row").
+      // A symbol whose description is not shown (none written or folded with its book) takes a short row.
       block.element.closest(".symbol-row")?.classList.toggle("local-row-short", this.short(model, name, block));
     }
-    // Below reading scale the prose fades in either composition; a card's box never depends on zoom.
-    model.card.classList.toggle("local-slot-card", slots);
+    // Below reading scale the prose fades; a card's box never depends on zoom.
+    model.card.classList.add("local-slot-card");
     model.card.classList.toggle("local-reading-faded", !this.visible);
-    const reading = !slots && (!!model.purpose && !model.purpose.element.hidden
-      || [...model.symbols.values()].some(block => !block.element.hidden));
-    model.card.classList.toggle("local-reading-card", reading);
-    const proseShown = !slots || !["middle", "far", "overview"].includes(this.container.dataset.lod ?? "");
+    const proseShown = !["middle", "far", "overview"].includes(this.container.dataset.lod ?? "");
     const shown = (block: ReadingBlock | undefined | null, symbol?: string): boolean =>
-      !!block && (!slots || block.hasProse) && proseShown && open(symbol);
+      !!block && block.hasProse && proseShown && open(symbol);
     const expandedOf = (symbol?: string): boolean => symbol === undefined
       ? shown(model.purpose) || [...model.symbols].some(([name, block]) => shown(block, name))
       : shown(model.symbols.get(symbol), symbol);
@@ -409,15 +359,14 @@ export class CardReading {
       button.title = symbol ? `${folds ? "Fold" : "Keep open"} this explanation; connections stay pinned independently`
         : `${folds ? "Fold" : "Read"} all descriptions in this card; connections stay pinned independently`;
     }
-    for (const [symbol, name] of model.names) {
-      if (slots) name.removeAttribute("aria-expanded");
-      else name.setAttribute("aria-expanded", String(expandedOf(symbol)));
+    for (const [, name] of model.names) {
+      name.removeAttribute("aria-expanded");
     }
   }
 
-  /** Whether a symbol's row is short: fixed slots, and its description not shown, none written or folded. */
+  /** Whether a symbol's row is short: its description is not shown, none written or folded. */
   private short(model: ReadingCard, symbol: string, block: ReadingBlock): boolean {
-    return this.slots && !(block.hasProse && this.held(model.node.id, symbol));
+    return !(block.hasProse && this.held(model.node.id, symbol));
   }
 
   /**
@@ -439,7 +388,7 @@ export class CardReading {
   }
 
   private held(nodeId: string, symbol?: string): boolean {
-    return descriptionIsOpen(this.options.choices(), nodeId, symbol, this.slots || this.options.defaultOpen(nodeId, symbol));
+    return descriptionIsOpen(this.options.choices(), nodeId, symbol, true);
   }
 
   private readingButton(node: ExplorerNodePayload, symbol?: string): HTMLButtonElement {
@@ -454,23 +403,13 @@ export class CardReading {
     return button;
   }
 
-  private block(node: ExplorerNodePayload, symbol: string | undefined, text: string, hasMore: boolean): ReadingBlock {
-    const element = document.createElement("div"), prose = document.createElement("div"), more = document.createElement("button");
-    element.className = "local-reading-block";
-    if (this.slots) element.classList.add("local-reading-slot");
+  private block(node: ExplorerNodePayload, text: string, hasMore: boolean): ReadingBlock {
+    const element = document.createElement("div"), prose = document.createElement("div");
+    element.className = "local-reading-block local-reading-slot";
     element.dataset.hasMore = String(hasMore);
-    element.hidden = true;
     prose.className = "local-reading-prose";
     prose.innerHTML = renderMarkdown(text, { linkHandler: createReaderLinkHandler(node.docPath, this.options.links) });
-    more.type = "button";
-    more.className = "local-reading-full";
-    more.textContent = "Read full description";
-    more.hidden = true;
-    more.addEventListener("click", event => {
-      event.stopPropagation();
-      this.options.inspect({ kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}), presentation: "reading" });
-    });
-    element.append(prose, more);
+    element.append(prose);
     element.addEventListener("click", event => {
       event.stopPropagation();
       const link = (event.target as Element).closest<HTMLAnchorElement>("a");
@@ -485,7 +424,7 @@ export class CardReading {
         this.options.inspect(target, link.classList.contains("reader-anchor") ? link.dataset.fragment : undefined);
       }
     });
-    return { element, prose, more, hasMore, hasProse: !!text.trim() };
+    return { element, prose, hasMore, hasProse: !!text.trim() };
   }
 }
 
@@ -532,7 +471,7 @@ function layoutLeftFrom(element: HTMLElement, reference: HTMLElement): number {
   return trace(element) - trace(reference);
 }
 
-function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: boolean, keep: DescriptionsZoomedOut = "hidden"): RoomWrite[] {
+function measureRooms(card: HTMLElement): RoomWrite[] {
   const writes: RoomWrite[] = [];
   const viewport = card.closest<HTMLElement>("#map-viewport");
   const viewportScale = viewport ? new DOMMatrix(getComputedStyle(viewport).transform).a : 0;
@@ -561,10 +500,10 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
   const rowsGrid = card.querySelector<HTMLElement>(".symbol-grid");
   const rowsGap = rowsGrid ? parseFloat(getComputedStyle(rowsGrid).rowGap) || 0 : 0;
   const filesOnly = card.closest(`[${OVERVIEW_FILES_ATTRIBUTE}]`) !== null;
-  const footCounts = looks && !filesOnly
+  const footCounts = !filesOnly
     ? [...card.querySelectorAll<HTMLElement>(":scope > button.local-disclosure:not(.local-back-references):not(.local-refold-symbols)")].filter(count => count.offsetHeight)
     : [];
-  const refoldButton = looks && !filesOnly ? card.querySelector<HTMLElement>(":scope > button.local-refold-symbols") : null;
+  const refoldButton = !filesOnly ? card.querySelector<HTMLElement>(":scope > button.local-refold-symbols") : null;
   const refold = refoldButton?.offsetHeight ? refoldButton : null;
   // Each row's height as laid out, for the file's name's room at the overview; and with the zoom looks, what each row's
   // head needs in the far looks, placed once every row is read.
@@ -593,7 +532,7 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
     // the card's unpadded content bottom is shorter than its held head, reserve the exact deficit via --foot-gap so
     // Internals stays full connections-look size without overflowing the card.
     let rowHeight = row.clientHeight;
-    if (looks && row.classList.contains("internals-row") && !row.nextElementSibling) {
+    if (row.classList.contains("internals-row") && !row.nextElementSibling) {
       // Compute Internals' held height and available bottom room from untransformed CSSOM layout offsets so that
       // --foot-gap never drifts by 1 px across zoom levels under float32 DOMRect division.
       const rowTop = layoutTopFrom(row, card);
@@ -632,10 +571,9 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
       dotHeight = dot.offsetHeight;
       dotMiddle = laid(layoutTopOf((rect.top - rowRect.top) / k, dotHeight, drawn.f, drawn.d || 1)) + dotHeight / 2;
     }
-    // With the zoom looks, a name the room across cannot hold at a look's scale takes the room below it that its
-    // description left, on as many lines as the row holds there (2026-11-13), broken where the card breaks it: the lines
-    // it takes are written for each look that holds it, and the stylesheet draws it wrapped in a box that tall.
-    if (looks) {
+    // A name the room across cannot hold at a look's scale takes the room below it that its description left, on as many
+    // lines as the row holds there (2026-11-13), broken where the card breaks it.
+    {
       const inner = row.querySelector<HTMLElement>(".symbol-label-text") ?? label;
       const measureName = textMeasure(getComputedStyle(inner));
       // The name as the row draws it, which is also what its button's title says where a far look shortens it: the
@@ -673,14 +611,14 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
       [row, "local-name-wraps", nameWraps(text.lines, text.width, labelWidth)]
     );
   }
-  if (looks) {
+  {
     const slotLines = parseFloat(cardStyle.getPropertyValue("--slot-lines")) || 2;
     const byGrid = new Map<HTMLElement | null, LookHead[]>();
     for (const head of heads) {
       const parent = head.row.parentElement;
       (byGrid.get(parent) ?? byGrid.set(parent, []).get(parent)!).push(head);
     }
-    for (const group of byGrid.values()) writes.push(...lookHeadWrites(group, slotLines, rowsGap, keep));
+    for (const group of byGrid.values()) writes.push(...lookHeadWrites(group, slotLines, rowsGap));
   }
   writes.push(...pinDepthWrites(card, heights, rowsGap));
   const title = card.querySelector<HTMLElement>(".local-file-name"), header = card.querySelector<HTMLElement>(".node-title");
@@ -707,7 +645,7 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
   };
   const held = title.querySelector<HTMLElement>(".local-file-name-held");
   let headGap = 0;
-  if (looks && !filesOnly && held && !card.querySelector(":scope > .local-reading-purpose")) {
+  if (!filesOnly && held && !card.querySelector(":scope > .local-reading-purpose")) {
     const measureName = textMeasure(getComputedStyle(held));
     const twoLineRooms: TitleRooms = { ...rooms, headH: Math.max(rooms.headH, 2 * rooms.line * LOOK_SCALES.connections) };
     const connTitle = heldTitle(twoLineRooms, "far", { text: LOOK_SCALES.connections, control: LOOK_SCALES.connections }, null);
@@ -725,7 +663,7 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
   // (2026-11-13 for files only; 2026-11-15 for a card that keeps its size too): it is held at the look's size, or smaller
   // where the widest of its segments would not fit across, never below the connections look's (filesNameScale).
   let overviewScale: number | undefined;
-  if (looks && held) {
+  if (held) {
     const measure = textMeasure(getComputedStyle(held));
     overviewScale = filesNameScale(rooms.roomW, Math.max(0, ...heldSegments(held.dataset.name ?? "").map(segment => measure(segment.trim()))));
   }
@@ -750,24 +688,22 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
   }
   if (held) {
     const name: HeldName = { held, actions, nameY: fixed(laid((titleRect.top - headerRect.top) / k)), text: held.dataset.name ?? "",
-      measure: textMeasure(getComputedStyle(held)), rooms, resistances, looks, overviewScale };
-    if (looks) {
-      const header = connectionsHeaderHeight(name);
-      const kept = fileKeptWrites(card, name, keep, { x: laid((titleRect.left - cardRect.left) / k) - card.clientLeft, y: laid((titleRect.top - cardRect.top) / k) - card.clientTop });
-      const keptOn = kept.some(([, prop, val]) => prop === "local-file-kept-on" && val === true);
-      const below = { titleTop: titleTopInCard, header, keptOn };
-      const refoldOut = refoldWrites(card, refold, { free: freeBelow(card, grid, internalsBottom, headGap, below), shift: headGap });
-      const lastGrid = [...card.querySelectorAll<HTMLElement>(".symbol-grid")].at(-1) ?? grid;
-      const shift = headGap + refoldOut.extraGap;
-      const foot = footWrites(card, footCounts, {
-        shift,
-        free: freeBelow(card, lastGrid, lastGrid === grid ? internalsBottom : 0, shift, below),
-        internalsExtraGap: lastGrid === grid ? internalsExtraGap : 0
-      });
-      const added = refoldOut.extraGap + foot.extraGap;
-      if (added > 0 && !filesOnly) rooms.cardH = fixed(rooms.cardH + added);
-      writes.push(...kept, ...refoldOut.writes, ...foot.writes);
-    }
+      measure: textMeasure(getComputedStyle(held)), rooms, overviewScale };
+    const header = connectionsHeaderHeight(name);
+    const kept = fileKeptWrites(card, name, { x: laid((titleRect.left - cardRect.left) / k) - card.clientLeft, y: laid((titleRect.top - cardRect.top) / k) - card.clientTop });
+    const keptOn = kept.some(([, prop, val]) => prop === "local-file-kept-on" && val === true);
+    const below = { titleTop: titleTopInCard, header, keptOn };
+    const refoldOut = refoldWrites(card, refold, { free: freeBelow(card, grid, internalsBottom, headGap, below), shift: headGap });
+    const lastGrid = [...card.querySelectorAll<HTMLElement>(".symbol-grid")].at(-1) ?? grid;
+    const shift = headGap + refoldOut.extraGap;
+    const foot = footWrites(card, footCounts, {
+      shift,
+      free: freeBelow(card, lastGrid, lastGrid === grid ? internalsBottom : 0, shift, below),
+      internalsExtraGap: lastGrid === grid ? internalsExtraGap : 0
+    });
+    const added = refoldOut.extraGap + foot.extraGap;
+    if (added > 0 && !filesOnly) rooms.cardH = fixed(rooms.cardH + added);
+    writes.push(...kept, ...refoldOut.writes, ...foot.writes);
     heldNames.set(card, name);
     writes.push(...heldLineWrites(name, HELD_BANDS, pinDepths(card, heights, rowsGap)));
   }
@@ -816,7 +752,7 @@ interface LookHead {
  * line keeps its description's first line under the name as part of its head ({@link fitKept}), and the heads are spaced
  * evenly with it (--row-even-y-connections and its kin); the overview's places are the ones without it.
  */
-function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: number, keep: DescriptionsZoomedOut = "hidden"): RoomWrite[] {
+function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: number): RoomWrite[] {
   const writes: RoomWrite[] = [];
   const connections = LOOK_SCALES.connections;
   const slotRow = 32 + slotLines * 17;
@@ -849,26 +785,15 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
       && heldLineCount(head.segments, across(scale) / scale, Number.MAX_SAFE_INTEGER, head.measure) <= linesAt(scale);
     return { scale: wholeNameScale(whole), pinned: head.row.classList.contains("symbol-pinned-named") };
   }));
-  // Descriptions Zoomed Out (the trial of 2026-11-13, and the two values of 2026-11-15): which rows keep their
-  // description's first line under the name in the connections look, as part of the head. With "first-line" a described
-  // row keeps it where its name takes one line, and no name loses a line for it. With "line-end" and "line-middle"
-  // every described row keeps it and its name holds to one line, cut where it does not fit; a row whose description is
-  // folded or absent keeps its name's lines where the card has the room, and gives one up before a described row
-  // gives up its line (a card half folded is some ten units short of holding both). With "first-line" the kept lines
-  // give way before any name is cut further (fitKept).
-  const always = keep === "line-end" || keep === "line-middle";
-  const wanted = drawn.map((head, index) => always && head.described ? 1 : want[index]);
+  // In the connections look, a described row whose name takes one line keeps its description's first line under the name
+  // as part of its head, giving way before any name loses a line (`fitKept`).
   const headWith = (index: number, count: number, kept: boolean): number => headOf(index, count + (kept ? 1 : 0));
   const headsRoom = room + gap - drawn.length * HEAD_SPACE;
-  const kept = keep === "hidden" ? drawn.map(() => false)
-    : always ? drawn.map(head => head.described)
-    : fitKept(wanted, drawn.map(head => head.described), headWith, headsRoom).kept;
-  // The names' lines in the connections look: with a line always kept, what the room leaves them; otherwise as without it.
-  const keptLines = always ? fitLines(wanted, (index, count) => headWith(index, count, kept[index]), headsRoom) : lines;
-  const keptHead = (index: number): number => headOf(index, keptLines[index] + (kept[index] ? 1 : 0));
+  const kept = fitKept(want, drawn.map(head => head.described), headWith, headsRoom).kept;
+  const keptHead = (index: number): number => headOf(index, lines[index] + (kept[index] ? 1 : 0));
   // The connections look's own places where rows keep a line, the heads spaced evenly with it; none where none is kept.
   const keptPlaced = kept.some(Boolean) ? evenRows(drawn.map((head, index) => ({ top: head.top, height: head.height, head: keptHead(index) })), gap) : null;
-  const connectionsAt = new Map(drawn.map((head, index) => [head, { lines: keptLines[index], height: keptPlaced?.[index].height ?? placed[index].height, kept: kept[index] }]));
+  const connectionsAt = new Map(drawn.map((head, index) => [head, { lines: lines[index], height: keptPlaced?.[index].height ?? placed[index].height, kept: kept[index] }]));
   // The even places as written, from what `markFirstPin` reads back when the rows are ordered without a reading: the first
   // drawn row's top (`data-rows-top`), the rows' heights and the heads, whole (`data-head-even`, `data-head-even-connections`).
   const written = (head: (index: number) => number): string[] => evenPlaces(bandsFrom(drawn[0]?.top ?? 0,
@@ -908,12 +833,8 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
       const short = heldLineCount(head.segments, lineWidth, Number.MAX_SAFE_INTEGER, head.measure) > count;
       writes.push([head.row, `--row-lines-${look}`, String(count)], [head.row, `local-name-lines-${look}`, count > 1], [head.row, `local-name-clamped-${look}`, count > 1 && short]);
       if (look === "overview") writes.push([head.row, "--row-scale-overview", wantedScale.toFixed(3)]);
-      // A name held to one line above its kept description is cut where its room across does not hold it (name-cut.ts):
-      // the drawing only, written beside the text, whose own characters stay the name; the button's tooltip says it whole.
       if (look === "connections") {
-        const shown = always && kept?.kept ? oneLineName(head.name, head.segments, lineWidth, head.measure, keep === "line-middle" ? "middle" : "end") : head.name;
-        const cut = shown !== head.name;
-        writes.push([head.row, "local-name-cut", cut], [head.text, "data-name-cut", cut ? shown : ""], [head.label, "title", cut || short ? head.name : ""]);
+        writes.push([head.label, "title", short ? head.name : ""]);
       }
     }
   });
@@ -1000,11 +921,11 @@ function heldCounts(box: HTMLElement, measure: (text: string) => number, line: n
  * hold a line at the held size the line is not drawn, and how much it lacks is written for whoever reads the page
  * (`data-file-kept-short`): nothing is drawn smaller to fit.
  */
-function fileKeptWrites(card: HTMLElement, name: HeldName, keep: DescriptionsZoomedOut, at: { x: number; y: number }): RoomWrite[] {
+function fileKeptWrites(card: HTMLElement, name: HeldName, at: { x: number; y: number }): RoomWrite[] {
   const line = card.querySelector<HTMLElement>(":scope > .local-file-kept");
   if (!line) return [];
   const purpose = card.querySelector<HTMLElement>(":scope > .local-reading-purpose");
-  const asked = keep !== "hidden" && !!line.textContent && purpose?.dataset.readingOpen !== "false";
+  const asked = !!line.textContent && purpose?.dataset.readingOpen !== "false";
   const below = connectionsHeaderHeight(name);
   const { fits, short } = fileLineRoom(name.rooms.headH, below, LOOK_SCALES.connections);
   return [[card, "local-file-kept-on", asked && fits], [card, "--file-kept-x", at.x.toFixed(2)], [card, "--file-kept-y", (at.y + below + FILE_KEPT_AIR).toFixed(2)],
@@ -1099,45 +1020,28 @@ interface HeldName {
   text: string;
   measure: (text: string) => number;
   rooms: TitleRooms;
-  resistances: LadderResistances;
-  /** Whether the trial's zoom looks draw the card, whose lines are chosen for each look's one scale as well. */
-  looks: boolean;
   /** The overview look's scale for this card's name (filesNameScale); absent, the look's own. */
   overviewScale?: number;
 }
 const heldNames = new WeakMap<HTMLElement, HeldName>();
 
 /**
- * The held header at each band and step, chosen by the six principles ({@link chooseHeldHeader}) in the room the
- * stylesheet gives it there: the name's lines written as an attribute a band and step, `data-lines-<band>-<step>`, which
- * the stylesheet draws as they are, and the controls' top from the header's top in the map's own units, a custom
- * property a band and step on the controls, `--controls-y-<band>-<step>`, where the stylesheet stands them; a step's
- * held scales as the controller writes them, rounded alike. With the trial's zoom looks, the same once for each look
- * that holds the name, in its band at its one scale: `data-lines-look-<look>` and `--controls-y-look-<look>`, chosen once
- * a render, so that the name's lines are the same at every zoom inside the look. At the overview the name's room reaches
- * down to the first pinned row as laid out for the ladder, and as the looks draw it, its head shared evenly, for them.
+ * The held header at each zoom look that holds the name (`connections` and `overview`), written once a render as
+ * `data-lines-look-<look>` and `--controls-y-look-<look>` so that the name's lines stay constant across every zoom
+ * inside each look.
  */
 function heldLineWrites(name: HeldName, bands: readonly HeldBand[], depths: PinDepths): RoomWrite[] {
   const writes: RoomWrite[] = [];
-  // The looks keep a short extension from a line of its own (chooseNameHeader, 2026-11-13); the ladder keeps the header
-  // round's filled first line, which its box audit holds.
-  const write = (band: HeldBand, key: string, scales: { text: number; control: number }, depth: number | null, look = false): void => {
-    const { scale, room } = heldTitle(name.rooms, band, scales, depth);
-    const header = look ? chooseNameHeader(name.text, room, name.measure) : chooseHeldHeader(heldSegments(name.text), room, name.measure);
-    writes.push(
-      [name.held, `data-lines-${key}`, header.lines.join("\n")],
-      [name.actions, `--controls-y-${key}`, (name.nameY + header.controls.top * scale).toFixed(2)]
-    );
-  };
-  for (let step = FIRST_STEP; step <= LAST_STEP; step += 1) {
-    const held = ladderScales(step, name.resistances);
-    const scales = { text: Number(held.text.toFixed(3)), control: Number(held.control.toFixed(3)) };
-    for (const band of bands) write(band, `${band}-${step}`, scales, depths.layout);
-  }
-  if (name.looks) for (const look of HELD_LOOKS) {
+  for (const look of HELD_LOOKS) {
     const band = LOOK_BANDS[look] as HeldBand;
+    if (!bands.includes(band)) continue;
     const scale = look === "overview" ? name.overviewScale ?? LOOK_SCALES[look] : LOOK_SCALES[look];
-    if (bands.includes(band)) write(band, `look-${look}`, { text: scale, control: scale }, depths.even, true);
+    const { scale: chosenScale, room } = heldTitle(name.rooms, band, { text: scale, control: scale }, depths.even);
+    const header = chooseNameHeader(name.text, room, name.measure);
+    writes.push(
+      [name.held, `data-lines-look-${look}`, header.lines.join("\n")],
+      [name.actions, `--controls-y-look-${look}`, (name.nameY + header.controls.top * chosenScale).toFixed(2)]
+    );
   }
   return writes;
 }
@@ -1218,7 +1122,6 @@ export function markFirstPin(card: HTMLElement): void {
   if (!name?.held.isConnected) return;
   for (const write of heldLineWrites(name, ["overview"], pinDepths(card))) applyRoomWrite(write);
   // The rows' order sets where each head's even place is from its own: their shares stay, their shifts are found again, per grid.
-  if (!name.looks) return;
   const gap = parseFloat(card.dataset.rowsGap ?? "") || 0;
   for (const gridEl of card.querySelectorAll<HTMLElement>(".symbol-grid")) {
     const drawn = [...gridEl.querySelectorAll<HTMLElement>(":scope > .symbol-row:not(.internals-row)")]
@@ -1240,7 +1143,7 @@ export function markFirstPin(card: HTMLElement): void {
 /** A write's name says what it sets: a `data-` attribute, a custom property, or else a class. */
 function applyRoomWrite([element, name, value]: RoomWrite): void {
   if (typeof value === "boolean") element.classList.toggle(name, value);
-  else if (name === "title" || name === "data-name-cut") { if (value) element.setAttribute(name, value); else element.removeAttribute(name); }
+  else if (name === "title") { if (value) element.setAttribute(name, value); else element.removeAttribute(name); }
   else if (name.startsWith("data-")) element.setAttribute(name, value);
   else if (value === "") element.style.removeProperty(name);
   else element.style.setProperty(name, value);

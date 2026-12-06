@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-05T15:27:04.201Z
+- Generated At: 2026-12-06T06:01:36.012Z
 
 ## Authored
 ### Purpose
@@ -63,14 +63,14 @@ Since 2026-11-29 ([Turn 5 of that day's record](../../../../../../AI-Agent-Works
 ### Public Symbols
 #### `MountExplorerOptions` {#symbol-mountexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L73)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L71)
 
 ##### `MountExplorerOptions` — Summary
 Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
 
 #### `mountExplorerBundle` {#symbol-mountexplorerbundle}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L89)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L87)
 - Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
 
 ##### `mountExplorerBundle` — Summary
@@ -90,7 +90,6 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`subject.copyCommands`](./copy/subject.ts.mdmd.md#symbol-copycommands)
 - [`detailPanel.DetailPanelAction`](./detailPanel.ts.mdmd.md#symbol-detailpanelaction) (type-only)
 - [`detailPanel.createDetailPanel`](./detailPanel.ts.mdmd.md#symbol-createdetailpanel)
-- [`dom.applyBackingMarks`](./dom.ts.mdmd.md#symbol-applybackingmarks)
 - [`dom.applyMarbles`](./dom.ts.mdmd.md#symbol-applymarbles)
 - [`dom.applyPalette`](./dom.ts.mdmd.md#symbol-applypalette)
 - [`dom.giveFocus`](./dom.ts.mdmd.md#symbol-givefocus)
@@ -138,7 +137,6 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`sources-view.resolveBlankScannerHref`](./panels/sources-view.ts.mdmd.md#symbol-resolveblankscannerhref)
 - [`spatial-legend.watchLocalKinds`](./panels/spatial-legend.ts.mdmd.md#symbol-watchlocalkinds)
 - [`stats-line.statsLineOf`](./panels/stats-line.ts.mdmd.md#symbol-statslineof)
-- [`tuning-levers.whyFewestHops`](./panels/tuning-levers.ts.mdmd.md#symbol-whyfewesthops)
 - [`tuning.initTuningPanel`](./panels/tuning.ts.mdmd.md#symbol-inittuningpanel)
 - [`tuning.withholdFirstCommitOrder`](./panels/tuning.ts.mdmd.md#symbol-withholdfirstcommitorder)
 - [`tuning.withholdThreeDLayout`](./panels/tuning.ts.mdmd.md#symbol-withholdthreedlayout)
@@ -152,6 +150,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`compressed-url-state.UrlStateSnapshot`](./persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot) (type-only)
 - [`compressed-url-state.compressSnapshot`](./persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`compressed-url-state.readUrlState`](./persistence/compressed-url-state.ts.mdmd.md#symbol-readurlstate)
+- [`compressed-url-state.resolveSharedLocalLayout`](./persistence/compressed-url-state.ts.mdmd.md#symbol-resolvesharedlocallayout)
 - [`compressed-url-state.scrubSnapshot`](./persistence/compressed-url-state.ts.mdmd.md#symbol-scrubsnapshot)
 - [`compressed-url-state.writeUrlState`](./persistence/compressed-url-state.ts.mdmd.md#symbol-writeurlstate)
 - [`history.canGoBack`](./persistence/history.ts.mdmd.md#symbol-cangoback)
@@ -170,7 +169,6 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`own-settings.createOwnSettings`](./persistence/own-settings.ts.mdmd.md#symbol-createownsettings)
 - [`place.placeOf`](./persistence/place.ts.mdmd.md#symbol-placeof)
 - [`reading-state.chooseReading`](./reading-state.ts.mdmd.md#symbol-choosereading)
-- [`reading-state.readingFiles`](./reading-state.ts.mdmd.md#symbol-readingfiles)
 - [`reading-state.releaseReading`](./reading-state.ts.mdmd.md#symbol-releasereading)
 - [`graph-search.SearchHit`](./search/graph-search.ts.mdmd.md#symbol-searchhit) (type-only)
 - [`graph-search.searchIndexOf`](./search/graph-search.ts.mdmd.md#symbol-searchindexof)
@@ -187,8 +185,6 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`types.PathDestination`](./types.ts.mdmd.md#symbol-pathdestination) (type-only)
 - [`types.SpatialLayout`](./types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`types.ViewName`](./types.ts.mdmd.md#symbol-viewname) (type-only)
-- [`forceGraphScope.hopsDrawn`](./views/forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
-- [`forceGraphScope.leastHopsDrawn`](./views/forceGraphScope.ts.mdmd.md#symbol-leasthopsdrawn)
 - [`forceGraphView.createForceGraphView`](./views/forceGraphView.ts.mdmd.md#symbol-createforcegraphview)
 - [`directory-state.OpenDirectories`](./views/localView/directory-state.ts.mdmd.md#symbol-opendirectories) (type-only)
 - [`directory-state.closeDirectory`](./views/localView/directory-state.ts.mdmd.md#symbol-closedirectory)

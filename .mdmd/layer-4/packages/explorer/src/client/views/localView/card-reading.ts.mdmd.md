@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- Generated At: 2026-12-04T13:34:47.158Z
+- Generated At: 2026-12-06T05:59:59.799Z
 
 ## Authored
 ### Purpose
@@ -67,7 +67,7 @@ The file's own line follows the same choice (any value but Hidden): where the Pu
 ### Public Symbols
 #### `evenPlaces` {#symbol-evenplaces}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L41)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L40)
 
 ##### `evenPlaces` — Summary
 The rows' even places as both their writers write them (2026-11-30): the reading's measure, from the rows' tops as
@@ -80,7 +80,7 @@ and 24 rows "-0.00" for "0.00" (AI-Agent-Workspace/AgentSessionHistory/2026/11/2
 
 #### `bandsFrom` {#symbol-bandsfrom}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L49)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L48)
 - Returns: [`HeadBand`](./ladder-rooms.ts.mdmd.md#symbol-headband)[]
 
 ##### `bandsFrom` — Summary
@@ -88,21 +88,21 @@ A grid's drawn rows as bands from the card's top: its first drawn row's top as m
 
 #### `ReadingTarget` {#symbol-readingtarget}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L59)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L58)
 
 ##### `ReadingTarget` — Summary
 A file's Purpose or one exact symbol's description, named by the card it is read on.
 
 #### `CardReadingOptions` {#symbol-cardreadingoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L62)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L61)
 
 ##### `CardReadingOptions` — Summary
 Canonical text, application-owned choices and the actions a card's text can lead to.
 
 #### `CardReading` {#symbol-cardreading}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L112)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L100)
 
 ##### `CardReading` — Summary
 Builds on-card explanations from the same bundled docs as the full reader. A description opens and folds only
@@ -117,7 +117,7 @@ while names open full descriptions in the reader.
 
 #### `textMeasure` {#symbol-textmeasure}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1153)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1057)
 - Parameters: `style`: `CSSStyleDeclaration`
 
 ##### `textMeasure` — Summary
@@ -127,7 +127,7 @@ and step, mostly in the same pieces.
 
 #### `markFirstPin` {#symbol-markfirstpin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1215)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1119)
 
 ##### `markFirstPin` — Summary
 Write the pin depths for a card whose rows were just ordered, and its held name's lines at the overview band, whose
@@ -148,7 +148,6 @@ room they bound, from the card's last reading: no layout is read.
 - [`reader-sections.authoredSections`](../../reader-sections.ts.mdmd.md#symbol-authoredsections)
 - [`reading-state.ReadingChoice`](../../reading-state.ts.mdmd.md#symbol-readingchoice) (type-only)
 - [`reading-state.descriptionIsOpen`](../../reading-state.ts.mdmd.md#symbol-descriptionisopen)
-- [`types.DescriptionsZoomedOut`](../../types.ts.mdmd.md#symbol-descriptionszoomedout) (type-only)
 - [`types.InspectionTarget`](../../types.ts.mdmd.md#symbol-inspectiontarget) (type-only)
 - [`card-factory.drawClosedSkin`](./card-factory.ts.mdmd.md#symbol-drawclosedskin)
 - [`card-factory.drawHeldLooks`](./card-factory.ts.mdmd.md#symbol-drawheldlooks)
@@ -166,7 +165,6 @@ room they bound, from the card's last reading: no layout is read.
 - [`held-lines.HELD_BANDS`](./held-lines.ts.mdmd.md#symbol-held_bands)
 - [`held-lines.HeldBand`](./held-lines.ts.mdmd.md#symbol-heldband) (type-only)
 - [`held-lines.TitleRooms`](./held-lines.ts.mdmd.md#symbol-titlerooms) (type-only)
-- [`held-lines.chooseHeldHeader`](./held-lines.ts.mdmd.md#symbol-chooseheldheader)
 - [`held-lines.chooseNameHeader`](./held-lines.ts.mdmd.md#symbol-choosenameheader)
 - [`held-lines.heldLineCount`](./held-lines.ts.mdmd.md#symbol-heldlinecount)
 - [`held-lines.heldSegments`](./held-lines.ts.mdmd.md#symbol-heldsegments)
@@ -192,17 +190,13 @@ room they bound, from the card's last reading: no layout is read.
 - [`ladder-rooms.nameLinesHeld`](./ladder-rooms.ts.mdmd.md#symbol-namelinesheld)
 - [`ladder-rooms.nameWraps`](./ladder-rooms.ts.mdmd.md#symbol-namewraps)
 - [`ladder-rooms.pinDepth`](./ladder-rooms.ts.mdmd.md#symbol-pindepth)
-- [`ladder-steps.FIRST_STEP`](./ladder-steps.ts.mdmd.md#symbol-first_step)
 - [`ladder-steps.LAST_STEP`](./ladder-steps.ts.mdmd.md#symbol-last_step)
 - [`ladder-steps.LOOK_BANDS`](./ladder-steps.ts.mdmd.md#symbol-look_bands)
 - [`ladder-steps.LOOK_SCALES`](./ladder-steps.ts.mdmd.md#symbol-look_scales)
-- [`ladder-steps.LadderResistances`](./ladder-steps.ts.mdmd.md#symbol-ladderresistances) (type-only)
 - [`ladder-steps.STEP_RATIO`](./ladder-steps.ts.mdmd.md#symbol-step_ratio)
 - [`ladder-steps.ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type) (type-only)
-- [`ladder-steps.ladderScales`](./ladder-steps.ts.mdmd.md#symbol-ladderscales-function)
 - [`ladder-steps.overviewEdge`](./ladder-steps.ts.mdmd.md#symbol-overviewedge)
 - [`layout-grid.onLayoutGrid`](./layout-grid.ts.mdmd.md#symbol-onlayoutgrid)
-- [`name-cut.oneLineName`](./name-cut.ts.mdmd.md#symbol-onelinename)
 - [`overview-files.COMPACT_AIR`](./overview-files.ts.mdmd.md#symbol-compact_air)
 - [`overview-files.OVERVIEW_FILES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_files_attribute)
 - [`overview-files.filesNameScale`](./overview-files.ts.mdmd.md#symbol-filesnamescale)

@@ -71,9 +71,9 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   // The estate has no tests or citations. This eight-file history sample has both, without a repository-sized scene.
   const subject = "src/app/main.ts", retainedTest = "tests/main.test.ts";
   await observeGraph(page);
-  // At one hop, which reaches every connected file of this sample (zero, the default since 2026-11-27, would hold them in bubbles).
+  // With Group Wrappers Off (1 hop), every connected file of this sample stands as its own sphere.
   await page.goto(`/samples/history/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: subject, layout: { forceGraph: { hops: 1 } },
+    ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: subject, layout: { forceGraph: { groupWrappers: "off" } },
     pinSet: { entries: [{ nodeId: retainedTest, symbol: "*" }] },
     filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false }
   })}`);
@@ -237,25 +237,6 @@ test("each row of the 2D key is a sample and two words at most at every look, it
   for (const row of await page.locator("#local-legend .legend-row:not(.legend-row--roles)").all()) {
     const sentence = await row.getAttribute("aria-description");
     if (sentence !== null) expect(sentence, "a backing mark's sentence names no hue").not.toMatch(/\b(?:green|purple|blue|lavender|ivory|amber|pink|aqua)\b/iu);
-  }
-});
-
-test("the 2D key has no kinds row where the cells are one grey or a closed directory has no cells", async ({ browser }) => {
-  test.setTimeout(90_000);
-  for (const choice of [{ closedCells: "grey" }, { closedDirectory: "box" }] as Array<Record<string, string>>) {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-    const page = await context.newPage();
-    await choosing(page, choice);
-    await page.goto(CLOSED);
-    await still(page);
-    await expect(page.locator("#map-container .local-directory-closed").first()).toBeVisible();
-    // In grey the cells are drawn; a plain box has none.
-    if ("closedCells" in choice) await expect(page.locator("#map-container .local-cell").first()).toBeAttached();
-    else await expect(page.locator("#map-container .local-cell")).toHaveCount(0);
-    expect(await kindsDrawn(page), "no cell is drawn in a kind's colour").toEqual([]);
-    await expect(page.locator("#local-legend-kinds")).toBeHidden();
-    await expect(page.locator("#local-legend .legend-word:visible")).toHaveText(["Offers", "Uses", "Test-backed", "Documented"]);
-    await context.close();
   }
 });
 

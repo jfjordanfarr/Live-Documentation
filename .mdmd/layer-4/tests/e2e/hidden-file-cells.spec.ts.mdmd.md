@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/hidden-file-cells.spec.ts`
-- Generated At: 2026-12-04T14:17:14.802Z
+- Generated At: 2026-12-06T06:00:02.302Z
 
 ## Authored
 ### Purpose
@@ -22,10 +22,8 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@playwright/test` - `Browser`, `Page`, `expect`, `test`
-- [`compressed-url-state.decompressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
-- [`types.HiddenFilesLook`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-hiddenfileslook) (type-only)
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)
 - [`still-picture.EVERY_CARD`](./still-picture.ts.mdmd.md#symbol-every_card)
 - [`still-picture.SHELF`](./still-picture.ts.mdmd.md#symbol-shelf)

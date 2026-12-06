@@ -24,7 +24,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const FULL = 0.94, FRONTIER_STRUCTURE = 0.4 * FULL, FRONTIER_CONNECTIONS = 0.36 * FULL;
 
 const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { groupWrappers: "off", hops: 2 } }, filters: { showTests: true, showAssets: false }, ...extra
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { groupWrappers: "off" } }, filters: { showTests: true, showAssets: false }, ...extra
 })}`;
 
 async function settled(page: Page): Promise<void> {
@@ -32,12 +32,12 @@ async function settled(page: Page): Promise<void> {
 }
 
 /** The picture the page must show: the hops around the attention set, or around the start, over the bundle's own graph. */
-async function expected(page: Page, layout: SpatialLayout, attention: ReadonlySet<string>, hops = 2) {
+async function expected(page: Page, layout: SpatialLayout, attention: ReadonlySet<string>, hops = 1) {
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], layout);
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, layout);
   const asked = attention.size ? attention : startOf(data.nodes, data.links, layout, pulls);
-  const scope = spatialScope(data.nodes, data.links, asked, attention.size ? hops : startHops(layout, { groupWrappers: "off", hops }), pulls);
+  const scope = spatialScope(data.nodes, data.links, asked, attention.size ? hops : startHops(layout), pulls);
   return { asked, scope, files: data.nodes.filter(node => node.directoryPath === undefined).length };
 }
 
@@ -84,7 +84,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   const picture = await shown(page);
   expect([...picture.ids].sort(), "the picture is exactly the seeds").toEqual([...asked].sort());
   for (const id of asked) expect(picture.alpha.get(id), `${id}, a seed, in full`).toBeCloseTo(FULL, 2);
-  // The sidebar counts the groups of two or more files and the lone files apart, as Knowledge Sources and `inspect --groups` do.
+  // The sidebar counts the groups of two or more files and the lone files apart, as Knowledge Center and `inspect --groups` do.
   const alone = [...asked].filter(id => !scope.groups.has(id)).length, groups = asked.size - alone;
   expect(picture.counts).toEqual({ shown: asked.size, total: files, groups, alone });
   expect(picture.counts.shown, "a start is a part of the whole").toBeLessThan(files / 2);
@@ -135,10 +135,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   for (const [id, hop] of grown.scope.hops) {
     const alpha = after.alpha.get(id)!;
     if (hop === 0) expect(alpha, `${id} at hop 0`).toBeCloseTo(FULL, 2);
-    else if (dimmed(hop, 2)) {
-      expect(alpha, `${id} at frontier hop ${hop}`).toBeLessThan(0.4);
-      expect(alpha, `${id} at frontier hop ${hop}`).toBeCloseTo(FRONTIER_CONNECTIONS, 2);
-    } else {
+    else if (hop === 1) {
       expect(alpha, `${id} at direct hop 1`).toBeGreaterThanOrEqual(0.25);
       expect(alpha, `${id} at direct hop 1`).toBeLessThanOrEqual(FULL + 0.01);
       const info = directRefs.get(id);
@@ -146,6 +143,8 @@ test("with nothing asked about, the connections layout starts at the archipelago
         if (info.refs >= 4 || info.mutual) strongAlphas.push(alpha);
         else if (info.refs === 1) weakAlphas.push(alpha);
       }
+    } else {
+      expect(alpha, `${id} unreached seed at hop ${hop}`).toBeCloseTo(FRONTIER_CONNECTIONS, 2);
     }
   }
   if (strongAlphas.length && weakAlphas.length) {
@@ -158,7 +157,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   expect(after.counts).toEqual({ shown: grown.scope.hops.size, total: files, groups, alone });
   await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^Beyond$/ })).toBeVisible();
   // Unpinned peer-to-peer chords are hidden at rest; direct wires touching the pinned seed stay visible and brighter than frontier wires.
-  const frontier = (id: string): boolean => dimmed(grown.scope.hops.get(id) ?? 0, 2);
+  const frontier = (id: string): boolean => dimmed(grown.scope.hops.get(id) ?? 0, 1);
   const visibleWires = wires.filter(wire => wire.visible);
   const peerChords = wires.filter(wire => wire.source !== seed.id && wire.target !== seed.id);
   expect(visibleWires.length, "direct wires touching the pinned seed are visible").toBeGreaterThan(0);
@@ -180,28 +179,19 @@ test("with nothing asked about, the connections layout starts at the archipelago
   clock();
 });
 
-test("a pin is asked about: its hops are the picture, the hops lever narrows it, and the structure layout starts at the root", async ({ page }) => {
+test("a pin is asked about: its one-hop neighbourhood is the picture, and the structure layout starts at the root", async ({ page }) => {
   // Each picture enters over the tuning's frames and settles on screen: the start takes some forty seconds of the software renderer.
   test.setTimeout(300_000);
   const pin = "packages/generator/src/generator.ts";
   await observeGraph(page);
   await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } }));
   await settled(page);
-  const two = await expected(page, "flow", new Set([pin]));
-  const pinned = await shown(page);
-  expect([...pinned.ids].sort(), "the picture is the pin's two hops").toEqual([...two.scope.hops.keys()].sort());
-  expect(pinned.alpha.get(pin)).toBeCloseTo(FULL, 2);
-  expect(pinned.counts.shown).toBe(two.scope.hops.size);
-
-  // One hop shown: the direct connections, as the frontier.
-  await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] }, layout: { forceGraph: { groupWrappers: "off", hops: 1 } } }));
-  await settled(page);
   const one = await expected(page, "flow", new Set([pin]), 1);
-  const narrowed = await shown(page);
-  expect([...narrowed.ids].sort(), "one hop around the pin").toEqual([...one.scope.hops.keys()].sort());
-  expect(narrowed.counts.shown).toBeLessThan(pinned.counts.shown);
+  const pinned = await shown(page);
+  expect([...pinned.ids].sort(), "one hop around the pin").toEqual([...one.scope.hops.keys()].sort());
+  expect(pinned.counts.shown).toBe(one.scope.hops.size);
   for (const [id, hop] of one.scope.hops) {
-    const alpha = narrowed.alpha.get(id)!;
+    const alpha = pinned.alpha.get(id)!;
     if (hop === 0) expect(alpha, `${id} at hop 0`).toBeCloseTo(FULL, 2);
     else if (hop === 1) {
       expect(alpha, `${id} at direct hop 1`).toBeGreaterThanOrEqual(0.25);
@@ -210,18 +200,17 @@ test("a pin is asked about: its hops are the picture, the hops lever narrows it,
       expect(alpha, `${id} unreached seed at hop ${hop}`).toBeCloseTo(FRONTIER_CONNECTIONS, 2);
     }
   }
-  await expect(page.locator("#tuning-force-hops")).toHaveValue("1");
+  await expect(page.locator("#tuning-force-hops")).toHaveCount(0);
 
-  // The structure layout, with nothing asked about, starts at the scan root: its children in full, their children dimmed.
+  // The structure layout, with nothing asked about, starts at the scan root: its immediate children at hop 1.
   await page.goto(entry({ spatialLayout: "structure" }));
   await settled(page);
   const tree = await expected(page, "structure", new Set());
   expect([...tree.asked]).toEqual(["directory:"]);
   const root = await shown(page);
-  expect([...root.ids].sort(), "the root, its children and their children").toEqual([...tree.scope.hops.keys()].sort());
+  expect([...root.ids].sort(), "the root and its immediate children").toEqual([...tree.scope.hops.keys()].sort());
   expect(root.alpha.get("directory:")).toBeCloseTo(FULL, 2);
-  expect(root.alpha.get("directory:packages")).toBeCloseTo(FULL, 2);
-  expect(root.alpha.get("directory:packages/explorer")).toBeCloseTo(FRONTIER_STRUCTURE, 2);
+  expect(root.alpha.get("directory:packages")).toBeCloseTo(FRONTIER_STRUCTURE, 2);
   expect(root.counts.shown, "the root's own files are shown; the rest are not").toBeLessThan(40);
 });
 
@@ -233,11 +222,11 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } }));
   await settled(page);
   const before = await shown(page);
-  // A file at the pin's frontier, two hops out, with connections of its own beyond it.
+  // A file at the pin's frontier, one hop out, with connections of its own beyond it.
   const around = await expected(page, "flow", new Set([pin]));
-  const frontierFile = [...around.scope.hops].filter(([id, hop]) => hop === 2 && (around.scope.beyond.get(id) ?? 0) > 0).map(([id]) => id).sort()[0];
+  const frontierFile = [...around.scope.hops].filter(([id, hop]) => hop === 1 && (around.scope.beyond.get(id) ?? 0) > 0).map(([id]) => id).sort()[0];
   expect(frontierFile, "the pin's frontier has a file with more beyond it").toBeDefined();
-  expect(before.alpha.get(frontierFile), "the file stands at the frontier before it is inspected").toBeCloseTo(FRONTIER_CONNECTIONS, 2);
+  expect(before.alpha.get(frontierFile), "the file stands dimmer than the pin before it is inspected").toBeLessThan(FULL);
   await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] }, inspection: { kind: "file", nodeId: frontierFile } }));
   await settled(page);
   const grown = await shown(page);

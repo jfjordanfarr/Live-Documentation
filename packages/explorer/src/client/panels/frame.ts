@@ -154,7 +154,7 @@ export function createFrame(config: FrameConfig): Frame {
     if (!key.hidden && target && key.contains(target)) { setOpen(key, config.keyButton, false, true); event.stopPropagation(); }
   }, true);
 
-  const nameOf = (crumb: Crumb): string => crumb.kind === "view" ? (crumb.view === "world" ? "World Map" : "Knowledge Sources")
+  const nameOf = (crumb: Crumb): string => crumb.kind === "view" ? (crumb.view === "world" ? "World Map" : "Knowledge Center")
     : crumb.kind === "directory" && crumb.path === "" ? "Scan root" : crumb.name;
   const press = (crumb: Crumb): void => {
     if (crumb.kind === "view") document.querySelector<HTMLButtonElement>(`.nav-item[data-view="${crumb.view}"]`)?.click();

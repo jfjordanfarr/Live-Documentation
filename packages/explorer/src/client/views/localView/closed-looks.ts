@@ -15,8 +15,6 @@
  * @module closed-looks
  */
 
-import type { ClosedDirectoryShape } from "../../types";
-
 /**
  * A file as a cell stands for it: its own name, which the cell says on hover, its kind (its archetype, as the 3D map
  * colours a file), and its marble's two shares (2026-11-17), which tint the cell where the marbles are drawn.
@@ -343,8 +341,8 @@ export function clusterBounds(field: CellField, room: CellRoom, minWidth = 28, m
   return { x, y, w, h };
 }
 
-/** Each shape's corner, in the map's units: the capsule's, a file card's, and between the two for the folder. */
-export const SHAPE_CORNER: Readonly<Record<ClosedDirectoryShape, number>> = { round: 24, square: 6, tab: 10 };
+/** The folder tab silhouette's corner radius, in the map's units. */
+export const TAB_CORNER = 10;
 
 /**
  * A folder's outline as path data, in a box `width` by `height` from its top left: a tab over the first `tab.width`
@@ -364,9 +362,4 @@ export function tabOutline(width: number, height: number, tab: { width: number; 
   }
   return `M${n(left + r)} ${n(top)}H${n(edge - corner)}A${n(corner)} ${n(corner)} 0 0 1 ${n(edge)} ${n(top + corner)}V${n(step - corner)}A${n(corner)} ${n(corner)} 0 0 0 ${n(edge + corner)} ${n(step)}`
     + `H${n(right - r)}A${n(r)} ${n(r)} 0 0 1 ${n(right)} ${n(step + r)}V${n(bottom - r)}A${n(r)} ${n(r)} 0 0 1 ${n(right - r)} ${n(bottom)}H${n(left + r)}A${n(r)} ${n(r)} 0 0 1 ${n(left)} ${n(bottom - r)}V${n(top + r)}A${n(r)} ${n(r)} 0 0 1 ${n(left + r)} ${n(top)}Z`;
-}
-
-/** How many cards a stack shows under its top card, by the files under it at any depth: one, two or three. */
-export function stackEdges(files: number): 1 | 2 | 3 {
-  return files <= 4 ? 1 : files <= 16 ? 2 : 3;
 }

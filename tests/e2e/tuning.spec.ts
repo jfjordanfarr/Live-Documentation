@@ -63,7 +63,10 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Pin That Many Use and Scan Root's Files joined the 2D layout group the same evening; Scan Root's Files left on
   // 2026-12-04, when the owner chose the scan root's line at the picture's head as the one form.
   // While Moving joined the 3D appearance the same day (the 3D drawing buffer drawn smaller while slow, a trial).
-  await expect(controls).toHaveCount(91);
+  // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls.
+  await expect(controls).toHaveCount(71);
+  // Palette display label renamed from "Today" to "Legacy" while keeping value="today" backwards-compatible.
+  await expect(page.locator('#tuning-palette option[value="today"]')).toHaveText("Legacy");
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);
@@ -94,7 +97,7 @@ test("every tuning control explains what changing it does, as its tooltip and it
 
 /** The 3D layout's four groups, each named by one word, with the levers in the order a person reaches for them; Discovery since 2026-10-31. */
 const SPATIAL_GROUPS = {
-  Discovery: ["tuning-force-hops", "tuning-force-shell-depth", "tuning-force-reveal-frames"],
+  Discovery: ["tuning-force-shell-depth", "tuning-force-reveal-frames"],
   Forces: ["tuning-force-charge", "tuning-force-link-strength", "tuning-force-gravity", "tuning-force-component-separation", "tuning-force-tether", "tuning-force-settle-hold", "tuning-force-cited-by-pull",
     "tuning-force-charge-range", "tuning-force-update-energy", "tuning-force-approximation"],
   Spacing: ["tuning-force-link-gap", "tuning-force-coupling", "tuning-force-collision-gap"],

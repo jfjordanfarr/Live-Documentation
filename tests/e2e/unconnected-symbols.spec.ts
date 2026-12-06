@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import type { LiveDocGraph } from "../../packages/engine/src/live-docs/graph";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import type { UnconnectedRows } from "../../packages/explorer/src/client/types";
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
@@ -65,9 +64,8 @@ async function oracle(page: Page): Promise<{ connected: string[]; unconnected: s
 /**
  * The address with the file pinned whole and its subject, the lever carried by the link when it is not its default.
  */
-const address = (unconnected?: UnconnectedRows): string => `${BASE}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, selectedNodeId: FILE, pinSet: { entries: [{ nodeId: FILE, symbol: "*" }] },
-  ...(unconnected ? { layout: { localMap: { ...AT_READING_SIZE, unconnected } } } : null)
+const address = (): string => `${BASE}?s=${compressSnapshot({
+  ...DEFAULT_SNAPSHOT, selectedNodeId: FILE, pinSet: { entries: [{ nodeId: FILE, symbol: "*" }] }
 })}`;
 
 const card = (page: Page) => page.locator(`#map-container .node-card[data-id="${FILE}"]`);
@@ -86,9 +84,9 @@ async function rows(page: Page): Promise<{ drawn: string[]; faded: string[] }> {
 
 const count = (page: Page) => card(page).locator(":scope > button.local-disclosure:not(.local-back-references):not([data-outside])");
 
-async function open(page: Page, unconnected?: UnconnectedRows): Promise<void> {
+async function open(page: Page): Promise<void> {
   await arriveAtReadingSize(page);
-  await page.goto(address(unconnected));
+  await page.goto(address());
   await card(page).waitFor();
   await localMapStill(page);
 }
@@ -141,33 +139,7 @@ test("Folded, the default, draws only the connected rows, counts the rest truly,
   expect((await rows(page)).drawn).toEqual([...connected].sort());
   await expect(count(page)).toHaveText(`+${unconnected.length}\u00a0unconnected`);
   await expect(count(page)).toBeFocused();
-});
-
-test("Shown draws every row of the card pinned whole, none faded and none counted", async ({ page }) => {
-  await open(page, "shown");
-  const { connected, unconnected } = await oracle(page);
-  const { drawn, faded } = await rows(page);
-  expect(drawn).toEqual([...connected, ...unconnected].sort());
-  expect(faded).toEqual([]);
-  await expect(count(page)).toHaveCount(0);
-});
-
-test("Dimmed keeps every row and dims exactly the unconnected ones with WCAG AA contrast", async ({ page }) => {
-  await open(page, "dimmed");
-  const { connected, unconnected } = await oracle(page);
-  const { drawn, faded } = await rows(page);
-  expect(drawn).toEqual([...connected, ...unconnected].sort());
-  expect(faded).toEqual([...unconnected].sort());
-  await expect(count(page)).toHaveCount(0);
-  const contrastCheck = await card(page).evaluate(element => {
-    const label = element.querySelector<HTMLElement>(".symbol-row.branch-symbol-unconnected .symbol-label")!;
-    const wrapper = label.closest<HTMLElement>(".symbol-label-wrapper")!;
-    const layers: string[] = [];
-    for (let layer: Element | null = label; layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
-    return { color: getComputedStyle(label).color, opacity: Number(getComputedStyle(wrapper).opacity), layers };
-  });
-  expect(contrastCheck.opacity).toBe(1);
-  expect(contrastRatio(parseColour(contrastCheck.color), backdrop(contrastCheck.layers))).toBeGreaterThanOrEqual(AA_SMALL_TEXT);
+  await expect(page.locator("#tuning-unconnected")).toHaveCount(0);
 });
 
 test("Case 4 card (hidden connected and unconnected) progresses cleanly L0 -> L1 -> L2 -> L1 -> L0 with honest DOM separation", async ({ page }) => {
@@ -329,40 +301,14 @@ test("on the owner's 138-symbol file at default pull-back, +138 unconnected stan
  * visible). Dimmed draws no fault that Shown does not: on 2026-11-23 Shown had 72 of the card's long row names cut at
  * the arrival's pull-back, which is the card's own matter and not this lever's; this case holds that fading adds none.
  */
-test("on the owner's file Folded draws no text that collides or is cut, and Dimmed adds no such fault to Shown's", async ({ page }) => {
+test("on the owner's file Folded draws no text that collides or is cut", async ({ page }) => {
   const owners = "tests/integration/programs/powershell/rollout/expected/powershell-ast.json";
-  const faults: Record<string, string[]> = {};
-  for (const unconnected of ["shown", "dimmed", "folded"] as const) {
-    await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: owners, pinSet: { entries: [{ nodeId: owners, symbol: "*" }] }, layout: { localMap: { unconnected } } })}`);
-    await page.locator(`#map-container .node-card[data-id="${owners}"]`).waitFor();
-    await localMapStill(page);
-    const texts = await textBoxes(page, LOCAL_MAP.text), overlaps = overlapsAmong(texts), cut = await truncations(page, LOCAL_MAP.text);
-    faults[unconnected] = overlaps.length + cut.length ? describeFaults(overlaps, cut).split("\n").sort() : [];
-  }
-  expect(faults.folded, faults.folded.join("\n")).toEqual([]);
-  expect(faults.dimmed.filter(fault => !faults.shown.includes(fault)), "faults Dimmed adds to Shown").toEqual([]);
-});
-
-test("the lever's value rides the share link, chosen in the panel and opened from the link in a fresh page", async ({ page, browser, baseURL }) => {
-  await open(page);
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  await expect(page.locator("#tuning-unconnected")).toHaveValue("folded");
-  await page.locator("#tuning-unconnected").selectOption("shown");
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: owners, pinSet: { entries: [{ nodeId: owners, symbol: "*" }] } })}`);
+  await page.locator(`#map-container .node-card[data-id="${owners}"]`).waitFor();
   await localMapStill(page);
-  const { connected, unconnected } = await oracle(page);
-  expect((await rows(page)).drawn).toEqual([...connected, ...unconnected].sort());
-  await expect.poll(() => decompressSnapshot(new URL(page.url()).searchParams.get("s")!).layout?.localMap?.unconnected).toBe("shown");
-  // A stranger's page, with no tuning of its own, opens the link in Shown.
-  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
-  const fresh = await context.newPage();
-  await arriveAtReadingSize(fresh);
-  await fresh.goto(page.url());
-  await card(fresh).waitFor();
-  await localMapStill(fresh);
-  expect((await rows(fresh)).drawn).toEqual([...connected, ...unconnected].sort());
-  await fresh.getByRole("button", { name: /^Layout tuning/ }).click();
-  await expect(fresh.locator("#tuning-unconnected")).toHaveValue("shown");
-  await context.close();
+  const texts = await textBoxes(page, LOCAL_MAP.text), overlaps = overlapsAmong(texts), cut = await truncations(page, LOCAL_MAP.text);
+  const faults = overlaps.length + cut.length ? describeFaults(overlaps, cut).split("\n").sort() : [];
+  expect(faults, faults.join("\n")).toEqual([]);
 });
 
 test("opening the Reader drawer keeps zoom controls in the bottom bar when wide and lifts them when narrow", async ({ page }) => {

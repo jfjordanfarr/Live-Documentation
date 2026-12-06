@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { crumbsOf, outwardCrumb } from "./frame-crumbs";
 
 describe("the Bare frame's crumbs", () => {
-  it("are Knowledge Sources alone on that view, with or without a board", () => {
+  it("are Knowledge Center alone on that view, with or without a board", () => {
     expect(crumbsOf({ view: "sources", hasBoard: true, subject: null })).toEqual([{ kind: "view", view: "sources", current: true }]);
     expect(crumbsOf({ view: "sources", hasBoard: false, subject: { kind: "file", path: "a/b.ts" } })).toEqual([{ kind: "view", view: "sources", current: true }]);
   });
