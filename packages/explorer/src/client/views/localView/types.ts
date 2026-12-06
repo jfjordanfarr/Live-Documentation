@@ -1,3 +1,4 @@
+import type { RelatedDocLink } from "../../../shared/staticExplorerData";
 import type {
   ExplorerGraphPayload,
   ExplorerLinkKind,
@@ -51,6 +52,8 @@ export interface LocalViewOptions {
   testCoverage: TestCoverageMap;
   /** Map from source file path → linked/citing hand-authored documentation entries, for 2D Documented card halos (2026-11-25). */
   docCoverage?: DocCoverageMap;
+  /** Linked and citing hand-authored document edges, projected into the 2D Local Map when Display's Show Docs is enabled. */
+  relatedDocLinks?: readonly RelatedDocLink[];
   /** The box of whatever covers part of the map's frame, the open reader, so that a fit keeps the picture out from under it; null when nothing does. */
   obstruction?: () => DOMRect | null;
   /** Persistent controls along the bottom of the canvas; their top bounds the usable reading frame. */

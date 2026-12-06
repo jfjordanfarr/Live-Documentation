@@ -12,7 +12,7 @@
  *   npm run layout:lab -- widen <bundle/scope> [--capture <file>] [--grid <spec>] [--starts <n>] [--churn <n>] [--first <n>] [--patience <n>] [--weights k=v,...] [--config <json>] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- refine <bundle/scope> [--capture <file>] [--starts <n>] [--churn <n>] [--patience <n>] [--least-gain <per cent>] [--config <json or @file>] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- verify <bundle/scope> --config <json or @file> [--capture <file>] [--shot <png>]
- *   npm run layout:lab -- spatial <bundle/scope> [--preset compact|relaxed] [--config @export.json] [--ticks <most>] [--tests true|false] [--assets true|false] [--related-docs true|false] [--layout flow|structure] [--out <dir>]
+ *   npm run layout:lab -- spatial <bundle/scope> [--preset compact|relaxed] [--config @export.json] [--ticks <most>] [--code true|false] [--tests true|false] [--assets true|false] [--docs true|false] [--unsupported true|false] [--layout flow|structure] [--out <dir>]
  *   npm run layout:lab -- drift <bundle/scope> [--preset compact|relaxed] [--layout flow|structure|both] [--gravity a,b,c] [--range a,b,c] [--approximation a,b,c] [--spring a,b,c] [--energy a,b,c] [--tether a,b,c] [--cycles <n>] [--ticks <most>] [--toggle tests|assets|none] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- approximation <bundle/scope>[,<bundle/scope>...] [--preset compact|relaxed] [--layout flow|structure|both] [--approximations a,b,c] [--ticks <most>] [--large <explorer-data.json> --state <file holding an address>] [--name <name>] [--counts a,b] [--runs <n>] [--tick <approximation>] [--label <name>] [--out <dir>]
  *
@@ -134,7 +134,7 @@ async function main(): Promise<void> {
       console.log(`${name}: ${picture.nodes.length} spheres timed and measured in ${((Date.now() - started) / 1000).toFixed(0)} s.`);
     }
     for (const run of runs) {
-      const graph = await loadBundleGraph(run);
+      const graph = await loadBundleGraph(run, false);
       for (const layout of layoutsOf(options.layout)) {
         const started = Date.now();
         const { rows, resolution, rest } = restPictures(graph, run, tuning, layout, [1e-9, ...approximations], maxTicks);
@@ -160,17 +160,19 @@ async function main(): Promise<void> {
     return parsed.localMap ?? parsed;
   };
   if (verb === "spatial") {
-    const graph = await loadBundleGraph(run);
+    const data = await loadBundleData(run);
+    const graph = await loadBundleGraph(run, false);
     const spec = options.config ?? "{}";
     const parsed: unknown = JSON.parse(spec.startsWith("@") ? await fs.readFile(spec.slice(1), "utf8") : spec);
     const settings = readLayoutSettings(parsed);
     const tuning = applyLayoutSettings(applyLayoutPreset(getDefaultTuning(), preset), settings).forceGraph;
-    for (const name of ["tests", "assets", "related-docs", "citing-docs"] as const) if (options[name] && options[name] !== "true" && options[name] !== "false") throw new Error(`--${name} must be true or false.`);
+    for (const name of ["code", "tests", "assets", "docs", "unsupported"] as const) if (options[name] && options[name] !== "true" && options[name] !== "false") throw new Error(`--${name} must be true or false.`);
     const layout = options.layout ?? "flow";
     if (layout !== "flow" && layout !== "structure") throw new Error("--layout must be flow or structure.");
-    const related = options["related-docs"] === "true" || options["citing-docs"] === "true" ? (await loadBundleData(run)).relatedDocLinks ?? [] : [];
+    const showDocs = options.docs !== "false";
+    const related = showDocs ? data.relatedDocLinks ?? [] : [];
     const report = spatialReport(graph, run, tuning, Number(options.ticks ?? 20_000), {
-      showTests: options.tests !== "false", showAssets: options.assets !== "false", showRelatedDocs: options["related-docs"] === "true", showCitingDocs: options["citing-docs"] === "true"
+      showCode: options.code !== "false", showTests: options.tests !== "false", showAssets: options.assets !== "false", showDocs, showUnsupported: options.unsupported !== "false"
     }, related, layout);
     const label = options.label ?? `spatial-${layout}-${preset}`;
     await fs.mkdir(out, { recursive: true });
@@ -182,7 +184,7 @@ async function main(): Promise<void> {
     return;
   }
   if (verb === "drift") {
-    const graph = await loadBundleGraph(run);
+    const graph = await loadBundleGraph(run, false);
     const base = applyLayoutPreset(getDefaultTuning(), preset).forceGraph;
     const layouts = layoutsOf(options.layout);
     const gravities = numbers(options.gravity, [0, 0.02, 0.05, 0.1]);

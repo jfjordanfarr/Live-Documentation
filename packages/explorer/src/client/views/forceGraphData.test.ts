@@ -164,21 +164,22 @@ it("surfaces documentation nodes and doc-to-doc links in docs-only mode when eve
   expect(structure.links).toContainEqual({ source: "related:README.md", target: "related:docs/guide.md", kind: "related-doc", count: 1, forward: 1, backward: 0 });
 });
 
-it("applies one identical exclusion rule across Show Code, Show Tests, Show Assets, and Show Unsupported Files (2026-12-06)", () => {
+it("applies one identical exclusion rule across all five Display switches: Show Code, Show Tests, Show Assets, Show Docs, and Show Unsupported Files (2026-12-06)", () => {
   for (const codeKind of ["implementation", "component", "interaction", "data-model", "workflow", "integration", "stub", "", undefined]) {
     expect(isCodeArchetype(codeKind), String(codeKind)).toBe(true);
-    expect(fileAllowedByFilters(codeKind, { showCode: false, showTests: true, showAssets: true, showUnsupported: true })).toBe(false);
-    expect(fileAllowedByFilters(codeKind, { showCode: true, showTests: false, showAssets: false, showUnsupported: false })).toBe(true);
+    expect(fileAllowedByFilters(codeKind, { showCode: false, showTests: true, showAssets: true, showDocs: true, showUnsupported: true })).toBe(false);
+    expect(fileAllowedByFilters(codeKind, { showCode: true, showTests: false, showAssets: false, showDocs: false, showUnsupported: false })).toBe(true);
   }
-  for (const nonCode of ["test", "asset", "unsupported", "related-doc", "directory", "shell", "root-unsupported"]) {
+  for (const nonCode of ["test", "asset", "unsupported", "related-doc", "document", "directory", "shell", "root-unsupported"]) {
     expect(isCodeArchetype(nonCode), nonCode).toBe(false);
   }
-  const allOn = { showCode: true, showTests: true, showAssets: true, showUnsupported: true };
-  // Each of the four Display checkboxes controls only its own archetype with identical exclusion semantics in 2D and 3D.
+  const allOn = { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true };
+  // Each of the five Display checkboxes controls only its own archetype with identical exclusion semantics in 2D and 3D.
   const cases = [
     ["implementation", "showCode"],
     ["test", "showTests"],
     ["asset", "showAssets"],
+    ["related-doc", "showDocs"],
     ["unsupported", "showUnsupported"]
   ] as const;
   for (const [archetype, key] of cases) {
@@ -189,4 +190,6 @@ it("applies one identical exclusion rule across Show Code, Show Tests, Show Asse
       expect(fileAllowedByFilters(otherArchetype, { ...allOn, [key]: false }), `${otherArchetype} unaffected when ${key} off`).toBe(true);
     }
   }
+  expect(fileAllowedByFilters("document", { ...allOn, showDocs: false })).toBe(false);
+  expect(fileAllowedByFilters("document", allOn)).toBe(true);
 });

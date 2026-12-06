@@ -1,5 +1,6 @@
 import type { RelatedDocLink } from "../../shared/staticExplorerData";
 import type { ExplorerGraphPayload, ExplorerLinkKind, ExplorerNodePayload } from "../../shared/types";
+import { projectRelatedDocuments } from "../graph-helpers";
 import type { SpatialLayout } from "../types";
 import { fileConnections, type FileConnection } from "./fileConnections";
 import { parentDirectory } from "./localView/directory-bands";
@@ -44,45 +45,24 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
   relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "flow"): SpatialGraphData {
   const nodes: SpatialGraphNode[] = graph.nodes.filter(include).map(node => ({ ...node }));
   const allowed = new Set(nodes.map(node => node.id));
-  const knownFiles = new Set(graph.nodes.map(node => node.id));
-  // When every source file type is filtered out (docs-only mode), still surface valid documentation nodes cited by or
-  // citing real files of the graph, without dangling edges to the hidden source files (2026-12-05).
-  const docsOnly = allowed.size === 0;
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
   const links = graph.links.filter(link => allowed.has(id(link.source)) && allowed.has(id(link.target)))
     .map(link => ({ ...link, source: id(link.source), target: id(link.target) }));
-  const liveDocs = new Set(graph.nodes.map(node => node.docPath.replace(/\\/g, "/")));
-  const sources = new Set<string>(), targets = new Set<string>();
-  const related = new Map<string, FileConnection<SpatialLinkKind>>();
-  for (const link of relatedDocLinks) {
-    if (liveDocs.has(link.targetPath.replace(/\\/g, "/"))) continue;
-    if (link.sourceId.startsWith("related:")) {
-      const source = link.sourceId.slice("related:".length);
-      if (liveDocs.has(source.replace(/\\/g, "/"))) continue;
-      sources.add(source);
-    } else if (!allowed.has(link.sourceId)) {
-      if (docsOnly && knownFiles.has(link.sourceId)) targets.add(link.targetPath);
-      continue;
-    }
-    targets.add(link.targetPath);
-    const document = `related:${link.targetPath}`;
-    const pair = link.direction === "cited-by"
-      ? { source: document, target: link.sourceId, kind: "cited-by" as const }
-      : { source: link.sourceId, target: document, kind: "related-doc" as const };
-    const key = `${pair.kind}|${pair.source}|${pair.target}`;
-    const counted = related.get(key);
-    if (counted) { counted.count += 1; counted.forward += 1; }
-    else related.set(key, { ...pair, count: 1, forward: 1, backward: 0 });
-  }
-  for (const docPath of [...sources, ...targets]) {
-    const nodeId = `related:${docPath}`;
-    if (allowed.has(nodeId)) continue;
-    nodes.push({ id: nodeId, name: docPath.split("/").pop() ?? docPath, codePath: docPath, codeRelativePath: docPath,
-      docPath, docRelativePath: docPath, archetype: "related-doc", publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [] });
-    allowed.add(nodeId);
+  const projectedDocs = projectRelatedDocuments(graph, relatedDocLinks, { allowedSources: allowed });
+  for (const docNode of projectedDocs.nodes) {
+    if (allowed.has(docNode.id)) continue;
+    nodes.push({ ...docNode });
+    allowed.add(docNode.id);
   }
   const pairs: FileConnection<SpatialLinkKind>[] = fileConnections(links);
-  pairs.push(...[...related.values()].filter(link => allowed.has(link.source) && allowed.has(link.target)));
+  pairs.push(...projectedDocs.links.map(link => ({
+    source: link.source,
+    target: link.target,
+    kind: link.kind,
+    count: link.referenceCount,
+    forward: link.referenceCount,
+    backward: 0
+  })));
   if (layout === "structure") {
     const hubs = new Map<string, SpatialGraphNode>();
     const children = new Map<string, Set<string>>();

@@ -18,6 +18,7 @@
 
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 
+import { filePathOf } from "../graph-helpers";
 import { readLayoutSettings, type LayoutSettings } from "../layout-presets";
 import { readReadingChoices, scrubReadingChoices, type ReadingChoice } from "../reading-state";
 import type { DirectoryLayout, DiscoveryTarget, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "../types";
@@ -65,16 +66,10 @@ export interface CompressedPayload {
   /** Version 1 camera; no longer written. */
   t?: [number, number, number];
   /**
-   * Filters: [showTests, showAssets, showUnsupported?, showCode?]. Stored as 0/1 for compactness; omitted when they are
-   * the default's (both shown before version 3). The third, Show Unsupported Files (2026-12-03), is written when
-   * unticked (or to pad the fourth); the fourth, Show Code (2026-12-05), is written only when unticked, its default
-   * being ticked, so every link written before it stays byte-identical and reads as it did.
+   * Filters: [showCode, showTests, showAssets, showDocs, showUnsupported] as 0/1 bits in Display sidebar order.
+   * Omitted when all five are ticked (`true`), matching {@link DEFAULT_SNAPSHOT}.
    */
-  f?: [number, number] | [number, number, number] | [number, number, number, number];
-  /** Whether related documentation participates in the spatial graph; omitted by older links. */
-  r?: boolean;
-  /** Whether the documents citing the files participate in the spatial graph (2026-10-22); omitted by older links. */
-  j?: boolean;
+  f?: [number, number, number, number, number];
   /** Version 1 expanded cards; no longer written. */
   c?: string[];
   /** The directories opened in the Local Map (2026-10-08). */
@@ -129,7 +124,7 @@ export interface UrlStateSnapshot {
   /** The directories opened in the Local Map; folder navigation is a history step, while pin edits remain within it. */
   openDirectories: ReadonlySet<string>;
   retentionOrder?: readonly string[];
-  filters: { showCode?: boolean; showTests: boolean; showAssets: boolean; showUnsupported?: boolean; showRelatedDocs?: boolean; showCitingDocs?: boolean };
+  filters: { showCode?: boolean; showTests: boolean; showAssets: boolean; showDocs?: boolean; showUnsupported?: boolean };
   /** Absent on older links; those retain the viewer's existing preferences. */
   layout?: LayoutSettings;
   /** The end of the path asked for, drawn from the newest pin; null when no path is asked. */
@@ -151,9 +146,8 @@ export interface UrlStateSnapshot {
 const COLD_FILTERS = getDefaultFilters();
 
 /**
- * Default state for cold start (no URL parameter). Its filters are the cold start's own, tests shown and assets hidden:
- * a page opened without an address reads `getDefaultFilters`, so a link that omits the filters shows what a fresh page
- * shows (2026-10-16; until then this said assets shown and every written link carried them hidden).
+ * Default state for cold start (no URL parameter). Its filters are the cold start's own — all five Display
+ * switches ticked (`true`) — so a link that omits `f` shows what a fresh page shows.
  */
 export const DEFAULT_SNAPSHOT: UrlStateSnapshot = {
   view: "map",
@@ -164,7 +158,13 @@ export const DEFAULT_SNAPSHOT: UrlStateSnapshot = {
   inspection: null,
   pinSet: EMPTY_PIN_SET,
   openDirectories: new Set(),
-  filters: { showCode: COLD_FILTERS.showCode ?? true, showTests: COLD_FILTERS.showTests, showAssets: COLD_FILTERS.showAssets, showUnsupported: COLD_FILTERS.showUnsupported ?? true },
+  filters: {
+    showCode: COLD_FILTERS.showCode ?? true,
+    showTests: COLD_FILTERS.showTests,
+    showAssets: COLD_FILTERS.showAssets,
+    showDocs: COLD_FILTERS.showDocs,
+    showUnsupported: COLD_FILTERS.showUnsupported ?? true
+  },
   destination: null,
   reachFrom: null,
   commit: null,
@@ -181,8 +181,6 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   const payload: CompressedPayload = { v: CURRENT_VERSION };
   const layout = readLayoutSettings(snapshot.layout);
   if (layout) payload.l = layout;
-  if (typeof snapshot.filters.showRelatedDocs === "boolean") payload.r = snapshot.filters.showRelatedDocs;
-  if (typeof snapshot.filters.showCitingDocs === "boolean") payload.j = snapshot.filters.showCitingDocs;
   if (snapshot.retentionOrder?.length) {
     payload.o = [...reconcileRetained({
       pins: snapshot.pinSet,
@@ -216,15 +214,19 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   if (snapshot.openDirectories.size > 0) {
     payload.d = [...snapshot.openDirectories].sort();
   }
-  const unsupportedUnticked = snapshot.filters.showUnsupported === false;
-  const codeUnticked = snapshot.filters.showCode === false;
-  if (snapshot.filters.showTests !== DEFAULT_SNAPSHOT.filters.showTests || snapshot.filters.showAssets !== DEFAULT_SNAPSHOT.filters.showAssets || unsupportedUnticked || codeUnticked) {
-    // Trailing entries are written only when unticked: shorter tuples read missing entries as ticked, keeping earlier links byte-identical.
-    payload.f = codeUnticked
-      ? [snapshot.filters.showTests ? 1 : 0, snapshot.filters.showAssets ? 1 : 0, unsupportedUnticked ? 0 : 1, 0]
-      : unsupportedUnticked
-        ? [snapshot.filters.showTests ? 1 : 0, snapshot.filters.showAssets ? 1 : 0, 0]
-        : [snapshot.filters.showTests ? 1 : 0, snapshot.filters.showAssets ? 1 : 0];
+  const showCode = snapshot.filters.showCode !== false;
+  const showTests = snapshot.filters.showTests;
+  const showAssets = snapshot.filters.showAssets;
+  const showDocs = snapshot.filters.showDocs !== false;
+  const showUnsupported = snapshot.filters.showUnsupported !== false;
+  if (!showCode || !showTests || !showAssets || !showDocs || !showUnsupported) {
+    payload.f = [
+      showCode ? 1 : 0,
+      showTests ? 1 : 0,
+      showAssets ? 1 : 0,
+      showDocs ? 1 : 0,
+      showUnsupported ? 1 : 0
+    ];
   }
   const destination = writeDestination(snapshot.destination);
   if (destination) payload.x = destination;
@@ -267,11 +269,15 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
   const legacyDirectories = payload.v === 1 && (!payload.w || payload.w === "membrane" || payload.w === "circuit")
     ? (payload.e ?? []).filter((dir, _, all) => !all.some(other => other !== dir && other.startsWith(`${dir}/`))) : [];
   const openDirectories = new Set([...(payload.d ?? []), ...legacyDirectories].filter((entry): entry is string => typeof entry === "string"));
-  const filters: UrlStateSnapshot["filters"] = payload.f
-    ? { showCode: payload.f[3] !== 0, showTests: payload.f[0] === 1, showAssets: payload.f[1] === 1, showUnsupported: payload.f[2] !== 0 }
-    : payload.v < 3 ? { showCode: true, showTests: true, showAssets: true, showUnsupported: true } : { ...DEFAULT_SNAPSHOT.filters };
-  if (typeof payload.r === "boolean") filters.showRelatedDocs = payload.r;
-  if (typeof payload.j === "boolean") filters.showCitingDocs = payload.j;
+  const filters: UrlStateSnapshot["filters"] = Array.isArray(payload.f) && payload.f.length === 5
+    ? {
+        showCode: payload.f[0] !== 0,
+        showTests: payload.f[1] !== 0,
+        showAssets: payload.f[2] !== 0,
+        showDocs: payload.f[3] !== 0,
+        showUnsupported: payload.f[4] !== 0
+      }
+    : { ...DEFAULT_SNAPSHOT.filters };
   const retentionOrder = Array.isArray(payload.o)
     ? payload.o.filter((key): key is string => typeof key === "string") : undefined;
 
@@ -394,12 +400,13 @@ export function scrubSnapshot(
   historicalDirectory?: (directory: string) => boolean,
 ): UrlStateSnapshot {
   const nodeIds = [...nodesById.keys()];
+  const nodePaths = nodeIds.map(filePathOf);
 
-  // Opened directories: keep only those with a live node under them
+  // Opened directories: keep only those with a live node (file or document) under them
   const openDirectories = new Set<string>();
   for (const dir of snapshot.openDirectories) {
     const prefix = dir === "" ? "" : dir.endsWith("/") ? dir : dir + "/";
-    if (nodeIds.some(id => id.startsWith(prefix)) || historicalDirectory?.(dir)) openDirectories.add(dir);
+    if (nodePaths.some(p => p.startsWith(prefix)) || historicalDirectory?.(dir)) openDirectories.add(dir);
   }
 
   // Popped 3D bubbles: keep only directories with a live node under them
@@ -408,7 +415,7 @@ export function scrubSnapshot(
     poppedDirectories = new Set<string>();
     for (const dir of snapshot.poppedDirectories) {
       const prefix = dir === "" ? "" : dir.endsWith("/") ? dir : dir + "/";
-      if (nodeIds.some(id => id.startsWith(prefix)) || historicalDirectory?.(dir)) poppedDirectories.add(dir);
+      if (nodePaths.some(p => p.startsWith(prefix)) || historicalDirectory?.(dir)) poppedDirectories.add(dir);
     }
   }
 
@@ -429,20 +436,20 @@ export function scrubSnapshot(
     const symbols = (nodesById.get(target.nodeId) as { publicSymbols?: unknown } | undefined)?.publicSymbols;
     inspection = target.symbol && (target.symbol === INTERNAL_SYMBOL || Array.isArray(symbols) && symbols.includes(target.symbol))
       ? target : { kind: "file", nodeId: target.nodeId, ...(target.presentation === "reading" ? { presentation: "reading" } : {}) };
-  } else if (target?.kind === "directory" && (destinationLives(target, nodesById, nodeIds) || historicalDirectory?.(target.directory))) {
+  } else if (target?.kind === "directory" && (destinationLives(target, nodesById, nodePaths) || historicalDirectory?.(target.directory))) {
     inspection = target;
   } else if (target?.kind === "bundled-doc" && bundledMarkdown && Object.hasOwn(bundledMarkdown, target.path)) {
     inspection = target;
   }
 
   // The destination and the panel's start: a file that still exists, or a directory with a live file under it
-  const lives = (target: PathDestination): boolean => destinationLives(target, nodesById, nodeIds) || target.kind === "directory" && !!historicalDirectory?.(target.directory);
+  const lives = (target: PathDestination): boolean => destinationLives(target, nodesById, nodePaths) || target.kind === "directory" && !!historicalDirectory?.(target.directory);
   const destination = snapshot.destination && lives(snapshot.destination) ? snapshot.destination : null;
   const reachFrom = snapshot.reachFrom && lives(snapshot.reachFrom) ? snapshot.reachFrom : null;
   const discovery = snapshot.discovery && lives(snapshot.discovery) ? snapshot.discovery : null;
 
   // Directories shown for their joined files: keep only those with a live node under them.
-  const openConnected = new Set([...snapshot.openConnected ?? []].filter(dir => nodeIds.some(id => id.startsWith(dir === "" ? "" : `${dir}/`))));
+  const openConnected = new Set([...snapshot.openConnected ?? []].filter(dir => nodePaths.some(p => p.startsWith(dir === "" ? "" : `${dir}/`))));
   const { poppedDirectories: _droppedPopped, openConnected: _droppedConnected, ...restSnapshot } = snapshot;
   void _droppedPopped;
   void _droppedConnected;

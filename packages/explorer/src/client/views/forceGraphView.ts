@@ -277,6 +277,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (!directory) break;
     }
   }
+  for (const link of relatedDocLinks ?? []) {
+    const docPaths = link.sourceId.startsWith("related:") ? [link.sourceId.slice(8), link.targetPath] : [link.targetPath];
+    for (const docPath of docPaths) {
+      if (!docPath) continue;
+      for (let directory = parentDirectory(docPath); ; directory = parentDirectory(directory)) {
+        currentDirectories.add(directory);
+        if (!directory) break;
+      }
+    }
+  }
 
   const emptyHint = document.createElement("div");
   emptyHint.className = "force-graph-empty";
@@ -1910,11 +1920,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     };
 
     const filteredNodes = source.nodes.filter(includeNode);
-    // A moment's Related Docs are the links its files' authored words made then, which the history carries since
-    // 2026-10-20 (before, a moment drew none); today's are the bundle's, the documents the files cite and the documents
-    // that cite them, each kind shown by its own filter (2026-10-22).
-    const shownDocLinks = (moment ? moment.relatedDocLinks : relatedDocLinks ?? [])
-      .filter(link => link.direction === "cited-by" ? state.filters.showCitingDocs : state.filters.showRelatedDocs);
+    // A moment's Docs are the links its files' authored words made then, which the history carries since 2026-10-20;
+    // today's are the bundle's linked and citing documents, controlled by Display's unified Show Docs switch.
+    const shownDocLinks = state.filters.showDocs !== false
+      ? (moment ? moment.relatedDocLinks : relatedDocLinks ?? [])
+      : [];
     const data = spatialGraphOf(source, includeNode, shownDocLinks, state.spatialLayout);
     // What is shown (discovery, the owner's direction of 2026-10-31): what was asked about, directly (the pins, the
     // subject, the inspected file or hub, a path) or as a set (an open directory's files), and the tuning's hops of
@@ -2067,7 +2077,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             if (seed === mainSeed) continue;
             pushIsland(seed, scope.groupFiles.get(seed) ?? []);
           }
-          heldCommunities = communityPicture({ communities, links: data.links, popped: poppedCommunities, bundles: link => pulls(link) });
+          const hasCodeInMain = mainMembers.some(id => byId.get(id)?.archetype !== "related-doc");
+          heldCommunities = communityPicture({
+            communities,
+            links: data.links,
+            popped: poppedCommunities,
+            bundles: link => pulls(link) && (!hasCodeInMain || (link.kind !== "related-doc" && link.kind !== "cited-by"))
+          });
           for (const comm of heldCommunities.shells) {
             named.push({
               id: comm.id,
@@ -2411,7 +2427,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const nextMembership = JSON.stringify([graphNodes.map(node => [node.id, symbolCountOf(node), node.directoryPath, node.shellFiles, node.shellBody]),
       picture.links.map(link => { const rest = restOf(link); return rest === undefined ? [linkKey(link), link.count] : [linkKey(link), link.count, rest]; })]);
     const membershipChanged = nextMembership !== membership;
-    // Detect a pure Display filter toggle (only Show Code / Tests / Assets / Unsupported / Related Docs / Citing Docs
+    // Detect a pure Display filter toggle (only Show Code / Tests / Assets / Docs / Unsupported
     // changed while the question, layout, hops, pops and force tuning stayed identical) so staying spheres stay calm,
     // newly revealed spheres enter in one immediate step (no 15-frame freeze-then-explode), and toggling OFF -> ON
     // glides back to the exact cached equilibrium pose (2026-12-01, extended 2026-12-05).
@@ -2419,9 +2435,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       state.filters.showCode !== false,
       Boolean(state.filters.showTests),
       Boolean(state.filters.showAssets),
-      state.filters.showUnsupported !== false,
-      Boolean(state.filters.showRelatedDocs),
-      Boolean(state.filters.showCitingDocs)
+      state.filters.showDocs !== false,
+      state.filters.showUnsupported !== false
     ]);
     const tf = state.tuning.forceGraph;
     const nextScopeKey = JSON.stringify([

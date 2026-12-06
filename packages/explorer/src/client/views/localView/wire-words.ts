@@ -26,7 +26,7 @@ export interface NameList {
 export interface WireWords {
   /** The file at the head of the sentence: the using file, or the offering file of a bundle's shared run. */
   subject: string;
-  verb: "uses" | "is used by";
+  verb: "uses" | "is used by" | "cites";
   /** The file or files at the far end: the offering file, or the using files of a bundle's run. */
   objects: NameList;
   /** The offering symbols the wire carries, by the names their rows show; an end with no symbol is the file's Internals. */
@@ -66,11 +66,12 @@ function offeringSymbols(edge: LocalEdge): string[] {
  */
 export function wireWords(members: readonly LocalEdge[], nameOf: (nodeId: string) => string): WireWords {
   const first = members[0];
+  const isDocWire = members.every(member => member.kind === "related-doc" || member.kind === "cited-by");
   return {
     subject: nameOf(first.sourceId),
-    verb: "uses",
+    verb: isDocWire ? "cites" : "uses",
     objects: { shown: [nameOf(first.targetId)], more: 0 },
-    used: nameList(members.flatMap(offeringSymbols)),
+    used: isDocWire ? { shown: [], more: 0 } : nameList(members.flatMap(offeringSymbols)),
     references: members.reduce((sum, member) => sum + referencesOf(member), 0)
   };
 }

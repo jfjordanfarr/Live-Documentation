@@ -103,7 +103,7 @@ interface Bundle {
 }
 
 const snapshot = (overrides: Partial<UrlStateSnapshot>): string =>
-  `?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: true }, ...overrides })}`;
+  `?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, filters: { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true }, ...overrides })}`;
 
 const press = async (page: Page, name: string, times: number): Promise<void> => {
   const button = page.getByRole("button", { name, exact: true });
@@ -131,9 +131,9 @@ function viewsOf(subject: Subject, bundle: Bundle): View[] {
     { name: "3d-start", title: "3D at its start", address: snapshot({ perspective: "3d" }), rest: "3d",
       shots: [{ name: "3d-start", title: "3D at its start" }, { name: "3d-key", title: "3D key", selector: "#map-legend" }] },
     { name: "3d-pinned", title: `3D, ${path.posix.basename(subject.pinned)} pinned`, address: snapshot({ perspective: "3d", ...pinned }), rest: "3d" },
-    { name: "3d-structure-docs", title: "3D Structure, assets and both kinds of docs", address: snapshot({ perspective: "3d", spatialLayout: "structure" }), rest: "3d",
+    { name: "3d-structure-docs", title: "3D Structure, assets and docs", address: snapshot({ perspective: "3d", spatialLayout: "structure" }), rest: "3d",
       act: async page => {
-        for (const name of ["Show Assets", "Show Related Docs", "Show Citing Docs"]) await check(page, name);
+        for (const name of ["Show Assets", "Show Docs"]) await check(page, name);
       } }
   ];
   if (bundle.historyCommit) {

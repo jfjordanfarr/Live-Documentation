@@ -3,7 +3,7 @@ import { fileAt, type GraphFile } from "@live-documentation/engine/live-docs/gra
 import { linkPath } from "@live-documentation/engine/tooling/markdownLinks";
 
 import type { ExplorerNodePayload } from "../shared/types";
-import { escapeHtml } from "./graph-helpers";
+import { escapeHtml, filePathOf } from "./graph-helpers";
 import type { InspectionTarget } from "./types";
 
 /** The bundled facts against which every documentation surface resolves a link. */
@@ -71,6 +71,7 @@ export function resolveReaderTarget(
   const path = resolveDocLink(target.path, fromDocPath);
   if (path === null) return null;
   for (const node of context.nodesById.values()) {
+    if (node.archetype === "related-doc") continue;
     if (node.docPath === path || node.codePath === path || node.id === path) {
       return fileInspection(node, fragment, context, visited);
     }
@@ -80,7 +81,7 @@ export function resolveReaderTarget(
   }
   const directory = path.replace(/\/+$/u, "");
   const prefix = directory ? `${directory}/` : "";
-  if ([...context.nodesById.keys()].some(id => id.startsWith(prefix))) return { kind: "directory", directory };
+  if ([...context.nodesById.keys()].some(id => filePathOf(id).startsWith(prefix))) return { kind: "directory", directory };
   return null;
 }
 

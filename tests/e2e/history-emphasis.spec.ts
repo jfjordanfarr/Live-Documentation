@@ -37,7 +37,7 @@ async function lastCommit(page: Page): Promise<string> {
 
 /** The sample in 3D at a step, or today with no commit. */
 const entry = (commit: string | null): string => `/samples/history/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
   openDirectories: new Set([""]), commit, layout: { forceGraph: { updateEnergy: 0 } }
 })}`;
 
@@ -236,7 +236,7 @@ for (const mode of ["dim", "both"] as const) {
     // Open the scan root alongside the util.ts pin so every file in the sample stands as its own sphere: pinned util.ts,
     // changed main.ts, and the unchanged siblings the step left to dim.
     const pinned = (commit: string): string => `/samples/history/?s=${compressSnapshot({
-      ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
+      ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
       openDirectories: new Set([""]), pinSet: { entries: [{ nodeId: util, symbol: "*" }] }, commit, layout: { forceGraph: { updateEnergy: 0 } }
     })}`;
     const drawn = async (target: Page): Promise<void> => {
@@ -285,7 +285,7 @@ for (const mode of ["dim", "both"] as const) {
  * Connections layout the sample is one island wrapped about its seed, main.ts. Read from the uploaded unit and skin buffers.
  */
 const wrapped = (commit: string | null, spatialLayout: "structure" | "flow" = "structure"): string => `/samples/history/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout, filters: { showTests: true, showAssets: false },
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
   commit, layout: { forceGraph: { updateEnergy: 0 } }
 } as Parameters<typeof compressSnapshot>[0])}`;
 

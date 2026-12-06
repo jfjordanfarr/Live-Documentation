@@ -24,8 +24,8 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const SUBJECT = "packages/explorer/src/client/palette.ts";
 
-interface Filters { showTests: boolean; showRelatedDocs: boolean; showCitingDocs: boolean }
-const DEFAULT_FILTERS: Filters = { showTests: true, showRelatedDocs: false, showCitingDocs: false };
+interface Filters { showTests: boolean; showDocs: boolean }
+const DEFAULT_FILTERS: Filters = { showTests: true, showDocs: false };
 
 /** The saved tuning: the suite's still Local Map search, and the choices of the case. */
 async function seed(page: Page, groupWrappers?: GroupWrappers): Promise<void> {
@@ -38,7 +38,7 @@ async function seed(page: Page, groupWrappers?: GroupWrappers): Promise<void> {
 /** The subject in 3D, or a moment of a sample whole. */
 const subjectIn3d = (filters: Filters, base = "/", subject: string | null = SUBJECT, commit: string | null = null): string => `${base}?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: subject,
-  filters: { showTests: filters.showTests, showAssets: false, showRelatedDocs: filters.showRelatedDocs, showCitingDocs: filters.showCitingDocs },
+  filters: { showCode: true, showTests: filters.showTests, showAssets: false, showDocs: filters.showDocs, showUnsupported: true },
   ...(commit || !subject ? { openDirectories: new Set([""]) } : {}), ...(commit ? { commit } : {})
 })}`;
 
@@ -128,7 +128,7 @@ test("the subject that is both, a test-backed sphere and a documented one wear t
   const tested = witness(facts, { tested: true, documented: false }, "test-backed and not documented");
   const documented = witness(facts, { tested: false, documented: true }, "documented and not test-backed");
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: SUBJECT,
-    filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
+    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
     pinSet: { entries: [{ nodeId: tested, symbol: "*" }, { nodeId: documented, symbol: "*" }] } })}`);
   await settled(page, "palette.ts and the two witnesses in 3D");
   const witnesses = [[SUBJECT, "the subject, both"], [tested, "test-backed only"], [documented, "documented only"]] as const;
@@ -146,19 +146,19 @@ test("the subject that is both, a test-backed sphere and a documented one wear t
   await expect(legendRow(page, "Documented").locator(".spatial-legend-sample")).toHaveClass(/--documented(?!-)/);
 });
 
-test("with Show Tests off, and with all three switches off, a press on a marked sphere brings no file of a switched-off kind", async ({ page }) => {
+test("with Show Tests off or Show Docs on/off, Documented and Test-backed marks stay intact and pressing a marked sphere brings no file of a switched-off kind", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
   await seed(page);
-  for (const filters of [{ ...DEFAULT_FILTERS, showTests: false }, { showTests: false, showRelatedDocs: false, showCitingDocs: false }]) {
+  for (const filters of [{ showTests: false, showDocs: false }, { showTests: true, showDocs: true }]) {
     const facts = await expectedFacts(page);
     const tested = witness(facts, { tested: true, documented: false }, "test-backed and not documented");
     await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: SUBJECT,
-      filters: { showTests: filters.showTests, showAssets: false, showRelatedDocs: filters.showRelatedDocs, showCitingDocs: filters.showCitingDocs },
+      filters: { showCode: true, showTests: filters.showTests, showAssets: false, showDocs: filters.showDocs, showUnsupported: true },
       pinSet: { entries: [{ nodeId: tested, symbol: "*" }] } })}`);
-    await settled(page, `tests ${filters.showTests}, documents ${filters.showRelatedDocs}/${filters.showCitingDocs}`);
+    await settled(page, `tests ${filters.showTests}, docs ${filters.showDocs}`);
     const switchedOff = async (): Promise<string[]> => (await renderedNodes(page)).map(sphere => sphere.id)
-      .filter(id => id.startsWith("related:") || (!filters.showTests && /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/.test(id)));
+      .filter(id => (!filters.showDocs && id.startsWith("related:")) || (!filters.showTests && /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/.test(id)));
     expect(await switchedOff(), "no file of a switched-off kind before any press").toEqual([]);
     const drawn = await marked(page);
     holdMarks(drawn, facts, false);

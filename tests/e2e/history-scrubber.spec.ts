@@ -59,7 +59,7 @@ const entry = (base: string, extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): stri
   ...DEFAULT_SNAPSHOT,
   perspective: "3d",
   spatialLayout: "structure",
-  filters: { showTests: true, showAssets: false },
+  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
   // Open the scan root so the whole scripted sample stands in view.
   openDirectories: new Set([""]),
   layout: { forceGraph: { updateEnergy: 0 } },
@@ -488,7 +488,7 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
 test("a moment draws the documents its files' authored words linked to then, the panel names the links that came and went, and the reader says it reads today's version", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
-  await page.goto(entry("/samples/history/", { spatialLayout: "flow", openDirectories: new Set([""]), layout: { forceGraph: { updateEnergy: 0, groupWrappers: "off" } }, filters: { showTests: true, showAssets: false, showRelatedDocs: true } }));
+  await page.goto(entry("/samples/history/", { spatialLayout: "flow", openDirectories: new Set([""]), layout: { forceGraph: { updateEnergy: 0, groupWrappers: "off" } }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: true, showUnsupported: true } }));
   await settled(page);
   await openHistory(page);
   const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(id => id.startsWith("related:")).sort();

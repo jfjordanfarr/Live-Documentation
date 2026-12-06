@@ -34,10 +34,10 @@ interface Shown {
   subject: string | null;
   pins: Array<{ file: string; symbol?: string } | { directory: string }>;
   destination: { file: string; symbol?: string } | { directory: string } | null;
-  display: { code: boolean; tests: boolean; assets: boolean; unsupported: boolean; relatedDocs: boolean; citingDocs: boolean };
+  display: { code: boolean; tests: boolean; assets: boolean; docs: boolean; unsupported: boolean };
 }
 
-const DISPLAY = { code: true, tests: true, assets: false, unsupported: true, relatedDocs: false, citingDocs: false };
+const DISPLAY = { code: true, tests: true, assets: true, docs: true, unsupported: true };
 
 const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> = [
   { name: "a file pinned in 3D, in Structure as a fresh page opens", args: ["--pin", MAIN, "--3d"],
@@ -56,8 +56,10 @@ const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> =
     expected: { perspective: "2d", layout: "flow", subject: null, pins: [{ directory: SRC }], destination: null, display: DISPLAY } },
   { name: "a file pinned in 3D Structure", args: ["--pin", MAIN, "--3d", "--layout", "structure"],
     expected: { perspective: "3d", layout: "structure", subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
-  { name: "related documents shown", args: ["--pin", MAIN, "--3d", "--related-docs", "shown"],
-    expected: { perspective: "3d", layout: "structure", subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, relatedDocs: true } } },
+  { name: "documents hidden in 3D", args: ["--pin", MAIN, "--3d", "--docs", "hidden"],
+    expected: { perspective: "3d", layout: "structure", subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, docs: false } } },
+  { name: "documents hidden in 2D", args: ["--pin", MAIN, "--docs", "hidden"],
+    expected: { perspective: "2d", layout: "flow", subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, docs: false } } },
   { name: "tests hidden", args: ["--pin", PROCESSOR, "--tests", "hidden"],
     expected: { perspective: "2d", layout: "flow", subject: PROCESSOR, pins: [{ file: PROCESSOR }], destination: null, display: { ...DISPLAY, tests: false } } },
   { name: "unsupported files hidden", args: ["--open", SRC, "--unsupported", "hidden"],
@@ -105,7 +107,7 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination" 
       tray: [...document.querySelectorAll<HTMLElement>(".pin-tray-row")].map(row => row.dataset.retainedKey ?? ""),
       count: document.querySelector("#pin-tray-count")?.textContent ?? "",
       destination: destinationField && !destinationField.hidden && destination?.value ? { name: destination.value, context: destination.title } : null,
-      display: { code: checked("filter-toggle-code"), tests: checked("filter-toggle-tests"), assets: checked("filter-toggle-assets"), unsupported: checked("filter-toggle-unsupported"), relatedDocs: checked("filter-toggle-related-docs"), citingDocs: checked("filter-toggle-citing-docs") }
+      display: { code: checked("filter-toggle-code"), tests: checked("filter-toggle-tests"), assets: checked("filter-toggle-assets"), docs: checked("filter-toggle-docs"), unsupported: checked("filter-toggle-unsupported") }
     };
   });
 }

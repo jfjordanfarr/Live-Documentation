@@ -24,7 +24,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const FULL = 0.94, FRONTIER_STRUCTURE = 0.4 * FULL, FRONTIER_CONNECTIONS = 0.36 * FULL;
 
 const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { groupWrappers: "off" } }, filters: { showTests: true, showAssets: false }, ...extra
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { groupWrappers: "off" } }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }, ...extra
 })}`;
 
 async function settled(page: Page): Promise<void> {

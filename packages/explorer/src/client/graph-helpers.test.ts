@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import type { RelatedDocLink } from "../shared/staticExplorerData";
 import type { ExplorerNodePayload } from "../shared/types";
-import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "./graph-helpers";
+import {
+  buildDocCoverageMap,
+  buildTestCoverageMap,
+  filePathOf,
+  isRelatedDocId,
+  projectRelatedDocuments,
+  relatedDocNodeId,
+  relatedDocPathOf,
+  resolveLinkEndpoint,
+  withRelatedDocuments
+} from "./graph-helpers";
 
 describe("buildDocCoverageMap", () => {
   it("returns an empty map for undefined or empty relatedDocLinks", () => {
@@ -92,5 +102,80 @@ describe("buildTestCoverageMap", () => {
 
     expect(coverage.get(impl.id)).toEqual([testA]);
     expect(coverage.has(testB.id)).toBe(false);
+  });
+});
+
+describe("shared related-document projection for 2D and 3D (Show Docs)", () => {
+  const makeNode = (id: string, archetype = "implementation"): ExplorerNodePayload => ({
+    id,
+    name: id.split("/").pop() ?? id,
+    codePath: id,
+    codeRelativePath: id,
+    docPath: `.mdmd/${id}.md`,
+    docRelativePath: `.mdmd/${id}.md`,
+    archetype,
+    dependencies: [],
+    dependents: [],
+    missingDependencies: [],
+    publicSymbols: ["run"]
+  });
+
+  it("identifies and strips the related: prefix uniformly", () => {
+    const id = relatedDocNodeId("docs/architecture.md");
+    expect(id).toBe("related:docs/architecture.md");
+    expect(isRelatedDocId(id)).toBe(true);
+    expect(isRelatedDocId("src/app.ts")).toBe(false);
+    expect(relatedDocPathOf(id)).toBe("docs/architecture.md");
+    expect(relatedDocPathOf("src/app.ts")).toBeNull();
+    expect(filePathOf(id)).toBe("docs/architecture.md");
+    expect(filePathOf("src/app.ts")).toBe("src/app.ts");
+  });
+
+  it("projects cites and cited-by links into one shared document graph and respects allowedSources", () => {
+    const base = {
+      nodes: [makeNode("src/a.ts"), makeNode("src/b.ts")],
+      links: [{ source: "src/a.ts", target: "src/b.ts", kind: "dependency", referenceCount: 1 }],
+      stats: { nodes: 2, links: 1, references: 1 }
+    };
+    const docLinks: RelatedDocLink[] = [
+      { sourceId: "src/a.ts", targetPath: "docs/guide.md", direction: "cites" },
+      { sourceId: "src/a.ts", targetPath: "docs/guide.md", direction: "cited-by" },
+      { sourceId: "src/b.ts", targetPath: "README.md", direction: "cited-by" },
+      { sourceId: "related:README.md", targetPath: "docs/guide.md", direction: "cites" },
+      // Live Doc alias and dangling source are ignored.
+      { sourceId: "src/a.ts", targetPath: ".mdmd/src/a.ts.md", direction: "cites" },
+      { sourceId: "src/missing.ts", targetPath: "docs/orphan.md", direction: "cites" }
+    ];
+
+    const projected = projectRelatedDocuments(base, docLinks);
+    expect(projected.nodes.map(n => n.id).sort()).toEqual(["related:README.md", "related:docs/guide.md"]);
+    const guide = projected.nodes.find(n => n.id === "related:docs/guide.md")!;
+    expect(guide).toMatchObject({
+      archetype: "related-doc",
+      name: "guide.md",
+      codeRelativePath: "docs/guide.md",
+      docPath: "docs/guide.md",
+      publicSymbols: []
+    });
+    expect(projected.links).toEqual([
+      { source: "src/a.ts", target: "related:docs/guide.md", kind: "related-doc", referenceCount: 1 },
+      { source: "related:docs/guide.md", target: "src/a.ts", kind: "cited-by", referenceCount: 1 },
+      { source: "related:README.md", target: "src/b.ts", kind: "cited-by", referenceCount: 1 },
+      { source: "related:README.md", target: "related:docs/guide.md", kind: "related-doc", referenceCount: 1 }
+    ]);
+
+    // withRelatedDocuments appends projected nodes and links cleanly without mutating the source graph.
+    const merged = withRelatedDocuments(base, docLinks);
+    expect(base.nodes).toHaveLength(2);
+    expect(merged.nodes.map(n => n.id).sort()).toEqual(["related:README.md", "related:docs/guide.md", "src/a.ts", "src/b.ts"]);
+    expect(merged.links).toHaveLength(5);
+    expect(withRelatedDocuments(base, undefined)).toBe(base);
+
+    // Docs-only mode (empty allowedSources): documents and doc->doc edges survive without dangling edges to hidden files.
+    const docsOnly = projectRelatedDocuments(base, docLinks, { allowedSources: new Set() });
+    expect(docsOnly.nodes.map(n => n.id).sort()).toEqual(["related:README.md", "related:docs/guide.md"]);
+    expect(docsOnly.links).toEqual([
+      { source: "related:README.md", target: "related:docs/guide.md", kind: "related-doc", referenceCount: 1 }
+    ]);
   });
 });

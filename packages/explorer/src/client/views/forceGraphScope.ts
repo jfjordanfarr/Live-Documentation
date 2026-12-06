@@ -384,6 +384,11 @@ export const isCommunityShellId = (id: string): boolean => id.startsWith("commun
  * (`partitionCommunities` in `@live-documentation/engine/live-docs/communities`), wrapping each macro community and
  * coarsened sub-community with its shell id. Returns an empty array when the component refuses to split (too small or
  * modularity `Q` below floor).
+ *
+ * When hand-authored documents (`archetype === "related-doc"`) are enabled alongside source files, code reference edges
+ * define the emergent Leiden communities (preserving exact parity with `live-docs:inspect --communities` so multi-topic
+ * session records or docs never shatter modularity or hijack code hub names), and each document or doc-glued file
+ * attaches deterministically to the single community it links to most strongly.
  */
 export function emergentCommunities<N extends StartableNode>(
   nodes: readonly N[],
@@ -393,33 +398,136 @@ export function emergentCommunities<N extends StartableNode>(
   options: Omit<CommunityOptions, "nodeInfo"> = {}
 ): EmergentCommunityShell[] {
   const byId = new Map(nodes.map(node => [node.id, node]));
+  const isDocLink = (link: SpatialLink<N>): boolean => link.kind === "related-doc" || link.kind === "cited-by";
+  const isSourceMember = (id: string): boolean => {
+    const node = byId.get(id);
+    return Boolean(node && node.directoryPath === undefined && node.archetype !== "related-doc");
+  };
+  const memberSet = new Set(members);
+  const sourceMembers = members.filter(isSourceMember);
+  const hasDocs = sourceMembers.length > 0 && sourceMembers.length < members.length;
+
+  let clusterMembers: readonly string[] = members;
   const edges: CommunityEdgeInput[] = [];
-  for (const link of links) {
-    if (!pulls(link)) continue;
-    edges.push({ source: endpointId(link.source), target: endpointId(link.target), count: link.count });
+  if (hasDocs) {
+    // Partition the largest code-connected component on pure code reference edges so `Show Docs` never distorts
+    // emergent functional communities or lowers their modularity Q.
+    const codeNodes = sourceMembers.map(id => byId.get(id)!).filter(Boolean);
+    const codeBeside = connectedNeighbours(codeNodes, links, link => pulls(link) && !isDocLink(link));
+    const codeComponents = [...componentMembers(codeBeside).values()]
+      .sort((a, b) => b.length - a.length || a[0].localeCompare(b[0]));
+    const coreCode = codeComponents[0] ?? [];
+    if (coreCode.length >= 2) {
+      clusterMembers = coreCode;
+      const coreSet = new Set(coreCode);
+      for (const link of links) {
+        if (!pulls(link) || isDocLink(link)) continue;
+        const source = endpointId(link.source), target = endpointId(link.target);
+        if (coreSet.has(source) && coreSet.has(target)) {
+          edges.push({ source, target, count: link.count });
+        }
+      }
+    }
   }
-  const partition = partitionCommunities(members, edges, {
+  if (edges.length === 0) {
+    clusterMembers = members;
+    for (const link of links) {
+      if (!pulls(link)) continue;
+      const source = endpointId(link.source), target = endpointId(link.target);
+      if (memberSet.has(source) && memberSet.has(target)) {
+        edges.push({ source, target, count: link.count });
+      }
+    }
+  }
+
+  const partition = partitionCommunities(clusterMembers, edges, {
     ...options,
     nodeInfo: id => {
       const node = byId.get(id);
       return {
         path: node?.codeRelativePath ?? id,
-        isSource: Boolean(node && node.directoryPath === undefined && node.archetype !== "related-doc")
+        isSource: isSourceMember(id)
       };
     }
   });
   if (!partition.partitioned) return [];
-  return partition.communities.map(comm => ({
+
+  const shells = partition.communities.map(comm => ({
     id: communityShellId(comm.hub),
     hub: comm.hub,
     name: comm.name,
-    files: comm.files,
+    files: [...comm.files],
     subCommunities: comm.subCommunities.map(sub => ({
       id: subCommunityShellId(sub.hub),
       hub: sub.hub,
       name: sub.name,
       files: sub.files
     })),
-    looseFiles: comm.looseFiles
+    looseFiles: [...comm.looseFiles]
   }));
+
+  // Attach any remaining members (documents or secondary files bridged only through documents) to the single
+  // community they link to most strongly, propagating iteratively for doc -> doc chains.
+  const assigned = new Map<string, number>();
+  shells.forEach((shell, index) => {
+    for (const id of shell.files) assigned.set(id, index);
+  });
+  const unplaced = members.filter(id => !assigned.has(id));
+  if (unplaced.length > 0) {
+    const weightedAdj = new Map<string, Map<string, number>>();
+    for (const link of links) {
+      if (!pulls(link)) continue;
+      const a = endpointId(link.source), b = endpointId(link.target);
+      if (a === b || !memberSet.has(a) || !memberSet.has(b)) continue;
+      const w = Math.max(1, link.count ?? 1);
+      let ma = weightedAdj.get(a);
+      if (!ma) { ma = new Map<string, number>(); weightedAdj.set(a, ma); }
+      ma.set(b, (ma.get(b) ?? 0) + w);
+      let mb = weightedAdj.get(b);
+      if (!mb) { mb = new Map<string, number>(); weightedAdj.set(b, mb); }
+      mb.set(a, (mb.get(a) ?? 0) + w);
+    }
+    let pending = unplaced;
+    while (pending.length > 0) {
+      const nextPending: string[] = [];
+      let placedAny = false;
+      for (const id of pending) {
+        const scores = new Map<number, number>();
+        for (const [peer, w] of weightedAdj.get(id) ?? []) {
+          const commIndex = assigned.get(peer);
+          if (commIndex !== undefined) scores.set(commIndex, (scores.get(commIndex) ?? 0) + w);
+        }
+        if (scores.size === 0) {
+          nextPending.push(id);
+          continue;
+        }
+        let bestIdx = -1;
+        let bestScore = -1;
+        for (const [commIndex, score] of scores) {
+          if (score > bestScore || (score === bestScore && commIndex < bestIdx)) {
+            bestScore = score;
+            bestIdx = commIndex;
+          }
+        }
+        assigned.set(id, bestIdx);
+        shells[bestIdx].files.push(id);
+        shells[bestIdx].looseFiles.push(id);
+        placedAny = true;
+      }
+      if (!placedAny) {
+        for (const id of nextPending) {
+          shells[0].files.push(id);
+          shells[0].looseFiles.push(id);
+        }
+        break;
+      }
+      pending = nextPending;
+    }
+    for (const shell of shells) {
+      shell.files.sort();
+      shell.looseFiles.sort();
+    }
+  }
+
+  return shells;
 }

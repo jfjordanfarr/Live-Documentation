@@ -49,14 +49,22 @@ describe("persisted Show Unsupported Files", () => {
     expect(restoreFilters('{"showUnsupported":true,"showUnread":false}')).toEqual({ showUnsupported: true });
   });
 
-  it("defaults Show Code to ticked and persists an unticked choice cleanly (2026-12-05)", () => {
-    expect(getDefaultFilters().showCode).toBe(true);
-    expect(restoreFilters('{"showCode":false}')).toEqual({ showCode: false });
-    expect(restoreFilters('{"showCode":true}')).toEqual({ showCode: true });
-    expect(restoreFilters('{"showCode":"no"}')).toEqual({});
-    const changed = { filters: { ...getDefaultFilters(), showCode: false }, tuning: getDefaultTuning() };
+  it("defaults all five Display checkboxes to checked and persists Show Code and Show Docs cleanly (2026-12-06)", () => {
+    expect(getDefaultFilters()).toEqual({
+      showCode: true,
+      showTests: true,
+      showAssets: true,
+      showDocs: true,
+      showUnsupported: true
+    });
+    expect(restoreFilters('{"showCode":false,"showDocs":false}')).toEqual({ showCode: false, showDocs: false });
+    expect(restoreFilters('{"showCode":true,"showDocs":true}')).toEqual({ showCode: true, showDocs: true });
+    expect(restoreFilters('{"showCode":"no","showDocs":"no"}')).toEqual({});
+    // Old showRelatedDocs / showCitingDocs keys are ignored cleanly without shims.
+    expect(restoreFilters('{"showRelatedDocs":true,"showCitingDocs":true}')).toEqual({});
+    const changed = { filters: { ...getDefaultFilters(), showCode: false, showDocs: false }, tuning: getDefaultTuning() };
     expect(changedFromDefaults(changed, { filters: getDefaultFilters(), tuning: getDefaultTuning() }))
-      .toEqual({ filters: { showCode: false } });
+      .toEqual({ filters: { showCode: false, showDocs: false } });
   });
 });
 
@@ -184,12 +192,12 @@ describe("saving only what a person changed (2026-10-22)", () => {
   it("finds nothing to save at the defaults, and only the settings that differ from them otherwise", () => {
     expect(changedFromDefaults(defaults(), defaults())).toEqual({});
     const state = defaults();
-    state.filters.showAssets = true;
+    state.filters.showAssets = false;
     const chosenTether = state.tuning.forceGraph.tether + 0.01;
     state.tuning.forceGraph.tether = chosenTether;
     state.tuning.history.axis = "steps";
     expect(changedFromDefaults(state, defaults())).toEqual({
-      filters: { showAssets: true },
+      filters: { showAssets: false },
       tuning: { forceGraph: { tether: chosenTether }, history: { axis: "steps" } }
     });
   });

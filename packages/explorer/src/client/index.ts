@@ -13,7 +13,7 @@ import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
 import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
-import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint, getInputById } from "./graph-helpers";
+import { buildDocCoverageMap, buildTestCoverageMap, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById } from "./graph-helpers";
 import { historicalDirectories, historicalNode } from "./history/file-identity";
 import { createHistoryControl, isHistorySequence } from "./history/history-control";
 import type { HistoryMoment } from "./history/moment";
@@ -273,8 +273,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   syncWorldSky(readStoredWorldTheme());
 
   const currentNodesById = new Map(graphData.nodes.map(node => [node.id, node]));
-  // Historical selection identities are a lookup alongside today's files, never additional nodes in today's graph.
+  // Historical selection identities and projected related documents are lookups alongside today's source files,
+  // never additional nodes in today's base source graph (`currentNodesById` stays source-only).
   const nodesById = new Map(currentNodesById);
+  for (const docNode of projectRelatedDocuments(graphData, relatedDocLinks).nodes) {
+    if (!nodesById.has(docNode.id)) nodesById.set(docNode.id, docNode);
+  }
   const historyDirectories = preloadedHistory ? historicalDirectories(preloadedHistory) : new Set<string>();
   if (preloadedHistory) for (const id of selectedFileIds(initialSnapshot)) {
     const node = historicalNode(preloadedHistory, id);
@@ -379,17 +383,16 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   // Use imported resolveLinkEndpoint and inferDefaultEntryNodeId from extracted modules
 
-  const testCoverage = buildTestCoverageMap(graphData, resolveLinkEndpoint, nodesById);
+  const testCoverage = buildTestCoverageMap(graphData, resolveLinkEndpoint, currentNodesById);
   const docCoverage = buildDocCoverageMap(relatedDocLinks);
 
   const filterToggleCode = getInputById("filter-toggle-code");
   const filterToggleTests = getInputById("filter-toggle-tests");
   const filterToggleAssets = getInputById("filter-toggle-assets");
+  const filterToggleDocs = getInputById("filter-toggle-docs");
   const filterToggleUnsupported = getInputById("filter-toggle-unsupported");
   const filterToggleUnsupportedLabel = document.getElementById("filter-toggle-unsupported-label");
   if (filterToggleUnsupportedLabel) filterToggleUnsupportedLabel.textContent = SHOW_UNSUPPORTED_FILES;
-  const filterToggleRelatedDocs = getInputById("filter-toggle-related-docs");
-  const filterToggleCitingDocs = getInputById("filter-toggle-citing-docs");
   const statsLine = requireElement("stats-line");
   const statsText = document.createTextNode("");
   statsLine.replaceChildren(statsText);
@@ -483,6 +486,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     },
     testCoverage,
     docCoverage,
+    relatedDocLinks,
     nodesById
   });
   const initialLocalLayout = resolveSharedLocalLayout(initialExploration, savedDirectoryLayout);
@@ -782,6 +786,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     });
   }
 
+  if (filterToggleDocs) {
+    filterToggleDocs.addEventListener("change", event => {
+      if (!(event.target instanceof HTMLInputElement)) {
+        return;
+      }
+      state.filters.showDocs = event.target.checked;
+      schedulePersistUi();
+      persistExploration();
+      renderCurrentView();
+    });
+  }
+
   if (filterToggleUnsupported) {
     filterToggleUnsupported.addEventListener("change", event => {
       if (!(event.target instanceof HTMLInputElement)) {
@@ -791,35 +807,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       schedulePersistUi();
       persistExploration();
       renderCurrentView();
-    });
-  }
-
-  if (filterToggleRelatedDocs) {
-    filterToggleRelatedDocs.addEventListener("change", event => {
-      if (!(event.target instanceof HTMLInputElement)) {
-        return;
-      }
-      state.filters.showRelatedDocs = event.target.checked;
-      schedulePersistUi();
-      persistExploration();
-      // Only re-render Force Graph (Related Docs only affect that view)
-      if (state.view === "map" && state.perspective === "3d") {
-        forceGraphView.render();
-      }
-    });
-  }
-
-  if (filterToggleCitingDocs) {
-    filterToggleCitingDocs.addEventListener("change", event => {
-      if (!(event.target instanceof HTMLInputElement)) {
-        return;
-      }
-      state.filters.showCitingDocs = event.target.checked;
-      schedulePersistUi();
-      persistExploration();
-      if (state.view === "map" && state.perspective === "3d") {
-        forceGraphView.render();
-      }
     });
   }
 
@@ -974,7 +961,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     subject: frameSubject,
     counts: () => statsText.data,
     onDirectory: directory => centreOnDirectory(directory),
-    onFile: path => { const node = nodesById.get(path); if (node) recentreOn(node); },
+    onFile: path => { const node = nodesById.get(path) ?? nodesById.get(relatedDocNodeId(path)); if (node) recentreOn(node); },
     keyButton,
     tuningButton
   });
@@ -1953,7 +1940,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const landing = landingOf(bundle.graph, bundle.sampleRoots ?? []);
     if (landing.kind === "file") return landing.codePath;
     if (landing.kind === "root") return null;
-    return inferDefaultEntryNodeId(graphData, resolveLinkEndpoint, nodesById);
+    return inferDefaultEntryNodeId(graphData, resolveLinkEndpoint, currentNodesById);
   })();
   const focusNode = initialFocusNodeId ? nodesById.get(initialFocusNodeId) : undefined;
   if (focusNode) {
@@ -2200,6 +2187,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   }
 
   function focusSidebar(node: ExplorerNodePayload, symbol?: string): void {
+    if (node.archetype === "related-doc") {
+      showBundledDocInDetailPanel(node.docPath);
+      return;
+    }
     openInspection({ kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}) });
   }
 
@@ -2636,14 +2627,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (filterToggleAssets) {
       filterToggleAssets.checked = state.filters.showAssets;
     }
+    if (filterToggleDocs) {
+      filterToggleDocs.checked = state.filters.showDocs !== false;
+    }
     if (filterToggleUnsupported) {
       filterToggleUnsupported.checked = state.filters.showUnsupported !== false;
-    }
-    if (filterToggleRelatedDocs) {
-      filterToggleRelatedDocs.checked = state.filters.showRelatedDocs;
-    }
-    if (filterToggleCitingDocs) {
-      filterToggleCitingDocs.checked = state.filters.showCitingDocs;
     }
   }
 }

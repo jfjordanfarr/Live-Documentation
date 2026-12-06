@@ -42,7 +42,7 @@ export interface LinkRequest {
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
   to?: string;
   /** The Display switches; each not given is as a fresh page has it. */
-  display: { code?: Shown; tests?: Shown; assets?: Shown; unsupported?: Shown; relatedDocs?: Shown; citingDocs?: Shown };
+  display: { code?: Shown; tests?: Shown; assets?: Shown; docs?: Shown; unsupported?: Shown };
 }
 
 /** The command line, parsed: the request, where the docs are, and how to print. */
@@ -63,9 +63,8 @@ const SWITCHES = {
   "--code": "code",
   "--tests": "tests",
   "--assets": "assets",
-  "--unsupported": "unsupported",
-  "--related-docs": "relatedDocs",
-  "--citing-docs": "citingDocs"
+  "--docs": "docs",
+  "--unsupported": "unsupported"
 } as const;
 
 /** Parses the command line, refusing an option it does not know and a value an option does not take, in one line. */
@@ -107,9 +106,8 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--code":
       case "--tests":
       case "--assets":
-      case "--unsupported":
-      case "--related-docs":
-      case "--citing-docs": {
+      case "--docs":
+      case "--unsupported": {
         const value = optionValue(args, ++index, current).toLowerCase();
         if (value !== "shown" && value !== "hidden") {
           throw new UsageError(`${current} takes shown or hidden.`);
@@ -160,11 +158,6 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     }
     if (requestedPopped.length > 0) {
       throw new UsageError("--pop opens bubbles in the 3D map only; add --3d, or leave it out for the 2D map.");
-    }
-    for (const [flag, key] of [["--related-docs", "relatedDocs"], ["--citing-docs", "citingDocs"]] as const) {
-      if (request.display[key] === true) {
-        throw new UsageError(`${flag} shown draws documents in the 3D map only; add --3d.`);
-      }
     }
   }
   // A 3D link that names no layout opens as a fresh page does, in Structure (2026-12-04).
@@ -247,9 +240,8 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
       showCode: request.display.code ?? cold.showCode ?? true,
       showTests: request.display.tests ?? cold.showTests,
       showAssets: request.display.assets ?? cold.showAssets,
-      showUnsupported: request.display.unsupported ?? cold.showUnsupported ?? true,
-      showRelatedDocs: request.display.relatedDocs ?? cold.showRelatedDocs ?? false,
-      showCitingDocs: request.display.citingDocs ?? cold.showCitingDocs ?? false
+      showDocs: request.display.docs ?? cold.showDocs ?? true,
+      showUnsupported: request.display.unsupported ?? cold.showUnsupported ?? true
     },
     // Every layout setting, as the page writes them (`layoutSettingsOf`) over a fresh page's Tuning: so that the link
     // is seen the same on every screen, whatever the visitor saved. It governs the visit only; the visitor's saved
@@ -389,7 +381,7 @@ export interface LinkState {
   /** The directories whose connected files are shown (Open Connected, the hub trial), in path order; omitted when none. */
   openConnected?: string[];
   /** The Display switches. */
-  display: { code: boolean; tests: boolean; assets: boolean; unsupported: boolean; relatedDocs: boolean; citingDocs: boolean };
+  display: { code: boolean; tests: boolean; assets: boolean; docs: boolean; unsupported: boolean };
 }
 
 /** The view an address opens, read back from its query by the page's own reader. */
@@ -417,9 +409,8 @@ export function stateOf(address: string): LinkState {
       code: snapshot.filters.showCode !== false,
       tests: snapshot.filters.showTests,
       assets: snapshot.filters.showAssets,
-      unsupported: snapshot.filters.showUnsupported !== false,
-      relatedDocs: snapshot.filters.showRelatedDocs ?? false,
-      citingDocs: snapshot.filters.showCitingDocs ?? false
+      docs: snapshot.filters.showDocs !== false,
+      unsupported: snapshot.filters.showUnsupported !== false
     }
   };
 }

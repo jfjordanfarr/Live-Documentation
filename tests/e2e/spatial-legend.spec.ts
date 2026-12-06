@@ -76,7 +76,7 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   await page.goto(`/samples/history/?s=${compressSnapshot({
     ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: subject,
     pinSet: { entries: [{ nodeId: retainedTest, symbol: "*" }] },
-    filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false }
+    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
   })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
   // The files are plain by default (again since 2026-11-19), so the key has no row for the marbles' veins, and a kind's
@@ -99,15 +99,13 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   await expect(key(page, "Test")).toBeVisible();
   await expect.poll(async () => (await renderedNodes(page)).some(node => node.id === retainedTest)).toBe(true);
 
-  // An enabled filter with no matching data must not invent a document or citation key.
-  await page.getByRole("checkbox", { name: "Show Citing Docs", exact: true }).check();
-  await expect(key(page, "Document")).toHaveCount(0);
-  await expect(key(page, "Cited by")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Show Related Docs", exact: true }).check();
+  // Enabling Show Docs reveals Document + Cites without inventing Cited by when none exist; unchecking hides them.
+  await page.getByRole("checkbox", { name: "Show Docs", exact: true }).check();
   await expect(key(page, "Document")).toBeVisible();
   await expect(key(page, "Cites")).toBeVisible();
+  await expect(key(page, "Cited by")).toHaveCount(0);
   await expect.poll(async () => (await renderedLinks(page)).filter(link => link.kind === "related-doc").length).toBeGreaterThan(0);
-  await page.getByRole("checkbox", { name: "Show Related Docs", exact: true }).uncheck();
+  await page.getByRole("checkbox", { name: "Show Docs", exact: true }).uncheck();
   await expect(key(page, "Document")).toHaveCount(0);
   await expect(key(page, "Cites")).toHaveCount(0);
   await expect.poll(async () => (await renderedNodes(page)).filter(node => node.id.startsWith("related:")).length).toBe(0);

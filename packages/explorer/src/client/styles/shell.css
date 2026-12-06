@@ -1477,23 +1477,6 @@ body.force-graph-active #spatial-legend { display: block; }
    stand further apart than a dot stands from its word, so that each dot reads with the word after it. */
 .sidebar-section .legend-row--kinds { flex-wrap: wrap; gap: 4px 20px; }
 
-/* Force Graph Only Filter (Show Related Docs checkbox) */
-/* Hidden by default, shown when Force Graph view is active */
-.sidebar-checkbox.force-graph-only {
-    display: none;
-}
-
-/* Show when body has force-graph-active class (set by JS when view is "graph") */
-body.force-graph-active .sidebar-checkbox.force-graph-only {
-    display: flex;
-}
-
-/* A switch that only the 2D Local Map answers (Show Unsupported Files, 2026-12-03), hidden while the 3D one is shown,
-   until the 3D answers it too. */
-body.force-graph-active .sidebar-checkbox.local-map-only {
-    display: none;
-}
-
 /* ============================================
    THE BARE FRAME (a trial, 2026-11-19; frame.ts): no sidebar. The places are a breadcrumb at the left of the top bar,
    the legend and the display filters one key over the strip, and Tuning a sheet over the strip. The sidebar's own

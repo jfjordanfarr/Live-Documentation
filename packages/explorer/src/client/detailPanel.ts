@@ -13,7 +13,7 @@ import { readMarkdownLinks } from "@live-documentation/engine/tooling/markdownLi
 
 import type { ExplorerNodePayload } from "../shared/types";
 import { requireElement, syncDetailDrawerState } from "./dom";
-import { escapeHtml } from "./graph-helpers";
+import { escapeHtml, filePathOf } from "./graph-helpers";
 import type { HistoryMoment } from "./history/moment";
 import { renderMarkdown } from "./markdown";
 import { leftOutWords, UNREAD_LINES_LABEL } from "./panels/sources-facts";
@@ -280,11 +280,12 @@ export function createDetailPanel(
     markTitle({ directory: shownDirectory });
     downloadButton.hidden = true;
     const prefix = shownDirectory ? `${shownDirectory}/` : "";
-    const inventory = moment?.graph.nodes ?? [...nodesById.values()].filter(node => Object.hasOwn(files, node.id));
-    const filesHere = inventory.filter(node => node.id.startsWith(prefix)).sort((a, b) => a.id.localeCompare(b.id));
-    const directFiles = filesHere.filter(node => !node.id.slice(prefix.length).includes("/"));
+    const inventory = moment?.graph.nodes ?? [...nodesById.values()].filter(node => Object.hasOwn(files, node.id) || node.archetype === "related-doc");
+    const pathOf = (node: ExplorerNodePayload): string => node.codeRelativePath || filePathOf(node.id);
+    const filesHere = inventory.filter(node => pathOf(node).startsWith(prefix)).sort((a, b) => pathOf(a).localeCompare(pathOf(b)));
+    const directFiles = filesHere.filter(node => !pathOf(node).slice(prefix.length).includes("/"));
     const subdirectories = [...new Set(filesHere.flatMap(node => {
-      const tail = node.id.slice(prefix.length);
+      const tail = pathOf(node).slice(prefix.length);
       const slash = tail.indexOf("/");
       return slash < 0 ? [] : [`${prefix}${tail.slice(0, slash)}`];
     }))].sort();

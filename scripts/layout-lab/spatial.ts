@@ -15,14 +15,14 @@ import { retainedSubject, type ScopeRun } from "./scopes";
  * page; before, the full filtered graph supplied the forces and the retained neighbourhood only the attention.
  */
 export function spatialReport(graph: ExplorerGraphPayload, run: ScopeRun, tuning: ForceGraphTuning, maxTicks = 20_000,
-  filters: Pick<ExplorerFilters, "showTests" | "showAssets"> & Partial<Pick<ExplorerFilters, "showRelatedDocs" | "showCitingDocs">> = { showTests: true, showAssets: true },
+  filters: Partial<ExplorerFilters> = { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true },
   relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "flow", whole = false, hops?: number) {
   if (!run.scope.length) throw new Error("A spatial scope must name a retained file.");
   for (const file of run.scope) if (!graph.nodes.some(node => node.id === file)) throw new Error(`The bundle has no retained file ${JSON.stringify(file)}.`);
   const pins = scopePins(run);
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
-  // The documents the page would draw: the cited ones under one filter and the citing ones under the other (2026-10-22).
-  const shown = relatedDocLinks.filter(link => link.direction === "cited-by" ? filters.showCitingDocs === true : filters.showRelatedDocs === true);
+  // The documents the page would draw under the unified Show Docs switch (2026-12-06).
+  const shown = filters.showDocs !== false ? relatedDocLinks : [];
   const data = spatialGraphOf(graph, includeNode(pins, retainedSubject(run), filters), shown, layout);
   const metadata = new Map(data.nodes.map(node => [node.id, node]));
   const retained = new Set(run.scope);

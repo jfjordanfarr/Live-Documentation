@@ -361,6 +361,24 @@ span.local-disclosure { cursor: default; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::before,
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::after { opacity: 0.33; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within):not(.selected) { border-color: color-mix(in srgb, var(--line-border) 45%, transparent); background: color-mix(in srgb, var(--ground-card) 45%, transparent); }
+/* Hand-authored documentation cards (2026-12-06): styled strictly via the palette's kind.document and hasDocs tokens
+   with an inset edge stripe (preserving 1 px uniform border width for layout-lab card geometry) and a quiet Document label. */
+.node-card.local-file-document {
+    background: color-mix(in srgb, var(--kind-document) 9%, var(--ground-card));
+    border-color: color-mix(in srgb, var(--kind-document) 58%, var(--line-border));
+    box-shadow: inset 3px 0 0 var(--kind-document);
+}
+.node-card.local-file-document:hover {
+    background: color-mix(in srgb, var(--kind-document) 14%, var(--ground-card-hover));
+    border-color: color-mix(in srgb, var(--kind-document) 82%, var(--line-hover));
+}
+.node-card.local-file-document.file-pinned:not(.local-focus) {
+    border-color: var(--state-selected);
+    box-shadow: inset 3px 0 0 var(--kind-document), 0 0 0 2px var(--state-selected), 0 0 12px rgba(var(--state-selected-rgb), 0.22);
+}
+.node-card.local-file-document.local-focus {
+    box-shadow: inset 3px 0 0 var(--kind-document);
+}
 /* The connections outside the view, a control that pins the file to reveal them (2026-11-12): drawn as the directory's
    Open is, the card's own frame for "press me", in the colour of its text rather than the faint grey of the facts beside
    it, the frame's edge on the text column and as tall as Open's. It keeps the line's box, its margin and its one line of

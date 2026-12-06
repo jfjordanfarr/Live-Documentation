@@ -119,8 +119,8 @@ test("the overview band joins each pair of files by one wire each way, hub to hu
     for (const hub of [offers, uses]) expect(Math.min(hub.top, hub.bottom), where).toBeGreaterThanOrEqual(-0.5);
     expect(wire.width, where).toBeGreaterThanOrEqual(GATHERED_WIDTH.least);
     expect(wire.width, where).toBeLessThanOrEqual(GATHERED_WIDTH.greatest);
-    // Its own name says "A offers B, N references"; its band's sentence, "B uses A: what it uses, N references".
-    expect(wire.label, where).toMatch(/ (offers|uses) .+ \d+ references?$/u);
+    // Its own name says "A offers B, N references"; its band's sentence, "B uses A: what it uses, N references" (or "B cites A, N references" for doc links).
+    expect(wire.label, where).toMatch(/ (offers|uses|cites) .+ \d+ references?$/u);
   }
   const byCount = [...gathered].sort((a, b) => a.references - b.references);
   for (let index = 1; index < byCount.length; index += 1) expect(byCount[index].width).toBeGreaterThanOrEqual(byCount[index - 1].width);

@@ -439,7 +439,8 @@ export async function readPicture(page: Page, view: ViewReading, names: Record<s
         return parseFloat(getComputedStyle(html).fontSize) * ratio;
       };
       const legibleText = (el: Element): boolean => inside(el.getBoundingClientRect()) && uncovered(el) && fontPx(el) >= readingPx;
-      const folderOf = (id: string): string => (id.lastIndexOf("/") < 0 ? "" : id.slice(0, id.lastIndexOf("/")));
+      const pathOf = (id: string): string => (id.startsWith("related:") ? id.slice("related:".length) : id);
+      const folderOf = (id: string): string => { const path = pathOf(id); return path.lastIndexOf("/") < 0 ? "" : path.slice(0, path.lastIndexOf("/")); };
       type Edges = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
       const within = (r: Edges, x: number, y: number): boolean => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
       /** A box grown by a margin on every side. */

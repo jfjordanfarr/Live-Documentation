@@ -28,12 +28,12 @@ describe("shared packing preferences", () => {
     tuning.localMap.itemGap = 18;
     const layout = layoutSettingsOf(tuning);
     const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout,
-      filters: { ...DEFAULT_SNAPSHOT.filters, showRelatedDocs: true } }));
+      filters: { ...DEFAULT_SNAPSHOT.filters, showDocs: false } }));
     expect(restored.layout).toEqual(layout);
-    expect(restored.filters.showRelatedDocs).toBe(true);
+    expect(restored.filters.showDocs).toBe(false);
     expect(applyLayoutSettings(getDefaultTuning(), restored.layout)).toEqual(tuning);
     expect(decompressSnapshot(compressSnapshot(DEFAULT_SNAPSHOT)).layout).toBeUndefined();
-    expect(decompressSnapshot(compressSnapshot(DEFAULT_SNAPSHOT)).filters.showRelatedDocs).toBeUndefined();
+    expect(decompressSnapshot(compressSnapshot(DEFAULT_SNAPSHOT)).filters.showDocs).toBe(true);
   });
 
   it("carries the Return Cost in a link, in pixels of wire bounded to its control, since the search's choice depends on it (2026-11-16)", () => {

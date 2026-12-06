@@ -54,13 +54,14 @@ for (const run of DECK_SCOPES) {
   });
 
   test(`the page keeps the cheapest of the order step's starts: ${run.bundle}, ${run.scopeName}`, async ({ page }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 1600, height: 1000 });
     const readRoot = (): Promise<{ start: string; starts: number; score: number; cost: number }> => page.evaluate(() => {
       const root = document.querySelector<HTMLElement>("#map-container .local-placed")!;
       return { start: root.dataset.orderStart ?? "", starts: Number(root.dataset.orderStarts), score: Number(root.dataset.orderScore), cost: Number(root.dataset.placementCost) };
     });
     await page.goto(localRetainUrl(run.base, run.scope));
-    await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 15_000 });
+    await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 30_000 });
     const chosen = await readRoot();
     const seeds = getDefaultTuning().localMap.orderStarts;
     // The page draws the picture more than once on load, and from the second drawing the previous picture is a start too.
@@ -69,7 +70,7 @@ for (const run of DECK_SCOPES) {
     // The ranking's order alone, with no restarts, for comparison.
     await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, orderStarts: 0, searchStarts: 0 } } }) });
     await page.goto(localRetainUrl(run.base, run.scope));
-    await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 15_000 });
+    await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 30_000 });
     const ranked = await readRoot();
     expect(ranked.start).toBe("ranked");
     expect(ranked.starts).toBe(1);

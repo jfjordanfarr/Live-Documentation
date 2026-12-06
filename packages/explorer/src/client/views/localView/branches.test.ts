@@ -6,6 +6,7 @@ import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import { explorerGraphOf } from "../../../shared/graph";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
+import { withRelatedDocuments } from "../../graph-helpers";
 import { fileAllowedByFilters } from "../../types";
 import { addPin, EMPTY_PIN_SET, removePin, getVisibleConnections, retainFile } from "../pin-state";
 import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, placeMembers, rankBranches, UNSUPPORTED_KIND } from "./branches";
@@ -900,10 +901,88 @@ describe("filter honesty on closed directories (2026-12-01)", () => {
     expect(pkgOpen.closed.get("pkg/core")!.contents!.files.map(file => [file.name, file.kind])).toEqual([["engine.test.ts", "test"]]);
 
     const allOff = (item: ExplorerNodePayload): boolean =>
-      fileAllowedByFilters(item.archetype, { showCode: false, showTests: false, showAssets: false, showUnsupported: false });
+      fileAllowedByFilters(item.archetype, { showCode: false, showTests: false, showAssets: false, showDocs: false, showUnsupported: false });
     const empty = exploreBranches(null, graph, EMPTY_PIN_SET, allOff, { openDirectories: new Set([""]) });
     expect(empty.subgraph.nodes).toEqual([]);
     expect(empty.closed.size).toBe(0);
+  });
+
+  it("places projected related-doc nodes into their real directories and cells without related: prefixes, and hides them when Show Docs is off", () => {
+    const base: ExplorerGraphPayload = {
+      nodes: [node("src/app.ts", "implementation")],
+      links: [],
+      stats: { nodes: 1, links: 0, references: 0, dependenciesOutsideScan: 0 }
+    };
+    const withDocs = withRelatedDocuments(base, [
+      { sourceId: "src/app.ts", targetPath: "README.md", direction: "cited-by" },
+      { sourceId: "src/app.ts", targetPath: "docs/guides/architecture.md", direction: "cites" }
+    ]);
+
+    const allOn = (item: ExplorerNodePayload): boolean =>
+      fileAllowedByFilters(item.archetype, { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true });
+    // Root open: README.md stands as a Document card at scan root, and `docs` is a closed folder with a document cell.
+    const rootOpen = exploreBranches(null, withDocs, EMPTY_PIN_SET, allOn, { openDirectories: new Set([""]) });
+    expect(rootOpen.subgraph.nodes.filter(n => !isClosedDirectory(n)).map(n => n.id)).toContain("related:README.md");
+    const docsFolder = rootOpen.closed.get("docs");
+    expect(docsFolder).toBeDefined();
+    expect(docsFolder!.files).toBe(1);
+    expect(docsFolder!.contents!.subdirectories[0]!.files).toEqual([
+      expect.objectContaining({ name: "architecture.md", kind: "document" })
+    ]);
+
+    // Pinning src/app.ts pulls in both linked Document cards with their directed citation edges.
+    const pinned = exploreBranches(withDocs.nodes[0], withDocs, addPin(EMPTY_PIN_SET, "src/app.ts", "*"), allOn);
+    expect(pinned.subgraph.nodes.map(n => n.id).sort()).toEqual([
+      "related:README.md",
+      "related:docs/guides/architecture.md",
+      "src/app.ts"
+    ]);
+    expect(pinned.subgraph.links).toContainEqual(expect.objectContaining({ sourceId: "related:README.md", targetId: "src/app.ts", kind: "cited-by" }));
+    expect(pinned.subgraph.links).toContainEqual(expect.objectContaining({ sourceId: "src/app.ts", targetId: "related:docs/guides/architecture.md", kind: "related-doc" }));
+
+    // Unchecking Show Docs omits Document cards and docs-only closed folders cleanly.
+    const docsOff = (item: ExplorerNodePayload): boolean =>
+      fileAllowedByFilters(item.archetype, { showCode: true, showTests: true, showAssets: true, showDocs: false, showUnsupported: true });
+    const rootNoDocs = exploreBranches(null, withDocs, EMPTY_PIN_SET, docsOff, { openDirectories: new Set([""]) });
+    expect(rootNoDocs.subgraph.nodes.some(n => n.archetype === "related-doc")).toBe(false);
+    expect(rootNoDocs.closed.has("docs")).toBe(false);
+  });
+
+  it("keeps code columns and real code cycles intact when documents mutually cite multiple code files", () => {
+    const a = node("src/a.ts", "implementation");
+    const b = node("src/b.ts", "implementation");
+    const c = node("src/c.ts", "implementation");
+    const base: ExplorerGraphPayload = {
+      nodes: [a, b, c],
+      links: [
+        { source: "src/b.ts", target: "src/a.ts", kind: "dependency" },
+        { source: "src/c.ts", target: "src/b.ts", kind: "dependency" }
+      ],
+      stats: { nodes: 3, links: 2, references: 2, dependenciesOutsideScan: 0 }
+    };
+    // An ADR mutually cites both a.ts and c.ts (creating code <-> doc cycles if ranked flatly).
+    const withAdr = withRelatedDocuments(base, [
+      { sourceId: "src/a.ts", targetPath: "docs/adr.md", direction: "cited-by" },
+      { sourceId: "src/a.ts", targetPath: "docs/adr.md", direction: "cites" },
+      { sourceId: "src/c.ts", targetPath: "docs/adr.md", direction: "cited-by" },
+      { sourceId: "src/c.ts", targetPath: "docs/adr.md", direction: "cites" }
+    ]);
+    const allOn = (item: ExplorerNodePayload): boolean =>
+      fileAllowedByFilters(item.archetype, { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true });
+    const result = exploreBranches(b, withAdr, addPin(addPin(EMPTY_PIN_SET, "src/b.ts", "*"), "src/a.ts", "*"), allOn, { directoryFlow: true });
+    // Pure code DAG stays cycle-free and strictly ordered left-to-right (a < b < c).
+    expect(result.ranking.cycles).toEqual([]);
+    const colOf = new Map<string, number>();
+    result.ranking.columns.forEach((col, i) => col.forEach(item => colOf.set(item.id, i)));
+    expect(colOf.get("src/a.ts")!).toBeLessThan(colOf.get("src/b.ts")!);
+    expect(colOf.get("src/b.ts")!).toBeLessThan(colOf.get("src/c.ts")!);
+    // Every non-back edge strictly respects column order.
+    for (const edge of result.subgraph.links) {
+      if (edge.sourceId === edge.targetId) continue;
+      if (!result.ranking.back.has(edgeKey(edge))) {
+        expect(colOf.get(edge.targetId)!).toBeLessThan(colOf.get(edge.sourceId)!);
+      }
+    }
   });
 });
 

@@ -14,6 +14,7 @@
  */
 
 import type { ExplorerLinkPayload } from "../../../shared/types";
+import { filePathOf } from "../../graph-helpers";
 import type { BezierTuning } from "../../types";
 import { curveTo, threadedRoute, type Clearance, type Passage, type RoutePoint } from "./branch-routing";
 import { under } from "./directory-state";
@@ -92,8 +93,9 @@ export function computeDirectoryConduits(
       entityCache.set(fileId, entity);
       return entity;
     }
+    const filePath = filePathOf(fileId);
     for (const dir of sortedClosed) {
-      if (under(fileId, dir)) {
+      if (under(filePath, dir)) {
         const entity = { kind: "dir" as const, id: dir };
         entityCache.set(fileId, entity);
         return entity;

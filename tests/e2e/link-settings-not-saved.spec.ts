@@ -20,15 +20,15 @@ test.use({ viewport: { width: 1440, height: 900 } });
 const FILE = "packages/generator/src/generator.ts";
 const PLAIN = `/?view=local&node=${encodeURIComponent(FILE)}`;
 
-/** The reader's own settings: Related Docs shown, wider columns, longer wire stubs; the suite's search off. */
+/** The reader's own settings: Docs hidden, wider columns, longer wire stubs; the suite's search off. */
 const OWN: PersistedUi = {
   version: PERSISTED_UI_VERSION,
-  filters: { showRelatedDocs: true },
+  filters: { showDocs: false },
   tuning: { localMap: { searchStarts: 0, columnGap: 140 }, bezier: { stubMin: 20 } }
 };
 
-/** The link's: tests hidden, Citing Docs shown, Related Docs hidden; narrow columns and wide bands. */
-const LINK_FILTERS = { showTests: false, showAssets: false, showRelatedDocs: false, showCitingDocs: true };
+/** The link's: tests hidden, assets hidden, Docs shown; narrow columns and wide bands. */
+const LINK_FILTERS = { showTests: false, showAssets: false, showDocs: true };
 const LINK_LAYOUT = { localMap: { columnGap: 60, bandGap: 40 } };
 
 const linkTo = (snapshot: Partial<UrlStateSnapshot> = {}): string => `/?s=${compressSnapshot({
@@ -52,7 +52,7 @@ const saved = (page: Page): Promise<unknown> => page.evaluate(key => JSON.parse(
 /** The Display switches as the page shows them. */
 const display = (page: Page) => page.evaluate(() => {
   const checked = (id: string): boolean => document.querySelector<HTMLInputElement>(`#${id}`)!.checked;
-  return { showTests: checked("filter-toggle-tests"), showAssets: checked("filter-toggle-assets"), showRelatedDocs: checked("filter-toggle-related-docs"), showCitingDocs: checked("filter-toggle-citing-docs") };
+  return { showTests: checked("filter-toggle-tests"), showAssets: checked("filter-toggle-assets"), showDocs: checked("filter-toggle-docs") };
 });
 
 const tuningHeading = (page: Page) => page.locator(".sidebar-details > summary");
@@ -84,7 +84,7 @@ test("a link's settings are shown and, when the reader moves one Tuning lever, o
     await expect(lever(page, "column-gap"), "the reader's own column gap").toHaveValue("140");
     await expect(lever(page, "band-gap"), "the default band gap, not the link's").toHaveValue("28");
     await expect(lever(page, "item-gap"), "the lever the reader moved").toHaveValue("40");
-    expect(await display(page), "the reader's own Display switches").toEqual({ showTests: true, showAssets: false, showRelatedDocs: true, showCitingDocs: false });
+    expect(await display(page), "the reader's own Display switches").toEqual({ showTests: true, showAssets: true, showDocs: false });
   } finally {
     await close();
   }
@@ -94,12 +94,13 @@ test("a link's Display switches are shown and, when the reader turns one, only t
   const { page, close } = await reader(browser, baseURL);
   try {
     await opened(page, linkTo());
-    await page.locator("#filter-toggle-assets").check();
-    await expect.poll(() => saved(page), "the reader's own settings with Show Assets on, and nothing of the link's").toEqual(ownWith({ filters: { showAssets: true } }));
-    expect(await display(page), "the link's switches stay on screen, with the one turned").toEqual({ ...LINK_FILTERS, showAssets: true });
+    await page.locator("#filter-toggle-unsupported").uncheck();
+    await expect.poll(() => saved(page), "the reader's own settings with Show Unsupported off, and nothing of the link's").toEqual(ownWith({ filters: { showUnsupported: false } }));
+    expect(await display(page), "the link's switches stay on screen").toEqual(LINK_FILTERS);
 
     await opened(page, PLAIN);
-    expect(await display(page), "the reader's own switches with Show Assets on").toEqual({ showTests: true, showAssets: true, showRelatedDocs: true, showCitingDocs: false });
+    expect(await display(page), "the reader's own switches preserved").toEqual({ showTests: true, showAssets: true, showDocs: false });
+    await expect(page.locator("#filter-toggle-unsupported")).not.toBeChecked();
     await tuningHeading(page).click();
     await expect(lever(page, "column-gap")).toHaveValue("140");
     await expect(lever(page, "band-gap")).toHaveValue("28");
@@ -120,7 +121,7 @@ test("Reset to defaults on a link's view is the reader's act on every Tuning set
     await tuningHeading(page).click();
     await expect(lever(page, "column-gap")).toHaveValue("100");
     await expect(lever(page, "stub-min")).toHaveValue("8");
-    expect(await display(page)).toEqual({ showTests: true, showAssets: false, showRelatedDocs: true, showCitingDocs: false });
+    expect(await display(page)).toEqual({ showTests: true, showAssets: true, showDocs: false });
   } finally {
     await close();
   }
@@ -168,7 +169,7 @@ test("Back to an entry whose address carries other settings shows them, and the 
     await expect(lever(page, "column-gap")).toHaveValue("120");
     await expect(lever(page, "item-gap")).toHaveValue("40");
     await expect(lever(page, "band-gap")).toHaveValue("28");
-    expect(await display(page)).toEqual({ showTests: true, showAssets: false, showRelatedDocs: true, showCitingDocs: false });
+    expect(await display(page)).toEqual({ showTests: true, showAssets: true, showDocs: false });
   } finally {
     await close();
   }

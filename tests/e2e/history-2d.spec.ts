@@ -22,7 +22,7 @@ const HUGE = "lib/huge.ts";
 const at = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `${BASE}?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT,
   perspective: "2d",
-  filters: { showTests: true, showAssets: false },
+  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
   ...extra
 })}`;
 const address = (page: Page) => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);

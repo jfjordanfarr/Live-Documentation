@@ -28,7 +28,7 @@ const entry = (showTests: boolean, selectedNodeId?: string): string => `/?s=${co
   spatialLayout: "flow",
   // Bare-file reveal waves need a second hop after the initial first-hop piece.
   layout: { forceGraph: { groupWrappers: "off" } },
-  filters: { showTests, showAssets: true },
+  filters: { showCode: true, showTests, showAssets: true, showDocs: false, showUnsupported: true },
   ...(selectedNodeId ? { selectedNodeId } : {})
 })}`;
 

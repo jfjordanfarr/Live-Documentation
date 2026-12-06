@@ -19,7 +19,7 @@ type Layout = "structure" | "flow";
 /** The owner's picture: `tests` opened, one hop, every Display switch on. */
 const ownersPicture = (layout: Layout): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, openDirectories: new Set(["tests"]),
-  filters: { showTests: true, showAssets: true, showRelatedDocs: true, showCitingDocs: true },
+  filters: { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true },
   layout: { forceGraph: { hops: 1 } }
 } as UrlStateSnapshot)}`;
 
@@ -27,7 +27,7 @@ const ownersPicture = (layout: Layout): string => `/?s=${compressSnapshot({
 const typesPicture = (layout: Layout): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, selectedNodeId: "packages/explorer/src/shared/types.ts",
   pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] },
-  filters: { showTests: true, showAssets: true, showRelatedDocs: true, showCitingDocs: true },
+  filters: { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true },
   layout: { forceGraph: { hops: 1 } }
 } as UrlStateSnapshot)}`;
 
@@ -114,9 +114,9 @@ for (const [name, picture] of [["the owner's picture, tests opened", ownersPictu
       }
       console.log(`${name}, ${layout}:\n  ${report.join("\n  ")}`);
       if (picture === ownersPicture && layout === "structure") {
-        // The owner's bubble: documents alone, no hand, and its name says why.
+        // With unified Show Docs (2026-12-06), `.mdmd` is a real openable documentation directory rather than a dead bubble.
         expect(report.find(line => line.startsWith("directory:.mdmd:")), "the .mdmd bubble is walked").toBeDefined();
-        expect(report.find(line => line.startsWith("directory:.mdmd:")), "the .mdmd bubble offers no press").toContain("no hand");
+        expect(report.find(line => line.startsWith("directory:.mdmd:")), "the .mdmd bubble opens when pressed").toContain("hand; pressed, the address changed, what is drawn changed");
       }
     });
   }

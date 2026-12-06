@@ -31,7 +31,7 @@ const PALETTE = "packages/explorer/src/client/palette.ts";
 /** A document's volume in the units a file's symbols are counted in: the folders' (`spatialNodeValue`). */
 const DOCUMENT_VOLUME = 4;
 
-interface Switches { showRelatedDocs: boolean; showCitingDocs: boolean }
+interface Switches { showDocs: boolean }
 
 async function settled(page: Page, label: string): Promise<void> {
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", /true|false/, { timeout: 60_000 });
@@ -39,9 +39,9 @@ async function settled(page: Page, label: string): Promise<void> {
   await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-building", /./, { timeout: 30_000 });
 }
 
-/** Press a Display switch as a person does, and wait for the picture it makes. */
-async function press(page: Page, id: "related-docs" | "citing-docs", on: boolean, label: string): Promise<void> {
-  const box = page.locator(`#filter-toggle-${id}`);
+/** Press the Show Docs switch as a person does, and wait for the picture it makes. */
+async function pressDocs(page: Page, on: boolean, label: string): Promise<void> {
+  const box = page.locator("#filter-toggle-docs");
   if (on) await box.check(); else await box.uncheck();
   await settled(page, label);
 }
@@ -53,9 +53,9 @@ async function bundleFacts(page: Page) {
   const symbols = new Map(explorerGraphOf(bundle.graph).nodes.map(node => [node.id, node.publicSymbols.length]));
   return {
     symbols,
-    documents: (file: string, switches: Switches): Array<{ id: string; kind: "related-doc" | "cited-by" }> => (coverage.get(file) ?? [])
-      .filter(entry => entry.direction === "cited-by" ? switches.showCitingDocs : switches.showRelatedDocs)
-      .map(entry => ({ id: `related:${entry.path}`, kind: entry.direction === "cited-by" ? "cited-by" as const : "related-doc" as const }))
+    documents: (file: string, switches: Switches): Array<{ id: string; kind: "related-doc" | "cited-by" }> => switches.showDocs
+      ? (coverage.get(file) ?? []).map(entry => ({ id: `related:${entry.path}`, kind: entry.direction === "cited-by" ? "cited-by" as const : "related-doc" as const }))
+      : []
   };
 }
 
@@ -120,36 +120,30 @@ const documentIds = async (page: Page): Promise<string[]> => (await renderedNode
 const documentWires = async (page: Page): Promise<number> => (await renderedLinks(page)).filter(wire => wire.kind === "related-doc" || wire.kind === "cited-by").length;
 
 for (const [hops, groupWrappers] of [[0, "skin"], [1, "off"]] as const) {
-  test(`at ${hops} ${hops === 1 ? "hop" : "hops"} (${groupWrappers}), each document switch draws every document of what was asked about, at the folders' size and full strength, ${hops === 0 ? "named at rest" : "named by Name At"}; with both off, none`, async ({ page }) => {
+  test(`at ${hops} ${hops === 1 ? "hop" : "hops"} (${groupWrappers}), Show Docs draws every cited and citing document of what was asked about, at the folders' size and full strength, ${hops === 0 ? "named at rest" : "named by Name At"}; with it off, none`, async ({ page }) => {
     test.setTimeout(240_000);
     await observeGraph(page);
     const facts = await bundleFacts(page);
     // types.ts is the subject and pinned; palette.ts is pinned beside it. Both cite documents and are cited by some.
     await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: TYPES,
-      layout: { forceGraph: { groupWrappers } }, filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
+      layout: { forceGraph: { groupWrappers } }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
       pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }, { nodeId: PALETTE, symbol: "*" }] } })}`);
-    await settled(page, `types.ts and palette.ts at ${hops} hops, no document switch`);
+    await settled(page, `types.ts and palette.ts at ${hops} hops, Show Docs off`);
     const asked = [TYPES, PALETTE];
-    expect(await documentIds(page), "with both switches off, no document is drawn").toEqual([]);
+    expect(await documentIds(page), "with Show Docs off, no document is drawn").toEqual([]);
     expect(await documentWires(page), "nor any wire to one").toBe(0);
 
-    await press(page, "related-docs", true, "Show Related Docs on");
-    expect(await holdDocuments(page, asked, { showRelatedDocs: true, showCitingDocs: false }, facts, "Show Related Docs")).toBeGreaterThan(0);
-    await holdDocumentNames(page, hops, "Show Related Docs");
-    expect((await renderedLinks(page)).some(wire => wire.kind === "cited-by"), "the citing documents' wires wait for their own switch").toBe(false);
+    await pressDocs(page, true, "Show Docs on");
+    expect(await holdDocuments(page, asked, { showDocs: true }, facts, "Show Docs")).toBeGreaterThan(0);
+    await holdDocumentNames(page, hops, "Show Docs");
+    const links = await renderedLinks(page);
+    expect(links.some(wire => wire.kind === "related-doc"), "related-doc wires are drawn").toBe(true);
+    expect(links.some(wire => wire.kind === "cited-by"), "cited-by wires are drawn").toBe(true);
     // The key says the documents' size rule while a document is drawn.
     await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^Symbols$/ })).toHaveAttribute("title", /Documents are all one size\./);
 
-    await press(page, "citing-docs", true, "both document switches on");
-    expect(await holdDocuments(page, asked, { showRelatedDocs: true, showCitingDocs: true }, facts, "both switches")).toBeGreaterThan(0);
-
-    await press(page, "related-docs", false, "Show Citing Docs alone");
-    expect(await holdDocuments(page, asked, { showRelatedDocs: false, showCitingDocs: true }, facts, "Show Citing Docs")).toBeGreaterThan(0);
-    await holdDocumentNames(page, hops, "Show Citing Docs");
-    expect((await renderedLinks(page)).some(wire => wire.kind === "related-doc"), "the cited documents' wires wait for their own switch").toBe(false);
-
-    await press(page, "citing-docs", false, "both switches off again");
-    expect(await documentIds(page), "with both switches off again, no document is drawn").toEqual([]);
+    await pressDocs(page, false, "Show Docs off again");
+    expect(await documentIds(page), "with Show Docs off again, no document is drawn").toEqual([]);
     expect(await documentWires(page)).toBe(0);
   });
 }

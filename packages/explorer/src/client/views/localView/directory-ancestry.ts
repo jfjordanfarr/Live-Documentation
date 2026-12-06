@@ -1,3 +1,4 @@
+import { filePathOf } from "../../graph-helpers";
 import { iconButton } from "../../panels/icon-button";
 import type { LocalViewController } from "./controller";
 import { parentDirectory } from "./directory-bands";
@@ -37,7 +38,7 @@ export function ancestryButton(controller: LocalViewController, directory: strin
 
     function showPreview(path: string): void {
       const members = [...controller.getContainer().querySelectorAll<HTMLElement>(".node-card[data-id], .local-directory-closed[data-directory]")]
-        .filter(element => under(element.dataset.id ?? element.dataset.directory ?? "", path))
+        .filter(element => under(filePathOf(element.dataset.id ?? element.dataset.directory ?? ""), path))
         .map(element => element.getBoundingClientRect());
       if (!members.length) { preview.hidden = true; return; }
       const left = Math.min(...members.map(rect => rect.left)) - 10;

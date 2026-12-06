@@ -21,26 +21,27 @@ export type LocalMapPerspective = "2d" | "3d";
  */
 export type SpatialLayout = "structure" | "flow";
 
-/** Toggle flags for the Explorer filter panel. */
+/** Toggle flags for the Explorer filter panel. All five default to ticked (`true`) in both 2D and 3D. */
 export interface ExplorerFilters {
   /**
    * Whether the Local Map (2D and 3D) shows working code files (implementations and other non-test, non-asset,
-   * non-unsupported source archetypes; ticked by default, 2026-12-05). Optional for filters written before it,
-   * which read as ticked.
+   * non-unsupported, non-document source archetypes; ticked by default).
    */
   showCode?: boolean;
   showTests: boolean;
   showAssets: boolean;
   /**
+   * Whether the Local Map (2D and 3D) shows linked and citing hand-authored documents (`related-doc` archetype;
+   * ticked by default). Turning this off hides document cards/spheres and citation links while keeping
+   * `Documented` backing marks on documented code nodes.
+   */
+  showDocs: boolean;
+  /**
    * Whether the Local Map (2D and 3D) shows files no reader read (`unsupported` archetype; ticked by default):
-   * unticked excludes them from the map graph identically to Show Assets, Show Tests, and Show Code (except
-   * pinned, selected, path, or discovered files). Optional for filters written before it, which read as ticked.
+   * unticked excludes them from the map graph identically to Show Code, Show Tests, Show Assets, and Show Docs
+   * (except pinned, selected, path, or discovered files).
    */
   showUnsupported?: boolean;
-  /** Whether the 3D Local Map draws the documents the files' authored words cite. */
-  showRelatedDocs: boolean;
-  /** Whether the 3D Local Map draws the documents whose own links cite the files, their `Cited By` sections (2026-10-22). */
-  showCitingDocs: boolean;
 }
 
 /** Archetypes outside Display's Show Code switch: other file kinds and synthetic map nodes. */
@@ -49,6 +50,7 @@ const NON_CODE_ARCHETYPES: ReadonlySet<string> = new Set([
   "asset",
   UNSUPPORTED_ARCHETYPE,
   "related-doc",
+  "document",
   "directory",
   "shell",
   "root-unsupported"
@@ -64,18 +66,20 @@ export function isCodeArchetype(archetype?: string): boolean {
 }
 
 /**
- * Whether Display's file filters allow a source file of `archetype` into the map graph.
+ * Whether Display's file filters allow a node of `archetype` into the map graph.
  *
- * Shared by 2D and 3D so all four file-kind checkboxes (Show Code, Show Tests, Show Assets, Show Unsupported Files)
- * obey one identical rule across every perspective: when a kind is unticked, files of that kind are excluded.
+ * Shared by 2D and 3D so all five Display checkboxes (Show Code, Show Tests, Show Assets, Show Docs,
+ * Show Unsupported Files) obey one identical rule across every perspective: when a kind is unticked,
+ * nodes of that kind are excluded.
  */
 export function fileAllowedByFilters(
   archetype: string | undefined,
-  filters: Pick<ExplorerFilters, "showCode" | "showTests" | "showAssets" | "showUnsupported">
+  filters: Pick<ExplorerFilters, "showCode" | "showTests" | "showAssets" | "showUnsupported"> & Partial<Pick<ExplorerFilters, "showDocs">>
 ): boolean {
   const kind = (archetype ?? "").toLowerCase();
   if (kind === "test") return filters.showTests;
   if (kind === "asset") return filters.showAssets;
+  if (kind === "related-doc" || kind === "document") return filters.showDocs !== false;
   if (kind === UNSUPPORTED_ARCHETYPE) return filters.showUnsupported !== false;
   if (isCodeArchetype(kind)) return filters.showCode !== false;
   return true;
