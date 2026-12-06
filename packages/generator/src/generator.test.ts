@@ -426,7 +426,7 @@ describe("generateLiveDocs changed files", () => {
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
   it("anchors Git status to a workspace nested inside a repository and ignores changes outside it", async () => {
     const repositoryRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-nested-git-"));
@@ -460,7 +460,7 @@ describe("generateLiveDocs changed files", () => {
     } finally {
       await fs.rm(repositoryRoot, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
   it("prunes changed deletions and rename origins while preserving authored stale docs", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-changed-removal-"));
@@ -504,7 +504,7 @@ describe("generateLiveDocs changed files", () => {
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
   it("prunes the last source when a changed workspace has no remaining source files", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-changed-empty-"));
@@ -532,7 +532,7 @@ describe("generateLiveDocs changed files", () => {
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
 });
 

@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+Extracts and composes ASP.NET Core Minimal API routes (`MapGet`/`MapPost`/etc. + `MapGroup` prefix chains) and SignalR hubs (`MapHub`) from C# Tree-sitter syntax trees so external openings attach directly onto their declaring public symbols.
 
 ### Notes
-_Pending notes_
+- Added on `2026-12-06` as part of the "Third Way" endpoint architecture ([Third Way probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Probes/third-way-endpoints/README.md)), replacing duplicate synthetic endpoint rows while composing extension-method `MapGroup` prefixes across call sites (`72/72` Bitwarden Minimal API & SignalR registrations composed with `0` false positives).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

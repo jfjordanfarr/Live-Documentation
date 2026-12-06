@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/nested-cell-bags.spec.ts`
-- Generated At: 2026-12-05T22:54:25.800Z
+- Generated At: 2026-12-06T17:48:57.146Z
 
 ## Authored
 ### Purpose
@@ -26,7 +26,7 @@ _No public symbols detected_
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
-- [`forceGraphShells.VEILED_BAG_DEPTH`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-veiled_bag_depth)
-- [`forceGraphShells.VEILED_MAX_BAGS`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-veiled_max_bags)
+- [`forceGraphShells.DRAWN_FILES`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-drawn_files)
+- [`forceGraphShells.FAIR_MAX_BODY_BALLOONS`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-fair_max_body_balloons)
 - [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)
 <!-- LIVE-DOC:END Dependencies -->

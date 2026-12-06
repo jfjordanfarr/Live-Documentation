@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/card-model.ts`
-- Generated At: 2026-11-24T16:42:57.156Z
+- Generated At: 2026-12-06T17:48:55.804Z
 
 ## Authored
 ### Purpose
@@ -34,16 +34,23 @@ Since 2026-11-15 ([November 15, Turn 1](../../../../AI-Agent-Workspace/AgentSess
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `CardFootNote` {#symbol-cardfootnote}
+- Type: type
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L22)
+
+##### `CardFootNote` — Summary
+Structural role of a note under a card, matching `card-reading.ts` (`footWrites`) and `measureDisclosureGroups`.
+
 #### `CardView` {#symbol-cardview}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L19)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L29)
 
 ##### `CardView` — Summary
 What a card shows under a configuration: its rows in order, and the lines under it.
 
 #### `CardMetrics (interface)` {#symbol-cardmetrics-interface}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L31)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L43)
 
 ##### `CardMetrics (interface)` — Summary
 The card's height, and every anchor's distance from its top, before rounding; `rowKeys` names the anchors that
@@ -51,7 +58,7 @@ are a row's dots, and `hiddenKeys` the anchors of collapsed rows, which the page
 
 #### `TEXT_TOLERANCE` {#symbol-text_tolerance}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L46)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L58)
 
 ##### `TEXT_TOLERANCE` — Summary
 How far a text may overflow its box and still stay on one line, in CSS pixels: one of Chromium's layout units.
@@ -61,7 +68,7 @@ breaks at the box's edge, so the lab lends it the unit.
 
 #### `textHeight` {#symbol-textheight}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L49)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L61)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `text`: [`PreparedText`](./capture.ts.mdmd.md#symbol-preparedtext)
 
 ##### `textHeight` — Summary
@@ -69,7 +76,7 @@ The height of a prepared text set in a width, by Pretext's arithmetic, with the 
 
 #### `TitleRoom` {#symbol-titleroom}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L59)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L71)
 
 ##### `TitleRoom` — Summary
 The room a card's header keeps for the node's controls after the file's name (the header round of 2026-11-08), as the
@@ -78,7 +85,7 @@ reading band's last step. Absent in a capture of a page from before it.
 
 #### `titleRoomBox` {#symbol-titleroombox}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L72)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L84)
 - Parameters: `room`: [`TitleRoom`](#symbol-titleroom)
 
 ##### `titleRoomBox` — Summary
@@ -88,7 +95,7 @@ children, one to five.
 
 #### `titleHeight` {#symbol-titleheight}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L82)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L94)
 - Parameters: `room`: [`TitleRoom`](#symbol-titleroom)
 
 ##### `titleHeight` — Summary
@@ -98,7 +105,7 @@ taller of the two, and otherwise wraps to a line of its own after the name. With
 
 #### `titleTextHeight` {#symbol-titletextheight}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L92)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L104)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `text`: [`PreparedText`](./capture.ts.mdmd.md#symbol-preparedtext); `room`: [`TitleRoom`](#symbol-titleroom)
 
 ##### `titleTextHeight` — Summary
@@ -106,7 +113,7 @@ A card's title's height at a width: its text laid out by Pretext, with the room 
 
 #### `synthesizedHeight` {#symbol-synthesizedheight}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L101)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L113)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture)
 
 ##### `synthesizedHeight` — Summary
@@ -114,14 +121,14 @@ The height of a text the page never showed, set in a font from its glyphs' width
 
 #### `chipsHeight` {#symbol-chipsheight}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L116)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L128)
 
 ##### `chipsHeight` — Summary
 How many lines a row of chips wraps to, and the height they take: each line as tall as its tallest chip, the lines a gap apart.
 
 #### `cardMetrics (function)` {#symbol-cardmetrics-function}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L136)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L148)
 - Returns: [`CardMetrics`](#symbol-cardmetrics-interface)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `card`: [`CardCapture`](./capture.ts.mdmd.md#symbol-cardcapture); `view`: [`CardView`](#symbol-cardview)
 
@@ -136,7 +143,7 @@ the capture read them.
 
 #### `hubCentre` {#symbol-hubcentre}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L217)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L341)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `card`: [`CardCapture`](./capture.ts.mdmd.md#symbol-cardcapture)
 
 ##### `hubCentre` — Summary
@@ -149,7 +156,7 @@ fallback: both as the capture read them.
 
 #### `registerPins` {#symbol-registerpins}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L226)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L350)
 - Returns: [`CardMetrics`](#symbol-cardmetrics-interface)
 - Parameters: `centres`: `ReadonlyMap`
 
@@ -158,7 +165,7 @@ Registers row endpoints in construction order, retaining exact and normalized na
 
 #### `resolvePin` {#symbol-resolvepin}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L256)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L380)
 - Parameters: `metrics`: [`CardMetrics`](#symbol-cardmetrics-interface)
 
 ##### `resolvePin` — Summary
@@ -169,7 +176,7 @@ card's middle. A row the page collapses resolves to no offset at all.
 
 #### `pinOffset` {#symbol-pinoffset}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L274)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L398)
 
 ##### `pinOffset` — Summary
 A pin's offset, or null where the page would place no wire.
@@ -178,6 +185,18 @@ A pin's offset, or null where the page would place no wire.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@chenglou/pretext` - `layout`, `walkLineRanges`
+- [`held-lines.CONTROLS_GAP`](../../packages/explorer/src/client/views/localView/held-lines.ts.mdmd.md#symbol-controls_gap)
+- [`held-lines.TitleRooms`](../../packages/explorer/src/client/views/localView/held-lines.ts.mdmd.md#symbol-titlerooms) (type-only)
+- [`held-lines.chooseNameHeader`](../../packages/explorer/src/client/views/localView/held-lines.ts.mdmd.md#symbol-choosenameheader)
+- [`held-lines.heldTitle`](../../packages/explorer/src/client/views/localView/held-lines.ts.mdmd.md#symbol-heldtitle)
+- [`ladder-rooms.FILE_KEPT_AIR`](../../packages/explorer/src/client/views/localView/ladder-rooms.ts.mdmd.md#symbol-file_kept_air)
+- [`ladder-rooms.FootCount`](../../packages/explorer/src/client/views/localView/ladder-rooms.ts.mdmd.md#symbol-footcount) (type-only)
+- [`ladder-rooms.NAME_LINE`](../../packages/explorer/src/client/views/localView/ladder-rooms.ts.mdmd.md#symbol-name_line)
+- [`ladder-rooms.fileLineRoom`](../../packages/explorer/src/client/views/localView/ladder-rooms.ts.mdmd.md#symbol-filelineroom)
+- [`ladder-rooms.footHold`](../../packages/explorer/src/client/views/localView/ladder-rooms.ts.mdmd.md#symbol-foothold-function)
+- [`ladder-rooms.footStackHold`](../../packages/explorer/src/client/views/localView/ladder-rooms.ts.mdmd.md#symbol-footstackhold-function)
+- [`ladder-rooms.headHeight`](../../packages/explorer/src/client/views/localView/ladder-rooms.ts.mdmd.md#symbol-headheight)
+- [`ladder-steps.LOOK_SCALES`](../../packages/explorer/src/client/views/localView/ladder-steps.ts.mdmd.md#symbol-look_scales)
 - [`wire-gathering.hubLine`](../../packages/explorer/src/client/views/localView/wire-gathering.ts.mdmd.md#symbol-hubline)
 - [`symbolAnchors.buildNormalizedAnchorKey`](../../packages/explorer/src/client/views/symbolAnchors.ts.mdmd.md#symbol-buildnormalizedanchorkey)
 - [`Capture`](./capture.ts.mdmd.md#symbol-capture) (type-only)

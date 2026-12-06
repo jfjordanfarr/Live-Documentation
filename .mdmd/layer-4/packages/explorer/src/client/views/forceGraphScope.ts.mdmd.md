@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
-- Generated At: 2026-12-06T05:59:59.265Z
+- Generated At: 2026-12-06T17:48:54.227Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,7 @@ Since 2026-12-02 `isConnectionsReferenceVisibleAtRest` keeps a lone file's wires
 ### Public Symbols
 #### `StartableNode` {#symbol-startablenode}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L29)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L31)
 - Extends: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode)
 
 ##### `StartableNode` — Summary
@@ -36,14 +36,14 @@ What the start reads of a node beyond its links: a hub's directory, a document's
 
 #### `directoryHubOf` {#symbol-directoryhubof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L36)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L38)
 
 ##### `directoryHubOf` — Summary
 Resolve a directory in the pruned containment tree, including an ancestor collapsed into its only descendant hub.
 
 #### `directoryMembersWithinHops` {#symbol-directorymemberswithinhops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L48)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L50)
 - Constraints: [`StartableNode`](#symbol-startablenode)
 
 ##### `directoryMembersWithinHops` — Summary
@@ -51,14 +51,14 @@ Files/documents inside a discovered directory's visible containment neighborhood
 
 #### `SpatialScope (interface)` {#symbol-spatialscope-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L57)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L59)
 
 ##### `SpatialScope (interface)` — Summary
 The shown part of a picture: each shown sphere's hop from what was asked about, and the frontier's counts beyond.
 
 #### `connectedNeighbours` {#symbol-connectedneighbours}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L86)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L88)
 - Parameters: `link`: [`SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink)
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode)
 
@@ -67,7 +67,7 @@ Each node's connected neighbours over the links that connect in the layout, coun
 
 #### `spatialScope (function)` {#symbol-spatialscope-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L111)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L113)
 - Returns: [`SpatialScope`](#symbol-spatialscope-interface)
 - Parameters: `attention`: `ReadonlySet`; `link`: [`SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink)
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode)
@@ -87,7 +87,7 @@ neighbours, so the flag changes nothing there.
 
 #### `withoutUnreachedSeeds` {#symbol-withoutunreachedseeds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L157)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L159)
 - Returns: [`SpatialScope`](#symbol-spatialscope-interface)
 - Parameters: `scope`: [`SpatialScope`](#symbol-spatialscope-interface)
 
@@ -99,7 +99,7 @@ stays. Everything else is as given.
 
 #### `pinnedDirectories` {#symbol-pinneddirectories}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L169)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L171)
 - Parameters: `directories`: `Iterable`
 
 ##### `pinnedDirectories` — Summary
@@ -109,7 +109,7 @@ the outer bubble holds; so none while the scan root is opened (Whole). In path o
 
 #### `wiresFromAsked` {#symbol-wiresfromasked}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L179)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L181)
 - Returns: `L`[]
 - Parameters: `hops`: `ReadonlyMap`
 
@@ -120,7 +120,7 @@ neighbours, which answer no question asked, are left out. In the order given.
 
 #### `isConnectionsReferenceVisibleAtRest` {#symbol-isconnectionsreferencevisibleatrest}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L190)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L192)
 
 ##### `isConnectionsReferenceVisibleAtRest` — Summary
 Whether a file-to-file reference wire in 3D Connections stays visible at rest (2026-11-25, unified with hop 0 on
@@ -130,7 +130,7 @@ place (2026-12-02), or the hovered sphere stays visible.
 
 #### `mostConnectedFirst` {#symbol-mostconnectedfirst}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L217)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L219)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `mostConnectedFirst` — Summary
@@ -138,7 +138,7 @@ Most connected first, then by id, so that a choice is the same on every machine.
 
 #### `componentMembers` {#symbol-componentmembers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L235)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L237)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `componentMembers` — Summary
@@ -148,7 +148,7 @@ connected member. The walk visits every node once, so a picture of thousands of 
 
 #### `componentLandmarks` {#symbol-componentlandmarks}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L254)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L256)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `componentLandmarks` — Summary
@@ -156,7 +156,7 @@ One real file and member count for each disconnected component, including isolat
 
 #### `startOf` {#symbol-startof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L264)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L266)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `link`: [`SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink)
 - Constraints: [`StartableNode`](#symbol-startablenode)
 
@@ -168,7 +168,7 @@ no start.
 
 #### `startHops` {#symbol-starthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L278)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L280)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `startHops` — Summary
@@ -177,7 +177,7 @@ Flow, and the scan root's immediate children (1) in Structure.
 
 #### `defaultHops` {#symbol-defaulthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L287)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L289)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `groupWrappers`: [`GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers)
 
 ##### `defaultHops` — Summary
@@ -187,7 +187,7 @@ still stands and can be clicked to grow).
 
 #### `structureSeeds` {#symbol-structureseeds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L297)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L299)
 - Parameters: `asked`: `ReadonlySet`
 - Constraints: [`StartableNode`](#symbol-startablenode)
 
@@ -196,10 +196,61 @@ Expand file attention seeds to their immediate containment parent hub in the Str
 a file is a leaf in the containment tree whose only 1-hop neighbour is its parent folder, so at 1 hop a lone file
 otherwise shows two isolated dots. Including its parent hub at hop 0 lets 1 hop reach its sibling files, immediate
 subfolders, and parent directory without inflating what the user explicitly asked about.
+
+#### `EmergentSubCommunityShell` {#symbol-emergentsubcommunityshell}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L312)
+
+##### `EmergentSubCommunityShell` — Summary
+One coarsened emergent sub-community shell nested inside a macro community (3D Flow Scan root, 2026-12-06).
+
+#### `EmergentCommunityShell` {#symbol-emergentcommunityshell}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L320)
+
+##### `EmergentCommunityShell` — Summary
+One macro emergent community shell partitioned by the shared Leiden engine (`@live-documentation/engine/live-docs/communities`).
+
+#### `communityShellId` {#symbol-communityshellid}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L330)
+
+##### `communityShellId` — Summary
+Identifier for an emergent community shell, outside file, hub, and directory-shell namespaces.
+
+#### `subCommunityShellId` {#symbol-subcommunityshellid}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L333)
+
+##### `subCommunityShellId` — Summary
+Identifier for an emergent sub-community shell inside a popped macro community.
+
+#### `isCommunityShellId` {#symbol-iscommunityshellid}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L336)
+
+##### `isCommunityShellId` — Summary
+Whether an id identifies an emergent community or sub-community shell.
+
+#### `emergentCommunities` {#symbol-emergentcommunities}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L344)
+- Returns: [`EmergentCommunityShell`](#symbol-emergentcommunityshell)[]
+- Parameters: `link`: [`SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink)
+- Constraints: [`StartableNode`](#symbol-startablenode)
+
+##### `emergentCommunities` — Summary
+Partition a connected component purely from its weighted reference graph using the shared deterministic Leiden engine
+(`partitionCommunities` in `@live-documentation/engine/live-docs/communities`), wrapping each macro community and
+coarsened sub-community with its shell id. Returns an empty array when the component refuses to split (too small or
+modularity `Q` below floor).
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`communities.CommunityEdgeInput`](../../../../engine/src/live-docs/communities.ts.mdmd.md#symbol-communityedgeinput) (type-only)
+- [`communities.CommunityOptions`](../../../../engine/src/live-docs/communities.ts.mdmd.md#symbol-communityoptions) (type-only)
+- [`communities.partitionCommunities`](../../../../engine/src/live-docs/communities.ts.mdmd.md#symbol-partitioncommunities)
 - [`types.GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers) (type-only)
 - [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`forceGraphLayout.SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)

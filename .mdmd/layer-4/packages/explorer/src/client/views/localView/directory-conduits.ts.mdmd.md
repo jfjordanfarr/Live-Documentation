@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-conduits.ts`
-- Generated At: 2026-12-04T13:34:47.810Z
+- Generated At: 2026-12-06T17:48:54.904Z
 
 ## Authored
 ### Purpose
@@ -66,10 +66,17 @@ the using (consumer) file. Internal links within the same closed directory box a
 Results are deterministically sorted by `count` descending, then `filePairs` descending,
 then `fromId` and `toId` ascending.
 
+#### `VisibleConduitOptions` {#symbol-visibleconduitoptions}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L170)
+
+##### `VisibleConduitOptions` — Summary
+Options controlling which conduits stand at rest in Flow mode.
+
 #### `visibleDirectoryConduits` {#symbol-visibledirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L178)
-- Parameters: `restingFiles`: `ReadonlySet`
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L187)
+- Parameters: `restingFiles`: `ReadonlySet`; `options`: [`VisibleConduitOptions`](#symbol-visibleconduitoptions)
 
 ##### `visibleDirectoryConduits` — Summary
 Chooses which conduits are rendered and which are actively lit for the current layout mode:
@@ -77,42 +84,88 @@ Chooses which conduits are rendered and which are actively lit for the current l
   closed directory box reveals and lights all conduits touching that box (both sibling boxes
   and visible open cards).
 - **Flow (`"flow"`)**: quietly shows `dir ↔ dir` macro conduits between closed sibling boxes
-  at rest; hovering/focusing a closed box lights all conduits touching that box (including
-  conduits to visible open cards).
+  at rest (and `dir ↔ file` conduits when `includeOpenFileConduits` is set); hovering/focusing
+  a closed box lights all conduits touching that box.
 
 #### `conduitStrokeWidth` {#symbol-conduitstrokewidth}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L212)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L223)
 
 ##### `conduitStrokeWidth` — Summary
 Scales conduit stroke width logarithmically between `1.8 px` and `4.5 px`.
 
 #### `conduitDescription` {#symbol-conduitdescription}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L218)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L229)
 - Parameters: `conduit`: [`DirectoryConduit`](#symbol-directoryconduit); `kind`: [`ConduitEndpointKind`](#symbol-conduitendpointkind)
 
 ##### `conduitDescription` — Summary
 Human-readable tooltip / accessible description for one macro conduit.
 
+#### `ConduitRouteOptions` {#symbol-conduitrouteoptions}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L241)
+
+##### `ConduitRouteOptions` — Summary
+Options for {@link conduitRoute}.
+
+#### `RoutedConduit` {#symbol-routedconduit}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L258)
+
+##### `RoutedConduit` — Summary
+Result of {@link conduitRoute}.
+
 #### `conduitRoute` {#symbol-conduitroute}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L236)
-- Parameters: `fromRect`: [`ConduitRect`](#symbol-conduitrect); `toRect`: [`ConduitRect`](#symbol-conduitrect); `tuning`: [`BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L345)
+- Returns: [`RoutedConduit`](#symbol-routedconduit)
+- Parameters: `fromRect`: [`ConduitRect`](#symbol-conduitrect); `toRect`: [`ConduitRect`](#symbol-conduitrect); `tuning`: [`BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning); `options`: [`ConduitRouteOptions`](#symbol-conduitrouteoptions)
 
 ##### `conduitRoute` — Summary
 Computes a clean non-intrusive SVG path (`Offers` → `Uses`) between two rendered rectangles
-in the overlay's layout frame without cutting across either box's face:
-- Left-to-right across columns: horizontal cubic Bézier from provider right edge to consumer left edge.
-- Right-to-left (reverse): arches cleanly above the higher box from provider right edge to consumer left edge.
-- Vertically stacked / horizontally overlapping: bows cleanly out into the gutter beside the column.
+in the overlay's layout frame without cutting across either box's face.
+
+Strictly enforces Offers → Uses left-right discipline (2026-12-06): every route departs the
+provider's Offers hip/hub pin heading `+x` and enters the consumer's Uses hip/hub pin heading `+x`,
+threading reserved pass-through lanes across skipped columns and using clear horizontal alleys for
+any reverse cycle or same-column fallback.
+
+#### `isSameSideViolation` {#symbol-issamesideviolation}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L472)
+- Parameters: `fromRect`: [`ConduitRect`](#symbol-conduitrect); `toRect`: [`ConduitRect`](#symbol-conduitrect)
+
+##### `isSameSideViolation` — Summary
+Returns true if a routed conduit violates strict Offers → Uses left-right discipline in layout space:
+either departing from the provider's Uses (left) edge or arriving at the consumer's Offers (right) edge.
+
+#### `sampleSvgPath` {#symbol-samplesvgpath}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L484)
+- Returns: [`RoutePoint`](./branch-routing.ts.mdmd.md#symbol-routepoint)[]
+
+##### `sampleSvgPath` — Summary
+Samples an SVG path string (`M`, `L`, `C`, `Q`) into a polyline for geometric crossing measurement.
+
+#### `countConduitCrossings` {#symbol-countconduitcrossings}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L548)
+- Parameters: `routes`: `ReadonlyArray`
+
+##### `countConduitCrossings` — Summary
+Counts geometric polyline crossings across a set of routed conduits (skipping intersections within
+10 px of a shared pin/endpoint so fan-out/fan-in bundles at one hip pin are never miscounted).
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`types.BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning) (type-only)
+- [`branch-routing.Clearance`](./branch-routing.ts.mdmd.md#symbol-clearance) (type-only)
+- [`branch-routing.Passage`](./branch-routing.ts.mdmd.md#symbol-passage) (type-only)
 - [`branch-routing.RoutePoint`](./branch-routing.ts.mdmd.md#symbol-routepoint) (type-only)
 - [`branch-routing.curveTo`](./branch-routing.ts.mdmd.md#symbol-curveto)
+- [`branch-routing.threadedRoute`](./branch-routing.ts.mdmd.md#symbol-threadedroute)
 - [`directory-state.under`](./directory-state.ts.mdmd.md#symbol-under)
 - [`types.ExplorerLinkPayload`](../../../shared/types.ts.mdmd.md#symbol-explorerlinkpayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

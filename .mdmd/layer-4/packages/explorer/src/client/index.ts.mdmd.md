@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-06T07:25:55.679Z
+- Generated At: 2026-12-06T17:48:53.543Z
 
 ## Authored
 ### Purpose
@@ -63,14 +63,14 @@ Since 2026-11-29 ([Turn 5 of that day's record](../../../../../../AI-Agent-Works
 ### Public Symbols
 #### `MountExplorerOptions` {#symbol-mountexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L71)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L72)
 
 ##### `MountExplorerOptions` — Summary
 Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
 
 #### `mountExplorerBundle` {#symbol-mountexplorerbundle}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L87)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L88)
 - Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
 
 ##### `mountExplorerBundle` — Summary
@@ -230,6 +230,8 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`webgl-support.webglKnown`](./views/webgl-support.ts.mdmd.md#symbol-webglknown)
 - [`webgl-support.webglOffered`](./views/webgl-support.ts.mdmd.md#symbol-webgloffered)
 - [`webgl-support.whenIdle`](./views/webgl-support.ts.mdmd.md#symbol-whenidle)
+- [`controller.readStoredWorldTheme`](./views/worldMap/controller.ts.mdmd.md#symbol-readstoredworldtheme)
+- [`controller.syncWorldSky`](./views/worldMap/controller.ts.mdmd.md#symbol-syncworldsky)
 - [`index.OpenedDoor`](./views/worldMap/index.ts.mdmd.md#symbol-openeddoor) (type-only)
 - [`index.OpenedThing`](./views/worldMap/index.ts.mdmd.md#symbol-openedthing) (type-only)
 - [`index.WorldLayout`](./views/worldMap/index.ts.mdmd.md#symbol-worldlayout) (type-only)

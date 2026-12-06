@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphBatches.test.ts`
-- Generated At: 2026-11-23T02:16:50.152Z
+- Generated At: 2026-12-06T17:48:53.987Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,13 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`palette.DEFAULT_PALETTE`](../palette.ts.mdmd.md#symbol-default_palette)
+- [`palette.GRAPHITE_VIVID`](../palette.ts.mdmd.md#symbol-graphite_vivid)
+- [`palette.PAPER`](../palette.ts.mdmd.md#symbol-paper)
+- [`palette.choosePalette`](../palette.ts.mdmd.md#symbol-choosepalette)
+- [`palette.unitChannels`](../palette.ts.mdmd.md#symbol-unitchannels)
+- [`forceGraphAppearance.veiledBagTint`](./forceGraphAppearance.ts.mdmd.md#symbol-veiledbagtint)
+- [`forceGraphBatches.DEFAULT_VEIL_FROST`](./forceGraphBatches.ts.mdmd.md#symbol-default_veil_frost)
 - [`forceGraphBatches.SpatialWrapperUnit`](./forceGraphBatches.ts.mdmd.md#symbol-spatialwrapperunit) (type-only)
 - [`forceGraphBatches.createSpatialBuffers`](./forceGraphBatches.ts.mdmd.md#symbol-createspatialbuffers)
 - [`forceGraphBatches.drawSpatialGraphOnChange`](./forceGraphBatches.ts.mdmd.md#symbol-drawspatialgraphonchange)

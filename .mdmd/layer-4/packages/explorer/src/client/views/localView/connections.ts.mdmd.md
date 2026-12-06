@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/connections.ts`
-- Generated At: 2026-12-06T05:59:59.858Z
+- Generated At: 2026-12-06T17:48:54.793Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI
 ### Public Symbols
 #### `ConnectionsContext` {#symbol-connectionscontext}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L36)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L37)
 
 ##### `ConnectionsContext` — Summary
 Ambient context required by {@link drawConnections} to measure DOM
@@ -52,7 +52,7 @@ anchors, read explorer state, and emit SVG paths.
 
 #### `drawConnections` {#symbol-drawconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L132)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L133)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `drawConnections` — Summary
@@ -76,7 +76,7 @@ counted, and the cycles' returns, the ordinary case, never lit it).
 
 #### `refreshDirectoryConduits` {#symbol-refreshdirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L289)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L293)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshDirectoryConduits` — Summary
@@ -85,7 +85,7 @@ focusing a closed directory box) without re-measuring or redrawing file-to-file 
 
 #### `drawsReference` {#symbol-drawsreference}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L359)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L388)
 - Parameters: `_unnamed_`: [`ConnectionsContext`](#symbol-connectionscontext); `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `drawsReference` — Summary
@@ -95,7 +95,7 @@ and with files only (2026-11-15). The card's foot asks it before the picture is 
 
 #### `clearConnections` {#symbol-clearconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L416)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L445)
 - Parameters: `runtime`: [`LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime)
 
 ##### `clearConnections` — Summary
@@ -103,7 +103,7 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 
 #### `refreshStructureHoverWires` {#symbol-refreshstructurehoverwires}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L1422)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L1489)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshStructureHoverWires` — Summary
@@ -135,6 +135,7 @@ without re-measuring or redrawing the full branch scene.
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)
 - [`branches.isClosedDirectory`](./branches.ts.mdmd.md#symbol-iscloseddirectory)
 - [`directory-conduits.ConduitEndpointKind`](./directory-conduits.ts.mdmd.md#symbol-conduitendpointkind) (type-only)
+- [`directory-conduits.ConduitRect`](./directory-conduits.ts.mdmd.md#symbol-conduitrect) (type-only)
 - [`directory-conduits.DirectoryConduit`](./directory-conduits.ts.mdmd.md#symbol-directoryconduit) (type-only)
 - [`directory-conduits.computeDirectoryConduits`](./directory-conduits.ts.mdmd.md#symbol-computedirectoryconduits)
 - [`directory-conduits.conduitDescription`](./directory-conduits.ts.mdmd.md#symbol-conduitdescription)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-structure-cells.spec.ts`
-- Generated At: 2026-11-19T21:10:21.390Z
+- Generated At: 2026-12-06T17:48:56.800Z
 
 ## Authored
 ### Purpose
@@ -36,7 +36,8 @@ _No public symbols detected_
 - [`forceGraphLayout.linkPulls`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphScope.spatialScope`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphShells.DRAWN_FILES`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-drawn_files)
-- [`forceGraphShells.pictureVeils`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-pictureveils)
+- [`forceGraphShells.allocatePictureUnits`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-allocatepictureunits)
+- [`forceGraphShells.bodyShape`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-bodyshape)
 - [`forceGraphShells.structureCells`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-structurecells)
 - [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)
 - [`force-graph-observation.renderedNodes`](./force-graph-observation.ts.mdmd.md#symbol-renderednodes)

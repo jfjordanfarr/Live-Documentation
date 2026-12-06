@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/types.ts`
-- Generated At: 2026-12-06T05:59:58.933Z
+- Generated At: 2026-12-06T17:48:53.920Z
 
 ## Authored
 ### Purpose
@@ -472,28 +472,28 @@ The 3D Local Map's packing and stable visual encodings, shared with the headless
 
 #### `PathDestination` {#symbol-pathdestination}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L630)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L632)
 
 ##### `PathDestination` — Summary
 The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14).
 
 #### `InspectionTarget` {#symbol-inspectiontarget}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L635)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L637)
 
 ##### `InspectionTarget` — Summary
 The evidence explicitly open in the reader, independent of the Local Map subject and its pins.
 
 #### `DiscoveryTarget` {#symbol-discoverytarget}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L642)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L644)
 
 ##### `DiscoveryTarget` — Summary
 The latest discovery remains in the map after its evidence closes; a new discovery replaces it and Pin keeps it.
 
 #### `ExplorerState` {#symbol-explorerstate}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L648)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L650)
 
 ##### `ExplorerState` — Summary
 Root state object for the Explorer client, managed by
@@ -501,21 +501,21 @@ Root state object for the Explorer client, managed by
 
 #### `TestCoverageMap` {#symbol-testcoveragemap}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L685)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L687)
 
 ##### `TestCoverageMap` — Summary
 Map from implementation file path → covering test node(s).
 
 #### `DocBackingEntry` {#symbol-docbackingentry}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L688)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L690)
 
 ##### `DocBackingEntry` — Summary
 A hand-authored document linked to or citing a source file, for the 2D documented card's mark (2026-11-25; its edge since 2026-11-27).
 
 #### `DocCoverageMap` {#symbol-doccoveragemap}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L694)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L696)
 
 ##### `DocCoverageMap` — Summary
 Map from source file path → related/citing document entries.

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBatches.ts`
-- Generated At: 2026-12-05T04:01:21.989Z
+- Generated At: 2026-12-06T17:48:54.019Z
 
 ## Authored
 ### Purpose
@@ -46,44 +46,58 @@ Since the marble trial of 2026-11-17 ([November 16 record, Turns 7 to 9](../../.
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
-#### `SPATIAL_RING_OUTER_RADIUS` {#symbol-spatial_ring_outer_radius}
+#### `DEFAULT_VEIL_FROST` {#symbol-default_veil_frost}
 - Type: const
 - Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L15)
+
+##### `DEFAULT_VEIL_FROST` — Summary
+Default independent frostedness for veiled frosted-marble membranes (2026-12-06).
+
+#### `VeilAtlasStats` {#symbol-veilatlasstats}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L18)
+
+##### `VeilAtlasStats` — Summary
+Measured CPU bake time and GPU texture memory of the shared veiled-marble atlas (2026-12-06).
+
+#### `SPATIAL_RING_OUTER_RADIUS` {#symbol-spatial_ring_outer_radius}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L29)
 
 ##### `SPATIAL_RING_OUTER_RADIUS` — Summary
 The outer edge of a frontier ring, in its sphere's drawn-radius units.
 
 #### `SpatialDrawLink` {#symbol-spatialdrawlink}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L18)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L32)
 
 ##### `SpatialDrawLink` — Summary
 The endpoints already resolved by the graph feed.
 
 #### `SpatialDrawEntry` {#symbol-spatialdrawentry}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L21)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L35)
 
 ##### `SpatialDrawEntry` — Summary
 A stable datum-to-buffer binding for picking; its slot follows the uploaded depth order.
 
 #### `SpatialDrawBatch` {#symbol-spatialdrawbatch}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L29)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L43)
 
 ##### `SpatialDrawBatch` — Summary
 Geometry shares a GPU batch; numeric working arrays keep preparation independent of graph-object shapes.
 
 #### `SpatialDrawStyle` {#symbol-spatialdrawstyle}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L65)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L79)
 
 ##### `SpatialDrawStyle` — Summary
 Values with visual meaning, supplied by the view without involving the force model.
 
 #### `SpatialWrapperStyle` {#symbol-spatialwrapperstyle}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L106)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L120)
 
 ##### `SpatialWrapperStyle` — Summary
 How the wrapped groups are drawn this frame (2026-11-05): each wrapper's opacity, as its seed's, and the growth of one
@@ -92,7 +106,7 @@ seeds bursting open, drawn but no longer picked.
 
 #### `SpatialWrapperUnit` {#symbol-spatialwrapperunit}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L126)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L140)
 
 ##### `SpatialWrapperUnit` — Summary
 One unit a wrapper shows within its skin (2026-11-06), relative to its centre: a file, drawn as a sphere in its colour
@@ -101,7 +115,7 @@ skin's look.
 
 #### `createSpatialBuffers` {#symbol-createspatialbuffers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L154)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L172)
 - Parameters: `scene`: `Scene`; `style`: [`SpatialDrawStyle`](#symbol-spatialdrawstyle); `renderer`: `WebGLRenderer`
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode), [`SpatialDrawLink`](#symbol-spatialdrawlink)
 
@@ -110,7 +124,7 @@ Pack documented nodes and wires straight into three instance buffers; camera cha
 
 #### `drawSpatialGraphOnChange` {#symbol-drawspatialgraphonchange}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L889)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L963)
 - Parameters: `camera`: `Camera`; `renderer`: `WebGLRenderer`
 
 ##### `drawSpatialGraphOnChange` — Summary
@@ -120,7 +134,7 @@ may change the drawing buffer's size (the While Moving trial, 2026-12-04), which
 
 #### `screenWireIntersectsFrustum` {#symbol-screenwireintersectsfrustum}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L923)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L997)
 - Parameters: `clipMatrix`: `Matrix4`; `viewport`: `Vector2`
 
 ##### `screenWireIntersectsFrustum` — Summary
@@ -128,7 +142,7 @@ Clip a unit wire's axis in homogeneous coordinates, projecting its compensated w
 
 #### `pickedAt` {#symbol-pickedat}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L967)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L1041)
 - Returns: `N`
 
 ##### `pickedAt` — Summary
@@ -143,8 +157,12 @@ skin met first took the point, and a file seen through a directory's shell could
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`Palette`](../palette.ts.mdmd.md#symbol-palette) (type-only)
 - [`palette.activePalette`](../palette.ts.mdmd.md#symbol-activepalette)
+- [`palette.groundKey`](../palette.ts.mdmd.md#symbol-groundkey)
 - [`palette.marblesDrawn`](../palette.ts.mdmd.md#symbol-marblesdrawn)
+- [`palette.mix`](../palette.ts.mdmd.md#symbol-mix)
+- [`palette.rgba`](../palette.ts.mdmd.md#symbol-rgba)
 - [`palette.unitChannels`](../palette.ts.mdmd.md#symbol-unitchannels)
 - [`containedSphere.CHANGED_RIM_FRAGMENT`](./containedSphere.ts.mdmd.md#symbol-changed_rim_fragment)
 - [`containedSphere.ContainedSphereMaterial`](./containedSphere.ts.mdmd.md#symbol-containedspherematerial)
@@ -156,6 +174,7 @@ skin met first took the point, and a file seen through a directory's shell could
 - [`forceGraphAppearance.MARBLE_VERTEX`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_vertex)
 - [`forceGraphAppearance.MARBLE_VERTEX_PARS`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_vertex_pars)
 - [`forceGraphAppearance.Marble`](./forceGraphAppearance.ts.mdmd.md#symbol-marble) (type-only)
+- [`forceGraphAppearance.spatialKindStyleIn`](./forceGraphAppearance.ts.mdmd.md#symbol-spatialkindstylein)
 - [`forceGraphBackingMarks.BACKING_GAP_LINES`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backing_gap_lines)
 - [`forceGraphBackingMarks.BACKING_GLOW_LINES`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backing_glow_lines)
 - [`forceGraphBackingMarks.NO_BACKING`](./forceGraphBackingMarks.ts.mdmd.md#symbol-no_backing)
@@ -169,6 +188,7 @@ skin met first took the point, and a file seen through a directory's shell could
 - [`forceGraphSizing.pickSpatialWire`](./forceGraphSizing.ts.mdmd.md#symbol-pickspatialwire)
 - [`forceGraphSizing.spatialSizeScale`](./forceGraphSizing.ts.mdmd.md#symbol-spatialsizescale)
 - [`forceGraphWrappers.GroupWrappers`](./forceGraphWrappers.ts.mdmd.md#symbol-groupwrappers) (type-only)
+- [`forceGraphWrappers.VeiledBagContents`](./forceGraphWrappers.ts.mdmd.md#symbol-veiledbagcontents) (type-only)
 - [`forceGraphWrappers.WrapperGeometry`](./forceGraphWrappers.ts.mdmd.md#symbol-wrappergeometry) (type-only)
 - [`forceGraphWrappers.WrapperHull`](./forceGraphWrappers.ts.mdmd.md#symbol-wrapperhull-interface) (type-only)
 - [`forceGraphWrappers.hullExit`](./forceGraphWrappers.ts.mdmd.md#symbol-hullexit)
@@ -177,7 +197,7 @@ skin met first took the point, and a file seen through a directory's shell could
 - [`perspectiveBodies.FrozenBodyMesh`](./perspectiveBodies.ts.mdmd.md#symbol-frozenbodymesh) (type-only)
 - [`perspectiveBodies.FrozenBodyUnit`](./perspectiveBodies.ts.mdmd.md#symbol-frozenbodyunit) (type-only)
 - [`perspectiveBodies.FrozenSpatialBody`](./perspectiveBodies.ts.mdmd.md#symbol-frozenspatialbody) (type-only)
-- `three` - `BufferAttribute`, `BufferGeometry`, `Camera`, `Color`, `ConeGeometry`, `DoubleSide`, `DynamicDrawUsage`, `FrontSide`, `Frustum`, `InstancedBufferAttribute`, `InstancedMesh`, `Intersection`, `Material`, `Matrix4`, `Mesh`, `MeshBasicMaterial`, `MeshLambertMaterial`, `PlaneGeometry`, `Quaternion`, `Raycaster`, `RingGeometry`, `Scene`, `ShaderMaterial`, `Sphere`, `SphereGeometry`, `Vector2`, `Vector3`, `Vector4`, `WebGLRenderer`
+- `three` - `BufferAttribute`, `BufferGeometry`, `Camera`, `CanvasTexture`, `ClampToEdgeWrapping`, `Color`, `ConeGeometry`, `DataTexture`, `DoubleSide`, `DynamicDrawUsage`, `FrontSide`, `Frustum`, `InstancedBufferAttribute`, `InstancedMesh`, `Intersection`, `LinearFilter`, `Material`, `Matrix4`, `Mesh`, `MeshBasicMaterial`, `MeshLambertMaterial`, `NoColorSpace`, `PlaneGeometry`, `Quaternion`, `Raycaster`, `RingGeometry`, `Scene`, `ShaderMaterial`, `Sphere`, `SphereGeometry`, `Texture`, `Vector2`, `Vector3`, `Vector4`, `WebGLRenderer`
 - `three/addons/lines/LineMaterial.js` - `LineMaterial`
 - `three/addons/lines/LineSegmentsGeometry.js` - `LineSegmentsGeometry`
 <!-- LIVE-DOC:END Dependencies -->

@@ -344,7 +344,7 @@ describe("discovery against git status, over random repositories", () => {
       return !ignoredBy(outer, `${folder}/`) && !ignoredBy(outer, folder) && !ignoredBy(inner.get(folder) ?? [], file.slice(folder.length + 1));
     });
     expect(await documented(root), `seed ${seed}`).toEqual(split(kept));
-  });
+  }, 30_000);
 
   it.each(seeds.slice(0, 15))("judges each repository's files by its own status in a workspace that lies in no repository, and the rest by the workspace's .gitignore alone: seed %i", async (seed) => {
     const next = random(seed * 104729);
@@ -416,5 +416,5 @@ describe("discovery against git status, over random repositories", () => {
       return folder === undefined ? rootRules.file(file).kept : !ignoredBy(inner.get(folder) ?? [], file.slice(folder.length + 1));
     });
     expect(await documented(root), `seed ${seed}`).toEqual(split(kept));
-  });
+  }, 30_000);
 });

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-12-06T05:59:59.411Z
+- Generated At: 2026-12-06T17:48:54.382Z
 
 ## Authored
 ### Purpose
@@ -179,6 +179,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphAppearance.marbleOf`](./forceGraphAppearance.ts.mdmd.md#symbol-marbleof)
 - [`forceGraphAppearance.marbleTint`](./forceGraphAppearance.ts.mdmd.md#symbol-marbletint)
 - [`forceGraphAppearance.spatialNodeStyle`](./forceGraphAppearance.ts.mdmd.md#symbol-spatialnodestyle-function)
+- [`forceGraphAppearance.veiledBagTint`](./forceGraphAppearance.ts.mdmd.md#symbol-veiledbagtint)
 - [`forceGraphBackingMarks.SphereBacking`](./forceGraphBackingMarks.ts.mdmd.md#symbol-spherebacking-interface) (type-only)
 - [`forceGraphBackingMarks.backingFacts`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backingfacts)
 - [`forceGraphBackingMarks.legendBacking`](./forceGraphBackingMarks.ts.mdmd.md#symbol-legendbacking)
@@ -227,6 +228,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphLayout.MotionForce`](./forceGraphLayout.ts.mdmd.md#symbol-motionforce-interface) (type-only)
 - [`forceGraphLayout.MotionStart`](./forceGraphLayout.ts.mdmd.md#symbol-motionstart) (type-only)
 - [`forceGraphLayout.Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed) (type-only)
+- [`forceGraphLayout.SpatialNodeWeights`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnodeweights) (type-only)
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphLayout.motionForce`](./forceGraphLayout.ts.mdmd.md#symbol-motionforce-function)
 - [`forceGraphLayout.motionFrameBudget`](./forceGraphLayout.ts.mdmd.md#symbol-motionframebudget)
@@ -239,11 +241,13 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphReveal.nextRevealCount`](./forceGraphReveal.ts.mdmd.md#symbol-nextrevealcount)
 - [`forceGraphReveal.revealCorresponding`](./forceGraphReveal.ts.mdmd.md#symbol-revealcorresponding)
 - [`forceGraphReveal.revealLayers`](./forceGraphReveal.ts.mdmd.md#symbol-reveallayers)
+- [`forceGraphScope.EmergentCommunityShell`](./forceGraphScope.ts.mdmd.md#symbol-emergentcommunityshell) (type-only)
 - [`forceGraphScope.componentLandmarks`](./forceGraphScope.ts.mdmd.md#symbol-componentlandmarks)
 - [`forceGraphScope.connectedNeighbours`](./forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
 - [`forceGraphScope.defaultHops`](./forceGraphScope.ts.mdmd.md#symbol-defaulthops)
 - [`forceGraphScope.directoryHubOf`](./forceGraphScope.ts.mdmd.md#symbol-directoryhubof)
 - [`forceGraphScope.directoryMembersWithinHops`](./forceGraphScope.ts.mdmd.md#symbol-directorymemberswithinhops)
+- [`forceGraphScope.emergentCommunities`](./forceGraphScope.ts.mdmd.md#symbol-emergentcommunities)
 - [`forceGraphScope.isConnectionsReferenceVisibleAtRest`](./forceGraphScope.ts.mdmd.md#symbol-isconnectionsreferencevisibleatrest)
 - [`forceGraphScope.pinnedDirectories`](./forceGraphScope.ts.mdmd.md#symbol-pinneddirectories)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
@@ -253,23 +257,27 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphScope.wiresFromAsked`](./forceGraphScope.ts.mdmd.md#symbol-wiresfromasked)
 - [`forceGraphScope.withoutUnreachedSeeds`](./forceGraphScope.ts.mdmd.md#symbol-withoutunreachedseeds)
 - [`forceGraphShells.BodyBuilding`](./forceGraphShells.ts.mdmd.md#symbol-bodybuilding) (type-only)
+- [`forceGraphShells.CommunityShell`](./forceGraphShells.ts.mdmd.md#symbol-communityshell) (type-only)
 - [`forceGraphShells.DirectoryShell`](./forceGraphShells.ts.mdmd.md#symbol-directoryshell) (type-only)
+- [`forceGraphShells.PictureBodyAllocation`](./forceGraphShells.ts.mdmd.md#symbol-picturebodyallocation) (type-only)
 - [`forceGraphShells.Spoke`](./forceGraphShells.ts.mdmd.md#symbol-spoke) (type-only)
 - [`forceGraphShells.StructureCell`](./forceGraphShells.ts.mdmd.md#symbol-structurecell) (type-only)
+- [`forceGraphShells.allocatePictureUnits`](./forceGraphShells.ts.mdmd.md#symbol-allocatepictureunits)
 - [`forceGraphShells.bodySteps`](./forceGraphShells.ts.mdmd.md#symbol-bodysteps)
-- [`forceGraphShells.pictureVeils`](./forceGraphShells.ts.mdmd.md#symbol-pictureveils)
+- [`forceGraphShells.communityBodySteps`](./forceGraphShells.ts.mdmd.md#symbol-communitybodysteps)
+- [`forceGraphShells.communityPicture`](./forceGraphShells.ts.mdmd.md#symbol-communitypicture-function)
 - [`forceGraphShells.poppedAfter`](./forceGraphShells.ts.mdmd.md#symbol-poppedafter)
 - [`forceGraphShells.releaseOf`](./forceGraphShells.ts.mdmd.md#symbol-releaseof)
 - [`forceGraphShells.shellId`](./forceGraphShells.ts.mdmd.md#symbol-shellid)
 - [`forceGraphShells.shellPicture`](./forceGraphShells.ts.mdmd.md#symbol-shellpicture-function)
 - [`forceGraphShells.structureCells`](./forceGraphShells.ts.mdmd.md#symbol-structurecells)
 - [`forceGraphShells.structureSpokes`](./forceGraphShells.ts.mdmd.md#symbol-structurespokes)
-- [`forceGraphShells.veiledUnits`](./forceGraphShells.ts.mdmd.md#symbol-veiledunits)
 - [`forceGraphShown.ShownPlaces`](./forceGraphShown.ts.mdmd.md#symbol-shownplaces-interface) (type-only)
 - [`forceGraphShown.shownPlaces`](./forceGraphShown.ts.mdmd.md#symbol-shownplaces-function)
 - [`forceGraphShown.visiblyMoved`](./forceGraphShown.ts.mdmd.md#symbol-visiblymoved)
 - [`forceGraphSizing.spatialSizeScale`](./forceGraphSizing.ts.mdmd.md#symbol-spatialsizescale)
 - [`forceGraphWrappers.BURST`](./forceGraphWrappers.ts.mdmd.md#symbol-burst)
+- [`forceGraphWrappers.BodyUnit`](./forceGraphWrappers.ts.mdmd.md#symbol-bodyunit) (type-only)
 - [`forceGraphWrappers.GroupShape`](./forceGraphWrappers.ts.mdmd.md#symbol-groupshape) (type-only)
 - [`forceGraphWrappers.WrapperHull`](./forceGraphWrappers.ts.mdmd.md#symbol-wrapperhull-interface) (type-only)
 - [`forceGraphWrappers.burstProgress`](./forceGraphWrappers.ts.mdmd.md#symbol-burstprogress)

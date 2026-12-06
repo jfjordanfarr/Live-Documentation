@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.test.ts`
-- Generated At: 2026-12-04T04:47:03.342Z
+- Generated At: 2026-12-06T17:48:54.218Z
 
 ## Authored
 ### Purpose
@@ -27,15 +27,19 @@ _No public symbols detected_
 - [`forceGraphLayout.SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphScope.StartableNode`](./forceGraphScope.ts.mdmd.md#symbol-startablenode) (type-only)
+- [`forceGraphScope.communityShellId`](./forceGraphScope.ts.mdmd.md#symbol-communityshellid)
 - [`forceGraphScope.componentLandmarks`](./forceGraphScope.ts.mdmd.md#symbol-componentlandmarks)
 - [`forceGraphScope.componentMembers`](./forceGraphScope.ts.mdmd.md#symbol-componentmembers)
 - [`forceGraphScope.connectedNeighbours`](./forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
 - [`forceGraphScope.directoryHubOf`](./forceGraphScope.ts.mdmd.md#symbol-directoryhubof)
 - [`forceGraphScope.directoryMembersWithinHops`](./forceGraphScope.ts.mdmd.md#symbol-directorymemberswithinhops)
+- [`forceGraphScope.emergentCommunities`](./forceGraphScope.ts.mdmd.md#symbol-emergentcommunities)
+- [`forceGraphScope.isCommunityShellId`](./forceGraphScope.ts.mdmd.md#symbol-iscommunityshellid)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphScope.startHops`](./forceGraphScope.ts.mdmd.md#symbol-starthops)
 - [`forceGraphScope.startOf`](./forceGraphScope.ts.mdmd.md#symbol-startof)
 - [`forceGraphScope.structureSeeds`](./forceGraphScope.ts.mdmd.md#symbol-structureseeds)
+- [`forceGraphScope.subCommunityShellId`](./forceGraphScope.ts.mdmd.md#symbol-subcommunityshellid)
 - [`forceGraphScope.withoutUnreachedSeeds`](./forceGraphScope.ts.mdmd.md#symbol-withoutunreachedseeds)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

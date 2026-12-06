@@ -233,11 +233,11 @@ for (const mode of ["dim", "both"] as const) {
     await emphasis(mode)({ context });
     await observeGraph(page);
     const main = "src/app/main.ts", util = "src/engine/util.ts";
-    // At one hop, the default the case was written at: main.ts stands a hop from the pin, at the frontier, among the rest
-    // the step left, each a sphere of its own (zero, the default since 2026-11-27, holds them in bubbles).
+    // Open the scan root alongside the util.ts pin so every file in the sample stands as its own sphere: pinned util.ts,
+    // changed main.ts, and the unchanged siblings the step left to dim.
     const pinned = (commit: string): string => `/samples/history/?s=${compressSnapshot({
       ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
-      pinSet: { entries: [{ nodeId: util, symbol: "*" }] }, commit, layout: { forceGraph: { updateEnergy: 0, groupWrappers: "off" } }
+      openDirectories: new Set([""]), pinSet: { entries: [{ nodeId: util, symbol: "*" }] }, commit, layout: { forceGraph: { updateEnergy: 0 } }
     })}`;
     const drawn = async (target: Page): Promise<void> => {
       await expect.poll(async () => {

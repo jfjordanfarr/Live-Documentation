@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+Unit tests for ASP.NET Core Minimal API route composition (`MapGroup`, extension-method mounting, lambda/method-group handlers) and SignalR `MapHub` extraction in [`csharp.minimalApis.ts`](./csharp.minimalApis.ts.mdmd.md).
 
 ### Notes
-_Pending notes_
+- Added on `2026-12-06` alongside `csharp.minimalApis.ts` to protect route-prefix composition and prevent false positives on non-endpoint `Map*` calls.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

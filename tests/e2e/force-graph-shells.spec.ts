@@ -23,9 +23,12 @@ import { loadGraph, localMapSettled } from "./still-picture";
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const REPO_PIN = "packages/explorer/src/client/views/forceGraphView.ts";
+/** A hub whose zero-hop next-step frontier spans more than four directories two deep. */
+const REPO_MULTI_SHELL_PIN = "packages/engine/src/live-docs/graph.ts";
 /** Flow with directory shells runs at zero hops, with hidden files one step past the picture held in shells. */
 const HOPS = 0;
-const ESTATE_PIN = "PaymentService/PaymentService.cs";
+/** A file whose zero-hop frontier in the estate forms a `Portal` shell holding both files and a `Portal/Models` sub-shell. */
+const ESTATE_PIN = "Portal/Controllers/PaymentsController.cs";
 const entry = (base: string, pin: string): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
   filters: { showTests: true, showAssets: false }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
 
@@ -43,7 +46,7 @@ async function expectedShells(page: Page, base: string, pin: string, depth: numb
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const scope = withoutUnreachedSeeds(spatialScope(data.nodes, data.links, new Set([pin]), HOPS, pulls), HOPS);
   return shellPicture({ nodes: data.nodes, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth, popped: new Set(popped),
-    beside: connectedNeighbours(data.nodes, data.links, pulls), bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
+    expandPops: false, beside: connectedNeighbours(data.nodes, data.links, pulls), bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
 }
 
 /** What the page draws: its nodes, the shells among them with their wires, and the wrappers' mesh. */
@@ -176,16 +179,18 @@ test("explicit Off draws no shell: the pinned picture is its hops alone", async 
 test("the skin holds this repository's hidden files in a shell per directory two deep, each wired by its bundled references", async ({ page }) => {
   await observeGraph(page);
   await choose(page, "skin");
-  await page.goto(entry("/", REPO_PIN));
-  const expected = await expectedShells(page, "/", REPO_PIN, 2);
-  // Measured on November 5: 328 hidden files in 10 shells, 134 bundled wires, no file left alone.
+  await page.goto(entry("/", REPO_MULTI_SHELL_PIN));
+  const expected = await expectedShells(page, "/", REPO_MULTI_SHELL_PIN, 2);
+  // Zero-hop next-step frontier of `graph.ts` spans 6 multi-file shells across packages, scripts and tests.
   expect(expected.shells.length, "this repository's pinned picture has several shells").toBeGreaterThan(4);
   const ids = expected.shells.map(shell => shell.id).sort();
   // The shells enter with their hop of the reveal and are wrapped as their hulls are built, a few a frame.
   await expect.poll(async () => (await drawnShells(page)).shells, { timeout: 20_000 }).toEqual(ids);
   await expect.poll(async () => (await drawnShells(page)).wrapped.filter(id => id.startsWith("shell:")).sort(), { timeout: 10_000 }).toEqual(ids);
-  expect((await drawnShells(page)).shellWires, "one wire for each pair of ends the members' references join").toBe(expected.wires.length);
-  for (const shell of expected.shells) expect(expected.wires.some(wire => wire.source === shell.id || wire.target === shell.id), shell.directory).toBe(true);
+  // At zero hops only wires from the asked pin to its next-step shells are drawn (none among shells).
+  const expectedFromPin = expected.wires.filter(wire => wire.source === REPO_MULTI_SHELL_PIN || wire.target === REPO_MULTI_SHELL_PIN);
+  expect((await drawnShells(page)).shellWires, "one wire from the pin to each shell its members reference").toBe(expectedFromPin.length);
+  for (const shell of expected.shells) expect(expectedFromPin.some(wire => wire.source === shell.id || wire.target === shell.id), shell.directory).toBe(true);
   await expect(legendRow(page, SHELL_ROW)).toBeVisible();
 });
 
@@ -400,23 +405,23 @@ test("a pop leaves standing at its frame what the skin showed: every unit it rel
  */
 test("a shell over a chain shows every file it holds, and its pop leaves more than one thing: the chain's bubble as a shell of its size", async ({ page }) => {
   test.setTimeout(240_000);
-  const pin = "tests/integration/programs/rosetta-manifest.json", java = "tests/integration/programs/java/rosetta";
+  const java = "tests/integration/programs/java/rosetta";
   await observeGraph(page);
   await page.addInitScript(([key, version]) => {
     localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin", shellDepth: 4 } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
   await page.clock.install();
-  await page.goto(entry("/", pin));
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
+    filters: { showTests: true, showAssets: false }, openDirectories: new Set([java]) })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 200_000 });
   const id = `shell:${java}`;
-  await expect.poll(async () => (await shownUnits(page)).filter(unit => unit.seed === id && unit.kind === "file").length, { timeout: 10_000 }).toBe(12);
+  await expect.poll(async () => (await shownUnits(page)).filter(unit => unit.seed === id && unit.kind === "file").length, { timeout: 10_000 }).toBe(14);
   const units = (await shownUnits(page)).filter(unit => unit.seed === id);
   const chain = units.find(unit => unit.kind === "directory" && unit.depth === 0)!;
   expect(chain.id).toBe(`${java}/src/com/rosetta`);
-  // Its five subdirectories: four bubbles, and `app`, whose one file is that file.
-  expect(units.filter(unit => unit.kind === "directory" && unit.parent === chain.id)).toHaveLength(4);
-  expect(units.filter(unit => unit.kind === "file" && unit.parent === chain.id).map(unit => unit.id)).toEqual([`${java}/src/com/rosetta/app/PipelineTest.java`]);
-  await expect(page.locator(`.force-graph-label[data-node-id="${id}"]`)).toHaveText(/ · 12$/);
+  // Its five subdirectories (`app`, `helpers`, `models`, `processor`, `types`), each holding two or more files.
+  expect(units.filter(unit => unit.kind === "directory" && unit.parent === chain.id)).toHaveLength(5);
+  await expect(page.locator(`.force-graph-label[data-node-id="${id}"]`)).toHaveText(/ · 14$/);
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
   await page.locator(`.force-graph-label[data-node-id="${id}"]`).evaluate(element => (element as HTMLElement).click());
   await page.clock.runFor(20);

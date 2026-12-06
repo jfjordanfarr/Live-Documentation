@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-wrappers.spec.ts`
-- Generated At: 2026-11-27T18:54:57.564Z
+- Generated At: 2026-12-06T17:48:56.833Z
 
 ## Authored
 ### Purpose
@@ -42,6 +42,8 @@ _No public symbols detected_
 - [`types.GroupWrappers`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-groupwrappers) (type-only)
 - [`forceGraphData.spatialGraphOf`](../../packages/explorer/src/client/views/forceGraphData.ts.mdmd.md#symbol-spatialgraphof)
 - [`forceGraphLayout.linkPulls`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
+- [`forceGraphScope.EmergentCommunityShell`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-emergentcommunityshell) (type-only)
+- [`forceGraphScope.emergentCommunities`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-emergentcommunities)
 - [`forceGraphScope.spatialScope`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphScope.startHops`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-starthops)
 - [`forceGraphScope.startOf`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-startof)

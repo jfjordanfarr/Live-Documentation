@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.test.ts`
-- Generated At: 2026-12-06T05:59:59.296Z
+- Generated At: 2026-12-06T17:48:54.258Z
 
 ## Authored
 ### Purpose
@@ -37,24 +37,29 @@ _No public symbols detected_
 - [`forceGraphLayout.spatialNodeRadius`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnoderadius)
 - [`forceGraphScope.StartableNode`](./forceGraphScope.ts.mdmd.md#symbol-startablenode) (type-only)
 - [`forceGraphScope.connectedNeighbours`](./forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
+- [`forceGraphScope.emergentCommunities`](./forceGraphScope.ts.mdmd.md#symbol-emergentcommunities)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphShells.DRAWN_FILES`](./forceGraphShells.ts.mdmd.md#symbol-drawn_files)
 - [`forceGraphShells.HAND_OPENING`](./forceGraphShells.ts.mdmd.md#symbol-hand_opening)
+- [`forceGraphShells.MAX_VEILED_DOT_SAMPLES`](./forceGraphShells.ts.mdmd.md#symbol-max_veiled_dot_samples)
 - [`forceGraphShells.ShellPartition`](./forceGraphShells.ts.mdmd.md#symbol-shellpartition) (type-only)
 - [`forceGraphShells.VEILED_BAG_DEPTH`](./forceGraphShells.ts.mdmd.md#symbol-veiled_bag_depth)
 - [`forceGraphShells.VEILED_MAX_BAGS`](./forceGraphShells.ts.mdmd.md#symbol-veiled_max_bags)
 - [`forceGraphShells.VEILED_MIN_COVERED_SHARE`](./forceGraphShells.ts.mdmd.md#symbol-veiled_min_covered_share)
 - [`forceGraphShells.VEILED_MIN_RADIUS_SHARE`](./forceGraphShells.ts.mdmd.md#symbol-veiled_min_radius_share)
+- [`forceGraphShells.allocatePictureUnits`](./forceGraphShells.ts.mdmd.md#symbol-allocatepictureunits)
 - [`forceGraphShells.bodyGaps`](./forceGraphShells.ts.mdmd.md#symbol-bodygaps-function)
 - [`forceGraphShells.bodyShape`](./forceGraphShells.ts.mdmd.md#symbol-bodyshape)
 - [`forceGraphShells.bodySteps`](./forceGraphShells.ts.mdmd.md#symbol-bodysteps)
+- [`forceGraphShells.communityBodyShape`](./forceGraphShells.ts.mdmd.md#symbol-communitybodyshape)
+- [`forceGraphShells.communityBodySteps`](./forceGraphShells.ts.mdmd.md#symbol-communitybodysteps)
+- [`forceGraphShells.communityPicture`](./forceGraphShells.ts.mdmd.md#symbol-communitypicture-function)
 - [`forceGraphShells.directoryAt`](./forceGraphShells.ts.mdmd.md#symbol-directoryat)
 - [`forceGraphShells.innerShape`](./forceGraphShells.ts.mdmd.md#symbol-innershape)
 - [`forceGraphShells.nextStepFiles`](./forceGraphShells.ts.mdmd.md#symbol-nextstepfiles)
 - [`forceGraphShells.packBall`](./forceGraphShells.ts.mdmd.md#symbol-packball)
 - [`forceGraphShells.packHand`](./forceGraphShells.ts.mdmd.md#symbol-packhand)
 - [`forceGraphShells.partitionHidden`](./forceGraphShells.ts.mdmd.md#symbol-partitionhidden)
-- [`forceGraphShells.pictureVeils`](./forceGraphShells.ts.mdmd.md#symbol-pictureveils)
 - [`forceGraphShells.poppedAfter`](./forceGraphShells.ts.mdmd.md#symbol-poppedafter)
 - [`forceGraphShells.releaseOf`](./forceGraphShells.ts.mdmd.md#symbol-releaseof)
 - [`forceGraphShells.shellDirectory`](./forceGraphShells.ts.mdmd.md#symbol-shelldirectory)

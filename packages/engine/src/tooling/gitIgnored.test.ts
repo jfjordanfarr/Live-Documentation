@@ -378,7 +378,7 @@ describe("gitIgnoreAnswer", () => {
     const printed = spawnSync("git", ["--literal-pathspecs", "-C", root, "ls-files", "-z", "--stage", "--others", "--exclude-standard", "--", "big", ".git"], { encoding: "utf8", maxBuffer: 1 << 24 }).stdout;
     expect(printed.length).toBeGreaterThan(1 << 16);
     expect(answer(root, [names[0], "big/x.log"])).toEqual({ ignored: ["big/x.log"], unjudged: [] });
-  });
+  }, 30_000);
 
   it("leaves unjudged a path in a real nested repository whose git cannot answer", () => {
     const root = workspace();

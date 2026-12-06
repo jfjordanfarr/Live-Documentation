@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/measurer.ts`
-- Generated At: 2026-12-06T06:00:01.088Z
+- Generated At: 2026-12-06T17:48:55.849Z
 
 ## Authored
 ### Purpose
@@ -51,7 +51,7 @@ Every card's view under an exploration, as `dressCards` would dress it.
 
 #### `capturedMeasurer` {#symbol-capturedmeasurer}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/measurer.ts#L143)
+- Source: [source](../../../../scripts/layout-lab/measurer.ts#L152)
 - Returns: [`SceneMeasurer`](../../packages/explorer/src/client/views/localView/branch-scene.ts.mdmd.md#symbol-scenemeasurer)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `branches`: [`BranchGraph`](../../packages/explorer/src/client/views/localView/branches.ts.mdmd.md#symbol-branchgraph); `options`: [`MeasurerOptions`](#symbol-measureroptions)
 
@@ -81,6 +81,7 @@ A measurer over the capture for one exploration.
 - [`capture.CaptureUnconnected`](./capture.ts.mdmd.md#symbol-captureunconnected) (type-only)
 - [`capture.CardCapture`](./capture.ts.mdmd.md#symbol-cardcapture) (type-only)
 - [`capture.RowCapture`](./capture.ts.mdmd.md#symbol-rowcapture) (type-only)
+- [`card-model.CardFootNote`](./card-model.ts.mdmd.md#symbol-cardfootnote) (type-only)
 - [`card-model.CardMetrics`](./card-model.ts.mdmd.md#symbol-cardmetrics-interface) (type-only)
 - [`card-model.CardView`](./card-model.ts.mdmd.md#symbol-cardview) (type-only)
 - [`card-model.cardMetrics`](./card-model.ts.mdmd.md#symbol-cardmetrics-function)
