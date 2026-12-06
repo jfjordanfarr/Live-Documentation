@@ -40,8 +40,9 @@ describe("tuning help", () => {
     // Unread Files (2D Layout) joined on 2026-12-03, a trial of how a card of a file no reader read says so, and left the
     // same evening when the owner chose its receding card as the one look.
     // While Moving (3D Layout -> Appearance) joined on 2026-12-04, a trial of the 3D drawing buffer drawn smaller while slow.
-    // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls.
-    expect(ids.length).toBe(71);
+    // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls;
+    // Membrane Frost (3D Layout -> Appearance) joined the same day for independent frosted-marble tuning, bringing the count to 72.
+    expect(ids.length).toBe(72);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -98,7 +99,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(71);
+    expect(ids.length).toBe(72);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

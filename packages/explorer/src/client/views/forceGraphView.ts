@@ -67,7 +67,7 @@ import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } fr
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { renderSpatialLegend } from "../panels/spatial-legend";
 import { fileAllowedByFilters, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
-import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, type Marble, type MarbleCounts } from "./forceGraphAppearance";
+import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
@@ -76,15 +76,15 @@ import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, t
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
 import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, spatialLabelAttention, type ProjectedHitCandidate, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
-import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
+import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
-import { componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, directoryMembersWithinHops, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
-import { bodySteps, pictureVeils, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, veiledUnits, type BodyBuilding, type DirectoryShell, type Spoke,
+import { componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, directoryMembersWithinHops, emergentCommunities, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
+import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
 import { spatialSizeScale } from "./forceGraphSizing";
-import { BURST, burstProgress, ringedSpheres, wrappedSeeds, wrapperHull, type GroupShape, type WrapperHull } from "./forceGraphWrappers";
+import { BURST, burstProgress, ringedSpheres, wrappedSeeds, wrapperHull, type BodyUnit, type GroupShape, type WrapperHull } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
 import { under } from "./localView/directory-state";
 import type { ForceScene, SceneFile } from "./perspectiveTransition";
@@ -328,6 +328,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** The focused id of the last completed render, to frame a subject that changes at zero hops (2026-12-01). */
   let previousFocusedId: string | null = null;
   let wireWidth: number | undefined;
+  let shownVeilFrost = -1;
   let reportedUnshown = -1;
   let pictureRevision = 0;
   let motionRevision = 0;
@@ -390,9 +391,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let packing = new Map<string, BodyBuilding>();
   let packingFrame = 0;
   let releasedBodies = new Map<string, GroupShape>();
-  /** The bodies the picture's budget veils (2026-11-07, third round): their skins show one veiled bubble, not their files. */
+  /** The bodies with veiled chambers under the picture's outside-in fair budget (`allocatePictureUnits`, 2026-12-06). */
   let pictureVeiled = new Set<string>();
-  const veiledShown = new WeakMap<GroupShape, SpatialWrapperUnit[]>();
+  /** Per-body unit allocations from the outside-in fair budget allocator (`allocatePictureUnits`, 2026-12-06). */
+  let pictureAllocations = new Map<string, PictureBodyAllocation>();
+  let allocatedShown = new WeakMap<readonly BodyUnit[], SpatialWrapperUnit[]>();
   let wrapped = new Map<string, string>();
   /** A burst's clock starts at the first frame after its pop, since the pop's own render can outlast the burst (found 2026-11-05). */
   const bursts = new Map<string, { started: number | null; key: string; fit: number; place?: Placed }>();
@@ -424,6 +427,22 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const poppedNow = (): Set<string> => new Set([...popped, ...[...pinnedPopped].filter(inPinned)]);
   /** The directory shells of the picture, by id, and the names a popped directory keeps, a click on which wraps it again. */
   let shells = new Map<string, DirectoryShell>();
+  /** Whether unpinned Scan-root 3D Flow overview with emergent Leiden communities is active for the current render (2026-12-06). */
+  let scanRootFlowActive = false;
+  /** Emergent community and sub-community shells currently drawn in Scan-root 3D Flow, by shell id. */
+  let communityShells = new Map<string, CommunityShell>();
+  /** Macro emergent communities for the current main component, retained for wrap-back chips. */
+  let macroCommunities: readonly EmergentCommunityShell[] = [];
+  /** Popped emergent community and sub-community shell ids. */
+  let poppedCommunities = new Set<string>();
+  /** Node ids belonging to the main connected mass at Scan root (for Kuiper-belt physics and smart framing). */
+  let flowRootMainIds = new Set<string>();
+  /** Wrapped group seeds packed with internal `bubbleOf` chambers (`centre: undefined`), whose duplicate center dot is hidden. */
+  let chamberedGroups = new Set<string>();
+  /** Mass-weighted per-node charge/gravity/files overrides active in Scan-root 3D Flow overview. */
+  let flowNodeWeights = new Map<string, SpatialNodeWeights>();
+  /** Popped emergent-community wrap-back chips. */
+  const poppedCommunityChips = new Map<string, HTMLButtonElement>();
   /** The hidden files the pops show (2026-11-06): with the shells, drawn as bright as a shown file. */
   let released = new Set<string>();
   /** The lone files (2026-11-18): each the only hidden file of its directory, standing where its shell would stand. */
@@ -452,6 +471,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   // again, and the camera and what is pinned stay as they are.
   whenPaletteChanges(() => {
     shownUnits = new WeakMap();
+    allocatedShown = new WeakMap();
     fileLooks = new Map();
     const instance = forceGraphInstance;
     if (!instance) return;
@@ -519,22 +539,28 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     return look;
   };
-  /** What a wrapped body's skin shows within it: every file, in its kind's colour, and every inner bubble. */
+  /** Map pure `BodyUnit` records to `SpatialWrapperUnit`s with palette-derived file colours and frosted-marble veiled contents. */
+  const mapBodyUnits = (raw: readonly BodyUnit[]): SpatialWrapperUnit[] => raw.map(unit => {
+    if (unit.kind !== "file") {
+      const veilTint = unit.veiled && unit.veiledContents ? veiledBagTint(unit.veiledContents.archetypes) : undefined;
+      return { ...unit, color: undefined, ...(veilTint !== undefined ? { veilTint } : null), ...(unit.veiled && unit.veiledContents ? { veilContents: unit.veiledContents } : null) };
+    }
+    const look = fileLook(unit.id, unit.archetype);
+    const hollow = Boolean(spatialNodeStyle(unit.archetype).hollow);
+    return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null), ...(hollow ? { hollow: true } : null) };
+  });
+  /** What a wrapped body's skin shows within it: every allocated file, in its kind's colour, and every inner or veiled frosted-marble bubble. */
   const plainUnitsOf = (id: string): readonly SpatialWrapperUnit[] | undefined => {
     const shape = wrapped.has(id) ? shapeOf(id) : undefined;
     if (!shape?.units) return undefined;
-    if (pictureVeiled.has(id)) {
-      let veiled = veiledShown.get(shape);
-      if (!veiled) veiledShown.set(shape, veiled = veiledUnits(shape));
-      return veiled;
+    const allocated = pictureAllocations.get(id);
+    if (allocated) {
+      let mapped = allocatedShown.get(allocated.units);
+      if (!mapped) allocatedShown.set(allocated.units, mapped = mapBodyUnits(allocated.units));
+      return mapped;
     }
     let units = shownUnits.get(shape);
-    if (!units) shownUnits.set(shape, units = shape.units.map(unit => {
-      if (unit.kind !== "file") return { ...unit, color: undefined };
-      const look = fileLook(unit.id, unit.archetype);
-      const hollow = Boolean(spatialNodeStyle(unit.archetype).hollow);
-      return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null), ...(hollow ? { hollow: true } : null) };
-    }));
+    if (!units) shownUnits.set(shape, units = mapBodyUnits(shape.units));
     return units;
   };
   /** What a wrapped body's skin shows within it, as the step of the history shown colours it (`emphasizeBodies`). */
@@ -568,7 +594,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   const atFrontier = (id: string): boolean => {
     const hop = scopeHops.get(id);
-    return hop !== undefined && hop > 0 && hop >= frontierHop && !shells.has(id) && !released.has(id) && !cells.has(id) && !loneNames.has(id) && !isDocument(id);
+    return hop !== undefined && hop > 0 && hop >= frontierHop && !shells.has(id) && !communityShells.has(id) && !released.has(id) && !cells.has(id) && !loneNames.has(id) && !isDocument(id);
   };
   let actionStrip: HTMLDivElement | null = null;
   let actionTargetId: string | null = null;
@@ -1032,18 +1058,41 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const subject = focusedId ? nodeCache.get(focusedId) : undefined;
       const ids = pathScope.length || retainedScope.size || focusedId || focusedDirectory !== null ? framingIds() : null;
       const sphereScale = spatialSizeScale(controls.target, camera, instance.height(), state.tuning.forceGraph.nodeZoomResistance);
-      const spheres = instance.graphData().nodes.filter(node => (!ids || ids.has(node.id)) && Number.isFinite(node.x))
+      const rawSpheres = instance.graphData().nodes.filter(node => (!ids || ids.has(node.id)) && Number.isFinite(node.x))
         .map(node => {
           const base = spatialNodeRadius(node, state.tuning.forceGraph);
           // A shell is drawn at its body's true size regardless of zoom resistance; include its packing radius before its hull builds.
           const drawn = node.shellFiles !== undefined ? base : base * sphereScale;
-          const wrappedRadius = isWrapped(node.id) ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? 0) * fitOf(node.id) : 0;
-          return { center: { x: node.x!, y: node.y!, z: node.z! }, radius: Math.max(drawn, wrappedRadius) };
+          const wrappedRadius = isWrapped(node.id) ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? 0) * fitOf(node.id)
+            : (scanRootFlowActive ? wrapperRoom.get(node.id) ?? 0 : 0);
+          return { id: node.id, center: { x: node.x!, y: node.y!, z: node.z! }, radius: Math.max(drawn, wrappedRadius) };
         });
+      // At Scan root in 3D Flow (when not explicitly pressing Fit), frame the main connected mass with breathing room
+      // for perimeter labels and the surrounding Kuiper belt, without letting distant outer specks shrink the main codebase.
+      let spheres = rawSpheres;
+      let frameMargin = 36;
+      if (!fittingScope && !ids && scanRootFlowActive && flowRootMainIds.size > 0) {
+        const mainSpheres = rawSpheres.filter(s => flowRootMainIds.has(s.id));
+        if (mainSpheres.length > 0) {
+          let cx = 0, cy = 0, cz = 0;
+          for (const s of mainSpheres) { cx += s.center.x; cy += s.center.y; cz += s.center.z; }
+          cx /= mainSpheres.length; cy /= mainSpheres.length; cz /= mainSpheres.length;
+          let mainReach = 0;
+          for (const s of mainSpheres) {
+            mainReach = Math.max(mainReach, Math.hypot(s.center.x - cx, s.center.y - cy, s.center.z - cz) + s.radius);
+          }
+          const haloLimit = Math.max(mainReach * 1.18, mainReach + 50);
+          const core = rawSpheres.filter(s =>
+            flowRootMainIds.has(s.id) || Math.hypot(s.center.x - cx, s.center.y - cy, s.center.z - cz) + s.radius <= haloLimit
+          );
+          if (core.length > 0) spheres = core;
+          frameMargin = 62;
+        }
+      }
       const centered = !fittingScope && focusedDirectory === null && subject && Number.isFinite(subject.x)
         ? { x: subject.x!, y: subject.y!, z: subject.z! } : undefined;
       const framing = camera instanceof PerspectiveCamera
-        ? frameCameraSpheres(camera, spheres, { width: instance.width(), height: instance.height(), insets }, 36, centered) : null;
+        ? frameCameraSpheres(camera, spheres, { width: instance.width(), height: instance.height(), insets }, frameMargin, centered) : null;
       if (framing) {
         if (!focusMotion) focusMotion = { started: now, camera: { ...instance.cameraPosition() },
           target: { x: controls.target.x, y: controls.target.y, z: controls.target.z } };
@@ -1112,7 +1161,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       projected.copy(point).applyMatrix4(projection);
       const x = (projected.x + 1) * frame.width / 2, y = (1 - projected.y) * frame.height / 2;
       if (projected.z < -1 || projected.z > 1) continue;
-      edge.copy(point).addScaledVector(right, spatialNodeRadius(node, state.tuning.forceGraph)).applyMatrix4(projection);
+      const baseWorldRadius = spatialNodeRadius(node, state.tuning.forceGraph);
+      const wrappedWorldRadius = isWrapped(node.id)
+        ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? wrapperRoom.get(node.id) ?? 0) * fitOf(node.id)
+        : (scanRootFlowActive ? wrapperRoom.get(node.id) ?? 0 : 0);
+      const effectiveWorldRadius = Math.max(baseWorldRadius, wrappedWorldRadius);
+      const isWrappedBody = node.shellFiles !== undefined || wrappedWorldRadius > baseWorldRadius;
+      edge.copy(point).addScaledVector(right, effectiveWorldRadius).applyMatrix4(projection);
       const perspectiveRadius = Math.abs(edge.x - projected.x) * frame.width / 2;
       const { isHovered, isPartner, isFadedByHover, priority } = spatialLabelAttention({
         id: node.id,
@@ -1125,18 +1180,29 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       });
       // Exclude faded non-partners from both label candidates and blocking bodies while hovering so lit partners get named (2026-11-25).
       if (priority === null) continue;
-      // A shell is drawn at its body's size, whatever the zoom's resistance does to a sphere. A ring belongs to the
+      // A shell or wrapped body is drawn at its body's size, whatever the zoom's resistance does to a sphere. A ring belongs to the
       // same visible identity and extends beyond its sphere; use the renderer's outer edge for both label clearances.
-      const radius = (node.shellFiles !== undefined ? perspectiveRadius
+      const radius = (isWrappedBody ? perspectiveRadius
         : perspectiveRadius * sphereScale)
         * (hasRing(node.id) ? SPATIAL_RING_OUTER_RADIUS : 1);
       // Bodies reserve room even without an eligible name, including a body whose edge enters the viewport.
       if (x + radius < 0 || y + radius < 0 || x - radius > frame.width || y - radius > frame.height) continue;
-      labelBodies.push({ id: node.id, x, y, radius, priority });
+      // Giant translucent macro skins in Scan-root 3D Flow protect their opaque core while letting nearby sibling shells
+      // place collision-free labels cleanly outside their own skins.
+      const clear = scanRootFlowActive && node.shellFiles !== undefined && radius > 88
+        ? radius * 0.72
+        : undefined;
+      labelBodies.push({ id: node.id, x, y, radius, ...(clear !== undefined ? { clear } : {}), priority });
       if (x < 0 || y < 0 || x > frame.width || y > frame.height) continue;
       // Disclosure follows proximity, at the tuning's size (2026-11-02; six pixels before, which named far too much):
-      // resistance changes the sphere's outline, not when a name becomes useful.
-      if (priority >= 5 && perspectiveRadius < state.tuning.forceGraph.nameAt && !namedAtRest.has(node.id)) continue;
+      // resistance changes the sphere's outline, not when a name becomes useful. In Scan-root 3D Flow, tiny peripheral
+      // disconnected islands stay quiet until approached closely so fixture clusters never drown macro community names.
+      const isPeripheral = scanRootFlowActive && flowRootMainIds.size > 0 && !flowRootMainIds.has(node.id);
+      const peripheralFiles = isPeripheral ? (scopeGroups.get(node.id) ?? 1) : 0;
+      const restThreshold = isPeripheral
+        ? (peripheralFiles >= 25 ? Math.max(state.tuning.forceGraph.nameAt * 2, 24) : 96)
+        : state.tuning.forceGraph.nameAt;
+      if (priority >= 5 && perspectiveRadius < restThreshold && !namedAtRest.has(node.id)) continue;
       let label = node.id === focusedId ? focusLabel : nameLabels.get(node.id);
       if (!label) {
         label = document.createElement("button");
@@ -1160,7 +1226,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const discovered = action?.kind === "file" ? state.discovery?.kind === "file" && state.discovery.nodeId === action.node.id
         : action?.kind === "directory" && state.discovery?.kind === "directory" && state.discovery.directory === action.directory;
       // A bubble a press can do nothing to holds documents alone, and is counted in them.
-      const title = (node.shellFiles !== undefined ? `${node.codeRelativePath || "Scan root"} · ${node.shellFiles.toLocaleString("en-US")} ${action ? "files" : "documents"}`
+      const community = communityShells.get(node.id);
+      const title = community
+        ? `Emergent cluster around ${community.hub.replace(/^related:/, "")} · ${community.files.length.toLocaleString("en-US")} files · Open this cluster`
+        : (node.shellFiles !== undefined ? `${node.codeRelativePath || "Scan root"} · ${node.shellFiles.toLocaleString("en-US")} ${action ? "files" : "documents"}`
         : node.directoryPath !== undefined ? `${node.directoryPath || "Scan root"} · ${node.directoryFileCount} visible files`
         : node.id.startsWith("related:") ? `${node.codeRelativePath}${hasBundledDoc(node.id.slice(8)) ? "" : " · not in this bundle"}`
         : `${node.codeRelativePath} · ${count} public ${count === 1 ? "symbol" : "symbols"}`)
@@ -1235,7 +1304,42 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (chip.textContent !== name) { chip.textContent = name; labelSizes.delete(chip); }
       const size = labelSizes.get(chip);
       if (!size || size.text !== name || size.availableWidth !== frame.width) chip.hidden = false;
-      measuring.push({ id, x, y, radius, clear: 0, priority: 4, label: chip, name });
+      measuring.push({ id, x, y, radius, clear: 0, priority: 1.5, label: chip, name });
+      buttons.set(id, chip);
+    }
+    const poppedCommShown = scanRootFlowActive ? new Set(macroCommunities.filter(c => poppedCommunities.has(c.id)).map(c => c.id)) : new Set<string>();
+    for (const [cid, chip] of poppedCommunityChips) if (!poppedCommShown.has(cid)) { chip.remove(); poppedCommunityChips.delete(cid); }
+    for (const community of macroCommunities) {
+      if (!poppedCommShown.has(community.id)) continue;
+      const memberSet = new Set(community.files);
+      const inside = instance.graphData().nodes.filter(node => Number.isFinite(node.x) && (memberSet.has(node.id) || communityShells.get(node.id)?.parentId === community.id));
+      if (!inside.length) continue;
+      let sx = 0, sy = 0, sz = 0;
+      for (const node of inside) { sx += node.x!; sy += node.y!; sz += node.z!; }
+      point.set(sx / inside.length, sy / inside.length, sz / inside.length);
+      projected.copy(point).applyMatrix4(projection);
+      const x = (projected.x + 1) * frame.width / 2, y = (1 - projected.y) * frame.height / 2;
+      if (projected.z < -1 || projected.z > 1 || x < 0 || y < 0 || x > frame.width || y > frame.height) continue;
+      edge.copy(point).addScaledVector(right, poppedSkins.get(community.id) ?? 0).applyMatrix4(projection);
+      const radius = Math.abs(edge.x - projected.x) * frame.width / 2;
+      let chip = poppedCommunityChips.get(community.id);
+      if (!chip) {
+        chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "force-graph-label";
+        chip.dataset.kind = "popped";
+        chip.dataset.context = "true";
+        chip.title = `${community.name} · opened · Wrap cluster again`;
+        chip.setAttribute("aria-label", `Wrap cluster ${community.name} again`);
+        chip.addEventListener("click", event => { if (event.detail === 0 || !isBuilding()) wrapCommunity(community.id); });
+        container.append(chip);
+        poppedCommunityChips.set(community.id, chip);
+      }
+      const name = community.name, id = `popped-comm:${community.id}`;
+      if (chip.textContent !== name) { chip.textContent = name; labelSizes.delete(chip); }
+      const size = labelSizes.get(chip);
+      if (!size || size.text !== name || size.availableWidth !== frame.width) chip.hidden = false;
+      measuring.push({ id, x, y, radius, clear: 0, priority: 1.5, label: chip, name });
       buttons.set(id, chip);
     }
     // Finish all DOM writes before measuring any new name. A large reveal otherwise forces a layout per new label.
@@ -1258,12 +1362,23 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (fallback) placements.set(actionTargetId, fallback);
       }
     }
+    // Keep every popped emergent-community wrap-back chip visible even inside dense sibling skins so a click can always wrap it back.
+    for (const cid of poppedCommShown) {
+      const chipId = `popped-comm:${cid}`;
+      if (placements.has(chipId)) continue;
+      const chipCandidate = candidates.find(candidate => candidate.id === chipId);
+      if (chipCandidate) {
+        const fallback = fallbackSpatialLabelBox(chipCandidate, { width: frame.width, height: frame.height }, obstacles);
+        if (fallback) placements.set(chipId, fallback);
+      }
+    }
     labelSides = new Map([...placements].map(([id, box]) => [id, box.side]));
     for (const label of [focusLabel, ...nameLabels.values()]) {
       const id = label.dataset.nodeId ?? "";
       label.hidden = buttons.get(id) !== label || !placements.has(id);
     }
     for (const [directory, chip] of poppedChips) chip.hidden = !placements.has(`popped:${directory}`);
+    for (const [cid, chip] of poppedCommunityChips) chip.hidden = !placements.has(`popped-comm:${cid}`);
     for (const item of candidates) {
       const box = placements.get(item.id);
       if (!box) continue;
@@ -1372,9 +1487,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   /** Act on the file at the displayed moment, retaining its historical identity when it no longer exists today. */
-  function currentAction(id: string): { kind: "file"; node: ExplorerNodePayload } | { kind: "directory"; directory: string } | { kind: "shell"; directory: string } | null {
+  function currentAction(id: string): { kind: "file"; node: ExplorerNodePayload } | { kind: "directory"; directory: string } | { kind: "shell"; directory: string } | { kind: "community"; id: string; name: string } | null {
     const rendered = nodeCache.get(id);
     if (!rendered || !forceGraphInstance?.hasNode(id)) return null;
+    const community = communityShells.get(id);
+    if (community) return { kind: "community", id: community.id, name: community.name };
     const shell = shells.get(id);
     if (shell) return { kind: "shell", directory: shell.directory };
     if (rendered.directoryPath !== undefined) {
@@ -1423,7 +1540,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     } else {
       const action = currentAction(id);
       if (action?.kind === "file" && isWrapped(id) && !isRetainedFile(action.node.id)) popWrapper(id);
-      if (action?.kind === "shell") popShell(action.directory);
+      if (action?.kind === "community") popCommunity(action.id);
+      else if (action?.kind === "shell") popShell(action.directory);
       // A bubble of the structure layout opens its directory, as a shell pops (2026-11-07); a hub explores its own.
       else if (action?.kind === "directory" && cells.has(id)) options.onOpenDirectory(action.directory);
       else if (action?.kind === "directory") options.onToggleDirectory(action.directory);
@@ -1447,6 +1565,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       deferHoverExit();
     };
     if (action.kind === "file") options.onShowNodeActions(action.node, undefined, point, onClose);
+    else if (action.kind === "community") return;
     else options.onShowDirectoryActions(action.directory, point, onClose);
   }
 
@@ -1548,7 +1667,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     actionStrip.hidden = false;
     const baseRadius = spatialNodeRadius(node, state.tuning.forceGraph);
-    const worldRadius = (node.shellFiles !== undefined ? baseRadius
+    const wrappedRadius = isWrapped(node.id)
+      ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? wrapperRoom.get(node.id) ?? 0) * fitOf(node.id)
+      : (scanRootFlowActive ? wrapperRoom.get(node.id) ?? 0 : 0);
+    const worldRadius = (node.shellFiles !== undefined || wrappedRadius > baseRadius ? Math.max(baseRadius, wrappedRadius)
       : baseRadius * spatialSizeScale(instance.controls().target, camera, instance.height(), state.tuning.forceGraph.nodeZoomResistance))
       * (hasRing(node.id) ? SPATIAL_RING_OUTER_RADIUS : 1);
     const edge = point.clone().add(new Vector3(worldRadius, 0, 0).applyQuaternion(camera.quaternion));
@@ -1579,10 +1701,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     actionTargetId = id;
     actionStrip.hidden = false;
-    primaryAction.dataset.kind = action.kind === "shell" ? "directory" : action.kind;
-    // A shell offers its pop alone: it is no file to centre on, and its directory's actions stand on the directory.
-    centreAction.hidden = moreAction.hidden = action.kind === "shell";
-    if (action.kind === "shell") {
+    primaryAction.dataset.kind = action.kind === "shell" || action.kind === "community" ? "directory" : action.kind;
+    // A shell or emergent cluster offers its pop alone: it is no file to centre on, and a directory's actions stand on the directory.
+    centreAction.hidden = moreAction.hidden = action.kind === "shell" || action.kind === "community";
+    if (action.kind === "community") {
+      actionStrip.setAttribute("aria-label", `Actions for the cluster around ${action.name}`);
+      primaryAction.setAttribute("aria-label", `Open the cluster around ${action.name}`);
+      primaryAction.setAttribute("aria-pressed", "false");
+      primaryAction.title = "Open this emergent cluster into its sub-clusters and wired files";
+    } else if (action.kind === "shell") {
       const name = action.directory || "Scan root";
       actionStrip.setAttribute("aria-label", `Actions for the shell of ${name}`);
       primaryAction.setAttribute("aria-label", `Open the shell of ${name}`);
@@ -1611,7 +1738,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     moreAction.title = moreAction.getAttribute("aria-label")!;
     actionStrip.dataset.nodeId = id;
     placedNames = "";
-    if (action.kind === "shell") {
+    if (action.kind === "shell" || action.kind === "community") {
       positionNames();
       positionActionStrip();
     } else {
@@ -1757,7 +1884,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const source = moment?.graph ?? arriving ?? graphData;
     // The marbles' counts are the scan's: a moment of the history has its own, and the files within the skins take them.
     const counts = marbleCounts(source);
-    if (counts !== scanCounts) { scanCounts = counts; fileLooks = new Map(); shownUnits = new WeakMap(); }
+    if (counts !== scanCounts) { scanCounts = counts; fileLooks = new Map(); shownUnits = new WeakMap(); allocatedShown = new WeakMap(); }
     const todayPins = state.pins ?? EMPTY_PIN_SET;
     const pins: PinSet = moment
       ? { entries: todayPins.entries.flatMap(pin => { const at = fileAt(pin.nodeId); return at ? [{ ...pin, nodeId: at }] : []; }) }
@@ -1880,15 +2007,24 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // page's timeline measures this partition as "live-docs:shells" and each frame's hulls as "live-docs:wrapper-hulls".
     // In the structure layout (2026-11-07) the bodies are the bubbles of its hubs at the frontier (`cells`), packed alike.
     const building = performance.now();
+    const scanRootFlow = !hasQuestion && state.spatialLayout === "flow" && wrapping();
+    scanRootFlowActive = scanRootFlow;
+    if (!scanRootFlow) { poppedCommunities = new Set(); macroCommunities = []; }
     const nextWrapped = new Map<string, string>();
     const shellNodes: SpatialGraphNode[] = [];
     let shellWires: SpatialGraphData["links"] = [];
+    communityShells = new Map();
+    flowRootMainIds = new Set();
+    chamberedGroups = new Set();
+    flowNodeWeights = new Map();
     if (wrapping()) {
       const tuning = { ...state.tuning.forceGraph }, sizes = JSON.stringify([tuning.nodeSize, tuning.symbolScale]);
       const byId = new Map(data.nodes.map(node => [node.id, node]));
       const keyOf = (files: readonly string[]): string => `${sizes}\0${files.map(file => `${file}\u0001${byId.has(file) ? symbolCountOf(byId.get(file)!) : 0}`).join("\0")}`;
-      const named: Array<{ id: string; key: string; files: readonly string[]; centre?: string; directory?: string }> = [];
+      const named: Array<{ id: string; key: string; files: readonly string[]; centre?: string; directory?: string; subCommunities?: readonly EmergentCommunityShell["subCommunities"][number][] }> = [];
       let held: ReturnType<typeof shellPicture> | null = null, heldCells: StructureCell[] = [], lone: ReturnType<typeof structureCells>["lone"] = [];
+      let heldCommunities: ReturnType<typeof communityPicture> | null = null;
+      let removedMainSeed: string | null = null;
       if (cellsMode) {
         // The structure layout's bubbles (2026-11-07): one hub tree, no islands and no shells. A hub that was a bubble
         // and stands open now, its directory opened, pops: what its skin showed enters where the skin showed it, its
@@ -1902,6 +2038,53 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           if (!wholeRoot) for (const id of cells.keys()) if (!still.has(id) && scope.hops.has(id)) popCell(id);
         }
         for (const cell of heldCells) named.push({ id: cell.id, key: `cell\0${cell.directory}\0${keyOf(cell.files)}`, files: cell.files, directory: cell.directory });
+      } else if (scanRootFlow) {
+        // Scan-root 3D Flow (2026-12-06): partition the main connected component purely from its weighted reference
+        // graph via the shared deterministic Leiden engine (zero directory stamps, modularity Q >= 0.15 guard,
+        // internal-centrality hub naming, coarsened 6-12 recursive pops, zero 1-cell embryos), while keeping
+        // disconnected islands honestly present with nested chambers in the surrounding Kuiper belt.
+        const seeds = wrappedSeeds(scope.groups);
+        const mainSeed = [...seeds].sort((a, b) => (scope.groupFiles.get(b)?.length ?? 0) - (scope.groupFiles.get(a)?.length ?? 0) || a.localeCompare(b))[0];
+        const mainMembers = mainSeed ? (scope.groupFiles.get(mainSeed) ?? []) : [];
+        const communities = mainSeed && mainMembers.length >= 2
+          ? emergentCommunities(data.nodes, data.links, mainMembers, pulls)
+          : [];
+        const pushIsland = (seed: string, files: readonly string[]): void => {
+          if (files.length >= 12) {
+            named.push({ id: seed, key: `group-chamber\0${seed}\0${keyOf(files)}`, files, directory: "" });
+            chamberedGroups.add(seed);
+          } else {
+            named.push({ id: seed, key: `group\0${seed}\0${keyOf(files)}`, files, centre: seed });
+          }
+        };
+        if (mainSeed && communities.length >= 2) {
+          removedMainSeed = mainSeed;
+          macroCommunities = communities;
+          for (const seed of seeds) {
+            if (seed === mainSeed) continue;
+            pushIsland(seed, scope.groupFiles.get(seed) ?? []);
+          }
+          heldCommunities = communityPicture({ communities, links: data.links, popped: poppedCommunities, bundles: link => pulls(link) });
+          for (const comm of heldCommunities.shells) {
+            named.push({
+              id: comm.id,
+              key: `comm\0${comm.id}\0${comm.subCommunities.length}\0${keyOf(comm.files)}`,
+              files: comm.files,
+              subCommunities: comm.subCommunities
+            });
+            flowRootMainIds.add(comm.id);
+          }
+          for (const id of heldCommunities.released) flowRootMainIds.add(id);
+        } else {
+          // Component refused to split (too small, flat, or modularity Q below floor): keep it intact as one wrapped body.
+          macroCommunities = [];
+          poppedCommunities = new Set();
+          if (mainSeed) flowRootMainIds.add(mainSeed);
+          for (const seed of seeds) pushIsland(seed, scope.groupFiles.get(seed) ?? []);
+          held = shellPicture({ nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
+            depth: tuning.shellDepth, popped, beside: scope.beside, expandPops: true,
+            bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
+        }
       } else {
         for (const seed of wrappedSeeds(scope.groups)) {
           const files = scope.groupFiles.get(seed) ?? [];
@@ -1926,7 +2109,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           bodies.set(body.key, { shape: kept });
           continue;
         }
-        next.set(body.key, packing.get(body.key) ?? bodySteps(body.id, body.files.flatMap(file => byId.get(file) ?? []), tuning, body.centre, body.directory));
+        const resolvedFiles = body.files.flatMap(file => byId.get(file) ?? []);
+        next.set(body.key, packing.get(body.key) ?? (body.subCommunities
+          ? communityBodySteps(body.id, resolvedFiles, body.subCommunities, tuning)
+          : bodySteps(body.id, resolvedFiles, tuning, body.centre, body.directory)));
       }
       packing = next;
       releasedBodies = new Map();
@@ -1946,7 +2132,25 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (arriving && !built.hull && isWrapped(body.id) && performance.now() - hulling < WRAPPER_BUDGET) built.hull = wrapperHull(built.shape, built.shape.margin ?? 0);
         if (!built.hull && !bodyWork.includes(body.key)) bodyWork.push(body.key);
       }
-      if (held) {
+      if (heldCommunities) {
+        shellWires = heldCommunities.wires;
+        released = new Set(heldCommunities.released);
+        loneFiles = new Set();
+        scopeHops = new Map(scope.hops);
+        if (removedMainSeed) scopeHops.delete(removedMainSeed);
+        for (const id of heldCommunities.released) scopeHops.set(id, 0);
+        scopeBeyond = new Map();
+        shells = new Map();
+        communityShells = new Map(heldCommunities.shells.map(comm => [comm.id, comm]));
+        cells = new Map(); loneNames = new Map(); directoryRepresentatives = new Map(); spokesOf = null;
+        pinnedShells = new Set(); namedAtRest = new Set();
+        for (const comm of heldCommunities.shells) {
+          const body = bodies.get(nextWrapped.get(comm.id)!)!.shape;
+          scopeHops.set(comm.id, 0);
+          shellNodes.push({ id: comm.id, name: comm.name, codePath: comm.hub, codeRelativePath: byId.get(comm.hub)?.codeRelativePath ?? comm.hub,
+            docPath: "", docRelativePath: "", archetype: "shell", shellFiles: comm.files.length, shellBody: body.radius, publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [] });
+        }
+      } else if (held) {
         shellWires = held.wires;
         released = new Set(held.released);
         loneFiles = new Set(held.lone);
@@ -2017,8 +2221,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Each body's hop from what was asked about, for the picture's budget: a wrapped group's seed stands at its own hop;
     // a shell at the nearest hop of a shown file its wires join, or one past a shell's that joins it, or none.
     const bodyHop = new Map<string, number>();
-    for (const id of wrapped.keys()) if (!shells.has(id) && scope.hops.has(id)) bodyHop.set(id, scope.hops.get(id)!);
+    for (const id of wrapped.keys()) {
+      if (!shells.has(id) && !communityShells.has(id) && scope.hops.has(id)) {
+        // When main emergent communities stand at hop 0 in Scan-root Flow, outer Kuiper-belt islands take hop 1 so
+        // the 4,096 drawn-file budget serves the central communities first before allocating leftover detail outside.
+        bodyHop.set(id, scanRootFlow && communityShells.size > 0 ? 1 : scope.hops.get(id)!);
+      }
+    }
     for (const id of pinnedShells) bodyHop.set(id, 0);
+    for (const id of communityShells.keys()) bodyHop.set(id, 0);
     const between: Array<[string, string]> = [];
     for (const wire of shellWires) {
       const [a, b] = [wire.source, wire.target];
@@ -2035,11 +2246,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (through !== undefined && through + 1 < (bodyHop.get(shell) ?? Infinity)) { bodyHop.set(shell, through + 1); settled = false; }
       }
     }
-    pictureVeiled = pictureVeils([...wrapped].map(([id, key]) => {
-      const shape = bodies.get(key)!.shape;
-      // A whole group is one the picture shows only by its seed: the start's largest is its main body, veiled last.
-      return { id, files: shape.files ?? 0, drawn: shape.units?.filter(unit => unit.kind === "file").length ?? 0, hop: bodyHop.get(id), whole: !shells.has(id) && !cells.has(id) };
-    }));
+    pictureAllocations = allocatePictureUnits([...wrapped].map(([id, key]) => ({
+      id,
+      shape: bodies.get(key)!.shape,
+      hop: bodyHop.get(id),
+      whole: !shells.has(id) && !communityShells.has(id) && !cells.has(id)
+    })));
+    pictureVeiled = new Set([...pictureAllocations.entries()].filter(([, alloc]) => alloc.hasVeiled).map(([id]) => id));
     const wanted = new Set(wrapped.values());
     bodyWork = bodyWork.filter(key => wanted.has(key)).sort((a, b) => (bodies.get(a)!.shape.files ?? 0) - (bodies.get(b)!.shape.files ?? 0) || (a < b ? -1 : a > b ? 1 : 0));
     if (wrapped.size) performance.measure("live-docs:shells", { start: building });
@@ -2048,7 +2261,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // padding, known before its hull is built, so that no wrapper covers another or what is shown and the room does not
     // change when the hull arrives; the hull is drawn to fit it.
     const roomTuning = state.tuning.forceGraph, nodeOf = new Map(data.nodes.map(node => [node.id, node]));
-    const room = new Map([...wrapped.keys()].filter(id => !shells.has(id) && !cells.has(id)).map(id => [id, Math.max(nodeOf.has(id) ? spatialNodeRadius(nodeOf.get(id)!, roomTuning) : 0, shapeOf(id)?.radius ?? 0)]));
+    const room = new Map([...wrapped.keys()].filter(id => !shells.has(id) && !communityShells.has(id) && !cells.has(id)).map(id => [id, Math.max(nodeOf.has(id) ? spatialNodeRadius(nodeOf.get(id)!, roomTuning) : 0, shapeOf(id)?.radius ?? 0)]));
     const roomChanged = JSON.stringify([...room]) !== JSON.stringify([...wrapperRoom]);
     wrapperRoom = room;
     const hasFrontier = [...scopeHops.keys()].some(atFrontier);
@@ -2069,6 +2282,57 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // away, none among them.
     const picture: SpatialGraphData = { nodes: [...data.nodes.filter(node => scopeHops.has(node.id)), ...shellNodes],
       links: hasQuestion && hopsShown === 0 ? wiresFromAsked(shownLinks, scopeHops) : shownLinks };
+    // Compute buoyantly stratified repulsion and gravity for Scan-root 3D Flow overview: under SpatialField's 1/r
+    // repulsion and harmonic gravity, species stratify radially by charge-to-gravity ratio (q / g). Setting the outer
+    // specks' equilibrium belt radius r_belt > 1.6 * mainExtent and keeping every main community strictly less buoyant
+    // (q_main / g_main < q_speck / g_speck) anchors the connected codebase stably at the origin while outer specks and
+    // secondary islands float symmetrically in a non-colliding surrounding Kuiper belt (zero hand-placed coordinates).
+    if (scanRootFlow) {
+      let maxMainR = 0, sumMainR3 = 0, mainCount = 0;
+      for (const node of picture.nodes) {
+        if (!flowRootMainIds.has(node.id)) continue;
+        const r = Math.max(spatialNodeRadius(node, roomTuning), wrapperRoom.get(node.id) ?? 0);
+        if (r > maxMainR) maxMainR = r;
+        sumMainR3 += r * r * r;
+        mainCount++;
+      }
+      const mainExtent = mainCount <= 1
+        ? Math.max(40, maxMainR)
+        : Math.max(maxMainR * 1.15, Math.cbrt(sumMainR3) * 1.55);
+      const mainCharges = new Map<string, { charge: number; files: number }>();
+      let mainChargeSum = 0;
+      for (const node of picture.nodes) {
+        if (!flowRootMainIds.has(node.id)) continue;
+        const files = node.shellFiles ?? scopeGroups.get(node.id) ?? 1;
+        const charge = communityShells.size > 0
+          ? (files >= 2 ? Math.min(2.2, 1.35 + 0.14 * Math.cbrt(files)) : 0.7)
+          : 1.8;
+        mainChargeSum += charge;
+        mainCharges.set(node.id, { charge, files });
+      }
+      const outerCount = Math.max(1, picture.nodes.length - flowRootMainIds.size);
+      const effectiveGravity = Math.max(1e-4, roomTuning.gravity * (1 - (roomTuning.componentSeparation ?? 0)));
+      const forceRatio = Math.max(1, roomTuning.charge) / effectiveGravity;
+      const qMain = Math.max(1, mainChargeSum);
+      const qSpeck = Math.max(0.05, Math.min(0.35, (1.8 * qMain) / outerCount));
+      const rBelt = Math.max(mainExtent * 1.65, mainExtent + 120);
+      const qEff = qMain + 0.5 * outerCount * qSpeck;
+      const gSpeck = Math.max(0.03, Math.min(0.8, (qEff * qSpeck * forceRatio) / (rBelt * rBelt)));
+      const speckBuoyancy = qSpeck / gSpeck;
+      const maxMainG = communityShells.size > 0 ? 8.5 : 24;
+      for (const [id, { charge, files }] of mainCharges) {
+        const baseG = communityShells.size > 0 ? (files >= 2 ? 1.4 : 1.0) : 2.5;
+        const buoyantG = (2.3 * charge) / Math.max(0.05, speckBuoyancy);
+        const gravity = Math.min(maxMainG, Math.max(baseG, buoyantG));
+        flowNodeWeights.set(id, { charge, gravity, files });
+      }
+      for (const node of picture.nodes) {
+        if (flowRootMainIds.has(node.id)) continue;
+        const files = node.shellFiles ?? scopeGroups.get(node.id) ?? 1;
+        const islandBoost = files >= 2 ? 1 + 0.18 * Math.log2(files) : 1;
+        flowNodeWeights.set(node.id, { charge: qSpeck * islandBoost, gravity: gSpeck * islandBoost, files });
+      }
+    }
     // A scan that has finished no file yet shows no absence: its own sign says what it is doing.
     emptyHint.hidden = picture.nodes.length > 0 || (!!arriving && !moment);
     deeperDirectory = !picture.nodes.length && discovery?.kind === "directory" && state.spatialLayout === "flow"
@@ -2108,7 +2372,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // A shell a pop releases is born at the centroid of its files' places in the popped wrapper; one wrapped again, at
     // the centroid of its files where they stood. So is a bubble of the structure layout that no bubble's place names, a
     // subdirectory of one file, which its parent's packing held as that file (2026-11-07).
-    for (const shell of [...shells.values(), ...cells.values()]) {
+    for (const shell of [...shells.values(), ...communityShells.values(), ...cells.values()]) {
       if (onScreenIds.has(shell.id) || bornAt.has(shell.id)) continue;
       let sx = 0, sy = 0, sz = 0, count = 0;
       for (const file of shell.files) {
@@ -2167,7 +2431,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       hopsShown,
       tf.groupWrappers,
       tf.shellDepth,
+      scanRootFlow,
       [...poppedNow()].sort(),
+      [...poppedCommunities].sort(),
       moment?.step ?? null,
       arriving ? arriving.nodes.length : null,
       tf.nodeSize, tf.symbolScale, tf.linkGap, tf.charge, tf.collisionGap, tf.coupling,
@@ -2206,7 +2472,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     /** Build the field again when the forces' settings changed; unfold at full strength for a change of the forces alone, since a membership change is fed at the update energy instead. */
     const updateForces = (reheat: boolean): void => {
       const instance = forceGraphInstance!;
-      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, ...forces } = state.tuning.forceGraph;
+      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, veilFrost, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, ...forces } = state.tuning.forceGraph;
       // The energy feeds the next membership change and the Settle Hold the next settle; neither changes a force.
       void updateEnergy; void settleHold;
       // The scan trial feeds the picture what it shows; it changes no force.
@@ -2219,6 +2485,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pointerPickNeeded = true;
       // The layout settings as a shared link carries them, the wrappers' look among them (2026-11-06).
       container.dataset.layoutSettings = JSON.stringify(layoutSettingsOf(state.tuning).forceGraph);
+      if (shownVeilFrost !== veilFrost) {
+        shownVeilFrost = veilFrost;
+        instance.veilFrost(veilFrost);
+        pictureChanged();
+      }
       if (wireWidth !== linkWidth) {
         // The widths are the attention's to set, with the path's emphasis; a changed scale is a change of attention.
         wireWidth = linkWidth;
@@ -2235,7 +2506,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const tuning = { ...state.tuning.forceGraph };
       const nextSize = JSON.stringify([tuning.nodeSize, tuning.symbolScale]);
       if (sizeSettings !== nextSize) {
-        instance.nodeRadius((node: ForceGraphNode) => spatialNodeRadius(node, tuning));
+        instance.nodeRadius((node: ForceGraphNode) => Math.max(spatialNodeRadius(node, tuning), chamberedGroups.has(node.id) ? (wrapperRoom.get(node.id) ?? 0) : 0));
         pictureChanged();
         sizeSettings = nextSize;
       }
@@ -2251,6 +2522,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           readyToAnchor: () => reveal.shown >= reveal.order.length,
           // A wrapped group's seed keeps the room its wrapper takes, so that no wrapper covers another or what is shown.
           clearance: node => wrapperRoom.get(node.id),
+          weights: node => flowNodeWeights.get(node.id),
           // A picture still part way through its reveal is not still: the rest enters first.
           onStill: () => {
             if (reveal.shown === reveal.order.length) {
@@ -2377,10 +2649,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     for (const node of graphNodes) if (node.shellFiles !== undefined) labelNames.set(node.id, `${node.name} · ${node.shellFiles.toLocaleString("en-US")}`);
     for (const [id, name] of loneNames) labelNames.set(id, name);
     // A group the picture's budget veils is named with the files its veil hides, as a shell is (2026-11-22): a veil is
-    // an honest sign only if it says how many.
-    for (const id of pictureVeiled) {
+    // an honest sign only if it says how many. In Scan-root 3D Flow every wrapped multi-file island carries its count.
+    for (const id of scanRootFlow ? wrapped.keys() : pictureVeiled) {
       const files = scopeGroups.get(id);
-      if (files !== undefined && !shells.has(id) && !cells.has(id)) labelNames.set(id, `${labelNames.get(id) ?? id} · ${files.toLocaleString("en-US")}`);
+      if (files !== undefined && files >= 2 && !shells.has(id) && !communityShells.has(id) && !cells.has(id)) {
+        labelNames.set(id, `${labelNames.get(id) ?? id} · ${files.toLocaleString("en-US")}`);
+      }
     }
     const changedNames = new Set(historyChanges?.changedFiles ?? []);
     const changedNodes = new Set(historyChanges?.changed ?? []);
@@ -2442,10 +2716,39 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // _the very last second_"); a path's inner files and a step's changed files keep their names where they fit; large
     // hubs (>= 10 direct partners) surface up to 5 strongest non-test partners at priority 4; the rest, the archipelago's
     // seeds and every landmark among them, are named only on approach, at the tuning's size.
+    // In Scan-root 3D Flow, rank emergent communities and major wrapped islands by represented file count so
+    // `placeSpatialLabels` places the largest architectural bodies first at rest with zero collisions.
+    const flowRootPriority = new Map<string, number>();
+    if (scanRootFlow) {
+      const subBodies = graphNodes
+        .filter(node => communityShells.get(node.id)?.parentId !== undefined)
+        .sort((a, b) => (b.shellFiles ?? 0) - (a.shellFiles ?? 0) || a.id.localeCompare(b.id));
+      subBodies.forEach((node, rank) => {
+        if (rank < 12) flowRootPriority.set(node.id, 1.8 + rank * 0.04);
+      });
+      const mainBodies = graphNodes
+        .filter(node => flowRootMainIds.has(node.id) && !flowRootPriority.has(node.id) && (node.shellFiles !== undefined || (scopeGroups.get(node.id) ?? 0) >= 2))
+        .sort((a, b) => (b.shellFiles ?? scopeGroups.get(b.id) ?? 0) - (a.shellFiles ?? scopeGroups.get(a.id) ?? 0) || a.id.localeCompare(b.id));
+      mainBodies.forEach((node, rank) => {
+        const files = node.shellFiles ?? scopeGroups.get(node.id) ?? 0;
+        // Stagger priorities strictly by descending file-count rank so the largest communities claim label space
+        // before smaller siblings regardless of alphabetical id order, and never collide with one another.
+        if (rank < 10) flowRootPriority.set(node.id, 2.3 + rank * 0.05);
+        else if (rank < 20) flowRootPriority.set(node.id, 3 + (rank - 10) * 0.05);
+        else if (files >= 20) flowRootPriority.set(node.id, 4);
+      });
+      const secondaryIslands = graphNodes
+        .filter(node => !flowRootMainIds.has(node.id) && (scopeGroups.get(node.id) ?? 0) >= 25)
+        .sort((a, b) => (scopeGroups.get(b.id) ?? 0) - (scopeGroups.get(a.id) ?? 0) || a.id.localeCompare(b.id));
+      secondaryIslands.slice(0, 4).forEach((node, rank) => {
+        flowRootPriority.set(node.id, 3.6 + rank * 0.1);
+      });
+    }
     labelPriorities = new Map(graphNodes.map(node => [node.id,
       pins.entries.some(pin => pin.nodeId === node.id) || node.id === inspected || pinnedShells.has(node.id) || !hasQuestion && asked.has(node.id) && state.spatialLayout === "structure"
         || node.id === path?.[0] || node.id === path?.[path.length - 1] ? 1
       : state.tuning.history.changeEmphasis !== "none" && changedNames.has(node.id) ? 2
+      : flowRootPriority.has(node.id) ? flowRootPriority.get(node.id)!
       : node.directoryPath !== undefined ? directoryRoots.has(node.id) ? 1 : 5
       : path?.includes(node.id) ? 3
       : coreLandmarks.has(node.id) ? 4
@@ -2487,7 +2790,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (!isReferenceLink(link)) continue;
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
         const nodeA = liveNodes.get(a), nodeB = liveNodes.get(b);
-        if (!nodeA || !nodeB || !isFile(nodeA) || !isFile(nodeB)) continue;
+        const allowShellRef = state.spatialLayout === "flow" && scanRootFlow;
+        const okA = nodeA && (isFile(nodeA) || (allowShellRef && nodeA.shellFiles !== undefined));
+        const okB = nodeB && (isFile(nodeB) || (allowShellRef && nodeB.shellFiles !== undefined));
+        if (!okA || !okB) continue;
         const visible = isReferenceVisible(link, hovered, hoveredDirectory);
         const onPath = !!path?.length && pathPairs.has(JSON.stringify([a, b].sort()));
         const attended = hovered ? a === hovered || b === hovered : path?.length ? onPath : true;
@@ -2511,10 +2817,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // The backing marks the spheres of the picture wear, in the shapes they wear them (the trial of 2026-11-27).
       ...legendBacking(keyed.nodes.map(node => backingOf(node, false))),
       path: !!path?.length && (state.spatialLayout !== "structure" || state.tuning.forceGraph.structureLines !== "none"), frontier: hasFrontier, rings: ringed.size > 0,
-      wrapped: [...wrapped.keys()].some(id => !shells.has(id) && !cells.has(id) && isWrapped(id)), shells: [...shells.keys(), ...cells.keys()].some(isWrapped),
+      wrapped: [...wrapped.keys()].some(id => !shells.has(id) && !communityShells.has(id) && !cells.has(id) && isWrapped(id)), shells: [...shells.keys(), ...communityShells.keys(), ...cells.keys()].some(isWrapped),
       // The files a skin draws within it, as cells, are files of the picture too, and their kinds are keyed with the spheres'.
       inside: state.tuning.forceGraph.groupWrappers === "skin" ? [...new Set([...wrapped.keys()].filter(isWrapped)
-        .flatMap(id => (pictureVeiled.has(id) ? [] : shapeOf(id)?.units ?? []).filter(unit => unit.kind === "file").map(unit => unit.archetype ?? "")))] : [] });
+        .flatMap(id => (pictureAllocations.get(id)?.units ?? shapeOf(id)?.units ?? []).filter(unit => unit.kind === "file").map(unit => unit.archetype ?? "")))] : [] });
     drawLegend();
     frameDirectory = (): void => {
       if (directoryScope && directoryScope !== framedDirectoryScope) {
@@ -2533,7 +2839,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const attention = hovered ? new Set([hovered]) : path?.length ? new Set(path) : null;
       const hoveredNode = hovered ? nodeCache.get(hovered) : undefined;
       const hoveredDirectory = hoveredNode?.directoryPath;
-      const hoveredFile = Boolean(hovered && hoveredNode && hoveredDirectory === undefined && hoveredNode.shellFiles === undefined && !hovered.startsWith("related:"));
+      const hoveredFile = Boolean(hovered && hoveredNode && hoveredDirectory === undefined && (hoveredNode.shellFiles === undefined || scanRootFlowActive) && !hovered.startsWith("related:"));
       const directoryAttention = hoveredDirectory ?? (hovered ? undefined : focusedDirectory ?? undefined);
       const nextPartnerRoles = new Map<string, "offers" | "uses" | "both">();
       if (hoveredDirectory !== undefined) {
@@ -2603,7 +2909,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // A wrapper takes its seed's attention: faded for hover/path isolation; frontier directory shells calm down behind
       // an asked subject's active 1-hop neighbourhood (0.38) while jumping to 1.0 on hover or on the unpinned archipelago (2026-11-25).
       // A pinned directory's bubble, asked about itself at zero hops (2026-11-27), stands at full strength as a pinned file does.
-      attentionAlpha = id => attention ? (attention.has(id) ? 1 : 0.14) : askedAbout.has(id) ? 1 : (askedAbout.size > 0 && shells.has(id)) ? 0.38 : frontier(id) ? 0.6 : 1;
+      attentionAlpha = id => attention ? (attention.has(id) ? 1 : 0.14)
+        : askedAbout.has(id) ? 1
+        : (askedAbout.size > 0 && shells.has(id)) ? 0.38
+        : (scanRootFlowActive && flowRootMainIds.size > 0 && !flowRootMainIds.has(id)) ? 0.78
+        : frontier(id) ? 0.6 : 1;
       styleWrappers();
       forceGraphInstance?.nodeColor((node: ForceGraphNode) => {
         const color = fileLook(node.id, node.archetype).color;
@@ -2630,6 +2940,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
               alpha = frontier(node.id) ? 0.36 : 0.56;
             }
           }
+        } else if (scanRootFlowActive && flowRootMainIds.size > 0 && !flowRootMainIds.has(node.id)) {
+          alpha = (scopeGroups.get(node.id) ?? 1) >= 2 ? 0.82 : 0.62;
         } else {
           alpha = frontier(node.id) ? 0.4 : 1;
         }
@@ -2683,7 +2995,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         } else if (hovered) {
           alpha = 0.5;
         } else if (askedAbout.size === 0) {
-          alpha = 0.14;
+          alpha = scanRootFlowActive && communityShells.size > 0
+            ? Math.min(0.58, 0.20 + 0.065 * Math.log2(Math.max(1, link.count)))
+            : 0.14;
         } else {
           const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
           const touchesAsked = askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0;
@@ -2699,13 +3013,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       });
       // A common scale for every wire; reference counts retain their relative weight while camera motion and spring
       // stretch change no base width, and a path's wires are twice as wide. Zoom resistance controls the projection.
-      forceGraphInstance?.linkWidth((link: ForceGraphLink) => state.tuning.forceGraph.linkWidth * (regard(link).onPath ? 2 : 1)
-        * (link.kind === "related-doc" || link.kind === "cited-by" ? 0.5 : link.kind === "containment" ? 1 : Math.min(3, 1 + 0.375 * Math.log2(Math.max(1, link.count)))));
-      // Hovered wires, active path wires, and strong direct reference wires (`count >= 4`) touching asked subjects stay exempt from depth fog (2026-11-25).
+      forceGraphInstance?.linkWidth((link: ForceGraphLink) => {
+        const macroFlow = askedAbout.size === 0 && scanRootFlowActive && communityShells.size > 0 && isReferenceLink(link);
+        const weight = link.kind === "related-doc" || link.kind === "cited-by" ? 0.5
+          : link.kind === "containment" ? 1
+          : macroFlow ? Math.min(2.6, 0.85 + 0.26 * Math.log2(Math.max(1, link.count)))
+          : Math.min(3, 1 + 0.375 * Math.log2(Math.max(1, link.count)));
+        return state.tuning.forceGraph.linkWidth * (regard(link).onPath ? 2 : 1) * weight;
+      });
+      // Hovered wires, active path wires, strong direct reference wires (`count >= 4`) touching asked subjects, and strong
+      // macro bundled community wires (`count >= 8`) stay exempt from depth fog (2026-11-25, 2026-12-06).
       forceGraphInstance?.linkFogExempt((link: ForceGraphLink) => {
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
         if (path?.length && pathPairs.has(JSON.stringify([a, b].sort()))) return true;
         if (hovered && (a === hovered || b === hovered)) return true;
+        if (askedAbout.size === 0 && scanRootFlowActive && communityShells.size > 0 && isReferenceLink(link) && link.count >= 8) return true;
         return isReferenceLink(link) && link.count >= 4 && (askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0);
       });
       forceGraphInstance?.linkVisibility((link: ForceGraphLink) => isReferenceVisible(link, hovered, hoveredDirectory));
@@ -2770,7 +3092,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const firstPiece = shownData();
     forceGraphInstance = new SpatialRenderer<ForceGraphNode, ForceGraphLink>(container, {
       style: {
-        radius: node => spatialNodeRadius(node, state.tuning.forceGraph),
+        radius: node => Math.max(spatialNodeRadius(node, state.tuning.forceGraph), chamberedGroups.has(node.id) ? (wrapperRoom.get(node.id) ?? 0) : 0),
         nodeColor: node => fileLook(node.id, node.archetype).color,
         marble: node => fileLook(node.id, node.archetype).marble,
         hollow: node => Boolean(spatialNodeStyle(node.archetype).hollow),
@@ -2782,7 +3104,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         linkVisible: () => true,
         arrowLength: link => link.kind === "related-doc" || link.kind === "cited-by" ? 4 : 0,
         ring: () => null,
-        sphere: node => node.shellFiles === undefined
+        sphere: node => node.shellFiles === undefined && !chamberedGroups.has(node.id)
       },
       resistance: () => ({ nodes: state.tuning.forceGraph.nodeZoomResistance, wires: state.tuning.forceGraph.wireZoomResistance }),
       linkLabel: link => {
@@ -2823,6 +3145,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       options.onContextLost?.(false);
     });
     updateAttention();
+    forceGraphInstance.veilFrost(state.tuning.forceGraph.veilFrost);
+    shownVeilFrost = state.tuning.forceGraph.veilFrost;
     updateForces(true);
     setPiece(firstPiece);
     refreshWrappers();
@@ -2859,7 +3183,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       event.stopPropagation();
       if (refused(event)) return;
       const action = actionTargetId ? currentAction(actionTargetId) : null;
-      if (action?.kind === "shell") popShell(action.directory);
+      if (action?.kind === "community") popCommunity(action.id);
+      else if (action?.kind === "shell") popShell(action.directory);
       else if (action?.kind === "directory") {
         if (state.openDirectories?.has(action.directory)) options.onCloseDirectory(action.directory);
         else options.onOpenDirectory(action.directory);
@@ -3001,7 +3326,18 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (container.clientWidth && container.clientHeight) forceGraphInstance?.width(container.clientWidth).height(container.clientHeight);
     }).observe(container);
     focusSelection();
-    if (!state.selectedNode || state.discovery) fit();
+    if (!state.selectedNode || state.discovery) {
+      if (!state.selectedNode && !state.discovery && scanRootFlowActive) {
+        historyCameraIntent = "scope";
+        fittingScope = false;
+        following = true;
+        focusMotion = null;
+        subjectAnchor = null;
+        zoomMotion = null;
+      } else {
+        fit();
+      }
+    }
     syncInspectionAction();
     refreshActionStrip();
     setActive(true);
@@ -3021,7 +3357,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (cells.size) performance.measure("live-docs:capture-bodies", { start: bodyStarted });
     const changed = new Set(historyChanges?.changed ?? []), emphasis = historyChanges ? state.tuning.history.changeEmphasis : "none";
     const files = (instance.graphData().nodes).flatMap((node): SceneFile[] => {
-      if (!Number.isFinite(node.x) || shells.has(node.id)) return [];
+      if (!Number.isFinite(node.x) || shells.has(node.id) || communityShells.has(node.id)) return [];
       const body = bodyCarriers?.get(node.id);
       if (body) return [{ id: node.id, name: node.name, x: rect.left + body.x, y: rect.top + body.y,
         radius: Math.max(0, ...body.boundary.map(point => point.y)), color: activePalette().scene.skin, body }];
@@ -3040,7 +3376,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         ...(backing && (backing.rim || backing.rings.length) ? { backing } : null) }];
     });
     return { files, directoryRepresentatives: new Map(directoryRepresentatives), links: instance.captureLinks().map(link => ({ source: resolveLinkEndpoint(link.source as string | { id: string }), target: resolveLinkEndpoint(link.target as string | { id: string }) }))
-      .filter(link => !shells.has(link.source) && !shells.has(link.target)) };
+      .filter(link => !shells.has(link.source) && !shells.has(link.target) && !communityShells.has(link.source) && !communityShells.has(link.target)) };
   }
 
   function setMoment(next: HistoryMoment | null, renames: Renames, energy?: number, changes: HistoryChanges | null = next): void {
@@ -3100,7 +3436,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     if (reveal.shown >= reveal.order.length) bornAt.clear();
     const spokes = spokesOf;
-    for (const [id, start] of placeNewSpheres(nodes, links, state.tuning.forceGraph, state.spatialLayout, spokes ? child => spokes.get(child) : undefined)) {
+    const radiusOf = scanRootFlowActive
+      ? (node: ForceGraphNode): number => Math.max(spatialNodeRadius(node, state.tuning.forceGraph), wrapperRoom.get(node.id) ?? 0)
+      : undefined;
+    for (const [id, start] of placeNewSpheres(nodes, links, state.tuning.forceGraph, state.spatialLayout, spokes ? child => spokes.get(child) : undefined, radiusOf)) {
       const node = reveal.nodes.get(id)!;
       node.x = start.x; node.y = start.y; node.z = start.z;
     }
@@ -3279,6 +3618,30 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     else popped = poppedAfter(popped, directory, false);
     render();
     options.onPoppedChange?.(poppedGroups());
+  }
+
+  /** Pop an emergent community (or sub-community) shell open in place into its coarsened sub-clusters and wired files. */
+  function popCommunity(id: string): void {
+    const key = wrapped.get(id), node = nodeCache.get(id);
+    const skin = key === undefined ? undefined : bodies.get(key)?.shape.radius;
+    if (skin !== undefined) poppedSkins.set(id, skin);
+    if (key !== undefined && node && Number.isFinite(node.x)) {
+      const place = { x: node.x!, y: node.y!, z: node.z! };
+      releaseAt(key, place, subId => subId);
+      burst(id, key, place);
+    }
+    poppedCommunities = new Set([...poppedCommunities, id]);
+    render();
+  }
+
+  /** Wrap a popped emergent community (and any sub-communities opened inside it) back into one shell. */
+  function wrapCommunity(id: string): void {
+    const next = new Set(poppedCommunities);
+    next.delete(id);
+    const parent = macroCommunities.find(c => c.id === id);
+    if (parent) for (const sub of parent.subCommunities) next.delete(sub.id);
+    poppedCommunities = next;
+    render();
   }
 
   /** The directories popped open where the picture draws shells; none where it draws none. */

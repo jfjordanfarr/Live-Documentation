@@ -63,8 +63,9 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Pin That Many Use and Scan Root's Files joined the 2D layout group the same evening; Scan Root's Files left on
   // 2026-12-04, when the owner chose the scan root's line at the picture's head as the one form.
   // While Moving joined the 3D appearance the same day (the 3D drawing buffer drawn smaller while slow, a trial).
-  // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls.
-  await expect(controls).toHaveCount(71);
+  // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls, and Membrane Frost
+  // joined 3D Layout -> Appearance so veiled-membrane frostedness can be tuned independently (72 controls).
+  await expect(controls).toHaveCount(72);
   // Palette display label renamed from "Today" to "Legacy" while keeping value="today" backwards-compatible.
   await expect(page.locator('#tuning-palette option[value="today"]')).toHaveText("Legacy");
   const facts = await controls.evaluateAll(elements => elements.map(element => {
@@ -102,7 +103,7 @@ const SPATIAL_GROUPS = {
     "tuning-force-charge-range", "tuning-force-update-energy", "tuning-force-approximation"],
   Spacing: ["tuning-force-link-gap", "tuning-force-coupling", "tuning-force-collision-gap"],
   Appearance: ["tuning-force-node-size", "tuning-force-symbol-scale", "tuning-force-link-width", "tuning-force-node-zoom-resistance",
-    "tuning-force-name-at", "tuning-force-wire-zoom-resistance"]
+    "tuning-force-name-at", "tuning-force-wire-zoom-resistance", "tuning-force-veil-frost"]
 };
 
 test("the 3D levers stand in discovery, forces, spacing and appearance, and a lever still moves its readout", async ({ page }) => {

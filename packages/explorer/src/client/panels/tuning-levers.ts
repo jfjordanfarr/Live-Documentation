@@ -91,6 +91,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-force-node-zoom-resistance": "Resist zoom at the centre of your view: 0 follows zoom, 1 holds size there; rotation keeps world proportions.",
   "tuning-force-name-at":             "How large a sphere draws before its name appears; what you asked about and the hovered sphere are always named.",
   "tuning-force-wire-zoom-resistance": "Resist zoom at the centre of your view: 0 follows zoom, 1 holds width there; rotation keeps world proportions.",
+  "tuning-force-veil-frost":          "How frosted veiled membranes appear: zero is clear glass, one is heavy frost.",
   "tuning-force-structure-lines":     "In 3D Structure, when file reference lines draw across the directory tree: on hover and path, on demand, or never.",
   "tuning-while-moving":              "When 3D frames are slow, draws the moving picture smaller, sharp again once still; Full Size is today's.",
 

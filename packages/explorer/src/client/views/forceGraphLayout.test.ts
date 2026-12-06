@@ -1287,3 +1287,54 @@ describe("the motion's part of a frame while the picture arrives", () => {
     expect(force.pace).toBe(Infinity);
   });
 });
+
+describe("Scan-root Flow macro shell spacing, cold-start placement, and weighted field hooks", () => {
+  const tuning = getDefaultTuning().forceGraph;
+
+  it("gives shell-to-shell wires proportional surface air while pulling higher reference counts closer", () => {
+    const a: SpatialNode = { ...node("shell:a", 0), shellFiles: 200, shellBody: 80 };
+    const b: SpatialNode = { ...node("shell:b", 0), shellFiles: 200, shellBody: 80 };
+    const weak = spatialLinkDistance({ source: a, target: b, count: 1 }, tuning);
+    const strong = spatialLinkDistance({ source: a, target: b, count: 256 }, tuning);
+    expect(weak).toBeGreaterThan(strong);
+    expect(strong - (a.shellBody! + b.shellBody!)).toBeGreaterThanOrEqual(76);
+    const fileNode = node("f.ts", 2);
+    const fileToShell = spatialLinkDistance({ source: fileNode, target: a, count: 50 }, tuning);
+    expect(fileToShell).toBeCloseTo(spatialNodeRadius(fileNode, tuning) + a.shellBody! + Math.max(tuning.collisionGap, tuning.linkGap * 1.35), 9);
+
+    const strengthOf = springStrength(tuning.linkStrength);
+    const links: SpatialLink[] = [
+      { source: a, target: b, count: 1 },
+      { source: a, target: b, count: 64 }
+    ];
+    expect(strengthOf(links[1], 1, links)).toBeGreaterThan(strengthOf(links[0], 0, links));
+  });
+
+  it("seats the primary component at the origin on a cold start with radiusOf and places outer islands clear of its body", () => {
+    const big: PlaceableNode = { ...node("main", 0), shellFiles: 500, shellBody: 180 };
+    const speckA: PlaceableNode = node("speck-a", 0);
+    const speckB: PlaceableNode = node("speck-b", 0);
+    const radiusOf = (n: PlaceableNode): number => n.shellBody ?? spatialNodeRadius(n, tuning);
+    const starts = placeNewSpheres([speckA, big, speckB], [], tuning, "flow", undefined, radiusOf);
+    expect(starts.get("main")).toEqual({ x: 0, y: 0, z: 0 });
+    for (const id of ["speck-a", "speck-b"]) {
+      const p = starts.get(id)!;
+      expect(Math.hypot(p.x, p.y, p.z)).toBeGreaterThan(180 * 1.3);
+    }
+  });
+
+  it("forwards per-sphere charge, gravity, and file weights into SpatialField", () => {
+    const a: SpatialNode = node("a", 1);
+    const b: SpatialNode = node("b", 1);
+    const field = spatialFieldOf([a, b], [], tuning, "flow", undefined, [], n =>
+      n.id === "a" ? { charge: 8, gravity: 2.5, files: 100 } : { charge: 0.2, gravity: 0.3, files: 1 }
+    );
+    expect(field.mass?.[0]).toBeGreaterThan(field.mass?.[1] ?? 0);
+    expect(field.softness?.[0]).toBe(SHELL_SOFTNESS);
+    expect(field.softness?.[1]).toBe(1);
+    const x = Float64Array.from([100, 0, 0, -100, 0, 0]);
+    const f = new Float64Array(6);
+    field.forces(x, f);
+    expect(Math.abs(f[0])).toBeGreaterThan(Math.abs(f[3]));
+  });
+});

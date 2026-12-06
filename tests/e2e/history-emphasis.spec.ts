@@ -506,40 +506,42 @@ async function balloonsDrawn(page: Page, ids: readonly string[]): Promise<void> 
 test.describe("inside veils", () => {
   test.setTimeout(240_000);
 
-  test("a change inside a veiled bubble lights that bubble and none of its veiled siblings", async ({ page, context }) => {
+  test("a change inside a veiled bubble lights that bubble and none of its siblings", async ({ page, context }) => {
     await emphasis("glow")({ context });
     await observeGraph(page);
     await sampleFitsBudget(page);
     await page.goto(veiling(await commitWith(page, "Retire the small tree and touch a veiled corner", "history-veil")));
-    const corner = [...VEILS.corner], around = corner[1].slice(0, corner[1].lastIndexOf("/"));
-    await balloonsDrawn(page, corner);
+    const lastDir = VEILS.corner[1].slice(0, VEILS.corner[1].lastIndexOf("/"));
+    await balloonsDrawn(page, [lastDir]);
     const drawn = await drawnBubbles(page);
-    expect(corner.map(id => unit(drawn.balloons, id).veiled), "the three are veiled, their files not drawn").toEqual([true, true, true]);
+    // Outside-in fair allocation (`allocatePictureUnits`, 2026-12-06) keeps the overflow directory `lastDir` veiled
+    // as a frosted marble; touching `VEILS.touchedCorner` inside it lights `lastDir` alone, with no dots or siblings lit.
+    const veiledCorner = unit(drawn.balloons, lastDir);
+    expect(veiledCorner.veiled, `${lastDir} is veiled as an overflow frosted marble`).toBe(true);
     expect(drawn.files.some(file => file.id === VEILS.touchedCorner)).toBe(false);
-    expect(corner.map(id => unit(drawn.balloons, id).lit)).toEqual([0, 1, 0]);
-    expect(drawn.balloons.filter(balloon => balloon.lit === 1).map(balloon => balloon.id)).toEqual([corner[1]]);
-    // The open bubble around it holds the change and is not lit; nor is the skin.
-    expect(unit(drawn.balloons, around).lit).toBe(0);
+    expect(veiledCorner.lit).toBe(1);
+    expect(drawn.balloons.filter(balloon => balloon.lit === 1).map(balloon => balloon.id)).toEqual([lastDir]);
     expect(skin(drawn.skins, "directory:big").lit).toBe(0);
     expect(drawn.files.some(file => file.lit === 1)).toBe(false);
   });
 
-  test("a body veiled by the picture's budget shows nested cell bags and lights the changed bag, not its siblings or the body beside it", async ({ page, context }) => {
+  test("outside-in fair allocation keeps the touched file's dot lit inside big while honoring the budget and veiling overflow chambers", async ({ page, context }) => {
     await emphasis("glow")({ context });
     await observeGraph(page);
     await sampleFitsBudget(page);
     await page.goto(veiling(await commitWith(page, "Touch a corner of the big tree", "history-veil")));
-    const touchedBag = VEILS.touchedWhole.split("/").slice(0, 2).join("/");
-    await balloonsDrawn(page, [touchedBag]);
+    const lastDir = VEILS.corner[1].slice(0, VEILS.corner[1].lastIndexOf("/"));
+    await balloonsDrawn(page, [lastDir]);
     const drawn = await drawnBubbles(page);
-    expect(drawn.balloons.filter(balloon => balloon.seed === "directory:big").length, "big shows nested subdirectory cell bags rather than one blank ball").toBeGreaterThan(1);
-    expect(drawn.files.filter(file => file.seed === "directory:big"), "a veiled body draws zero file dots").toEqual([]);
-    const veil = unit(drawn.balloons, touchedBag);
-    expect(veil.veiled).toBe(true);
-    expect(veil.lit).toBe(1);
-    expect(drawn.balloons.filter(balloon => balloon.lit === 1).map(balloon => balloon.id)).toEqual([touchedBag]);
+    // Under outside-in fair allocation there is no all-or-nothing cliff: `wide` keeps all 10 dots, `big` opens up to
+    // `DRAWN_FILES - 10` dots (including `VEILS.touchedWhole`, whose dot lights up directly), and `lastDir` stays veiled.
     expect(drawn.files.filter(file => file.seed === "directory:wide").length).toBe(10);
-    expect(drawn.files.some(file => file.lit === 1)).toBe(false);
+    expect(drawn.files.length).toBeLessThanOrEqual(DRAWN_FILES);
+    expect(unit(drawn.balloons, lastDir).veiled).toBe(true);
+    expect(unit(drawn.balloons, lastDir).lit).toBe(0);
+    expect(unit(drawn.files, VEILS.touchedWhole).lit).toBe(1);
+    expect(drawn.files.filter(file => file.lit === 1).map(file => file.id)).toEqual([VEILS.touchedWhole]);
+    expect(drawn.balloons.some(balloon => balloon.lit === 1)).toBe(false);
     expect(drawn.skins.every(item => item.lit === 0)).toBe(true);
   });
 });

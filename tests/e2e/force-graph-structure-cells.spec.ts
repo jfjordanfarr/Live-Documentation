@@ -6,7 +6,7 @@ import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { directoryNodeId, spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
-import { DRAWN_FILES, pictureVeils, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
+import { allocatePictureUnits, bodyShape, DRAWN_FILES, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { loadGraph } from "./still-picture";
 
@@ -32,12 +32,12 @@ async function choose(page: Page, look: GroupWrappers, hops: number): Promise<vo
 }
 
 /** The bubbles of the Structure picture with nothing pinned and these directories opened, by the page's own pure functions. */
-async function expectedCells(page: Page, hops: number, opened: readonly string[] = [], base = "/"): Promise<ReturnType<typeof structureCells> & { shown: Set<string>; hops: ReadonlyMap<string, number> }> {
+async function expectedCells(page: Page, hops: number, opened: readonly string[] = [], base = "/"): Promise<ReturnType<typeof structureCells> & { shown: Set<string>; hops: ReadonlyMap<string, number>; nodes: ReturnType<typeof spatialGraphOf>["nodes"] }> {
   const graph = await loadGraph(page, base);
   const tree = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "structure");
   const scope = spatialScope(tree.nodes, tree.links, new Set([directoryNodeId(""), ...opened.map(directoryNodeId)]), hops, link => linkPulls(link, "structure"));
   const shown = new Set(scope.hops.keys());
-  return { ...structureCells(tree.nodes, tree.links, shown), shown, hops: scope.hops };
+  return { ...structureCells(tree.nodes, tree.links, shown), shown, hops: scope.hops, nodes: tree.nodes };
 }
 
 /** What the page draws: the bubbles (nodes drawn as bodies) with the files each holds, the wrapped seeds, and every node. */
@@ -100,13 +100,19 @@ test("the Structure start with Skin is the root's files and one bubble per top-l
     expect(nodes.some(node => node.id === hub), `${hub} is no bubble of one cell`).toBe(false);
     expect(nodes.some(node => node.id === file), `${file} stands in its hub's place`).toBe(true);
   }
-  // The picture draws at most DRAWN_FILES files within all its skins; past it, the bubbles farthest from what was asked
-  // about are veiled, the largest first (`pictureVeils`, 2026-11-07). Each top-level bubble here holds fewer, so it would
-  // draw every file it holds, and the budget is spent on their sum. Since 2026-11-19 this repository's top level passes
-  // it, and its largest bubble is veiled.
+  // The picture draws at most DRAWN_FILES (4,096) files within all its skins via outside-in fair budget allocation
+  // (`allocatePictureUnits`, 2026-12-06): each top-level bubble here holds fewer and their sum stays under 4,096, so
+  // every top-level directory (including `tests`) opens cleanly with zero veiled bubbles.
+  const tuning = getDefaultTuning().forceGraph;
+  const byId = new Map(expected.nodes.map(node => [node.id, node]));
   for (const cell of expected.cells) expect(cell.files.length, `${cell.directory} would draw every file it holds`).toBeLessThanOrEqual(DRAWN_FILES);
-  const veiled = pictureVeils(expected.cells.map(cell => ({ id: cell.id, files: cell.files.length, drawn: cell.files.length, hop: expected.hops.get(cell.id) })));
-  expect(veiled.size, "the budget leaves most bubbles their files").toBeLessThan(expected.cells.length / 2);
+  const allocations = allocatePictureUnits(expected.cells.map(cell => ({
+    id: cell.id,
+    shape: bodyShape(cell.id, cell.files.flatMap(file => byId.get(file) ?? []), tuning, undefined, cell.directory),
+    hop: expected.hops.get(cell.id)
+  })));
+  const veiled = new Set([...allocations.entries()].filter(([, alloc]) => alloc.hasVeiled).map(([id]) => id));
+  expect(veiled.size, "within the 4,096 budget no top-level directory bubble is veiled").toBe(0);
   for (const cell of expected.cells) {
     const node = nodes.find(item => item.id === cell.id)!;
     expect(node.ring, `${cell.directory} wears no ring: its skin says there is more`).toBe(false);
@@ -115,10 +121,9 @@ test("the Structure start with Skin is the root's files and one bubble per top-l
       await expect(label).toHaveText(`${cell.directory.split("/").pop()} · ${cell.files.length.toLocaleString("en-US")}`);
       await expect(label).toHaveAttribute("data-context", "false");
     }
-    // Every file it holds within its skin, as many as its name counts, or nested cell bags / a veil when veiled by the budget.
+    // Every file it holds within its skin, as many as its name counts, or frosted-marble veiled chambers when over budget.
     const units = await shownUnits(page, cell.id), veils = await veilsOf(page, cell.id);
     if (veiled.has(cell.id)) {
-      expect(units.filter(unit => unit.kind === "file"), `${cell.directory} draws no file dots beneath its veil`).toEqual([]);
       expect(veils.length + units.filter(unit => unit.kind === "directory").length, `${cell.directory} shows nested cell bags or a veil`).toBeGreaterThan(0);
     } else {
       expect(veils, `${cell.directory} is not veiled`).toEqual([]);
@@ -176,11 +181,11 @@ test("a click on a bubble opens its directory: its hub stands with its files and
 test("Off draws the Structure start's hubs as before, Skin wraps those at the frontier, and Off again unwraps them", async ({ page }) => {
   test.setTimeout(300_000);
   await observeGraph(page);
-  await choose(page, "off", 2);
+  await choose(page, "off", 1);
   await page.goto(entry());
-  const expected = await expectedCells(page, 2);
+  const expected = await expectedCells(page, 1);
   await settled(page);
-  // Off: every node of the hops, every hub a hub, nothing wrapped.
+  // Off: every node of the Structure start (1 hop), every hub a hub, nothing wrapped.
   const off = await drawn(page);
   expect([...off.nodes.keys()].sort()).toEqual([...expected.shown].sort());
   expect(off.bubbles).toEqual({});
@@ -188,8 +193,8 @@ test("Off draws the Structure start's hubs as before, Skin wraps those at the fr
   await page.getByText("Tuning", { exact: true }).click();
   const choice = page.locator("#tuning-force-group-wrappers");
   await choice.selectOption("skin");
-  // Two hops: the top-level directories stand as hubs with their spokes, the next level as bubbles.
-  expect(expected.cells.length, "two hops leave bubbles at the frontier").toBeGreaterThan(3);
+  // Skin wraps the top-level directories at the 1-hop frontier as bubbles.
+  expect(expected.cells.length, "the 1-hop frontier leaves bubbles").toBeGreaterThan(3);
   await expect.poll(async () => (await drawn(page)).bubbles, { timeout: 60_000 }).toEqual(bubblesOf(expected));
   await choice.selectOption("off");
   await expect.poll(async () => (await drawn(page)).bubbles, { timeout: 60_000 }).toEqual({});

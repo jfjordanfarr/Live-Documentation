@@ -6,8 +6,8 @@ import type { FileConnection } from "./fileConnections";
 import { directoryNodeId, spatialGraphOf } from "./forceGraphData";
 import { bodyChanges } from "./forceGraphEmphasis";
 import { framedOffset, linkPulls, shellRadiusOf, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
-import { connectedNeighbours, spatialScope, type StartableNode } from "./forceGraphScope";
-import { bodyGaps, bodyShape, bodySteps, directoryAt, DRAWN_FILES, HAND_OPENING, innerShape, nextStepFiles, packBall, packHand, partitionHidden, pictureVeils, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
+import { connectedNeighbours, emergentCommunities, spatialScope, type StartableNode } from "./forceGraphScope";
+import { allocatePictureUnits, bodyGaps, bodyShape, bodySteps, communityBodyShape, communityBodySteps, communityPicture, directoryAt, DRAWN_FILES, HAND_OPENING, innerShape, MAX_VEILED_DOT_SAMPLES, nextStepFiles, packBall, packHand, partitionHidden, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
   structureCells, structureSpokes, VEILED_BAG_DEPTH, VEILED_MAX_BAGS, VEILED_MIN_COVERED_SHARE, VEILED_MIN_RADIUS_SHARE, veiledUnits, type ShellPartition } from "./forceGraphShells";
 import { wrapperHull, type WrapperHull } from "./forceGraphWrappers";
 
@@ -539,10 +539,11 @@ describe("nested directory cell bags inside veiled bodies (2026-12-05)", () => {
 
   it("reveals nested directory cell bags both when a body's own direct files exceed DRAWN_FILES and when a child directory cannot open its files", () => {
     // Case 2a: root has > DRAWN_FILES direct files, plus two huge subdirectories covering > VEILED_MIN_COVERED_SHARE.
+    const bigSubCount = Math.ceil(DRAWN_FILES * 0.25);
     const overRoot = [
       ...Array.from({ length: DRAWN_FILES + 5 }, (_, i) => file(`big/own${String(i).padStart(4, "0")}.ts`)),
-      ...Array.from({ length: 500 }, (_, i) => file(`big/alpha/a${String(i).padStart(3, "0")}.ts`)),
-      ...Array.from({ length: 500 }, (_, i) => file(`big/beta/b${String(i).padStart(3, "0")}.ts`))
+      ...Array.from({ length: bigSubCount }, (_, i) => file(`big/alpha/a${String(i).padStart(4, "0")}.ts`)),
+      ...Array.from({ length: bigSubCount }, (_, i) => file(`big/beta/b${String(i).padStart(4, "0")}.ts`))
     ];
     const bigBody = bodyShape("shell:big", overRoot, tuning, undefined, "big");
     expect(bigBody.veiled).toBe(true);
@@ -559,8 +560,8 @@ describe("nested directory cell bags inside veiled bodies (2026-12-05)", () => {
       file("p/own.ts"),
       ...Array.from({ length: 4 }, (_, i) => file(`p/small/s${i}.ts`)),
       ...Array.from({ length: DRAWN_FILES }, (_, i) => file(`p/huge/d${String(i).padStart(4, "0")}.ts`)),
-      ...Array.from({ length: 500 }, (_, i) => file(`p/huge/east/e${String(i).padStart(3, "0")}.ts`)),
-      ...Array.from({ length: 500 }, (_, i) => file(`p/huge/west/w${String(i).padStart(3, "0")}.ts`))
+      ...Array.from({ length: bigSubCount }, (_, i) => file(`p/huge/east/e${String(i).padStart(4, "0")}.ts`)),
+      ...Array.from({ length: bigSubCount }, (_, i) => file(`p/huge/west/w${String(i).padStart(4, "0")}.ts`))
     ];
     const body = bodyShape("shell:p", overChild, tuning, undefined, "p");
     expect(body.veiled).toBe(false);
@@ -574,52 +575,125 @@ describe("nested directory cell bags inside veiled bodies (2026-12-05)", () => {
   }, 60_000);
 });
 
-describe("the picture's budget of files drawn within skins (2026-11-07, third round)", () => {
-  const body = (id: string, files: number, drawn = files) => ({ id, files, drawn });
+describe("outside-in fair budget allocation (2026-12-06)", () => {
+  const gaps = bodyGaps(tuning);
+  const typedFile = (id: string, archetype: string, symbols = 0) => ({ ...file(id, symbols), archetype });
 
-  it("veils nothing while the picture draws within the limit", () => {
-    expect(pictureVeils([body("a", 600), body("b", 424)], 1024)).toEqual(new Set());
+  it("sets DRAWN_FILES to the measured 4096 sweet spot", () => {
+    expect(DRAWN_FILES).toBe(4096);
   });
 
-  it("keeps the start's main body to the last, and veils the largest of the rest first (2026-11-22)", () => {
-    const group = (id: string, files: number, hop = 0) => ({ id, files, drawn: files - 1, hop, whole: true });
-    // The archipelago with nothing asked: every group as far as every other, 1,139 files drawn against 1,024.
-    const start = [group("main", 697), group("second", 201), group("third", 120), group("fourth", 60), group("fifth", 40), group("pair-a", 2), group("pair-b", 2),
-      ...Array.from({ length: 12 }, (_, i) => group(`trio-${String(i).padStart(2, "0")}`, 3))];
-    expect(start.reduce((sum, body) => sum + body.drawn, 0)).toBe(1139);
-    // One veil, the largest group but the main body, where the largest first veiled the main body itself.
-    expect(pictureVeils(start, 1024)).toEqual(new Set(["second"]));
-    expect(pictureVeils([...start].reverse(), 1024)).toEqual(new Set(["second"]));
-    // The main body goes only when every other group has gone and the picture still passes the limit.
-    expect(pictureVeils(start, 722)).toEqual(new Set(["second", "third", "fourth", "fifth"]));
-    const all = pictureVeils(start, 300);
-    expect(all.size).toBe(start.length);
-    // Round a pin nothing is kept back: no whole group stands at what was asked about, and the largest far body goes.
-    const shell = (id: string, files: number, hop: number) => ({ id, files, drawn: files, hop });
-    expect(pictureVeils([shell("shell-large", 300, 2), shell("shell-small", 50, 2), group("island", 500, 2), group("islet", 400, 2)], 1000)).toEqual(new Set(["island"]));
-    // The hop still decides first: the main body at the start outlasts nothing nearer, and a far small group goes before it.
-    expect(pictureVeils([group("near", 900, 0), group("far", 200, 1)], 1024)).toEqual(new Set(["far"]));
+  it("allocates budgets fairly across equal-hop bodies without an all-or-nothing cliff, strictly honoring the scene limit", () => {
+    const bigFiles = [
+      typedFile("big/root.ts", "implementation"),
+      ...Array.from({ length: 24 }, (_, i) => typedFile(`big/e2e/t${i}.test.ts`, "test")),
+      ...Array.from({ length: 30 }, (_, i) => typedFile(`big/integration/alpha/a${i}.ts`, "implementation")),
+      ...Array.from({ length: 35 }, (_, i) => typedFile(`big/integration/beta/b${i}.ts`, "implementation")),
+      ...Array.from({ length: 30 }, (_, i) => typedFile(`big/integration/gamma/g${i}.test.ts`, "test"))
+    ];
+    const medFiles = [
+      ...Array.from({ length: 30 }, (_, i) => typedFile(`med/core/c${i}.ts`, "implementation")),
+      ...Array.from({ length: 30 }, (_, i) => typedFile(`med/views/v${i}.ts`, "implementation"))
+    ];
+    const smallFiles = Array.from({ length: 30 }, (_, i) => typedFile(`small/docs/d${i}.md`, "related-doc"));
+
+    const big = bodyShape("directory:big", bigFiles, tuning, undefined, "big");
+    const med = bodyShape("directory:med", medFiles, tuning, undefined, "med");
+    const small = bodyShape("directory:small", smallFiles, tuning, undefined, "small");
+    const specs = [
+      { id: "directory:big", shape: big, hop: 1 },
+      { id: "directory:med", shape: med, hop: 1 },
+      { id: "directory:small", shape: small, hop: 1 }
+    ];
+
+    // Total = 210 files; limit = 180 (30 over): fair outside-in keeps `small` (30) and `med` (60) 100% open and gives
+    // `big` up to 90 dots, veiling only deep leaves.
+    const allocated = allocatePictureUnits(specs, 180);
+    const totalDrawn = [...allocated.values()].reduce((sum, entry) => sum + entry.drawnFiles, 0);
+    expect(totalDrawn).toBeLessThanOrEqual(180);
+    expect(totalDrawn).toBeGreaterThanOrEqual(150);
+    expect(allocated.get("directory:small")).toMatchObject({ drawnFiles: 30, hasVeiled: false });
+    expect(allocated.get("directory:med")).toMatchObject({ drawnFiles: 60, hasVeiled: false });
+    const bigAlloc = allocated.get("directory:big")!;
+    expect(bigAlloc.drawnFiles).toBeGreaterThanOrEqual(60);
+    expect(bigAlloc.drawnFiles).toBeLessThanOrEqual(90);
+    expect(bigAlloc.hasVeiled).toBe(true);
+
+    // Deterministic regardless of body order or file order.
+    const reversed = allocatePictureUnits([...specs].reverse(), 180);
+    for (const spec of specs) expect(reversed.get(spec.id)).toEqual(allocated.get(spec.id));
+    const bigRev = bodyShape("directory:big", [...bigFiles].reverse(), tuning, undefined, "big");
+    expect(allocatePictureUnits([{ id: "directory:big", shape: bigRev, hop: 1 }, specs[1], specs[2]], 180).get("directory:big")).toEqual(bigAlloc);
   });
 
-  it("veils the farthest bodies first, and among bodies as far the largest, until the rest draw within the limit, whatever order they come in", () => {
-    const near = (id: string, files: number, hop: number, drawn = files) => ({ ...body(id, files, drawn), hop });
-    // 1,326 drawn: the giant beside the pin stands over the middling body two hops out; the far ones go first.
-    const bodies = [near("giant", 2000, 0, 1000), near("middle", 300, 2), near("small", 20, 1), near("tiny", 3, 1), body("adrift", 3)];
-    const veiled = pictureVeils(bodies, 1024);
-    expect(veiled).toEqual(new Set(["adrift", "middle"]));
-    expect(pictureVeils([...bodies].reverse(), 1024)).toEqual(veiled);
-    // Bodies as far as one another: the largest is veiled first, so that the more of them stay open.
-    expect(pictureVeils([near("a", 600, 1), near("b", 500, 1), near("c", 400, 1)], 1024)).toEqual(new Set(["a"]));
-    expect(pictureVeils([near("a", 600, 1), near("b", 500, 1), near("c", 400, 1)], 900)).toEqual(new Set(["a"]));
-    expect(pictureVeils([near("a", 600, 1), near("b", 500, 1), near("c", 400, 1)], 300)).toEqual(new Set(["a", "b", "c"]));
-    // The hop decides before the size: a giant at the pin outlasts a small body a hop farther.
-    expect(pictureVeils([near("giant", 2000, 0, 1000), near("small", 100, 1)], 1024)).toEqual(new Set(["small"]));
+  it("keeps zero overlapping bags, strict parent bounds, and exact veiledContents counts and unit-sphere bounds", () => {
+    const denseFiles = [
+      ...Array.from({ length: 80 }, (_, i) => typedFile(`repo/web/modA/f${String(i).padStart(3, "0")}.ts`, i % 5 === 0 ? "test" : "implementation")),
+      ...Array.from({ length: 90 }, (_, i) => typedFile(`repo/web/modB/f${String(i).padStart(3, "0")}.ts`, "implementation")),
+      ...Array.from({ length: 70 }, (_, i) => typedFile(`repo/tests/unit/t${String(i).padStart(3, "0")}.test.ts`, "test")),
+      ...Array.from({ length: 60 }, (_, i) => typedFile(`repo/assets/img/a${String(i).padStart(3, "0")}.svg`, "asset")),
+      ...Array.from({ length: 20 }, (_, i) => typedFile(`repo/core/c${String(i).padStart(2, "0")}.ts`, "implementation"))
+    ];
+    const shape = bodyShape("directory:repo", denseFiles, tuning, undefined, "repo");
+    const alloc = allocatePictureUnits([{ id: "directory:repo", shape, hop: 1 }], 120).get("directory:repo")!;
+    expect(alloc.drawnFiles).toBeLessThanOrEqual(120);
+    expect(alloc.hasVeiled).toBe(true);
+
+    const byId = new Map(alloc.units.filter(unit => unit.kind === "directory").map(unit => [unit.id, unit]));
+    for (const unit of alloc.units) {
+      const parent = unit.parent === undefined ? { x: 0, y: 0, z: 0, radius: shape.radius! } : byId.get(unit.parent)!;
+      expect(parent, `missing parent ${unit.parent} for ${unit.id}`).toBeDefined();
+      expect(Math.hypot(unit.x - parent.x, unit.y - parent.y, unit.z - parent.z) + unit.radius + gaps.margin, unit.id).toBeLessThanOrEqual(parent.radius + 1e-6);
+    }
+    const dirs = alloc.units.filter(unit => unit.kind === "directory");
+    for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) {
+      if (dirs[i].parent !== dirs[j].parent) continue;
+      const dist = Math.hypot(dirs[i].x - dirs[j].x, dirs[i].y - dirs[j].y, dirs[i].z - dirs[j].z);
+      expect(dist, `${dirs[i].id} vs ${dirs[j].id}`).toBeGreaterThanOrEqual(dirs[i].radius + dirs[j].radius + gaps.gap - gaps.gap / 100);
+    }
+    const veiledLeaves = dirs.filter(unit => unit.veiled);
+    expect(veiledLeaves.length).toBeGreaterThan(0);
+    for (const leaf of veiledLeaves) {
+      expect(leaf.veiledContents, leaf.id).toBeDefined();
+      const contents = leaf.veiledContents!;
+      expect(contents.total).toBe(leaf.files);
+      const sumArch = Object.values(contents.archetypes).reduce((s, n) => s + n, 0);
+      expect(sumArch).toBe(leaf.files);
+      expect(contents.dots.length).toBeGreaterThan(0);
+      expect(contents.dots.length).toBeLessThanOrEqual(MAX_VEILED_DOT_SAMPLES);
+      for (const dot of contents.dots) {
+        expect(Math.hypot(dot.x, dot.y, dot.z) + dot.r).toBeLessThanOrEqual(1.0001);
+      }
+    }
+    for (const container of dirs.filter(unit => !unit.veiled)) {
+      expect(container.veiledContents).toBeUndefined();
+    }
   });
 
-  it("passes over a body that draws nothing within its skin, and veils one that alone would pass the limit", () => {
-    // Neither wired to a shown file, so the larger goes first and the small one stays.
-    expect(pictureVeils([body("veiled", 5000, 0), body("a", 10), body("b", 1020)], 1024)).toEqual(new Set(["b"]));
-    expect(pictureVeils([body("alone", 1500, 1500)], 1024)).toEqual(new Set(["alone"]));
+  it("prioritizes nearer hops and preserves an unsplit start archipelago main body while letting hop-0 macro communities take precedence over peripheral islands", () => {
+    const nearFiles = Array.from({ length: 40 }, (_, i) => typedFile(`near/a/f${i}.ts`, "implementation"));
+    const farFiles = Array.from({ length: 40 }, (_, i) => typedFile(`far/a/f${i}.ts`, "implementation"));
+    const near = bodyShape("directory:near", nearFiles, tuning, undefined, "near");
+    const far = bodyShape("directory:far", farFiles, tuning, undefined, "far");
+    const hopAlloc = allocatePictureUnits([
+      { id: "directory:near", shape: near, hop: 0 },
+      { id: "directory:far", shape: far, hop: 2 }
+    ], 50);
+    expect(hopAlloc.get("directory:near")!.drawnFiles).toBe(40);
+    expect(hopAlloc.get("directory:far")!.drawnFiles).toBeLessThanOrEqual(10);
+
+    const mainGroup = Array.from({ length: 51 }, (_, i) => typedFile(`m${i}.ts`, "implementation"));
+    const secondGroup = Array.from({ length: 31 }, (_, i) => typedFile(`s${i}.ts`, "implementation"));
+    const mainShape = bodyShape("m0.ts", mainGroup, tuning, "m0.ts");
+    const secondShape = bodyShape("s0.ts", secondGroup, tuning, "s0.ts");
+    const archAlloc = allocatePictureUnits([
+      { id: "m0.ts", shape: mainShape, hop: 0, whole: true },
+      { id: "s0.ts", shape: secondShape, hop: 0, whole: true }
+    ], 60);
+    expect(archAlloc.get("m0.ts")!.drawnFiles).toBe(50);
+    expect(archAlloc.get("s0.ts")!.drawnFiles).toBe(0);
+    expect(archAlloc.get("s0.ts")!.hasVeiled).toBe(true);
+    expect(archAlloc.get("s0.ts")!.units[0].veiledContents?.total).toBe(30);
   });
 });
 
@@ -888,5 +962,97 @@ describe("a hand of a hub's members", () => {
     };
     for (const { id } of filesOfCount(5, "a/b/")) facing(id, b, a);
     for (const { id } of filesOfCount(128, "a/")) facing(id, a, root);
+  });
+});
+
+describe("Scan-root Flow emergent Leiden community chambers and frosted-marble veiling (2026-12-06)", () => {
+  const candidate = (id: string, path: string, symbols = 0, archetype = "implementation") => ({
+    id,
+    codeRelativePath: path,
+    publicSymbols: Array.from({ length: symbols }, (_, i) => `s${i}`),
+    archetype
+  });
+  const wire = (source: string, target: string, count: number, kind: string): FileConnection<string> => ({
+    source,
+    target,
+    count,
+    forward: count,
+    backward: 0,
+    kind
+  });
+
+  it("packs emergent community chambers with zero 1-cell embryos, attaches frosted-marble veiledContents under tight budgets, and wires popped sub-communities", () => {
+    const groups = ["g0", "g1", "g2", "g3", "g4"];
+    const nodes: ReturnType<typeof candidate>[] = [];
+    const links: FileConnection<string>[] = [];
+    for (const g of groups) {
+      // Three distinct sub-cliques per group joined strongly enough inside `g` to form 5 macro communities, yet
+      // sparsely enough inside `g` that recursive Leiden partitioning recovers all 3 sub-communities.
+      const subs = ["a", "b", "c"].map(tag =>
+        Array.from({ length: 5 }, (_, i) => candidate(`${g}/${tag}${i}.ts`, `${g}/${tag}${i}.ts`, i, tag === "c" ? "test" : "implementation"))
+      );
+      for (const sub of subs) {
+        nodes.push(...sub);
+        for (let i = 0; i < sub.length; i++) for (let j = i + 1; j < sub.length; j++) {
+          links.push(wire(sub[i].id, sub[j].id, 3, "dependency"));
+        }
+      }
+      for (const i of [0, 1]) {
+        links.push(wire(subs[0][i].id, subs[1][i].id, 3, "dependency"));
+        links.push(wire(subs[1][i].id, subs[2][i].id, 3, "dependency"));
+        links.push(wire(subs[2][i].id, subs[0][i].id, 3, "dependency"));
+      }
+    }
+    for (let g = 0; g < groups.length; g++) {
+      links.push(wire(`${groups[g]}/a0.ts`, `${groups[(g + 1) % groups.length]}/a0.ts`, 1, "dependency"));
+    }
+    const comms = emergentCommunities(nodes, links, nodes.map(n => n.id), () => true, { maxCommunities: 8, minCommunities: 5 });
+    expect(comms).toHaveLength(5);
+
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const first = comms[0];
+    expect(first.subCommunities.length).toBeGreaterThanOrEqual(2);
+    const firstFiles = first.files.map(id => byId.get(id)!);
+    const shape = communityBodyShape(first.id, firstFiles, first.subCommunities, tuning);
+    const stepped = communityBodySteps(first.id, firstFiles, first.subCommunities, tuning);
+    let step = stepped.next();
+    while (!step.done) step = stepped.next();
+    expect(step.value).toEqual(shape);
+    expect(shape.members).toHaveLength(first.files.length);
+
+    // Zero 1-cell embryos in packed community chambers.
+    for (const unit of shape.units ?? []) {
+      if (unit.kind === "directory") expect(unit.files).toBeGreaterThanOrEqual(2);
+    }
+
+    // Tight budget on a community body yields frosted-marble `veiledContents` on veiled sub-community chambers!
+    const veiledAlloc = allocatePictureUnits([{ id: first.id, shape, hop: 0 }], 6).get(first.id)!;
+    expect(veiledAlloc.hasVeiled).toBe(true);
+    const veiledSubs = veiledAlloc.units.filter(u => u.kind === "directory" && u.veiled);
+    expect(veiledSubs.length).toBeGreaterThan(0);
+    for (const sub of veiledSubs) {
+      expect(sub.veiledContents, sub.id).toBeDefined();
+      expect(sub.veiledContents!.total).toBe(sub.files);
+      expect(sub.veiledContents!.dots.length).toBeGreaterThan(0);
+    }
+
+    // Unpopped community picture wires the macro clusters together with real bundled reference counts.
+    const unpopped = communityPicture({ communities: comms, links, popped: new Set(), bundles: () => true });
+    expect(unpopped.shells).toHaveLength(comms.length);
+    expect(unpopped.released).toEqual([]);
+    expect(unpopped.wires.length).toBeGreaterThanOrEqual(5);
+
+    // Popping one macro community reveals its coarsened sub-communities (strictly >= 2 files each) wired to peers.
+    const popped = communityPicture({ communities: comms, links, popped: new Set([first.id]), bundles: () => true });
+    expect(popped.shells.some(s => s.id === first.id)).toBe(false);
+    expect(popped.shells.every(s => s.files.length >= 2)).toBe(true);
+    expect(popped.shells.length + popped.released.length).toBeGreaterThan(unpopped.shells.length);
+    expect(popped.wires.length).toBeGreaterThan(0);
+    const subBubble = shape.units?.find(u => u.kind === "directory" && u.parent === undefined);
+    if (subBubble) {
+      const released = innerShape(shape, subBubble.id);
+      expect(released).toBeDefined();
+      expect(released!.radius).toBeCloseTo(subBubble.radius, 6);
+    }
   });
 });

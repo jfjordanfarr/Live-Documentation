@@ -40,10 +40,12 @@ export class SphereOctree {
   readonly end: Int32Array;
   /** The first cell after a cell's subtree; a cell is a leaf when this is its own index plus one. */
   readonly next: Int32Array;
-  /** The mean position of a cell's bodies, its centre of charge when every body carries the same charge. */
+  /** The mean position of a cell's bodies, its centre of charge when every body carries the same charge (or charge-weighted when weights are given). */
   readonly centreX: Float64Array;
   readonly centreY: Float64Array;
   readonly centreZ: Float64Array;
+  /** Total charge weight of a cell's bodies (`end[c] - start[c]` when no per-body weights are provided). */
+  readonly cellWeight: Float64Array;
   /** The smallest box around a cell's bodies. */
   readonly lowX: Float64Array;
   readonly lowY: Float64Array;
@@ -65,9 +67,12 @@ export class SphereOctree {
   /** The next free place of each octant's run while a cell's bodies are sorted. */
   private readonly fill = new Int32Array(8);
 
-  constructor(readonly radii: Float64Array, readonly leafSize: number = LEAF_SIZE) {
+  constructor(readonly radii: Float64Array, readonly leafSize: number = LEAF_SIZE, readonly weights?: Float64Array) {
     if (!radii.every(radius => Number.isFinite(radius) && radius >= 0)) throw new Error("An octree's spheres need finite, nonnegative radii.");
     if (!(Number.isInteger(leafSize) && leafSize >= 1)) throw new Error("An octree's leaves must hold at least one body.");
+    if (weights && (weights.length !== radii.length || !weights.every(w => Number.isFinite(w) && w >= 0))) {
+      throw new Error("An octree's charge weights must be finite and nonnegative, one per sphere.");
+    }
     const count = this.count = radii.length;
     const cells = Math.max(1, 2 * count - 1);
     this.order = new Int32Array(count);
@@ -79,6 +84,7 @@ export class SphereOctree {
     this.centreX = new Float64Array(cells);
     this.centreY = new Float64Array(cells);
     this.centreZ = new Float64Array(cells);
+    this.cellWeight = new Float64Array(cells);
     this.lowX = new Float64Array(cells);
     this.lowY = new Float64Array(cells);
     this.lowZ = new Float64Array(cells);
@@ -149,8 +155,8 @@ export class SphereOctree {
 
   /** Make the cell of order[start, end) inside the grid cube at (cx, cy, cz) of half-side `half`, and its subtree. */
   private split(start: number, end: number, cx: number, cy: number, cz: number, half: number, depth: number, level: number): void {
-    const x = this.positions, cell = this.cellCount++;
-    let lx = Infinity, ly = Infinity, lz = Infinity, hx = -Infinity, hy = -Infinity, hz = -Infinity, sx = 0, sy = 0, sz = 0, largest = 0;
+    const x = this.positions, w = this.weights, cell = this.cellCount++;
+    let lx = Infinity, ly = Infinity, lz = Infinity, hx = -Infinity, hy = -Infinity, hz = -Infinity, sx = 0, sy = 0, sz = 0, sw = 0, largest = 0;
     for (let p = start; p < end; p++) {
       const body = this.order[p], a = 3 * body, px = x[a], py = x[a + 1], pz = x[a + 2];
       if (this.radii[body] > largest) largest = this.radii[body];
@@ -160,7 +166,8 @@ export class SphereOctree {
       if (py > hy) hy = py;
       if (pz < lz) lz = pz;
       if (pz > hz) hz = pz;
-      sx += px; sy += py; sz += pz;
+      if (w) { const bw = w[body]; sw += bw; sx += bw * px; sy += bw * py; sz += bw * pz; }
+      else { sx += px; sy += py; sz += pz; }
     }
     const count = end - start, width = Math.max(hx - lx, hy - ly, hz - lz);
     this.start[cell] = start; this.end[cell] = end;
@@ -168,9 +175,13 @@ export class SphereOctree {
     this.highX[cell] = hx; this.highY[cell] = hy; this.highZ[cell] = hz;
     this.width[cell] = width;
     this.largest[cell] = largest;
+    this.cellWeight[cell] = w ? sw : count;
     // Bodies at one point have that point as their centre exactly, which a sum divided back might miss by a rounding.
     if (width === 0) { this.centreX[cell] = lx; this.centreY[cell] = ly; this.centreZ[cell] = lz; }
-    else { this.centreX[cell] = sx / count; this.centreY[cell] = sy / count; this.centreZ[cell] = sz / count; }
+    else if (w) {
+      if (sw > 0) { this.centreX[cell] = sx / sw; this.centreY[cell] = sy / sw; this.centreZ[cell] = sz / sw; }
+      else { this.centreX[cell] = (lx + hx) / 2; this.centreY[cell] = (ly + hy) / 2; this.centreZ[cell] = (lz + hz) / 2; }
+    } else { this.centreX[cell] = sx / count; this.centreY[cell] = sy / count; this.centreZ[cell] = sz / count; }
     this.next[cell] = cell + 1;
     if (count <= this.leafSize || width === 0) return;
     const bounds = this.bounds, at = 9 * level;

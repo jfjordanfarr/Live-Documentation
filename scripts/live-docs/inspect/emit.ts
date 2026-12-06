@@ -9,6 +9,7 @@
 
 import path from "node:path";
 
+import { type GraphCommunitiesResult } from "@live-documentation/engine/live-docs/communities";
 import { entryWords, lineSpansWords, NOT_READ, PARTLY_READ, symbolName } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { leftUnlinkedByReason } from "@live-documentation/engine/live-docs/leftUnlinked";
@@ -519,6 +520,68 @@ export function emitGroups(result: FileGroups, graph: LiveDocGraph, json: boolea
   console.log(`Alone: ${count(alone.length, "file")}`);
   for (const codePath of alone) {
     console.log(`  ${where(codePath)}`);
+  }
+}
+
+/**
+ * Emits the emergent Leiden communities of the graph's main connected component:
+ * the headless CLI counterpart of 3D Local Map Flow at `Context: Scan root`,
+ * powered by the exact same shared engine (`@live-documentation/engine/live-docs/communities`).
+ */
+export function emitCommunities(
+  result: GraphCommunitiesResult,
+  graph: LiveDocGraph,
+  json: boolean,
+  verbose: boolean = false
+): void {
+  if (json) {
+    console.log(JSON.stringify({ kind: "communities" as const, ...result }, null, 2));
+    return;
+  }
+
+  const count = (n: number, singular: string, plural = `${singular}s`): string => `${n} ${n === 1 ? singular : plural}`;
+  const where = (codePath: string): string => {
+    const docPath = graph.files[codePath]?.docPath;
+    return docPath ? `${codePath} [${docPath}]` : codePath;
+  };
+  const { mainComponent, crossLinks, otherGroups, alone } = result;
+  const qText = mainComponent.modularity.toFixed(4);
+
+  if (!mainComponent.partitioned) {
+    console.log(
+      `Main component (${count(mainComponent.memberCount, "file")}) kept unsplit (modularity Q = ${qText}, reason: ${mainComponent.reason ?? "unsplit"}); ` +
+      `${count(otherGroups.length, "other group")}, ${count(alone.length, "file")} alone.`
+    );
+    return;
+  }
+
+  const comms = mainComponent.communities;
+  console.log(
+    `Main component: ${count(mainComponent.memberCount, "file")} in ${count(comms.length, "emergent community", "emergent communities")} ` +
+    `(Leiden modularity Q = ${qText}); ${count(otherGroups.length, "other group")}, ${count(alone.length, "file")} alone.`
+  );
+  console.log("Communities, largest first, each named by its internal-centrality hub:");
+  const width = String(comms[0]?.files.length ?? 0).length;
+  for (const comm of comms) {
+    const subsNote = comm.subCommunities.length > 0
+      ? `, ${count(comm.subCommunities.length, "sub-community", "sub-communities")}`
+      : "";
+    console.log(`  ${String(comm.files.length).padStart(width)} files  ${comm.name}  (${where(comm.hub)}${subsNote})`);
+    if (verbose && comm.subCommunities.length > 0) {
+      for (const sub of comm.subCommunities) {
+        console.log(`      ${String(sub.files.length).padStart(width)} files  ${sub.name}  (${sub.hub})`);
+      }
+    }
+  }
+  if (crossLinks.length > 0) {
+    const limit = verbose ? crossLinks.length : Math.min(15, crossLinks.length);
+    console.log(`Cross-community reference bundles (${crossLinks.length}):`);
+    for (const link of crossLinks.slice(0, limit)) {
+      console.log(`  ${link.sourceName} <-> ${link.targetName}: ${count(link.references, "reference")}`);
+    }
+    if (crossLinks.length > limit) {
+      console.log(`  … and ${crossLinks.length - limit} more, pass --verbose to list all`);
+    }
   }
 }
 

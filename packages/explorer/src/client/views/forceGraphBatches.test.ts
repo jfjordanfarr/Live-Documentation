@@ -1,7 +1,9 @@
 import { Color, InstancedMesh, Matrix4, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3, type WebGLRenderer } from "three";
 import { describe, expect, it } from "vitest";
 
-import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, screenWireIntersectsFrustum, type SpatialWrapperUnit } from "./forceGraphBatches";
+import { choosePalette, DEFAULT_PALETTE, GRAPHITE_VIVID, PAPER, unitChannels } from "../palette";
+import { veiledBagTint } from "./forceGraphAppearance";
+import { createSpatialBuffers, DEFAULT_VEIL_FROST, drawSpatialGraphOnChange, pickedAt, screenWireIntersectsFrustum, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { wrapperHull, type GroupShape } from "./forceGraphWrappers";
 
 interface Node { id: string; publicSymbols: string[]; x: number; y: number; z: number; radius: number; color: string; ring?: string }
@@ -718,6 +720,76 @@ describe("3D straight wires, solid occlusion, dynamic cluster-calibrated depth f
     expect(drawnUnits[codeSlot].hollow).toBeUndefined();
     expect(fileHollow.getX(unsupportedSlot)).toBe(1);
     expect(drawnUnits[unsupportedSlot].hollow).toBe(true);
+    buffers.dispose();
+  });
+});
+
+describe("frosted marble-atlas veiled membranes (2026-12-06)", () => {
+  it("derives veiled bag tints strictly from the active palette across dark Graphite Vivid and light Paper with zero assumed hues", () => {
+    for (const palette of [GRAPHITE_VIVID, PAPER]) {
+      expect(veiledBagTint({ implementation: 10 }, palette)).toBe(palette.kind.implementation);
+      expect(veiledBagTint({ test: 7 }, palette)).toBe(palette.kind.test);
+      expect(veiledBagTint({ "related-doc": 4 }, palette)).toBe(palette.kind.document);
+      expect(veiledBagTint({ asset: 3 }, palette)).toBe(palette.kind.asset);
+      expect(veiledBagTint({ unsupported: 5 }, palette)).toBe(palette.kind.other);
+      expect(veiledBagTint({}, palette)).toBe(palette.scene.skin);
+      const mixed = veiledBagTint({ implementation: 5, test: 5 }, palette);
+      expect(mixed).not.toBe(palette.kind.implementation);
+      expect(mixed).not.toBe(palette.kind.test);
+      expect(mixed).toMatch(/^#[0-9a-f]{6}$/);
+    }
+    expect(veiledBagTint({ test: 5 }, GRAPHITE_VIVID)).not.toBe(veiledBagTint({ test: 5 }, PAPER));
+  });
+
+  it("uploads independent uFrost uniform, per-balloon sRGB semantic tints, and responds to palette recolour", () => {
+    const { buffers, scene, draw } = setup(n => !n.id.startsWith("shell:"));
+    const shell = node("shell:s", 0, 0, 0, 30);
+    const tintHex = veiledBagTint({ test: 12 }, GRAPHITE_VIVID);
+    const units: SpatialWrapperUnit[] = [
+      { id: "s/open", kind: "directory", x: -10, y: 0, z: 0, radius: 10, reach: 10, veiled: false },
+      {
+        id: "s/veiled", kind: "directory", x: 10, y: 0, z: 0, radius: 10, reach: 10, veiled: true,
+        veilTint: tintHex,
+        veilContents: { archetypes: { test: 12 }, total: 12, dots: [{ x: 0.1, y: -0.2, z: 0.3, r: 0.15, archetype: "test" }] }
+      }
+    ];
+    const hull = wrapperHull({ seed: "shell:s", members: [{ id: "a", x: -15, y: 0, z: 0, radius: 4 }, { id: "b", x: 15, y: 0, z: 0, radius: 4 }] }, 6);
+    buffers.setData({ nodes: [shell], links: [] });
+    buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => units);
+    buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: null, popping: new Set() });
+
+    const balloons = scene.getObjectByName("Spatial shell balloons") as InstancedMesh;
+    const mat = balloons.material as unknown as { uniforms: Record<string, { value: number }> };
+    expect(mat.uniforms.uFrost.value).toBe(DEFAULT_VEIL_FROST);
+    expect(mat.uniforms.uGroundLight.value).toBe(0);
+
+    buffers.setVeilFrost(0.35);
+    expect(mat.uniforms.uFrost.value).toBeCloseTo(0.35, 6);
+    buffers.setVeilFrost(2.5);
+    expect(mat.uniforms.uFrost.value).toBe(1);
+    buffers.setVeilFrost(-0.2);
+    expect(mat.uniforms.uFrost.value).toBe(0);
+    buffers.setVeilFrost(DEFAULT_VEIL_FROST);
+
+    draw();
+    const drawnUnits = balloons.userData.spatialUnits as Array<{ id: string; veiled: boolean }>;
+    const tintAttr = balloons.geometry.getAttribute("spatialTint");
+    const veiledSlot = drawnUnits.findIndex(u => u.id === "s/veiled");
+    const openSlot = drawnUnits.findIndex(u => u.id === "s/open");
+    const expectedVeilRgb = unitChannels(tintHex);
+    const expectedSkinRgb = unitChannels(GRAPHITE_VIVID.scene.skin);
+    expect(tintAttr.getX(veiledSlot)).toBeCloseTo(expectedVeilRgb[0], 5);
+    expect(tintAttr.getY(veiledSlot)).toBeCloseTo(expectedVeilRgb[1], 5);
+    expect(tintAttr.getZ(veiledSlot)).toBeCloseTo(expectedVeilRgb[2], 5);
+    expect(tintAttr.getX(openSlot)).toBeCloseTo(expectedSkinRgb[0], 5);
+
+    // Switching to Paper updates uGroundLight to 1 cleanly; restore default palette afterwards.
+    choosePalette("paper");
+    buffers.recolour();
+    expect(mat.uniforms.uGroundLight.value).toBe(1);
+    choosePalette(DEFAULT_PALETTE);
+    buffers.recolour();
+    expect(mat.uniforms.uGroundLight.value).toBe(0);
     buffers.dispose();
   });
 });

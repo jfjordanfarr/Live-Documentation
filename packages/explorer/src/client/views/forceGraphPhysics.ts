@@ -186,13 +186,20 @@ export class SpatialField {
    * the forces, so the picture still rests where the forces balance.
    */
   constructor(readonly radii: Float64Array, readonly springs: readonly FieldSpring[], readonly settings: FieldSettings, private readonly direction: PairDirection,
-    readonly softness?: Float64Array, readonly mass?: Float64Array, readonly lifts: readonly FieldLift[] = []) {
+    readonly softness?: Float64Array, readonly mass?: Float64Array, readonly lifts: readonly FieldLift[] = [],
+    readonly chargeWeight?: Float64Array, readonly gravityWeight?: Float64Array) {
     if (!radii.every(radius => Number.isFinite(radius) && radius > 0)) throw new Error("Every sphere needs a finite positive radius.");
     if (softness && (softness.length !== radii.length || !softness.every(value => Number.isFinite(value) && value > 0 && value <= 1))) {
       throw new Error("A sphere's softness is a share of the collision's stiffness, above zero and at most one, one per sphere.");
     }
     if (mass && (mass.length !== radii.length || !mass.every(value => Number.isFinite(value) && value >= 1))) {
       throw new Error("A sphere's mass is a finite number of files' weight, one at the least, one per sphere.");
+    }
+    if (chargeWeight && (chargeWeight.length !== radii.length || !chargeWeight.every(value => Number.isFinite(value) && value >= 0))) {
+      throw new Error("A sphere's charge weight must be finite and nonnegative, one per sphere.");
+    }
+    if (gravityWeight && (gravityWeight.length !== radii.length || !gravityWeight.every(value => Number.isFinite(value) && value >= 0))) {
+      throw new Error("A sphere's gravity weight must be finite and nonnegative, one per sphere.");
     }
     for (const value of [settings.charge, settings.gravity, settings.collisionGap, settings.collisionStiffness, settings.tether, settings.approximation]) {
       if (!(Number.isFinite(value) && value >= 0)) throw new Error("The field's constants must be finite and nonnegative.");
@@ -263,7 +270,7 @@ export class SpatialField {
     const n = this.count, approximate = this.settings.approximation > 0;
     return {
       stiffness: new Float64Array(n),
-      tree: approximate ? new SphereOctree(this.radii) : null,
+      tree: approximate ? new SphereOctree(this.radii, undefined, this.chargeWeight) : null,
       found: new Int32Array(approximate ? n : 0),
       push: new Float64Array(approximate ? 3 * n : 0),
       pushStiffness: new Float64Array(approximate ? n : 0)
@@ -339,7 +346,7 @@ export class SpatialField {
     const { charge, collisionGap, collisionStiffness } = this.settings;
     const range2 = range * range;
     let { energy, overlaps, worstOverlap, greatest: greatestStiffness } = progress;
-    const mass = this.mass;
+    const mass = this.mass, chargeWeight = this.chargeWeight;
     if (charge === 0 && collisionStiffness === 0) {
       // With neither pair interaction enabled, only the already summed springs contribute stiffness.
       for (let i = from; i < to; i++) greatestStiffness = Math.max(greatestStiffness, mass ? pairStiffness[i] / mass[i] : pairStiffness[i]);
@@ -347,7 +354,7 @@ export class SpatialField {
       return;
     }
     for (let i = from; i < to; i++) {
-      const a = 3 * i, ax = x[a], ay = x[a + 1], az = x[a + 2], radius = this.radii[i];
+      const a = 3 * i, ax = x[a], ay = x[a + 1], az = x[a + 2], radius = this.radii[i], wi = chargeWeight ? chargeWeight[i] : 1;
       // Each pair visits this end in the same order; keep its sum in registers instead of writing the array each time.
       let fx = out[a], fy = out[a + 1], fz = out[a + 2];
       let stiffness = pairStiffness[i];
@@ -361,14 +368,16 @@ export class SpatialField {
         }
         const r = Math.sqrt(r2);
         let radialStiffness = 0;
-        if (r2 < range2 && charge > 0) {
-          if (measureEnergy) energy += range <= 1 ? charge * (range - r) : r >= 1 ? offset - charge * Math.log(r) : charge * (1 - r) + offset;
-          const k = charge / (r < 1 ? r : r2);
+        const pairWeight = chargeWeight ? wi * chargeWeight[j] : 1;
+        if (r2 < range2 && charge > 0 && pairWeight > 0) {
+          const q = charge * pairWeight;
+          if (measureEnergy) energy += pairWeight * (range <= 1 ? charge * (range - r) : r >= 1 ? offset - charge * Math.log(r) : charge * (1 - r) + offset);
+          const k = q / (r < 1 ? r : r2);
           fx += k * dx; fy += k * dy; fz += k * dz;
           out[b] -= k * dx; out[b + 1] -= k * dy; out[b + 2] -= k * dz;
           // The capped force below one unit is constant radially; beyond it the positive radial curvature is q/r².
           // Transverse repulsion curvature is negative and cannot increase this upper bound.
-          if (r >= 1) radialStiffness += charge / r2;
+          if (r >= 1) radialStiffness += q / r2;
         }
         const clearance = radius + this.radii[j] + collisionGap;
         if (r < clearance && collisionStiffness > 0) {
@@ -447,24 +456,26 @@ export class SpatialField {
     if (charge > 0) {
       const theta2 = approximation * approximation, range2 = range * range, bounded = Number.isFinite(range);
       const potentialAt = (r: number): number => range <= 1 ? charge * (range - r) : r >= 1 ? offset - charge * Math.log(r) : charge * (1 - r) + offset;
-      const { order, start, end, next, centreX, centreY, centreZ, width } = tree, cells = tree.cellCount;
+      const { order, start, end, next, centreX, centreY, centreZ, width, cellWeight } = tree, cells = tree.cellCount;
+      const chargeWeight = this.chargeWeight;
       let pushEnergy = progress.pushEnergy;
       // The spheres in the tree's order, so that one sphere's walk finds the cells the last one read still near at hand.
       for (let p = from; p < to; p++) {
-        const i = order[p], a = 3 * i, ax = x[a], ay = x[a + 1], az = x[a + 2];
+        const i = order[p], a = 3 * i, ax = x[a], ay = x[a + 1], az = x[a + 2], wi = chargeWeight ? chargeWeight[i] : 1;
         let fx = 0, fy = 0, fz = 0, stiffness = 0, potential = 0;
-        for (let c = 0; c < cells;) {
+        if (wi > 0) for (let c = 0; c < cells;) {
           const after = next[c], first = start[c], last = end[c];
           if (bounded && tree.nearest2(c, ax, ay, az) >= range2) { c = after; continue; }
           if (p < first || p >= last) {
             const dx = ax - centreX[c], dy = ay - centreY[c], dz = az - centreZ[c], d2 = dx * dx + dy * dy + dz * dz;
             // Only a cell eligible to be taken whole needs its farthest corner checked against the reach.
             if (width[c] * width[c] < theta2 * d2 && (!bounded || tree.farthest2(c, ax, ay, az) < range2)) {
-              if (d2 < range2) {
-                const bodies = last - first, d = Math.sqrt(d2), k = bodies * charge / (d < 1 ? d : d2);
+              const weightSum = cellWeight[c];
+              if (d2 < range2 && weightSum > 0) {
+                const pairW = wi * weightSum, d = Math.sqrt(d2), k = pairW * charge / (d < 1 ? d : d2);
                 fx += k * dx; fy += k * dy; fz += k * dz;
-                if (d >= 1) stiffness += bodies * charge / d2;
-                if (measureEnergy) potential += bodies * potentialAt(d);
+                if (d >= 1) stiffness += pairW * charge / d2;
+                if (measureEnergy) potential += pairW * potentialAt(d);
               }
               c = after;
               continue;
@@ -473,7 +484,9 @@ export class SpatialField {
           if (after === c + 1) {
             for (let q = first; q < last; q++) {
               if (q === p) continue;
-              const j = order[q], b = 3 * j;
+              const j = order[q], wj = chargeWeight ? chargeWeight[j] : 1;
+              if (!(wj > 0)) continue;
+              const b = 3 * j;
               let dx = ax - x[b], dy = ay - x[b + 1], dz = az - x[b + 2];
               let r2 = dx * dx + dy * dy + dz * dz;
               if (r2 === 0) {
@@ -482,10 +495,10 @@ export class SpatialField {
                 dx = unit.x * side; dy = unit.y * side; dz = unit.z * side; r2 = 1e-18;
               }
               if (r2 >= range2) continue;
-              const r = Math.sqrt(r2), k = charge / (r < 1 ? r : r2);
+              const pairW = wi * wj, r = Math.sqrt(r2), k = pairW * charge / (r < 1 ? r : r2);
               fx += k * dx; fy += k * dy; fz += k * dz;
-              if (r >= 1) stiffness += charge / r2;
-              if (measureEnergy) potential += potentialAt(r);
+              if (r >= 1) stiffness += pairW * charge / r2;
+              if (measureEnergy) potential += pairW * potentialAt(r);
             }
           }
           c++;
@@ -512,25 +525,49 @@ export class SpatialField {
         greatestStiffness = Math.max(greatestStiffness, this.mass ? stiffness / this.mass[i] : stiffness);
       }
     }
+    let gravityStiffness = gravity;
     if (gravity > 0) {
       const separation = this.settings.componentSeparation ?? 0;
+      const gWeight = this.gravityWeight;
+      if (gWeight) {
+        gravityStiffness = 0;
+        for (let i = 0; i < this.count; i++) {
+          const gi = gravity * gWeight[i] / (this.mass ? this.mass[i] : 1);
+          if (gi > gravityStiffness) gravityStiffness = gi;
+        }
+      }
       if (separation === 0) {
-        for (let k = 0; k < x.length; k++) {
-          if (measureEnergy) energy += gravity * x[k] * x[k] / 2;
-          out[k] -= gravity * x[k];
+        if (gWeight) {
+          for (let i = 0; i < this.count; i++) {
+            const g = gravity * gWeight[i], a = 3 * i;
+            for (let k = a; k < a + 3; k++) {
+              if (measureEnergy) energy += g * x[k] * x[k] / 2;
+              out[k] -= g * x[k];
+            }
+          }
+        } else {
+          for (let k = 0; k < x.length; k++) {
+            if (measureEnergy) energy += gravity * x[k] * x[k] / 2;
+            out[k] -= gravity * x[k];
+          }
         }
       } else {
         for (const group of this.groups()) {
+          let weightSum = 0;
+          if (gWeight) for (const i of group) weightSum += gWeight[i];
+          else weightSum = group.length;
+          if (!(weightSum > 0)) continue;
           for (let axis = 0; axis < 3; axis++) {
             let mean = 0;
-            for (const i of group) mean += x[3 * i + axis];
-            mean /= group.length;
-            const commonPull = gravity * (1 - separation) * mean;
-            if (measureEnergy) energy += group.length * commonPull * mean / 2;
+            for (const i of group) mean += (gWeight ? gWeight[i] : 1) * x[3 * i + axis];
+            mean /= weightSum;
+            const commonCoeff = gravity * (1 - separation);
+            if (measureEnergy) energy += weightSum * commonCoeff * mean * mean / 2;
             for (const i of group) {
+              const w = gWeight ? gWeight[i] : 1, g = gravity * w;
               const k = 3 * i + axis, local = x[k] - mean;
-              out[k] -= gravity * local + commonPull;
-              if (measureEnergy) energy += gravity * local * local / 2;
+              out[k] -= g * local + w * commonCoeff * mean;
+              if (measureEnergy) energy += g * local * local / 2;
             }
           }
         }
@@ -562,7 +599,7 @@ export class SpatialField {
     }
     // Component gravity has eigenvalues g internally and g * (1 - separation) in translation: g still bounds both, and
     // per unit of a heavy sphere's mass they are less.
-    const stiffness = greatestStiffness + gravity + tetherStiffness;
+    const stiffness = greatestStiffness + gravityStiffness + tetherStiffness;
     if (!out.every(Number.isFinite) || !Number.isFinite(stiffness)) throw new Error("The spatial field produced non-finite forces or stiffness.");
     if (measureEnergy) return { energy, stiffness, overlaps, worstOverlap };
     // The browser asks how far the picture moved, not for its potential energy. Retain the sampled positions so a

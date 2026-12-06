@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getDefaultTuning } from "../persistence/local-storage";
 import { linkPulls, type SpatialLink } from "./forceGraphLayout";
-import { componentLandmarks, componentMembers, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, spatialScope, startHops, startOf, structureSeeds, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
+import { communityShellId, componentLandmarks, componentMembers, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, emergentCommunities, isCommunityShellId, spatialScope, startHops, startOf, structureSeeds, subCommunityShellId, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
 
 const node = (id: string, more: Partial<StartableNode> = {}): StartableNode => ({ id, publicSymbols: [], ...more });
 const link = (source: string, target: string, kind = "dependency"): SpatialLink<StartableNode> => ({ source, target, count: 1, kind });
@@ -187,5 +187,54 @@ describe("where a picture starts with nothing asked about", () => {
     expect(startOf([], [], "flow", flow)).toEqual(new Set());
     // A structure picture without a root hub (none built yet) starts as the flow one would.
     expect(startOf([node("lone")], [], "structure", structure)).toEqual(new Set(["lone"]));
+  });
+});
+
+describe("Scan-root Flow emergent Leiden communities adapter", () => {
+  it("delegates cleanly to the shared engine with shell ids, disambiguated hub names, directory independence, and modularity floor", () => {
+    expect(isCommunityShellId(communityShellId("src/a.ts"))).toBe(true);
+    expect(isCommunityShellId(subCommunityShellId("src/a.ts"))).toBe(true);
+    expect(isCommunityShellId("shell:src")).toBe(false);
+
+    // Five tightly connected cliques joined sparsely in a ring, with colliding hub basenames (`index.ts`).
+    const cliques = ["alpha", "beta", "gamma", "delta", "epsilon"];
+    const nodes: StartableNode[] = [];
+    const links: SpatialLink<StartableNode>[] = [];
+    for (const name of cliques) {
+      const ids = [`${name}/index.ts`, `${name}/a.ts`, `${name}/b.ts`, `${name}/c.ts`, `${name}/d.ts`, `${name}/e.ts`];
+      for (const id of ids) nodes.push(node(id, { codeRelativePath: id }));
+      for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+        links.push({ source: ids[i], target: ids[j], count: i === 0 ? 4 : 2, kind: "dependency" });
+      }
+    }
+    for (let c = 0; c < cliques.length; c++) {
+      links.push({ source: `${cliques[c]}/index.ts`, target: `${cliques[(c + 1) % cliques.length]}/index.ts`, count: 1, kind: "dependency" });
+    }
+    const members = nodes.map(n => n.id);
+    const comms = emergentCommunities(nodes, links, members, flow, { maxCommunities: 8, minCommunities: 5 });
+    expect(comms).toHaveLength(5);
+    for (const comm of comms) {
+      const prefix = comm.hub.split("/")[0];
+      expect(comm.files).toHaveLength(6);
+      expect(comm.files.every(id => id.startsWith(`${prefix}/`))).toBe(true);
+      expect(comm.name).toBe(`${prefix}/index.ts`);
+      expect(isCommunityShellId(comm.id)).toBe(true);
+      // Cohesive 6-file clique produces zero fake sub-communities and zero 1-cell embryos.
+      expect(comm.subCommunities).toEqual([]);
+    }
+    // Identical partition when input arrays are reversed or directory paths scrambled.
+    const reversed = emergentCommunities([...nodes].reverse(), [...links].reverse(), [...members].reverse(), flow, { maxCommunities: 8, minCommunities: 5 });
+    expect(reversed).toEqual(comms);
+    const scrambledNodes = nodes.map(n => ({ ...n, codeRelativePath: `flat/${n.id.replace("/", "_")}` }));
+    const scrambled = emergentCommunities(scrambledNodes, links, members, flow, { maxCommunities: 8, minCommunities: 5 });
+    expect(scrambled.map(c => c.files)).toEqual(comms.map(c => c.files));
+
+    // Flat complete clique refuses to split (modularity floor guard).
+    const cliqueNodes = Array.from({ length: 16 }, (_, i) => node(`c/f${i}.ts`, { codeRelativePath: `c/f${i}.ts` }));
+    const cliqueLinks: SpatialLink<StartableNode>[] = [];
+    for (let i = 0; i < cliqueNodes.length; i++) for (let j = i + 1; j < cliqueNodes.length; j++) {
+      cliqueLinks.push({ source: cliqueNodes[i].id, target: cliqueNodes[j].id, count: 1, kind: "dependency" });
+    }
+    expect(emergentCommunities(cliqueNodes, cliqueLinks, cliqueNodes.map(n => n.id), flow)).toEqual([]);
   });
 });

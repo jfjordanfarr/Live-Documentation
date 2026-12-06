@@ -28,7 +28,8 @@
 import type { ForceGraphTuning } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { seededDirection, spatialNodeRadius, type Placed, type SpatialNode } from "./forceGraphLayout";
-import type { BodyUnit, GroupMember, GroupShape } from "./forceGraphWrappers";
+import type { EmergentCommunityShell, EmergentSubCommunityShell } from "./forceGraphScope";
+import type { BodyUnit, GroupMember, GroupShape, VeiledBagContents, VeiledDotSample } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
 
 /** The id of a directory's shell, outside the files' and the hubs' namespaces. */
@@ -582,14 +583,13 @@ function enclose(id: string, units: BodyNode[], gaps: BodyGaps, centre?: string)
 
 /**
  * The most files a body draws within its skins (2026-11-06, second round), and a picture within all of them: over it,
- * the bubbles whose files would pass it are drawn veiled, their files unseen; the label keeps the true count. It was
- * 1,024 until 2026-11-22, set by the cost of drawing spheres in the software renderer this repository's pictures were
- * then taken in. Measured that day on this repository with nothing asked, drawing 1,152 files within skins took no
- * longer a frame than drawing 446, on a graphics card or with WebGL in software and the processor slowed four times,
- * and at 1,024 the start veiled either its main body or its 32 smallest groups; so root raised it to 2,048, where this
- * repository veils nothing, as an interim number until a larger picture says where a budget buys frames.
+ * the outside-in fair allocator (`allocatePictureUnits`, 2026-12-06) shares the budget across bodies and veils only
+ * the deepest or below-clickable-target chambers as frosted-marble leaves; labels keep the true counts. Raised to 4,096
+ * on 2026-12-06 after hardware GPU (RTX 3090, 55.6–60.2 fps) and 4×-throttled SwiftShader benchmarks showed 4,096 is
+ * the sweet spot (opening medium repositories 100% while matching 2,048 within 1.5% on SwiftShader and avoiding the
+ * 6,144 frame-time cliff).
  */
-export const DRAWN_FILES = 2048;
+export const DRAWN_FILES = 4096;
 
 /**
  * A body's packing of its files, as the tuning sizes them, built from the leaves (2026-11-06, second round). A directory
@@ -627,8 +627,161 @@ export function* bodySteps<N extends SpatialNode & { codeRelativePath?: string; 
   return assembled(seed, root, gaps, centre);
 }
 
+/**
+ * Pack an emergent community's files into nested chambers derived purely from its coarsened Leiden sub-communities
+ * (zero directory boundaries, zero 1-cell embryos, 2026-12-06): each multi-file sub-community (`>= 2` files) forms an
+ * inner chamber packed via `enclose`, while loose files stand directly as file spheres inside the outer skin. Yields
+ * once per inner chamber so packing spreads smoothly over frames just like `bodySteps`.
+ */
+export function* communityBodySteps<N extends SpatialNode & { codeRelativePath?: string; archetype?: string }>(
+  seed: string,
+  files: readonly N[],
+  subCommunities: readonly EmergentSubCommunityShell[],
+  tuning: ForceGraphTuning
+): BodyBuilding {
+  const gaps = bodyGaps(tuning);
+  const byId = new Map(files.map(file => [file.id, file]));
+  const fileUnit = (file: N): BodyNode => ({
+    id: file.id,
+    kind: "file",
+    radius: spatialNodeRadius(file, tuning),
+    files: 1,
+    archetype: file.archetype,
+    children: []
+  });
+  const multiSubs = subCommunities
+    .map(sub => ({ id: sub.id, resolved: sub.files.flatMap(id => byId.get(id) ?? []) }))
+    .filter(entry => entry.resolved.length >= 2);
+  if (multiSubs.length < 2) {
+    const units = files.map(fileUnit);
+    const root = enclose(seed, units, gaps);
+    yield;
+    return assembled(seed, root, gaps);
+  }
+  const covered = new Set<string>();
+  const topUnits: BodyNode[] = [];
+  for (const sub of multiSubs) {
+    for (const file of sub.resolved) covered.add(file.id);
+    topUnits.push(enclose(sub.id, sub.resolved.map(fileUnit), gaps));
+    yield;
+  }
+  // Any loose file not inside a multi-file sub-community stands directly as a bare file sphere (never a 1-cell embryo).
+  for (const file of files) {
+    if (!covered.has(file.id)) topUnits.push(fileUnit(file));
+  }
+  const root = enclose(seed, topUnits, gaps);
+  yield;
+  return assembled(seed, root, gaps);
+}
+
+/** Synchronous companion to `communityBodySteps` for unit tests and headless layout checks. */
+export function communityBodyShape<N extends SpatialNode & { codeRelativePath?: string; archetype?: string }>(
+  seed: string,
+  files: readonly N[],
+  subCommunities: readonly EmergentSubCommunityShell[],
+  tuning: ForceGraphTuning
+): GroupShape {
+  const steps = communityBodySteps(seed, files, subCommunities, tuning);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** One emergent community shell drawn in Scan-root 3D Flow (macro community or popped sub-community). */
+export interface CommunityShell {
+  id: string;
+  hub: string;
+  name: string;
+  files: readonly string[];
+  subCommunities: readonly EmergentSubCommunityShell[];
+  /** Parent macro community id when this shell is a popped sub-community. */
+  parentId?: string;
+}
+
+/** Visible emergent shells, released files, and bundled reference wires for Scan-root 3D Flow. */
+export interface CommunityPicture<T extends string = string> {
+  shells: CommunityShell[];
+  released: string[];
+  wires: FileConnection<T>[];
+}
+
+/**
+ * Partition emergent communities into visible shells (unpopped macro communities, plus coarsened multi-file
+ * sub-community shells of popped macro communities), released files, and bundled reference wires. Strictly enforces
+ * zero 1-cell embryos: any singleton or loose file is released directly as a free sphere.
+ */
+export function communityPicture<T extends string>(source: {
+  communities: readonly EmergentCommunityShell[];
+  links: readonly FileConnection<T>[];
+  popped: ReadonlySet<string>;
+  bundles: (link: FileConnection<T>) => boolean;
+}): CommunityPicture<T> {
+  const shells: CommunityShell[] = [];
+  const released: string[] = [];
+  const ends = new Map<string, string>();
+  for (const community of source.communities) {
+    if (community.files.length < 2) {
+      for (const file of community.files) { released.push(file); ends.set(file, file); }
+      continue;
+    }
+    if (!source.popped.has(community.id)) {
+      shells.push({
+        id: community.id,
+        hub: community.hub,
+        name: community.name,
+        files: community.files,
+        subCommunities: community.subCommunities
+      });
+      for (const file of community.files) ends.set(file, community.id);
+    } else if (community.subCommunities.length >= 2 && community.files.length > 12) {
+      const covered = new Set<string>();
+      for (const sub of community.subCommunities) {
+        for (const file of sub.files) covered.add(file);
+        if (sub.files.length < 2 || source.popped.has(sub.id)) {
+          for (const file of sub.files) { released.push(file); ends.set(file, file); }
+        } else {
+          shells.push({
+            id: sub.id,
+            hub: sub.hub,
+            name: sub.name,
+            files: sub.files,
+            subCommunities: [],
+            parentId: community.id
+          });
+          for (const file of sub.files) ends.set(file, sub.id);
+        }
+      }
+      for (const file of community.files) {
+        if (!covered.has(file)) { released.push(file); ends.set(file, file); }
+      }
+    } else {
+      for (const file of community.files) { released.push(file); ends.set(file, file); }
+    }
+  }
+  released.sort();
+  const wires = new Map<string, FileConnection<T>>();
+  for (const link of source.links) {
+    if (!source.bundles(link)) continue;
+    const a = ends.get(link.source), b = ends.get(link.target);
+    if (a === undefined || b === undefined || a === b || (a === link.source && b === link.target)) continue;
+    const ordered = a < b;
+    const [from, to] = ordered ? [a, b] : [b, a];
+    const forward = ordered ? link.forward : link.backward, backward = ordered ? link.backward : link.forward;
+    const bundleKind = link.kind === "related-doc" || link.kind === "cited-by" ? link.kind : "ref";
+    const key = `${bundleKind}\0${from}\0${to}`, wire = wires.get(key);
+    if (wire) { wire.count += link.count; wire.forward += forward; wire.backward += backward; }
+    else wires.set(key, { source: from, target: to, kind: link.kind, count: link.count, forward, backward });
+  }
+  return {
+    shells,
+    released,
+    wires: [...wires.values()].sort((x, y) => (x.source < y.source ? -1 : x.source > y.source ? 1 : x.target < y.target ? -1 : x.target > y.target ? 1 : 0))
+  };
+}
+
 /** The bubbles each body was assembled from, so that a bubble inside it can be a body of its own without packing it again. */
-const assembledFrom = new WeakMap<GroupShape, { root: BodyNode; gaps: BodyGaps }>();
+const assembledFrom = new WeakMap<GroupShape, { root: BodyNode; gaps: BodyGaps; centre?: string }>();
 
 /**
  * The body a bubble inside this one would be as the shell of its directory (2026-11-07, third round): what a pop makes
@@ -666,10 +819,72 @@ export const VEILED_MAX_BAGS = 40;
 export const VEILED_MIN_COVERED_SHARE = 0.25;
 
 /**
+ * Minimum ratio of a subdirectory's radius to its outer body's radius to split deeper sub-chambers inside an over-budget
+ * body (2026-12-06): smaller chambers project below distinct clickable target size from outside the body, so they either
+ * draw their files flat when within budget or wrap cleanly into one veiled frosted-marble leaf without spawning
+ * micro-balloons.
+ */
+export const FAIR_MIN_TARGET_SHARE = 0.08;
+
+/** Maximum inner directory balloons emitted inside a single over-budget body so large repositories stay crisp rather than turning into glass haze (2026-12-06). */
+export const FAIR_MAX_BODY_BALLOONS = 120;
+
+/** Maximum deterministic interior file samples stored per veiled leaf bag for CPU marble atlas baking (2026-12-06). */
+export const MAX_VEILED_DOT_SAMPLES = 180;
+
+/** Cached hidden-file composition and normalized 3D dot samples for any packed `BodyNode` (2026-12-06). */
+const veiledContentsCache = new WeakMap<BodyNode, VeiledBagContents>();
+
+/**
+ * Collect exact archetype counts and deterministic normalized 3D interior dot coordinates for every hidden file under
+ * `node`, normalized by `node.radius` into the unit sphere. Cached per `BodyNode` so palette switches or re-allocations
+ * never re-walk the tree.
+ */
+function veiledBagContents(node: BodyNode, centre?: string): VeiledBagContents {
+  if (centre === undefined) {
+    const cached = veiledContentsCache.get(node);
+    if (cached) return cached;
+  }
+  const archetypes = new Map<string, number>();
+  const raw: Array<{ id: string; x: number; y: number; z: number; r: number; archetype?: string }> = [];
+  const collect = (cur: BodyNode, ox: number, oy: number, oz: number): void => {
+    for (const child of cur.children) {
+      const x = ox + child.x, y = oy + child.y, z = oz + child.z;
+      if (child.node.kind === "file") {
+        if (child.node.id === centre) continue;
+        const arch = child.node.archetype ?? "";
+        archetypes.set(arch, (archetypes.get(arch) ?? 0) + 1);
+        raw.push({ id: child.node.id, x, y, z, r: child.node.radius, ...(child.node.archetype !== undefined ? { archetype: child.node.archetype } : {}) });
+      } else {
+        collect(child.node, x, y, z);
+      }
+    }
+  };
+  collect(node, 0, 0, 0);
+  const invR = node.radius > 0 ? 1 / node.radius : 0;
+  // Uniform deterministic hash order preserves spatial coverage and archetype proportions when sub-sampling huge bags.
+  const sampled = raw.length <= MAX_VEILED_DOT_SAMPLES
+    ? raw
+    : [...raw].sort((a, b) => seededFraction(a.id) - seededFraction(b.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0, MAX_VEILED_DOT_SAMPLES);
+  const dots: VeiledDotSample[] = sampled.map(item => ({
+    x: item.x * invR,
+    y: item.y * invR,
+    z: item.z * invR,
+    r: item.r * invR,
+    ...(item.archetype !== undefined ? { archetype: item.archetype } : {})
+  }));
+  const plainArchetypes: Record<string, number> = {};
+  for (const key of [...archetypes.keys()].sort()) plainArchetypes[key] = archetypes.get(key)!;
+  const contents: VeiledBagContents = { archetypes: plainArchetypes, total: raw.length, dots };
+  if (centre === undefined) veiledContentsCache.set(node, contents);
+  return contents;
+}
+
+/**
  * Collect visible nested directory cell bags inside a veiled `container`, walking breadth-first up to `VEILED_BAG_DEPTH`
  * levels and `maxBags` bags while enforcing the `outerRadius * VEILED_MIN_RADIUS_SHARE` visible-size floor. Any bag
  * that admits visible children inside it flips to translucent (`veiled: false`) so it never occludes them; leaf bags
- * where recursion stops remain milky (`veiled: true`). Draws zero file dots.
+ * where recursion stops remain veiled (`veiled: true`) and carry their hidden `veiledContents`. Draws zero file dots.
  */
 function veiledSubtreeBags(
   container: BodyNode,
@@ -686,6 +901,7 @@ function veiledSubtreeBags(
   const bySize = (a: BodyNode["children"][number], b: BodyNode["children"][number]): number =>
     b.node.radius - a.node.radius || b.node.files - a.node.files || (a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0);
   const bags: BodyUnit[] = [];
+  const nodesForBag: BodyNode[] = [];
   let frontier: Array<{ node: BodyNode; x: number; y: number; z: number; bagIndex: number; id: string | undefined }> = [
     { node: container, x: ox, y: oy, z: oz, bagIndex: -1, id: parentId }
   ];
@@ -703,7 +919,7 @@ function veiledSubtreeBags(
       const admitted = eligible.slice(0, remaining);
       const admittedFiles = admitted.reduce((sum, child) => sum + child.node.files, 0);
       if (admittedFiles < parent.node.files * VEILED_MIN_COVERED_SHARE) continue;
-      // Avoid half-chopping an inner chamber when only a couple of budget slots remain; keep it as a clean milky leaf instead.
+      // Avoid half-chopping an inner chamber when only a couple of budget slots remain; keep it as a clean veiled leaf instead.
       if (level > 0 && admitted.length < eligible.length && admittedFiles < eligibleFiles * 0.5) continue;
       if (parent.bagIndex >= 0) bags[parent.bagIndex].veiled = false;
       for (const child of admitted) {
@@ -722,22 +938,24 @@ function veiledSubtreeBags(
           veiled: true,
           ...(parent.id !== undefined ? { parent: parent.id } : {})
         });
+        nodesForBag.push(child.node);
         nextFrontier.push({ node: child.node, x, y, z, bagIndex, id: child.node.id });
       }
     }
     frontier = nextFrontier;
   }
+  for (let i = 0; i < bags.length; i++) {
+    if (bags[i].veiled) bags[i].veiledContents = veiledBagContents(nodesForBag[i]);
+  }
   return bags;
 }
 
 /**
- * What a body's skin shows when its individual files are not drawn (2026-11-06; nested directory cell bags, 2026-12-05):
- * when the body was assembled from a directory tree with subdirectories large enough to read from outside
- * (`VEILED_MIN_RADIUS_SHARE`), it shows those subdirectories as nested cell bags up to `VEILED_BAG_DEPTH` levels and
- * `VEILED_MAX_BAGS` bags, with intermediate container bags translucent and leaf bags veiled; otherwise (a flat folder,
- * an emergent Flow group, or a shape with no packed tree) it falls back to one veiled bubble filling its skin, never an
- * empty skin. The label keeps the true count. Used both when a body's own files pass `DRAWN_FILES` and when the
- * picture's budget (`pictureVeils`) veils it.
+ * What a body's skin shows when its individual files are not drawn (2026-11-06; nested directory cell bags, 2026-12-05;
+ * frosted-marble veiled composition, 2026-12-06): when the body was assembled from a directory or community tree with
+ * chambers large enough to read from outside (`VEILED_MIN_RADIUS_SHARE`), it shows those chambers as nested cell bags
+ * up to `VEILED_BAG_DEPTH` levels and `VEILED_MAX_BAGS` bags, with intermediate container bags translucent and leaf
+ * bags veiled; otherwise it falls back to one veiled frosted-marble bubble filling its skin, never an empty skin.
  */
 export function veiledUnits(shape: Pick<GroupShape, "seed" | "radius" | "margin" | "files">): BodyUnit[] {
   const from = assembledFrom.get(shape as GroupShape);
@@ -746,42 +964,396 @@ export function veiledUnits(shape: Pick<GroupShape, "seed" | "radius" | "margin"
     if (bags.length) return bags;
   }
   const radius = shape.radius ?? 0;
-  return [{ id: shape.seed, kind: "directory", x: 0, y: 0, z: 0, radius: Math.max(0, radius - (shape.margin ?? 0)), reach: radius, files: shape.files ?? 0, depth: -1, veiled: true }];
+  return [{
+    id: shape.seed,
+    kind: "directory",
+    x: 0,
+    y: 0,
+    z: 0,
+    radius: Math.max(0, radius - (shape.margin ?? 0)),
+    reach: radius,
+    files: shape.files ?? 0,
+    depth: -1,
+    veiled: true,
+    ...(from ? { veiledContents: veiledBagContents(from.root, from.centre) } : {})
+  }];
+}
+
+/** One wrapped body handed to the scene-wide outside-in fair budget allocator (`allocatePictureUnits`, 2026-12-06). */
+export interface PictureBodySpec {
+  id: string;
+  shape: GroupShape;
+  hop?: number;
+  whole?: boolean;
+}
+
+/** Allocation result for one body: the exact units to render, how many file dots it drew, and whether any chamber is veiled. */
+export interface PictureBodyAllocation {
+  units: BodyUnit[];
+  drawnFiles: number;
+  hasVeiled: boolean;
+}
+
+/** Max-min fair ("water-filling") split of `budget` across `demands`, deterministic in `(need, id)`. */
+function waterFillBudgets(demands: ReadonlyArray<{ id: string; need: number }>, budget: number): Map<string, number> {
+  const allocated = new Map<string, number>();
+  if (!demands.length || budget <= 0) {
+    for (const item of demands) allocated.set(item.id, 0);
+    return allocated;
+  }
+  const sorted = [...demands].sort((a, b) => a.need - b.need || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  let remaining = budget;
+  for (let i = 0; i < sorted.length; i++) {
+    const left = sorted.length - i;
+    const share = Math.floor(remaining / left);
+    if (sorted[i].need <= share) {
+      allocated.set(sorted[i].id, sorted[i].need);
+      remaining -= sorted[i].need;
+    } else {
+      const extra = remaining - share * left;
+      const rest = sorted.slice(i).sort((a, b) => b.need - a.need || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      rest.forEach((item, index) => allocated.set(item.id, share + (index < extra ? 1 : 0)));
+      break;
+    }
+  }
+  return allocated;
+}
+
+/** Emit every file and inner bubble of `root` completely unveiled (used when a body fits inside its fair budget). */
+function emitAllUnits(root: BodyNode, gaps: BodyGaps, centre?: string): PictureBodyAllocation {
+  const units: BodyUnit[] = [];
+  let drawnFiles = 0;
+  const walk = (node: BodyNode, ox: number, oy: number, oz: number, depth: number, parentId: string | undefined): void => {
+    for (const child of node.children) {
+      const x = ox + child.x, y = oy + child.y, z = oz + child.z;
+      if (child.node.kind === "file") {
+        if (child.node.id === centre) continue;
+        units.push({ id: child.node.id, kind: "file", x, y, z, radius: child.node.radius, reach: child.node.radius + gaps.gap / 2, files: 1, archetype: child.node.archetype, depth, ...(parentId !== undefined ? { parent: parentId } : {}) });
+        drawnFiles++;
+      } else {
+        units.push({ id: child.node.id, kind: "directory", x, y, z, radius: child.node.radius, reach: child.node.radius, files: child.node.files, depth, veiled: false, ...(parentId !== undefined ? { parent: parentId } : {}) });
+        walk(child.node, x, y, z, depth + 1, child.node.id);
+      }
+    }
+  };
+  walk(root, 0, 0, 0, 0, undefined);
+  return { units, drawnFiles, hasVeiled: false };
 }
 
 /**
- * Which bodies of a picture draw nothing within their skins, so that the picture as a whole draws no more files within
- * skins than `DRAWN_FILES`, as one body does (2026-11-07, third round): while the files drawn pass the limit, the body
- * farthest from what was asked about is veiled, and among bodies as far, the largest by the files it holds, so that the
- * budget goes to the neighbourhood of the pin and, there, to the bodies whose interiors a person can read, and the
- * fewest bodies are veiled (the root's order; the smallest first had, on the T3 sample, given the whole budget to one
- * giant far from the pin and veiled the shells beside it). One body is kept back to the last among those as far as it
- * (2026-11-22): the start's main body, the largest of the whole groups a picture with nothing asked about stands on.
- * There every group is as far as every other, and the largest first veiled this repository's main body, the thing a
- * first picture is for; the owner, shown it: "Oh man I know that annoys the heck out of me." The smallest first was
- * built that day and looked at, with nothing asked and with a pin: it kept the main body and veiled thirty-two small
- * groups at the start and twenty-eight bodies round a pin, a field of blank balls where the largest first veils one.
- * Each body is given by its id, the files it holds, the files its skin would draw, its hop from what was asked about,
- * the nearest hop of a shown file it is wired to, or none when it is wired to no shown file, and whether it is a whole
- * group, one the picture shows only by its seed; the ids veiled are returned. Labels keep the true counts.
+ * Allocate units inside a single body given its fair file-dot `budget`, expanding outside-in breadth-first from the
+ * body's root and wrapping only the deepest / below-target-size sub-chambers `{maxDepth + 1}` as veiled frosted-marble
+ * leaf bags (2026-12-06). Every emitted unit stands strictly within its parent's packed radius with zero overlaps.
  */
-export function pictureVeils(bodies: ReadonlyArray<{ id: string; files: number; drawn: number; hop?: number; whole?: boolean }>, limit = DRAWN_FILES): Set<string> {
-  let drawn = 0;
-  for (const body of bodies) drawn += body.drawn;
-  const veiled = new Set<string>();
-  type Body = (typeof bodies)[number];
-  const far = (body: Body): number => body.hop ?? Infinity;
-  const farther = (a: Body, b: Body): number => (far(b) > far(a) ? 1 : far(b) < far(a) ? -1 : 0);
-  const larger = (a: Body, b: Body): number => b.files - a.files || b.drawn - a.drawn || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  // The start's main body: the largest whole group standing at what was asked about, which only a start's seeds do.
-  const main = bodies.filter(body => body.whole && body.hop === 0).sort(larger)[0]?.id;
-  const order = bodies.filter(body => body.drawn > 0).sort((a, b) => farther(a, b) || Number(a.id === main) - Number(b.id === main) || larger(a, b));
-  for (const body of order) {
-    if (drawn <= limit) break;
-    veiled.add(body.id);
-    drawn -= body.drawn;
+function allocateBodyUnits(shape: GroupShape, budget: number): PictureBodyAllocation {
+  const from = assembledFrom.get(shape);
+  if (!from) {
+    const existing = shape.units ?? [];
+    const files = existing.filter(unit => unit.kind === "file").length;
+    if (files <= budget) return { units: existing, drawnFiles: files, hasVeiled: existing.some(unit => unit.veiled) };
+    const veiled = veiledUnits(shape);
+    return { units: veiled, drawnFiles: 0, hasVeiled: true };
   }
-  return veiled;
+  const { root, gaps, centre } = from;
+  const bodyNeed = Math.max(0, root.files - (centre !== undefined ? 1 : 0));
+  if (bodyNeed <= budget) return emitAllUnits(root, gaps, centre);
+  if (budget <= 0) {
+    const veiled = veiledUnits(shape);
+    return { units: veiled, drawnFiles: 0, hasVeiled: true };
+  }
+
+  const directFilesOf = (node: BodyNode): BodyNode["children"] =>
+    node.children.filter(child => child.node.kind === "file" && child.node.id !== centre);
+  const subDirsOf = (node: BodyNode): BodyNode["children"] =>
+    node.children.filter(child => child.node.kind === "directory");
+
+  const rootDirect = directFilesOf(root);
+  if (rootDirect.length > budget) {
+    const veiled = veiledUnits(shape);
+    return { units: veiled, drawnFiles: 0, hasVeiled: true };
+  }
+
+  const units: BodyUnit[] = [];
+  let remaining = budget;
+  let drawnFiles = 0;
+
+  for (const child of rootDirect) {
+    units.push({
+      id: child.node.id,
+      kind: "file",
+      x: child.x,
+      y: child.y,
+      z: child.z,
+      radius: child.node.radius,
+      reach: child.node.radius + gaps.gap / 2,
+      files: 1,
+      archetype: child.node.archetype,
+      depth: 0
+    });
+    drawnFiles++;
+    remaining--;
+  }
+
+  const minTargetRadius = root.radius * FAIR_MIN_TARGET_SHARE;
+  type Chamber = { node: BodyNode; x: number; y: number; z: number; depth: number; unitIndex: number; flatOnly?: boolean };
+  const chambers: Chamber[] = [];
+  let frontier: Chamber[] = [];
+
+  for (const child of subDirsOf(root)) {
+    const unitIndex = units.length;
+    units.push({
+      id: child.node.id,
+      kind: "directory",
+      x: child.x,
+      y: child.y,
+      z: child.z,
+      radius: child.node.radius,
+      reach: child.node.radius,
+      files: child.node.files,
+      depth: 0,
+      veiled: true
+    });
+    const entry: Chamber = { node: child.node, x: child.x, y: child.y, z: child.z, depth: 0, unitIndex };
+    chambers.push(entry);
+    frontier.push(entry);
+  }
+
+  /** Emit all descendant files of `node` directly inside `parentId` (skipping microscopic sub-balloons inside tiny chambers). */
+  const emitSubtreeFilesFlat = (node: BodyNode, ox: number, oy: number, oz: number, depth: number, parentId: string): void => {
+    for (const child of node.children) {
+      const x = ox + child.x, y = oy + child.y, z = oz + child.z;
+      if (child.node.kind === "file") {
+        if (child.node.id === centre) continue;
+        units.push({
+          id: child.node.id,
+          kind: "file",
+          x,
+          y,
+          z,
+          radius: child.node.radius,
+          reach: child.node.radius + gaps.gap / 2,
+          files: 1,
+          archetype: child.node.archetype,
+          depth,
+          parent: parentId
+        });
+        drawnFiles++;
+        remaining--;
+      } else {
+        emitSubtreeFilesFlat(child.node, x, y, z, depth, parentId);
+      }
+    }
+  };
+
+  let balloonCount = chambers.length;
+  while (frontier.length > 0 && remaining > 0) {
+    // Open clickable-target chambers first in deterministic file-count order (never symbol-count-dependent radius,
+    // which would jitter which sibling is veiled while scrubbing history commits). Smaller chambers open before larger
+    // siblings so small folders never stay veiled while one giant sibling consumes the budget.
+    frontier.sort((a, b) => {
+      const aLeaf = a.flatOnly || a.node.radius < minTargetRadius || subDirsOf(a.node).length === 0 ? 1 : 0;
+      const bLeaf = b.flatOnly || b.node.radius < minTargetRadius || subDirsOf(b.node).length === 0 ? 1 : 0;
+      if (aLeaf !== bLeaf) return aLeaf - bLeaf;
+      if (aLeaf === 0) {
+        return directFilesOf(a.node).length - directFilesOf(b.node).length
+          || a.node.files - b.node.files
+          || (a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0);
+      }
+      return a.node.files - b.node.files
+        || (a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0);
+    });
+    const nextFrontier: Chamber[] = [];
+    for (const item of frontier) {
+      const kids = subDirsOf(item.node);
+      // Below the distinct clickable target-size floor, or deferred flat-only after hitting the body balloon cap:
+      // emit its files directly if they fit without spawning microscopic or excessive sub-balloons.
+      if (item.flatOnly || item.node.radius < minTargetRadius) {
+        if (item.node.files <= remaining) {
+          units[item.unitIndex].veiled = false;
+          emitSubtreeFilesFlat(item.node, item.x, item.y, item.z, item.depth + 1, item.node.id);
+        }
+        continue;
+      }
+      const direct = directFilesOf(item.node);
+      if (direct.length > remaining) continue;
+      if (kids.length > 0 && balloonCount + kids.length > FAIR_MAX_BODY_BALLOONS) {
+        // Defer flat emission to the next BFS wave so smaller depth-(d+1) chambers open first rather than letting
+        // balloon-capped depth-d siblings jump ahead and exhaust the remaining dot budget.
+        nextFrontier.push({ ...item, flatOnly: true });
+        continue;
+      }
+      units[item.unitIndex].veiled = false;
+      for (const child of direct) {
+        units.push({
+          id: child.node.id,
+          kind: "file",
+          x: item.x + child.x,
+          y: item.y + child.y,
+          z: item.z + child.z,
+          radius: child.node.radius,
+          reach: child.node.radius + gaps.gap / 2,
+          files: 1,
+          archetype: child.node.archetype,
+          depth: item.depth + 1,
+          parent: item.node.id
+        });
+        drawnFiles++;
+        remaining--;
+      }
+      for (const child of kids) {
+        const x = item.x + child.x, y = item.y + child.y, z = item.z + child.z;
+        const unitIndex = units.length;
+        units.push({
+          id: child.node.id,
+          kind: "directory",
+          x,
+          y,
+          z,
+          radius: child.node.radius,
+          reach: child.node.radius,
+          files: child.node.files,
+          depth: item.depth + 1,
+          veiled: true,
+          parent: item.node.id
+        });
+        const entry: Chamber = { node: child.node, x, y, z, depth: item.depth + 1, unitIndex };
+        chambers.push(entry);
+        nextFrontier.push(entry);
+        balloonCount++;
+      }
+    }
+    frontier = nextFrontier;
+  }
+
+  // Reveal major nested veiled chambers inside any large veiled chamber that could not open its files (0 extra dots).
+  const largeVeiled = chambers
+    .filter(item => units[item.unitIndex].veiled && item.node.radius >= root.radius * VEILED_MIN_RADIUS_SHARE)
+    .sort((a, b) => b.node.radius - a.node.radius || b.node.files - a.node.files || (a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0));
+  let nestedRemaining = VEILED_MAX_BAGS;
+  for (const item of largeVeiled) {
+    if (nestedRemaining <= 0) break;
+    const nested = veiledSubtreeBags(item.node, item.x, item.y, item.z, item.depth + 1, item.node.id, root.radius, nestedRemaining);
+    if (!nested.length) continue;
+    units[item.unitIndex].veiled = false;
+    units.push(...nested);
+    nestedRemaining -= nested.length;
+  }
+
+  // Attach hidden semantic composition & normalized interior dots to every remaining veiled leaf bag.
+  let hasVeiled = false;
+  for (const item of chambers) {
+    const unit = units[item.unitIndex];
+    if (unit.veiled) {
+      unit.veiledContents = veiledBagContents(item.node);
+      hasVeiled = true;
+    }
+  }
+  if (!hasVeiled) hasVeiled = units.some(unit => unit.veiled);
+  return { units, drawnFiles, hasVeiled };
+}
+
+/**
+ * Scene-wide outside-in fair budget allocator (2026-12-06): allocates the global `limit` (default `DRAWN_FILES`)
+ * fairly across bodies in hop-priority tiers using max-min water-filling, then opens each over-budget body outside-in
+ * breadth-first down to its deepest / below-clickable-target chambers `{maxDepth + 1}`. Guarantees
+ * `sum(drawnFiles) <= limit`, determinism regardless of input order, and zero overlapping bags.
+ */
+export function allocatePictureUnits(bodies: ReadonlyArray<PictureBodySpec>, limit = DRAWN_FILES): Map<string, PictureBodyAllocation> {
+  const result = new Map<string, PictureBodyAllocation>();
+  if (!bodies.length) return result;
+
+  const needOf = (spec: PictureBodySpec): number => {
+    const from = assembledFrom.get(spec.shape);
+    if (from) return Math.max(0, from.root.files - (from.centre !== undefined ? 1 : 0));
+    return spec.shape.units?.filter(unit => unit.kind === "file").length ?? spec.shape.files ?? 0;
+  };
+
+  const items = bodies.map(spec => ({ spec, need: needOf(spec), hop: spec.hop ?? Infinity }));
+  const totalNeed = items.reduce((sum, item) => sum + item.need, 0);
+
+  // Fast path: when every body in the scene fits cleanly inside the budget, open everything with zero veiling.
+  if (totalNeed <= limit) {
+    for (const item of items) result.set(item.spec.id, allocateBodyUnits(item.spec.shape, item.need));
+    return result;
+  }
+
+  // Preserve an unsplit start archipelago's main body (largest whole group at hop 0) in its own top priority sub-tier
+  // when no explicit shells or emergent community chambers stand at hop 0.
+  const hasHopZeroShell = items.some(item => !item.spec.whole && item.hop === 0);
+  const mainWholeId = hasHopZeroShell
+    ? undefined
+    : items
+        .filter(item => item.spec.whole && item.hop === 0)
+        .sort((a, b) => b.need - a.need || (a.spec.id < b.spec.id ? -1 : a.spec.id > b.spec.id ? 1 : 0))[0]?.spec.id;
+
+  const tiers = new Map<string, typeof items>();
+  const tierKeys: Array<{ hop: number; sub: number; key: string }> = [];
+  const addTier = (hop: number, sub: number, item: (typeof items)[number]): void => {
+    const key = `${hop}:${sub}`;
+    let group = tiers.get(key);
+    if (!group) { group = []; tiers.set(key, group); tierKeys.push({ hop, sub, key }); }
+    group.push(item);
+  };
+  for (const item of items) addTier(item.hop, item.spec.id === mainWholeId ? 0 : 1, item);
+  tierKeys.sort((a, b) => (a.hop - b.hop) || (a.sub - b.sub));
+
+  let remainingGlobal = Math.max(0, limit);
+  const partialBodies: Array<{ spec: PictureBodySpec; need: number; budget: number }> = [];
+
+  for (const { key } of tierKeys) {
+    const group = tiers.get(key)!;
+    const tierDemand = group.reduce((sum, item) => sum + item.need, 0);
+    if (tierDemand <= remainingGlobal) {
+      for (const item of group) {
+        const alloc = allocateBodyUnits(item.spec.shape, item.need);
+        result.set(item.spec.id, alloc);
+        remainingGlobal -= alloc.drawnFiles;
+      }
+      continue;
+    }
+    const budgets = waterFillBudgets(group.map(item => ({ id: item.spec.id, need: item.need })), remainingGlobal);
+    let tierUsed = 0;
+    for (const item of group) {
+      const b = budgets.get(item.spec.id) ?? 0;
+      const alloc = allocateBodyUnits(item.spec.shape, b);
+      result.set(item.spec.id, alloc);
+      tierUsed += alloc.drawnFiles;
+      if (alloc.hasVeiled && alloc.drawnFiles < item.need) {
+        partialBodies.push({ spec: item.spec, need: item.need, budget: b });
+      }
+    }
+    remainingGlobal = Math.max(0, remainingGlobal - tierUsed);
+  }
+
+  // Reclaim any unused dots left over by indivisible flat bodies (or discrete chamber rounding) and offer them to
+  // partially-opened structured bodies in one clean pass so budget is never wasted unnecessarily.
+  if (remainingGlobal > 0 && partialBodies.length > 0) {
+    const extraDemands = partialBodies
+      .filter(entry => {
+        const current = result.get(entry.spec.id)!;
+        const from = assembledFrom.get(entry.spec.shape);
+        const rootDirect = from ? from.root.children.filter(c => c.node.kind === "file" && c.node.id !== from.centre).length : 0;
+        return current.drawnFiles > 0 || rootDirect <= entry.budget + remainingGlobal;
+      })
+      .map(entry => ({ entry, deficit: entry.need - result.get(entry.spec.id)!.drawnFiles }))
+      .filter(item => item.deficit > 0);
+    if (extraDemands.length > 0) {
+      const bonus = waterFillBudgets(extraDemands.map(item => ({ id: item.entry.spec.id, need: item.deficit })), remainingGlobal);
+      for (const { entry } of extraDemands) {
+        const add = bonus.get(entry.spec.id) ?? 0;
+        if (add <= 0) continue;
+        const prev = result.get(entry.spec.id)!;
+        const nextBudget = prev.drawnFiles + add;
+        const nextAlloc = allocateBodyUnits(entry.spec.shape, nextBudget);
+        if (nextAlloc.drawnFiles > prev.drawnFiles && nextAlloc.drawnFiles - prev.drawnFiles <= remainingGlobal) {
+          remainingGlobal -= nextAlloc.drawnFiles - prev.drawnFiles;
+          result.set(entry.spec.id, nextAlloc);
+        }
+      }
+    }
+  }
+
+  return result;
 }
 
 /** A body's shape from its packed bubble: every file's place, the units its skin shows within `DRAWN_FILES`, its outline. */
@@ -827,18 +1399,22 @@ function assembled(seed: string, root: BodyNode, gaps: BodyGaps, centre?: string
     veiledQueue.sort((a, b) => b.node.radius - a.node.radius || b.node.files - a.node.files || (a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0));
     let remaining = VEILED_MAX_BAGS;
     for (const item of veiledQueue) {
-      if (remaining <= 0) break;
-      const nested = veiledSubtreeBags(item.node, item.x, item.y, item.z, item.depth + 1, item.node.id, root.radius, remaining);
-      if (!nested.length) continue;
-      units[item.unitIndex].veiled = false;
-      units.push(...nested);
-      remaining -= nested.length;
+      if (remaining > 0) {
+        const nested = veiledSubtreeBags(item.node, item.x, item.y, item.z, item.depth + 1, item.node.id, root.radius, remaining);
+        if (nested.length) {
+          units[item.unitIndex].veiled = false;
+          units.push(...nested);
+          remaining -= nested.length;
+          continue;
+        }
+      }
+      units[item.unitIndex].veiledContents = veiledBagContents(item.node);
     }
   }
   const outline = root.children.map(child => ({ id: child.node.id, x: child.x, y: child.y, z: child.z, radius: child.node.radius }));
   const shape: GroupShape = { seed, members, outline, units, radius: root.radius, margin: gaps.margin, veiled, files: root.files };
   // Register before veiledUnits(shape) so a veiled directory body can read its packed tree for nested cell bags.
-  assembledFrom.set(shape, { root, gaps });
+  assembledFrom.set(shape, { root, gaps, ...(centre !== undefined ? { centre } : {}) });
   if (veiled) units.push(...veiledUnits(shape));
   return shape;
 }

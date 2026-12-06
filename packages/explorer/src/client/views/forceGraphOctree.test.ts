@@ -154,4 +154,24 @@ describe("the octree over the 3D picture's spheres", () => {
     expect(() => tree.build(new Float64Array(3))).toThrow("three numbers");
     expect(() => tree.build(Float64Array.from([0, 0, 0, Infinity, 0, 0]))).toThrow("finite positions");
   });
+
+  it("accumulates weighted charge sums and charge-weighted cell centres when optional weights are provided", () => {
+    const { positions, radii } = cloud(180, 17, 300);
+    const weights = Float64Array.from({ length: 180 }, (_, i) => i % 10 === 0 ? 0 : (i % 7 === 0 ? 5.5 : 0.2));
+    const tree = new SphereOctree(radii, LEAF_SIZE, weights);
+    tree.build(positions);
+    for (let c = 0; c < tree.cellCount; c++) {
+      const bodies = Array.from(tree.order.subarray(tree.start[c], tree.end[c]));
+      const expectedW = bodies.reduce((s, b) => s + weights[b], 0);
+      expect(tree.cellWeight[c]).toBeCloseTo(expectedW, 9);
+      if (expectedW > 0) {
+        for (const [k, coord] of [[0, tree.centreX[c]], [1, tree.centreY[c]], [2, tree.centreZ[c]]] as const) {
+          const expectedC = bodies.reduce((s, b) => s + positions[3 * b + k] * weights[b], 0) / expectedW;
+          expect(coord).toBeCloseTo(expectedC, 9);
+        }
+      }
+    }
+    expect(() => new SphereOctree(Float64Array.from([1, 1]), LEAF_SIZE, Float64Array.from([1]))).toThrow("weight");
+    expect(() => new SphereOctree(Float64Array.from([1, 1]), LEAF_SIZE, Float64Array.from([1, -1]))).toThrow("weight");
+  });
 });

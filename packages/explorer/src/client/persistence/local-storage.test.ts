@@ -158,6 +158,10 @@ describe("persisted 3D discovery defaults", () => {
     expect(restoreLocalMap('{"directoryLayout":"flow"}')).toMatchObject({ directoryLayout: "flow" });
     expect(restoreTuning("forceGraph", '{"structureLines":"on-demand"}').forceGraph.structureLines).toBe("on-demand");
     expect(restoreTuning("forceGraph", '{"structureLines":"none"}').forceGraph.structureLines).toBe("none");
+    expect(defaults.forceGraph.veilFrost).toBe(0.65);
+    expect(restoreTuning("forceGraph", '{"veilFrost":0.25}').forceGraph.veilFrost).toBe(0.25);
+    expect(restoreTuning("forceGraph", '{"veilFrost":1.8}').forceGraph.veilFrost).toBe(1);
+    expect(restoreTuning("forceGraph", '{"veilFrost":-0.5}').forceGraph.veilFrost).toBe(0);
   });
 
   it("defaults settleHold and tuned 3D forces while harmlessly ignoring legacy wireRouting and retired Bucket A values", () => {

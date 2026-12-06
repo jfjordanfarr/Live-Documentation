@@ -21,6 +21,8 @@
  * Pure-function module: no DOM. The page and the headless layout lab scope the same way.
  */
 
+import { partitionCommunities, type CommunityEdgeInput, type CommunityOptions } from "@live-documentation/engine/live-docs/communities";
+
 import type { GroupWrappers, SpatialLayout } from "../types";
 import type { SpatialLink, SpatialNode } from "./forceGraphLayout";
 import { under } from "./localView/directory-state";
@@ -304,4 +306,76 @@ export function structureSeeds<N extends StartableNode>(nodes: readonly N[], lin
     if (files.has(child)) seeds.add(endpointId(link.source));
   }
   return seeds;
+}
+
+/** One coarsened emergent sub-community shell nested inside a macro community (3D Flow Scan root, 2026-12-06). */
+export interface EmergentSubCommunityShell {
+  id: string;
+  hub: string;
+  name: string;
+  files: readonly string[];
+}
+
+/** One macro emergent community shell partitioned by the shared Leiden engine (`@live-documentation/engine/live-docs/communities`). */
+export interface EmergentCommunityShell {
+  id: string;
+  hub: string;
+  name: string;
+  files: readonly string[];
+  subCommunities: readonly EmergentSubCommunityShell[];
+  looseFiles: readonly string[];
+}
+
+/** Identifier for an emergent community shell, outside file, hub, and directory-shell namespaces. */
+export const communityShellId = (hub: string): string => `community:${hub}`;
+
+/** Identifier for an emergent sub-community shell inside a popped macro community. */
+export const subCommunityShellId = (hub: string): string => `subcommunity:${hub}`;
+
+/** Whether an id identifies an emergent community or sub-community shell. */
+export const isCommunityShellId = (id: string): boolean => id.startsWith("community:") || id.startsWith("subcommunity:");
+
+/**
+ * Partition a connected component purely from its weighted reference graph using the shared deterministic Leiden engine
+ * (`partitionCommunities` in `@live-documentation/engine/live-docs/communities`), wrapping each macro community and
+ * coarsened sub-community with its shell id. Returns an empty array when the component refuses to split (too small or
+ * modularity `Q` below floor).
+ */
+export function emergentCommunities<N extends StartableNode>(
+  nodes: readonly N[],
+  links: readonly SpatialLink<N>[],
+  members: readonly string[],
+  pulls: (link: SpatialLink<N>) => boolean,
+  options: Omit<CommunityOptions, "nodeInfo"> = {}
+): EmergentCommunityShell[] {
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const edges: CommunityEdgeInput[] = [];
+  for (const link of links) {
+    if (!pulls(link)) continue;
+    edges.push({ source: endpointId(link.source), target: endpointId(link.target), count: link.count });
+  }
+  const partition = partitionCommunities(members, edges, {
+    ...options,
+    nodeInfo: id => {
+      const node = byId.get(id);
+      return {
+        path: node?.codeRelativePath ?? id,
+        isSource: Boolean(node && node.directoryPath === undefined && node.archetype !== "related-doc")
+      };
+    }
+  });
+  if (!partition.partitioned) return [];
+  return partition.communities.map(comm => ({
+    id: communityShellId(comm.hub),
+    hub: comm.hub,
+    name: comm.name,
+    files: comm.files,
+    subCommunities: comm.subCommunities.map(sub => ({
+      id: subCommunityShellId(sub.hub),
+      hub: sub.hub,
+      name: sub.name,
+      files: sub.files
+    })),
+    looseFiles: comm.looseFiles
+  }));
 }

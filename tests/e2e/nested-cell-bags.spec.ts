@@ -2,13 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { VEILED_BAG_DEPTH, VEILED_MAX_BAGS } from "../../packages/explorer/src/client/views/forceGraphShells";
+import { DRAWN_FILES, FAIR_MAX_BODY_BALLOONS } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph } from "./force-graph-observation";
 
 /**
- * 3D nested directory cell bags inside veiled shells (2026-12-05): when a directory shell exceeds the picture's
- * `DRAWN_FILES` budget, the skin renders bounded nested directory cell bags down to the visible-size floor rather than
- * one featureless blank sphere, drawing zero file dots inside it while keeping every bag strictly within the outer skin.
+ * 3D outside-in fair budget & frosted-marble veiled chambers (2026-12-06): when a directory shell exceeds the picture's
+ * `DRAWN_FILES` (4,096) budget alongside a sibling shell, outside-in fair allocation opens `wide` completely and gives
+ * `big` the remaining dot budget while rendering `big`'s overflow chambers as bounded frosted-marble veiled bags inside
+ * the outer skin — eliminating the old all-or-nothing cliff without exceeding `DRAWN_FILES` or `FAIR_MAX_BODY_BALLOONS`.
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -39,7 +40,7 @@ async function readSceneBodies(page: Page): Promise<{
   });
 }
 
-test("a veiled directory shell renders bounded nested directory cell bags inside its skin with zero file dots", async ({ page }) => {
+test("an over-budget directory shell allocates dots outside-in fairly and renders bounded veiled frosted-marble chambers inside its skin", async ({ page }) => {
   test.setTimeout(180_000);
   await observeGraph(page);
   await page.addInitScript(([key, version]) => {
@@ -74,17 +75,21 @@ test("a veiled directory shell renders bounded nested directory cell bags inside
   const bigFiles = scene.files.filter(file => file.seed === "directory:big");
   const wideFiles = scene.files.filter(file => file.seed === "directory:wide");
 
-  // Budget preserved: zero file dots drawn inside veiled `big`, while small `wide` keeps all 10 files.
-  expect(bigFiles).toEqual([]);
+  // Outside-in fair budget: small `wide` keeps all 10 files, `big` uses the remaining budget (eliminating the old
+  // zero-dot cliff), and total drawn files strictly honor DRAWN_FILES (4,096).
   expect(wideFiles).toHaveLength(10);
+  expect(bigFiles.length).toBeGreaterThan(0);
+  expect(bigFiles.length + wideFiles.length).toBeLessThanOrEqual(DRAWN_FILES);
 
-  // Nested cell bags: bounded count & depth, no single depth -1 blank ball, every bag inside the outer skin.
+  // Bounded chambers: no single depth -1 blank ball, at least one veiled frosted-marble overflow chamber, every bag
+  // strictly inside the outer skin.
   expect(bigBalloons.length).toBeGreaterThan(1);
-  expect(bigBalloons.length).toBeLessThanOrEqual(VEILED_MAX_BAGS);
-  expect(bigBalloons.every(bag => (bag.depth ?? -1) >= 0 && (bag.depth ?? 0) < VEILED_BAG_DEPTH)).toBe(true);
+  expect(bigBalloons.length).toBeLessThanOrEqual(FAIR_MAX_BODY_BALLOONS);
+  expect(bigBalloons.some(bag => bag.veiled)).toBe(true);
+  expect(bigBalloons.every(bag => (bag.depth ?? -1) >= 0)).toBe(true);
   for (const bag of bigBalloons) {
     const hasChild = bigBalloons.some(other => other.parent === bag.id);
-    expect(bag.veiled, `${bag.id} veiled matches leaf status`).toBe(!hasChild);
+    if (hasChild) expect(bag.veiled, `container ${bag.id} is translucent, not veiled`).toBe(false);
     const dist = Math.hypot(bag.x - bigSkin.x, bag.y - bigSkin.y, bag.z - bigSkin.z);
     expect(dist + bag.radius, `${bag.id} sits inside directory:big skin`).toBeLessThanOrEqual(bigSkin.radius + 1e-2);
   }

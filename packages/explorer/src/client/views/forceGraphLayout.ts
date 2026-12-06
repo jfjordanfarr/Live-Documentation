@@ -140,12 +140,21 @@ export function spatialNodeRadius(node: SpatialNode, tuning: ForceGraphTuning): 
 export function spatialLinkDistance(link: SpatialLink, tuning: ForceGraphTuning): number {
   if (typeof link.source === "string" || typeof link.target === "string") throw new Error("Spatial link endpoints must be resolved before measuring distance.");
   if (link.rest !== undefined && Number.isFinite(link.rest) && link.rest > 0) return link.rest;
-  // A directory shell aggregates many hidden files beyond the hops: keep it orbiting outside the active neighbourhood
-  // instead of letting its summed wire count collapse the shell onto the pinned core (2026-11-25).
-  const isShellLink = link.source.shellFiles !== undefined || link.target.shellFiles !== undefined;
-  const gap = isShellLink
-    ? Math.max(tuning.collisionGap, tuning.linkGap * 1.35)
-    : Math.max(tuning.collisionGap, tuning.linkGap / (1 + tuning.coupling * Math.log2(Math.max(1, link.count))));
+  const sourceShell = link.source.shellFiles !== undefined, targetShell = link.target.shellFiles !== undefined;
+  let gap: number;
+  if (sourceShell && targetShell) {
+    // Two macro shells wired by bundled references (Scan-root Flow emergent communities): pull heavily coupled
+    // subsystems closer while keeping generous proportional air so bundled wires and every shell's label read clearly.
+    const meanRadius = (spatialNodeRadius(link.source, tuning) + spatialNodeRadius(link.target, tuning)) / 2;
+    const scaledGap = tuning.linkGap * 2.25 / (1 + 0.22 * Math.log2(Math.max(1, link.count)));
+    gap = Math.max(96, meanRadius * 0.95, Math.max(tuning.collisionGap, scaledGap));
+  } else if (sourceShell || targetShell) {
+    // A directory shell aggregates many hidden files beyond the hops: keep it orbiting outside the active neighbourhood
+    // instead of letting its summed wire count collapse the shell onto the pinned core (2026-11-25).
+    gap = Math.max(tuning.collisionGap, tuning.linkGap * 1.35);
+  } else {
+    gap = Math.max(tuning.collisionGap, tuning.linkGap / (1 + tuning.coupling * Math.log2(Math.max(1, link.count))));
+  }
   return spatialNodeRadius(link.source, tuning) + spatialNodeRadius(link.target, tuning) + gap;
 }
 
@@ -222,10 +231,11 @@ export function seededDirection(id: string): Placed {
  * placed group with the most members, groups being joined by the pulling links. Zero when nothing is placed.
  */
 function massRadiusOf<N extends PlaceableNode>(nodes: readonly N[], positionOf: (node: N) => Placed | undefined,
-  neighbours: ReadonlyMap<string, Array<{ node: N; count: number }>>): number {
+  neighbours: ReadonlyMap<string, Array<{ node: N; count: number }>>, radiusOf?: (node: N) => number): number {
   const placed = nodes.filter(node => positionOf(node));
   const seen = new Set<string>();
   let largest: N[] = [];
+  let largestRadius = 0;
   for (const start of placed) {
     if (seen.has(start.id)) continue;
     const group: N[] = [start];
@@ -235,9 +245,16 @@ function massRadiusOf<N extends PlaceableNode>(nodes: readonly N[], positionOf: 
         if (!seen.has(other.id) && positionOf(other)) { seen.add(other.id); group.push(other); }
       }
     }
-    if (group.length > largest.length) largest = group;
+    const groupExtent = group.reduce((radius, node) => {
+      const at = positionOf(node)!;
+      return Math.max(radius, Math.hypot(at.x, at.y, at.z) + (radiusOf ? radiusOf(node) : 0));
+    }, 0);
+    if (group.length > largest.length || (radiusOf !== undefined && group.length === largest.length && groupExtent > largestRadius)) {
+      largest = group;
+      largestRadius = groupExtent;
+    }
   }
-  return largest.reduce((radius, node) => { const at = positionOf(node)!; return Math.max(radius, Math.hypot(at.x, at.y, at.z)); }, 0);
+  return largestRadius;
 }
 
 /**
@@ -258,7 +275,7 @@ function massRadiusOf<N extends PlaceableNode>(nodes: readonly N[], positionOf: 
  * result is the start of each sphere placed here.
  */
 export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  spokeOf?: (id: string) => { hub: string; at: Placed; away?: string } | undefined): Map<string, Placed> {
+  spokeOf?: (id: string) => { hub: string; at: Placed; away?: string } | undefined, radiusOf?: (node: N) => number): Map<string, Placed> {
   const starts = new Map<string, Placed>();
   const byId = new Map(nodes.map(node => [node.id, node]));
   const positionOf = (node: N): Placed | undefined => starts.get(node.id) ?? (isPlaced(node) ? { x: node.x, y: node.y, z: node.z } : undefined);
@@ -355,13 +372,34 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
   // spring's length beyond the farthest sphere of the largest placed group (so that islands born one after another
   // share one belt, rather than each born beyond the last), the most connected first, so that an island's seed is born
   // and its members are then placed beside it.
-  const mass = massRadiusOf(nodes, positionOf, neighbours);
+  let mass = massRadiusOf(nodes, positionOf, neighbours, radiusOf);
   const degree = (node: N): number => (neighbours.get(node.id) ?? []).length;
+  const radius = (node: N): number => radiusOf ? radiusOf(node) : spatialNodeRadius(node, tuning);
+  let coldStart = radiusOf !== undefined && nodes.every(node => !positionOf(node));
   for (;;) {
     const outside = waiting.filter(node => !starts.has(node.id));
     if (!outside.length) break;
-    const seed = outside.reduce((best, node) => degree(node) > degree(best) || (degree(node) === degree(best) && node.id < best.id) ? node : best);
-    const reach = mass + tuning.linkGap + 2 * spatialNodeRadius(seed, tuning);
+    const seed = outside.reduce((best, node) => {
+      const dd = degree(node) - degree(best);
+      if (dd !== 0) return dd > 0 ? node : best;
+      if (radiusOf) {
+        const dr = radius(node) - radius(best);
+        if (Math.abs(dr) > 1e-6) return dr > 0 ? node : best;
+      }
+      return node.id < best.id ? node : best;
+    });
+    if (coldStart) {
+      // Place the primary (highest-degree / largest-body) component at the origin first, then seat outer islands
+      // cleanly outside its true body extent rather than inside its belly.
+      starts.set(seed.id, { x: 0, y: 0, z: 0 });
+      besidePlaced();
+      mass = massRadiusOf(nodes, positionOf, neighbours, radiusOf);
+      coldStart = false;
+      continue;
+    }
+    const reach = radiusOf !== undefined
+      ? Math.max(mass + tuning.linkGap * 1.4, mass * 1.35) + 2 * radius(seed)
+      : mass + tuning.linkGap + 2 * radius(seed);
     const direction = seededDirection(seed.id);
     starts.set(seed.id, { x: reach * direction.x, y: reach * direction.y, z: reach * direction.z });
     besidePlaced();
@@ -388,8 +426,13 @@ export function springStrength<N extends SpatialNode, L extends SpatialLink<N>>(
       }
     }
     const minDegree = Math.min(degrees.get(edge.source) ?? 1, degrees.get(edge.target) ?? 1);
-    const isShellEdge = (typeof edge.source !== "string" && edge.source.shellFiles !== undefined)
-      || (typeof edge.target !== "string" && edge.target.shellFiles !== undefined);
+    const sourceShell = typeof edge.source !== "string" && edge.source.shellFiles !== undefined;
+    const targetShell = typeof edge.target !== "string" && edge.target.shellFiles !== undefined;
+    if (sourceShell && targetShell) {
+      const countFactor = 0.5 + 0.22 * Math.log2(Math.max(1, edge.count ?? 1));
+      return multiplier * countFactor / Math.pow(minDegree, 0.65);
+    }
+    const isShellEdge = sourceShell || targetShell;
     const countFactor = isShellEdge ? 0.55 : 1 + 0.8 * Math.log2(Math.max(1, edge.count ?? 1));
     return multiplier * countFactor / Math.pow(minDegree, 0.65);
   };
@@ -468,6 +511,13 @@ export function arrivingBudget(drawingMs: number, frameBudget: number): number {
  */
 export const UNFOLDED_FRACTION = 1e-3;
 
+/** Optional per-node physical weights for mass-weighted Scan-root Flow overview (charge, gravity, and represented files). */
+export interface SpatialNodeWeights {
+  charge?: number;
+  gravity?: number;
+  files?: number;
+}
+
 /**
  * The field of a picture: its spheres' radii, a spring on each link that pulls in the layout with the rest length and
  * strength ruled above, and the tuning's repulsion with its reach and approximation, gravity, collision gap and tether.
@@ -476,7 +526,7 @@ export const UNFOLDED_FRACTION = 1e-3;
  * A directory shell's contacts are soft (`SHELL_SOFTNESS`, 2026-11-06); a picture without shells is the field it was.
  */
 export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  clearance?: (node: N) => number | undefined, lifts: readonly MemberLift[] = []): SpatialField {
+  clearance?: (node: N) => number | undefined, lifts: readonly MemberLift[] = [], weights?: (node: N) => SpatialNodeWeights | undefined): SpatialField {
   const index = new Map(nodes.map((node, i) => [node.id, i]));
   const endpoint = (end: string | N): N | undefined => {
     const at = index.get(typeof end === "string" ? end : end.id);
@@ -503,12 +553,19 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
     if (m === undefined || h === undefined || p === undefined || !spoke || spoke.hub !== h || !line || line.hub !== p) return [];
     return [{ m, h, p, height: lift.at.z, line: line.rest, strength: spoke.strength }];
   }) : [];
-  const soft = nodes.some(node => node.shellFiles !== undefined);
+  const nodeWeights = weights ? nodes.map(node => weights(node)) : null;
+  const hasChargeWeights = Boolean(nodeWeights?.some(w => w?.charge !== undefined));
+  const hasGravityWeights = Boolean(nodeWeights?.some(w => w?.gravity !== undefined));
+  const filesOf = (node: N, i: number): number | undefined => node.shellFiles ?? nodeWeights?.[i]?.files;
+  const soft = nodes.some((node, i) => { const f = filesOf(node, i); return f !== undefined && f >= 2; });
   return new SpatialField(Float64Array.from(nodes.map(node => Math.max(spatialNodeRadius(node, tuning), clearance?.(node) ?? 0))), springs,
     { charge: tuning.charge, chargeRange: tuning.chargeRange, approximation: tuning.approximation, gravity: tuning.gravity, componentSeparation: tuning.componentSeparation, collisionGap: tuning.collisionGap, collisionStiffness: COLLISION_STIFFNESS, tether: tuning.tether },
     (low, high) => seededDirection(`${nodes[low].id}\0${nodes[high].id}`),
-    soft ? Float64Array.from(nodes.map(node => node.shellFiles !== undefined ? SHELL_SOFTNESS : 1)) : undefined,
-    soft ? Float64Array.from(nodes.map(node => shellMass(node.shellFiles))) : undefined, held);
+    soft ? Float64Array.from(nodes.map((node, i) => { const f = filesOf(node, i); return f !== undefined && f >= 2 ? SHELL_SOFTNESS : 1; })) : undefined,
+    soft ? Float64Array.from(nodes.map((node, i) => shellMass(filesOf(node, i)))) : undefined,
+    held,
+    hasChargeWeights ? Float64Array.from(nodeWeights!.map(w => w?.charge ?? 1)) : undefined,
+    hasGravityWeights ? Float64Array.from(nodeWeights!.map(w => w?.gravity ?? 1)) : undefined);
 }
 
 /**
@@ -696,6 +753,8 @@ export interface MotionSource<N extends SpatialNode> {
   readyToAnchor?(): boolean;
   /** The room a sphere keeps beyond its own radius, when it keeps more: a wrapped group's seed keeps its wrapper's (2026-11-05). */
   clearance?(node: N): number | undefined;
+  /** Optional per-node mass/charge/gravity weights for Scan-root Flow overview. */
+  weights?(node: N): SpatialNodeWeights | undefined;
   /** The members of the structure layout's hands and plates held round their hubs (2026-12-02); none in a ball. */
   lifts?(): readonly MemberLift[];
 }
@@ -798,7 +857,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   };
   const build = (): SpatialMotion => {
     keep();
-    const field = spatialFieldOf(nodes, source.links(), source.tuning(), source.layout(), source.clearance ? node => source.clearance!(node) : undefined, source.lifts?.() ?? []);
+    const field = spatialFieldOf(nodes, source.links(), source.tuning(), source.layout(), source.clearance ? node => source.clearance!(node) : undefined, source.lifts?.() ?? [], source.weights ? node => source.weights!(node) : undefined);
     const places = nodes.map(node => [node.x ?? 0, node.y ?? 0, node.z ?? 0]);
     const positions = Float64Array.from(places.flat());
     const velocity = Float64Array.from(nodes.flatMap(node => kept.get(node.id)?.velocity ?? [0, 0, 0]));

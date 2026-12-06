@@ -624,6 +624,8 @@ export interface ForceGraphTuning {
   scanPace: ScanPace;
   /** When 3D Structure draws file-to-file reference lines across the directory tree (`StructureLines`, 2026-11-24). */
   structureLines: StructureLines;
+  /** Independent frostedness of veiled directory and cluster membranes (`0` = clear glass, `0.65` = etched frost, `1` = heavy frost, 2026-12-06). */
+  veilFrost: number;
 }
 
 /** The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14). */

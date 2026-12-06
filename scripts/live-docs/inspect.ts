@@ -21,6 +21,7 @@ import {
   normalizeLiveDocumentationConfig,
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { graphCommunities } from "@live-documentation/engine/live-docs/communities";
 import { resolveDocLink, type GraphFile } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import {
@@ -38,6 +39,7 @@ import { relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs"
 
 import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
 import {
+  emitCommunities,
   emitDualDirectionResult,
   emitDualDirectionSymbolResult,
   emitNeighbourResult,
@@ -69,6 +71,8 @@ interface ParsedArgs {
   words: boolean;
   /** Whether `--groups` asks for the disconnected groups of the whole graph. */
   groups: boolean;
+  /** Whether `--communities` asks for the emergent Leiden communities of the main connected component. */
+  communities: boolean;
   direction: Direction;
   /** Whether `--direction` was given, which the history's questions do not take. */
   directionGiven: boolean;
@@ -93,8 +97,14 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (args.groups && (args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
-    console.error("--groups lists the disconnected groups of the whole graph as today's docs say; it takes no --from, --to, --direction, --reachable, --at or --between.");
+  if (args.groups && (args.communities || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
+    console.error("--groups lists the disconnected groups of the whole graph as today's docs say; it takes no --communities, --from, --to, --direction, --reachable, --at or --between.");
+    process.exit(1);
+    return;
+  }
+
+  if (args.communities && (args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
+    console.error("--communities partitions the main connected component into emergent Leiden communities; it takes no --from, --to, --direction, --reachable, --at or --between.");
     process.exit(1);
     return;
   }
@@ -105,8 +115,8 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (!args.from && !args.reachable && !args.between && !args.groups) {
-    console.error("--from is required, unless --reachable asks what the entry points reach, --groups for the disconnected groups or --between what changed. See --help for usage details.");
+  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities) {
+    console.error("--from is required, unless --reachable asks what the entry points reach, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
     process.exit(1);
     return;
   }
@@ -152,6 +162,11 @@ async function main(): Promise<void> {
 
   if (args.groups) {
     emitGroups(fileGroups(graph), graph, args.json);
+    return;
+  }
+
+  if (args.communities) {
+    emitCommunities(graphCommunities(graph), graph, args.json, args.verbose);
     return;
   }
 
@@ -376,6 +391,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     reachable: false,
     words: false,
     groups: false,
+    communities: false,
     direction: "outbound",
     directionGiven: false,
     maxDepth: DEFAULT_MAX_DEPTH
@@ -456,6 +472,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--communities": {
+        parsed.communities = true;
+        break;
+      }
+
       case "--direction": {
         const value = optionValue(argv, ++index, current).toLowerCase();
         if (value !== "outbound" && value !== "inbound" && value !== "both") {
@@ -511,6 +532,11 @@ function usage(): string {
     `                           way; each by its seed (its most connected file, ties by path) and its size,\n` +
     `                           largest first; then the files joined to none. Takes no --from, --to or --direction.\n` +
     `                           With --json: { kind: "groups", files, groups: [{ seed, size, members }], alone }.\n` +
+    `  --communities            Emergent Leiden communities of the main connected component (matching 3D Local Map\n` +
+    `                           Flow at Scan root), each named by its internal-centrality hub with coarsened\n` +
+    `                           recursive sub-communities and bundled cross-community reference counts.\n` +
+    `                           Takes no --from, --to, --direction, --reachable, --groups, --at or --between.\n` +
+    `                           With --json: { kind: "communities", files, mainComponent, crossLinks, otherGroups, alone }.\n` +
     `  --direction <dir>        Traversal direction: outbound (default), inbound or both.\n` +
     `  --max-depth <n>          Maximum traversal depth (default ${DEFAULT_MAX_DEPTH}).\n` +
     `  --config <file>          The configuration (default: the workspace's .live-docs.config.json when it\n` +
@@ -543,6 +569,7 @@ function usage(): string {
     `  npm run live-docs:inspect -- --from packages/engine/src/live-docs/graph.ts --reachable --direction both\n` +
     `  npm run live-docs:inspect -- --reachable --json\n` +
     `  npm run live-docs:inspect -- --groups\n` +
+    `  npm run live-docs:inspect -- --communities\n` +
     `  npm run live-docs:inspect -- --at 690f5d27 --from packages/engine/src/live-docs/graph.ts\n` +
     `  npm run live-docs:inspect -- --between cad63bdd d23a6f90 --json\n`;
 }

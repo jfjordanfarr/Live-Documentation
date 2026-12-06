@@ -1,15 +1,29 @@
-import { BufferAttribute, BufferGeometry, Color, ConeGeometry, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, ConeGeometry, DataTexture, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, LinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoColorSpace, PlaneGeometry, Quaternion, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, type Texture, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 
-import { activePalette, marblesDrawn, unitChannels } from "../palette";
+import { activePalette, groundKey, marblesDrawn, mix, rgba, unitChannels, type Palette } from "../palette";
 import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial, HOLLOW_SPHERE_FRAGMENT } from "./containedSphere";
-import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, type Marble } from "./forceGraphAppearance";
+import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, spatialKindStyleIn, type Marble } from "./forceGraphAppearance";
 import { BACKING_GAP_LINES, BACKING_GLOW_LINES, backingLine, backingRingCode, backingStrength, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
-import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
+import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
+
+/** Default independent frostedness for veiled frosted-marble membranes (2026-12-06). */
+export const DEFAULT_VEIL_FROST = 0.65;
+
+/** Measured CPU bake time and GPU texture memory of the shared veiled-marble atlas (2026-12-06). */
+export interface VeilAtlasStats {
+  bakeMs: number;
+  bakeCount: number;
+  tileCount: number;
+  tileSize: number;
+  width: number;
+  height: number;
+  bytes: number;
+}
 
 /** The outer edge of a frontier ring, in its sphere's drawn-radius units. */
 export const SPATIAL_RING_OUTER_RADIUS = 1.6;
@@ -148,6 +162,10 @@ export interface SpatialWrapperUnit {
   marble?: Marble;
   /** An unsupported file drawn as a hollow outline cell inside a shell (2026-12-05). */
   hollow?: boolean;
+  /** Semantic `#rrggbb` tint for a veiled directory or cluster bag, derived from `activePalette().kind` (2026-12-06). */
+  veilTint?: string;
+  /** Hidden interior dot summary for CPU-baked frosted-marble texture atlas rendering (2026-12-06). */
+  veilContents?: VeiledBagContents;
 }
 
 /** Pack documented nodes and wires straight into three instance buffers; camera changes never build scene proxies. */
@@ -333,11 +351,21 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     }
   };
   compileMarbles();
-  const balloonMaterial = wrapperShader(true);
-  const unitBalloons = unitMesh("Spatial shell balloons", new SphereGeometry(1, 24, 16), balloonMaterial, 11);
-  /** Each balloon's own instance values beside its matrix, colour and opacity: whether it is veiled, and whether the step lights it. */
-  const BALLOON_VALUES = ["spatialVeil", "spatialLit"] as const;
-  for (const name of BALLOON_VALUES) unitBalloons.geometry.setAttribute(name, new InstancedBufferAttribute(new Float32Array(1), 1).setUsage(DynamicDrawUsage));
+  let veilFrost = DEFAULT_VEIL_FROST;
+  const marbleAtlas = createVeilMarbleAtlas();
+  const balloonMaterial = wrapperShader(true, marbleAtlas.texture);
+  const applyVeilUniforms = (): void => {
+    balloonMaterial.uniforms.uFrost.value = Math.max(0, Math.min(1, veilFrost));
+    balloonMaterial.uniforms.uGroundLight.value = groundKey(activePalette()) === "light" ? 1 : 0;
+  };
+  applyVeilUniforms();
+  const unitBalloons = unitMesh("Spatial shell balloons", new SphereGeometry(1, 32, 20), balloonMaterial, 11);
+  /** Each balloon's own instance values beside its matrix, colour and opacity: veiled, lit, semantic sRGB tint, and marble atlas tile rect. */
+  const BALLOON_SCALARS = ["spatialVeil", "spatialLit"] as const;
+  for (const name of BALLOON_SCALARS) unitBalloons.geometry.setAttribute(name, new InstancedBufferAttribute(new Float32Array(1), 1).setUsage(DynamicDrawUsage));
+  unitBalloons.geometry.setAttribute("spatialTint", new InstancedBufferAttribute(new Float32Array(3), 3).setUsage(DynamicDrawUsage));
+  unitBalloons.geometry.setAttribute("spatialAtlas", new InstancedBufferAttribute(new Float32Array(4), 4).setUsage(DynamicDrawUsage));
+  unitBalloons.userData.veilAtlasStats = marbleAtlas.stats;
   const unitBindings = new Map<InstancedMesh, readonly { seed: string; id: string; kind: FrozenBodyUnit["kind"]; parent?: string; level?: number }[]>();
   let wrapperSeeds: readonly string[] = [], wrapperHullOf: (seed: string) => WrapperHull | undefined = () => undefined, wrapperLook: GroupWrappers = "off";
   let wrapperPlaceOf: (seed: string) => Placed | undefined = () => undefined;
@@ -697,9 +725,16 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   /** One unit's marble values, written into its slot. */
   const marbleValues = new Float64Array(MARBLE_VALUES);
   const updateUnits = (): void => {
-    type Drawn = { seed: string; id: string; kind: FrozenBodyUnit["kind"]; x: number; y: number; z: number; radius: number; color: Color; alpha: number; veil: number; lit: number; hollow: number; depth: number; parent?: string; level?: number; marble?: Marble };
+    type Drawn = {
+      seed: string; id: string; kind: FrozenBodyUnit["kind"]; x: number; y: number; z: number; radius: number;
+      color: Color; alpha: number; veil: number; lit: number; hollow: number; depth: number;
+      parent?: string; level?: number; marble?: Marble;
+      tintR: number; tintG: number; tintB: number; veilContents?: VeiledBagContents;
+    };
     const files: Drawn[] = [], balloons: Drawn[] = [];
-    const white = colorOf(activePalette().history.changed).color;
+    const palette = activePalette();
+    const white = colorOf(palette.history.changed).color;
+    const defaultSkin = unitChannels(palette.scene.skin);
     const ranges = new Map(wrapperDrawn.ranges.map(range => [range.seed, range]));
     if (wrapperLook !== "off") for (const seed of wrapperSeeds) {
       // A body stands where its skin is drawn, or, before its hull is built, where its node stands.
@@ -712,20 +747,35 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       if (!range && index !== undefined && !nodes.enabled[index]) {
         const skin = skinOf(seed);
         balloons.push({ seed, id: seed, kind: "body", ...centre, radius: nodes.appearance[5 * index + 4], color: white, alpha: alpha * skin.alpha, veil: 0, lit: skin.lit ? 1 : 0, hollow: 0,
-          depth: depthOf(centre.x, centre.y, centre.z) });
+          depth: depthOf(centre.x, centre.y, centre.z), tintR: defaultSkin[0], tintG: defaultSkin[1], tintB: defaultSkin[2] });
       }
       const units = wrapperLook === "skin" && !wrapperStyle.popping.has(seed) ? wrapperUnitsOf(seed) : undefined;
       if (!units) continue;
       for (const unit of units) {
         const x = centre.x + unit.x * scale, y = centre.y + unit.y * scale, z = centre.z + unit.z * scale;
         // A file draws as a sphere does under the zoom's resistance, never past the room it keeps inside its bubble.
-        const file = unit.kind === "file", tint = file ? colorOf(unit.color ?? activePalette().history.changed) : null;
+        const file = unit.kind === "file", tint = file ? colorOf(unit.color ?? palette.history.changed) : null;
+        const veilRgb = !file && unit.veiled && unit.veilTint ? unitChannels(unit.veilTint) : defaultSkin;
         (file ? files : balloons).push({ seed, id: unit.id, kind: unit.kind, x, y, z,
           radius: (file ? Math.min(unit.radius * sphereScale, unit.reach) : unit.radius) * scale, color: tint?.color ?? white,
           alpha: (file ? .82 * (tint?.alpha ?? 1) : unit.alpha ?? 1) * alpha, veil: unit.veiled ? 1 : 0, lit: unit.lit ? 1 : 0, hollow: file && unit.hollow ? 1 : 0,
-          depth: depthOf(x, y, z), parent: unit.parent, level: unit.depth, ...(file && unit.marble ? { marble: unit.marble } : null) });
+          depth: depthOf(x, y, z), parent: unit.parent, level: unit.depth, ...(file && unit.marble ? { marble: unit.marble } : null),
+          tintR: veilRgb[0], tintG: veilRgb[1], tintB: veilRgb[2], ...(!file && unit.veiled && unit.veilContents ? { veilContents: unit.veilContents } : null) });
       }
     }
+    const uniqueContents: VeiledBagContents[] = [];
+    const seenContents = new Set<VeiledBagContents>();
+    for (const balloon of balloons) {
+      if (balloon.veilContents && !seenContents.has(balloon.veilContents)) {
+        seenContents.add(balloon.veilContents);
+        uniqueContents.push(balloon.veilContents);
+      }
+    }
+    marbleAtlas.sync(uniqueContents, palette);
+    if (balloonMaterial.uniforms.uMarbleAtlas.value !== marbleAtlas.texture) {
+      balloonMaterial.uniforms.uMarbleAtlas.value = marbleAtlas.texture;
+    }
+    unitBalloons.userData.veilAtlasStats = marbleAtlas.stats;
     const write = (mesh: InstancedMesh, drawn: Drawn[]): void => {
       // Farthest first, so that nearer units blend over farther ones.
       drawn.sort((a, b) => b.depth - a.depth || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -741,14 +791,17 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
           mesh.geometry.setAttribute("spatialHollow", new InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
         }
       }
-      // The balloons' own values, veiled and lit, each grown with the instances.
-      const values = mesh === unitBalloons ? BALLOON_VALUES.map(name => {
+      // The balloons' own values, veiled, lit, semantic tint, and marble atlas rect, each grown with the instances.
+      const ensureBalloonAttr = (name: string, itemSize: number): InstancedBufferAttribute => {
         const current = mesh.geometry.getAttribute(name) as InstancedBufferAttribute;
         if (current.count >= mesh.instanceMatrix.count) return current;
-        const grown = new InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count), 1).setUsage(DynamicDrawUsage);
+        const grown = new InstancedBufferAttribute(new Float32Array(itemSize * mesh.instanceMatrix.count), itemSize).setUsage(DynamicDrawUsage);
         mesh.geometry.setAttribute(name, grown);
         return grown;
-      }) : null;
+      };
+      const values = mesh === unitBalloons ? BALLOON_SCALARS.map(name => ensureBalloonAttr(name, 1)) : null;
+      const tintAttr = mesh === unitBalloons ? ensureBalloonAttr("spatialTint", 3) : null;
+      const atlasAttr = mesh === unitBalloons ? ensureBalloonAttr("spatialAtlas", 4) : null;
       const matrices = mesh.instanceMatrix.array, colors = mesh.instanceColor!.array, opacity = mesh.geometry.getAttribute("spatialOpacity") as InstancedBufferAttribute;
       const fileChanged = mesh === unitFiles ? mesh.geometry.getAttribute("spatialChanged") as InstancedBufferAttribute : null;
       const fileHollow = mesh === unitFiles ? mesh.geometry.getAttribute("spatialHollow") as InstancedBufferAttribute : null;
@@ -759,7 +812,17 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         matrices[at + 12] = unit.x; matrices[at + 13] = unit.y; matrices[at + 14] = unit.z;
         colors[3 * slot] = unit.color.r; colors[3 * slot + 1] = unit.color.g; colors[3 * slot + 2] = unit.color.b;
         opacity.array[slot] = unit.alpha;
-        if (values) { values[0].array[slot] = unit.veil; values[1].array[slot] = unit.lit; }
+        if (values && tintAttr && atlasAttr) {
+          values[0].array[slot] = unit.veil;
+          values[1].array[slot] = unit.lit;
+          tintAttr.array[3 * slot] = unit.tintR;
+          tintAttr.array[3 * slot + 1] = unit.tintG;
+          tintAttr.array[3 * slot + 2] = unit.tintB;
+          const tile = unit.veilContents ? marbleAtlas.tileOf(unit.veilContents) : undefined;
+          const a = 4 * slot;
+          if (tile) { atlasAttr.array[a] = tile[0]; atlasAttr.array[a + 1] = tile[1]; atlasAttr.array[a + 2] = tile[2]; atlasAttr.array[a + 3] = tile[3]; }
+          else { atlasAttr.array[a] = 0; atlasAttr.array[a + 1] = 0; atlasAttr.array[a + 2] = 0; atlasAttr.array[a + 3] = 0; }
+        }
         if (mesh === unitFiles) {
           const { marble } = unit, glass = marble ? colorOf(marble.glass).color : null;
           marbleValues[0] = glass?.r ?? 0; marbleValues[1] = glass?.g ?? 0; marbleValues[2] = glass?.b ?? 0;
@@ -770,7 +833,11 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
           fileHollow!.array[slot] = unit.hollow;
         }
       });
-      if (values) for (const value of values) value.needsUpdate = true;
+      if (values && tintAttr && atlasAttr) {
+        for (const value of values) value.needsUpdate = true;
+        tintAttr.needsUpdate = true;
+        atlasAttr.needsUpdate = true;
+      }
       if (mesh === unitFiles) { markMarbles(mesh.geometry); fileChanged!.needsUpdate = true; fileHollow!.needsUpdate = true; }
       mesh.count = drawn.length; mesh.visible = drawn.length > 0;
       unitBindings.set(mesh, drawn);
@@ -866,18 +933,25 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     wrapperSeeds = seeds; wrapperHullOf = hullOf; wrapperLook = look; wrapperPlaceOf = placeOf; wrapperUnitsOf = unitsOf;
   };
   const styleWrappers = (style: SpatialWrapperStyle): void => { wrapperStyle = style; };
-  return { nodes, lines, arrows, rings, backing, wrappers, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, invalidateAppearance: (): void => { appearanceDirty = true; },
+  const setVeilFrost = (frost: number): void => {
+    if (!Number.isFinite(frost)) return;
+    veilFrost = Math.max(0, Math.min(1, frost));
+    applyVeilUniforms();
+  };
+  return { nodes, lines, arrows, rings, backing, wrappers, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, setVeilFrost, invalidateAppearance: (): void => { appearanceDirty = true; },
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
       paintSpheres(); compileMarbles();
       const colours = sceneColours();
       for (const material of [wrapperMaterial, balloonMaterial]) for (const [name, uniform] of Object.entries(colours)) (material.uniforms[name].value as Vector3).copy(uniform.value);
+      applyVeilUniforms();
       appearanceDirty = true;
     },
     dispose(): void {
     for (const batch of [nodes, lines, arrows, rings, backing]) { batch.mesh.removeFromParent(); batch.mesh.dispose(); batch.mesh.geometry.dispose(); batch.mesh.material.dispose(); }
     wrappers.removeFromParent(); wrappers.geometry.dispose(); wrapperMaterial.dispose();
     for (const mesh of [unitFiles, unitBalloons]) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); (mesh.material as Material).dispose(); }
+    marbleAtlas.dispose();
   } };
 }
 
@@ -977,25 +1051,180 @@ function sceneColours(): Record<"uSkin" | "uSkinShine" | "uCloud" | "uChanged" |
 }
 
 /**
+ * CPU-baked 2D texture atlas holding orthographic interior-dot projections for every active veiled directory or
+ * community leaf bag (2026-12-06): runs once on Canvas2D whenever the set of veiled bags or active palette changes
+ * (zero WebGL render passes, zero per-frame work while orbiting, works identically in hardware GPU and software
+ * SwiftShader).
+ */
+function createVeilMarbleAtlas() {
+  const placeholder = new DataTexture(new Uint8Array(4), 1, 1);
+  placeholder.colorSpace = NoColorSpace;
+  placeholder.minFilter = LinearFilter;
+  placeholder.magFilter = LinearFilter;
+  placeholder.wrapS = ClampToEdgeWrapping;
+  placeholder.wrapT = ClampToEdgeWrapping;
+  placeholder.needsUpdate = true;
+
+  let canvas: HTMLCanvasElement | null = null;
+  let canvasTexture: CanvasTexture | null = null;
+  let texture: Texture = placeholder;
+  let lastPalette: Palette | null = null;
+  let lastSet = new Set<VeiledBagContents>();
+  const tiles = new Map<VeiledBagContents, [number, number, number, number]>();
+  const stats: VeilAtlasStats = { bakeMs: 0, bakeCount: 0, tileCount: 0, tileSize: 0, width: 1, height: 1, bytes: 4 };
+
+  const tileSizeFor = (count: number): number => (count <= 81 ? 96 : count <= 256 ? 64 : 48);
+
+  const sync = (items: readonly VeiledBagContents[], palette: Palette): void => {
+    if (palette === lastPalette && items.length === lastSet.size && items.every(item => lastSet.has(item))) return;
+    lastPalette = palette;
+    lastSet = new Set(items);
+    tiles.clear();
+    if (!items.length || typeof document === "undefined") {
+      stats.tileCount = items.length;
+      stats.tileSize = 0;
+      stats.width = 1;
+      stats.height = 1;
+      stats.bytes = 4;
+      stats.bakeMs = 0;
+      texture = placeholder;
+      return;
+    }
+    const started = performance.now();
+    const tileSize = tileSizeFor(items.length);
+    const cols = Math.ceil(Math.sqrt(items.length));
+    const rows = Math.ceil(items.length / cols);
+    const width = cols * tileSize;
+    const height = rows * tileSize;
+    if (!canvas) canvas = document.createElement("canvas");
+    const resized = canvas.width !== width || canvas.height !== height;
+    if (resized) { canvas.width = width; canvas.height = height; }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, width, height);
+
+    const lightGround = groundKey(palette) === "light";
+    const depthShadeTarget = lightGround ? palette.scene.skin : palette.scene.ground;
+    const glintColour = lightGround ? palette.scene.labelGround : palette.scene.directionalLight;
+    const usableRadius = tileSize * 0.43;
+    const clipRadius = tileSize * 0.465;
+
+    for (let index = 0; index < items.length; index++) {
+      const contents = items[index];
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      const ox = col * tileSize;
+      const oy = row * tileSize;
+      const midX = ox + tileSize * 0.5;
+      const midY = oy + tileSize * 0.5;
+      tiles.set(contents, [ox / width, oy / height, tileSize / width, tileSize / height]);
+
+      if (!contents.dots.length) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(midX, midY, clipRadius, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Draw far-to-near along z so front dots cleanly occlude deeper dots inside the spherical volume.
+      const ordered = [...contents.dots].sort((a, b) => a.z - b.z);
+      for (const dot of ordered) {
+        const { color, hollow } = spatialKindStyleIn(dot.archetype, palette);
+        const px = midX + dot.x * usableRadius;
+        const py = midY - dot.y * usableRadius;
+        const dr = Math.max(2.0, Math.min(tileSize * 0.145, dot.r * usableRadius * 1.18));
+        const depthT = 0.5 + 0.5 * Math.max(-1, Math.min(1, dot.z));
+        const dotAlpha = 0.46 + 0.50 * depthT;
+        if (hollow) {
+          ctx.strokeStyle = rgba(color, dotAlpha.toFixed(3));
+          ctx.lineWidth = Math.max(1.15, dr * 0.4);
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(1.2, dr * 0.85), 0, Math.PI * 2);
+          ctx.stroke();
+          continue;
+        }
+        // Gently shift deeper rear dots toward depthShadeTarget so the interior cluster reads with true 3D depth.
+        const shaded = depthT < 0.7 ? mix(depthShadeTarget, color, 0.58 + 0.42 * depthT) : color;
+        ctx.globalAlpha = dotAlpha;
+        ctx.fillStyle = shaded;
+        ctx.beginPath();
+        ctx.arc(px, py, dr, 0, Math.PI * 2);
+        ctx.fill();
+        if (depthT > 0.35 && dr >= 2.2) {
+          ctx.globalAlpha = (lightGround ? 0.22 : 0.34) * depthT;
+          ctx.fillStyle = glintColour;
+          ctx.beginPath();
+          ctx.arc(px - dr * 0.28, py - dr * 0.28, dr * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    if (!canvasTexture || resized) {
+      canvasTexture?.dispose();
+      canvasTexture = new CanvasTexture(canvas);
+      canvasTexture.colorSpace = NoColorSpace;
+      canvasTexture.minFilter = LinearFilter;
+      canvasTexture.magFilter = LinearFilter;
+      canvasTexture.wrapS = ClampToEdgeWrapping;
+      canvasTexture.wrapT = ClampToEdgeWrapping;
+      canvasTexture.generateMipmaps = false;
+      canvasTexture.flipY = false;
+    }
+    canvasTexture.needsUpdate = true;
+    texture = canvasTexture;
+
+    stats.bakeMs = performance.now() - started;
+    stats.bakeCount++;
+    stats.tileCount = items.length;
+    stats.tileSize = tileSize;
+    stats.width = width;
+    stats.height = height;
+    stats.bytes = width * height * 4;
+  };
+
+  return {
+    get texture(): Texture { return texture; },
+    stats,
+    tileOf: (contents: VeiledBagContents): [number, number, number, number] | undefined => tiles.get(contents),
+    sync,
+    dispose: (): void => { placeholder.dispose(); canvasTexture?.dispose(); canvasTexture = null; canvas = null; }
+  };
+}
+
+/**
  * The wrappers' one material (2026-11-05), its look chosen by uniforms. The skin is a translucent, lit surface, faint
  * face-on and denser toward its edges with a soft highlight, so that it reads as a balloon to pop; the cloud is the
  * November 4 probe's mist, a fixed pattern carried with each group and fading at its silhouette, which veils what is
  * behind it; with the rim, the cloud under the pointer or keyboard focus gains a smooth bright edge. Nothing moves: the
  * pattern has no time in it, so a still picture draws once. Double-sided, so a wrapper reads from inside as from outside.
  * Instanced (2026-11-06), it draws the balloons a shell shows within its skin, each a sphere scaled to its body, in the
- * same look, with no rim.
+ * same look, with no rim. Veiled leaf membranes render front-side only (eliminating double-sided latitude overdraw
+ * stripes) with the CPU-baked interior-dot frosted-marble atlas and independent `uFrost` control (2026-12-06).
  */
-function wrapperShader(instanced: boolean): ShaderMaterial {
+function wrapperShader(instanced: boolean, marbleAtlas?: Texture): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide,
-    uniforms: { uLook: { value: 0 }, uRim: { value: 0 }, uHover: { value: -1 }, ...sceneColours() },
+    uniforms: {
+      uLook: { value: 0 },
+      uRim: { value: 0 },
+      uHover: { value: -1 },
+      uFrost: { value: DEFAULT_VEIL_FROST },
+      uGroundLight: { value: 0 },
+      ...(instanced && marbleAtlas ? { uMarbleAtlas: { value: marbleAtlas } } : {}),
+      ...sceneColours()
+    },
     vertexShader: instanced ? `
       attribute float spatialOpacity;
       attribute float spatialVeil;
       attribute float spatialLit;
+      attribute vec3 spatialTint;
+      attribute vec4 spatialAtlas;
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec3 vLocal;
+      varying vec3 vTint;
+      varying vec4 vAtlas;
       varying float vAlpha;
       varying float vHover;
       varying float vInner;
@@ -1007,6 +1236,8 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
         vNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
         vView = normalize(-view.xyz);
         vLocal = position;
+        vTint = spatialTint;
+        vAtlas = spatialAtlas;
         vAlpha = spatialOpacity;
         vHover = 0.0;
         vInner = 1.0;
@@ -1024,6 +1255,8 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec3 vLocal;
+      varying vec3 vTint;
+      varying vec4 vAtlas;
       varying float vAlpha;
       varying float vHover;
       varying float vInner;
@@ -1039,6 +1272,8 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-view.xyz);
         vLocal = wrapperLocal;
+        vTint = vec3(1.0);
+        vAtlas = vec4(0.0);
         vAlpha = wrapperAlpha;
         vHover = abs(wrapperGroup - uHover) < 0.5 ? 1.0 : 0.0;
         gl_Position = projectionMatrix * view;
@@ -1046,6 +1281,9 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
     fragmentShader: `
       uniform float uLook;
       uniform float uRim;
+      uniform float uFrost;
+      uniform float uGroundLight;
+      ${instanced ? "uniform sampler2D uMarbleAtlas;" : ""}
       uniform vec3 uSkin;
       uniform vec3 uSkinShine;
       uniform vec3 uCloud;
@@ -1054,6 +1292,8 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec3 vLocal;
+      varying vec3 vTint;
+      varying vec4 vAtlas;
       varying float vAlpha;
       varying float vHover;
       varying float vInner;
@@ -1072,10 +1312,56 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
           float diffuse = 0.55 + 0.45 * max(dot(n, light), 0.0);
           float shine = pow(max(dot(reflect(-light, n), v), 0.0), 40.0);
           color = uSkin * diffuse + uSkinShine * shine;
-          // Inner bubbles stay crisp rims, veiled balls stay honestly milky; outer skins stay clear-centred Fresnel pods
-          // whose back faces attenuate haze and whose centre dissolves cleanly as the camera enters (1.8r -> 0.9r, 2026-11-25).
           if (vInner > 0.5) {
-            alpha = mix(0.015 + 0.3 * pow(1.0 - facing, 3.0), 0.42 + 0.2 * pow(1.0 - facing, 2.0), vVeil);
+            if (vVeil > 0.5) {
+              // Render veiled frosted-marble spheres front-side only to eliminate double-sided latitude-band overdraw.
+              if (!gl_FrontFacing) discard;
+              float frost = clamp(uFrost, 0.0, 1.0);
+              float rim = pow(1.0 - facing, mix(3.0, 1.85, frost));
+              float softDiffuse = 0.62 + 0.38 * max(dot(n, light), 0.0);
+              float softShine = pow(max(dot(reflect(-light, n), v), 0.0), mix(44.0, 10.0, frost));
+              vec3 glassCol = mix(
+                uSkin * softDiffuse + uSkinShine * softShine * 1.1,
+                mix(uSkin * (0.88 + 0.12 * softDiffuse), uSkinShine, 0.50 * rim),
+                uGroundLight
+              );
+              ${instanced ? `
+              if (vAtlas.z > 0.0) {
+                // CPU-baked interior-dot marble atlas sampled via refracted orthographic disc + frosted 5-tap blur.
+                vec2 disc = n.xy * mix(0.88, 1.0, facing);
+                vec2 uvLocal = vec2(0.5 + disc.x * 0.5, 0.5 - disc.y * 0.5);
+                float blur = frost * 0.036;
+                vec2 tMin = vAtlas.xy + vAtlas.zw * 0.02;
+                vec2 tMax = vAtlas.xy + vAtlas.zw * 0.98;
+                vec2 baseUV = vAtlas.xy + uvLocal * vAtlas.zw;
+                vec2 d1 = vec2(blur, blur * 0.45) * vAtlas.zw;
+                vec2 d2 = vec2(-blur * 0.45, blur) * vAtlas.zw;
+                vec4 s0 = texture2D(uMarbleAtlas, clamp(baseUV, tMin, tMax));
+                vec4 s1 = texture2D(uMarbleAtlas, clamp(baseUV + d1, tMin, tMax));
+                vec4 s2 = texture2D(uMarbleAtlas, clamp(baseUV - d1, tMin, tMax));
+                vec4 s3 = texture2D(uMarbleAtlas, clamp(baseUV + d2, tMin, tMax));
+                vec4 s4 = texture2D(uMarbleAtlas, clamp(baseUV - d2, tMin, tMax));
+                vec3 rgbSum = s0.rgb * s0.a * 0.36 + (s1.rgb * s1.a + s2.rgb * s2.a + s3.rgb * s3.a + s4.rgb * s4.a) * 0.16;
+                float aSum = s0.a * 0.36 + (s1.a + s2.a + s3.a + s4.a) * 0.16;
+                vec3 dotRgb = aSum > 0.001 ? rgbSum / aSum : vTint;
+                float innerMask = smoothstep(0.05, 0.28, facing);
+                float dotAlpha = clamp(aSum * 1.15, 0.0, 0.94) * innerMask;
+                float shellAlpha = clamp(mix(0.08, 0.28, frost) + mix(0.36, 0.60, frost) * rim, 0.0, 0.80);
+                vec3 shellCol = mix(glassCol, vTint, mix(0.18, 0.26, uGroundLight));
+                float outAlpha = shellAlpha + dotAlpha * (1.0 - shellAlpha);
+                color = (shellCol * shellAlpha + dotRgb * dotAlpha * (1.0 - shellAlpha)) / max(outAlpha, 0.001);
+                color += uSkinShine * softShine * (0.28 * (1.0 - uGroundLight));
+                alpha = clamp(outAlpha + 0.12 * softShine * (1.0 - uGroundLight), 0.0, 0.92);
+              } else` : ""} {
+                vec3 shellCol = mix(glassCol, vTint, mix(0.32, 0.44, uGroundLight));
+                color = shellCol + uSkinShine * softShine * (0.22 * (1.0 - uGroundLight));
+                alpha = clamp(mix(0.24, 0.50, frost) + mix(0.36, 0.58, frost) * rim, 0.0, 0.86);
+              }
+            } else {
+              // Unveiled translucent container balloon: crisp Fresnel rim with attenuated back-face haze.
+              float innerRim = 0.015 + 0.3 * pow(1.0 - facing, 3.0);
+              alpha = gl_FrontFacing ? innerRim : 0.28 * innerRim;
+            }
           } else {
             float outerFace = 0.018 * (1.0 - vDissolve) + 0.16 * shine * (1.0 - 0.7 * vDissolve);
             float outerRim = 0.24 * pow(1.0 - facing, 2.5);

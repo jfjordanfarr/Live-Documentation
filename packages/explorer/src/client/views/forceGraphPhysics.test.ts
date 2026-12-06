@@ -891,3 +891,88 @@ describe("a tick taken in parts (2026-10-28)", () => {
     expect(() => motion.advance(1, undefined, NaN)).toThrow("positive budget");
   });
 });
+
+describe("per-sphere charge and gravity weights (Scan-root Flow Kuiper belt)", () => {
+  it("stays strictly conservative: exact forces match the finite-difference gradient of energy for both separation settings", () => {
+    const { x, radii } = cube(14, 71, 180);
+    const springs = [{ a: 0, b: 1, rest: 40, strength: 0.4 }, { a: 1, b: 2, rest: 40, strength: 0.4 }];
+    const chargeWeight = Float64Array.from([4.0, 2.5, 1.8, 0.4, 0.2, 0.2, 0.15, 0.15, 0.15, 0.1, 0.1, 0.1, 0.0, 0.3]);
+    const gravityWeight = Float64Array.from([2.0, 1.4, 1.4, 0.5, 0.3, 0.3, 0.2, 0.2, 0.2, 0.15, 0.15, 0.15, 0.5, 0.4]);
+    const eps = 1e-5;
+    for (const componentSeparation of [0, 0.25]) {
+      const field = new SpatialField(
+        radii,
+        springs,
+        { ...SETTINGS, approximation: 0, componentSeparation, charge: 120, gravity: 0.02 },
+        PARTING,
+        undefined,
+        undefined,
+        undefined,
+        chargeWeight,
+        gravityWeight
+      );
+      const force = new Float64Array(x.length);
+      field.forces(x, force);
+      for (let k = 0; k < x.length; k++) {
+        const plus = Float64Array.from(x), minus = Float64Array.from(x);
+        plus[k] += eps; minus[k] -= eps;
+        const ePlus = field.forces(plus, new Float64Array(x.length)).energy;
+        const eMinus = field.forces(minus, new Float64Array(x.length)).energy;
+        const numerical = -(ePlus - eMinus) / (2 * eps);
+        expect(force[k]).toBeCloseTo(numerical, 4);
+      }
+      // Tree walk with small theta matches exact sum closely.
+      const treeField = new SpatialField(
+        radii,
+        springs,
+        { ...SETTINGS, approximation: 0.01, componentSeparation, charge: 120, gravity: 0.02 },
+        PARTING,
+        undefined,
+        undefined,
+        undefined,
+        chargeWeight,
+        gravityWeight
+      );
+      const treeForce = new Float64Array(x.length);
+      const treeReading = treeField.forces(x, treeForce);
+      const exactReading = field.forces(x, force);
+      expect(treeReading.energy).toBeCloseTo(exactReading.energy, 4);
+      for (let k = 0; k < x.length; k++) expect(treeForce[k]).toBeCloseTo(force[k], 4);
+    }
+  });
+
+  it("holds a heavy-charge centre at the origin while light specks settle into a symmetric surrounding shell", () => {
+    const n = 25;
+    const radii = Float64Array.from({ length: n }, (_, i) => i === 0 ? 50 : 4);
+    const chargeWeight = Float64Array.from({ length: n }, (_, i) => i === 0 ? 1.5 : 0.2);
+    const gravityWeight = Float64Array.from({ length: n }, (_, i) => i === 0 ? 4.0 : 0.2);
+    const x = new Float64Array(3 * n);
+    for (let i = 1; i < n; i++) {
+      const h = 1 - 2 * (i - 0.5) / (n - 1), ring = Math.sqrt(Math.max(0, 1 - h * h)), turn = i * Math.PI * (3 - Math.sqrt(5));
+      x[3 * i] = 100 * ring * Math.cos(turn); x[3 * i + 1] = 100 * h; x[3 * i + 2] = 100 * ring * Math.sin(turn);
+    }
+    const field = new SpatialField(
+      radii,
+      [],
+      { ...SETTINGS, approximation: 0.3, charge: 160, gravity: 0.015, componentSeparation: 0.2, tether: 0 },
+      PARTING,
+      undefined,
+      undefined,
+      undefined,
+      chargeWeight,
+      gravityWeight
+    );
+    const motion = new SpatialMotion(field, x, MOTION);
+    for (let tick = 0; tick < 800; tick++) motion.tick(1);
+    const centreDist = Math.hypot(x[0], x[1], x[2]);
+    expect(centreDist).toBeLessThan(15);
+    let minOuter = Infinity, maxOuter = 0;
+    for (let i = 1; i < n; i++) {
+      const d = Math.hypot(x[3 * i] - x[0], x[3 * i + 1] - x[1], x[3 * i + 2] - x[2]);
+      minOuter = Math.min(minOuter, d);
+      maxOuter = Math.max(maxOuter, d);
+    }
+    expect(minOuter).toBeGreaterThan(60);
+    expect(maxOuter).toBeLessThan(350);
+  });
+});

@@ -207,6 +207,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   }
   /** Each wrapper's opacity and growth, the one hovered and those bursting open, for the next draw. */
   wrapperStyle(style: SpatialWrapperStyle): this { this.buffers.styleWrappers(style); this.appearance++; return this; }
+  /** Set the independent frostedness of veiled membranes (`0` = clear glass, `1` = heavy frost, 2026-12-06). */
+  veilFrost(frost: number): this { this.buffers.setVeilFrost(frost); this.appearance++; return this; }
 
   /** Only links in the last submitted visible prefix, including the renderer's actual visibility and alpha. */
   captureLinks(): L[] {

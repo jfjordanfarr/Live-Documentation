@@ -74,6 +74,28 @@ export interface GroupShape {
   files?: number;
 }
 
+/** One representative file sphere inside a veiled directory or cluster bag, normalized to the bag's unit sphere (2026-12-06). */
+export interface VeiledDotSample {
+  /** Normalized offset inside the bag's unit sphere (`-1..1`). */
+  x: number;
+  y: number;
+  z: number;
+  /** Normalized radius relative to the bag's radius (`0..1`). */
+  r: number;
+  /** Raw file archetype for palette colour lookup and hollow outline rendering. */
+  archetype?: string;
+}
+
+/** Exact semantic composition and sampled 3D interior spheres of a veiled directory or cluster bag (2026-12-06). */
+export interface VeiledBagContents {
+  /** Exact file count per raw archetype string across every hidden file inside this veiled bag. */
+  archetypes: Readonly<Record<string, number>>;
+  /** Total hidden files represented by this veiled bag. */
+  total: number;
+  /** Deterministic representative interior dots in normalized unit-sphere coordinates. */
+  dots: readonly VeiledDotSample[];
+}
+
 /** One unit a body shows within its skin: a file, or a bubble of the files of a directory below it (2026-11-06). */
 export interface BodyUnit extends GroupMember {
   kind: "file" | "directory";
@@ -89,6 +111,8 @@ export interface BodyUnit extends GroupMember {
   veiled?: boolean;
   /** The inner bubble it stands in, by its id; none for a unit of the body's own skin. */
   parent?: string;
+  /** Hidden interior composition and sampled 3D coordinates when this directory/cluster unit is veiled (2026-12-06). */
+  veiledContents?: VeiledBagContents;
 }
 
 /** The space a wrapper keeps around each member's sphere: one and a half times the radius of a file with no symbols. */

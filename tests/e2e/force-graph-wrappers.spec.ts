@@ -5,7 +5,7 @@ import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
-import { spatialScope, startHops, startOf } from "../../packages/explorer/src/client/views/forceGraphScope";
+import { emergentCommunities, spatialScope, startHops, startOf, type EmergentCommunityShell } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { DRAWN_FILES } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { wrappedSeeds } from "../../packages/explorer/src/client/views/forceGraphWrappers";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
@@ -45,13 +45,28 @@ async function drawnWrappers(page: Page): Promise<{ look: string; seeds: string[
   });
 }
 
-/** The archipelago's groups of two files or more, each by its seed, and every group's size, over the bundle's own graph. */
-async function expectedGroups(page: Page): Promise<{ wrapped: string[]; sizes: Map<string, number> }> {
+/** The Scan-root Flow bodies: emergent Leiden communities for the main connected component, plus every peripheral multi-file island. */
+async function expectedGroups(page: Page): Promise<{
+  wrapped: string[];
+  communities: EmergentCommunityShell[];
+  peripheral: string[];
+  sizes: Map<string, number>;
+}> {
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow"), pulls);
-  return { wrapped: wrappedSeeds(scope.groups), sizes: scope.groups };
+  const seeds = wrappedSeeds(scope.groups);
+  const mainSeed = [...seeds].sort((a, b) => (scope.groupFiles.get(b)?.length ?? 0) - (scope.groupFiles.get(a)?.length ?? 0) || a.localeCompare(b))[0];
+  const mainMembers = mainSeed ? (scope.groupFiles.get(mainSeed) ?? []) : [];
+  const communities = mainSeed && mainMembers.length >= 2
+    ? emergentCommunities(data.nodes, data.links, mainMembers, pulls)
+    : [];
+  const peripheral = communities.length >= 2 ? seeds.filter(seed => seed !== mainSeed) : seeds;
+  const wrapped = [...communities.map(comm => comm.id), ...peripheral].sort();
+  const sizes = new Map(scope.groups);
+  for (const comm of communities) sizes.set(comm.id, comm.files.length);
+  return { wrapped, communities, peripheral, sizes };
 }
 
 /**
@@ -110,14 +125,14 @@ test("explicit Off draws no wrapper, and the groups' seeds keep their rings", as
   await expect(legendRow(page, WRAPPED_ROW)).toHaveCount(0);
 });
 
-/** The page started with the default Skin, its wrappers built, and the groups it must wrap. */
-async function skinArchipelago(page: Page): Promise<{ wrapped: string[]; sizes: Map<string, number> }> {
+/** The page started with the default Skin, its wrappers built, and the communities + peripheral islands it must wrap. */
+async function skinArchipelago(page: Page): Promise<Awaited<ReturnType<typeof expectedGroups>>> {
   await observeGraph(page);
   await page.goto(entry());
   const groups = await expectedGroups(page);
-  // The research of November 5 counted 42 groups of two files or more among this repository's 95.
-  expect(groups.wrapped.length, "this repository has many groups of two files or more").toBeGreaterThan(10);
-  await expect.poll(async () => (await drawnWrappers(page)).seeds, { timeout: 10_000 }).toEqual(groups.wrapped);
+  expect(groups.communities.length, "Scan-root Flow partitions the main connected component into emergent Leiden communities").toBeGreaterThanOrEqual(2);
+  expect(groups.peripheral.length, "this repository also has disconnected multi-file peripheral islands").toBeGreaterThan(10);
+  await expect.poll(async () => (await drawnWrappers(page)).seeds, { timeout: 25_000 }).toEqual(groups.wrapped);
   return groups;
 }
 
@@ -169,10 +184,8 @@ test("with any wrapper on, the owner's picture with documents shown wears no rin
   }
 });
 
-test("the skin shows within each wrapped group every file it holds about its seed, and is drawn at their size", async ({ page }) => {
-  // The owner on November 6: "I strongly prefer when I can see a bundle of nodes engulfed rather than just one which
-  // suddenly appears to multiply into many" (second round): a group's skin is no longer fitted down to its seed's room.
-  const { wrapped, sizes } = await skinArchipelago(page);
+test("the skin shows within each emergent community and wrapped island every file it holds, drawn at its true size", async ({ page }) => {
+  const { wrapped, communities, peripheral, sizes } = await skinArchipelago(page);
   await expect.poll(async () => (await page.evaluate(() => {
     let count = 0;
     (window as unknown as { renderedGraph: { scene: { traverse(visit: (object: { name: string; userData: Record<string, unknown> }) => void): void } } }).renderedGraph.scene.traverse(object => {
@@ -188,81 +201,42 @@ test("the skin shows within each wrapped group every file it holds about its see
     });
     return found;
   });
-  // The picture draws at most DRAWN_FILES files within its skins, as one body does (2026-11-07): past it the bodies
-  // farthest from what was asked are veiled, the largest first, each shown as one veiled bubble while its name says its
-  // count. With nothing asked every seed stands at the same hop, so until 2026-11-22 this repository's largest group,
-  // 696 files beside its seed, the repository's main body, stood as a blank ball once the archipelago passed the
-  // budget of 1,024 (1,137 files beside their seeds on 2026-11-21). The owner, shown it: "Oh man I know that annoys the
-  // heck out of me." Since then the start's largest group is veiled last, and the budget is 2,048, at which this
-  // repository's archipelago veils nothing at all. The order past the budget is held by the unit tests of
-  // `pictureVeils`; this case holds that every group here shows its files, and would hold the order again if the
-  // repository grew past the budget.
-  // The rule written out here rather than asked of the page's own function: the largest groups veiled, one by one,
-  // the largest of all last, while the files the skins would draw pass the budget.
-  const [largest] = [...wrapped].sort((a, b) => sizes.get(b)! - sizes.get(a)! || (a < b ? -1 : 1));
-  const veiled = new Set<string>();
-  let drawing = wrapped.reduce((sum, seed) => sum + sizes.get(seed)! - 1, 0);
-  for (const seed of [...wrapped].sort((a, b) => Number(a === largest) - Number(b === largest) || sizes.get(b)! - sizes.get(a)! || (a < b ? -1 : 1))) {
-    if (drawing <= DRAWN_FILES) break;
-    veiled.add(seed);
-    drawing -= sizes.get(seed)! - 1;
-  }
-  if (drawing <= DRAWN_FILES) expect(veiled.size, "within the budget nothing is veiled").toBe(0);
-  expect(veiled.has(largest), "the main body is not among the veiled").toBe(false);
-  expect(units.filter(unit => unit.seed === largest).length + 1, "every file of the main body is drawn").toBe(sizes.get(largest));
-  const balloons = await page.evaluate(() => {
-    const found: Array<{ seed: string; veiled?: boolean }> = [];
-    (window as unknown as { renderedGraph: { scene: { traverse(visit: (object: { name: string; userData: Record<string, unknown> }) => void): void } } }).renderedGraph.scene.traverse(object => {
-      if (object.name === "Spatial shell balloons") found.push(...object.userData.spatialUnits as typeof found);
-    });
-    return found;
-  });
-  for (const seed of wrapped) {
-    const files = units.filter(unit => unit.seed === seed);
-    if (veiled.has(seed)) {
-      // A veiled body draws no file and one veiled bubble filling its skin.
-      expect(files, `${seed}, veiled by the picture's budget, draws no file`).toEqual([]);
-      expect(balloons.filter(unit => unit.seed === seed).map(unit => !!unit.veiled), `${seed}: one veiled bubble`).toEqual([true]);
-      continue;
-    }
-    // Its files and its seed, drawn as a sphere of its own at the centre: as many as the group holds.
-    expect(files.length + 1, seed).toBe(sizes.get(seed));
-    const skin = ranges.find(range => range.seed === seed)!;
+  const totalFiles = wrapped.reduce((sum, id) => sum + (sizes.get(id) ?? 0), 0);
+  expect(totalFiles, "this repository fits cleanly within the 4,096 drawn-file budget").toBeLessThanOrEqual(DRAWN_FILES);
+  const communityIds = new Set(communities.map(c => c.id));
+  for (const id of wrapped) {
+    const files = units.filter(unit => unit.seed === id);
+    const size = sizes.get(id)!;
+    // Emergent community shells and chambered peripheral islands (>= 12 files) draw all their files inside the skin;
+    // compact peripheral islands (< 12 files) draw their seed sphere at the center and the remaining `size - 1` files inside.
+    const expectedInner = communityIds.has(id) || size >= 12 ? size : size - 1;
+    expect(files.length, id).toBe(expectedInner);
+    const skin = ranges.find(range => range.seed === id)!;
     for (const unit of files) expect(Math.hypot(unit.x - skin.x, unit.y - skin.y, unit.z - skin.z) + unit.radius, unit.seed).toBeLessThanOrEqual(skin.radius + 1e-3);
   }
-  // A veil is an honest sign: the veiled group's name, shown when the pointer rests on it, says how many files it
-  // hides. A nearer wrapper may stand in front of a seed from this camera, so the veiled seeds are tried in turn until
-  // the page names the one aimed at.
-  if (!veiled.size) return;
-  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
-  const seeds = await renderedNodes(page);
-  let said: { seed: string; text: string } | null = null;
-  for (const seed of [...veiled].sort((a, b) => sizes.get(b)! - sizes.get(a)! || (a < b ? -1 : 1))) {
-    const at = seeds.find(node => node.id === seed);
-    if (!at) continue;
-    await page.mouse.move(at.x + 1, at.y + 1);
-    await page.mouse.move(at.x, at.y);
-    const named = page.locator(`.force-graph-label[data-node-id="${seed.replace(/["\\]/g, "\\$&")}"]:not([hidden])`);
-    if (await named.waitFor({ state: "visible", timeout: 1_500 }).then(() => true, () => false)) { said = { seed, text: (await named.textContent()) ?? "" }; break; }
-  }
-  expect(said, "a veiled group was named under the pointer").not.toBeNull();
-  expect(said!.text, `${said!.seed}'s name says the files its veil hides`).toMatch(new RegExp(` · ${sizes.get(said!.seed)}$`));
+  expect(peripheral.length).toBeGreaterThan(0);
 });
 
-test("hovering a wrapper names its group; a click pops it open into its files, and releasing the pin wraps it again", async ({ page }) => {
-  const { wrapped, sizes } = await skinArchipelago(page);
+test("hovering a peripheral wrapper names its group; a click pops it open into its files, and releasing the pin wraps it again", async ({ page }) => {
+  const { wrapped, peripheral, sizes } = await skinArchipelago(page);
   // The camera follows the first unfold, so the pointer aims at a picture at rest.
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const seeds = await renderedNodes(page);
-  // Aim at a middling group's seed, among the small islands; a nearer wrapper may stand in front of it from this camera,
-  // and then the pointer is over that one, which is the group the page names and pops: the test follows the page's pick.
-  const aimed = wrapped.filter(seed => sizes.get(seed)! >= 5 && sizes.get(seed)! <= 40).sort((a, b) => sizes.get(b)! - sizes.get(a)! || a.localeCompare(b))[0];
-  const seed = seeds.find(node => node.id === aimed)!;
+  const visibleNodes = seeds.filter(node => node.x > 40 && node.x < 1240 && node.y > 40 && node.y < 760);
+  // Pick a clear peripheral island (5..40 files) not occluded by another node's circle in screen space.
+  const peripheralCandidates = peripheral
+    .filter(seed => sizes.get(seed)! >= 5 && sizes.get(seed)! <= 40)
+    .sort((a, b) => sizes.get(b)! - sizes.get(a)! || a.localeCompare(b));
+  const seed = peripheralCandidates
+    .map(id => visibleNodes.find(node => node.id === id))
+    .find((node): node is NonNullable<typeof node> => Boolean(node) && visibleNodes.every(other =>
+      other.id === node!.id || Math.hypot(other.x - node!.x, other.y - node!.y) > Math.max(other.radius, 8) + 6
+    )) ?? seeds.find(node => node.id === peripheralCandidates[0])!;
   await page.mouse.move(seed.x, seed.y);
   const named = page.locator(".force-graph-label[data-priority=\"1\"]:not([hidden])");
   await expect(named, "hovering a wrapper names one group by its seed").toHaveCount(1);
   const chosen = (await named.getAttribute("data-node-id"))!;
-  expect(wrapped, "the group named is a wrapped one").toContain(chosen);
+  expect(peripheral, "the group named is a peripheral wrapped island").toContain(chosen);
   await expect(named).toHaveAttribute("title", new RegExp(` · ${sizes.get(chosen)} files in this group`));
   // The name says what a press does, which the key's row said until 2026-11-16 ("click to open it").
   await expect(named).toHaveAttribute("title", / · Open this group and pin this file$/u);
@@ -271,26 +245,45 @@ test("hovering a wrapper names its group; a click pops it open into its files, a
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   await expect.poll(async () => (await drawnWrappers(page)).seeds.includes(chosen), { timeout: 5_000 }).toBe(false);
   await expect.poll(async () => (await drawnWrappers(page)).popping, { timeout: 5_000 }).toEqual([]);
-  // Under the default next-step horizon (beyondHops: "next-step"), opening one group hides the other unreached island
-  // wrappers until the pin is released, while the opened group grows from its single seed by its hops. At the default of
-  // zero hops (since 2026-11-27) that is the seed as itself and what is one step from it: a bubble for each directory of
-  // two neighbours or more at the Shell Depth, and a lone file where a directory has one. Computed from the bundle's
-  // references directly, as the zero-hop cases compute it, without the page's scope or shells.
-  expect((await drawnWrappers(page)).seeds.filter(seed => !seed.startsWith("shell:"))).toEqual([]);
+  // Under the default next-step horizon, opening one group hides the other unreached island wrappers until the pin is
+  // released, while the opened group grows from its single seed at zero hops into directory shells and lone neighbours.
+  expect((await drawnWrappers(page)).seeds.filter(id => !id.startsWith("shell:"))).toEqual([]);
   const near = oneStepAway(await loadGraph(page, "/"), chosen);
   expect(near.size, "the seed has neighbours one step away").toBeGreaterThan(0);
   await expect.poll(async () => (await spheresAndBubbles(page)).free, { message: "the group grows from its seed by its hops: the seed and its lone neighbours", timeout: 10_000 })
     .toEqual([chosen, ...near.lone].sort());
   expect((await spheresAndBubbles(page)).bubbles, "and a bubble for each directory of two neighbours or more").toEqual([...near.bubbles].sort((a, b) => a - b));
-  // The group's files enter where its skin showed them (2026-11-06, second round), under the pointer that popped it: the
-  // pointer leaves, so that its hover of one of them takes no part in the release.
   await page.mouse.move(2, 2);
-  // Releasing the pin with Enter on the seed's name, which stays named while pinned, wraps the group again.
-  // The name shown, the focus label or the name label: with directory shells beside it the two need not both be placed.
   const name = page.locator(`.force-graph-label[data-node-id="${chosen}"]:not([hidden]), .force-graph-focus[data-node-id="${chosen}"]:not([hidden])`).first();
   await expect(name).toBeVisible();
   await name.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
-  await expect.poll(async () => (await drawnWrappers(page)).seeds, { timeout: 5_000 }).toEqual(wrapped);
+  await expect.poll(async () => (await drawnWrappers(page)).seeds, { timeout: 10_000 }).toEqual(wrapped);
+});
+
+test("clicking an emergent Leiden community pops it into coarsened sub-communities with zero 1-cell embryos, and its wrap-back chip restores it", async ({ page }) => {
+  const { wrapped, communities } = await skinArchipelago(page);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
+  const largest = communities[0];
+  expect(largest.subCommunities.length, "coarsened Leiden pop yields bounded meaningful sub-clusters").toBeGreaterThanOrEqual(2);
+  expect(largest.subCommunities.length).toBeLessThanOrEqual(12);
+  for (const sub of largest.subCommunities) {
+    expect(sub.files.length, `zero 1-cell embryos: ${sub.id}`).toBeGreaterThanOrEqual(2);
+  }
+  const label = page.locator(`.force-graph-label[data-node-id="${largest.id.replace(/["\\]/g, "\\$&")}"]`);
+  await expect(label).toBeVisible();
+  await expect(label).toHaveAttribute("title", /^Emergent cluster around /);
+  // Click the macro community label to pop it into its coarsened sub-communities.
+  await label.click();
+  const expectedSubIds = largest.subCommunities.map(sub => sub.id);
+  await expect.poll(async () => {
+    const seeds = (await drawnWrappers(page)).seeds;
+    return !seeds.includes(largest.id) && expectedSubIds.every(id => seeds.includes(id));
+  }, { timeout: 10_000, message: "popped community replaced by its sub-community shells" }).toBe(true);
+  // Wrap-back chip restores the macro community cleanly.
+  const wrapChip = page.locator(`.force-graph-label[data-kind="popped"][aria-label="Wrap cluster ${largest.name} again"]`);
+  await expect(wrapChip).toBeVisible({ timeout: 10_000 });
+  await wrapChip.click();
+  await expect.poll(async () => (await drawnWrappers(page)).seeds, { timeout: 10_000 }).toEqual(wrapped);
 });

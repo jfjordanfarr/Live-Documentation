@@ -63,6 +63,30 @@ export function spatialNodeStyle(archetype?: string): SpatialNodeStyle {
   return spatialNodeStyles()[spatialKindOf(archetype)];
 }
 
+/** A kind's colour and hollow flag under an explicit `palette` (never assuming a hue, 2026-12-06). */
+export function spatialKindStyleIn(archetype: string | undefined, palette: Palette = activePalette()): { color: Colour; hollow: boolean } {
+  const kind = spatialKindOf(archetype);
+  return { color: palette.kind[COLOUR_OF_KIND[kind]], hollow: kind === "unsupported" };
+}
+
+/**
+ * Semantic frosted-glass tint for a veiled bag from its hidden files' exact archetype counts (2026-12-06):
+ * blends the palette's kind colours in linear light by exact file share, falling back to `palette.scene.skin` when
+ * empty. Reads every hue exclusively from `palette.kind` so every palette (dark or Paper light) stays coherent.
+ */
+export function veiledBagTint(archetypes: Readonly<Record<string, number>>, palette: Palette = activePalette()): Colour {
+  let total = 0, r = 0, g = 0, b = 0;
+  for (const [arch, count] of Object.entries(archetypes)) {
+    if (!(count > 0)) continue;
+    const { color } = spatialKindStyleIn(arch, palette);
+    const [cr, cg, cb] = channels(color).map(value => toLinear(value / 255));
+    r += cr * count; g += cg * count; b += cb * count; total += count;
+  }
+  if (!(total > 0)) return palette.scene.skin;
+  const inv = 1 / total;
+  return `#${[r * inv, g * inv, b * inv].map(value => Math.round(Math.min(1, Math.max(0, toEncoded(value))) * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+
 /*
  * The marble (the owner's ask of 2026-11-16, Turns 7 to 9 of that day's record: "Admixtures of green and blue; marbles
  * in a galaxy, zoomable-into to see their gorgeous complexity, all computed elegantly and cheaply with simple color
