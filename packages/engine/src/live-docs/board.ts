@@ -16,7 +16,7 @@
  * @module
  */
 
-import { LiveDocSyntaxError, Reader } from "./document";
+import { LiveDocSyntaxError, Reader, symbolName, type SymbolBlock } from "./document";
 import { OPENING_KINDS } from "./openings";
 
 // ============================================================================
@@ -92,6 +92,29 @@ export const TINTS: ReadonlySet<string> = new Set(["blue", "orange", "green", "g
 
 /** The opening kinds a door may have: the kinds the docs already publish. */
 export const DOOR_KINDS: ReadonlySet<string> = OPENING_KINDS;
+
+/**
+ * The doors one symbol of a doc is: the symbol itself where its kind is an opening's (a procedure, a table, an address a
+ * configuration listens on, a route no named symbol answers), and each opening it carries (`SymbolBlock.openings`: a
+ * controller's action and the routes it answers). A contract it declares (`SymbolBlock.contracts`) is no door.
+ */
+export function symbolDoors(symbol: Pick<SymbolBlock, "name" | "kind" | "openings">): Door[] {
+  const doors: Door[] = DOOR_KINDS.has(symbol.kind) ? [{ name: symbolName(symbol), kind: symbol.kind }] : [];
+  for (const opening of symbol.openings ?? []) {
+    if (DOOR_KINDS.has(opening.kind)) doors.push({ name: opening.name, kind: opening.kind });
+  }
+  return doors;
+}
+
+/**
+ * The door of a symbol a dependency line lands on: the one whose name the line's label ends with (a line to an action
+ * is labelled by the route it calls, `PaymentsController.POST api/payments`), else the symbol's only door; none where it
+ * is no door, or where it is several and the label names none of them.
+ */
+export function doorLandedOn(symbol: Pick<SymbolBlock, "name" | "kind" | "openings">, label: string): Door | undefined {
+  const doors = symbolDoors(symbol);
+  return doors.find((door) => label === door.name || label.endsWith(`.${door.name}`)) ?? (doors.length === 1 ? doors[0] : undefined);
+}
 
 /** How the tool draws the kinds it knows when the legend does not say. */
 export const DEFAULT_LEGEND: ReadonlyArray<LegendEntry> = [

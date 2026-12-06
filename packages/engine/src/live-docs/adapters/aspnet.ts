@@ -1,9 +1,10 @@
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
-import type { DependencyEntry, SourceAnalysisResult } from "../core";
+import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
 import type { SourceNotice } from "../coreTypes";
-import { asmxServicesOf } from "./csharp";
+import { ADDRESS_KIND, SERVICE_CONTRACT_KIND } from "../openings";
+import { asmxServicesOf, svcServicesOf } from "./csharp";
 import { folderOf, isProjectFile, joinWorkspacePath, lookUpWorkspaceFile, nearestProjectFolder, workspaceFile } from "./dotnetPaths";
 import { extractElementIds, withoutHtmlComments } from "./html";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
@@ -101,9 +102,41 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
         }
       }
     }
+    // A WCF service file names its class in `Service` (and optionally a custom `Factory`), with or without a
+    // code-behind: a line to the C# file of the class it hosts, whose class gives the service its doors, plus an
+    // opening on the `.svc` file itself when hosted cleanly (so the `.svc` file is an entry point in IIS hosting, and
+    // carries any factory-only host as a door), or the class kept by name, and said, where the scan finds none to give it.
+    const svcSymbols: PublicSymbolEntry[] = [];
+    if (extension === ".svc") {
+      const seenSvc = new Set<string>();
+      const services = (await svcServicesOf(workspaceRoot, fileIndex)).get(thisFile) ?? [];
+      const hasHostedService = services.some((s) => (s.contracts?.length ?? 0) > 0);
+      for (const service of services) {
+        if (service.file) {
+          dependencies.push(fileDependency(service.file));
+        } else {
+          dependencies.push({ specifier: service.className, symbols: [], kind: "import" });
+        }
+        if (service.unlinked) notices.push({ reason: service.unlinked, subject: service.className });
+        if (!seenSvc.has(service.className)) {
+          seenSvc.add(service.className);
+          const openings = (service.contracts ?? []).map((name) => ({ name, kind: SERVICE_CONTRACT_KIND }));
+          if (openings.length > 0) {
+            svcSymbols.push({ name: service.className, kind: "service", location: { line: 1, character: 1 }, openings });
+          } else if (!hasHostedService && service.file && !service.unlinked && !seenSvc.has(`address:${path.basename(thisFile)}`)) {
+            // Custom Factory-only `.svc` (no `Service="..."` attribute) still hosts an IIS endpoint at this `.svc` path.
+            seenSvc.add(`address:${path.basename(thisFile)}`);
+            svcSymbols.push({ name: path.basename(thisFile), kind: ADDRESS_KIND, location: { line: 1, character: 1 } });
+          }
+        }
+      }
+    }
 
     const result: SourceAnalysisResult = {
-      symbols: extractElementIds(markup).map((id) => ({ name: id, kind: "variable", exportType: "named" })),
+      symbols: [
+        ...svcSymbols,
+        ...extractElementIds(markup).map((id) => ({ name: id, kind: "variable", exportType: "named" }))
+      ],
       dependencies: dedupeDependencies(dependencies)
     };
     if (notices.length > 0) result.notices = notices;

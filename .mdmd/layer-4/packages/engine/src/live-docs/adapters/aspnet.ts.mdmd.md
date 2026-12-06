@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/aspnet.ts`
-- Generated At: 2026-12-04T17:00:07.529Z
+- Generated At: 2026-12-06T05:37:05.061Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,7 @@ Surfaces script and code-behind dependencies for ASP.NET markup assets so the LD
 ### Public Symbols
 #### `aspNetMarkupAdapter` {#symbol-aspnetmarkupadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L67)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L68)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `aspNetMarkupAdapter` — Summary
@@ -42,7 +42,7 @@ symbols are element ids, server controls and plain HTML alike.
 
 #### `withoutMarkupComments` {#symbol-withoutmarkupcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L122)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L155)
 
 ##### `withoutMarkupComments` — Summary
 The markup with every comment written over in spaces, its line breaks kept, so that positions keep: first the
@@ -54,7 +54,7 @@ literal text to it ({@link readDirectives}).
 
 #### `markupWithoutComments` {#symbol-markupwithoutcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L144)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L177)
 
 ##### `markupWithoutComments` — Summary
 A markup file's text with its comments written over, by its kind: Web Forms' and Razor's markup by
@@ -63,14 +63,14 @@ not read itself, as the DOM heuristic looks for an element's id.
 
 #### `Directive` {#symbol-directive}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L201)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L234)
 
 ##### `Directive` — Summary
 One `<%@ … %>` directive: its name, lowercased, and its attributes by lowercased name.
 
 #### `readDirectives` {#symbol-readdirectives}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L207)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L240)
 - Returns: [`Directive`](#symbol-directive)[]
 
 ##### `readDirectives` — Summary
@@ -78,21 +78,21 @@ The directives of a markup file, by Microsoft's documented syntax; a directive w
 
 #### `DIRECTIVE_REASONS` {#symbol-directive_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L326)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L359)
 
 ##### `DIRECTIVE_REASONS` — Summary
 Why a directive's path has no link.
 
 #### `DirectivePath` {#symbol-directivepath}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L334)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L367)
 
 ##### `DirectivePath` — Summary
 A directive's path, resolved to a workspace file or left unlinked for a reason.
 
 #### `resolveDirectivePath` {#symbol-resolvedirectivepath}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L359)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L392)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveDirectivePath` — Summary
@@ -122,6 +122,7 @@ from the web roots of the applications it may be deployed into, as above.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`csharp.asmxServicesOf`](./csharp.ts.mdmd.md#symbol-asmxservicesof)
+- [`csharp.svcServicesOf`](./csharp.ts.mdmd.md#symbol-svcservicesof)
 - [`dotnetPaths.folderOf`](./dotnetPaths.ts.mdmd.md#symbol-folderof)
 - [`dotnetPaths.isProjectFile`](./dotnetPaths.ts.mdmd.md#symbol-isprojectfile)
 - [`dotnetPaths.joinWorkspacePath`](./dotnetPaths.ts.mdmd.md#symbol-joinworkspacepath)
@@ -136,8 +137,11 @@ from the web roots of the applications it may be deployed into, as above.
 - [`project.projectSdk`](./project.ts.mdmd.md#symbol-projectsdk)
 - [`spaces.inSpaces`](./spaces.ts.mdmd.md#symbol-inspaces)
 - [`core.DependencyEntry`](../core.ts.mdmd.md#symbol-dependencyentry) (type-only)
+- [`core.PublicSymbolEntry`](../core.ts.mdmd.md#symbol-publicsymbolentry) (type-only)
 - [`core.SourceAnalysisResult`](../core.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
 - [`coreTypes.SourceNotice`](../coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
+- [`openings.ADDRESS_KIND`](../openings.ts.mdmd.md#symbol-address_kind)
+- [`openings.SERVICE_CONTRACT_KIND`](../openings.ts.mdmd.md#symbol-service_contract_kind)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)

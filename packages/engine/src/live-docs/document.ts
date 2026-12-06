@@ -84,10 +84,35 @@ export interface SymbolBlock {
   flags: string[];
   /** The `Source:` line: a link to the source file and line. */
   source?: { path: string; line: number };
+  /**
+   * The `Opening:` lines: the names by which a caller outside the scan reaches this symbol, each served here, such as a
+   * route a controller's action answers (`GET ciphers/{id}`) or the SOAP contract a hosted service answers. A symbol
+   * that carries one is a door of its file: the file is an entry by it, and a World Map thing that holds the file offers
+   * it. Present only when there is one. Since 2026-12-06 (the owner's "third way", 2026-12-05 Turn 9: "Attach the
+   * external route / contract identity to the real symbol instead of inventing a duplicate sibling row"); before, each
+   * was a symbol of its own beside the method or the class.
+   */
+  openings?: SymbolBinding[];
+  /**
+   * The `Contract:` lines: the names a symbol declares a contract by, without serving it here, such as a WCF
+   * `[ServiceContract]` interface's `{namespace}Name`, which a generated proxy names and is joined to. Never a door and
+   * never an entry: a contract in a shared library or a client's copy is no server (2026-12-05,
+   * `Probes/service-contract-entries-vs-doors/README.md`). Present only when there is one.
+   */
+  contracts?: SymbolBinding[];
   /** The `Returns:`, `Parameters:`, `Extends:`, `Implements:` and `Constraints:` lines, in order. */
   references: ReferenceLine[];
   /** The `#####` sections: Summary, Remarks, Parameters and the rest, in order. */
   sections: DocSection[];
+}
+
+/**
+ * A name a symbol answers to outside its language, and the kind of name it is (`route`, `service-contract`, as
+ * `openings.ts` names the kinds), written on the symbol's line as `` `GET api/payments` (route) ``.
+ */
+export interface SymbolBinding {
+  name: string;
+  kind: string;
 }
 
 /** The reference lines that list types directly; `Parameters` lists them per parameter. */
@@ -625,6 +650,12 @@ export function renderSymbolBlocks(symbols: SymbolBlock[]): string[] {
     if (symbol.source) {
       lines.push(`- Source: [source](${writeValue(SOURCE, symbol.source.path)}#L${symbol.source.line})`);
     }
+    for (const binding of symbol.openings ?? []) {
+      lines.push(`${OPENING_LINE}${renderBinding(binding)}`);
+    }
+    for (const binding of symbol.contracts ?? []) {
+      lines.push(`${CONTRACT_LINE}${renderBinding(binding)}`);
+    }
     for (const reference of symbol.references) {
       lines.push(renderReference(reference));
     }
@@ -634,6 +665,30 @@ export function renderSymbolBlocks(symbols: SymbolBlock[]): string[] {
     });
   });
   return lines;
+}
+
+/** The head of a symbol's line of an opening it serves ({@link SymbolBlock.openings}). */
+const OPENING_LINE = "- Opening: ";
+/** The head of a symbol's line of a contract it declares ({@link SymbolBlock.contracts}). */
+const CONTRACT_LINE = "- Contract: ";
+/** The kind of a binding, as its line writes it in parentheses: a word of lower-case letters, digits and hyphens. */
+const BINDING_KIND = /^[a-z][a-z0-9-]*$/u;
+
+/** A binding as its line writes it after the head: its name as a code span, then its kind in parentheses. */
+function renderBinding(binding: SymbolBinding): string {
+  if (!BINDING_KIND.test(binding.kind)) {
+    throw new Error(`cannot write the binding kind ${JSON.stringify(binding.kind)}`);
+  }
+  return `${name(binding.name)} (${binding.kind})`;
+}
+
+/** Reads a binding written after its line's head, or undefined where the line is not exactly what {@link renderBinding} writes. */
+function parseBinding(line: string, head: string): SymbolBinding | undefined {
+  if (!line.startsWith(head)) return undefined;
+  const cursor = new Cursor(line, head.length);
+  const value = cursor.value(NAME);
+  const kind = value === undefined ? null : /^ \(([^()]+)\)$/u.exec(cursor.rest());
+  return kind && BINDING_KIND.test(kind[1]) ? { name: value!, kind: kind[1] } : undefined;
 }
 
 function renderReference(reference: ReferenceLine): string {
@@ -1156,6 +1211,16 @@ function parseSymbols(body: Body): SymbolBlock[] {
     if (source) {
       symbol.source = source;
       index += 1;
+    }
+    for (const [head, field] of [[OPENING_LINE, "openings"], [CONTRACT_LINE, "contracts"]] as const) {
+      while (index < lines.length && lines[index].startsWith(head)) {
+        const binding = parseBinding(lines[index], head);
+        if (!binding) {
+          throw new LiveDocSyntaxError(at(index), `unexpected binding line ${JSON.stringify(lines[index])}`);
+        }
+        (symbol[field] ??= []).push(binding);
+        index += 1;
+      }
     }
     while (index < lines.length && lines[index].startsWith("- ")) {
       symbol.references.push(parseReference(lines[index], at(index)));

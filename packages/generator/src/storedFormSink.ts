@@ -138,6 +138,12 @@ function mapSymbol(symbol: SymbolBlock): StoredSymbol {
       out.source = { path: sourcePath, line: symbol.source.line };
     }
   }
+  if (symbol.openings !== undefined && symbol.openings.length > 0) {
+    out.openings = symbol.openings.map((binding) => ({ name: binding.name, kind: binding.kind }));
+  }
+  if (symbol.contracts !== undefined && symbol.contracts.length > 0) {
+    out.contracts = symbol.contracts.map((binding) => ({ name: binding.name, kind: binding.kind }));
+  }
   return out;
 }
 

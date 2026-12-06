@@ -661,6 +661,13 @@ export async function buildWorkspaceIndexes(options: {
       if (symbol.qualifiedName && symbol.qualifiedName !== symbol.name) {
         register(symbol.qualifiedName, location);
       }
+
+      // A name the symbol answers to outside its language, by its own kind, anchored on the symbol: a call matched to a
+      // route lands on the action that answers it, a proxy joined to a contract on the interface that declares it.
+      const bound = (binding: { name: string; kind: string }, role: "opening" | "contract"): ResolvedSymbolLocation =>
+        ({ liveDocPath, sourcePath, anchor: heading.slug, kind: binding.kind, binding: role, ...(symbol.location ? { line: symbol.location.line } : {}) });
+      for (const opening of symbol.openings ?? []) register(opening.name, bound(opening, "opening"));
+      for (const contract of symbol.contracts ?? []) register(contract.name, bound(contract, "contract"));
     }
     // Anchored as the doc's `Re-Exported Symbol Anchors` section anchors them, two that one anchor would name told apart.
     for (const { entry, slug } of anchorReExports(reExports, headings)) {

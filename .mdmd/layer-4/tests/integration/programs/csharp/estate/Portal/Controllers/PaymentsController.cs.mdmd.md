@@ -4,9 +4,9 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Portal/Controllers/PaymentsController.cs`
-- Entry: opening [`POST api/payments`](#symbol-post-apipayments)
-- Entry: opening [`GET api/payments/{paymentId}`](#symbol-get-apipaymentspaymentid)
-- Generated At: 2026-11-19T21:10:26.710Z
+- Entry: opening [`POST api/payments`](#symbol-post)
+- Entry: opening [`GET api/payments/{paymentId}`](#symbol-get)
+- Generated At: 2026-12-06T05:37:19.759Z
 
 ## Authored
 ### Purpose
@@ -26,23 +26,17 @@ The portal's own Web API 2 controller: receives the browser's payment requests, 
 ##### `PaymentsController` — Summary
 Receives the browser's payment requests and forwards them to the gateway.
 
-#### `POST api/payments` {#symbol-post-apipayments}
-- Type: route
-- Source: [source](../../../../../../../../../tests/integration/programs/csharp/estate/Portal/Controllers/PaymentsController.cs#L14)
-
 #### `Post` {#symbol-post}
 - Type: method
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/estate/Portal/Controllers/PaymentsController.cs#L16)
+- Opening: `POST api/payments` (route)
 - Returns: `IHttpActionResult`
 - Parameters: `request`: [`PaymentRequestModel`](../Models/PaymentRequestModel.cs.mdmd.md#symbol-paymentrequestmodel)
-
-#### `GET api/payments/{paymentId}` {#symbol-get-apipaymentspaymentid}
-- Type: route
-- Source: [source](../../../../../../../../../tests/integration/programs/csharp/estate/Portal/Controllers/PaymentsController.cs#L26)
 
 #### `Get` {#symbol-get}
 - Type: method
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/estate/Portal/Controllers/PaymentsController.cs#L28)
+- Opening: `GET api/payments/{paymentId}` (route)
 - Returns: `IHttpActionResult`
 <!-- LIVE-DOC:END Public Symbols -->
 

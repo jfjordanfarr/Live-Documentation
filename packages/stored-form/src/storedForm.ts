@@ -84,6 +84,13 @@ export interface StoredSymbol {
   kind: string;
   flags: string[];
   source?: { path: string; line: number };
+  /**
+   * The names a caller outside the scan reaches the symbol by, each served here (a route an action answers, the SOAP
+   * contract a hosted service answers): the doc's `Opening:` lines. Present only when there is one (since 2026-12-06).
+   */
+  openings?: StoredBinding[];
+  /** The contracts the symbol declares without serving them (a WCF `[ServiceContract]`): the doc's `Contract:` lines. Present only when there is one. */
+  contracts?: StoredBinding[];
   references: StoredReference[];
   sections: { title: string; body: string[] }[];
   /**
@@ -92,6 +99,12 @@ export interface StoredSymbol {
    * and, where the scanner resolved it, the link and what the link names. Empty when it makes none.
    */
   documentation: StoredDocumentation[];
+}
+
+/** A name a symbol answers to outside its language, and its kind (`route`, `service-contract`). */
+export interface StoredBinding {
+  name: string;
+  kind: string;
 }
 
 /** One reference a symbol's documentation makes, as the scanner read it. */
@@ -661,12 +674,15 @@ function walkType(c: Codec, t: StoredType | undefined): StoredType {
 
 function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
   const name = c.str(s?.name, `a symbol's name`);
-  const bits = c.bits(s && (+(s.slug !== undefined) | (+(s.source !== undefined) << 1)), 0b11, `a symbol`);
+  const bits = c.bits(s && (+(s.slug !== undefined) | (+(s.source !== undefined) << 1) | (+(s.openings !== undefined) << 2) | (+(s.contracts !== undefined) << 3)), 0b1111, `a symbol`);
   const symbol: StoredSymbol = { name, kind: "", flags: [], references: [], sections: [], documentation: [] };
   if (bits & 1) symbol.slug = c.str(s?.slug, `a symbol's slug`);
   symbol.kind = c.str(s?.kind, `a symbol's kind`);
   symbol.flags = c.list(s?.flags, `a symbol's flags`, (x) => c.str(x, `a flag`));
   if (bits & 2) symbol.source = { path: c.link(s?.source?.path, `a source`), line: c.num(s?.source?.line, `a source line`) };
+  const binding = (b: StoredBinding | undefined, what: string): StoredBinding => ({ name: c.str(b?.name, `${what}'s name`), kind: c.str(b?.kind, `${what}'s kind`) });
+  if (bits & 4) symbol.openings = c.list(s?.openings, `a symbol's openings`, (b) => binding(b, `an opening`));
+  if (bits & 8) symbol.contracts = c.list(s?.contracts, `a symbol's contracts`, (b) => binding(b, `a contract`));
   symbol.references = c.list(s?.references, `a symbol's references`, (r) => {
     const role = c.num(r && ROLES.indexOf(r.role), `a reference's role`);
     if (role < 0 || role >= ROLES.length) refuse(`a reference's role is not one the layout names`);
@@ -1713,6 +1729,8 @@ function symbolText(s: StoredSymbol): unknown {
     kind: s.kind,
     flags: s.flags,
     source: s.source && { path: s.source.path, line: s.source.line },
+    openings: s.openings?.map((b) => ({ name: b.name, kind: b.kind })),
+    contracts: s.contracts?.map((b) => ({ name: b.name, kind: b.kind })),
     references: s.references.map((r) => (r.role === "Parameters" ? { role: r.role, parameters: r.parameters.map((x) => ({ name: x.name, types: x.types.map(typeText) })) } : { role: r.role, types: r.types.map(typeText) })),
     sections: s.sections.map((x) => ({ title: x.title, body: x.body })),
     documentation: s.documentation.map((d) => ({ name: d.name, element: d.element, link: d.link }))
@@ -2193,7 +2211,9 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
       flags: s.flags,
       references: s.references.map((r) => (r.role === "Parameters" ? { role: r.role, parameters: r.parameters.map((p) => ({ name: p.name, types: p.types.map(plainType) })) } : { role: r.role, types: r.types.map(plainType) })),
       sections: s.sections,
-      source: s.source
+      source: s.source,
+      ...(s.openings !== undefined ? { openings: s.openings } : {}),
+      ...(s.contracts !== undefined ? { contracts: s.contracts } : {})
     })),
     dependencies: f.dependencies.map((d) => (d.link !== undefined ? { label: d.label, link: d.link, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) } : { label: d.label, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) })),
     citedBy: f.citedBy,

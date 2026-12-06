@@ -23,7 +23,7 @@
  */
 
 import { ASSEMBLY_REFERENCE_REASON } from "./adapters/dotnetProjects";
-import { DOOR_KINDS } from "./board";
+import { doorLandedOn, symbolDoors } from "./board";
 import { symbolName } from "./document";
 import { type DocLocation, type GraphEdge, type GraphFile, graphFilesByPath, type LiveDocGraph } from "./graph";
 import { ADDRESS_KIND, DATABASE_OBJECT_KIND, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
@@ -120,12 +120,12 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): E
   for (const file of Object.values(files)) {
     const scan = scanOf.get(file.codePath)!;
     for (const symbol of file.symbols) {
-      const target: Target = { scan, file: file.codePath, name: symbolName(symbol), kind: symbol.kind, ...(symbol.slug ? { slug: symbol.slug } : {}) };
-      if (DOOR_KINDS.has(symbol.kind)) {
-        doors.push(target);
+      const slug = symbol.slug ? { slug: symbol.slug } : {};
+      for (const door of symbolDoors(symbol)) {
+        doors.push({ scan, file: file.codePath, name: door.name, kind: door.kind, ...slug });
       }
       if (PROJECT_KINDS.has(symbol.kind)) {
-        projects.push(target);
+        projects.push({ scan, file: file.codePath, name: symbolName(symbol), kind: symbol.kind, ...slug });
       }
     }
   }
@@ -216,7 +216,7 @@ function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, dotnetProject
     const named = projects.filter((project) => project.scan !== scan && matchesProject(project));
     return new Set(named.map((project) => project.file)).size <= 1 ? { targets: named, several: [] } : { targets: [], several: named };
   }
-  const landed = edge.to === undefined ? undefined : doorOf(files[edge.to], edge.toSymbol);
+  const landed = edge.to === undefined ? undefined : doorOf(files[edge.to], edge.toSymbol, edge.label);
   const name = edge.to === undefined ? edge.label : landed?.name;
   if (name === undefined) {
     return none;
@@ -248,13 +248,13 @@ function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, dotnetProject
   return { targets: routes, several: created };
 }
 
-/** The door a linked edge lands on, its name and kind, from the target's symbols. */
-function doorOf(target: GraphFile | undefined, slug: string | undefined): { name: string; kind: string } | undefined {
+/** The door a linked edge lands on, its name and kind, from the target's symbol and the line's label ({@link doorLandedOn}). */
+function doorOf(target: GraphFile | undefined, slug: string | undefined, label: string): { name: string; kind: string } | undefined {
   if (!target || slug === undefined) {
     return undefined;
   }
   const symbol = target.symbols.find((candidate) => candidate.slug === slug);
-  return symbol && DOOR_KINDS.has(symbol.kind) ? { name: symbolName(symbol), kind: symbol.kind } : undefined;
+  return symbol ? doorLandedOn(symbol, label) : undefined;
 }
 
 /** True when `inner` is the same folder as `outer` or lies inside it; the empty folder is the root and contains everything. */

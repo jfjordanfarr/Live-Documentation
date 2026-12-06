@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/queue-worker/workspace/Controllers/TelemetryController.cs`
-- Entry: opening [`POST api/telemetry`](#symbol-post-apitelemetry)
-- Generated At: 2026-11-19T21:10:25.341Z
+- Entry: opening [`POST api/telemetry`](#symbol-record)
+- Generated At: 2026-12-06T05:37:18.489Z
 
 ## Authored
 ### Purpose
@@ -22,13 +22,10 @@ Mirrors the fixture-local doc but keeps repository-relative links, making the in
 - Source: [source](../../../../../../../../tests/integration/fixtures/queue-worker/workspace/Controllers/TelemetryController.cs#L10)
 - Extends: `ControllerBase`
 
-#### `POST api/telemetry` {#symbol-post-apitelemetry}
-- Type: route
-- Source: [source](../../../../../../../../tests/integration/fixtures/queue-worker/workspace/Controllers/TelemetryController.cs#L12)
-
 #### `Record` {#symbol-record}
 - Type: method
 - Source: [source](../../../../../../../../tests/integration/fixtures/queue-worker/workspace/Controllers/TelemetryController.cs#L13)
+- Opening: `POST api/telemetry` (route)
 - Returns: `IActionResult`
 <!-- LIVE-DOC:END Public Symbols -->
 

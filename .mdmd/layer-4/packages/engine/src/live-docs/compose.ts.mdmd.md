@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/compose.ts`
-- Generated At: 2026-12-04T17:59:12.890Z
+- Generated At: 2026-12-06T05:37:06.749Z
 
 ## Authored
 ### Purpose
@@ -63,7 +63,7 @@ Composes the `Public Symbols` section of a Live Doc.
 
 #### `composeDependencies` {#symbol-composedependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L623)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L629)
 - Returns: [`Dependency`](./document.ts.mdmd.md#symbol-dependency)[]
 
 ##### `composeDependencies` — Summary
@@ -87,7 +87,7 @@ its own even when a source-observed dependency names the same file.
 
 #### `composeLeftUnlinked` {#symbol-composeleftunlinked}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L826)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L832)
 - Returns: [`LeftUnlinked`](./document.ts.mdmd.md#symbol-leftunlinked)[]
 
 ##### `composeLeftUnlinked` — Summary
@@ -100,7 +100,7 @@ every run. The words are the reader's constant, unchanged (2026-12-04).
 
 #### `composeCitedBy` {#symbol-composecitedby}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L845)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L851)
 - Returns: [`CitedBy`](./document.ts.mdmd.md#symbol-citedby)[]
 
 ##### `composeCitedBy` — Summary
@@ -117,7 +117,7 @@ engine's rule, `citingDocuments`.
 
 #### `composeEntries` {#symbol-composeentries}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L880)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L886)
 - Returns: [`Entry`](./document.ts.mdmd.md#symbol-entry)[]
 
 ##### `composeEntries` — Summary
@@ -147,7 +147,7 @@ no line here.
 
 #### `anchorReExports` {#symbol-anchorreexports}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L949)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L960)
 
 ##### `anchorReExports` — Summary
 A file's re-exports in the order its doc writes them, by name, each with its anchor: its name's anchor, and where it
@@ -161,7 +161,7 @@ a re-export lands on the heading it names.
 
 #### `composeReExports` {#symbol-composereexports}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L960)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L971)
 - Returns: [`ReExport`](./document.ts.mdmd.md#symbol-reexport)[]
 
 ##### `composeReExports` — Summary

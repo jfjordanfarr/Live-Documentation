@@ -1354,22 +1354,34 @@ describe("csharpAdapter", () => {
 
       const { symbols } = await analyze("Gateway/Controllers/PaymentsController.cs");
 
-      expect(symbols.filter((symbol) => symbol.kind === "route").map((symbol) => `${symbol.name} @${symbol.location?.line}`)).toEqual([
-        "POST api/payments @7",
-        "GET api/payments/{paymentId} @10",
-        "GET api/health @13",
-        "PATCH api/payments/{paymentId} @15",
-        "PUT api/payments/{paymentId} @15"
+      // Routes attach directly to their real C# action methods as `openings`, never as duplicate sibling `route` symbols.
+      expect(symbols.some((symbol) => symbol.kind === "route")).toBe(false);
+      expect(
+        symbols.flatMap((symbol) => (symbol.openings ?? []).filter((o) => o.kind === "route").map((o) => `${o.name} -> ${symbol.name} @${symbol.location?.line}`))
+      ).toEqual([
+        "POST api/payments -> Post @9",
+        "GET api/payments/{paymentId} -> Get @12",
+        "GET api/health -> GetHealth @14",
+        "PUT api/payments/{paymentId} -> Amend @17",
+        "PATCH api/payments/{paymentId} -> Amend @17"
       ]);
     });
 
     // Attribute routes as the text settles them. The Web API 2 expectations were asked of Web API 2 itself
     // (System.Web.Http 5.3, in memory): AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-api-routes/.
     describe("attribute routes", () => {
-      const routesOf = async (file: string) => (await analyze(file)).symbols.filter((symbol) => symbol.kind === "route").map((symbol) => `${symbol.name} @${symbol.location?.line}`);
+      const routesOf = async (file: string) => {
+        const result = await analyze(file);
+        expect(result.symbols.some((symbol) => symbol.kind === "route")).toBe(false);
+        return result.symbols.flatMap((symbol) =>
+          (symbol.openings ?? []).filter((o) => o.kind === "route").map((o) => `${o.name} @${symbol.location?.line}`)
+        );
+      };
 
       // BlogEngine's `LookupsController` carried the route "PUT ": a bare `[HttpPut]` read as a route of an empty path.
-      it("gives a bare verb attribute no route, under a prefix or none, and a template that is not a plain string none", async () => {
+      // Same-class `const string` references fold cleanly (`Path = "items"` -> `POST api/other/items`), whereas an
+      // unresolvable/non-constant expression still yields no route.
+      it("gives a bare verb attribute no route, folds own const string templates, and drops unresolvable expressions", async () => {
         await write("Site/Api/PrefixedController.cs", [
           "using System.Web.Http;",
           "[RoutePrefix(\"api/other\")]",
@@ -1379,12 +1391,17 @@ describe("csharpAdapter", () => {
           "    [HttpPut] public string Update() => \"\";",
           "    [HttpGet] [Route(\"listed\")] public string Listed() => \"\";",
           "    [Route(Path)] public string Items() => \"\";",
+          "    [Route(UnknownConst)] public string Dynamic() => \"\";",
           "    [Route(\"\")] public string Post() => \"\";",
           "}",
           "public class BareController : ApiController { [HttpPut] public bool Update() => true; }"
         ]);
 
-        expect(await routesOf("Site/Api/PrefixedController.cs")).toEqual(["GET api/other/listed @7", "POST api/other @9"]);
+        expect(await routesOf("Site/Api/PrefixedController.cs")).toEqual([
+          "GET api/other/listed @7",
+          "POST api/other/items @8",
+          "POST api/other @10"
+        ]);
       });
 
       // The independent review of 2026-12-04, round 1: a class `Route` under a `RoutePrefix` lost the prefix (`GET {id}`).
@@ -1427,8 +1444,9 @@ describe("csharpAdapter", () => {
         expect(await routesOf("Site/Api/SearchController.cs")).toEqual(["POST api/find @4", "GET api/names/getall @5", "POST api/names/{name} @6"]);
       });
 
-      // Round 2: a prefix held in a constant was dropped, leaving `GET {id}`.
-      it("draws nothing under a prefix or area that is not a plain string, but a route set apart from it", async () => {
+      // Resolves `const string` prefixes from workspace classes (`ApiRoutes.Orders`), while unresolvable prefixes/areas
+      // still suppress routes beneath them (preserving `~/` overrides that bypass the prefix).
+      it("resolves const string prefixes and draws nothing under an unresolvable prefix or area, except `~/` overrides", async () => {
         await write("Site/Api/ConstantController.cs", [
           "using System.Web.Http;",
           "public static class ApiRoutes { public const string Orders = \"api/orders\"; }",
@@ -1438,10 +1456,20 @@ describe("csharpAdapter", () => {
           "    [Route(\"{id:int}\")] public string GetOrder(int id) => \"\";",
           "    [Route(\"~/api/recent\")] public string GetRecent() => \"\";",
           "}",
+          "[RoutePrefix(ExternalRoutes.Missing)]",
+          "public class UnknownPrefixController : ApiController",
+          "{",
+          "    [Route(\"{id:int}\")] public string GetItem(int id) => \"\";",
+          "    [Route(\"~/api/fallback\")] public string GetFallback() => \"\";",
+          "}",
           "[RouteArea(AreaName)] [RoutePrefix(\"about\")] public class AboutController : ApiController { [Route(\"\")] public string Get() => \"\"; }"
         ]);
 
-        expect(await routesOf("Site/Api/ConstantController.cs")).toEqual(["GET api/recent @7"]);
+        expect(await routesOf("Site/Api/ConstantController.cs")).toEqual([
+          "GET api/orders/{id} @6",
+          "GET api/recent @7",
+          "GET api/fallback @13"
+        ]);
       });
 
       it("puts MVC 5's area prefix before the route prefix, and answers any method where neither an attribute nor the name as a word says", async () => {
@@ -1769,6 +1797,111 @@ describe("csharpAdapter", () => {
           { specifier: server, resolvedPath: server, symbols: ["DELETE orders/{id}", "GET orders/{id}", "POST orders/{id}"], kind: "import", basis: "contract" }
         ]);
       });
+
+      it("inherits [RoutePrefix] and [Route] from abstract base controllers and folds concatenated const string routes", async () => {
+        await write("Site/Api/ApiRoutes.cs", [
+          "namespace Site.Api;",
+          "public static class ApiRoutes",
+          "{",
+          "    public const string Root = \"api/v2\";",
+          "    public const string Orders = Root + \"/orders\";",
+          "}"
+        ]);
+        await write("Site/Api/BaseV2Controller.cs", [
+          "using System.Web.Http;",
+          "namespace Site.Api;",
+          "[RoutePrefix(ApiRoutes.Root)]",
+          "public abstract class BaseV2Controller : ApiController { }"
+        ]);
+        await write("Site/Api/InvoicesController.cs", [
+          "using System.Web.Http;",
+          "namespace Site.Api;",
+          "public class InvoicesController : BaseV2Controller",
+          "{",
+          "    private const string Resource = \"invoices\";",
+          "    [HttpGet, Route(Resource + \"/{id:int}\")]",
+          "    public string GetOne(int id) => \"\";",
+          "    [HttpPost, Route(\"~/legacy/invoices\")]",
+          "    public string LegacyCreate() => \"\";",
+          "}"
+        ]);
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "namespace Site.Api;",
+          "[RoutePrefix(ApiRoutes.Orders)]",
+          "public class OrdersController : BaseV2Controller",
+          "{",
+          "    [HttpGet, Route(\"\")]",
+          "    public string List() => \"\";",
+          "}"
+        ]);
+        await write("Site/Bll/OrderController.cs", [
+          "namespace Site.Bll;",
+          "// Internal BLL class named *Controller with no route attributes must emit zero routes.",
+          "public class OrderController { public string GetAll() => \"\"; }"
+        ]);
+
+        expect(await routesOf("Site/Api/BaseV2Controller.cs")).toEqual([]);
+        expect(await routesOf("Site/Api/InvoicesController.cs")).toEqual([
+          "GET api/v2/invoices/{id} @7",
+          "POST legacy/invoices @9"
+        ]);
+        expect(await routesOf("Site/Api/OrdersController.cs")).toEqual([
+          "GET api/v2/orders @7"
+        ]);
+        expect(await routesOf("Site/Bll/OrderController.cs")).toEqual([]);
+      });
+
+      it("attaches Minimal API named-handler routes and SignalR hubs onto real symbols, keeping standalone route symbols only for anonymous lambdas", async () => {
+        await write("App/NotificationsHub.cs", [
+          "namespace App;",
+          "public class NotificationsHub { public void Send() { } }"
+        ]);
+        await write("App/InfoEndpoints.cs", [
+          "using Microsoft.AspNetCore.Builder;",
+          "using Microsoft.AspNetCore.Routing;",
+          "namespace App;",
+          "public static class InfoEndpoints",
+          "{",
+          "    public static void MapInfoEndpoints(this IEndpointRouteBuilder endpoints)",
+          "    {",
+          "        endpoints.MapGet(\"/alive\", GetNow);",
+          "        endpoints.MapGet(\"/now\", GetNow);",
+          "        endpoints.MapPost(\"/ping\", () => \"pong\");",
+          "    }",
+          "    public static string GetNow() => \"ok\";",
+          "}"
+        ]);
+        await write("App/Startup.cs", [
+          "using Microsoft.AspNetCore.Builder;",
+          "namespace App;",
+          "public class Startup",
+          "{",
+          "    public void Configure(IApplicationBuilder app)",
+          "    {",
+          "        app.UseEndpoints(endpoints =>",
+          "        {",
+          "            endpoints.MapHub<NotificationsHub>(\"/hub\");",
+          "            endpoints.MapInfoEndpoints();",
+          "        });",
+          "    }",
+          "}"
+        ]);
+
+        const hubFile = await analyze("App/NotificationsHub.cs");
+        expect(hubFile.symbols.find((s) => s.name === "NotificationsHub")?.openings).toEqual([
+          { name: "hub", kind: "route" }
+        ]);
+        expect(hubFile.symbols.some((s) => s.kind === "route")).toBe(false);
+
+        const infoFile = await analyze("App/InfoEndpoints.cs");
+        expect(infoFile.symbols.find((s) => s.name === "GetNow")?.openings).toEqual([
+          { name: "GET alive", kind: "route" },
+          { name: "GET now", kind: "route" }
+        ]);
+        // Anonymous lambda has no named public symbol -> keeps a standalone `route` opening symbol.
+        expect(infoFile.symbols.filter((s) => s.kind === "route").map((s) => s.name)).toEqual(["POST ping"]);
+      });
     });
 
     // A name every JavaScript object inherits is no HTTP verb and no HTTP client method: the route reader threw on
@@ -1787,7 +1920,7 @@ describe("csharpAdapter", () => {
       const { symbols } = await analyze("Api/OddController.cs");
 
       // Web API 2 lets an action no verb attribute names answer the method its name starts with, else POST.
-      expect(symbols.filter((symbol) => symbol.kind === "route").map((symbol) => symbol.name)).toEqual(INHERITED.map((_, index) => `POST api/odd/${index}`));
+      expect(symbols.flatMap((symbol) => (symbol.openings ?? []).filter((o) => o.kind === "route").map((o) => o.name))).toEqual(INHERITED.map((_, index) => `POST api/odd/${index}`));
     });
 
     it("reads no HTTP call from a method named after a property every object inherits, and does not throw", async () => {

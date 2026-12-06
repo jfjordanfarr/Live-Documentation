@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/board.ts`
-- Generated At: 2026-12-04T06:08:44.150Z
+- Generated At: 2026-12-06T05:37:06.662Z
 
 ## Authored
 ### Purpose
@@ -85,9 +85,29 @@ The tints the tool ships, drawn light on the white board and deep on the dark on
 ##### `DOOR_KINDS` — Summary
 The opening kinds a door may have: the kinds the docs already publish.
 
+#### `symbolDoors` {#symbol-symboldoors}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L101)
+- Returns: [`Door`](#symbol-door)[]
+
+##### `symbolDoors` — Summary
+The doors one symbol of a doc is: the symbol itself where its kind is an opening's (a procedure, a table, an address a
+configuration listens on, a route no named symbol answers), and each opening it carries (`SymbolBlock.openings`: a
+controller's action and the routes it answers). A contract it declares (`SymbolBlock.contracts`) is no door.
+
+#### `doorLandedOn` {#symbol-doorlandedon}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L114)
+- Returns: [`Door`](#symbol-door)
+
+##### `doorLandedOn` — Summary
+The door of a symbol a dependency line lands on: the one whose name the line's label ends with (a line to an action
+is labelled by the route it calls, `PaymentsController.POST api/payments`), else the symbol's only door; none where it
+is no door, or where it is several and the label names none of them.
+
 #### `DEFAULT_LEGEND` {#symbol-default_legend}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L97)
+- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L120)
 - Returns: `ReadonlyArray`
 
 ##### `DEFAULT_LEGEND` — Summary
@@ -95,7 +115,7 @@ How the tool draws the kinds it knows when the legend does not say.
 
 #### `renderBoard` {#symbol-renderboard}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L133)
+- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L156)
 - Parameters: `board`: [`Board`](#symbol-board)
 
 ##### `renderBoard` — Summary
@@ -103,7 +123,7 @@ Writes a board as markdown. The output always ends with one newline.
 
 #### `parseBoard` {#symbol-parseboard}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L174)
+- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L197)
 - Returns: [`Board`](#symbol-board)
 
 ##### `parseBoard` — Summary
@@ -111,14 +131,14 @@ Reads a board back from markdown, refusing anything outside the grammar.
 
 #### `BoardIssue` {#symbol-boardissue}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L325)
+- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L348)
 
 ##### `BoardIssue` — Summary
 Something wrong with a board that the grammar alone cannot refuse.
 
 #### `lintBoard` {#symbol-lintboard}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L336)
+- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L359)
 - Returns: [`BoardIssue`](#symbol-boardissue)[]
 - Parameters: `board`: [`Board`](#symbol-board)
 
@@ -131,7 +151,7 @@ where the board meets the graph.
 
 #### `legendFor` {#symbol-legendfor}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L426)
+- Source: [source](../../../../../../packages/engine/src/live-docs/board.ts#L449)
 - Returns: [`LegendEntry`](#symbol-legendentry)
 - Parameters: `board`: [`Board`](#symbol-board)
 
@@ -143,6 +163,8 @@ The legend entry for a kind: the board's own, or the tool's default, or nothing.
 ### Dependencies
 - [`document.LiveDocSyntaxError`](./document.ts.mdmd.md#symbol-livedocsyntaxerror)
 - [`document.Reader`](./document.ts.mdmd.md#symbol-reader)
+- [`document.SymbolBlock`](./document.ts.mdmd.md#symbol-symbolblock) (type-only)
+- [`document.symbolName`](./document.ts.mdmd.md#symbol-symbolname)
 - [`openings.OPENING_KINDS`](./openings.ts.mdmd.md#symbol-opening_kinds)
 <!-- LIVE-DOC:END Dependencies -->
 
