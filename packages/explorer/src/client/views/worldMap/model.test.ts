@@ -5,7 +5,7 @@ import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGrap
 import { parseLiveDoc, renderLiveDoc, type LiveDoc } from "@live-documentation/engine/live-docs/document";
 import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
-import { buildWorldModel, regionsOf } from "./model";
+import { buildWorldModel, quietConnections, regionsOf, roadCrosses } from "./model";
 
 const location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
 
@@ -99,5 +99,72 @@ describe("buildWorldModel", () => {
   it("lists a piece's regions nearest first", () => {
     expect(regionsOf(model, "contracts").map((region) => region.name)).toEqual(["INNER", "CLOUD"]);
     expect(regionsOf(model, "someone")).toEqual([]);
+  });
+
+  it("tells whether a road crosses between two regions", () => {
+    const crossing = model.crossings[0];
+    const callAcross = model.roads.find((road) => road.from === "gateway" && road.to === "warehouse")!;
+    const callInside = model.roads.find((road) => road.from === "portal" && road.to === "gateway")!;
+    expect(roadCrosses(model, callAcross, crossing)).toBe(true);
+    expect(roadCrosses(model, callInside, crossing)).toBe(false);
+  });
+});
+
+describe("quietConnections", () => {
+  const model = buildWorldModel(board, deriveBoardGraph(board, graph, "board.md"), graph);
+  const standsRoad = model.roads.find((road) => road.kind === "stands")!;
+  const callAcross = model.roads.find((road) => road.from === "gateway" && road.to === "warehouse")!;
+  const callInside = model.roads.find((road) => road.from === "portal" && road.to === "gateway")!;
+  const doorRoads = new Map<string, readonly string[]>([["offers:gateway:POST api/pay", [callInside.id]]]);
+
+  it("draws every road and crossing in Flow", () => {
+    expect([...quietConnections(model, "flow", false, null, doorRoads)]).toEqual([]);
+    expect([...quietConnections(model, "flow", true, { kind: "piece", id: "portal" }, doorRoads)]).toEqual([]);
+  });
+
+  it("hides every road in Structure at rest, without double-counting crossings already carried by a call", () => {
+    // CLOUD>ON-PREM is carried by gateway>warehouse, so only the three roads are quiet (exact count = 3).
+    expect([...quietConnections(model, "structure", false, null, doorRoads)].sort()).toEqual(
+      [standsRoad.id, callAcross.id, callInside.id].sort()
+    );
+  });
+
+  it("also hides a standalone declared crossing that no call road carries", () => {
+    const standalone = { ...model, roads: [standsRoad, callInside] };
+    expect([...quietConnections(standalone, "structure", false, null)].sort()).toEqual(
+      ["CLOUD>ON-PREM", standsRoad.id, callInside.id].sort()
+    );
+  });
+
+  it("reveals only the focused piece's own roads in Structure, including shared-library stand lines", () => {
+    // Hovering or pinning contracts (a shared library) reveals its stand line and leaves call roads hidden.
+    expect([...quietConnections(model, "structure", false, { kind: "piece", id: "contracts" }, doorRoads)].sort()).toEqual(
+      [callAcross.id, callInside.id].sort()
+    );
+    // Hovering or pinning portal reveals only portal>gateway.
+    expect([...quietConnections(model, "structure", false, { kind: "piece", id: "portal" }, doorRoads)].sort()).toEqual(
+      [standsRoad.id, callAcross.id].sort()
+    );
+  });
+
+  it("reveals a focused door's, road's or crossing's own roads, and keeps regions/tokens calm", () => {
+    expect([...quietConnections(model, "structure", false, { kind: "door", id: "offers:gateway:POST api/pay" }, doorRoads)].sort()).toEqual(
+      [standsRoad.id, callAcross.id].sort()
+    );
+    expect([...quietConnections(model, "structure", false, { kind: "road", id: callAcross.id }, doorRoads)].sort()).toEqual(
+      [standsRoad.id, callInside.id].sort()
+    );
+    expect([...quietConnections(model, "structure", false, { kind: "crossing", id: "CLOUD>ON-PREM" }, doorRoads)].sort()).toEqual(
+      [standsRoad.id, callInside.id].sort()
+    );
+    expect([...quietConnections(model, "structure", false, { kind: "region", id: "CLOUD" }, doorRoads)].sort()).toEqual(
+      [standsRoad.id, callAcross.id, callInside.id].sort()
+    );
+  });
+
+  it("keeps stand lines visible in Structure while Built on is pressed", () => {
+    expect([...quietConnections(model, "structure", true, null, doorRoads)].sort()).toEqual(
+      [callAcross.id, callInside.id].sort()
+    );
   });
 });

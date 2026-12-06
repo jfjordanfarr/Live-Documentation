@@ -276,6 +276,15 @@
   stroke-width: 1.5;
 }
 
+/* Where a stand line or a Built on spoke meets a thing it builds on: a filled foot in the stand lines' own muted colour,
+   so that a hollow ring on a wall is always a door, a network call's end, and never the end of a line of code built
+   in (2026-12-06: the two had the same hollow ring). The token's hollow square keeps its own outline. */
+.world circle.w-station {
+  fill: var(--w-muted);
+  stroke: var(--w-board);
+  stroke-width: 1;
+}
+
 /* A piece's keyboard stop: it takes no pointer, so a click lands on the piece beneath, and its ring on the piece's
    outline shows only while the keyboard is on it. */
 .world .w-focus {
@@ -378,6 +387,47 @@
   display: none;
 }
 
+/* Structure: the wires, stand lines and crossings the controller marks quiet fade out where they are, nothing on the
+   board moving, and take no pointer while gone; a thing hovered or pinned fades its own back in (controller.ts,
+   `quietRoads`). Declared after Built on's rules so that a quiet road stays gone under them. */
+.world .w-road-group {
+  transition: opacity 0.25s, visibility 0s;
+}
+
+.world .w-road-group.quiet,
+.world.under .w-road-group.quiet {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s, visibility 0s linear 0.25s;
+}
+
+/* The dark board's sky (controller.ts, `drawSky`): a crescent moon and three distant pinpoints of starlight far behind
+   the board, lit thinly in the dark form's own text colour, high in the corner opposite the board's name and under the
+   tools. The board passes in front of it; it takes no pointer, and the light board has none. */
+.world-sky {
+  position: absolute;
+  top: 40px;
+  right: 4%;
+  width: 180px;
+  height: 180px;
+  display: none;
+  pointer-events: none;
+}
+
+.world[data-theme="dark"] .world-sky {
+  display: block;
+}
+
+.world-sky .w-moon {
+  fill: var(--w-text);
+  fill-opacity: 0.5;
+}
+
+.world-sky .w-star {
+  fill: var(--w-text);
+}
+
 .world-hud {
   position: absolute;
   top: 14px;
@@ -413,7 +463,7 @@
   padding: 0;
 }
 
-/* The board's tools: icons in three groups parted by rules, as in the Local Map's toolbar; a pressed toggle is filled. */
+/* The board's tools: icons in four groups parted by rules, as in the Local Map's toolbar; a pressed toggle is filled. */
 .world-tools {
   pointer-events: auto;
   display: flex;
@@ -470,6 +520,23 @@
   border-color: var(--w-offers);
   color: var(--w-offers);
   background: var(--w-pressed);
+}
+
+/* Quiet neutral dot on Flow while Structure leaves connections undrawn, matching local.css. */
+.world-tools button.has-unshown-connections {
+  position: relative;
+}
+
+.world-tools button.has-unshown-connections::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--w-muted);
+  pointer-events: none;
 }
 
 .world-tools button:focus-visible,

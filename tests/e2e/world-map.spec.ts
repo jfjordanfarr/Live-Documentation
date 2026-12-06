@@ -226,7 +226,7 @@ test.describe("World Map", () => {
       text: (button.textContent ?? "").trim(), name: button.getAttribute("aria-label"), title: button.getAttribute("title"),
       pressed: button.getAttribute("aria-pressed"), drawn: !!button.querySelector("svg")
     })));
-    expect(tools).toHaveLength(9);
+    expect(tools).toHaveLength(11);
     for (const tool of tools) {
       expect(tool.text, `${tool.name} shows no words of ours`).toBe("");
       expect(tool.drawn).toBe(true);
@@ -234,6 +234,9 @@ test.describe("World Map", () => {
     }
     expect(tools.filter((tool) => /\([A-Z]\)$/u.test(tool.title ?? "")).map((tool) => tool.title)).toEqual(
       ["Turn left (Q)", "Turn right (E)", "Look straight down (T)", "Built on (U)", "Snap to grid (G)", "Dark board (D)", "Fit (F)", "Reset layout (R)"]);
+    // Structure and Flow, as in the two Local Maps: a pair, each saying in its tooltip what it draws, the one drawn pressed.
+    expect(tools.filter((tool) => tool.name === "Structure" || tool.name === "Flow").map((tool) => [tool.name, tool.pressed, /^(Structure|Flow): /u.test(tool.title ?? "")]))
+      .toEqual([["Structure", "false", true], ["Flow", "true", true]]);
     const down = page.getByRole("button", { name: "Look straight down" });
     await expect(down).toHaveAttribute("aria-pressed", "false");
     await down.click();
@@ -464,7 +467,7 @@ test.describe("World Map", () => {
   test("the toolbar is one Tab stop, and the arrows, Home and End move between its tools", async ({ page }) => {
     await openWorldMap(page);
     const names = await page.locator("#view-world .world-tools button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-    expect(names).toHaveLength(9);
+    expect(names).toHaveLength(11);
     const focused = (): Promise<string | null> => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? null);
     const stops = await page.locator("#view-world .world-tools button[tabindex='0']").count();
     expect(stops, "one tool is the toolbar's stop").toBe(1);
@@ -476,11 +479,11 @@ test.describe("World Map", () => {
     await page.keyboard.press("ArrowRight");
     expect(await focused()).toBe(names[1]);
     await page.keyboard.press("End");
-    expect(await focused()).toBe(names[8]);
+    expect(await focused()).toBe(names[10]);
     await page.keyboard.press("ArrowRight");
     expect(await focused(), "wraps").toBe(names[0]);
     await page.keyboard.press("ArrowLeft");
-    expect(await focused()).toBe(names[8]);
+    expect(await focused()).toBe(names[10]);
     await page.keyboard.press("Home");
     expect(await focused()).toBe(names[0]);
     await page.keyboard.press("ArrowRight");

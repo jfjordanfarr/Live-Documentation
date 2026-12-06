@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/worldMap/model.test.ts`
-- Generated At: 2026-11-22T07:12:56.843Z
+- Generated At: 2026-12-06T05:48:12.565Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,9 @@ _No public symbols detected_
 - [`document.renderLiveDoc`](../../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
 - [`graph.deriveLiveDocGraph`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-derivelivedocgraph)
 - [`model.buildWorldModel`](./model.ts.mdmd.md#symbol-buildworldmodel)
+- [`model.quietConnections`](./model.ts.mdmd.md#symbol-quietconnections)
 - [`model.regionsOf`](./model.ts.mdmd.md#symbol-regionsof)
+- [`model.roadCrosses`](./model.ts.mdmd.md#symbol-roadcrosses)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
 

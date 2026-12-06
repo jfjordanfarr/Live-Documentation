@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/controller.ts`
-- Generated At: 2026-12-01T16:33:59.218Z
+- Generated At: 2026-12-06T05:48:12.522Z
 
 ## Authored
 ### Purpose
@@ -42,23 +42,28 @@ The World Map, drawn. Everything that touches the DOM is here: the SVG the board
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `WorldLayout` {#symbol-worldlayout}
+- Type: type (type-only)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L98)
+
 #### `Hover` {#symbol-hover}
-- Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L126)
+- Type: type
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L139)
+- Returns: [`WorldFocus`](./model.ts.mdmd.md#symbol-worldfocus)
 
 ##### `Hover` — Summary
 What the pointer is on.
 
 #### `WorldMapOptions` {#symbol-worldmapoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L132)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L142)
 
 ##### `WorldMapOptions` — Summary
 What the controller is given: where to draw, the board and its join, the graph, and the doors out of the view.
 
 #### `OpenedThing` {#symbol-openedthing}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L161)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L171)
 
 ##### `OpenedThing` — Summary
 A thing as its way down hands it to the page: its board name, its folder, and, where the question is carried, every
@@ -66,14 +71,14 @@ file that carries its wires, in the order a picture should take them.
 
 #### `WorldMapController` {#symbol-worldmapcontroller}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L223)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L233)
 
 ##### `WorldMapController` — Summary
 Draws a board and answers the pointer.
 
 #### `WorldMapApi` {#symbol-worldmapapi}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2605)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2740)
 
 ##### `WorldMapApi` — Summary
 The handle a test or a screenshot script drives, at `window.__worldMap`.
@@ -92,6 +97,8 @@ The handle a test or a screenshot script drives, at `window.__worldMap`.
 - [`palette.mix`](../../palette.ts.mdmd.md#symbol-mix)
 - [`palette.whenPaletteChanges`](../../palette.ts.mdmd.md#symbol-whenpalettechanges)
 - [`icon-button.CLOSE_ICON`](../../panels/icon-button.ts.mdmd.md#symbol-close_icon)
+- [`icon-button.FLOW_ICON`](../../panels/icon-button.ts.mdmd.md#symbol-flow_icon)
+- [`icon-button.STRUCTURE_ICON`](../../panels/icon-button.ts.mdmd.md#symbol-structure_icon)
 - [`icon-button.iconButton`](../../panels/icon-button.ts.mdmd.md#symbol-iconbutton)
 - [`url-state.parseInitialState`](../../persistence/url-state.ts.mdmd.md#symbol-parseinitialstate)
 - [`pointerRest.NO_REST`](../pointerRest.ts.mdmd.md#symbol-no_rest)
@@ -127,9 +134,13 @@ The handle a test or a screenshot script drives, at `window.__worldMap`.
 - [`layout.unitsToPixels`](./layout.ts.mdmd.md#symbol-unitstopixels)
 - [`layout.wallOf`](./layout.ts.mdmd.md#symbol-wallof)
 - [`layout.wallPoint`](./layout.ts.mdmd.md#symbol-wallpoint)
+- [`model.WorldFocus`](./model.ts.mdmd.md#symbol-worldfocus) (type-only)
+- [`model.WorldLayout`](./model.ts.mdmd.md#symbol-worldlayout) (type-only)
 - [`model.WorldModel`](./model.ts.mdmd.md#symbol-worldmodel) (type-only)
 - [`model.WorldRoad`](./model.ts.mdmd.md#symbol-worldroad) (type-only)
+- [`model.quietConnections`](./model.ts.mdmd.md#symbol-quietconnections)
 - [`model.regionsOf`](./model.ts.mdmd.md#symbol-regionsof)
+- [`model.roadCrosses`](./model.ts.mdmd.md#symbol-roadcrosses)
 - [`projection.Camera`](./projection.ts.mdmd.md#symbol-camera) (type-only)
 - [`projection.MIN_ELEVATION`](./projection.ts.mdmd.md#symbol-min_elevation)
 - [`projection.Pivot`](./projection.ts.mdmd.md#symbol-pivot) (type-only)

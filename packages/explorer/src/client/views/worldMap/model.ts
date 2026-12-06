@@ -190,8 +190,17 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
   return { title: board.title, pieces, regions, roads, crossings, tokens, positions, issues };
 }
 
+/** Which of the board's two pictures is drawn: Structure, the things alone where they stand, or Flow, with what connects them. */
+export type WorldLayout = "structure" | "flow";
+
+/** What the pointer, keyboard or pin is on: enough for pure rules to tell which connections belong to it. */
+export interface WorldFocus {
+  kind: "piece" | "road" | "token" | "door" | "region" | "crossing";
+  id: string;
+}
+
 /** The region a piece is in, at every depth, nearest first. */
-export function regionsOf(model: WorldModel, piece: string): WorldRegion[] {
+export function regionsOf(model: Pick<WorldModel, "pieces" | "regions">, piece: string): WorldRegion[] {
   const result: WorldRegion[] = [];
   let name = model.pieces.find((candidate) => candidate.name === piece)?.region;
   while (name !== undefined) {
@@ -203,4 +212,62 @@ export function regionsOf(model: WorldModel, piece: string): WorldRegion[] {
     name = region.parent;
   }
   return result;
+}
+
+/** Whether a road runs between the two regions of a crossing. */
+export function roadCrosses(model: Pick<WorldModel, "pieces" | "regions">, road: Pick<WorldRoad, "from" | "to">, crossing: Pick<WorldCrossing, "from" | "to">): boolean {
+  const from = regionsOf(model, road.from).map((region) => region.name);
+  const to = regionsOf(model, road.to).map((region) => region.name);
+  return (from.includes(crossing.from) && to.includes(crossing.to)) || (from.includes(crossing.to) && to.includes(crossing.from));
+}
+
+/**
+ * The road and standalone crossing ids left undrawn by Structure: none in Flow; in Structure, every road and standalone
+ * crossing except those of the focused piece, door, road or crossing, and — while Built on is pressed — the dotted stand
+ * lines of one piece standing on another's code. Crossings already carried on a call road are not listed separately, so
+ * the set's size is the exact count of hidden connections for the Flow button's cue.
+ */
+export function quietConnections(
+  model: Pick<WorldModel, "pieces" | "regions" | "roads" | "crossings">,
+  layout: WorldLayout,
+  under: boolean,
+  focus: WorldFocus | null,
+  doorRoads: ReadonlyMap<string, readonly string[]> = new Map()
+): Set<string> {
+  const quiet = new Set<string>();
+  if (layout !== "structure") {
+    return quiet;
+  }
+  const shown = new Set<string>();
+  if (focus?.kind === "piece") {
+    for (const road of model.roads) {
+      if (road.from === focus.id || road.to === focus.id) {
+        shown.add(road.id);
+      }
+    }
+  } else if (focus?.kind === "door") {
+    for (const id of doorRoads.get(focus.id) ?? []) {
+      shown.add(id);
+    }
+  } else if (focus?.kind === "road") {
+    shown.add(focus.id);
+  } else if (focus?.kind === "crossing") {
+    const crossing = model.crossings.find((candidate) => candidate.id === focus.id);
+    shown.add(focus.id);
+    for (const road of crossing ? model.roads.filter((candidate) => candidate.kind === "call" && roadCrosses(model, candidate, crossing)) : []) {
+      shown.add(road.id);
+    }
+  }
+  for (const road of model.roads) {
+    if (!shown.has(road.id) && !(under && road.kind === "stands")) {
+      quiet.add(road.id);
+    }
+  }
+  for (const crossing of model.crossings) {
+    const carriedByCall = model.roads.some((road) => road.kind === "call" && roadCrosses(model, road, crossing));
+    if (!carriedByCall && !shown.has(crossing.id)) {
+      quiet.add(crossing.id);
+    }
+  }
+  return quiet;
 }

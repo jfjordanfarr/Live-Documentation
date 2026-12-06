@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/model.ts`
-- Generated At: 2026-11-22T07:12:56.850Z
+- Generated At: 2026-12-06T05:48:12.574Z
 
 ## Authored
 ### Purpose
@@ -77,14 +77,45 @@ Everything the World Map draws, derived from a board joined to the graph: the pi
 ##### `buildWorldModel` — Summary
 Builds what the World Map draws.
 
+#### `WorldLayout` {#symbol-worldlayout}
+- Type: type
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/model.ts#L194)
+
+##### `WorldLayout` — Summary
+Which of the board's two pictures is drawn: Structure, the things alone where they stand, or Flow, with what connects them.
+
+#### `WorldFocus` {#symbol-worldfocus}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/model.ts#L197)
+
+##### `WorldFocus` — Summary
+What the pointer, keyboard or pin is on: enough for pure rules to tell which connections belong to it.
+
 #### `regionsOf` {#symbol-regionsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/model.ts#L194)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/model.ts#L203)
 - Returns: [`WorldRegion`](#symbol-worldregion)[]
-- Parameters: `model`: [`WorldModel`](#symbol-worldmodel)
 
 ##### `regionsOf` — Summary
 The region a piece is in, at every depth, nearest first.
+
+#### `roadCrosses` {#symbol-roadcrosses}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/model.ts#L218)
+
+##### `roadCrosses` — Summary
+Whether a road runs between the two regions of a crossing.
+
+#### `quietConnections` {#symbol-quietconnections}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/model.ts#L230)
+- Parameters: `layout`: [`WorldLayout`](#symbol-worldlayout); `focus`: [`WorldFocus`](#symbol-worldfocus); `doorRoads`: `ReadonlyMap`
+
+##### `quietConnections` — Summary
+The road and standalone crossing ids left undrawn by Structure: none in Flow; in Structure, every road and standalone
+crossing except those of the focused piece, door, road or crossing, and — while Built on is pressed — the dotted stand
+lines of one piece standing on another's code. Crossings already carried on a call road are not listed separately, so
+the set's size is the exact count of hidden connections for the Flow button's cue.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
