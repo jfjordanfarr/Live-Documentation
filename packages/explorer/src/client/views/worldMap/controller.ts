@@ -2598,15 +2598,12 @@ export class WorldMapController {
     for (const [offset, opacity] of [[0, 0.085], [0.24, 0.04], [0.55, 0.012], [1, 0]] as Array<[number, number]>) {
       svgElement("stop", { offset, style: `stop-color: var(--w-text); stop-opacity: ${opacity}` }, glow);
     }
-    // The crescent is the moon's disc with a second disc taken out of it, so that whatever lies behind shows through.
-    const mask = svgElement("mask", { id: "world-moon-crescent" }, defs);
-    svgElement("circle", { cx: 90, cy: 86, r: 15.5, fill: "#fff" }, mask);
-    svgElement("circle", { cx: 97.5, cy: 80.5, r: 13.5, fill: "#000" }, mask);
     svgElement("circle", { class: "w-moon-glow", cx: 90, cy: 86, r: 84, fill: "url(#world-moon-glow)" }, sky);
     for (const [cx, cy, r, opacity] of [[42, 58, 0.9, 0.22], [134, 62, 1.05, 0.28], [124, 120, 0.8, 0.18]] as Array<[number, number, number, number]>) {
       svgElement("circle", { class: "w-star", cx, cy, r, "fill-opacity": opacity }, sky);
     }
-    svgElement("circle", { class: "w-moon", cx: 90, cy: 86, r: 15.5, mask: "url(#world-moon-crescent)" }, sky);
+    // Analytical crescent path (outer disc r=15.5 at (90,86) minus cutout disc r=13.5 at (97.5,80.5)), avoiding inline mask colour literals.
+    svgElement("path", { class: "w-moon", d: "M 104.2 92.22 A 15.5 15.5 0 1 1 88.33 70.59 A 13.5 13.5 0 0 0 104.2 92.22 Z" }, sky);
   }
 
   /**
