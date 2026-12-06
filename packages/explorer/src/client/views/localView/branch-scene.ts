@@ -3,7 +3,9 @@ import { placeBranches, type BoundaryAlignment, type Placement, type PlacementBa
 import { LANE_PADDING, LANE_PITCH } from "./branch-routing";
 import { edgeKey, isRootUnsupported, type BranchGraph } from "./branches";
 import type { DirectoryBand } from "./directory-bands";
+import { conduitKey } from "./directory-conduits";
 import { stripColumns } from "./directory-handle";
+import { NODE_HUB } from "./wire-gathering";
 
 /**
  * The Local Map's many-file scene as geometry: from the ranked and ordered
@@ -326,6 +328,25 @@ export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: Sc
       previous = slot;
     }
     addWire(previous, { item: edge.sourceId, offset: consumer }, edge.gathered ?? edge.referenceCount ?? 1);
+  }
+  for (const conduit of branches.conduits ?? []) {
+    const key = conduitKey(conduit);
+    if (branches.conduitBack?.has(key)) continue;
+    const provider = measured.pin(conduit.fromId, "outbound", NODE_HUB);
+    const consumer = measured.pin(conduit.toId, "inbound", NODE_HUB);
+    if (provider === null || consumer === null) continue;
+    const a = columnOf.get(conduit.fromId), b = columnOf.get(conduit.toId);
+    if (a === undefined || b === undefined || b <= a) continue;
+    let previous = { item: conduit.fromId, offset: provider };
+    for (let column = a + 1; column < b; column++) {
+      const passage = branches.order.passages.get(`${key}\0${column}`);
+      const slots = passage ? lanes.get(passage.lane)?.slots : undefined;
+      if (!passage || !slots) break;
+      const slot = { item: slots[passage.index], offset: SLOT_LINE };
+      addWire(previous, slot, conduit.count);
+      previous = slot;
+    }
+    addWire(previous, { item: conduit.toId, offset: consumer }, conduit.count);
   }
 
   const toPlacementBand = (box: SceneBox): PlacementBand => ({

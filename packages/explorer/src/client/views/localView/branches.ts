@@ -11,12 +11,14 @@ import { orderBranches, type BranchOrder, type ForwardReference, type OrderInput
 import type { ClosedContents, ClosedFile, NestedContents } from "./closed-looks";
 import { cycleCandidates } from "./cycle-order";
 import { parentDirectory } from "./directory-bands";
+import { computeDirectoryConduits, conduitKey, visibleDirectoryConduits, type DirectoryConduit } from "./directory-conduits";
 import { flowColumns, linksOf, pairLines, type FlowInput, type FlowShape, type UndrawnLink } from "./directory-flow";
 import { directoryState, NO_OPEN_DIRECTORIES, under, type OpenDirectories } from "./directory-state";
 import { rankByNetworkSimplex, type Constraint } from "./network-simplex";
 import type { PathResult } from "./state";
 import { buildPathSubgraph, buildSelfLoopEdges } from "./subgraph-builder";
 import type { LocalEdge, LocalSubgraph } from "./types";
+import { NODE_HUB } from "./wire-gathering";
 
 /** A disclosed exploration, with every connection between its retained files. */
 export interface BranchGraph {
@@ -41,6 +43,10 @@ export interface BranchGraph {
   unshownPairs: readonly LocalEdge[];
   /** The exploration's {@link Exploration.foldedAround}. */
   foldedAround?: ReadonlySet<string>;
+  /** Ranked closed-directory conduits participating in Flow ordering and lane reservation. */
+  conduits?: readonly DirectoryConduit[];
+  /** Keys of cyclic closed-directory conduits reversed by Flow ranking (`conduitKey`). */
+  conduitBack?: ReadonlySet<string>;
 }
 
 /** The ranking of retained files into columns, and the references the ranking reads backward. */
@@ -281,6 +287,10 @@ export interface Exploration {
    * conduits to the closed folders stand at rest; absent otherwise.
    */
   foldedAround?: ReadonlySet<string>;
+  /** Ranked closed-directory conduits participating in Flow ordering and lane reservation. */
+  conduits?: readonly DirectoryConduit[];
+  /** Keys of cyclic closed-directory conduits reversed by Flow ranking (`conduitKey`). */
+  conduitBack?: ReadonlySet<string>;
   /** What the order step takes, its sweeps and start apart. */
   order: Omit<OrderInput, "sweeps" | "seed" | "start">;
 }
@@ -685,20 +695,73 @@ export function exploreBranches(
     if (pinned?.has(row(edge.targetSymbol))) remember(node.id, edge.sourceSymbol);
   }
   const directoryOfNode = (nodeId: string): string => parentDirectory(byId.get(nodeId)?.codeRelativePath ?? nodeId);
+  const rankClosedFolders = !path && !structure && options.directoryFlow === true && closed.size > 0;
+  let flowConduits: DirectoryConduit[] = [];
+  const conduitEdgeKeyMap = new Map<string, DirectoryConduit>();
+  const conduitRankEdges: LocalEdge[] = [];
+  const rankedBoxIds = new Set<string>();
+  const conduitJoinedFiles = new Set<string>();
+  if (rankClosedFolders) {
+    const allConduits = computeDirectoryConduits(graph.links, [...closed.keys()], cards, {
+      includeNode: nodeId => {
+        const node = byId.get(nodeId);
+        return node ? include(node) : true;
+      }
+    });
+    const restingConduitFiles = new Set<string>(options.hub ? pinnedFiles : []);
+    flowConduits = visibleDirectoryConduits(
+      allConduits,
+      "flow",
+      null,
+      restingConduitFiles,
+      { includeOpenFileConduits: opened.size > 0 }
+    ).shown;
+    for (const c of flowConduits) {
+      if (c.fromKind === "dir") rankedBoxIds.add(c.fromId);
+      else conduitJoinedFiles.add(c.fromId);
+      if (c.toKind === "dir") rankedBoxIds.add(c.toId);
+      else conduitJoinedFiles.add(c.toId);
+      const synthetic: LocalEdge = {
+        sourceId: c.toId,
+        targetId: c.fromId,
+        sourceSymbol: NODE_HUB,
+        targetSymbol: NODE_HUB,
+        kind: "dependency",
+        direction: "inbound",
+        gathered: c.count
+      };
+      conduitEdgeKeyMap.set(edgeKey(synthetic), c);
+      conduitRankEdges.push(synthetic);
+    }
+  }
   const alignComponents = flow ? "left" as const : options.ranking?.alignComponents;
   const baseRankingOptions = alignComponents ? { ...options.ranking, alignComponents } : options.ranking;
-  const anchors = flow && retained.size > 0 ? ownFlowAnchors(graph, opened, index, byId, include, baseRankingOptions) : undefined;
+  const anchors = flow && retained.size > 0 ? ownFlowAnchors(graph, opened, index, byId, include, baseRankingOptions, rankClosedFolders) : undefined;
   const rankingOptions = anchors ? { ...baseRankingOptions, anchors } : baseRankingOptions;
+  const rankedFileNodes = flow
+    ? files.filter(node => retained.has(node.id) || joined.has(node.id) || conduitJoinedFiles.has(node.id))
+    : party;
+  const rankedBoxNodes = rankClosedFolders ? boxes.filter(box => rankedBoxIds.has(box.id)) : [];
   const ranked = structure
     ? { columns: [] as ExplorerNodePayload[][], back: new Set<string>(), cycles: [] as CycleOffer[] }
-    : rankBranches(flow ? files.filter(node => retained.has(node.id) || joined.has(node.id)) : party, links, rankingOptions);
+    : rankBranches([...rankedFileNodes, ...rankedBoxNodes], rankClosedFolders ? [...links, ...conduitRankEdges] : links, rankingOptions);
+  const conduitBack = new Set<string>();
+  const fileBack = new Set<string>();
+  for (const backKey of ranked.back) {
+    const conduit = conduitEdgeKeyMap.get(backKey);
+    if (conduit) conduitBack.add(conduitKey(conduit));
+    else fileBack.add(backKey);
+  }
   const rankedIds = ranked.columns.map(column => column.map(node => node.id));
-  const boxesOf = (directory: string): string[] => [...closed.keys()].filter(path => parentDirectory(path) === directory).sort();
+  const boxesOf = (directory: string): string[] =>
+    [...closed.keys()].filter(dirPath => !rankedBoxIds.has(dirPath) && parentDirectory(dirPath) === directory).sort();
   const membersOf = (directory: string): string[] => (index.get(directory)?.files ?? []).filter(file => members.has(file));
   const filesInDirectory = (directory: string): string[] =>
     files.filter(node => directoryOfNode(node.id) === directory).map(node => node.id).sort();
   const internalIds = flow ? new Set<string>() : undefined;
   if (internalIds) {
+    // Only same-directory file-to-file links define an opened directory's internal span; closed-folder conduits
+    // still Flow-rank closed boxes without pulling ancestor loose-file blocks sideways when a child opens.
     for (const edge of links) {
       if (edge.sourceId === edge.targetId) continue;
       if (directoryOfNode(edge.sourceId) === directoryOfNode(edge.targetId)) {
@@ -715,7 +778,7 @@ export function exploreBranches(
     ? new Set([...placed, ...files.map(node => directoryOfNode(node.id))])
     : placed;
   const arrangement: FlowInput | null = flow
-    ? { ranked: rankedIds, opened: placed, boxesOf, looseOf: directory => membersOf(directory).filter(file => !joined.has(file)), directoryOf: directoryOfNode,
+    ? { ranked: rankedIds, opened: placed, boxesOf, looseOf: directory => membersOf(directory).filter(file => !joined.has(file) && !conduitJoinedFiles.has(file)), directoryOf: directoryOfNode,
         ...(internalIds ? { internalIds } : null) }
     : null;
   const columns = arrangement
@@ -723,7 +786,7 @@ export function exploreBranches(
     : structure
       ? placeMembers([], structureDirectories, directory => [...boxesOf(directory), ...filesInDirectory(directory)], directoryOfNode)
       : placeMembers(rankedIds, placed, directory => [...boxesOf(directory), ...membersOf(directory)], directoryOfNode);
-  const ranking: BranchRanking = { columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])), back: ranked.back, cycles: ranked.cycles };
+  const ranking: BranchRanking = { columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])), back: fileBack, cycles: ranked.cycles };
   if (path?.fromSymbol && pathGraph) remember(pathGraph.nodes[0].id, path.fromSymbol);
   if (path?.toSymbol && pathGraph) remember(pathGraph.nodes[pathGraph.nodes.length - 1].id, path.toSymbol);
   // Reading adds rows to the order, without describing them as a pinned connection or extending their neighborhood.
@@ -757,10 +820,16 @@ export function exploreBranches(
       });
     }
   }
-  const forward: ForwardReference[] = links
-    .filter(edge => edge.sourceId !== edge.targetId && !ranking.back.has(edgeKey(edge)))
-    .map(edge => ({ key: edgeKey(edge), provider: edge.targetId, consumer: edge.sourceId,
-      pin: `${edge.targetId}\0${row(edge.targetSymbol)}`, providerRow: row(edge.targetSymbol), consumerRow: row(edge.sourceSymbol) }));
+  const forward: ForwardReference[] = [
+    ...links
+      .filter(edge => edge.sourceId !== edge.targetId && !ranking.back.has(edgeKey(edge)))
+      .map(edge => ({ key: edgeKey(edge), provider: edge.targetId, consumer: edge.sourceId,
+        pin: `${edge.targetId}\0${row(edge.targetSymbol)}`, providerRow: row(edge.targetSymbol), consumerRow: row(edge.sourceSymbol) })),
+    ...flowConduits
+      .filter(c => !conduitBack.has(conduitKey(c)))
+      .map(c => ({ key: conduitKey(c), provider: c.fromId, consumer: c.toId,
+        pin: `${c.fromId}\0${NODE_HUB}`, providerRow: NODE_HUB, consumerRow: NODE_HUB }))
+  ];
   // A file's own references, which the ordering uses to break ties among its rows.
   const internal = new Map<string, [string, string][]>();
   for (const edge of links) {
@@ -772,6 +841,7 @@ export function exploreBranches(
   // band alone, and under any membrane depth: collapsed into its child, or cut away above it, it said them nowhere
   // (2026-12-04, the shelf sample's `src/commands`, seventeen commands among its cells and no line to stand on).
   const kept = fold ? new Set([...directories].filter(([, disclosure]) => disclosure.hidden.joined || disclosure.asked).map(([directory]) => directory)) : undefined;
+  const unrankedClosed = new Set([...closed.keys()].filter(dirPath => !rankedBoxIds.has(dirPath)));
   return {
     subgraph: { center: path ? pathGraph?.center ?? null : center, nodes, links, inboundIds: new Set(), outboundIds: new Set() },
     ranking,
@@ -781,6 +851,7 @@ export function exploreBranches(
     closed,
     joinedUndrawn,
     ...(fold?.folded.size ? { foldedAround: pinnedFiles } : null),
+    ...(flowConduits.length ? { conduits: flowConduits, conduitBack } : null),
     rootUnsupported: rootUnsupported.length || rootAsked
       ? {
           files: rootUnsupported,
@@ -806,8 +877,9 @@ export function exploreBranches(
       movable: symbolOrder === "layout" ? name => name !== "__internals__" : undefined,
       edges: forward,
       internal,
-      // In Flow and Structure a directory's closed boxes keep the head of their columns, a band above its files.
-      ...(flow || structure ? { leading: new Set(closed.keys()) } : null),
+      // In Flow and Structure unranked closed boxes keep the head of their columns, a band above its files;
+      // Flow-ranked closed boxes align vertically with their wired partners during barycenter sweeps.
+      ...(flow || structure ? { leading: unrankedClosed } : null),
       ...(kept ? { kept } : null)
     }
   };
@@ -841,7 +913,8 @@ export function orderExploration(exploration: Exploration, options: OrderOptions
     unshownPairs: exploration.unshownPairs,
     ...(exploration.flow ? { flow: true } : null),
     ...(exploration.structure ? { structure: true } : null),
-    ...(exploration.foldedAround ? { foldedAround: exploration.foldedAround } : null)
+    ...(exploration.foldedAround ? { foldedAround: exploration.foldedAround } : null),
+    ...(exploration.conduits ? { conduits: exploration.conduits, conduitBack: exploration.conduitBack } : null)
   };
 }
 
@@ -866,10 +939,12 @@ function ownFlowAnchors(
   index: DirectoryIndex,
   byId: ReadonlyMap<string, ExplorerNodePayload>,
   include: (node: ExplorerNodePayload) => boolean,
-  ranking: RankingOptions | undefined
+  ranking: RankingOptions | undefined,
+  includeClosedFolders = false
 ): Map<string, number> | undefined {
   const ownNodes: ExplorerNodePayload[] = [];
   const ownIds = new Set<string>();
+  const ownClosedDirs: string[] = [];
   for (const directory of [...opened].sort()) {
     const contents = index.get(directory);
     if (!contents) continue;
@@ -878,6 +953,11 @@ function ownFlowAnchors(
       if (node && include(node) && !ownIds.has(file)) {
         ownIds.add(file);
         ownNodes.push(node);
+      }
+    }
+    if (includeClosedFolders) {
+      for (const sub of contents.subdirectories) {
+        if (!opened.has(sub) && !ownClosedDirs.includes(sub)) ownClosedDirs.push(sub);
       }
     }
   }
@@ -891,14 +971,54 @@ function ownFlowAnchors(
     }
   }
   const ownLines = pairLines(undrawn);
-  if (!ownLines.length) return undefined;
-  const ownJoined = new Set(ownLines.flatMap(line => [line.sourceId, line.targetId]));
-  const base = rankBranches(ownNodes.filter(node => ownJoined.has(node.id)), ownLines, {
-    pull: ranking?.pull,
-    tie: ranking?.tie,
-    orders: ranking?.orders,
-    alignComponents: ranking?.alignComponents
-  });
+  const conduitEdges: LocalEdge[] = [];
+  const rankedBoxes = new Set<string>();
+  const conduitJoined = new Set<string>();
+  if (includeClosedFolders && ownClosedDirs.length > 0) {
+    const allConduits = computeDirectoryConduits(graph.links, ownClosedDirs, ownIds, {
+      includeNode: nodeId => {
+        const node = byId.get(nodeId);
+        return node ? include(node) : true;
+      }
+    });
+    const shown = visibleDirectoryConduits(allConduits, "flow", null, new Set(), { includeOpenFileConduits: true }).shown;
+    for (const c of shown) {
+      if (c.fromKind === "dir") rankedBoxes.add(c.fromId);
+      else conduitJoined.add(c.fromId);
+      if (c.toKind === "dir") rankedBoxes.add(c.toId);
+      else conduitJoined.add(c.toId);
+      conduitEdges.push({
+        sourceId: c.toId,
+        targetId: c.fromId,
+        sourceSymbol: NODE_HUB,
+        targetSymbol: NODE_HUB,
+        kind: "dependency",
+        direction: "inbound",
+        gathered: c.count
+      });
+    }
+  }
+  if (!ownLines.length && !conduitEdges.length) return undefined;
+  const ownJoined = new Set([...ownLines.flatMap(line => [line.sourceId, line.targetId]), ...conduitJoined]);
+  const boxNodes: ExplorerNodePayload[] = [...rankedBoxes]
+    .sort()
+    .map(dirPath => byId.get(dirPath) ?? closedDirectoryNode({
+      path: dirPath,
+      name: dirPath.slice(dirPath.lastIndexOf("/") + 1),
+      files: 0,
+      directories: 0,
+      contents: { files: [], subdirectories: [] }
+    }));
+  const base = rankBranches(
+    [...ownNodes.filter(node => ownJoined.has(node.id)), ...boxNodes],
+    [...ownLines, ...conduitEdges],
+    {
+      pull: ranking?.pull,
+      tie: ranking?.tie,
+      orders: ranking?.orders,
+      alignComponents: ranking?.alignComponents
+    }
+  );
   const anchors = new Map<string, number>();
   base.columns.forEach((column, col) => { for (const node of column) anchors.set(node.id, col); });
   return anchors.size ? anchors : undefined;

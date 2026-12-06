@@ -2524,12 +2524,13 @@ export class WorldMapController {
     this.draw();
   }
 
-    /** Switches between the white board and the dark one, remembering the choice. */
+  /** Switches between the white board and the dark one, remembering the choice. */
   setTheme(theme: "light" | "dark"): void {
     this.theme = theme;
     this.world.dataset.theme = theme;
+    syncWorldSky(theme);
     try {
-      window.localStorage.setItem("live-docs.world.theme", theme);
+      window.localStorage.setItem(WORLD_THEME_STORAGE_KEY, theme);
     } catch {
       // Storage may be unavailable.
     }
@@ -2539,7 +2540,7 @@ export class WorldMapController {
 
   private restoreTheme(): void {
     try {
-      const stored = window.localStorage.getItem("live-docs.world.theme");
+      const stored = window.localStorage.getItem(WORLD_THEME_STORAGE_KEY);
       if (stored === "dark" || stored === "light") {
         this.theme = stored;
       }
@@ -2547,6 +2548,7 @@ export class WorldMapController {
       // Storage may be unavailable.
     }
     this.world.dataset.theme = this.theme;
+    syncWorldSky(this.theme);
     this.syncButtons();
   }
 
@@ -2929,5 +2931,24 @@ function localMapHref(file: string): string {
   url.searchParams.set("node", file);
   url.searchParams.set("mode", mode);
   return `${url.pathname}?${url.searchParams.toString()}`;
+}
+
+/** LocalStorage key persisting the World Map's light/dark sky board theme. */
+export const WORLD_THEME_STORAGE_KEY = "live-docs.world.theme";
+
+/** Reads the remembered World Map sky theme (`"light"` daytime default, or `"dark"` moonlit board). */
+export function readStoredWorldTheme(): "light" | "dark" {
+  try {
+    return window.localStorage.getItem(WORLD_THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
+/** Synchronizes `html[data-world-sky]` so 2D doorway sunlight/moonlight tracks the World Map's sky across deep zoom. */
+export function syncWorldSky(theme: "light" | "dark"): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.worldSky = theme;
+  }
 }
 

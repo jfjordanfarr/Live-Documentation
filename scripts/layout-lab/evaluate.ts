@@ -158,8 +158,9 @@ function layOutStarts(capture: Capture, graph: ExplorerGraphPayload, run: ScopeR
     symbolOrder: config.symbolOrder,
     ranking: { pull: config.rankingPull, tie: config.rankingTie, orders },
     membraneDepth: config.membraneDepth,
-    // The folded picture where the page drew one (Pin That Many Use, the default since 2026-12-04), nothing asked open.
-    ...(capture.folded ? { hub: {} } : null)
+    // The folded picture where the page drew one (Pin That Many Use, the default since 2026-12-04), nothing asked open;
+    // closed folders rank in Flow beside cards via hip pins, matching `branch-renderer.ts`'s `directoryFlow: true`.
+    ...(capture.folded ? { hub: {}, directoryFlow: true } : null)
   });
   const exploration = explore(orders);
   // The page's own starts and choice, with the capture's card model as the measurer; the lab has no previous picture.

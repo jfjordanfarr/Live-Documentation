@@ -763,45 +763,104 @@ span.local-disclosure { cursor: default; }
 }
 .local-connected-picker__filter:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
 
-/* Sunlit (light palettes) / Moonlit (dark palettes) external doorway symbol rows (2026-12-06):
-   where light from the World Map actually shines into the Local Map on symbols serving external openings
-   (HTTP routes, hosted SOAP contracts, SQL procedures/tables). Zero hardcoded hues — driven solely by palette
-   `--doorway-*` custom properties. Shared-library contracts without openings never receive `.symbol-doorway`. */
+/* External doorway symbol rows (2026-12-06): where light from the World Map shines into the Local Map on symbols
+   serving external openings (HTTP routes, hosted SOAP contracts, SQL procedures/tables). Sunlight vs. moonlight follows
+   the World Map's light/dark sky (`html[data-world-sky="light"|"dark"]`, synced with `live-docs.world.theme`), using
+   each palette's dedicated `--doorway-sun-*` and `--doorway-moon-*` tokens with zero hardcoded hues.
+   The doorway pill renders strictly inside column 2 via `::after` so left `Uses` and right `Offers` port dots always
+   stand clear outside the pill, and pinned doorway rows unify doorway lighting and selection outline on that single
+   pill so no inner `.symbol-label-wrapper::before` border ever clips through the row. */
+:root {
+    --doorway-beam: var(--doorway-sun-beam);
+    --doorway-beam-rgb: var(--doorway-sun-beam-rgb);
+    --doorway-wash: var(--doorway-sun-wash);
+    --doorway-wash-rgb: var(--doorway-sun-wash-rgb);
+    --doorway-text: var(--doorway-sun-text);
+    --doorway-text-rgb: var(--doorway-sun-text-rgb);
+}
+html[data-world-sky="dark"] {
+    --doorway-beam: var(--doorway-moon-beam);
+    --doorway-beam-rgb: var(--doorway-moon-beam-rgb);
+    --doorway-wash: var(--doorway-moon-wash);
+    --doorway-wash-rgb: var(--doorway-moon-wash-rgb);
+    --doorway-text: var(--doorway-moon-text);
+    --doorway-text-rgb: var(--doorway-moon-text-rgb);
+}
 .local-slot-card .symbol-row.symbol-doorway {
     position: relative;
+    isolation: isolate;
+}
+.local-slot-card .symbol-row.symbol-doorway::after {
+    content: "";
+    position: absolute;
+    grid-column: 2 / 3;
+    grid-row: 1 / -1;
+    left: -6px;
+    right: -6px;
+    top: -2px;
+    bottom: 2px;
+    z-index: -1;
     border-radius: 5px;
+    pointer-events: none;
     background: linear-gradient(
         102deg,
-        rgba(var(--doorway-beam-rgb), 0.38) 0%,
-        rgba(var(--doorway-wash-rgb), 0.22) 42%,
-        rgba(var(--doorway-wash-rgb), 0.08) 80%,
+        rgba(var(--doorway-beam-rgb), 0.32) 0%,
+        rgba(var(--doorway-wash-rgb), 0.20) 44%,
+        rgba(var(--doorway-wash-rgb), 0.07) 84%,
         transparent 100%
     );
     box-shadow:
         inset 3.5px 0 0 var(--doorway-beam),
-        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.34),
-        -4px 0 16px -2px rgba(var(--doorway-beam-rgb), 0.44);
+        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.36),
+        inset 10px 0 14px -8px rgba(var(--doorway-beam-rgb), 0.48);
 }
-html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway {
+.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short)::after {
+    bottom: 1px;
+}
+html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway::after {
     background: linear-gradient(
         102deg,
-        rgba(var(--doorway-wash-rgb), 0.68) 0%,
-        rgba(var(--doorway-wash-rgb), 0.36) 46%,
-        rgba(var(--doorway-wash-rgb), 0.12) 84%,
+        rgba(var(--doorway-wash-rgb), 0.58) 0%,
+        rgba(var(--doorway-wash-rgb), 0.32) 48%,
+        rgba(var(--doorway-wash-rgb), 0.11) 86%,
         transparent 100%
     );
     box-shadow:
-        inset 4px 0 0 var(--doorway-beam),
-        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.48),
-        -4px 0 14px -2px rgba(var(--doorway-wash-rgb), 0.72);
+        inset 3.5px 0 0 var(--doorway-beam),
+        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.46);
 }
-.symbol-hover-active .local-slot-card .symbol-row.symbol-doorway:not(.symbol-highlighted) {
+.local-slot-card .symbol-row.symbol-doorway .symbol-label-wrapper:hover {
+    background: transparent;
+}
+.local-slot-card .symbol-row.symbol-doorway.symbol-pinned .symbol-label-wrapper::before {
+    display: none;
+}
+.local-slot-card .symbol-row.symbol-doorway:hover::after {
+    box-shadow:
+        inset 3.5px 0 0 var(--doorway-beam),
+        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.62),
+        inset 10px 0 14px -8px rgba(var(--doorway-beam-rgb), 0.58);
+}
+.local-slot-card .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
+.local-slot-card .symbol-row.symbol-doorway.symbol-pinned-named::after {
+    box-shadow:
+        inset 3.5px 0 0 var(--doorway-beam),
+        0 0 0 1px var(--state-selected),
+        0 0 8px var(--offers-pin-glow);
+}
+html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway.symbol-pinned:not(.branch-symbol-unconnected)::after,
+html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway.symbol-pinned-named::after {
+    box-shadow:
+        inset 3.5px 0 0 var(--doorway-beam),
+        0 0 0 1px var(--state-selected),
+        0 0 6px var(--offers-pin-glow);
+}
+html .symbol-hover-active .local-slot-card .symbol-row.symbol-doorway:not(.symbol-highlighted)::after {
     box-shadow: inset 3px 0 0 rgba(var(--doorway-beam-rgb), 0.35);
     background: linear-gradient(102deg, rgba(var(--doorway-wash-rgb), 0.08) 0%, transparent 70%);
 }
-[data-lod="overview"] .local-slot-card .symbol-row.symbol-doorway:not(.symbol-pinned-named) {
-    background: none;
-    box-shadow: none;
+[data-lod="overview"] .local-slot-card .symbol-row.symbol-doorway:not(.symbol-pinned-named)::after {
+    display: none;
 }
 .symbol-doorway-badge {
     grid-column: 2;
@@ -826,7 +885,7 @@ html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway {
 }
 html[data-ground="light"] .symbol-doorway-badge {
     border-color: rgba(var(--doorway-beam-rgb), 0.52);
-    background: rgba(var(--doorway-wash-rgb), 0.40);
+    background: rgba(var(--doorway-wash-rgb), 0.34);
 }
 .symbol-doorway-badge__icon {
     flex: none;
@@ -881,9 +940,29 @@ html[data-ground="light"] .symbol-doorway-badge__more {
 /* A closed box's handle is its name: the ring of the keyboard's focus is drawn around the whole box, which is what a press opens. */
 .local-directory-closed__name:focus-visible { outline: none; }
 .local-directory-closed:has(.local-directory-closed__name:focus-visible) { outline: 2px solid var(--state-selected); outline-offset: 3px; }
-/* A card's node-level hub is drawn only where a wire of the band shown ends on it (2026-11-06): a file-level reference
-   at the closer bands, a gathered wire at the overview band; the wires' drawing marks them. */
-#map-container .symbol-anchor.hub:not(.hub-ends-wire) { visibility: hidden; }
+/* A card's node-level hub (or closed folder's hip pin) is drawn only where a wire or conduit ends on it (2026-11-06;
+   closed-folder hip pins, 2026-12-06): the wires' and conduits' drawing marks them. */
+#map-container .symbol-anchor.hub:not(.hub-ends-wire):not(.conduit-ends-pin) { visibility: hidden; }
+/* Closed-folder hip pins (2026-12-06): real palette-coloured Uses (left hip) and Offers (right hip) anchor pins
+   docking closed-folder Flow conduits squarely onto the folder body, matching card pins and scaling across LODs. */
+.local-directory-closed > .symbol-anchor.hub.folder-hip-pin {
+    --hub-scale: clamp(1, var(--control-scale, 1), 1.85);
+    top: calc(50% - 4px);
+    width: 11px;
+    height: 11px;
+    opacity: 0.92;
+    border-width: 1.5px;
+    transform-origin: center center;
+}
+.local-directory-closed > .symbol-anchor.hub.folder-hip-pin.inbound {
+    left: -6px;
+}
+.local-directory-closed > .symbol-anchor.hub.folder-hip-pin.outbound {
+    right: -6px;
+}
+html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hip-pin {
+    opacity: 1;
+}
 /* The legend's width row says what a gathered wire's width means, while the overview band draws them, and not otherwise.
    Synced onto #local-legend[data-gathered="true"] directly instead of body:has(...) so DOM mutations never trigger
    document-wide :has() invalidation (2026-11-24). */
@@ -1182,23 +1261,30 @@ html[data-ground="light"] .map-edge-right { width: 32px; background: linear-grad
     }
 }
 
-/* Aggregated closed-directory macro conduits (2026-11-25): dashed translucent bands distinct from file-to-file
-   wires (.directory-conduit, never .connection-path), quiet at rest in Flow, calm (0 drawn) at rest in Folder
-   Grid, and brightened with directional flow when hovering or focusing a closed directory box. */
+/* Aggregated closed-directory macro conduits (2026-11-25; hip-pin legibility polish, 2026-12-06): dashed translucent
+   bands distinct from file-to-file wires (.directory-conduit, never .connection-path), docked onto closed-folder hip
+   pins in Flow with subordinate cycle returns, calm (0 drawn) at rest in Folder Grid, and brightened on hover/focus. */
 .directory-conduit {
     fill: none;
     stroke-dasharray: 5 5;
     stroke-linecap: round;
     stroke-linejoin: round;
-    opacity: 0.24;
+    opacity: 0.56;
     pointer-events: none;
     transition: opacity 0.15s ease-out;
+}
+.directory-conduit.directory-conduit--return {
+    opacity: 0.34;
+    stroke-dasharray: 3 5;
+}
+html[data-ground="light"] .directory-conduit {
+    opacity: 0.66;
 }
 .directory-conduits-layer.conduit-hover-active .directory-conduit:not(.conduit-lit) {
     opacity: 0.12;
 }
 .directory-conduit.conduit-lit {
-    opacity: 0.78;
+    opacity: 0.85;
 }
 :is(.symbol-hover-active, .flow-hover:not(.symbol-hover-active)) .directory-conduit:not(.conduit-lit) {
     opacity: var(--hover-dim-connections, 0.1);
@@ -1323,6 +1409,8 @@ html[data-ground="light"] .map-edge-right { width: 32px; background: linear-grad
 #map-viewport[data-reads="usesFirst"] .symbol-grid .symbol-row > * { direction: ltr; }
 #map-viewport[data-reads="usesFirst"] .symbol-anchor.hub.inbound { left: auto; right: -6px; }
 #map-viewport[data-reads="usesFirst"] .symbol-anchor.hub.outbound { right: auto; left: -6px; }
+#map-viewport[data-reads="usesFirst"] .local-directory-closed > .symbol-anchor.hub.folder-hip-pin.inbound { left: auto; right: -6px; }
+#map-viewport[data-reads="usesFirst"] .local-directory-closed > .symbol-anchor.hub.folder-hip-pin.outbound { right: auto; left: -6px; }
 #map-viewport[data-reads="usesFirst"] .local-slot-card .symbol-anchor.dot.inbound { transform-origin: left center; }
 #map-viewport[data-reads="usesFirst"] .local-slot-card .symbol-anchor.dot.outbound { transform-origin: right center; }
 /* A row's two type badges are arrows that borrow the map's rule, in the offering colour toward what uses and in the using colour toward what is used:

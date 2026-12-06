@@ -13,6 +13,7 @@ import {
   conduitStrokeWidth,
   visibleDirectoryConduits,
   type ConduitEndpointKind,
+  type ConduitRect,
   type DirectoryConduit
 } from "./directory-conduits";
 import { isPairLine, linksOf } from "./directory-flow";
@@ -147,6 +148,7 @@ export function drawConnections(context: ConnectionsContext): number {
         columnBounds: null as ColumnBoundsEntry[] | null,
         lanes: null as Map<string, { top: number; slots: number[] }> | null,
         conduitBoxes: null as Array<[string, AnchorMeasurement]> | null,
+        conduitPins: null as Map<string, MeasuredEntityPins> | null,
         conduitLabels: null as AnchorMeasurement[] | null,
         structureHoverCards: null as Array<[string, AnchorMeasurement]> | null,
         structureHoverClosed: null as AnchorMeasurement[] | null
@@ -186,6 +188,7 @@ export function drawConnections(context: ConnectionsContext): number {
     }
 
     let conduitBoxes: Array<[string, AnchorMeasurement]> | null = null;
+    let conduitPins: Map<string, MeasuredEntityPins> | null = null;
     let conduitLabels: AnchorMeasurement[] | null = null;
     if (conduitPlan) {
       conduitBoxes = [];
@@ -197,6 +200,7 @@ export function drawConnections(context: ConnectionsContext): number {
         const m = measure(el);
         if (m) conduitBoxes!.push([`file:${id}`, m]);
       });
+      conduitPins = measureConduitPins(context, conduitPlan, measure);
       conduitLabels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")]
         .flatMap(el => { const m = measure(el); return m ? [m] : []; });
     }
@@ -217,7 +221,7 @@ export function drawConnections(context: ConnectionsContext): number {
       }
     }
 
-    return { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitLabels, structureHoverCards, structureHoverClosed };
+    return { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitPins, conduitLabels, structureHoverCards, structureHoverClosed };
   });
 
   if (context.onLayoutExtents) {
@@ -232,7 +236,7 @@ export function drawConnections(context: ConnectionsContext): number {
   let drawn = 0, doubling = 0, conduitsDrawn = 0, hoverWiresDrawn = 0;
 
   if (measured.extents && measured.reading && measured.lookup) {
-    const { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitLabels, structureHoverCards, structureHoverClosed } = measured;
+    const { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitPins, conduitLabels, structureHoverCards, structureHoverClosed } = measured;
     const shown = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
     const bounds = { ...extents.content, left: shown.left, right: shown.right };
     if (branches || conduitPlan || structureHoverPlan) {
@@ -245,9 +249,9 @@ export function drawConnections(context: ConnectionsContext): number {
       doubling = result.doubling;
     }
     if (conduitPlan && conduitBoxes && conduitLabels) {
-      conduitsDrawn = writeDirectoryConduits(context, layer, conduitPlan, bounds, conduitBoxes, conduitLabels);
+      conduitsDrawn = writeDirectoryConduits(context, layer, conduitPlan, bounds, conduitBoxes, conduitLabels, conduitPins, columnBounds, lanes);
     } else {
-      clearDirectoryConduits(layer);
+      clearDirectoryConduits(layer, runtime.container);
     }
     if (structureHoverPlan && structureHoverCards && conduitLabels) {
       hoverWiresDrawn = writeStructureHoverWires(context, layer, structureHoverPlan, bounds, structureHoverCards, [...conduitLabels, ...(structureHoverClosed ?? [])]);
@@ -255,7 +259,7 @@ export function drawConnections(context: ConnectionsContext): number {
       clearStructureHoverWires(layer);
     }
   } else {
-    clearDirectoryConduits(layer);
+    clearDirectoryConduits(layer, runtime.container);
     clearStructureHoverWires(layer);
   }
 
@@ -294,15 +298,25 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
   }
   const conduitPlan = prepareDirectoryConduits(context);
   if (!conduitPlan) {
-    clearDirectoryConduits(existing);
+    clearDirectoryConduits(existing, context.runtime.container);
     context.runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0);
     syncWireFlowPulses(context.runtime.overlay);
     return;
   }
-  const { runtime, state } = context;
+  const { runtime, state, branches } = context;
   const measured = withTransformReset(runtime.container, containerRect => {
     const extents = measureExtentsInReset(runtime.contentRoot, containerRect);
-    if (!extents) return { extents: null as LayoutExtents | null, reading: null as PictureReading | null, boxes: [] as Array<[string, AnchorMeasurement]>, labels: [] as AnchorMeasurement[] };
+    if (!extents) {
+      return {
+        extents: null as LayoutExtents | null,
+        reading: null as PictureReading | null,
+        boxes: [] as Array<[string, AnchorMeasurement]>,
+        pins: null as Map<string, MeasuredEntityPins> | null,
+        columnBounds: null as ColumnBoundsEntry[] | null,
+        lanes: null as Map<string, { top: number; slots: number[] }> | null,
+        labels: [] as AnchorMeasurement[]
+      };
+    }
     const reading = pictureReading(runtime, effectiveReads(state), containerRect);
     const { measure } = createAnchorMeasurer(runtime.container, reading, containerRect);
     const boxes: Array<[string, AnchorMeasurement]> = [];
@@ -314,9 +328,24 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
       const m = measure(el);
       if (m) boxes.push([`file:${id}`, m]);
     });
-    const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label, .local-directory-closed[data-directory]")]
+    const pins = measureConduitPins(context, conduitPlan, measure);
+    let columnBounds: ColumnBoundsEntry[] | null = null;
+    let lanes: Map<string, { top: number; slots: number[] }> | null = null;
+    if (branches) {
+      columnBounds = branches.columns.map((_, column) => {
+        const wrappers = [...runtime.container.querySelectorAll<HTMLElement>(`.local-column[data-column="${column}"]`)]
+          .flatMap(element => { const m = measure(element); return m ? [m] : []; });
+        return { left: Math.min(...wrappers.map(wrapper => wrapper.leftX)), right: Math.max(...wrappers.map(wrapper => wrapper.rightX)), wrappers };
+      });
+      lanes = new Map<string, { top: number; slots: number[] }>();
+      runtime.container.querySelectorAll<HTMLElement>(".local-pass-through[data-lane]").forEach(element => {
+        const m = measure(element);
+        if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number) });
+      });
+    }
+    const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")]
       .flatMap(el => { const m = measure(el); return m ? [m] : []; });
-    return { extents, reading, boxes, labels };
+    return { extents, reading, boxes, pins, columnBounds, lanes, labels };
   });
   if (context.onLayoutExtents) {
     context.onLayoutExtents(measured.extents);
@@ -324,7 +353,7 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
     context.measureLayoutExtents();
   }
   if (!measured.extents || !measured.reading) {
-    clearDirectoryConduits(existing);
+    clearDirectoryConduits(existing, runtime.container);
     runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0);
     syncWireFlowPulses(runtime.overlay);
     return;
@@ -333,7 +362,7 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
   const bounds = { ...measured.extents.content, left: shownExtents.left, right: shownExtents.right };
   runtime.overlay.style.transformOrigin = measured.reading.mirrored ? `${measured.reading.axisInLayer}px 0` : "";
   placeOverlay(existing, bounds);
-  const conduitsDrawn = writeDirectoryConduits(context, existing, conduitPlan, bounds, measured.boxes, measured.labels);
+  const conduitsDrawn = writeDirectoryConduits(context, existing, conduitPlan, bounds, measured.boxes, measured.labels, measured.pins, measured.columnBounds, measured.lanes);
   runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || conduitsDrawn > 0);
   syncWireFlowPulses(runtime.overlay);
 }
@@ -1061,15 +1090,19 @@ function nodesByIdOf(graph: ExplorerGraphPayload): Map<string, ExplorerNodePaylo
   return map;
 }
 
-/** Removes all rendered closed-directory conduits and their gradients from the layer. */
-function clearDirectoryConduits(layer: WireLayer): void {
+/** Removes all rendered closed-directory conduits, pin marks, and their gradients from the layer. */
+function clearDirectoryConduits(layer: WireLayer, container?: HTMLElement): void {
   layer.conduitsGroup.classList.remove("conduit-hover-active");
-  if (!layer.conduitElements.size) return;
   for (const [key, element] of layer.conduitElements) {
     element.remove();
     layer.conduitElements.delete(key);
     layer.gradients.get(key)?.remove();
     layer.gradients.delete(key);
+  }
+  if (container) {
+    container.querySelectorAll<HTMLElement>(".symbol-anchor.hub.conduit-ends-pin").forEach(el => {
+      el.classList.remove("conduit-ends-pin");
+    });
   }
 }
 
@@ -1107,12 +1140,45 @@ function cachedDirectoryConduits(
   return computed;
 }
 
+interface MeasuredEntityPins {
+  inbound?: AnchorMeasurement;
+  outbound?: AnchorMeasurement;
+  inboundEl?: HTMLElement;
+  outboundEl?: HTMLElement;
+}
+
 interface PreparedDirectoryConduits {
   closedBoxes: Map<string, HTMLElement>;
   openCards: Map<string, HTMLElement>;
   nodesById: Map<string, ExplorerNodePayload>;
   shown: DirectoryConduit[];
   litKeys: Set<string>;
+}
+
+/** Measures inbound/outbound hub and hip pin anchors for every closed folder and open card inside one transform reset. */
+function measureConduitPins(
+  context: ConnectionsContext,
+  plan: PreparedDirectoryConduits,
+  measure: (anchor: HTMLElement | null) => AnchorMeasurement | null
+): Map<string, MeasuredEntityPins> {
+  const result = new Map<string, MeasuredEntityPins>();
+  const record = (entityKey: string, id: string): void => {
+    const inboundEl = context.getAnchor(id, "center", "inbound", NODE_HUB);
+    const outboundEl = context.getAnchor(id, "center", "outbound", NODE_HUB);
+    const inbound = measure(inboundEl) ?? undefined;
+    const outbound = measure(outboundEl) ?? undefined;
+    if (inbound || outbound) {
+      result.set(entityKey, {
+        inbound,
+        outbound,
+        inboundEl: inboundEl ?? undefined,
+        outboundEl: outboundEl ?? undefined
+      });
+    }
+  };
+  plan.closedBoxes.forEach((_el, dir) => record(`dir:${dir}`, dir));
+  plan.openCards.forEach((_el, id) => record(`file:${id}`, id));
+  return result;
 }
 
 /**
@@ -1161,7 +1227,8 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
     includeNode,
     context.includeSignature
   );
-  const { shown, litKeys } = visibleDirectoryConduits(allConduits, mode, hoveredDir, resting);
+  const includeOpenFileConduits = mode === "flow" && (state.openDirectories?.size ?? 0) > 0;
+  const { shown, litKeys } = visibleDirectoryConduits(allConduits, mode, hoveredDir, resting, { includeOpenFileConduits });
   // When hovering a card in pinned 2D Structure, also illuminate any shown conduit touching that card so the reader sees
   // both its card-to-card wires and its connections into folded folders at once (2026-12-05).
   if (context.structureHoverId) {
@@ -1477,9 +1544,18 @@ export function refreshStructureHoverWires(context: ConnectionsContext): void {
   runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || existing.conduitElements.size > 0 || hoverWiresDrawn > 0);
 }
 
+/** Marks which hip/hub pins have at least one rendered conduit docking onto them. */
+function markConduitPins(container: HTMLElement, ending: ReadonlySet<HTMLElement>): void {
+  container.querySelectorAll<HTMLElement>(".symbol-anchor.hub").forEach(hub => {
+    hub.classList.toggle("conduit-ends-pin", ending.has(hub));
+  });
+}
+
 /**
  * Renders aggregated closed-directory conduits into `<g class="directory-conduits-layer">` beneath
  * file wires using class `.directory-conduit` (never `.connection-path`), from pre-measured boxes.
+ * Enforces strict Offers → Uses pin-to-pin routing onto closed-folder hip pins and card hubs,
+ * threads reserved pass-through lanes across skipped columns, and marks active hip/hub pins.
  */
 function writeDirectoryConduits(
   context: ConnectionsContext,
@@ -1487,9 +1563,12 @@ function writeDirectoryConduits(
   plan: PreparedDirectoryConduits,
   bounds: { left: number; top: number; width: number; height: number },
   measured: ReadonlyArray<[string, AnchorMeasurement]>,
-  labels: readonly AnchorMeasurement[]
+  labels: readonly AnchorMeasurement[],
+  measuredPins: ReadonlyMap<string, MeasuredEntityPins> | null = null,
+  columnBounds: readonly ColumnBoundsEntry[] | null = null,
+  lanes: ReadonlyMap<string, { top: number; slots: number[] }> | null = null
 ): number {
-  const { state, svgNamespace } = context;
+  const { state, svgNamespace, branches, runtime } = context;
   const { nodesById, shown, litKeys } = plan;
 
   const shownPairKeys = new Set(shown.map(c => `${c.fromKind}:${c.fromId}->${c.toKind}:${c.toId}`));
@@ -1498,7 +1577,7 @@ function writeDirectoryConduits(
     return id.split("/").pop() ?? id;
   };
 
-  const rectByEntity = new Map<string, { rect: { left: number; top: number; right: number; bottom: number }; presence: number }>();
+  const rectByEntity = new Map<string, { rect: ConduitRect; presence: number }>();
   for (const [key, m] of measured) {
     rectByEntity.set(key, {
       rect: { left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top },
@@ -1506,9 +1585,55 @@ function writeDirectoryConduits(
     });
   }
 
-  const labelObstacles = labels.map(m => ({ left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top }));
+  const labelObstacles: ConduitRect[] = labels.map(m => ({
+    left: m.leftX - bounds.left,
+    right: m.rightX - bounds.left,
+    top: m.topY - bounds.top,
+    bottom: m.bottomY - bounds.top
+  }));
+
+  const columnOf = branches
+    ? new Map(branches.columns.flatMap((nodes, column) => nodes.map(node => [node.id, column] as const)))
+    : null;
+
+  const passagesFor = (key: string, fromId: string, toId: string): { passages: Passage[]; clearance: Clearance } | null => {
+    if (!branches || !columnOf || !columnBounds || !lanes) return null;
+    const a = columnOf.get(fromId);
+    const b = columnOf.get(toId);
+    if (a === undefined || b === undefined || b <= a + 1) return null;
+    const passages: Passage[] = [];
+    for (let col = a + 1; col < b; col++) {
+      const passage = branches.order.passages.get(`${key}\0${col}`);
+      const lane = passage ? lanes.get(passage.lane) : undefined;
+      const slot = passage && lane ? lane.slots[passage.index] : undefined;
+      if (!passage || !lane || slot === undefined) return null;
+      passages.push({
+        left: columnBounds[col].left - bounds.left - LANE_MARGIN,
+        right: columnBounds[col].right - bounds.left + LANE_MARGIN,
+        y: lane.top - bounds.top + slot
+      });
+    }
+    return {
+      passages,
+      clearance: {
+        leaving: columnBounds[a].right - bounds.left + LANE_MARGIN,
+        arriving: columnBounds[b].left - bounds.left - LANE_MARGIN
+      }
+    };
+  };
+
+  const pinCenterOf = (entityKey: string, side: "inbound" | "outbound"): { point: Point; el?: HTMLElement } | null => {
+    const entry = measuredPins?.get(entityKey);
+    const m = side === "inbound" ? entry?.inbound : entry?.outbound;
+    if (!m) return null;
+    return {
+      point: { x: m.centerX - bounds.left, y: m.centerY - bounds.top },
+      el: side === "inbound" ? entry?.inboundEl : entry?.outboundEl
+    };
+  };
 
   const seen = new Set<string>();
+  const endingPins = new Set<HTMLElement>();
   let drawn = 0;
   let archSlot = 0;
 
@@ -1519,20 +1644,29 @@ function writeDirectoryConduits(
     const toInfo = rectByEntity.get(toEntityKey);
     if (!fromInfo || !toInfo) continue;
 
-    const obstacles: Array<{ left: number; top: number; right: number; bottom: number }> = [...labelObstacles];
+    const obstacles: ConduitRect[] = [...labelObstacles];
     for (const [entityKey, info] of rectByEntity) {
       if (entityKey !== fromEntityKey && entityKey !== toEntityKey) obstacles.push(info.rect);
     }
 
+    const fromPinInfo = pinCenterOf(fromEntityKey, "outbound");
+    const toPinInfo = pinCenterOf(toEntityKey, "inbound");
+    const key = conduitKey(conduit);
+    const laneData = passagesFor(key, conduit.fromId, conduit.toId);
     const reverseKey = `${conduit.toKind}:${conduit.toId}->${conduit.fromKind}:${conduit.fromId}`;
     const routed = conduitRoute(fromInfo.rect, toInfo.rect, state.tuning.bezier, {
       bidirectional: shownPairKeys.has(reverseKey),
       stackOffset: archSlot,
-      obstacles
+      obstacles,
+      ...(fromPinInfo ? { fromPin: fromPinInfo.point } : null),
+      ...(toPinInfo ? { toPin: toPinInfo.point } : null),
+      pinRadius: PIN_RADIUS,
+      ...(laneData ? { passages: laneData.passages, clearance: laneData.clearance } : null)
     });
     if (routed.arched) archSlot++;
+    if (fromPinInfo?.el) endingPins.add(fromPinInfo.el);
+    if (toPinInfo?.el) endingPins.add(toPinInfo.el);
 
-    const key = conduitKey(conduit);
     seen.add(key);
     const gradientId = gradientFor(layer, key, routed.from, routed.to, svgNamespace);
     let path = layer.conduitElements.get(key);
@@ -1540,12 +1674,12 @@ function writeDirectoryConduits(
       path = document.createElementNS(svgNamespace, "path") as SVGPathElement;
       path.classList.add("directory-conduit");
       path.dataset.conduitKey = key;
-      path.setAttribute("stroke", `url(#${gradientId})`);
       path.appendChild(document.createElementNS(svgNamespace, "title"));
       layer.conduitsGroup.appendChild(path);
       layer.conduitElements.set(key, path);
     }
 
+    path.setAttribute("stroke", `url(#${gradientId})`);
     path.setAttribute("d", routed.d);
     registerWireRoute(path, routed.d);
     path.style.strokeWidth = `${conduitStrokeWidth(conduit.count).toFixed(2)}px`;
@@ -1553,7 +1687,12 @@ function writeDirectoryConduits(
     path.style.strokeOpacity = String(presence);
     path.dataset.references = String(conduit.count);
     path.dataset.filePairs = String(conduit.filePairs);
+    path.dataset.fromEntity = fromEntityKey;
+    path.dataset.toEntity = toEntityKey;
+    path.dataset.fromSide = routed.departureSide;
+    path.dataset.toSide = routed.arrivalSide;
     path.classList.toggle("conduit-lit", litKeys.has(key));
+    path.classList.toggle("directory-conduit--return", Boolean(routed.reversed || routed.sameColumn));
     const description = conduitDescription(conduit, labelOf);
     if (path.getAttribute("aria-label") !== description) {
       path.setAttribute("aria-label", description);
@@ -1571,6 +1710,7 @@ function writeDirectoryConduits(
     layer.gradients.delete(key);
   }
   layer.conduitsGroup.classList.toggle("conduit-hover-active", litKeys.size > 0);
+  markConduitPins(runtime.container, endingPins);
   return drawn;
 }
 

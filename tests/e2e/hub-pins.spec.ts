@@ -136,15 +136,18 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   await expect(fold.locator(".local-directory-joined__verb")).toHaveText("Fold");
   await expect(fold.locator(".local-directory-joined__users")).toHaveText(`${USERS.app}`);
   await expect(fold).toHaveAttribute("aria-label", `Fold connected (${USERS.app}): collapse ${USERS.app} files that use the pinned files in src/app`);
-  // Explicit menu backup inside `⋯`
+  // Fit brings src/app's top handle above its 10 Flow-ranked subfolders into view; verify and invoke the explicit
+  // `Fold connected (100)` backup inside `⋯` to collapse all 10 subfolders cleanly back into `src/app`.
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await localMapSettled(page);
   await page.locator('#map-container .local-directory-label[data-directory="src/app"] .local-directory-actions').click();
-  await expect(page.locator(".item-menu button", { hasText: `Fold connected (${USERS.app})` })).toBeVisible();
-  await page.keyboard.press("Escape");
-
-  await fold.click();
+  const foldMenuItem = page.locator(".item-menu button", { hasText: `Fold connected (${USERS.app})` });
+  await expect(foldMenuItem).toBeVisible();
+  await foldMenuItem.click();
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
   await localMapSettled(page);
   await expect(press.locator(".local-directory-joined__verb")).toHaveText("Show");
-  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(0);
 
   // 2. Direct-files folder past HUB_LIMIT but within the direct-unfold cap (`tools`, 80 direct users <= 96):
   //    one click unfolds all 80 tool cards directly onto the map, and clicking its handle (or Fold pill) collapses them back!

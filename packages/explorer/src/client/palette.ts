@@ -61,6 +61,16 @@ export interface WorldForm {
   tints: WorldTints;
 }
 
+/** Lighting tokens for a 2D doorway symbol row under one World Map sky state (daytime sunlight or nighttime moonlight). */
+export interface DoorwayLight {
+  /** The luminous doorway threshold bar and beam core entering from the World Map. */
+  beam: Colour;
+  /** The soft interior light wash pouring across the doorway symbol row. */
+  wash: Colour;
+  /** The doorway's route/opening badge accent text, clearing WCAG AA on the card and doorway wash. */
+  text: Colour;
+}
+
 /** One palette: every meaning the Explorer draws in colour. */
 export interface Palette {
   /** The ground everything stands on, deepest first, and the two tones that shadows and washes are made of. */
@@ -156,16 +166,15 @@ export interface Palette {
   };
   /**
    * An external doorway on a 2D symbol row (HTTP route, hosted SOAP contract, database object): where light from the
-   * World Map shines into the Local Map — cool silver-blue moonlight on dark palettes, warm golden sunlight on light
-   * palettes (the owner, 2026-12-05 Turns 9–10).
+   * World Map shines into the Local Map — warm golden sunlight when the World Map is in daytime light mode
+   * (`data-world-sky="light"`), cool silvery-blue moonlight when the World Map is in dark mode
+   * (`data-world-sky="dark"`), tailored to each palette's ground (the owner, 2026-12-06 Turn 9).
    */
   doorway: {
-    /** The luminous doorway threshold bar and beam core entering from the World Map. */
-    beam: Colour;
-    /** The soft interior light wash pouring across the doorway symbol row. */
-    wash: Colour;
-    /** The doorway's route/opening badge accent text, clearing WCAG AA on the card and doorway wash. */
-    text: Colour;
+    /** Daytime World Map sky (`data-world-sky="light"`): warm golden sunlight pouring through the doorway. */
+    sun: DoorwayLight;
+    /** Nighttime World Map sky (`data-world-sky="dark"`): cool silvery-blue moonlight pouring through the doorway. */
+    moon: DoorwayLight;
   };
   /** The signals: the 3D button's cue that connections run backward in 2D, an error, a path found. */
   signal: {
@@ -301,7 +310,10 @@ export const TODAY: Palette = {
   hasTests: { mark: "#46c320", text: "#e4fae0", textMuted: "#c0edb8", label: "#96dc8a" },
   hasDocs: { mark: "#b395d7", text: "#f3ecfc", textMuted: "#dfd0f2", label: "#cbb2ea" },
   history: { changed: "#ffe638" },
-  doorway: { beam: "#cfe4ff", wash: "#8eb8f0", text: "#dcecff" },
+  doorway: {
+    sun: { beam: "#ffd278", wash: "#e5a638", text: "#ffebc2" },
+    moon: { beam: "#cfe4ff", wash: "#8eb8f0", text: "#dcecff" }
+  },
   signal: { cue: "#f5a06f", cueText: "#fad0b6", error: "#ff8888", pathFound: "#8bd49a" },
   link: { file: "#7dd3fc", fileHover: "#a5f3fc", prose: "#9ed2fa", symbol: "#f0abfc", code: "#e8a0ff" },
   typeRef: PLAIN_TYPE_REF,
@@ -349,7 +361,10 @@ export const GRAPHITE_VIVID: Palette = {
   hasTests: { mark: "#80b83a", text: "#edf7df", textMuted: "#d4e8ba", label: "#b2d684" },
   hasDocs: { mark: "#a95ec9", text: "#f2e8fa", textMuted: "#dcc6ee", label: "#c8a3e6" },
   history: { changed: "#ffe638" },
-  doorway: { beam: "#d2e6ff", wash: "#8db8f2", text: "#deeeff" },
+  doorway: {
+    sun: { beam: "#ffd47a", wash: "#e6a83a", text: "#ffedc4" },
+    moon: { beam: "#d2e6ff", wash: "#8db8f2", text: "#deeeff" }
+  },
   signal: { ...TODAY.signal, cue: "#f5a06f", cueText: "#fad0b6" },
   typeRef: PLAIN_TYPE_REF,
   scene: {
@@ -393,7 +408,10 @@ export const MOONLIT_INK: Palette = {
   hasTests: { mark: "#b686c9", text: "#f3ebfc", textMuted: "#dfd0f2", label: "#cab0e8" },
   hasDocs: { mark: "#fef4e1", text: "#fef9ef", textMuted: "#ede2cc", label: "#d9c8a8" },
   history: { changed: "#ffe438" },
-  doorway: { beam: "#dceaff", wash: "#96c0f8", text: "#e2efff" },
+  doorway: {
+    sun: { beam: "#ffd884", wash: "#e6ac42", text: "#fff0cc" },
+    moon: { beam: "#dceaff", wash: "#96c0f8", text: "#e2efff" }
+  },
   signal: { ...TODAY.signal, cue: "#f78b7e", cueText: "#fad0be" },
   typeRef: PLAIN_TYPE_REF,
   scene: {
@@ -437,7 +455,10 @@ export const SLATE_STRUCTURE: Palette = {
   hasTests: { mark: "#6fb120", text: "#eff9dc", textMuted: "#d4e8b0", label: "#b3d778" },
   hasDocs: { mark: "#f7aa7c", text: "#fef1e8", textMuted: "#f5d7c4", label: "#f0be9e" },
   history: { changed: "#ffe848" },
-  doorway: { beam: "#d8ecff", wash: "#9cc4f8", text: "#e4f2ff" },
+  doorway: {
+    sun: { beam: "#ffda88", wash: "#e8b048", text: "#fff2d0" },
+    moon: { beam: "#d8ecff", wash: "#9cc4f8", text: "#e4f2ff" }
+  },
   signal: { ...TODAY.signal, cue: "#f49772", cueText: "#fad0be" },
   typeRef: PLAIN_TYPE_REF,
   internals: { ground: "#283954", line: "#657da1", text: "#e4ecf8", pin: "#4f6587", pinLine: "#7a93b8" },
@@ -488,7 +509,10 @@ export const AURORA_NIGHT: Palette = {
   hasTests: { mark: "#b7d1ff", text: "#eef3ff", textMuted: "#d0dcf8", label: "#b4c8f0" },
   hasDocs: { mark: "#dc5fa5", text: "#ffe7f2", textMuted: "#f3c5db", label: "#eea3c9" },
   history: { changed: "#ffe638" },
-  doorway: { beam: "#dce6ff", wash: "#9ab4f5", text: "#e6eeff" },
+  doorway: {
+    sun: { beam: "#ffd682", wash: "#e5a844", text: "#ffefc8" },
+    moon: { beam: "#dce6ff", wash: "#9ab4f5", text: "#e6eeff" }
+  },
   signal: { cue: "#fe966b", cueText: "#fecfbc", error: "#ff6b6b", pathFound: "#8bd49a" },
   link: { file: "#7ad1f7", fileHover: "#b9eafe", prose: "#92daf3", symbol: "#feb0ce", code: "#e2baeb" },
   typeRef: {
@@ -546,7 +570,10 @@ export const ROSEWOOD_JADE: Palette = {
   hasTests: { mark: "#bcadfd", text: "#eeecfe", textMuted: "#d4cef9", label: "#bbb0f0" },
   hasDocs: { mark: "#0a98e2", text: "#e0f1fe", textMuted: "#b5daf6", label: "#85c2ef" },
   history: { changed: "#ffe638" },
-  doorway: { beam: "#dde8ff", wash: "#9abcf0", text: "#e6f0ff" },
+  doorway: {
+    sun: { beam: "#ffda8a", wash: "#e8ae4c", text: "#fff2d2" },
+    moon: { beam: "#dde8ff", wash: "#9abcf0", text: "#e6f0ff" }
+  },
   signal: { cue: "#fea385", cueText: "#fccfc0", error: "#ff5f56", pathFound: "#8bd49a" },
   link: { file: "#7dbdfa", fileHover: "#b9d7fd", prose: "#96c5fa", symbol: "#fbb8cb", code: "#e6b2cf" },
   typeRef: {
@@ -606,7 +633,10 @@ export const PAPER: Palette = {
   hasTests: { mark: "#672f82", text: "#4a2160", textMuted: "#5a3470", label: "#653e7c" },
   hasDocs: { mark: "#b32a6c", text: "#7a1544", textMuted: "#882a55", label: "#8f3560" },
   history: { changed: "#b97600" },
-  doorway: { beam: "#c97c00", wash: "#ffd043", text: "#6e4100" },
+  doorway: {
+    sun: { beam: "#c97c00", wash: "#ffd043", text: "#6e4100" },
+    moon: { beam: "#3b699e", wash: "#9ec2f2", text: "#1e4370" }
+  },
   signal: { cue: "#893402", cueText: "#6e2a02", error: "#c21f1f", pathFound: "#2c7a3e" },
   link: { file: "#3c349a", fileHover: "#2a2475", prose: "#4a40a8", symbol: "#8a1f7a", code: "#6e2a86" },
   typeRef: {

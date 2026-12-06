@@ -214,7 +214,7 @@ describe("directory-conduits", () => {
       }, labelOf)).toBe("adapters offers graph.ts — 1 reference across 1 file pair");
     });
 
-    it("routes forward, reverse, and same-column conduits without slicing across box interiors", () => {
+    it("routes forward, reverse, and same-column conduits strictly Offers -> Uses without slicing across box interiors", () => {
       const leftBox = { left: 0, top: 100, right: 200, bottom: 180 };
       const rightBox = { left: 320, top: 120, right: 520, bottom: 200 };
       const lowerBox = { left: 0, top: 240, right: 200, bottom: 320 };
@@ -222,28 +222,36 @@ describe("directory-conduits", () => {
       const forward = conduitRoute(leftBox, rightBox, DEFAULT_BEZIER);
       expect(forward.from.x).toBeGreaterThan(leftBox.right);
       expect(forward.to.x).toBeLessThan(rightBox.left);
+      expect(forward.departureSide).toBe("offers");
+      expect(forward.arrivalSide).toBe("uses");
       expect(forward.d.startsWith(`M ${forward.from.x} ${forward.from.y}`)).toBe(true);
 
       const reverse = conduitRoute(rightBox, leftBox, DEFAULT_BEZIER);
       expect(reverse.from.x).toBeGreaterThan(rightBox.right);
       expect(reverse.to.x).toBeLessThan(leftBox.left);
-      // Reverse route arches above both boxes (y < 100)
-      expect(reverse.d).toContain(" 80 ");
+      expect(reverse.reversed).toBe(true);
+      expect(reverse.departureSide).toBe("offers");
+      expect(reverse.arrivalSide).toBe("uses");
+      // Reverse route clears both boxes cleanly above top (y < 100)
+      expect(reverse.d).toContain(" 82");
 
+      // Same-column downward and upward conduits strictly depart Offers (right) and arrive Uses (left) via the alley between boxes
       const sameColumnDown = conduitRoute(leftBox, lowerBox, DEFAULT_BEZIER, { bidirectional: true });
       expect(sameColumnDown.from.x).toBeGreaterThan(leftBox.right);
-      expect(sameColumnDown.to.x).toBeGreaterThan(lowerBox.right);
+      expect(sameColumnDown.to.x).toBeLessThan(lowerBox.left);
+      expect(sameColumnDown.sameColumn).toBe(true);
 
       const sameColumnUp = conduitRoute(lowerBox, leftBox, DEFAULT_BEZIER, { bidirectional: true });
-      expect(sameColumnUp.from.x).toBeLessThan(lowerBox.left);
+      expect(sameColumnUp.from.x).toBeGreaterThan(lowerBox.right);
       expect(sameColumnUp.to.x).toBeLessThan(leftBox.left);
+      expect(sameColumnUp.sameColumn).toBe(true);
 
       // Forward route arches cleanly clear of an intervening obstacle box in the middle column
       const farRightBox = { left: 640, top: 100, right: 840, bottom: 180 };
       const middleObstacle = { left: 320, top: 90, right: 520, bottom: 190 };
       const cleared = conduitRoute(leftBox, farRightBox, DEFAULT_BEZIER, { obstacles: [middleObstacle] });
       expect(cleared.arched).toBe(true);
-      expect(cleared.d).toContain(" 74 ");
+      expect(cleared.d).toContain(" 60 ");
     });
   });
 });

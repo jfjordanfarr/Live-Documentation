@@ -19,7 +19,7 @@ import { countOf } from "../../packages/explorer/src/client/views/localView/word
 import type { PinSet } from "../../packages/explorer/src/client/views/pin-state";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import type { Capture, CaptureUnconnected, CardCapture, RowCapture } from "./capture";
-import { cardMetrics, pinOffset, synthesizedHeight, textHeight, type CardMetrics, type CardView } from "./card-model";
+import { cardMetrics, pinOffset, synthesizedHeight, textHeight, type CardFootNote, type CardMetrics, type CardView } from "./card-model";
 
 /** What the measurer needs to know of the page's state beyond the exploration: the pins, the subject and the collapse tuning. */
 export interface MeasurerOptions {
@@ -103,11 +103,15 @@ export function cardViews(capture: Capture, branches: BranchGraph, options: Meas
     const c = card.constants ?? capture.constants;
     const noteFont = c?.disclosureFont ?? card.notes[0]?.font ?? card.directory.font;
     const notes: Array<(width: number) => number> = [];
+    const footNotes: CardFootNote[] = [];
     // Symbol disclosure pills match `symbolDisclosurePlan` (2026-11-25): single nowrap pill or flex-wrapped two-pill group.
     const plan = symbolDisclosurePlan({ hiddenConnected, hiddenUnconnected, expandedConnected: 0, expandedUnconnected: 0, level: "collapsed" });
     if (plan.pills.length === 1) {
       const font = capture.fonts[noteFont];
+      const pad = c?.disclosurePillPad ?? 10;
+      const w = Math.round([...plan.pills[0].label].reduce((sum, glyph) => sum + (font.glyphs[glyph] ?? font.glyphs[glyph === "\u00a0" ? " " : "a"] ?? 0), 0) + pad);
       notes.push(() => font.lineHeight);
+      footNotes.push({ kind: "single-pill", width: w });
     } else if (plan.pills.length > 1) {
       const font = capture.fonts[noteFont];
       const pad = c?.disclosurePillPad ?? 10;
@@ -124,17 +128,22 @@ export function cardViews(capture: Capture, branches: BranchGraph, options: Meas
         }
         return lines * font.lineHeight + Math.max(0, lines - 1) * gapY;
       });
+      footNotes.push({ kind: "pill-group", widths: widths.map(w => Math.round(w)), lineHeight: font.lineHeight, gapX, gapY });
     }
     const back = connectionCount(returning.byFile.get(card.id) ?? []);
-    if (back) notes.push(synthesizedHeight(capture, noteFont, `${countOf(back, "connection returns", "connections return")} in a cycle`));
+    if (back) {
+      notes.push(synthesizedHeight(capture, noteFont, `${countOf(back, "connection returns", "connections return")} in a cycle`));
+      footNotes.push({ kind: "static" });
+    }
     // The connections outside the view are the graph's, the same under every configuration: the captured line serves.
     for (const note of card.notes) {
       if (/^\+\d+\u00a0(?:symbols?|connected|unconnected)$/u.test(note.text)
         || /^(?:Connected|All)\u00a0\+\d+$/u.test(note.text)
         || /reads? back$|returns? in a cycle$/u.test(note.text)) continue;
       notes.push(width => textHeight(capture, note, width));
+      footNotes.push(card.slotRooms?.revealWidth !== undefined ? { kind: "reveal", width: card.slotRooms.revealWidth } : { kind: "static" });
     }
-    views.set(card.id, { rows: shown, registration, notes });
+    views.set(card.id, { rows: shown, registration, notes, footNotes });
   }
   return views;
 }
@@ -170,7 +179,12 @@ export function capturedMeasurer(capture: Capture, branches: BranchGraph, option
           const width = Math.max(200, Math.min(card.readingWidth, cardMaxWidth ?? Infinity));
           readingWidths.set(id, width);
           widths.set(id, width);
-        } else widths.set(id, Math.max(Math.min(card.naturalWidth, cardMaxWidth ?? Infinity), card.minWidth));
+        } else {
+          // Fixed-slot cards obey `min-width: min(232px, var(--reading-card-width))` (reading.css), where
+          // `--reading-card-width` is bounded below by 200 px and above by `cardMaxWidth` (controller.ts).
+          const minWidth = card.slot ? Math.min(card.minWidth, Math.max(200, cardMaxWidth ?? Infinity)) : card.minWidth;
+          widths.set(id, Math.max(Math.min(card.naturalWidth, cardMaxWidth ?? Infinity), minWidth));
+        }
       }
       return widths;
     },
@@ -192,6 +206,11 @@ export function capturedMeasurer(capture: Capture, branches: BranchGraph, option
             return {
         heights,
         pin: (id, direction, symbol) => {
+          const box = boxes.get(id);
+          if (box) {
+            const offset = direction === "inbound" ? box.pinInboundY : box.pinOutboundY;
+            return offset ?? Math.round(box.height / 2);
+          }
           const found = metrics.get(id);
           const offset = found ? pinOffset(found, direction, symbol) : null;
           return offset === null ? null : Math.round(offset + 1e-3);
