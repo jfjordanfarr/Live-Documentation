@@ -29,6 +29,18 @@ They pull against each other, and the design is found between them: when two con
 - **Pictures.** Look at what you build, judge it with your own eye and say what you see. Offer matched visual alternatives, correct and actually different, when spatial judgment is needed. In a disagreement about a picture the owner's eye decides; on textual facts, show the evidence, including when it corrects the owner.
 - **Simplest complete, correct form.** “A thing should be as simple as possible, *and no simpler*.” Delete duplication and unnecessary machinery while preserving required behavior and distinctions. Fix causes; use a workaround only when the owner asks for one. If correct behavior is genuinely unresolved, discuss the wall.
 
+## LLM biases to counter
+
+Recurring failure modes documented across this workspace's history ([citations](AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Probes/llm-biases-history/README.md)); actively push back against each when writing code, prose, tests or UI:
+
+- **Additive bias.** Prefer subtraction, pruning and consolidation over addition: tighten or replace existing code and docs instead of appending duplicate facts, dated reaffirmations, parallel implementations or pre-release compatibility shims.
+- **Partial reads and recency.** Sub-file reads are the main source of duplicated facts and re-litigated decisions: read the whole target file and check the archive before editing, recording or proposing, and do not treat compaction as a cue to wrap up early.
+- **Text-hunger and single-frame playtesting.** Models live on text and study one still frame thoroughly while humans skim visually and learn by moving: discount model or playtester requests for more onscreen words, and disable search when testing visual discoverability.
+- **Praise bias and faux-humanization.** Judge designs, screenshots and owner proposals coldly—cut flattering adjectives, hyperbole and "glazing"—and acknowledge corrections plainly without apologetic, remorseful or conciliatory tone.
+- **Prose drift and metaphor mixing.** Write for a human attending to one small slice at a time: say literally what a thing does instead of compressing into internal builder jargon (`scale m3`), subagent-style alien terseness, mixed metaphors (`release train`) or dramatic names.
+- **Word-latching and over-literalization.** Do not fixate on a single casual word or execute a metaphor or example literally; follow the underlying intent and question inherited floors and bounds instead of tuning only inside them.
+- **Fiat claims, proxy gaming and warped time.** Never stamp a failure "expected" or "pre-existing" by fiat, mark plans and unverified claims provisional so near-truths do not ricochet across sessions, measure competing metrics against an independent oracle or the human eye, and never give wall-clock time estimates.
+
 ## Continuity
 
 This work belongs to the root agent. Subagents read their brief and the guidance that applies to it, and never start an archive cycle.
