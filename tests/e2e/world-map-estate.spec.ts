@@ -189,4 +189,105 @@ test.describe("The estate on the World Map", () => {
       expect([...overlaps, ...cut], describeFaults(overlaps, cut)).toEqual([]);
     });
   }
+
+  // The owner (2026-12-05): "I outright _needed_ to have a view of the world map with no connectors drawn at all"; and
+  // (2026-12-06) "the world map might do less rearranging or even no rearranging between the two".
+  test("Structure draws no wire, stand line or crossing and moves nothing; a pinned thing shows its own; Flow draws them all", async ({ page }) => {
+    await openEstate(page);
+    const structure = page.locator("#view-world .world-tools").getByRole("button", { name: "Structure", exact: true });
+    const flow = page.locator("#view-world .world-tools").getByRole("button", { name: "Flow", exact: true });
+    await expect(flow, "Flow until a person chooses").toHaveAttribute("aria-pressed", "true");
+    await expect(structure).toHaveAttribute("aria-pressed", "false");
+    // The roads drawn, by their ids, read from what the page shows rather than from what it was asked.
+    const drawn = (): Promise<string[]> => page.locator("#view-world .w-road-group").evaluateAll((groups) => groups
+      .filter((group) => getComputedStyle(group).visibility !== "hidden")
+      .map((group) => (group as SVGElement).dataset.road ?? (group as SVGElement).dataset.crossing ?? ""));
+    const tags = page.locator("#view-world text.w-tag:visible");
+    const all = await drawn();
+    expect(all.length).toBeGreaterThan(3);
+    await expect(tags).not.toHaveCount(0);
+    const picture = (): Promise<{ positions: Record<string, [number, number]>; faces: string[] }> => page.evaluate(() => ({
+      positions: window.__worldMap!.state().positions,
+      faces: [...document.querySelectorAll("#view-world .w-face")].map((face) => face.getAttribute("points") ?? "")
+    }));
+    const before = await picture();
+
+    await structure.click();
+    await expect(structure).toHaveAttribute("aria-pressed", "true");
+    await expect(flow).toHaveAttribute("aria-pressed", "false");
+    await expect(flow, "honest sign of hidden connections").toHaveClass(/has-unshown-connections/);
+    await expect(flow).toHaveAttribute("aria-description", new RegExp(`^${all.length} connections hidden on this board\\.`));
+    await expect.poll(drawn).toEqual([]);
+    await expect(tags).toHaveCount(0);
+    expect(await picture(), "nothing on the board moves").toEqual(before);
+    // The doors stay on their things: what a thing offers and uses is the thing's, not a connection.
+    expect(await page.locator("#view-world .w-door").count()).toBeGreaterThan(0);
+    // And in Structure, labels stay off each other and off pieces.
+    const structureBoxes = await textBoxes(page, BOARD_TEXT);
+    const structureOverlaps = overlapsAmong(structureBoxes);
+    expect(structureOverlaps, describeFaults(structureOverlaps)).toEqual([]);
+
+    await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
+    await expect.poll(async () => (await drawn()).length).toBeGreaterThan(0);
+    const own = await drawn();
+    for (const id of own) {
+      expect(id, "only the hub's own connections show").toMatch(/^hub>|>hub:/u);
+    }
+    await page.evaluate(() => window.__worldMap!.unpin());
+    await expect.poll(drawn).toEqual([]);
+
+    // Built on asks for what things are built on: its stand lines come back with its tokens, and no call does.
+    await page.evaluate(() => window.__worldMap!.under(true));
+    const standFlags = (): Promise<boolean[]> => page.locator("#view-world .w-road-group").evaluateAll((groups) => groups
+      .filter((group) => getComputedStyle(group).visibility !== "hidden")
+      .map((group) => group.classList.contains("w-stand-group")));
+    await expect.poll(async () => (await standFlags()).length).toBeGreaterThan(0);
+    const stands = await standFlags();
+    expect(stands.every(Boolean), "only stand lines").toBe(true);
+    await page.evaluate(() => window.__worldMap!.under(false));
+
+    // Remembered for this board.
+    await page.reload();
+    await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
+    await expect(structure).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(drawn).toEqual([]);
+
+    await flow.click();
+    await expect(flow).toHaveAttribute("aria-pressed", "true");
+    await expect(flow).not.toHaveClass(/has-unshown-connections/);
+    await expect.poll(async () => (await drawn()).sort()).toEqual([...all].sort());
+  });
+
+  // The owner (2026-12-05): "Totally fine if you want a cute literal moon in the deep sky of dark mode in the world map".
+  test("the dark board has a quiet moon in its sky, lit in the form's own text colour, and the light board has none", async ({ page }) => {
+    await openEstate(page);
+    const sky = page.locator("#view-world .world-sky");
+    await page.evaluate(() => window.__worldMap!.theme("light"));
+    await expect(sky).toBeHidden();
+    await page.evaluate(() => window.__worldMap!.theme("dark"));
+    await expect(sky).toBeVisible();
+    const light = await page.evaluate(() => ({
+      moon: getComputedStyle(document.querySelector("#view-world .w-moon")!).fill,
+      text: getComputedStyle(document.querySelector("#view-world .world")!).color,
+      pointer: getComputedStyle(document.querySelector("#view-world .world-sky")!).pointerEvents
+    }));
+    expect(light.moon, "no hue of its own").toBe(light.text);
+    expect(light.pointer).toBe("none");
+  });
+
+  // The owner (2026-12-05): "We definitely want to keep the style separate for libraries that many other things import."
+  test("a hollow ring is always a door: where a stand line meets a thing is a filled foot", async ({ page }) => {
+    await openEstate(page);
+    const look = await page.evaluate(() => {
+      const board = getComputedStyle(document.querySelector("#view-world .w-bench")!).fill;
+      const fills = (selector: string): string[] => [...document.querySelectorAll(selector)].map((node) => getComputedStyle(node).fill);
+      return { board, doors: fills("#view-world .w-door"), feet: fills("#view-world .w-stand-group circle.w-station") };
+    });
+    expect(look.doors.length).toBeGreaterThan(0);
+    expect(look.feet.length).toBeGreaterThan(0);
+    expect(new Set(look.doors)).toEqual(new Set([look.board]));
+    for (const fill of look.feet) {
+      expect(fill).not.toBe(look.board);
+    }
+  });
 });

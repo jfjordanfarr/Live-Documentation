@@ -14,7 +14,7 @@ import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import { escapeHtml } from "../../graph-helpers";
 import { activePalette, mix, whenPaletteChanges, type WorldForm } from "../../palette";
-import { CLOSE_ICON, iconButton } from "../../panels/icon-button";
+import { CLOSE_ICON, FLOW_ICON, STRUCTURE_ICON, iconButton } from "../../panels/icon-button";
 import { parseInitialState } from "../../persistence/url-state";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
 import {
@@ -47,7 +47,7 @@ import {
   type ScreenBox,
   type Wall
 } from "./layout";
-import { regionsOf, type WorldModel, type WorldRoad } from "./model";
+import { quietConnections, regionsOf, roadCrosses, type WorldFocus, type WorldLayout, type WorldModel, type WorldRoad } from "./model";
 import {
   MIN_ELEVATION,
   REST_ELEVATION,
@@ -95,12 +95,16 @@ const LABEL_MOVES = [...labelMoves([0, -14], SHIFTS), ...labelMoves([0, 14], SHI
 /** The longest strand a piece hangs, in board pixels: the longest `drawStrands` draws. */
 const LONGEST_STRAND = 26;
 
+export type { WorldLayout };
+
+const FLOW_WORDS = "Flow: the things with the calls and the code that connect them";
+
 /**
- * The board's tools, three groups parted by rules: turning the camera, what the board shows, and the layout. Each is an
- * icon with its name and key in its tooltip (the owner, 2026-10-30: "everything is an icon and text only appears when
- * it is user-authored"). The drawings are the application's own.
+ * The board's tools, four groups parted by rules: turning the camera, Structure or Flow, what else the board shows, and
+ * the layout. Each is an icon with its name, and its key where it has one, in its tooltip (the owner, 2026-10-30:
+ * "everything is an icon and text only appears when it is user-authored"). The drawings are the application's own.
  */
-const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: boolean; drawing: string }>> = [
+const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: boolean; words?: string; drawing: string }>> = [
   [
     // Open circular arrows, the usual sign for turning; a cube with its top face filled, the usual sign for a view from
     // above; layers, for what lies under the things. First drawn as arcs round a diamond, an arrow onto a box and a
@@ -108,6 +112,15 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
     { act: "rotl", label: "Turn left", key: "Q", drawing: '<path d="M8.25 5.5A7.5 7.5 0 1 0 15.75 5.5"/><path d="M16.65 8.9 15.75 5.5 19.15 4.6"/>' },
     { act: "rotr", label: "Turn right", key: "E", drawing: '<path d="M15.75 5.5A7.5 7.5 0 1 1 8.25 5.5"/><path d="M7.35 8.9 8.25 5.5 4.85 4.6"/>' },
     { act: "tilt", label: "Look straight down", key: "T", toggle: true, drawing: '<path d="M12 3 20 7.5 12 12 4 7.5Z" fill="currentColor"/><path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9"/>' }
+  ],
+  // Structure and Flow come all the way up to the World Map (the owner, 2026-12-05: "I outright _needed_ to have a view
+  // of the world map with no connectors drawn at all. And I suspect the 'Structure'/'Flow' idea comes allllll the way up
+  // to the world map."), with the same names and drawings as in the two Local Maps. The board does no rearranging
+  // between the two (2026-12-06: "the world map might do less rearranging or even no rearranging between the two"):
+  // every thing stays where it stands, and Structure only stops drawing the wires between them.
+  [
+    { act: "structure", label: "Structure", toggle: true, words: "Structure: the things where they stand, no connections drawn", drawing: STRUCTURE_ICON },
+    { act: "flow", label: "Flow", toggle: true, words: FLOW_WORDS, drawing: FLOW_ICON }
   ],
   [
     { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' },
@@ -123,10 +136,7 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
 ];
 
 /** What the pointer is on. */
-export interface Hover {
-  kind: "piece" | "road" | "token" | "door" | "region" | "crossing";
-  id: string;
-}
+export type Hover = WorldFocus;
 
 /** What the controller is given: where to draw, the board and its join, the graph, and the doors out of the view. */
 export interface WorldMapOptions {
@@ -272,6 +282,13 @@ export class WorldMapController {
   private under = false;
   private snap = false;
   private theme: "light" | "dark" = "light";
+  /** Structure or Flow: whether the wires between things are drawn. Flow until a person chooses, kept per board. */
+  private layout: WorldLayout = "flow";
+  /**
+   * The roads and crossings Structure leaves undrawn at this moment: every one but those of the subject hovered, focused
+   * or pinned, and, while Built on is pressed, the dotted lines of one thing standing on another's code.
+   */
+  private quiet = new Set<string>();
   private instant = false;
   private drag: Drag | null = null;
   private lastPointer: Point2 = [0, 0];
@@ -306,6 +323,7 @@ export class WorldMapController {
     // board takes focus from a press anywhere on it that lands on nothing focusable of its own, as the browser gives a
     // press to the nearest focusable thing under it: a tool, a link or a pinned panel keeps the focus a press gives it.
     this.world.tabIndex = -1;
+    this.drawSky();
     this.svg = svgElement("svg", { class: "world-svg" }, this.world) as SVGSVGElement;
     this.defs = svgElement("defs", {}, this.svg);
     const blur = svgElement("filter", { id: "world-blur", x: "-30%", y: "-30%", width: "160%", height: "160%" }, svgElement("defs", {}, this.svg));
@@ -327,6 +345,8 @@ export class WorldMapController {
         if (tool.key) {
           button.title = `${tool.label} (${tool.key})`;
           button.setAttribute("aria-keyshortcuts", tool.key);
+        } else if (tool.words) {
+          button.title = tool.words;
         }
         if (tool.toggle) {
           button.setAttribute("aria-pressed", "false");
@@ -359,6 +379,7 @@ export class WorldMapController {
     this.bench = this.benchAround();
     this.pivot = { x: this.bench.x + this.bench.w / 2, y: this.bench.y + this.bench.d / 2 };
     this.restoreTheme();
+    this.restoreLayout();
     // A palette chosen later draws the board again in its colours: its faces and tints are written when drawn.
     this.disposers.push(whenPaletteChanges(() => this.draw()));
     this.writeHelp();
@@ -776,9 +797,7 @@ export class WorldMapController {
 
   /** Whether a road runs between the two regions of a crossing. */
   private crosses(road: WorldRoad, crossing: { from: string; to: string }): boolean {
-    const from = regionsOf(this.model, road.from).map((region) => region.name);
-    const to = regionsOf(this.model, road.to).map((region) => region.name);
-    return (from.includes(crossing.from) && to.includes(crossing.to)) || (from.includes(crossing.to) && to.includes(crossing.from));
+    return roadCrosses(this.model, road, crossing);
   }
 
   /** The warm sleeve where a road leaves one region and enters another, with the crossing's tag. */
@@ -1024,7 +1043,10 @@ export class WorldMapController {
     // Interior sample points of visible call wires and built-in stand lines in client coordinates: used as a soft
     // tie-breaker so piece labels, region banners, and crossing tags keep off passing wires and dotted stand lines.
     const wirePoints: Point2[] = [];
-    for (const curve of this.roadCurves.values()) {
+    for (const [id, curve] of this.roadCurves) {
+      if (this.quiet.has(id)) {
+        continue;
+      }
       for (let i = 1; i <= 15; i += 1) {
         const p = bezierAt(curve, i / 16);
         const s = toScreen(this.screen, project(this.camera, this.pivot, p[0], p[1], p[2]));
@@ -1032,7 +1054,7 @@ export class WorldMapController {
       }
     }
     for (const road of this.model.roads) {
-      if (road.kind !== "stands") {
+      if (road.kind !== "stands" || this.quiet.has(road.id)) {
         continue;
       }
       const from = this.place(road.from);
@@ -1041,6 +1063,20 @@ export class WorldMapController {
         const t = i / 12;
         const s = toScreen(this.screen, project(this.camera, this.pivot, from.cx + (to.cx - from.cx) * t, from.cy + (to.cy - from.cy) * t, 0));
         wirePoints.push([s[0] + left, s[1] + top]);
+      }
+    }
+    // Built on's spokes and tokens too, while it is pressed: with Structure's wires gone, a region's name settled on a
+    // token's square (2026-12-06).
+    if (this.under) {
+      for (const token of this.tokens) {
+        for (const name of token.users) {
+          const user = this.place(name);
+          for (let i = 0; i <= 11; i += 1) {
+            const t = i / 12;
+            const s = toScreen(this.screen, project(this.camera, this.pivot, token.at[0] + (user.cx - token.at[0]) * t, token.at[1] + (user.cy - token.at[1]) * t, 0));
+            wirePoints.push([s[0] + left, s[1] + top]);
+          }
+        }
       }
     }
     const wireHits = (box: ScreenBox): number => {
@@ -1483,11 +1519,52 @@ export class WorldMapController {
       }
     }
     // Labels first: a piece's panel stands clear of the piece's label where it has settled.
+    this.quietRoads(h);
     this.settleLabels();
     // Nothing about the hover changes while a drag is under way, and the panel was written and placed again on every
     // frame of it (2026-11-13); it is placed again once the pointer lets go.
     if (!this.drag?.moved) {
       this.showEvidence(h);
+    }
+  }
+
+  /**
+   * Structure's quiet board: every wire, dotted stand line and crossing goes undrawn, and the things stand where they
+   * stood. A thing hovered, focused or pinned shows its own connections and no others, and so does a door, a wire pinned
+   * from a panel or a crossing; a region, a token or nothing keeps the board calm. Built on, pressed, asks for what
+   * things are built on and draws the stand lines with its tokens. Flow draws everything, as the board always has.
+   */
+  private quietRoads(h: Hover | null): void {
+    const doorRoads = new Map<string, readonly string[]>(this.doors.map((door) => [door.key, door.roads]));
+    this.quiet = quietConnections(this.model, this.layout, this.under, h, doorRoads);
+    for (const node of this.svg.querySelectorAll<SVGElement>(".w-road-group")) {
+      node.classList.toggle("quiet", this.quiet.has(node.dataset.road ?? node.dataset.crossing ?? ""));
+    }
+    // A crossing's tag goes with its sleeve, by its own style, so that settling passes it by unread.
+    for (const node of this.layers.labels.querySelectorAll<SVGElement>("text.w-tag")) {
+      node.style.display = this.quiet.has(node.dataset.tagRoad ?? node.dataset.tagCrossing ?? "") ? "none" : "";
+    }
+    this.syncFlowCue();
+  }
+
+  /**
+   * Honest sign of hidden connections on the Flow button while Structure leaves wires undrawn, matching the 2D and 3D
+   * Local Maps' neutral dot cue and count in the tooltip and accessible description.
+   */
+  private syncFlowCue(): void {
+    const flow = this.button("flow");
+    if (!flow) {
+      return;
+    }
+    const hidden = this.layout === "structure" ? this.quiet.size : 0;
+    flow.classList.toggle("has-unshown-connections", hidden > 0);
+    if (hidden > 0) {
+      const words = `${hidden} ${hidden === 1 ? "connection" : "connections"} hidden on this board. Switch to Flow to draw them.`;
+      flow.title = words;
+      flow.setAttribute("aria-description", words);
+    } else {
+      flow.title = FLOW_WORDS;
+      flow.removeAttribute("aria-description");
     }
   }
 
@@ -2124,6 +2201,8 @@ export class WorldMapController {
         rotl: () => void this.rotateBy(-Math.PI / 2),
         rotr: () => void this.rotateBy(Math.PI / 2),
         tilt: () => void this.topDown(),
+        structure: () => this.setLayout("structure"),
+        flow: () => this.setLayout("flow"),
         under: () => this.setUnder(!this.under),
         snap: () => this.setSnap(!this.snap),
         theme: () => this.setTheme(this.theme === "dark" ? "light" : "dark"),
@@ -2323,7 +2402,7 @@ export class WorldMapController {
    */
   private syncButtons(): void {
     const resetStands = this.beforeReset !== null;
-    for (const [act, on] of [["tilt", looksDown(this.camera)], ["under", this.under], ["snap", this.snap], ["theme", this.theme === "dark"], ["reset", resetStands]] as Array<[string, boolean]>) {
+    for (const [act, on] of [["tilt", looksDown(this.camera)], ["structure", this.layout === "structure"], ["flow", this.layout === "flow"], ["under", this.under], ["snap", this.snap], ["theme", this.theme === "dark"], ["reset", resetStands]] as Array<[string, boolean]>) {
       this.button(act)?.setAttribute("aria-pressed", String(on));
     }
     const reset = this.button("reset");
@@ -2371,6 +2450,60 @@ export class WorldMapController {
     }
     this.world.dataset.theme = this.theme;
     this.syncButtons();
+  }
+
+  /**
+   * Draws the board as Structure, its things alone where they stand, or as Flow, with the wires between them; nothing
+   * moves between the two. Remembered for this board, as its things' places are.
+   */
+  setLayout(layout: WorldLayout): void {
+    this.layout = layout;
+    this.world.dataset.layout = layout;
+    try {
+      window.localStorage.setItem(`${this.storageKey}.layout`, layout);
+    } catch {
+      // Storage may be unavailable; the choice lives for the page.
+    }
+    this.syncButtons();
+    this.applyHover();
+  }
+
+  private restoreLayout(): void {
+    try {
+      const stored = window.localStorage.getItem(`${this.storageKey}.layout`);
+      if (stored === "structure" || stored === "flow") {
+        this.layout = stored;
+      }
+    } catch {
+      // Storage may be unavailable.
+    }
+    this.world.dataset.layout = this.layout;
+    this.syncButtons();
+  }
+
+  /**
+   * The dark board's sky: a quiet crescent moon and three distant pinpoints of starlight in the deep page behind the
+   * board (the owner, 2026-12-05: "Totally fine if you want a cute literal moon in the deep sky of dark mode in the
+   * world map"). It stands at the far distance, so it neither pans nor turns with the board, the board passes in front
+   * of it, and it takes no pointer. Its light is the dark form's own text colour, thinly, so that every palette lights
+   * it in its own tone; the light board has no sky.
+   */
+  private drawSky(): void {
+    const sky = svgElement("svg", { class: "world-sky", viewBox: "0 0 180 180", "aria-hidden": "true", focusable: "false" }, this.world);
+    const defs = svgElement("defs", {}, sky);
+    const glow = svgElement("radialGradient", { id: "world-moon-glow" }, defs);
+    for (const [offset, opacity] of [[0, 0.085], [0.24, 0.04], [0.55, 0.012], [1, 0]] as Array<[number, number]>) {
+      svgElement("stop", { offset, style: `stop-color: var(--w-text); stop-opacity: ${opacity}` }, glow);
+    }
+    // The crescent is the moon's disc with a second disc taken out of it, so that whatever lies behind shows through.
+    const mask = svgElement("mask", { id: "world-moon-crescent" }, defs);
+    svgElement("circle", { cx: 90, cy: 86, r: 15.5, fill: "#fff" }, mask);
+    svgElement("circle", { cx: 97.5, cy: 80.5, r: 13.5, fill: "#000" }, mask);
+    svgElement("circle", { class: "w-moon-glow", cx: 90, cy: 86, r: 84, fill: "url(#world-moon-glow)" }, sky);
+    for (const [cx, cy, r, opacity] of [[42, 58, 0.9, 0.22], [134, 62, 1.05, 0.28], [124, 120, 0.8, 0.18]] as Array<[number, number, number, number]>) {
+      svgElement("circle", { class: "w-star", cx, cy, r, "fill-opacity": opacity }, sky);
+    }
+    svgElement("circle", { class: "w-moon", cx: 90, cy: 86, r: 15.5, mask: "url(#world-moon-crescent)" }, sky);
   }
 
   /**
@@ -2453,6 +2586,7 @@ export class WorldMapController {
     const wanting = this.model.issues.length ? `<h4>Wanting</h4><p>What the join found wanting on this board, as <b>live-docs:board</b> prints it.</p><ul class="w-wanting-list">${this.model.issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("")}</ul>` : "";
     this.help.innerHTML = `<h3>World Map</h3><p>Each thing on the board is a system, a database, a site, or something imagined, which is drawn hollow until its folder arrives. Click one for its facts. A tinted region holds the things inside it.</p>${wanting}
 <h4>Doors and wires</h4><p><i style="border-color:var(--w-offers)"></i><b>offers</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A wire in the air is one call, flowing from what is offered to where it is used; hover it for how it is known. The warm sleeve is a declared crossing. A dashed door with a stub into the air is a ghost: a call that nothing on the board serves, named on hover; point at the folder that serves it and it becomes a wire.</p>
+<h4>Structure and Flow</h4><p><b>Flow</b> draws every wire, stand line and crossing. <b>Structure</b> draws none, and nothing on the board moves: a thing you hover or pin shows its own, and <b>built on</b> still lays out what things share.</p>
 <h4>What a thing stands on</h4><p>The strands under a thing are what it is built with: another thing's code, drawn as a dotted line on the board to that thing, and the packages its manifests name. No call crosses these while the things run. <b>built on</b> lays out what two or more things share.</p>
 <h4>Pinned</h4><p>A hover peeks; a click pins. In a pinned panel every name is a link: a thing pins it, a file opens it in the Local Map.</p>
 <h4>Inside a thing</h4><p>Wheel into a thing, double-click it, or follow <b>open</b> in its pinned panel: it opens in the Local Map, its folders as membranes. World Map in the sidebar leads back to the board.</p>
@@ -2563,6 +2697,7 @@ export class WorldMapController {
       tilt: () => this.topDown(),
       orbit: (azimuthDegrees, elevationDegrees, ms) => this.orbitTo((azimuthDegrees * Math.PI) / 180, (elevationDegrees * Math.PI) / 180, ms),
       under: (value) => this.setUnder(value),
+      layout: (layout) => this.setLayout(layout),
       snap: (value) => this.setSnap(value),
       theme: (theme) => this.setTheme(theme),
       help: (value) => this.toggleHelp(value),
@@ -2584,7 +2719,7 @@ export class WorldMapController {
       move: (name, x, y) => { if (this.positions.has(name)) { this.positions.set(name, unitsToPixels([x, y])); this.forgetReset(); this.savePositions(); this.draw(); } },
       reset: () => this.resetLayout(),
       boardText: () => this.boardText(),
-      state: () => ({ theta: this.camera.theta, phi: this.camera.phi, k: this.screen.k, under: this.under, snap: this.snap, theme: this.theme, hover: this.hover, pinned: this.pinned, positions: Object.fromEntries([...this.positions].map(([name, pixels]) => [name, pixelsToUnits(pixels)])) }),
+      state: () => ({ theta: this.camera.theta, phi: this.camera.phi, k: this.screen.k, under: this.under, layout: this.layout, snap: this.snap, theme: this.theme, hover: this.hover, pinned: this.pinned, positions: Object.fromEntries([...this.positions].map(([name, pixels]) => [name, pixelsToUnits(pixels)])) }),
       pieces: () => this.model.pieces.map((piece) => piece.name),
       roads: () => this.model.roads.map((road) => road.id),
       doors: () => this.doors.map((door) => door.key),
@@ -2609,6 +2744,8 @@ export interface WorldMapApi {
   tilt: () => Promise<void>;
   orbit: (azimuthDegrees: number, elevationDegrees: number, ms?: number) => Promise<void>;
   under: (value: boolean) => void;
+  /** Draws the board as Structure or as Flow. */
+  layout: (layout: WorldLayout) => void;
   snap: (value: boolean) => void;
   theme: (theme: "light" | "dark") => void;
   help: (value?: boolean) => void;
@@ -2621,7 +2758,7 @@ export interface WorldMapApi {
   move: (name: string, x: number, y: number) => void;
   reset: () => void;
   boardText: () => string;
-  state: () => { theta: number; phi: number; k: number; under: boolean; snap: boolean; theme: string; hover: Hover | null; pinned: Hover | null; positions: Record<string, Point2> };
+  state: () => { theta: number; phi: number; k: number; under: boolean; layout: WorldLayout; snap: boolean; theme: string; hover: Hover | null; pinned: Hover | null; positions: Record<string, Point2> };
   pieces: () => string[];
   roads: () => string[];
   doors: () => string[];
