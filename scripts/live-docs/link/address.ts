@@ -412,7 +412,7 @@ export interface LinkState {
   /** The directories whose connected files are shown (Open Connected, the hub trial), in path order; omitted when none. */
   openConnected?: string[];
   /** The Display switches. */
-  display: { tests: boolean; assets: boolean; unsupported: boolean; relatedDocs: boolean; citingDocs: boolean };
+  display: { code: boolean; tests: boolean; assets: boolean; unsupported: boolean; relatedDocs: boolean; citingDocs: boolean };
 }
 
 /** The view an address opens, read back from its query by the page's own reader. */

@@ -274,7 +274,8 @@ test.describe("self-contained scanning page on file://", () => {
             return null;
           }, undefined, { timeout: 20_000 });
           const outcome = await outcomeHandle.jsonValue();
-          if (outcome.kind === "error") {
+          expect(outcome).not.toBeNull();
+          if (outcome && outcome.kind === "error") {
             expect(outcome.text).toContain("Pick Folder or Choose Folder");
             expect(outcome.detail).toContain("drop fallback:");
           }

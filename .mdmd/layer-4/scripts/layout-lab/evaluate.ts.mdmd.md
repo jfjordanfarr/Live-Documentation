@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/evaluate.ts`
-- Generated At: 2026-12-05T03:56:41.287Z
+- Generated At: 2026-12-06T00:36:43.894Z
 
 ## Authored
 ### Purpose
@@ -119,7 +119,7 @@ order or the orders given (the page's session memory), and beside it what the se
 
 #### `evaluateAlignment` {#symbol-evaluatealignment}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L229)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L231)
 - Returns: [`Evaluation`](#symbol-evaluation)
 - Parameters: `previous`: [`Evaluation`](#symbol-evaluation); `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun)
 
@@ -128,7 +128,7 @@ Re-solves a shown order with explicit alignment constraints, preserving its sour
 
 #### `driftOf` {#symbol-driftof}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L243)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L245)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture)
 
 ##### `driftOf` — Summary

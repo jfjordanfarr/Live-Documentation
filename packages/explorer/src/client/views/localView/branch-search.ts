@@ -44,9 +44,14 @@ export interface SearchSettings {
   leastGain?: number;
 }
 
+/** Whether a trial priced `priced` with its churn is adopted over `shown`: strictly below it, by at least `leastGain` share. */
+export function adoptsPrice(shown: number, priced: number, leastGain = 0): boolean {
+  return priced < shown && shown - priced >= leastGain * shown;
+}
+
 /** Whether a trial priced `priced` with its churn is adopted over the shown picture: below it, by at least the least gain. */
 const adopts = (state: SearchState, priced: number): boolean =>
-  priced < state.shown && state.shown - priced >= (state.settings.leastGain ?? 0) * state.shown;
+  adoptsPrice(state.shown, priced, state.settings.leastGain ?? 0);
 
 /** Where the search stands. */
 export interface SearchState {

@@ -71,6 +71,13 @@ describe("a cycle's orders as the search's trials", () => {
     expect(refused.tried).toEqual([{ key: "one", order: ["b", "a"], withChurn: 1060, price: 960, adopted: false }]);
     // Cheaper with its churn counted: adopted.
     expect(walk(first, cycles, { ba: [900, 990] }).picture.orders.get("one")).toEqual(["b", "a"]);
+    // Cheaper by less than leastGain (0.1% of 1000 = 1): refused, matching branch-search's adoptsPrice.
+    const marginal = walkCycleTrials(first, cycles, orders => ({ picture: { orders, price: 999.5 }, withChurn: 999.5 }), 0.001);
+    expect(marginal.tried[0].adopted).toBe(false);
+    expect(marginal.picture.orders.get("one")).toEqual(["a", "b"]);
+    const sufficient = walkCycleTrials(first, cycles, orders => ({ picture: { orders, price: 999 }, withChurn: 999 }), 0.001);
+    expect(sufficient.tried[0].adopted).toBe(true);
+    expect(sufficient.picture.orders.get("one")).toEqual(["b", "a"]);
   });
 
   it("starts from a remembered order, which the search may overturn", () => {

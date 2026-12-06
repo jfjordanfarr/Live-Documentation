@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-search.ts`
-- Generated At: 2026-11-30T22:28:53.167Z
+- Generated At: 2026-12-06T00:36:42.586Z
 
 ## Authored
 ### Purpose
@@ -27,16 +27,23 @@ Alignment trials share the complete shown/best price but do not consume ordering
 ##### `SearchSettings` — Summary
 The seeds the search runs through and when it gives up.
 
+#### `adoptsPrice` {#symbol-adoptsprice}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L48)
+
+##### `adoptsPrice` — Summary
+Whether a trial priced `priced` with its churn is adopted over `shown`: strictly below it, by at least `leastGain` share.
+
 #### `SearchState` {#symbol-searchstate}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L52)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L57)
 
 ##### `SearchState` — Summary
 Where the search stands.
 
 #### `beginSearch` {#symbol-beginsearch}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L72)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L77)
 - Returns: [`SearchState`](#symbol-searchstate)
 - Parameters: `settings`: [`SearchSettings`](#symbol-searchsettings)
 
@@ -45,7 +52,7 @@ A search about to try its first seed; already capped when there is none to try.
 
 #### `judgeStart` {#symbol-judgestart}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L86)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L91)
 - Parameters: `state`: [`SearchState`](#symbol-searchstate)
 
 ##### `judgeStart` — Summary
@@ -59,7 +66,7 @@ churn, `priced` with it.
 
 #### `judgeAlignment` {#symbol-judgealignment}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L108)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L113)
 - Parameters: `state`: [`SearchState`](#symbol-searchstate)
 
 ##### `judgeAlignment` — Summary
@@ -70,7 +77,7 @@ own finite neighborhood of joins.
 
 #### `nextTrialKind` {#symbol-nexttrialkind}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L117)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L122)
 - Parameters: `state`: [`SearchState`](#symbol-searchstate)
 
 ##### `nextTrialKind` — Summary
@@ -79,49 +86,49 @@ trial orders within; then seeds and joins in turn, exhausted seed patience not h
 
 #### `RowMeasure` {#symbol-rowmeasure}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L125)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L130)
 
 ##### `RowMeasure` — Summary
 One row of a card as measured once: its identity and the height of its grid track.
 
 #### `ResolvedPin` {#symbol-resolvedpin}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L131)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L136)
 
 ##### `ResolvedPin` — Summary
 A resolved endpoint moves with its named row, or stays at a card offset for a hub or card-level fallback.
 
 #### `endpointKey` {#symbol-endpointkey}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L137)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L142)
 
 ##### `endpointKey` — Summary
 The exact request the runtime resolved; an absent and an empty symbol both ask for its default anchor.
 
 #### `RowChildBox` {#symbol-rowchildbox}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L140)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L145)
 
 ##### `RowChildBox` — Summary
 A visible grid child's border box and vertical margins, in unscaled coordinates.
 
 #### `rowBounds` {#symbol-rowbounds}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L148)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L153)
 
 ##### `rowBounds` — Summary
 The row's layout extent: negative label margins protrude beyond a track and must not make the track taller.
 
 #### `CardRows` {#symbol-cardrows}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L157)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L162)
 
 ##### `CardRows` — Summary
 A card's rows as measured once, in the order they stood; a pin's place for any order follows from them.
 
 #### `orderedRows` {#symbol-orderedrows}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L198)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L203)
 - Returns: [`RowMeasure`](#symbol-rowmeasure)[]
 - Parameters: `card`: [`CardRows`](#symbol-cardrows)
 
@@ -133,7 +140,7 @@ with no order named, the rows as they stand.
 
 #### `pinFor` {#symbol-pinfor}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L210)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L215)
 - Parameters: `card`: [`CardRows`](#symbol-cardrows)
 
 ##### `pinFor` — Summary

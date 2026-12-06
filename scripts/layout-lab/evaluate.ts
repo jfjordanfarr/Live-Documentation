@@ -204,8 +204,10 @@ export function evaluate(capture: Capture, graph: ExplorerGraphPayload, run: Sco
 function searchCycles(capture: Capture, run: ScopeRun, config: LabConfig, explore: (orders?: ReadonlyMap<string, readonly string[]>) => Exploration,
   exploration: Exploration, branches: BranchGraph, scene: Scene, score: number,
   unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols }): CycleSearch {
-  const costs = { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: getDefaultTuning().localMap.churnCost,
+  const defaults = getDefaultTuning().localMap;
+  const costs = { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: defaults.churnCost,
     evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity };
+  const leastGain = Math.max(0, defaults.searchLeastGain ?? 0) / 100;
   // The first draw's price is already the search's: `layoutStarts` priced it by `pictureScore`, churn aside.
   const firstPrice = score;
   type Walked = { orders: ReadonlyMap<string, readonly string[]>; price: number; branches: BranchGraph; scene: Scene };
@@ -221,7 +223,7 @@ function searchCycles(capture: Capture, run: ScopeRun, config: LabConfig, explor
       picture: { orders, price: pictureScore(signalsOf(trialBranches, trialScene, null), { ...costs, churn: 0 }, config.returnCost, trialScene, trialBranches), branches: trialBranches, scene: trialScene },
       withChurn: pictureScore(signals, costs, config.returnCost, trialScene, trialBranches)
     };
-  });
+  }, leastGain);
   return { tried: walk.tried.map((trial, index) => ({ ...trial, terms: terms[index] })), firstPrice, orders: walk.picture.orders, branches: walk.picture.branches, scene: walk.picture.scene, price: walk.picture.price };
 }
 

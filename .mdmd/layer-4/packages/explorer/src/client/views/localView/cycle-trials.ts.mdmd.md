@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/cycle-trials.ts`
-- Generated At: 2026-12-04T13:34:47.717Z
+- Generated At: 2026-12-06T00:36:42.882Z
 
 ## Authored
 ### Purpose
@@ -20,7 +20,7 @@ Written on 2026-11-16 ([Turn 5 of the November 15 record](../../../../../../../.
 ### Public Symbols
 #### `horizontalWire` {#symbol-horizontalwire}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L24)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L25)
 
 ##### `horizontalWire` — Summary
 The wires' horizontal length: for every reference the picture draws forward, the distance from its provider's column's
@@ -28,28 +28,28 @@ right edge to its consumer's column's left edge, weighed as the placement weighs
 
 #### `returningLinks` {#symbol-returninglinks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L37)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L38)
 
 ##### `returningLinks` — Summary
 The references a picture reads backward, each pair line counting the links it stands for.
 
 #### `rankingTerms` {#symbol-rankingterms}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L42)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L43)
 
 ##### `rankingTerms` — Summary
 What a ranking adds to a picture's price, in pixels of wire: its wires' horizontal length and its returns at the Return Cost.
 
 #### `CycleTrial` {#symbol-cycletrial}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L47)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L48)
 
 ##### `CycleTrial` — Summary
 One trial: a cycle, by its key, standing in another of its offered orders.
 
 #### `cycleOrdersOf` {#symbol-cycleordersof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L56)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L57)
 - Returns: [`CycleTrial`](#symbol-cycletrial)[]
 
 ##### `cycleOrdersOf` — Summary
@@ -58,7 +58,7 @@ cycle's in its offered order, the greedy order first: each is tried once.
 
 #### `nextCycleTrial` {#symbol-nextcycletrial}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L61)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L62)
 - Parameters: `standing`: `ReadonlyMap`
 
 ##### `nextCycleTrial` — Summary
@@ -66,21 +66,21 @@ The next trial from `from` on, past any order a trial already adopted; null when
 
 #### `standingOrders` {#symbol-standingorders}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L70)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L71)
 
 ##### `standingOrders` — Summary
 The order each cycle stands in, by its key.
 
 #### `WalkedPicture` {#symbol-walkedpicture}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L73)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L74)
 
 ##### `WalkedPicture` — Summary
 A picture the walk holds: its cycles' orders, and its price without churn, the two terms included.
 
 #### `walkCycleTrials` {#symbol-walkcycletrials}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L84)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cycle-trials.ts#L85)
 - Parameters: `first`: `P`; `orders`: `ReadonlyMap`; `standing`: `P`
 - Constraints: [`WalkedPicture`](#symbol-walkedpicture)
 
@@ -94,6 +94,7 @@ standing picture's own, as the search judges any trial.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`branch-scene.Scene`](./branch-scene.ts.mdmd.md#symbol-scene) (type-only)
+- [`branch-search.adoptsPrice`](./branch-search.ts.mdmd.md#symbol-adoptsprice)
 - [`branches.BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 - [`branches.CycleOffer`](./branches.ts.mdmd.md#symbol-cycleoffer) (type-only)
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)

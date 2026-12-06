@@ -14,6 +14,7 @@
  * @module views/localView/cycle-trials
  */
 import type { Scene } from "./branch-scene";
+import { adoptsPrice } from "./branch-search";
 import { edgeKey, type BranchGraph, type CycleOffer } from "./branches";
 import { linksOf } from "./directory-flow";
 
@@ -84,14 +85,15 @@ export interface WalkedPicture {
 export function walkCycleTrials<P extends WalkedPicture>(
   first: P,
   cycles: readonly CycleOffer[],
-  price: (orders: ReadonlyMap<string, readonly string[]>, standing: P) => { picture: P; withChurn: number }
+  price: (orders: ReadonlyMap<string, readonly string[]>, standing: P) => { picture: P; withChurn: number },
+  leastGain = 0
 ): { picture: P; tried: Array<{ key: string; order: string[]; withChurn: number; price: number; adopted: boolean }> } {
   const orders = cycleOrdersOf(cycles);
   let standing = first;
   const tried: Array<{ key: string; order: string[]; withChurn: number; price: number; adopted: boolean }> = [];
   for (let step = nextCycleTrial(orders, standing.orders, 0); step; step = nextCycleTrial(orders, standing.orders, step.next)) {
     const { picture, withChurn } = price(new Map([...standing.orders, [step.trial.key, step.trial.order]]), standing);
-    const adopted = withChurn < standing.price;
+    const adopted = adoptsPrice(standing.price, withChurn, leastGain);
     tried.push({ ...step.trial, withChurn, price: picture.price, adopted });
     if (adopted) standing = picture;
   }
