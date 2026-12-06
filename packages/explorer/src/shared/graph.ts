@@ -262,6 +262,13 @@ function publicSymbolsExtendedOf(file: GraphFile): ExplorerPublicSymbol[] {
                 });
             }
         }
-        return { name: symbol.name, anchor: symbol.slug, ...(typeReferences.length ? { typeReferences } : {}) };
+        return {
+            name: symbol.name,
+            anchor: symbol.slug,
+            ...(symbol.kind ? { kind: symbol.kind } : {}),
+            ...(symbol.openings?.length ? { openings: symbol.openings } : {}),
+            ...(symbol.contracts?.length ? { contracts: symbol.contracts } : {}),
+            ...(typeReferences.length ? { typeReferences } : {})
+        };
     });
 }

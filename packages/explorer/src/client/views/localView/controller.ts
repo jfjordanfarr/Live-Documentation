@@ -14,9 +14,9 @@ import {
 } from "../symbolAnchors";
 import { easeInOutCubic } from "./branch-motion";
 import { createStage, dropStage, filesPictureOf, refreshReadingGeometry, refreshReadingPresentation, renderBranches, syncHandleParents, type BranchStage } from "./branch-renderer";
-import type { BranchGraph } from "./branches";
+import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
 import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, FILES_FLOOR_RATIO, framingTravel, keepFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
-import type { CardContext } from "./card-factory";
+import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
 import { createCutSigns, type CutCard, type CutSigns } from "./cut-signs";
@@ -2411,6 +2411,53 @@ export class LocalViewController implements LocalViewApi {
     this.lastInteracted = directory;
     this.lastInteractedSymbol = null;
     await this.options.onShowDirectoryActions(directory, anchor);
+    this.appendConnectedDirectoryCommand(directory);
+  }
+
+  /**
+   * Adds the explicit `"Fold connected (N)"` / `"Show N connected"` backup command into the open directory `⋯` menu
+   * when this directory currently participates in hub folding, without requiring edits to `index.ts`.
+   */
+  private appendConnectedDirectoryCommand(directory: string): void {
+    const disclosure = this.stage?.disclosures.get(directory);
+    const closed = this.stage?.closed.get(directory);
+    const asked = disclosure?.asked;
+    const joined = asked ? undefined : (disclosure?.hidden.joined ?? closed?.joined);
+    const counts = asked ?? joined;
+    if (!counts) return;
+    const fold = !!asked;
+    const menu = document.querySelector<HTMLElement>('.item-menu[role="menu"]:not([hidden])');
+    if (!menu) return;
+    const { shortLabel, fullLabel } = describeJoinedCounts(directory, counts, fold);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("role", "menuitem");
+    button.tabIndex = -1;
+    button.textContent = shortLabel;
+    button.title = fullLabel;
+    button.addEventListener("pointerenter", () => { button.focus({ preventScroll: true }); });
+    button.addEventListener("click", () => {
+      menu.hidden = true;
+      const directJoined = disclosure?.hidden.directJoined ?? closed?.directJoined ?? 0;
+      const joinedFiles = disclosure?.hidden.joinedFiles ?? closed?.joinedFiles;
+      if (!fold && directJoined > EXPLICIT_UNFOLD_DIRECT_LIMIT && joinedFiles?.length) {
+        const trigger = this.container.querySelector<HTMLButtonElement>(
+          `.local-directory-label[data-directory="${CSS.escape(directory)}"] .local-directory-actions, .local-directory-closed[data-directory="${CSS.escape(directory)}"] .local-directory-actions`
+        );
+        if (trigger) {
+          openConnectedPicker(trigger, directory, joinedFiles, path => this.options.onToggleOpenConnected(path), file => this.pinFromHandle(file, directory));
+          return;
+        }
+      }
+      this.options.onToggleOpenConnected(directory);
+    });
+    const items = [...menu.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]')];
+    const openCloseItem = items.find(item => /^(?:Open|Close) directory$/u.test(item.textContent?.trim() ?? ""));
+    if (openCloseItem) openCloseItem.after(button);
+    else menu.append(button);
+    const box = menu.getBoundingClientRect();
+    const top = Math.max(8, Math.min(parseFloat(menu.style.top) || box.top, window.innerHeight - box.height - 8));
+    menu.style.top = `${top}px`;
   }
 
   /** Records measured layout extents and refreshes the camera's farthest zoom floor. */

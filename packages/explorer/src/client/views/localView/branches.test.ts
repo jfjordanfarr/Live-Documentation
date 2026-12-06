@@ -1065,20 +1065,22 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     expect(trial.joinedUndrawn.size).toBe(0);
   });
 
-  it("folds a hub whose users share its folder: none of them a card, all among the folder's cells", () => {
+  it("folds a hub whose users share its folder: none of them a card unasked, and pressing discloses them directly", () => {
     const graph = hubGraph("public/hub.ps1", range("public/use", 9), [], ["public/alone.ps1"]);
     const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "public/hub.ps1", "*"), () => true, { hub: { limit: N } });
     expect(cardsOf(result)).toEqual(["public/hub.ps1"]);
     expect(result.directories.get("public")!.hidden.files).toEqual(expect.arrayContaining(range("public/use", 9)));
     expect(result.joinedUndrawn.size).toBe(9);
-    // The pin's own folder counts them on its handle, and the pinned card says none is hidden by a filter.
+    // The pin's own folder counts them on its handle with its direct folded files list, and the pinned card says none is hidden by a filter.
     expect(result.directories.get("public")!.hidden.joined).toEqual({ users: 9, used: 0 });
+    expect(result.directories.get("public")!.hidden.directJoined).toBe(9);
+    expect(result.directories.get("public")!.hidden.joinedFiles).toHaveLength(9);
     expect(result.hiddenConnections.get("public/hub.ps1")).toBeUndefined();
-    // Its count pressed, its own budget: nine is more than N, so they stay its cells, counted the same.
+    // Explicitly asking for this directory discloses all 9 direct connected files as cards and records `asked` to fold them back (no dead `opensNothing` trap).
     const pressed = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "public/hub.ps1", "*"), () => true, { hub: { limit: N, openConnected: new Set(["public"]) } });
-    expect(pressed.directories.get("public")!.hidden.joined).toEqual({ users: 9, used: 0 });
-    // So the press would draw nothing more, and the count is said, not offered (2026-12-04).
-    expect(result.directories.get("public")!.hidden.opensNothing).toBe(true);
+    expect(cardsOf(pressed)).toEqual(expect.arrayContaining(["public/hub.ps1", ...range("public/use", 9)]));
+    expect(pressed.directories.get("public")!.asked).toEqual({ users: 9, used: 0 });
+    expect(pressed.directories.get("public")!.hidden.joined).toBeUndefined();
     holdsTheOracle(graph, result, ["public/hub.ps1"]);
     holdsTheOracle(graph, pressed, ["public/hub.ps1"]);
   });
@@ -1092,17 +1094,19 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     expect(result.closed.get("src/app")!.joined).toEqual({ users: 3, used: 0 });
     expect(result.closed.get("src/other")!.joined).toEqual({ users: 1, used: 1 });
     expect(result.closed.get("tools")!.joined).toEqual({ users: 2, used: 0 });
-    // Every one of these opens something: few enough of its own to draw, or a folder deeper.
-    expect([...result.closed.values()].filter(box => box.opensNothing)).toEqual([]);
-    // A box of more than N of its own and nothing deeper is said, not offered; one with a folder deeper is offered.
-    const crowd = hubGraph("src/core/hub.ts", [...range("tools/t", N + 1), ...range("app/u", N + 1), "app/deep/v.ts"]);
+    // Even a box holding more than N direct connected files records directJoined/joinedFiles and opens all of them when asked (never opens nothing).
+    const crowd = hubGraph("src/core/hub.ts", [...range("tools/t", N + 2), ...range("app/u", N + 1), "app/deep/v.ts"]);
     const crowded = exploreBranches(null, crowd, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { hub: { limit: N } });
-    expect(crowded.closed.get("tools")!.opensNothing).toBe(true);
-    expect(crowded.closed.get("app")!.opensNothing).toBeUndefined();
+    expect(crowded.closed.get("tools")!.directJoined).toBe(N + 2);
+    expect(crowded.closed.get("tools")!.joinedFiles).toHaveLength(N + 2);
+    const unfoldedTools = exploreBranches(null, crowd, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { hub: { limit: N, openConnected: new Set(["tools"]) } });
+    expect(cardsOf(unfoldedTools)).toEqual(expect.arrayContaining(["src/core/hub.ts", ...range("tools/t", N + 2)]));
+    expect(unfoldedTools.directories.get("tools")!.asked).toEqual({ users: N + 2, used: 0 });
     // A folder holding no joined file is no box: it stays counted among its parent's cells.
     expect(result.closed.has("quiet")).toBe(false);
     expect(result.directories.get("src/core")!.hidden.files).toEqual(["src/core/sibling.ts"]);
     holdsTheOracle(graph, result, ["src/core/hub.ts"]);
+    holdsTheOracle(crowd, unfoldedTools, ["src/core/hub.ts"]);
   });
 
   it("spends one budget nearest the pin first, a directory all or none", () => {

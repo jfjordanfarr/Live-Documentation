@@ -454,6 +454,12 @@ export function inspectedSymbolHtml(block: SymbolBlock, linkHandler: (href: stri
   };
   const items = [`Type: ${escapeHtml(block.kind)}${block.flags.length ? ` (${escapeHtml(block.flags.join(", "))})` : ""}`];
   if (block.source) items.push(`Source: ${linkHandler(`${block.source.path}#L${block.source.line}`, "source")}`);
+  for (const opening of block.openings ?? []) {
+    items.push(`Opening: ${code(opening.name)} (${escapeHtml(opening.kind)})`);
+  }
+  for (const contract of block.contracts ?? []) {
+    items.push(`Contract: ${code(contract.name)} (${escapeHtml(contract.kind)})`);
+  }
   for (const reference of block.references) {
     items.push(reference.role === "Parameters"
       ? `Parameters: ${reference.parameters.map(parameter => `${code(parameter.name)}: ${parameter.types.map(type).join(", ")}`).join("; ")}`

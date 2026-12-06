@@ -140,10 +140,13 @@ test("on the folded picture, a folder's joined files stand among its cells and a
     const label = document.querySelector<HTMLElement>(`#map-container .local-directory-label[data-directory="${directory}"]`);
     if (!label) return null;
     const joined = label.querySelector<HTMLElement>(".local-directory-joined");
+    const toggle = joined?.querySelector<HTMLButtonElement>("button.local-directory-joined__toggle") ?? null;
     const field = label.querySelector<HTMLElement>(".local-directory-field");
-    const marks = (field && field.getClientRects().length ? field : label.querySelector<HTMLElement>(".local-directory-cells"))?.querySelector<SVGElement>(".local-handle-cells") ?? null;
+    const marks = (field && field.getClientRects().length ? field : label.querySelector<HTMLElement>(".local-handle-cells"))?.querySelector<SVGElement>(".local-handle-cells") ?? null;
     return {
-      joined: joined ? [...joined.children].map(count => count.textContent) : [],
+      verb: toggle?.querySelector<HTMLElement>(".local-directory-joined__verb")?.textContent ?? null,
+      users: toggle?.querySelector<HTMLElement>(".local-directory-joined__users")?.textContent ?? null,
+      ariaLabel: toggle?.getAttribute("aria-label") ?? null,
       shown: joined ? joined.checkVisibility({ opacityProperty: true }) : false,
       told: marks ? { field: marks.hasAttribute("data-joined"), joined: marks.querySelectorAll(".local-cell[data-joined]").length, cells: marks.querySelectorAll(".local-cell").length } : null
     };
@@ -155,7 +158,9 @@ test("on the folded picture, a folder's joined files stand among its cells and a
     expect(await page.locator("#map-container .local-directory-closed").count(), `${where}: the closed boxes beside the pin's path`).toBe(6);
     const drawn = await line();
     expect(drawn, `${where}: ${commands} drawn, its line its own`).not.toBeNull();
-    expect(drawn!.joined, `${where}: its seventeen joined commands counted on its line`).toEqual(["+17"]);
+    expect(drawn!.verb, `${where}: working Show verb`).toBe("Show");
+    expect(drawn!.users, `${where}: its forty-nine joined commands counted on its line`).toBe("49");
+    expect(drawn!.ariaLabel, `${where}: accessible label names the folder and count`).toContain("Show 49 connected");
     if (!lod) {
       expect(drawn!.shown, "the count drawn").toBe(true);
       expect(drawn!.told?.field, "the field marks its joined cells").toBe(true);

@@ -40,4 +40,23 @@ describe("the inspected symbol in the reader", () => {
     expect(written).not.toContain("<h4><code>a\nb</code></h4>");
     expect(inspectedSymbolHtml(block, link)).not.toBe(written);
   });
+
+  it("renders attached external openings and contracts on inspected symbols", () => {
+    const doorway: SymbolBlock = {
+      name: "GetAlive",
+      kind: "method",
+      flags: [],
+      openings: [
+        { name: "GET alive", kind: "route" },
+        { name: "HEAD alive", kind: "route" }
+      ],
+      contracts: [{ name: "{urn:example}IHealth", kind: "service-contract" }],
+      references: [],
+      sections: []
+    };
+    const html = inspectedSymbolHtml(doorway, link);
+    expect(html).toContain("Opening: <code>GET alive</code> (route)");
+    expect(html).toContain("Opening: <code>HEAD alive</code> (route)");
+    expect(html).toContain("Contract: <code>{urn:example}IHealth</code> (service-contract)");
+  });
 });

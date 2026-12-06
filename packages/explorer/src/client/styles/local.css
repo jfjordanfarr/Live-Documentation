@@ -522,7 +522,7 @@ span.local-disclosure { cursor: default; }
    holds that, less where it does not, laid out of flow so that no box of the line follows it (from 2026-12-01 to
    2026-12-03 the handle's and the controls' own boxes took this height, and with it the label's held scale). */
 .local-directory-label { position: absolute; box-sizing: border-box; font-size: 13px; color: var(--text-panel-muted); pointer-events: none; --dir-scale: 1; --dir-hit-h: min(24px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 15) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 15) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale))); }
-.local-directory-row { display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: calc(100% / var(--dir-scale)); height: calc(var(--dir-line, 15) * 1px); line-height: calc(var(--dir-line, 15) * 1px); white-space: nowrap; transform: scale(var(--dir-scale)); transform-origin: left top; }
+.local-directory-row { position: relative; display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: calc(100% / var(--dir-scale)); height: calc(var(--dir-line, 15) * 1px); line-height: calc(var(--dir-line, 15) * 1px); white-space: nowrap; transform: scale(var(--dir-scale)); transform-origin: left top; }
 .local-directory-row > * { pointer-events: auto; }
 .local-directory-handle { display: inline-flex; flex: none; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .local-directory-row > .local-directory-handle { position: relative; flex: 0 1 auto; min-width: 0; height: 100%; justify-content: flex-start; text-align: left; line-height: inherit; }
@@ -544,19 +544,70 @@ span.local-disclosure { cursor: default; }
    taken it off the line. */
 .local-directory-label { --dir-controls: 54; }
 :is([data-lod="far"], [data-lod="overview"]) .local-directory-label { --dir-controls: 28; }
-/* A handle's counts of its files connected to the pins (Pin That Many Use, 2026-12-04) by the same rule: drawn whole
-   where the line holds the name (--dir-name), the counts (--dir-joined, measured) and the controls, with a unit to spare;
-   otherwise they take no room and are not drawn, so that the name leads its line and is never cut for them. */
+/* Hub folding's Show/Fold connected button on an expanded/encasing folder header (redesigned 2026-12-06):
+   - At reading zoom, sits on a dedicated sub-line inside the 60 px header strip (`top: 20px`) with the full
+     "Show/Fold ● N connected" wording so long folder names like `internationalization` never truncate and `⋯`
+     never spills past the right border.
+   - At middle/far zoom, wide folders (`.local-directory-label--joined-inline`, e.g. `src/commands`, `src/cli`,
+     `src/app`) place the pill inline beside the folder name at full 13 px (matching closed boxes' pills and leaving
+     generous air above child membranes like `core`), while narrow 1-card folders (`internationalization`, `core`)
+     keep a crisp full-size pill on Line 2 so it never vanishes and never truncates the name.
+   - At overview zoom (where the held folder name fills 54 px of the 60 px strip), moves inline and yields whole
+     (`--joined-fits: 0`) only if too narrow. */
 .local-directory-row > .local-directory-joined--handle {
-    --joined-fits: clamp(0, (var(--dir-room, 0) / var(--dir-scale) - var(--dir-controls) - var(--dir-name, 0) - var(--dir-joined, 0) - 1) * 1000, 1);
-    flex: none; overflow-x: clip; overflow-y: visible; max-width: calc(var(--joined-fits) * 100000px); opacity: var(--joined-fits);
+    position: absolute;
+    left: 0;
+    top: 20px;
+    z-index: 2;
+    max-width: 100%;
 }
-/* On the handle's line each count keeps to the line's height, as More does, and is pressed over the strip's --dir-hit-h
-   out of flow: a count 24 px tall stood out of the strip, over the membrane's edge and the card below it (the card
-   ladder's walk on this repository's still picture, 2026-12-04). Given way, each is as faded as the line holds it. */
-.local-directory-row > .local-directory-joined--handle > .local-disclosure { min-height: 0; height: calc(var(--dir-line, 15) * 1px); line-height: calc(var(--dir-line, 15) * 1px); opacity: inherit; }
-.local-directory-row > .local-directory-joined--handle > .local-disclosure::before { inset: 0; }
-.local-directory-row > .local-directory-joined--handle > button.local-disclosure::after { top: calc(50% - var(--dir-hit-h, 24px) / 2); height: var(--dir-hit-h, 24px); }
+.local-directory-label--has-joined > .local-directory-field {
+    left: calc(var(--dir-joined-sub, 0px) + 8px);
+}
+:is([data-lod="middle"], [data-lod="far"]) .local-directory-label--joined-inline .local-directory-row > .local-directory-joined--handle {
+    position: static;
+    top: auto;
+    left: auto;
+    flex: none;
+}
+:is([data-lod="middle"], [data-lod="far"]) .local-directory-label:not(.local-directory-label--joined-inline) .local-directory-row > .local-directory-joined--handle {
+    top: 14px;
+    /* Keep the sub-line pill crisp and legible on narrow long-name folders (where --dir-scale stepped down to hold
+       the full folder name) while staying strictly inside the 60 px header strip (never crowding a child membrane). */
+    transform: scale(clamp(0.8, calc(1.75 / var(--dir-scale, 1)), 1.35));
+    transform-origin: left top;
+}
+#map-viewport[data-reads="usesFirst"] :is([data-lod="middle"], [data-lod="far"]) .local-directory-label:not(.local-directory-label--joined-inline) .local-directory-row > .local-directory-joined--handle {
+    transform-origin: right top;
+}
+[data-lod="overview"] .local-directory-row > .local-directory-joined--handle {
+    position: static;
+    top: auto;
+    left: auto;
+    transform: none;
+    --joined-fits: clamp(0, (var(--dir-room, 0) / var(--dir-scale) - var(--dir-controls) - var(--dir-name, 0) - var(--dir-joined, 0) - 2) * 1000, 1);
+    flex: none;
+    overflow-x: clip;
+    overflow-y: visible;
+    max-width: calc(var(--joined-fits) * 100000px);
+    margin-left: calc((var(--joined-fits) - 1) * 4px);
+    opacity: var(--joined-fits);
+}
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-directory-row > .local-directory-joined--handle > .local-disclosure {
+    min-height: 0;
+    height: calc(var(--dir-line, 15) * 1px);
+    font-size: 13px;
+    line-height: calc(var(--dir-line, 15) * 1px);
+    padding-inline: 5px;
+    gap: 3px;
+    opacity: inherit;
+}
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-directory-row > .local-directory-joined--handle .local-directory-joined__icon { width: 10px; height: 10px; }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-directory-row > .local-directory-joined--handle .local-directory-joined__count { gap: 2px; }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-directory-row > .local-directory-joined--handle .local-directory-joined__dot { width: 5px; height: 5px; }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-directory-row > .local-directory-joined--handle > .local-disclosure::before { inset: 0; }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-directory-row > .local-directory-joined--handle > button.local-disclosure::after { top: calc(50% - var(--dir-hit-h, 24px) / 2); height: var(--dir-hit-h, 24px); }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-directory-joined__noun { display: none; }
 /* Hidden Files' cells (a trial, 2026-11-17): in place of the count, a mark for each file and directory the handle's
    directory does not draw, beside the handle and before More (card-factory.ts's createHiddenCells). The marks stand in
    the count's room (the root's rule of 2026-11-17): the handle asks first for the chevron and the directory's own name
@@ -622,22 +673,191 @@ span.local-disclosure { cursor: default; }
 .local-unsupported-place .local-directory-cells { position: relative; display: block; flex: 0 1 auto; width: 100%; height: 15px; }
 .local-unsupported-place .local-directory-cells-trigger { top: -4.5px; height: 24px; }
 .local-unsupported-place__count { flex: none; font-size: 11px; color: var(--text-panel-muted); white-space: nowrap; }
-/* The hub trial (2026-12-03): a closed directory's counts of its files joined to the pins, at its foot on the right, in
-   the key's two colours, the using side's and the offering side's; each a reveal in a card's manner, held clear of the
-   box's own click by its own. */
+/* Hub folding's Show/Fold connected pill control (redesigned 2026-12-06): one raised, unmistakable button with
+   directional unfold/fold icon, English verb ("Show" / "Fold"), role-coloured dot + count for each side, and
+   "connected" at reading zoom. Never renders a dead non-clickable span. */
 .local-directory-joined { display: inline-flex; align-items: center; gap: 4px; }
 .local-directory-joined--box { position: absolute; right: 8px; bottom: 6px; z-index: 1; }
-/* A box that counts keeps room down for two lines of its name and the counts' own at the floor's scale (COUNTED_ROOM): the
-   room measured from the content's top to the air above the foot, its top padding, the air and its two borders. */
-.local-directory-closed--counted { min-height: calc((var(--closed-counted-room, 99) + 10 + 2 + 2) * 1px); }
-.local-directory-joined .local-disclosure { margin-top: 0; min-height: 24px; font-weight: 600; border-radius: 6px; background: rgba(var(--ground-sheen-rgb), 0.06); }
-/* Each count is pressed over 24 px down about its middle and at least 24 across, out of flow (2026-12-04). */
+.local-directory-joined .local-disclosure.local-directory-joined__toggle {
+    margin-top: 0;
+    min-height: 24px;
+    padding-inline: 7px;
+    gap: 5px;
+    border-radius: 5px;
+    background: var(--ground-control);
+    color: var(--text-normal);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.local-directory-joined .local-disclosure.local-directory-joined__toggle::before {
+    inset: 0;
+    border-color: var(--line-interactive);
+    border-radius: 5px;
+}
+.local-directory-joined .local-disclosure.local-directory-joined__toggle:hover {
+    background: var(--selected-subtle);
+    color: var(--text-strong);
+}
+.local-directory-joined .local-disclosure.local-directory-joined__toggle:hover::before {
+    border-color: var(--state-selected);
+}
+.local-directory-joined .local-disclosure.local-directory-joined__toggle[aria-pressed="true"] {
+    background: var(--selected-subtle);
+    color: var(--text-strong);
+}
+.local-directory-joined .local-disclosure.local-directory-joined__toggle[aria-pressed="true"]::before {
+    border-color: rgba(var(--state-selected-rgb), 0.55);
+}
+/* Press target reaches >= 24 px vertically and across, out of flow. */
 .local-directory-joined .local-disclosure::after { content: ""; position: absolute; top: calc(50% - 12px); left: min(0px, calc(50% - 12px)); right: min(0px, calc(50% - 12px)); height: 24px; }
-/* A count that is said and not offered (its press would draw nothing more): the figure alone, no pill, no press area. */
-.local-directory-joined .local-directory-joined__said { display: inline-flex; align-items: center; background: none; cursor: inherit; }
-.local-directory-joined .local-directory-joined__said::after { content: none; }
-.local-directory-joined .local-directory-joined__users { color: var(--role-uses); }
-.local-directory-joined .local-directory-joined__used { color: var(--role-offers); }
+.local-directory-joined__icon { flex: none; opacity: 0.9; }
+.local-directory-joined__verb { flex: none; }
+.local-directory-joined__count { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.local-directory-joined__dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.local-directory-joined__users > .local-directory-joined__dot { background: var(--role-uses); }
+.local-directory-joined__used > .local-directory-joined__dot { background: var(--role-offers); }
+.local-directory-joined__more,
+.local-directory-joined__noun { font-weight: 500; color: var(--text-secondary); }
+.local-directory-joined__toggle:hover :is(.local-directory-joined__more, .local-directory-joined__noun),
+.local-directory-joined__toggle[aria-pressed="true"] :is(.local-directory-joined__more, .local-directory-joined__noun) { color: var(--text-normal); }
+
+/* Connected-files picker for flat folders past EXPLICIT_UNFOLD_DIRECT_LIMIT. */
+.local-connected-picker__show-all {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(var(--state-selected-rgb), 0.55);
+    border-radius: 6px;
+    background: var(--selected-subtle);
+    color: var(--text-strong);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.local-connected-picker__show-all:hover,
+.local-connected-picker__show-all:focus-visible {
+    border-color: var(--state-selected);
+    background: rgba(var(--state-selected-rgb), 0.2);
+    outline: none;
+}
+.local-connected-picker__show-all:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 2px; }
+.local-connected-picker__filter {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 6px;
+    padding: 6px 8px;
+    border: 1px solid var(--line-interactive);
+    border-radius: 5px;
+    background: var(--ground-surface);
+    color: var(--text-normal);
+    font: inherit;
+    font-size: 12px;
+}
+.local-connected-picker__filter:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+
+/* Sunlit (light palettes) / Moonlit (dark palettes) external doorway symbol rows (2026-12-06):
+   where light from the World Map actually shines into the Local Map on symbols serving external openings
+   (HTTP routes, hosted SOAP contracts, SQL procedures/tables). Zero hardcoded hues — driven solely by palette
+   `--doorway-*` custom properties. Shared-library contracts without openings never receive `.symbol-doorway`. */
+.local-slot-card .symbol-row.symbol-doorway {
+    position: relative;
+    border-radius: 5px;
+    background: linear-gradient(
+        102deg,
+        rgba(var(--doorway-beam-rgb), 0.38) 0%,
+        rgba(var(--doorway-wash-rgb), 0.22) 42%,
+        rgba(var(--doorway-wash-rgb), 0.08) 80%,
+        transparent 100%
+    );
+    box-shadow:
+        inset 3.5px 0 0 var(--doorway-beam),
+        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.34),
+        -4px 0 16px -2px rgba(var(--doorway-beam-rgb), 0.44);
+}
+html[data-ground="light"] .local-slot-card .symbol-row.symbol-doorway {
+    background: linear-gradient(
+        102deg,
+        rgba(var(--doorway-wash-rgb), 0.68) 0%,
+        rgba(var(--doorway-wash-rgb), 0.36) 46%,
+        rgba(var(--doorway-wash-rgb), 0.12) 84%,
+        transparent 100%
+    );
+    box-shadow:
+        inset 4px 0 0 var(--doorway-beam),
+        inset 0 0 0 1px rgba(var(--doorway-beam-rgb), 0.48),
+        -4px 0 14px -2px rgba(var(--doorway-wash-rgb), 0.72);
+}
+.symbol-hover-active .local-slot-card .symbol-row.symbol-doorway:not(.symbol-highlighted) {
+    box-shadow: inset 3px 0 0 rgba(var(--doorway-beam-rgb), 0.35);
+    background: linear-gradient(102deg, rgba(var(--doorway-wash-rgb), 0.08) 0%, transparent 70%);
+}
+[data-lod="overview"] .local-slot-card .symbol-row.symbol-doorway:not(.symbol-pinned-named) {
+    background: none;
+    box-shadow: none;
+}
+.symbol-doorway-badge {
+    grid-column: 2;
+    contain: inline-size;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 17px;
+    line-height: 17px;
+    box-sizing: border-box;
+    padding: 0 5px 0 4px;
+    border-radius: 3px;
+    border: 1px solid rgba(var(--doorway-beam-rgb), 0.42);
+    background: rgba(var(--doorway-wash-rgb), 0.18);
+    color: var(--doorway-text);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+}
+html[data-ground="light"] .symbol-doorway-badge {
+    border-color: rgba(var(--doorway-beam-rgb), 0.52);
+    background: rgba(var(--doorway-wash-rgb), 0.40);
+}
+.symbol-doorway-badge__icon {
+    flex: none;
+    color: var(--doorway-beam);
+}
+html[data-ground="light"] .symbol-doorway-badge__icon {
+    color: var(--doorway-text);
+}
+.symbol-doorway-badge__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 9.5px;
+    letter-spacing: -0.01em;
+}
+.symbol-doorway-badge__more {
+    flex: none;
+    margin-left: auto;
+    padding: 0 4px;
+    border-radius: 2px;
+    background: rgba(var(--doorway-beam-rgb), 0.22);
+    color: var(--doorway-text);
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+html[data-ground="light"] .symbol-doorway-badge__more {
+    background: rgba(var(--doorway-beam-rgb), 0.24);
+}
 /* Where a directory's cells hold files joined to the pins, the rest fade ("Fade the irrelevant rather than boosting the
    relevant"); a pointer on the line brings them back. */
 .local-handle-cells[data-joined]:not(:hover) .local-cell:not([data-joined]) { opacity: 0.25; }
@@ -692,6 +912,8 @@ span.local-disclosure { cursor: default; }
 :is([data-lod="far"], [data-lod="overview"]) .local-directory-ancestors { display: none; }
 /* A closed directory's whole box opens it; its name, after a disclosure chevron pointing right, is the handle that says so. */
 .local-directory-closed { box-sizing: border-box; width: 100%; min-width: 160px; position: relative; padding: 10px 12px; border: 1px solid var(--line-border); border-radius: 12px; background: rgba(var(--ground-sheen-rgb), 0.019608); color: var(--text-panel-muted); cursor: pointer; box-shadow: 4px 4px 0 -1px var(--ground-deep), 4px 4px 0 0 var(--line-border); }
+/* A counted closed box keeps generous bottom padding around its name and Show button across all zoom looks (including 2-line names). */
+.local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: calc((var(--closed-counted-room, 99) + 28) * 1px); }
 .local-directory-closed:hover { border-color: var(--state-selected); color: var(--text-normal); }
 /* The name needs no press area of its own: a press anywhere on the box opens the directory, as the name does. From
    2026-12-01 to 2026-12-03 it was given one by a padding taken back by margins, 10 px about it at reading and down to
@@ -773,10 +995,10 @@ span.local-disclosure { cursor: default; }
    --text-panel-muted) rather than opacity: 0.5, lifting to --text-card-symbol-name on hover/focus-within; their
    prose/kept lines step one tone quieter (--text-subtle, >= 4.5:1 AA) so symbol names always lead their prose.
    Globally unconnected rows also quiet their unwired anchor dots and drop the whole-file pin outline unless pinned. */
-#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) .symbol-label {
+#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted):not(.symbol-doorway) .symbol-label {
     color: var(--text-card-unconnected, var(--text-panel-muted));
 }
-#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) :is(.local-reading-block, .local-row-kept) {
+#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted):not(.symbol-doorway) :is(.local-reading-block, .local-row-kept) {
     color: var(--text-subtle);
 }
 #map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) .symbol-label-wrapper:is(:hover, :focus-within) .symbol-label {
@@ -1092,6 +1314,7 @@ html[data-ground="light"] .map-edge-right { width: 32px; background: linear-grad
 /* A directory's line starts at its membrane's first corner, which a mirrored picture shows at the right: the line keeps
    its order, since its words still read from the left, and stands against the right end of its label. */
 #map-viewport[data-reads="usesFirst"] .local-directory-row { justify-content: flex-end; margin-left: calc(100% - 100% / var(--dir-scale)); transform-origin: right top; }
+#map-viewport[data-reads="usesFirst"] .local-directory-row > .local-directory-joined--handle { left: auto; right: 0; }
 /* Hidden-file cells under the name hold only marks and transparent hit boxes, no text: reflecting the field keeps
    them anchored directly beneath their mirrored directory handle and keeps every button's hit box aligned to its mark. */
 #map-viewport[data-reads="usesFirst"] .local-directory-field { scale: -1 1; }

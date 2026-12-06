@@ -201,6 +201,13 @@
 /* A symbol row keeps its allotment in every band; when the slot leaves, its track stays and takes the room below, so the
    name keeps the row's top (measured 2026-11-06: an alignment to the centre had no free space to act on). */
 .local-slot-card .symbol-row:not(.internals-row) { height: calc(32px + var(--slot-lines, 2) * 17px); grid-template-rows: auto minmax(0, 1fr); align-content: start; }
+/* Doorway rows carry a compact single-line route/opening badge below the symbol name while preserving the exact
+   44 px short-row and 66 px described-row heights so layout-lab card geometry stays pixel-identical. */
+.local-slot-card .symbol-row.symbol-doorway:not(.internals-row) { grid-template-rows: auto auto minmax(0, 1fr); }
+.local-slot-card .symbol-row.symbol-doorway.local-row-short .symbol-doorway-badge { margin-top: -2px; }
+.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .symbol-doorway-badge { height: 16px; line-height: 16px; margin-top: -3px; margin-bottom: -4px; }
+.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .local-reading-slot { padding: 0 2px 2px; font-size: 11px; line-height: 14px; }
+.local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .local-reading-slot .local-reading-prose { height: calc(var(--slot-lines, 2) * 14px); }
 /* A symbol whose description is not shown, none written or folded with its book, has a short row and no slot (the
    owner, 2026-11-13: "symbols with no description shown to occupy less vertical space on their row"), as tall as its
    head needs at the connections look: the row's More held at the look's 2.2, which also holds one line of its name,
@@ -214,7 +221,7 @@
 /* The middle band's tier: the descriptions and the badges, and the header's path, directory line, test chips and
    counts, so that the file's name has the header's room (Turn 11); the far band's: the row's Pin, the cycle link and the
    disclosure, and every node control but More. */
-:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .node-path, .node-directory, .node-tests, .node-meta) { visibility: hidden; }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .symbol-doorway-badge, .node-path, .node-directory, .node-tests, .node-meta) { visibility: hidden; }
 /* A row's Pin stands through the middle band, so that a symbol can be pinned two steps out as close up (the owner,
    Turn 9: "the symbol buttons too when we can"), and folds into the row's More beyond it, whose menu pins and unpins;
    More stands on every row through the far band (Turn 17), the one held button a row keeps, which is also the phone's
@@ -368,10 +375,15 @@
 [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed > .local-directory-joined--box > .local-disclosure {
     min-height: 0;
     height: calc(var(--closed-line, 15) * 1px);
-    padding-inline: 4px;
+    padding-inline: 3px;
+    gap: 3px;
     font-size: 13px;
     line-height: calc(var(--closed-line, 15) * 1px);
 }
+[data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed > .local-directory-joined--box .local-directory-joined__icon { width: 10px; height: 10px; }
+[data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed > .local-directory-joined--box .local-directory-joined__count { gap: 2px; }
+[data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed > .local-directory-joined--box .local-directory-joined__dot { width: 5px; height: 5px; }
+[data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed > .local-directory-joined--box .local-directory-joined__noun { display: none; }
 /* Counts the box holds nowhere at a look, beside its name or on their own line, give way there, whole: the name leads. */
 [data-looks="three"][data-lod="far"] .local-directory-closed.local-counts-gone-connections > .local-directory-joined--box,
 [data-looks="three"][data-lod="overview"] .local-directory-closed.local-counts-gone-overview > .local-directory-joined--box { display: none; }

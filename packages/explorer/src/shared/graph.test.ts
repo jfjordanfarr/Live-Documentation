@@ -94,4 +94,98 @@ describe("the stats' reference total", () => {
       expect.objectContaining({ sourceSymbol: "send", targetSymbol: "Widget", kind: "type-reference" })
     ]);
   });
+
+  it("threads symbol kind, openings, and contracts onto publicSymbolsExtended for both routes and shared contracts", () => {
+    const graph = deriveLiveDocGraph([
+      doc("Gateway/Controllers/PaymentsController.cs", {
+        symbols: [
+          {
+            name: "Post",
+            slug: "symbol-post",
+            kind: "method",
+            flags: [],
+            openings: [{ name: "POST api/payments", kind: "route" }],
+            references: [],
+            sections: []
+          },
+          {
+            name: "GetAlive",
+            slug: "symbol-getalive",
+            kind: "method",
+            flags: [],
+            openings: [
+              { name: "GET alive", kind: "route" },
+              { name: "HEAD alive", kind: "route" }
+            ],
+            references: [],
+            sections: []
+          }
+        ]
+      }),
+      doc("Contracts/IPaymentHub.cs", {
+        symbols: [
+          {
+            name: "IPaymentHub",
+            slug: "symbol-ipaymenthub",
+            kind: "interface",
+            flags: [],
+            contracts: [{ name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }],
+            references: [],
+            sections: []
+          }
+        ]
+      }),
+      doc("Database/SqlServer/dbo.usp_PostPayment.sql", {
+        symbols: [
+          {
+            name: "dbo.usp_PostPayment",
+            slug: "symbol-dbousp_postpayment",
+            kind: "procedure",
+            flags: [],
+            references: [],
+            sections: []
+          }
+        ]
+      })
+    ], location);
+
+    const projected = explorerGraphOf(graph);
+    const controller = projected.nodes.find(node => node.id === "Gateway/Controllers/PaymentsController.cs")!;
+    expect(controller.publicSymbolsExtended).toEqual([
+      {
+        name: "Post",
+        anchor: "symbol-post",
+        kind: "method",
+        openings: [{ name: "POST api/payments", kind: "route" }]
+      },
+      {
+        name: "GetAlive",
+        anchor: "symbol-getalive",
+        kind: "method",
+        openings: [
+          { name: "GET alive", kind: "route" },
+          { name: "HEAD alive", kind: "route" }
+        ]
+      }
+    ]);
+
+    const contract = projected.nodes.find(node => node.id === "Contracts/IPaymentHub.cs")!;
+    expect(contract.publicSymbolsExtended).toEqual([
+      {
+        name: "IPaymentHub",
+        anchor: "symbol-ipaymenthub",
+        kind: "interface",
+        contracts: [{ name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }]
+      }
+    ]);
+
+    const proc = projected.nodes.find(node => node.id === "Database/SqlServer/dbo.usp_PostPayment.sql")!;
+    expect(proc.publicSymbolsExtended).toEqual([
+      {
+        name: "dbo.usp_PostPayment",
+        anchor: "symbol-dbousp_postpayment",
+        kind: "procedure"
+      }
+    ]);
+  });
 });
