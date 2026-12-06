@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-12-05T22:18:47.189Z
+- Generated At: 2026-12-06T05:59:59.925Z
 
 ## Authored
 ### Purpose
@@ -153,11 +153,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`frame-clock.createFrameClock`](./frame-clock.ts.mdmd.md#symbol-createframeclock)
 - [`ladder-steps.LOOK_BANDS`](./ladder-steps.ts.mdmd.md#symbol-look_bands)
 - [`ladder-steps.LOOK_SCALES`](./ladder-steps.ts.mdmd.md#symbol-look_scales)
-- [`ladder-steps.LadderBand`](./ladder-steps.ts.mdmd.md#symbol-ladderband-type) (type-only)
 - [`ladder-steps.ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type) (type-only)
-- [`ladder-steps.ladderBand`](./ladder-steps.ts.mdmd.md#symbol-ladderband-function)
-- [`ladder-steps.ladderScales`](./ladder-steps.ts.mdmd.md#symbol-ladderscales-function)
-- [`ladder-steps.ladderStep`](./ladder-steps.ts.mdmd.md#symbol-ladderstep)
 - [`ladder-steps.zoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-function)
 - [`layout-measure.Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds) (type-only)
 - [`layout-measure.Frame`](./layout-measure.ts.mdmd.md#symbol-frame) (type-only)

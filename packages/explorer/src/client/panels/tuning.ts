@@ -5,12 +5,11 @@
  * for bezier curves, click behavior, visual options, and Local Map settings.
  */
 
-import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
+import { applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, HUB_PINS, WHILE_MOVING, type ExplorerState, type FrameChoice } from "../types";
-import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
-import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
+import { ARRIVAL_WAITS, ARRIVALS, CHANGE_EMPHASES, DIRECTION_MARKS, FRAME_CHOICES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, STRUCTURE_LINES, WAY_DOWNS, WHILE_MOVING, type ExplorerState, type FrameChoice } from "../types";
+import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
 
 /** Callback for when tuning values change; told the press when the change is Reset to defaults or its taking back. */
@@ -64,25 +63,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       id: `tuning-force-${name}`, get: () => state.tuning.forceGraph[key], set: (value: number) => { state.tuning.forceGraph[key] = value; }
     }))
   ];
-  const hopsInput = document.getElementById("tuning-force-hops") as HTMLInputElement | null;
-  /**
-   * Hops Shown reads the hops the picture is drawn at (`hopsDrawn`, 2026-11-27), as the toolbar's Hops does. With Group
-   * Wrappers Off, and in the structure layout, zero is not offered: the range reads one where zero is chosen, its track
-   * below one is faded as a control not offered is and the thumb does not rest there, and its sentence says why
-   * (`whyFewestHops`). The choice itself is kept, so zero is zero again in Flow with a wrapper on.
-   */
-  const syncHops = (): void => {
-    if (!hopsInput) return;
-    const tuning = state.tuning.forceGraph;
-    tuning.hops = clampToInput(hopsInput, tuning.hops);
-    setSlider(hopsInput, "tuning-force-hops-value", hopsDrawn(tuning, state.spatialLayout));
-    const least = Number(hopsInput.min), fewest = leastHopsDrawn(tuning.groupWrappers, state.spatialLayout);
-    const withheld = fewest > least, why = whyFewestHops(tuning.groupWrappers, state.spatialLayout);
-    hopsInput.toggleAttribute("data-fewest", withheld);
-    hopsInput.style.setProperty("--unoffered", String(withheld ? (fewest - least) / (Number(hopsInput.max) - least) : 0));
-    sayOfControl("tuning-force-hops", why ? `${TUNING_HELP["tuning-force-hops"]} ${why}` : TUNING_HELP["tuning-force-hops"]);
-  };
-
   const stubFactorInput = document.getElementById("tuning-stub-factor") as HTMLInputElement | null;
   const stubMinInput = document.getElementById("tuning-stub-min") as HTMLInputElement | null;
   const stubMaxOffsetInput = document.getElementById("tuning-stub-max-offset") as HTMLInputElement | null;
@@ -96,43 +76,18 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const laceWidthInput = document.getElementById("tuning-lace-width") as HTMLInputElement | null;
   const symbolOrderSelect = document.getElementById("tuning-symbol-order") as HTMLSelectElement | null;
   const moveMsInput = document.getElementById("tuning-move-ms") as HTMLInputElement | null;
-  const moveClockSelect = document.getElementById("tuning-move-clock") as HTMLSelectElement | null;
-  const holdStillSelect = document.getElementById("tuning-hold-still") as HTMLSelectElement | null;
-  const cardTextSelect = document.getElementById("tuning-card-text") as HTMLSelectElement | null;
-  const zoomLooksSelect = document.getElementById("tuning-zoom-looks") as HTMLSelectElement | null;
-  const directoryLayoutSelect = document.getElementById("tuning-directory-layout") as HTMLSelectElement | null;
-  const flowAncestorsSelect = document.getElementById("tuning-flow-ancestors") as HTMLSelectElement | null;
-  const closedDirectorySelect = document.getElementById("tuning-closed-directory") as HTMLSelectElement | null;
-  const closedShapeSelect = document.getElementById("tuning-closed-shape") as HTMLSelectElement | null;
-  const closedCellsSelect = document.getElementById("tuning-closed-cells") as HTMLSelectElement | null;
-  const hiddenFilesSelect = document.getElementById("tuning-hidden-files") as HTMLSelectElement | null;
   const arrivalSelect = document.getElementById("tuning-arrival") as HTMLSelectElement | null;
   const arrivalWaitsSelect = document.getElementById("tuning-arrival-waits") as HTMLSelectElement | null;
   const arrivalRestInput = document.getElementById("tuning-arrival-rest") as HTMLInputElement | null;
   const framingSelect = document.getElementById("tuning-framing") as HTMLSelectElement | null;
   const stepSelect = document.getElementById("tuning-step") as HTMLSelectElement | null;
-  const cutCountedSelect = document.getElementById("tuning-cut-counted") as HTMLSelectElement | null;
-  const wireAnswersSelect = document.getElementById("tuning-wire-answers") as HTMLSelectElement | null;
   const directionMarksSelect = document.getElementById("tuning-direction-marks") as HTMLSelectElement | null;
   const wayDownSelect = document.getElementById("tuning-way-down") as HTMLSelectElement | null;
-  const mirrorTurnSelect = document.getElementById("tuning-mirror-turn") as HTMLSelectElement | null;
-  const unconnectedSelect = document.getElementById("tuning-unconnected") as HTMLSelectElement | null;
-  const backingMarksSelect = document.getElementById("tuning-backing-marks") as HTMLSelectElement | null;
   const paletteSelect = document.getElementById("tuning-palette") as HTMLSelectElement | null;
   const marblesSelect = document.getElementById("tuning-marbles") as HTMLSelectElement | null;
   const whileMovingSelect = document.getElementById("tuning-while-moving") as HTMLSelectElement | null;
   const frameSelect = document.getElementById("tuning-frame") as HTMLSelectElement | null;
-  /**
-   * The skin's shape and its cells' colour are choices of the cells alone: shown only while a closed directory's skin or
-   * a handle's hidden files draw them.
-   */
-  const syncClosedChoices = (): void => {
-    const { closedDirectory, hiddenFiles } = state.tuning.localMap;
-    for (const row of document.querySelectorAll<HTMLElement>("[data-closed-cells-only]")) row.hidden = closedDirectory !== "cells" && hiddenFiles === "count";
-  };
-  const overviewFilesSelect = document.getElementById("tuning-overview-files") as HTMLSelectElement | null;
   const hubPinsSelect = document.getElementById("tuning-hub-pins") as HTMLSelectElement | null;
-  const descriptionsZoomedOutSelect = document.getElementById("tuning-descriptions-zoomed-out") as HTMLSelectElement | null;
   const slotLinesInput = document.getElementById("tuning-slot-lines") as HTMLInputElement | null;
   const textResistanceInput = document.getElementById("tuning-text-resistance") as HTMLInputElement | null;
   const controlResistanceInput = document.getElementById("tuning-control-resistance") as HTMLInputElement | null;
@@ -152,11 +107,9 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const historyPlayRateInput = document.getElementById("tuning-history-play-rate") as HTMLInputElement | null;
   const historyChangeEmphasisSelect = document.getElementById("tuning-history-change-emphasis") as HTMLSelectElement | null;
   const groupWrappersSelect = document.getElementById("tuning-force-group-wrappers") as HTMLSelectElement | null;
-  const beyondHopsSelect = document.getElementById("tuning-force-beyond-hops") as HTMLSelectElement | null;
   const scanGrowthSelect = document.getElementById("tuning-force-scan-growth") as HTMLSelectElement | null;
   const scanPaceSelect = document.getElementById("tuning-force-scan-pace") as HTMLSelectElement | null;
   const structureLinesSelect = document.getElementById("tuning-force-structure-lines") as HTMLSelectElement | null;
-  const structureMembersSelect = document.getElementById("tuning-force-structure-members") as HTMLSelectElement | null;
 
   const wireSlider = (input: HTMLInputElement | null, outputId: string, setter: (v: number) => void): void => {
     if (!input) return;
@@ -226,7 +179,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     for (const slider of packingSliders) {
       slider.set(setSlider(document.getElementById(slider.id) as HTMLInputElement | null, `${slider.id}-value`, slider.get()));
     }
-    syncHops();
     state.tuning.bezier.stubFactor = setSlider(stubFactorInput, "tuning-stub-factor-value", state.tuning.bezier.stubFactor);
     state.tuning.bezier.stubMin = setSlider(stubMinInput, "tuning-stub-min-value", state.tuning.bezier.stubMin);
     state.tuning.bezier.stubMaxOffset = setSlider(stubMaxOffsetInput, "tuning-stub-max-offset-value", state.tuning.bezier.stubMaxOffset);
@@ -241,37 +193,18 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     state.tuning.localMap.laceWidth = setSlider(laceWidthInput, "tuning-lace-width-value", state.tuning.localMap.laceWidth);
     if (symbolOrderSelect) symbolOrderSelect.value = state.tuning.localMap.symbolOrder;
     state.tuning.localMap.moveMs = setSlider(moveMsInput, "tuning-move-ms-value", state.tuning.localMap.moveMs, v => String(v));
-    if (moveClockSelect) moveClockSelect.value = state.tuning.localMap.moveClock;
-    if (holdStillSelect) holdStillSelect.value = state.tuning.localMap.holdStill;
-    if (cardTextSelect) cardTextSelect.value = state.tuning.localMap.cardText;
-    if (zoomLooksSelect) zoomLooksSelect.value = state.tuning.localMap.zoomLooks;
-    if (directoryLayoutSelect) directoryLayoutSelect.value = state.tuning.localMap.directoryLayout;
-    if (flowAncestorsSelect) flowAncestorsSelect.value = state.tuning.localMap.flowAncestors;
-    if (closedDirectorySelect) closedDirectorySelect.value = state.tuning.localMap.closedDirectory;
-    if (closedShapeSelect) closedShapeSelect.value = state.tuning.localMap.closedShape;
-    if (closedCellsSelect) closedCellsSelect.value = state.tuning.localMap.closedCells;
-    if (hiddenFilesSelect) hiddenFilesSelect.value = state.tuning.localMap.hiddenFiles;
     if (arrivalSelect) arrivalSelect.value = state.tuning.localMap.arrival;
     if (arrivalWaitsSelect) arrivalWaitsSelect.value = state.tuning.localMap.arrivalWaits;
     state.tuning.localMap.arrivalRest = setSlider(arrivalRestInput, "tuning-arrival-rest-value", state.tuning.localMap.arrivalRest, v => String(v));
     if (framingSelect) framingSelect.value = state.tuning.localMap.framing;
     if (stepSelect) stepSelect.value = state.tuning.localMap.step;
-    if (cutCountedSelect) cutCountedSelect.value = state.tuning.localMap.cutCounted;
-    if (wireAnswersSelect) wireAnswersSelect.value = state.tuning.localMap.wireAnswers;
     if (directionMarksSelect) directionMarksSelect.value = state.tuning.localMap.directionMarks;
     if (wayDownSelect) wayDownSelect.value = state.tuning.localMap.wayDown;
-    if (mirrorTurnSelect) mirrorTurnSelect.value = state.tuning.localMap.mirrorTurn;
-    if (unconnectedSelect) unconnectedSelect.value = state.tuning.localMap.unconnected;
-    if (backingMarksSelect) backingMarksSelect.value = state.tuning.localMap.backingMarks;
-    applyBackingMarks(state.tuning.localMap.backingMarks);
     if (paletteSelect) paletteSelect.value = state.tuning.appearance.palette;
     if (marblesSelect) marblesSelect.value = state.tuning.appearance.marbles;
     if (whileMovingSelect) whileMovingSelect.value = state.tuning.appearance.whileMoving;
     if (frameSelect) frameSelect.value = state.tuning.appearance.frame;
-    syncClosedChoices();
-    if (overviewFilesSelect) overviewFilesSelect.value = state.tuning.localMap.overviewFiles;
     if (hubPinsSelect) hubPinsSelect.value = state.tuning.localMap.hubPins;
-    if (descriptionsZoomedOutSelect) descriptionsZoomedOutSelect.value = state.tuning.localMap.descriptionsZoomedOut;
     state.tuning.localMap.slotLines = setSlider(slotLinesInput, "tuning-slot-lines-value", state.tuning.localMap.slotLines, v => String(v));
     state.tuning.localMap.textResistance = setSlider(textResistanceInput, "tuning-text-resistance-value", state.tuning.localMap.textResistance, v => String(v));
     state.tuning.localMap.controlResistance = setSlider(controlResistanceInput, "tuning-control-resistance-value", state.tuning.localMap.controlResistance, v => String(v));
@@ -290,11 +223,9 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     state.tuning.history.playRate = setSlider(historyPlayRateInput, "tuning-history-play-rate-value", state.tuning.history.playRate, v => String(v));
     if (historyChangeEmphasisSelect) historyChangeEmphasisSelect.value = state.tuning.history.changeEmphasis;
     if (groupWrappersSelect) groupWrappersSelect.value = state.tuning.forceGraph.groupWrappers;
-    if (beyondHopsSelect) beyondHopsSelect.value = state.tuning.forceGraph.beyondHops;
     if (scanGrowthSelect) scanGrowthSelect.value = state.tuning.forceGraph.scanGrowth;
     if (scanPaceSelect) scanPaceSelect.value = state.tuning.forceGraph.scanPace;
     if (structureLinesSelect) structureLinesSelect.value = state.tuning.forceGraph.structureLines;
-    if (structureMembersSelect) structureMembersSelect.value = state.tuning.forceGraph.structureMembers;
 
     // Set CSS custom properties on document root so they cascade to both views
     document.documentElement.style.setProperty("--local-column-gap", `${state.tuning.localMap.columnGap}px`);
@@ -331,76 +262,13 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     });
   }
 
-  // The move's length and the card it holds still take effect at the next change of picture; nothing redraws now.
+  // The move's length takes effect at the next change of picture; nothing redraws now.
   if (moveMsInput) {
     const output = document.getElementById("tuning-move-ms-value") as HTMLOutputElement | null;
     moveMsInput.addEventListener("input", () => {
       state.tuning.localMap.moveMs = parseFloat(moveMsInput.value);
       if (output) output.textContent = moveMsInput.value;
       onTuningChange();
-    });
-  }
-  // Move Clock (a trial of 2026-11-30) likewise takes effect at the next move.
-  if (moveClockSelect) {
-    moveClockSelect.addEventListener("change", () => {
-      state.tuning.localMap.moveClock = MOVE_CLOCKS.find(choice => choice === moveClockSelect.value) ?? MOVE_CLOCKS[0];
-      onTuningChange();
-    });
-  }
-  if (holdStillSelect) {
-    holdStillSelect.addEventListener("change", () => {
-      state.tuning.localMap.holdStill = holdStillSelect.value === "hover" ? "hover" : "click";
-      onTuningChange();
-    });
-  }
-  // The card's composition changes every card's drawing and box: the view re-renders.
-  if (cardTextSelect) {
-    cardTextSelect.addEventListener("change", () => {
-      state.tuning.localMap.cardText = cardTextSelect.value === "slot" ? "slot" : "grow";
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // The looks a slot card takes as the map zooms out change how each card's held header is chosen: the view re-renders.
-  if (zoomLooksSelect) {
-    zoomLooksSelect.addEventListener("change", () => {
-      state.tuning.localMap.zoomLooks = zoomLooksSelect.value === "stepped" ? "stepped" : "three";
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // How an opened directory stands changes which cards are ranked and which lines are drawn: the view re-renders.
-  if (directoryLayoutSelect) {
-    directoryLayoutSelect.addEventListener("change", () => {
-      state.tuning.localMap.directoryLayout = DIRECTORY_LAYOUTS.find(choice => choice === directoryLayoutSelect.value) ?? DIRECTORY_LAYOUTS[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // Whether Flow propagates to ancestor folders changes ancestor columns and loose-file placement: the view re-renders.
-  if (flowAncestorsSelect) {
-    flowAncestorsSelect.addEventListener("change", () => {
-      state.tuning.localMap.flowAncestors = FLOW_ANCESTORS.find(choice => choice === flowAncestorsSelect.value) ?? FLOW_ANCESTORS[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // How a closed directory is drawn changes its box's drawing, never its size: the view re-renders.
-  if (closedDirectorySelect) {
-    closedDirectorySelect.addEventListener("change", () => {
-      state.tuning.localMap.closedDirectory = CLOSED_DIRECTORY_LOOKS.find(choice => choice === closedDirectorySelect.value) ?? CLOSED_DIRECTORY_LOOKS[0];
-      syncClosedChoices();
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // What an encasing directory's handle says of what it does not draw changes the handle's drawing, never a size.
-  if (hiddenFilesSelect) {
-    hiddenFilesSelect.addEventListener("change", () => {
-      state.tuning.localMap.hiddenFiles = HIDDEN_FILES_LOOKS.find(choice => choice === hiddenFilesSelect.value) ?? HIDDEN_FILES_LOOKS[0];
-      syncClosedChoices();
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
     });
   }
   // How the camera meets a new subject changes no picture: the next arrival reads it.
@@ -438,29 +306,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       onTuningChange();
     });
   }
-  // How the mirror moves changes no picture: the next press of the toolbar's mirror button reads it.
-  if (mirrorTurnSelect) {
-    mirrorTurnSelect.addEventListener("change", () => {
-      state.tuning.localMap.mirrorTurn = MIRROR_TURNS.find(choice => choice === mirrorTurnSelect.value) ?? MIRROR_TURNS[0];
-      onTuningChange();
-    });
-  }
-  // What a card pinned whole does with its unconnected rows changes its height when they fold: the view re-renders.
-  if (unconnectedSelect) {
-    unconnectedSelect.addEventListener("change", () => {
-      state.tuning.localMap.unconnected = UNCONNECTED_ROWS.find(choice => choice === unconnectedSelect.value) ?? UNCONNECTED_ROWS[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // How a card marks its backing changes only how its marks are drawn, never a box: taken at once, nothing laid out.
-  if (backingMarksSelect) {
-    backingMarksSelect.addEventListener("change", () => {
-      state.tuning.localMap.backingMarks = BACKING_MARKS.find(choice => choice === backingMarksSelect.value) ?? BACKING_MARKS[0];
-      applyBackingMarks(state.tuning.localMap.backingMarks);
-      onTuningChange();
-    });
-  }
   // The way down changes no picture: the next way down from the World Map reads it, and the board's panels and bar with it.
   if (wayDownSelect) {
     wayDownSelect.addEventListener("change", () => {
@@ -468,33 +313,11 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       onTuningChange();
     });
   }
-  // Whether the cut is said changes no picture: the next step reads it.
-  if (cutCountedSelect) {
-    cutCountedSelect.addEventListener("change", () => {
-      state.tuning.localMap.cutCounted = CUT_COUNTED.find(choice => choice === cutCountedSelect.value) ?? CUT_COUNTED[0];
-      onTuningChange();
-    });
-  }
-  // Both wire trials change how the wires are drawn, not where anything stands: the wires are drawn again.
-  if (wireAnswersSelect) {
-    wireAnswersSelect.addEventListener("change", () => {
-      state.tuning.localMap.wireAnswers = WIRE_ANSWERS.find(choice => choice === wireAnswersSelect.value) ?? WIRE_ANSWERS[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") drawLocalConnections();
-    });
-  }
   if (directionMarksSelect) {
     directionMarksSelect.addEventListener("change", () => {
       state.tuning.localMap.directionMarks = DIRECTION_MARKS.find(choice => choice === directionMarksSelect.value) ?? DIRECTION_MARKS[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "2d") drawLocalConnections();
-    });
-  }
-  if (closedShapeSelect) {
-    closedShapeSelect.addEventListener("change", () => {
-      state.tuning.localMap.closedShape = CLOSED_DIRECTORY_SHAPES.find(choice => choice === closedShapeSelect.value) ?? CLOSED_DIRECTORY_SHAPES[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
     });
   }
   // The palette the page is drawn in (the colour pass, 2026-11-16): everything on screen takes it at once, nothing
@@ -527,29 +350,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       state.tuning.appearance.frame = FRAME_CHOICES.find(choice => choice === frameSelect.value) ?? FRAME_CHOICES[0];
       onFrame(state.tuning.appearance.frame);
       onTuningChange();
-    });
-  }
-  if (closedCellsSelect) {
-    closedCellsSelect.addEventListener("change", () => {
-      state.tuning.localMap.closedCells = CLOSED_CELL_COLOURS.find(choice => choice === closedCellsSelect.value) ?? CLOSED_CELL_COLOURS[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // What a row keeps of its description in the connections look changes its head's height there: the view re-renders.
-  if (descriptionsZoomedOutSelect) {
-    descriptionsZoomedOutSelect.addEventListener("change", () => {
-      state.tuning.localMap.descriptionsZoomedOut = DESCRIPTIONS_ZOOMED_OUT.find(choice => choice === descriptionsZoomedOutSelect.value) ?? DESCRIPTIONS_ZOOMED_OUT[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // What the overview look draws changes the cards' heights there and the wires: the view re-renders.
-  if (overviewFilesSelect) {
-    overviewFilesSelect.addEventListener("change", () => {
-      state.tuning.localMap.overviewFiles = OVERVIEW_FILES.find(choice => choice === overviewFilesSelect.value) ?? OVERVIEW_FILES[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
     });
   }
   // What a pin on a file that many use draws changes which cards and closed directories the picture holds: it re-renders.
@@ -625,17 +425,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     groupWrappersSelect.addEventListener("change", () => {
       const value = groupWrappersSelect.value;
       state.tuning.forceGraph.groupWrappers = GROUP_WRAPPERS.find(wrappers => wrappers === value) ?? "off";
-      // The fewest hops drawn follows the wrappers: Hops Shown reads what the picture is drawn at now.
-      syncHops();
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "3d") onRender();
-    });
-  }
-
-  // What stands beyond the hops, a trial (2026-11-18): the 3D view draws again at once.
-  if (beyondHopsSelect) {
-    beyondHopsSelect.addEventListener("change", () => {
-      state.tuning.forceGraph.beyondHops = BEYOND_HOPS.find(choice => choice === beyondHopsSelect.value) ?? BEYOND_HOPS[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "3d") onRender();
     });
@@ -664,15 +453,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       if (state.view === "map" && state.perspective === "3d") onRender();
     });
   }
-  // Where an open hub's members stand in 3D Structure (a trial of 2026-12-02): a change of where they rest, which the
-  // picture takes from where its spheres stand, as it takes a change of what is shown.
-  if (structureMembersSelect) {
-    structureMembersSelect.addEventListener("change", () => {
-      state.tuning.forceGraph.structureMembers = STRUCTURE_MEMBERS.find(choice => choice === structureMembersSelect.value) ?? STRUCTURE_MEMBERS[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "3d") onRender();
-    });
-  }
 
   for (const slider of packingSliders) {
     const input = document.getElementById(slider.id) as HTMLInputElement | null;
@@ -683,16 +463,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       if (state.view === "map") onRender();
     });
   }
-  // A reach below the fewest hops offered is a reach for the fewest; where the picture is drawn at the fewest already,
-  // nothing is chosen, the thumb goes back, and the choice that stands is kept.
-  hopsInput?.addEventListener("input", () => {
-    const tuning = state.tuning.forceGraph, fewest = leastHopsDrawn(tuning.groupWrappers, state.spatialLayout), chosen = Number(hopsInput.value);
-    if (chosen < fewest && hopsDrawn(tuning, state.spatialLayout) === fewest) { syncHops(); return; }
-    tuning.hops = Math.max(fewest, chosen);
-    syncTuningControlsFromState();
-    onTuningChange();
-    if (state.view === "map") onRender();
-  });
   document.getElementById("export-layout-settings")?.addEventListener("click", () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(layoutSettingsOf(state.tuning), null, 2) + "\n"], { type: "application/json" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "local-map-layout.json"; anchor.click();
@@ -740,11 +510,11 @@ function sayOfControl(id: string, sentence: string): void {
  * levers would change a picture this browser never shows. The group stays where it stands, closed, its heading a focus
  * stop marked `aria-disabled` whose tooltip and description say why, and a press on it opens nothing. Its stored values
  * are left as they are, for the browser that draws 3D. The History group, also kept for 3D before 2026-11-19, drives the
- * scrubber both maps share and stays offered. The group is found by the lever it holds, the 3D map's Hops Shown. Called
+ * scrubber both maps share and stays offered. The group is found by the lever it holds, the 3D map's Repulsion. Called
  * once, when the browser is known to refuse WebGL, which may be after the page's first picture (`index.ts`).
  */
 export function withholdThreeDLayout(why: string): void {
-  const group = document.getElementById("tuning-force-hops")?.closest<HTMLDetailsElement>('details[data-tuning-perspective="3d"]');
+  const group = document.getElementById("tuning-force-charge")?.closest<HTMLDetailsElement>('details[data-tuning-perspective="3d"]');
   const heading = group?.querySelector<HTMLElement>(":scope > summary");
   if (!group || !heading) return;
   group.open = false;

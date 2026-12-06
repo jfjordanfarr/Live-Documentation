@@ -14,7 +14,7 @@
  * Pure, so that a unit test can read each rule.
  */
 
-import type { BackingMarks, DocCoverageMap, TestCoverageMap } from "../types";
+import type { DocCoverageMap, TestCoverageMap } from "../types";
 
 /** A kind of backing: the tests that use a file, or the hand-authored documentation that cites it or that it cites. */
 export type Backing = "tests" | "docs";
@@ -39,13 +39,10 @@ export function backingFacts(id: string, archetype: string | undefined, tests: T
 
 /** What the picture is showing, which decides whether a fact is drawn and in what shape. */
 export interface BackingScene {
-  /** Tuning's Backing Marks, the one lever for both maps. */
-  choice: BackingMarks;
   /**
    * Group Wrappers Off, where a ring around a sphere already says "more is connected than the picture shows" (2026-11-02)
    * and a click on it shows them. A ring of backing beside it would be two meanings in one shape, the confusion the owner
-   * remembers, so with wrappers Off no ring of backing is drawn and a documented sphere wears its rim under either choice:
-   * an open question for the owner.
+   * remembers, so with wrappers Off no ring of backing is drawn and a documented sphere keeps its rim.
    */
   wrappersOff: boolean;
   /** A moment of the history before today: backing is today's fact, so none is drawn, as on the 2D cards at a moment. */
@@ -60,7 +57,6 @@ export function sphereBacking(facts: { tested: boolean; documented: boolean }, s
   if (scene.past || (!facts.tested && !facts.documented)) return NO_BACKING;
   const rim = facts.documented && !historyRim;
   if (scene.wrappersOff) return rim ? { rim, rings: [] } : NO_BACKING;
-  if (scene.choice === "rings") return { rim: false, rings: [...(facts.tested ? ["tests" as const] : []), ...(facts.documented ? ["docs" as const] : [])] };
   return { rim, rings: facts.tested ? ["tests"] : [] };
 }
 
@@ -108,15 +104,15 @@ export const BACKING_GLOW_LINES = 2;
 /** The room between a sphere's silhouette and its first ring, and between two rings, for a line of this width. */
 export const backingGap = (line: number): number => BACKING_GAP_LINES * line;
 
-/** What the key says of the picture's backing: whether a sphere wears the tests' ring, and how the documented are marked, if any is. */
-export function legendBacking(marks: readonly SphereBacking[]): { tested: boolean; documented: "rim" | "ring" | null } {
+/** What the key says of the picture's backing: whether a sphere wears the tests' ring, and whether any wears the documented rim. */
+export function legendBacking(marks: readonly SphereBacking[]): { tested: boolean; documented: "rim" | null } {
   return {
     tested: marks.some(mark => mark.rings.includes("tests")),
-    documented: marks.some(mark => mark.rings.includes("docs")) ? "ring" : marks.some(mark => mark.rim) ? "rim" : null
+    documented: marks.some(mark => mark.rim) ? "rim" : null
   };
 }
 
-/** A ring's code as its batch's shader reads it: the tests' ring alone 1, the documentation's alone 2, the two together 3. */
+/** A ring's code as its batch's shader reads it: the tests' ring is 1, none is 0. */
 export function backingRingCode(rings: readonly Backing[]): number {
-  return (rings.includes("tests") ? 1 : 0) + (rings.includes("docs") ? 2 : 0);
+  return rings.includes("tests") ? 1 : 0;
 }

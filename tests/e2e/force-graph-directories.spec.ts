@@ -239,7 +239,7 @@ for (const representation of ["bare spheres", "default Skin"] as const) {
       selectedNodeId: file,
       pinSet: { entries: [{ nodeId: file, symbol: "*" }] },
       openDirectories: new Set([directory]),
-      ...(representation === "bare spheres" ? { layout: { forceGraph: { groupWrappers: "off", hops: 2, structureLines: "on-demand" } } } : {}),
+      ...(representation === "bare spheres" ? { layout: { forceGraph: { groupWrappers: "off", structureLines: "on-demand" } } } : {}),
       filters: { showTests: true, showAssets: false }
     })}`);
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
@@ -293,7 +293,7 @@ for (const representation of ["bare spheres", "default Skin"] as const) {
 test("switching from a single file into 3D Structure at 1 hop shows its parent directory, siblings, and child folder bubble", async ({ page }) => {
   test.setTimeout(60_000);
   await observeGraph(page);
-  await page.goto(entry("structure", { selectedNodeId: "PaymentService/PaymentService.cs", layout: { forceGraph: { hops: 1 } } }));
+  await page.goto(entry("structure", { selectedNodeId: "PaymentService/PaymentService.cs" }));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const ids = (await renderedNodes(page)).map(node => node.id);
   expect(ids).toContain("PaymentService/PaymentService.cs");

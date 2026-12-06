@@ -150,7 +150,7 @@ function viewsOf(subject: Subject, bundle: Bundle): View[] {
   }
   views.push({ name: "reader", title: `Reader on ${path.posix.basename(subject.pinned)}`, rest: "2d",
     address: snapshot({ ...pinned, inspection: { kind: "file", nodeId: subject.pinned } }) });
-  views.push({ name: "sources", title: "Knowledge Sources", address: "?view=sources", rest: "page" });
+  views.push({ name: "sources", title: "Knowledge Center", address: "?view=sources", rest: "page" });
   return views;
 }
 

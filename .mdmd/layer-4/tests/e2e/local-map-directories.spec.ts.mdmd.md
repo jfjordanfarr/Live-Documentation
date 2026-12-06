@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-directories.spec.ts`
-- Generated At: 2026-12-04T11:21:13.161Z
+- Generated At: 2026-12-06T06:00:02.518Z
 
 ## Authored
 ### Purpose
@@ -38,7 +38,6 @@ _No public symbols detected_
 - [`compressed-url-state.decompressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
-- [`types.HiddenFilesLook`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-hiddenfileslook) (type-only)
 - [`directory-flow.NOMINAL_CARD`](../../packages/explorer/src/client/views/localView/directory-flow.ts.mdmd.md#symbol-nominal_card)
 - [`design-audit.describeFaults`](./design-audit.ts.mdmd.md#symbol-describefaults)
 - [`design-audit.overlapsAmong`](./design-audit.ts.mdmd.md#symbol-overlapsamong)

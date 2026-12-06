@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/backing-marks.spec.ts`
-- Generated At: 2026-11-27T16:59:40.964Z
+- Generated At: 2026-12-06T06:00:01.779Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,6 @@ _No public symbols detected_
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
-- [`types.BackingMarks`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-backingmarks) (type-only)
 - [`contrast.backdrop`](./contrast.ts.mdmd.md#symbol-backdrop)
 - [`contrast.contrastRatio`](./contrast.ts.mdmd.md#symbol-contrastratio)
 - [`contrast.parseColour`](./contrast.ts.mdmd.md#symbol-parsecolour)

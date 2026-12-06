@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/local-storage.ts`
-- Generated At: 2026-12-05T22:18:45.628Z
+- Generated At: 2026-12-06T05:59:58.754Z
 
 ## Authored
 ### Purpose
@@ -108,7 +108,7 @@ Returns the factory-default tuning configuration for bezier curves and the local
 
 #### `readPersistedUi` {#symbol-readpersistedui}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L190)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L163)
 
 ##### `readPersistedUi` — Summary
 Reads and validates persisted UI state from localStorage.
@@ -119,7 +119,7 @@ the entries of earlier versions.
 
 #### `applyPersistedUi` {#symbol-applypersistedui}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L384)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L354)
 
 ##### `applyPersistedUi` — Summary
 Merges persisted UI state onto factory defaults, producing a complete
@@ -130,28 +130,28 @@ persisted bezier config inherits missing keys from the defaults.
 
 #### `PERSISTED_NAV_KEY` {#symbol-persisted_nav_key}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L432)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L402)
 
 ##### `PERSISTED_NAV_KEY` — Summary
 localStorage key for persisted navigation state (active view + map subject).
 
 #### `PERSISTED_NAV_VERSION` {#symbol-persisted_nav_version}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L434)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L404)
 
 ##### `PERSISTED_NAV_VERSION` — Summary
 Schema version tag embedded in persisted navigation payloads.
 
 #### `PersistedNavV1` {#symbol-persistednavv1}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L437)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L407)
 
 ##### `PersistedNavV1` — Summary
 Shape of the versioned navigation state written to localStorage under {@link PERSISTED_NAV_KEY}.
 
 #### `readPersistedNav` {#symbol-readpersistednav}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L490)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L460)
 
 ##### `readPersistedNav` — Summary
 Reads and validates persisted navigation state from localStorage.
@@ -162,14 +162,14 @@ values are silently discarded.
 
 #### `PersistUiScheduler` {#symbol-persistuischeduler}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L540)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L510)
 
 ##### `PersistUiScheduler` — Summary
 Debounced persistence with an immediate flush before the page leaves.
 
 #### `PersistNavScheduler` {#symbol-persistnavscheduler}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L546)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L516)
 - Returns: [`PersistUiScheduler`](#symbol-persistuischeduler)
 
 ##### `PersistNavScheduler` — Summary
@@ -177,7 +177,7 @@ The same write lifetime for remembered navigation and evidence.
 
 #### `changedFromDefaults` {#symbol-changedfromdefaults}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L582)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L552)
 
 ##### `changedFromDefaults` — Summary
 What of the filters and the tuning a person has changed: every setting that differs from the defaults, and nothing
@@ -185,14 +185,14 @@ else, so that a default changed later reaches every setting they never touched.
 
 #### `changedTuningFromDefaults` {#symbol-changedtuningfromdefaults}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L592)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L562)
 
 ##### `changedTuningFromDefaults` — Summary
 The Tuning settings that differ from the defaults, group by group, or `undefined` when none does.
 
 #### `createPersistUiScheduler` {#symbol-createpersistuischeduler}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L605)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L575)
 
 ##### `createPersistUiScheduler` — Summary
 Create a debounced UI persistence scheduler.
@@ -200,7 +200,7 @@ Writes what of the filters and tuning differs from the defaults to localStorage 
 
 #### `createPersistNavScheduler` {#symbol-createpersistnavscheduler}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L623)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L593)
 
 ##### `createPersistNavScheduler` — Summary
 Coalesce remembered navigation writes for 150ms, with a flush for page exit.
@@ -213,7 +213,7 @@ Inspecting a different file never replaces the remembered subject.
 - [`layout-presets.SEARCH_DEFAULTS`](../layout-presets.ts.mdmd.md#symbol-search_defaults)
 - [`layout-presets.readLayoutSettings`](../layout-presets.ts.mdmd.md#symbol-readlayoutsettings)
 - [`palette.DEFAULT_PALETTE`](../palette.ts.mdmd.md#symbol-default_palette)
-- [`palette.isPaletteName`](../palette.ts.mdmd.md#symbol-ispalettename)
+- [`palette.readPaletteName`](../palette.ts.mdmd.md#symbol-readpalettename)
 - [`navigation.readPerspective`](./navigation.ts.mdmd.md#symbol-readperspective)
 - [`navigation.readSpatialLayout`](./navigation.ts.mdmd.md#symbol-readspatiallayout)
 - [`navigation.readView`](./navigation.ts.mdmd.md#symbol-readview)
@@ -221,20 +221,14 @@ Inspecting a different file never replaces the remembered subject.
 - [`reading-state.readReadingChoices`](../reading-state.ts.mdmd.md#symbol-readreadingchoices)
 - [`types.ARRIVALS`](../types.ts.mdmd.md#symbol-arrivals)
 - [`types.ARRIVAL_WAITS`](../types.ts.mdmd.md#symbol-arrival_waits)
-- [`types.BACKING_MARKS`](../types.ts.mdmd.md#symbol-backing_marks)
-- [`types.BEYOND_HOPS`](../types.ts.mdmd.md#symbol-beyond_hops)
 - [`types.CHANGE_EMPHASES`](../types.ts.mdmd.md#symbol-change_emphases)
-- [`types.CUT_COUNTED`](../types.ts.mdmd.md#symbol-cut_counted)
 - [`types.ChangeEmphasis`](../types.ts.mdmd.md#symbol-changeemphasis) (type-only)
-- [`types.DESCRIPTIONS_ZOOMED_OUT`](../types.ts.mdmd.md#symbol-descriptions_zoomed_out)
 - [`types.DIRECTION_MARKS`](../types.ts.mdmd.md#symbol-direction_marks)
 - [`types.DIRECTORY_LAYOUTS`](../types.ts.mdmd.md#symbol-directory_layouts)
 - [`types.DiscoveryTarget`](../types.ts.mdmd.md#symbol-discoverytarget) (type-only)
 - [`types.ExplorerFilters`](../types.ts.mdmd.md#symbol-explorerfilters) (type-only)
-- [`types.FLOW_ANCESTORS`](../types.ts.mdmd.md#symbol-flow_ancestors)
 - [`types.FRAME_CHOICES`](../types.ts.mdmd.md#symbol-frame_choices)
 - [`types.FRAMINGS`](../types.ts.mdmd.md#symbol-framings)
-- [`types.HIDDEN_FILES_LOOKS`](../types.ts.mdmd.md#symbol-hidden_files_looks)
 - [`types.HISTORY_GRANULARITIES`](../types.ts.mdmd.md#symbol-history_granularities)
 - [`types.HUB_PINS`](../types.ts.mdmd.md#symbol-hub_pins)
 - [`types.HistoryAxis`](../types.ts.mdmd.md#symbol-historyaxis) (type-only)
@@ -243,19 +237,14 @@ Inspecting a different file never replaces the remembered subject.
 - [`types.LocalMapPerspective`](../types.ts.mdmd.md#symbol-localmapperspective) (type-only)
 - [`types.MAP_READS`](../types.ts.mdmd.md#symbol-map_reads)
 - [`types.MARBLE_CHOICES`](../types.ts.mdmd.md#symbol-marble_choices)
-- [`types.MIRROR_TURNS`](../types.ts.mdmd.md#symbol-mirror_turns)
-- [`types.MOVE_CLOCKS`](../types.ts.mdmd.md#symbol-move_clocks)
 - [`types.STEPS`](../types.ts.mdmd.md#symbol-steps)
 - [`types.STRUCTURE_LINES`](../types.ts.mdmd.md#symbol-structure_lines)
-- [`types.STRUCTURE_MEMBERS`](../types.ts.mdmd.md#symbol-structure_members)
 - [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`types.SymbolOrder`](../types.ts.mdmd.md#symbol-symbolorder) (type-only)
 - [`types.TuningConfig`](../types.ts.mdmd.md#symbol-tuningconfig) (type-only)
-- [`types.UNCONNECTED_ROWS`](../types.ts.mdmd.md#symbol-unconnected_rows)
 - [`types.ViewName`](../types.ts.mdmd.md#symbol-viewname) (type-only)
 - [`types.WAY_DOWNS`](../types.ts.mdmd.md#symbol-way_downs)
 - [`types.WHILE_MOVING`](../types.ts.mdmd.md#symbol-while_moving)
-- [`types.WIRE_ANSWERS`](../types.ts.mdmd.md#symbol-wire_answers)
 - [`camera-intent.ARRIVAL_REST_S`](../views/localView/camera-intent.ts.mdmd.md#symbol-arrival_rest_s)
 - [`cycle-order.DEFAULT_RETURN_COST`](../views/localView/cycle-order.ts.mdmd.md#symbol-default_return_cost)
 <!-- LIVE-DOC:END Dependencies -->

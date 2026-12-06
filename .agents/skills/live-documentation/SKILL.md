@@ -34,10 +34,10 @@ The guide to the command is [cli-reference](../../../.mdmd/layer-1/guides/cli-re
 - Build the Explorer when `dist/explorer/index.html` is missing or older than the docs: `npm run live-docs:visualize`. Serve it: `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`. Then give the address with the subject pinned, printed by the link command, which checks every name against the docs and refuses one they do not hold:
   - a file: `npm run -s live-docs:link -- --pin <path> --base http://localhost:8766`
   - a symbol: `--pin <path>#<Symbol>`; a directory: `--open <path>`; repeat either for more, the last given being the newest pin, where a path starts
-  - the 3D map: add `--3d`, and `--hops <n>` or `--layout flow` (Structure, by folder, is the default); a path: `--to <path>`; `--help` lists the Display switches
+  - the 3D map: add `--3d`, and `--layout flow` or `--layout structure` (Structure, by folder, is the default); `--layout` also works in 2D; a path: `--to <path>`; `--help` lists the Display switches
   - the inventory, the entry points and what nothing reaches: `http://localhost:8766/?view=sources`
 - Do not hand over `?view=local&node=<path>` as a pinned file: it opens the file as the map's subject with no pin, and the pin tray reads "0 pins". `?view=local&dir=<path>` opens the directory, which the tray counts as one pin.
-- The person can take the picture further: the Explorer's share link carries their pins, and the Knowledge Sources panel downloads the docs as markdown or a zip and this panel's facts as JSON.
+- The person can take the picture further: the Explorer's share link carries their pins, and the Knowledge Center panel downloads the docs as markdown or a zip and this panel's facts as JSON.
 
 ## 4. Say what the docs cannot see
 

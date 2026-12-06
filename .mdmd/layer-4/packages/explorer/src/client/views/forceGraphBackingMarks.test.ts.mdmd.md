@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphBackingMarks.test.ts`
-- Generated At: 2026-11-27T19:37:57.753Z
+- Generated At: 2026-12-06T05:59:58.979Z
 
 ## Authored
 ### Purpose
@@ -24,8 +24,6 @@ _No public symbols detected_
 - [`graph-helpers.buildDocCoverageMap`](../graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap)
 - [`graph-helpers.buildTestCoverageMap`](../graph-helpers.ts.mdmd.md#symbol-buildtestcoveragemap)
 - [`graph-helpers.resolveLinkEndpoint`](../graph-helpers.ts.mdmd.md#symbol-resolvelinkendpoint)
-- [`types.BACKING_MARKS`](../types.ts.mdmd.md#symbol-backing_marks)
-- [`types.BackingMarks`](../types.ts.mdmd.md#symbol-backingmarks) (type-only)
 - [`forceGraphBackingMarks.BACKING_FULL_RADIUS`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backing_full_radius)
 - [`forceGraphBackingMarks.BACKING_GLOW_LINES`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backing_glow_lines)
 - [`forceGraphBackingMarks.BACKING_LEAST_RADIUS`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backing_least_radius)

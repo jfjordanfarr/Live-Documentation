@@ -1,5 +1,5 @@
 /**
- * The Knowledge Sources panel: what this bundle is, the files most used and
+ * The Knowledge Center panel: what this bundle is, the files most used and
  * most using, the entry points and what a walk from them reaches, the
  * disconnected groups of the files, the symbols nothing references, the
  * related documentation and the export. Everything it
@@ -103,7 +103,7 @@ function isSafeBlankScannerHref(href: string): boolean {
 }
 
 /**
- * Renders the Knowledge Sources card offering a one-click blank single-file HTML download and an in-browser scanner
+ * Renders the Knowledge Center card offering a one-click blank single-file HTML download and an in-browser scanner
  * tab on hosted static Explorers. Returns an empty string when no safe href is given or inside the scanning page.
  */
 export function renderBlankCopyCard(blankScannerHref: string | undefined, scannedInPage = false): string {
@@ -606,7 +606,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   const container = requireElement<HTMLDivElement>("sources-container");
 
   container.innerHTML = `
-    <div class="sources-header"><h1>Knowledge Sources</h1></div>
+    <div class="sources-header"><h1>Knowledge Center</h1></div>
     ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
     ${renderShape(facts, config.perspective, config.history, config.scannedInPage, config.leftOut)}
     ${renderUse(facts)}

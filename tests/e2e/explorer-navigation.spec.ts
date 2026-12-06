@@ -15,7 +15,7 @@ const ready = async (page: Page, mode: "2d" | "3d"): Promise<void> => {
 test("three navigable views, with a board as the fresh landing", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#view-world.active")).toBeVisible();
-  expect((await page.locator(".nav-item").allTextContents()).map(text => text.trim())).toEqual(["Knowledge Sources", "World Map", "Local Map"]);
+  expect((await page.locator(".nav-item").allTextContents()).map(text => text.trim())).toEqual(["Knowledge Center", "World Map", "Local Map"]);
   await expect(page.locator("#view-circuit, #view-membrane")).toHaveCount(0);
   await page.getByRole("button", { name: "Local Map", exact: true }).click();
   await ready(page, "2d");
@@ -35,7 +35,7 @@ test("3D survives navigation, reload, a fresh shared-link recipient and a return
   await page.reload();
   await ready(page, "3d");
   await expect(page.locator("#pathfind-status")).toContainText("Path found: 2 files");
-  await page.getByRole("button", { name: "Knowledge Sources", exact: true }).click();
+  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).perspective, PERSISTED_NAV_KEY)).toBe("3d");
   await page.reload();
   await expect(page.locator("#view-sources.active")).toBeVisible();

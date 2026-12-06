@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/link/address.ts`
-- Generated At: 2026-12-05T22:18:48.960Z
+- Generated At: 2026-12-06T06:00:01.279Z
 
 ## Authored
 ### Purpose
@@ -22,14 +22,14 @@ What [the link command](../link.ts.mdmd.md) makes, apart from its process: the c
 ### Public Symbols
 #### `LinkRequest` {#symbol-linkrequest}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L30)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L29)
 
 ##### `LinkRequest` — Summary
 What a command line asks the link to show, as typed, before anything is looked up in the docs.
 
 #### `LinkArgs` {#symbol-linkargs}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L52)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L49)
 - Extends: [`LinkRequest`](#symbol-linkrequest)
 
 ##### `LinkArgs` — Summary
@@ -37,7 +37,7 @@ The command line, parsed: the request, where the docs are, and how to print.
 
 #### `parseLinkArgs` {#symbol-parselinkargs}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L77)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L72)
 - Returns: [`LinkArgs`](#symbol-linkargs)
 
 ##### `parseLinkArgs` — Summary
@@ -45,7 +45,7 @@ Parses the command line, refusing an option it does not know and a value an opti
 
 #### `snapshotOf` {#symbol-snapshotof}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L163)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L149)
 - Returns: [`UrlStateSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot)
 - Parameters: `request`: [`LinkRequest`](#symbol-linkrequest); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `config`: [`LiveDocumentationConfig`](../../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig)
 
@@ -55,7 +55,7 @@ The page's state for the view asked: what the page will read from the link, chec
 
 #### `addressOf` {#symbol-addressof}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L375)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L354)
 - Parameters: `snapshot`: [`UrlStateSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot)
 
 ##### `addressOf` — Summary
@@ -64,14 +64,14 @@ fragment of its own, since the page reads only its own; with none, the path and 
 
 #### `LinkState` {#symbol-linkstate}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L398)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L377)
 
 ##### `LinkState` — Summary
 The view an address opens, as the page reads it back from the address: the `--json` answer's `state`.
 
 #### `stateOf` {#symbol-stateof}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L419)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L396)
 - Returns: [`LinkState`](#symbol-linkstate)
 
 ##### `stateOf` — Summary
@@ -83,7 +83,6 @@ The view an address opens, read back from its query by the page's own reader.
 - [`LiveDocumentationConfig`](../../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
 - [`document.symbolName`](../../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-symbolname)
 - [`graph.LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
-- [`layout-presets.LAYOUT_RANGES`](../../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layout_ranges)
 - [`layout-presets.layoutSettingsOf`](../../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layoutsettingsof)
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.UrlStateSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot) (type-only)
@@ -91,10 +90,9 @@ The view an address opens, read back from its query by the page's own reader.
 - [`compressed-url-state.decompressSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
 - [`local-storage.getDefaultFilters`](../../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaultfilters)
 - [`local-storage.getDefaultTuning`](../../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
+- [`types.DirectoryLayout`](../../../packages/explorer/src/client/types.ts.mdmd.md#symbol-directorylayout) (type-only)
 - [`types.PathDestination`](../../../packages/explorer/src/client/types.ts.mdmd.md#symbol-pathdestination) (type-only)
 - [`types.SpatialLayout`](../../../packages/explorer/src/client/types.ts.mdmd.md#symbol-spatiallayout) (type-only)
-- [`forceGraphScope.hopsDrawn`](../../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
-- [`forceGraphScope.leastHopsDrawn`](../../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-leasthopsdrawn)
 - [`retained-state.RetainedItem`](../../../packages/explorer/src/client/views/retained-state.ts.mdmd.md#symbol-retaineditem) (type-only)
 - [`retained-state.retainedItems`](../../../packages/explorer/src/client/views/retained-state.ts.mdmd.md#symbol-retaineditems)
 - [`retained-state.retainedKey`](../../../packages/explorer/src/client/views/retained-state.ts.mdmd.md#symbol-retainedkey)

@@ -555,7 +555,7 @@ describe("the easing: one motion through a conservative field, until the spheres
     const alone = easeSpatialLayout(group, wires, tuning, "flow", { reveal: { asked: new Set(["seed"]) } });
     const placed = new Map(alone.nodes.map(file => [file.id, file]));
     const carried = group.map(file => ({ ...file, ...placed.get(file.id) }));
-    const grow = (settleHold: number) => easeSpatialLayout(carried, wires, { ...tuning, hops: 2, settleHold }, "flow", { start: "hold", reveal: { asked: new Set(["seed"]) } });
+    const grow = (settleHold: number) => easeSpatialLayout(carried, wires, { ...tuning, settleHold }, "flow", { start: "hold", hops: 2, reveal: { asked: new Set(["seed"]) } });
     const glides = grow(0), held = grow(0.02);
     expect(glides.still && held.still).toBe(true);
     expect(glides.nodes).toHaveLength(41);
@@ -563,7 +563,7 @@ describe("the easing: one motion through a conservative field, until the spheres
     expect(held.ticks).toBeLessThan(0.7 * glides.ticks);
     // Since 2026-11-25, Settle Hold defaults to 0.02 so overdamped repulsive transverse modes settle cleanly above critical damping.
     expect(tuning.settleHold).toBe(0.02);
-    expect(easeSpatialLayout(carried, wires, { ...tuning, hops: 2 }, "flow", { start: "hold", reveal: { asked: new Set(["seed"]) } })).toEqual(held);
+    expect(easeSpatialLayout(carried, wires, tuning, "flow", { start: "hold", hops: 2, reveal: { asked: new Set(["seed"]) } })).toEqual(held);
   });
 
   it("engages Settle Hold 0.02 with zero initial force discontinuity and settles a dense repulsive cluster well under 1,000 substeps (2026-11-25)", () => {
@@ -762,7 +762,7 @@ describe("the reveal of a picture", () => {
 
   it("enters the rest a share of the whole at a tick after the first piece's hidden ticks, places every sphere and comes to rest", () => {
     // The ring is twelve hops across: twelve hops around n5 show it whole, and six frames enter four spheres a tick.
-    const result = easeSpatialLayout(crowd, ring, { ...tuning, hops: 12, revealFrames: 6 }, "flow", { maxTicks: 4000, reveal: { asked: new Set(["n5"]), warmup: 3 } });
+    const result = easeSpatialLayout(crowd, ring, { ...tuning, revealFrames: 6 }, "flow", { maxTicks: 4000, hops: 12, reveal: { asked: new Set(["n5"]), warmup: 3 } });
     expect(result.still).toBe(true);
     expect(result.nodes.every(file => Number.isFinite(file.x) && Number.isFinite(file.y) && Number.isFinite(file.z))).toBe(true);
     // Pieces of 1, 5, 9, 13, 17, 21 and 24 spheres: six entries after the third tick, then the easing to stillness.
@@ -771,7 +771,7 @@ describe("the reveal of a picture", () => {
   });
 
   it("shows the tuning's hops around what was asked about, the archipelago when nothing in the picture was, and the whole when asked for as members", () => {
-    const around = easeSpatialLayout(crowd, ring, { ...tuning, hops: 1 }, "flow", { maxTicks: 400, reveal: { asked: new Set(["n5"]) } });
+    const around = easeSpatialLayout(crowd, ring, tuning, "flow", { maxTicks: 400, hops: 1, reveal: { asked: new Set(["n5"]) } });
     expect(around.nodes.map(file => file.id)).toEqual(["n4", "n5", "n6"]);
     expect(around.links.length, "the wires among the spheres shown at one hop").toBe(2);
     // At the default of zero hops (since 2026-11-27) what was asked about stands alone.

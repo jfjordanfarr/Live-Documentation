@@ -108,7 +108,7 @@ test("on a 2D arrival the 3D control becomes unavailable without a press, shortl
   // The browser is asked once the page is idle after its first picture, or within three seconds whatever happens.
   await expect(threeD(page)).toBeDisabled({ timeout: 5_000 });
   await expectThreeDRefused(page);
-  await expect(page.locator("details[data-tuning-perspective='3d']:has(#tuning-force-hops) > summary")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator("details[data-tuning-perspective='3d']:has(#tuning-force-charge) > summary")).toHaveAttribute("aria-disabled", "true");
   expect(faults).toEqual([]);
 });
 
@@ -119,7 +119,7 @@ test("Tuning's 3D layout is not offered and says why, and its stored settings ar
   await expectTwoDOf(page, subject.file, faults);
   const stored = await page.evaluate(key => window.localStorage.getItem(key), PERSISTED_UI_KEY);
   await page.locator(".sidebar-details > summary").click();
-  const group = page.locator("details[data-tuning-perspective='3d']:has(#tuning-force-hops)");
+  const group = page.locator("details[data-tuning-perspective='3d']:has(#tuning-force-charge)");
   const heading = group.locator(":scope > summary");
   await expect(heading).toBeVisible();
   await expect(heading).toHaveAttribute("aria-disabled", "true");
@@ -132,7 +132,7 @@ test("Tuning's 3D layout is not offered and says why, and its stored settings ar
   await page.keyboard.press("Enter");
   await page.keyboard.press("Space");
   await expect(group).not.toHaveAttribute("open");
-  await expect(page.locator("#tuning-force-hops")).toBeHidden();
+  await expect(page.locator("#tuning-force-charge")).toBeHidden();
   // The History group drives the scrubber both maps share, and stays offered.
   await expect(page.locator("details[data-tuning-perspective='3d']:has(#tuning-history-axis) > summary")).not.toHaveAttribute("aria-disabled");
   expect(await page.evaluate(key => window.localStorage.getItem(key), PERSISTED_UI_KEY), "the stored settings are as they were").toBe(stored);

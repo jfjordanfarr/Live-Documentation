@@ -32,7 +32,7 @@ import {
   type PortalRect
 } from "./exit-portals";
 import { createFrameClock } from "./frame-clock";
-import { ladderBand, ladderScales, ladderStep, LOOK_BANDS, LOOK_SCALES, zoomLook, type LadderBand, type ZoomLook } from "./ladder-steps";
+import { LOOK_BANDS, LOOK_SCALES, zoomLook, type ZoomLook } from "./ladder-steps";
 import {
   computeLayoutExtents,
   computeFitTransform,
@@ -169,13 +169,9 @@ export class LocalViewController implements LocalViewApi {
   private lastPointerType = "mouse";
   /** Stable card text and temporary attention, with deliberate choices owned by the application. */
   readonly reading: CardReading | null;
-  /** A reading change holds the card's name through its move; under hover anchoring the pointer re-anchors only once that move has ended. */
+  /** A reading change holds the card's name through its move. */
   readingHold = false;
-  /** The card ladder's band (2026-11-05, Turn 9), read by the stylesheet from the container's `data-lod`. */
-  private lod: LadderBand = "reading";
-  /** The card ladder's step (2026-11-06, Turns 17 to 19), read by the stylesheet from the container's `data-step`; null before the first. */
-  private ladderStep: number | null = null;
-  /** The zoom look of the trial beside the ladder (Tuning's Zoom Looks, 2026-11-10), read from the container's `data-look`. */
+  /** The zoom look (reading, connections, overview), read from the container's `data-look`. */
   private look: ZoomLook = "reading";
   /** The frame that moves a change of look's fade on, or ends it; 0 when none runs. */
   private lookFadeFrame = 0;
@@ -229,7 +225,6 @@ export class LocalViewController implements LocalViewApi {
     readNode: (node, symbol) => this.readNode(node, symbol),
     showNodeActions: (node, symbol, anchor) => this.showNodeActions(node, symbol, anchor),
     showDirectoryActions: (directory, anchor) => this.showDirectoryActions(directory, anchor),
-    closedStyle: () => { const { closedDirectory, closedShape, closedCells } = this.options.state.tuning.localMap; return { look: closedDirectory, shape: closedShape, cells: closedCells }; },
     highlightSymbolConnections: (nodeId, symbol) => this.highlightSymbolConnections(nodeId, symbol),
     clearSymbolHighlight: () => this.clearSymbolHighlight(),
     focusTypeTarget: targetId => {
@@ -592,15 +587,6 @@ export class LocalViewController implements LocalViewApi {
     this.reading = options.readingLinks ? new CardReading(this.container, {
       links: options.readingLinks,
       choices: () => options.state.reading ?? [],
-      defaultOpen: (nodeId, symbol) => {
-        const pins = this.pins.entries.filter(pin => pin.nodeId === nodeId);
-        return pins.some(pin => pin.symbol === "*") || (pins.length === 0 && options.state.selectedNode?.id === nodeId)
-          || symbol !== undefined && pins.some(pin => pin.symbol === symbol);
-      },
-      mode: () => options.state.tuning.localMap.cardText,
-      resistances: () => options.state.tuning.localMap,
-      zoomLooks: () => options.state.tuning.localMap.zoomLooks,
-      descriptionsZoomedOut: () => options.state.tuning.localMap.descriptionsZoomedOut,
       change: (nodeId, symbol, open, control) => options.onReadingChange?.(nodeId, symbol, open, control),
       inspect: (target, fragment) => options.onReadTarget?.(target, fragment),
       navigate: node => { void this.recenterNode(node); }
@@ -625,7 +611,7 @@ export class LocalViewController implements LocalViewApi {
       container: this.container,
       overlay: this.overlay,
       scale: () => this.mapTransform.k,
-      enabled: () => this.options.state.tuning.localMap.wireAnswers === "on" && this.isShown(),
+      enabled: () => this.isShown(),
       dragging: () => this.runtime.isDragging || this.pinch !== null
     });
     this.viewport.style.cursor = "grab";
@@ -908,7 +894,7 @@ export class LocalViewController implements LocalViewApi {
     this.container.style.setProperty("--slot-lines", String(Math.max(1, Math.round(this.options.state.tuning.localMap.slotLines))));
     this.applyLevelOfDetail(this.mapTransform.k / this.readingReferenceScale);
     // A render lays the picture out for what the look draws: files only at the overview needs no move of its own.
-    this.container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, overviewFilesShown(this.options.state.tuning.localMap, this.look));
+    this.container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, overviewFilesShown(this.look));
     this.reading?.updatePresentation(this.readingVisible);
     const stage = this.stage ?? (this.stage = createStage(root));
     // Every full render applies the effective reading direction synchronously before branches and fit measure the page;
@@ -959,18 +945,15 @@ export class LocalViewController implements LocalViewApi {
     }
     this.lastTuningDirectoryLayout = tuningLayout;
     if (this.getActivePath()) return "flow";
-    const rootLanding = !this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0 && this.openDirectories.size === 0;
-    if (rootLanding) {
-      this.explicitLayout = null;
-      return tuningLayout;
-    }
     if (this.explicitLayout !== null) return this.explicitLayout;
+    const rootLanding = !this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0 && this.openDirectories.size === 0;
+    if (rootLanding) return tuningLayout;
     if (this.openDirectories.size > 0) return tuningLayout;
     return "flow";
   }
 
-  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration. */
-  setEffectiveLayout(layout: DirectoryLayout): void {
+  /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
+  setEffectiveLayout(layout: DirectoryLayout | null): void {
     this.explicitLayout = layout;
   }
 
@@ -1369,12 +1352,6 @@ export class LocalViewController implements LocalViewApi {
     // Update hover state in the state store (for reactive updates)
     if (!fromPin) {
       this.localMapState.update(s => setHoveredSymbol(s, { nodeId, symbol }));
-      // The render after a tap on a name puts a new row under a resting pointer, and Chromium reports that as a
-      // hover; re-anchoring to it mid-move would leap the card's name, which the reading change is holding.
-      if (options.state.tuning.localMap.holdStill === "hover" && !(this.readingHold && this.stage?.move)) {
-        this.lastInteracted = nodeId;
-        this.lastInteractedSymbol = symbol;
-      }
       if (!this.stage?.move) this.readingHold = false;
     }
 
@@ -1649,9 +1626,9 @@ export class LocalViewController implements LocalViewApi {
     if (settle || step) this.settleIntoFrame(settle, step);
   }
 
-  /** Says at the frame's edges what of the last step's opening is cut, where Tuning's Cut Counted is on. */
+  /** Says at the frame's edges what of the last step's opening is cut. */
   private sayCut(knownPlace?: FramePlace): void {
-    const on = this.options.state.tuning.localMap.cutCounted === "on" && this.isShown();
+    const on = this.isShown();
     // The cards counted are the step's as drawn now: measured again, in the picture's own units, once the picture has been
     // laid out since they were last measured and no move or turn is under way (a camera's move changes none of them).
     if (on && this.cutStep && this.cutMeasuredAt !== this.layouts && !this.stage?.move && !this.mirrorMotion) {
@@ -2153,7 +2130,7 @@ export class LocalViewController implements LocalViewApi {
       this.updateMapTransform();
     };
     this.mirrorMotion = runMirrorMotion({
-      form: prefersReducedMotion() ? "cut" : this.options.state.tuning.localMap.mirrorTurn,
+      form: prefersReducedMotion() ? "cut" : "turn",
       toMirrored: mirrored, view: this.viewport, layer, overlay: this.overlay, held, holdAt, axis,
       rootEdgeInLayer,
       reach: Math.max(Math.abs(rootRect.left - holdAt), Math.abs(rootRect.right - holdAt)),
@@ -2201,8 +2178,7 @@ export class LocalViewController implements LocalViewApi {
     this.fitMap((extents, frame) => {
       if (!stage || !pose) return wholeTransform(extents.content, frame, reading);
       const shown = { width: pose.pictureWidth, height: pose.pictureHeight };
-      const files = (): PictureSize | null => filesShown ? shown
-        : overviewFilesShown(this.options.state.tuning.localMap, "overview") ? filesPictureOf(this, stage) : null;
+      const files = (): PictureSize | null => filesShown ? shown : filesPictureOf(this, stage);
       const choice = fitChoice(extents.content, shown, filesShown ? stage.rowsPicture ?? shown : shown, files,
         (box, ceiling) => wholeTransform(box, frame, reading * ceiling).k / reading, this.look);
       return wholeTransform(choice.box, frame, reading * choice.ceiling);
@@ -2368,10 +2344,7 @@ export class LocalViewController implements LocalViewApi {
     const { state } = this.options;
     if (this.pins.entries.some(pin => pin.nodeId === node.id)) return true;
     if (node.id === this.subject?.id) return true;
-    const { filters } = state;
-    return fileAllowedByFilters(node.archetype, filters, {
-      excludeUnsupported: filters.showCode === false && !filters.showTests && !filters.showAssets
-    });
+    return fileAllowedByFilters(node.archetype, state.filters);
   }
 
   /** Clear the map surface cleanly and show a status message when no files can be drawn. */
@@ -2498,7 +2471,6 @@ export class LocalViewController implements LocalViewApi {
    * (watchCamera).
    */
   private answerWires(): void {
-    if (this.options.state.tuning.localMap.wireAnswers !== "on") return;
     const band = 12 / (this.mapTransform.k || 1);
     if (!this.cameraMoving && !this.bandWaits && Math.abs(band - this.wireBand) > band * 0.01) {
       this.wireBand = band;
@@ -2598,38 +2570,26 @@ export class LocalViewController implements LocalViewApi {
    */
   private applyLevelOfDetail(ratio: number): void {
     if (!Number.isFinite(ratio) || ratio <= 0) return;
-    this.lod = ladderBand(ratio, this.lod);
-    this.ladderStep = ladderStep(ratio, this.ladderStep);
     this.look = this.heldLook ?? zoomLook(ratio, this.look);
-    const { textResistance, controlResistance, nameGrowth, zoomLooks, cardText } = this.options.state.tuning.localMap;
-    // The trial's three looks replace the band and the step for slot cards: each look is a band of the ladder drawn at
-    // one held scale for every zoom inside it, and the step leaves, so that nothing changes between the looks' edges.
-    const looks = zoomLooks === "three" && cardText === "slot";
-    const band = looks ? LOOK_BANDS[this.look] : this.lod;
-    const step = looks ? (this.look === "reading" ? "0" : null) : String(this.ladderStep);
+    const { nameGrowth } = this.options.state.tuning.localMap;
+    // The three looks (reading, connections, overview): each is a band drawn at one held scale for every zoom inside
+    // it, so that nothing changes between the looks' edges.
+    const band = LOOK_BANDS[this.look];
+    const step = this.look === "reading" ? "0" : null;
     const growth = Math.max(1, Number.isFinite(nameGrowth) ? nameGrowth : 1).toFixed(2);
-    const held = looks ? { text: LOOK_SCALES[this.look], control: LOOK_SCALES[this.look] }
-      : ladderScales(this.ladderStep, { textResistance, controlResistance });
-    const text = held.text.toFixed(3), control = held.control.toFixed(3);
+    const scale = LOOK_SCALES[this.look].toFixed(3);
     const container = this.container, dataset = container.dataset;
     if (step === null) delete dataset.step;
     else if (dataset.step !== step) dataset.step = step;
-    if (looks) {
-      dataset.looks = "three";
-      if (dataset.look !== this.look) {
-        // At a change of look the held things travel from their old size to their new one, where motion is welcome.
-        const left = dataset.look as ZoomLook | undefined;
-        if (left && this.ladderWritten) this.morphLook(left, this.lookRatio / ratio);
-        dataset.look = this.look;
-      }
-      this.lookRatio = ratio;
-    } else {
-      delete dataset.looks;
-      delete dataset.look;
+    dataset.looks = "three";
+    if (dataset.look !== this.look) {
+      // At a change of look the held things travel from their old size to their new one, where motion is welcome.
+      const left = dataset.look as ZoomLook | undefined;
+      if (left && this.ladderWritten) this.morphLook(left, this.lookRatio / ratio);
+      dataset.look = this.look;
     }
-    // Only what the stylesheet reads is compared: a step whose held scales equal the last one's (at resistance 0, or
-    // past a ceiling) writes nothing, and the page has nothing to draw again.
-    const written = `${band} ${text} ${control} ${growth}${looks ? " looks" : ""}`;
+    this.lookRatio = ratio;
+    const written = `${band} ${scale} ${growth}`;
     if (written === this.ladderWritten) return;
     // A new band or held size draws the anchor dots anew: at a new size from their edge beside the name, on their
     // name's line as it is held, or following the map where the overview silences their rows; so the wires that end at
@@ -2641,9 +2601,9 @@ export class LocalViewController implements LocalViewApi {
     const bandChanged = dataset.lod !== band;
     dataset.lod = band;
     if (bandChanged) syncLocalGatheredLegend();
-    style.setProperty("--text-scale", text);
+    style.setProperty("--text-scale", scale);
     style.setProperty("--name-growth", growth);
-    style.setProperty("--control-scale", control);
+    style.setProperty("--control-scale", scale);
     // Slot prose follows the band; keep its reading controls and segment-aware directory handles in sync with the new scale.
     if (bandChanged) this.reading?.updatePresentation(this.readingVisible);
     if (this.stage) this.afterChange("handles");
@@ -2785,8 +2745,8 @@ export class LocalViewController implements LocalViewApi {
    * zoom, so the look it was made for stays.
    */
   private applyOverviewFiles(): void {
-    const tuning = this.options.state.tuning.localMap, container = this.container;
-    const on = overviewFilesShown(tuning, this.look);
+    const container = this.container;
+    const on = overviewFilesShown(this.look);
     if (on === container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE)) return;
     const change = (): void => { container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, on); };
     const stage = this.stage;

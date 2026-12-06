@@ -831,22 +831,22 @@ function drawBranchWires(
     threadFor(key, a, b, from, to) ?? { ...threadedRoute(from, to, [], state.tuning.bezier, clearance(a, b)), slots: [] };
   const names = new Map(branches.subgraph.nodes.map(node => [node.id, node.name] as const));
   const nameOf = (nodeId: string): string => names.get(nodeId) ?? nodeId;
-  const answering = state.tuning.localMap.wireAnswers === "on", marks = state.tuning.localMap.directionMarks ?? "none";
+  const marks = state.tuning.localMap.directionMarks ?? "none";
   // While cards tween from an old arrangement (such as 2D Structure's folder grid) into a new Flow pose (`data-moving="true"`),
   // forward wires temporarily cross mid-flight; never paint them amber (`.doubling`) or count them as backward until the move settles (2026-12-05).
   const moving = runtime.contentRoot?.dataset.moving === "true";
   // The pairs' lines stand for the length of the move back in from files only (2026-11-13), as at the overview.
   if (isOverview) {
-    const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, answering, marks, pathPairs, moving);
+    const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, marks, pathPairs, moving);
     markHubs(runtime.container, hubsEnding);
     return overview;
   }
   // One shared run per lane slot: the curve into the lane and the run along it, from the first wire drawn through it.
   const runs = new Map<string, { curve: RoutePiece; lane: RoutePiece; gradient: string; members: number; presence: number; edges: readonly string[] }>();
-  // A pair line's dress: its laces or its path marked gathered, as wide as its count, described by its two files; with
-  // Wire Answers on, a forward line's band carries its name instead.
+  // A pair line's dress: its laces or its path marked gathered, as wide as its count, described by its two files;
+  // a forward line's hit band carries its name instead of a native title.
   const dressLine = (edge: LocalEdge, role: string): void => {
-    dressGathered(layer.elements.get(JSON.stringify([edgeKey(edge), role])), linksOf(edge), wireDescription(edge, nameOf), !(answering && role === "gathered"));
+    dressGathered(layer.elements.get(JSON.stringify([edgeKey(edge), role])), linksOf(edge), wireDescription(edge, nameOf), role !== "gathered");
   };
   branches.subgraph.links.forEach(edge => {
     const measured = wireEnds(edge.targetId, edge.targetSymbol, edge.sourceId, edge.sourceSymbol);
@@ -881,7 +881,7 @@ function drawBranchWires(
     const gradientId = drawWire(layer, seen, from, to, "outbound", edge, context.svgNamespace, state.tuning.bezier, routed.d, line ? "gathered" : undefined, presence, doubles, onActivePath);
     if (line) dressLine(edge, "gathered");
     attendWire(layer, seen, JSON.stringify([key, line ? "gathered" : "wire"]), { providerId: edge.targetId, consumerId: edge.sourceId, from, to },
-      answering ? { words: wireWords([edge], nameOf), carries: [edge] } : null, marks, context.svgNamespace);
+      { words: wireWords([edge], nameOf), carries: [edge] }, marks, context.svgNamespace);
     if (line) return;
     // The first wire drawn through a slot lends its run and its gradient to the bundle's shared run there.
     routed.slots.forEach((slot, i) => {
@@ -892,9 +892,9 @@ function drawBranchWires(
       runs.set(slot, { curve: routed.pieces[2 * i], lane: routed.pieces[2 * i + 1], gradient: gradientId, members: edges.length, presence, edges });
     });
   });
-  // With Wire Answers on, a bundle's shared run answers for all its wires, the offering and who uses it, since along it
-  // they lie on one another and no pointer can tell them apart; its band stands above theirs.
-  const byKey = answering && runs.size ? new Map(branches.subgraph.links.map(edge => [edgeKey(edge), edge] as const)) : null;
+  // A bundle's shared run answers for all its wires, the offering and who uses it, since along it they lie on one
+  // another and no pointer can tell them apart; its band stands above theirs.
+  const byKey = runs.size ? new Map(branches.subgraph.links.map(edge => [edgeKey(edge), edge] as const)) : null;
   for (const [key, run] of runs) {
     if (run.members < 2) continue;
     drawBundleRun(layer, seen, run.curve, run.lane, run.gradient, run.members, context.svgNamespace, state.tuning.bezier, key, run.presence);
@@ -933,7 +933,6 @@ function drawOverviewWires(
   shape: SelfLoopParams,
   nameOf: (nodeId: string) => string,
   boxes: readonly LaidBox[],
-  answering: boolean,
   marks: DirectionMarks,
   pathPairs: ReadonlySet<string> | null,
   moving: boolean
@@ -987,10 +986,10 @@ function drawOverviewWires(
       drawWire(layer, seen, from, to, "outbound", gathered, svgNamespace, state.tuning.bezier, routed.d, "gathered", presence, doubles, onActivePath);
       path = layer.elements.get(JSON.stringify([edgeKey(gathered), "gathered"])) as SVGPathElement | undefined;
     }
-    dressGathered(path, gatheredCount(wire), description, wire.back || !answering);
+    dressGathered(path, gatheredCount(wire), description, wire.back);
     if (!wire.back) {
       attendWire(layer, seen, JSON.stringify([edgeKey(gathered), "gathered"]), { providerId: wire.providerId, consumerId: wire.consumerId, from, to },
-        answering ? { words: wireWords(wire.members, nameOf), carries: wire.members } : null, marks, svgNamespace);
+        { words: wireWords(wire.members, nameOf), carries: wire.members }, marks, svgNamespace);
     }
   }
   // A pinned symbol's own wires, drawn after the gathered ones and so above them: with files only too (2026-11-15),
@@ -1018,7 +1017,7 @@ function drawOverviewWires(
     const onActivePath = pathPairs !== null && pathPairs.has(`${edge.sourceId}\0${edge.targetId}`);
     drawWire(layer, seen, from, to, "outbound", edge, svgNamespace, state.tuning.bezier, routeFor(edgeKey(edge), a, b, from, to).d, "own", presence, false, onActivePath);
     attendWire(layer, seen, JSON.stringify([edgeKey(edge), "own"]), { providerId: edge.targetId, consumerId: edge.sourceId, from, to },
-      answering ? { words: wireWords([edge], nameOf), carries: [edge] } : null, marks, svgNamespace);
+      { words: wireWords([edge], nameOf), carries: [edge] }, marks, svgNamespace);
   }
   return { drawn, doubling };
 }

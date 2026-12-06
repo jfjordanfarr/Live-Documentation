@@ -7,7 +7,7 @@ import { directoryNodeId, spatialGraphOf } from "./forceGraphData";
 import { bodyChanges } from "./forceGraphEmphasis";
 import { framedOffset, linkPulls, shellRadiusOf, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
 import { connectedNeighbours, spatialScope, type StartableNode } from "./forceGraphScope";
-import { bodyGaps, bodyShape, bodySteps, directoryAt, DRAWN_FILES, HAND_OPENING, innerShape, nextStepFiles, packBall, packHand, packPlate, partitionHidden, pictureVeils, PLATE_GAP_SHARE, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
+import { bodyGaps, bodyShape, bodySteps, directoryAt, DRAWN_FILES, HAND_OPENING, innerShape, nextStepFiles, packBall, packHand, partitionHidden, pictureVeils, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
   structureCells, structureSpokes, VEILED_BAG_DEPTH, VEILED_MAX_BAGS, VEILED_MIN_COVERED_SHARE, VEILED_MIN_RADIUS_SHARE, veiledUnits, type ShellPartition } from "./forceGraphShells";
 import { wrapperHull, type WrapperHull } from "./forceGraphWrappers";
 
@@ -126,8 +126,10 @@ function connected(): { nodes: Array<StartableNode & { codeRelativePath: string 
   };
   const links = [
     pair("packages/explorer/src/a.ts", "s1.ts", 2, 1), // a uses s1 twice, s1 uses a once
+    pair("packages/explorer/src/b.ts", "s1.ts", 1, 0), // b also stands at the 1-step horizon
     pair("packages/explorer/d.ts", "s1.ts", 3, 0),
     pair("packages/cli/e.ts", "s2.ts", 0, 4), // s2 uses e
+    pair("packages/cli/f.ts", "s2.ts", 1, 0), // f also stands at the 1-step horizon
     pair("packages/cli/f.ts", "packages/explorer/src/b.ts", 1, 2), // between two shells
     pair("packages/explorer/src/a.ts", "packages/explorer/src/b.ts", 5, 0), // within one shell
     pair("s1.ts", "s2.ts", 1, 0), // the picture's own wire
@@ -146,15 +148,14 @@ describe("a shell's wires", () => {
   it("bundle each pair's references into one wire with its count, both directions kept, shell to shell as to a file", () => {
     const shells = picture(new Set());
     expect(shells.wires).toEqual([
-      // In id order: s1 uses the explorer's shell once (a), and the shell's files use s1 five times (a twice, d three).
-      { source: "s1.ts", target: "shell:packages/explorer", kind: "dependency", count: 6, forward: 1, backward: 5 },
-      { source: "s2.ts", target: "shell:packages/cli", kind: "dependency", count: 4, forward: 4, backward: 0 },
+      // In id order: s1 uses the explorer's shell once (a), and the shell's files use s1 six times (a twice, b once, d three).
+      { source: "s1.ts", target: "shell:packages/explorer", kind: "dependency", count: 7, forward: 1, backward: 6 },
+      { source: "s2.ts", target: "shell:packages/cli", kind: "dependency", count: 5, forward: 4, backward: 1 },
       { source: "shell:packages/cli", target: "shell:packages/explorer", kind: "dependency", count: 3, forward: 1, backward: 2 }
     ]);
     expect(shells.shells.find(shell => shell.id === "shell:packages/explorer")!.files).toContain("packages/explorer/src/b.ts");
-    expect(shells.lone).toEqual(["packages/engine/g.ts", "root.ts"]);
-    // Nothing is left out: every connected file is shown, held by a shell or stands lone. Until 2026-11-18 s1's lone
-    // neighbour g was not drawn and s1 wore a ring for it beside the shells.
+    expect(shells.lone).toEqual(["packages/engine/g.ts"]);
+    // Nothing is left out: every connected file at the horizon is shown, held by a shell or stands lone.
     expect([...shells.beyond]).toEqual([]);
   });
 
@@ -167,7 +168,7 @@ describe("a shell's wires", () => {
     const held = shellPicture({ nodes: all, links: more, shown: new Set(["s1.ts", "s2.ts"]), hidden: [...HIDDEN, doc.id], depth: 2, popped: new Set(),
       beside: connectedNeighbours(all, more, pulls), bundles: link => link.kind !== "containment" && link.kind !== "cited-by" });
     // A document is never held nor lone: a shell holds files.
-    expect(held.lone).toEqual(["packages/engine/g.ts", "root.ts"]);
+    expect(held.lone).toEqual(["packages/engine/g.ts"]);
     expect(held.wires.filter(wire => wire.source === "packages/engine/g.ts" || wire.target === "packages/engine/g.ts")).toEqual([
       { source: "packages/engine/g.ts", target: "shell:packages/cli", kind: "dependency", count: 2, forward: 0, backward: 2 }
     ]);
@@ -178,11 +179,11 @@ describe("a shell's wires", () => {
 
   it("resolve into the files' own wires when a pop releases them", () => {
     const popped = picture(poppedAfter(new Set(), "packages/explorer", true));
-    expect(popped.released).toEqual(["packages/explorer/d.ts", "packages/explorer/views/c.ts"]);
-    // d now stands: its wire to s1 is the picture's own. a, in the src shell, still wires s1 through it, and b's to the cli shell.
+    expect(popped.released).toEqual(["packages/explorer/d.ts"]);
+    // d now stands: its wire to s1 is the picture's own. a & b, in the src shell, still wire s1 and the cli shell through it.
     expect(popped.wires).toEqual([
-      { source: "s1.ts", target: "shell:packages/explorer/src", kind: "dependency", count: 3, forward: 1, backward: 2 },
-      { source: "s2.ts", target: "shell:packages/cli", kind: "dependency", count: 4, forward: 4, backward: 0 },
+      { source: "s1.ts", target: "shell:packages/explorer/src", kind: "dependency", count: 4, forward: 1, backward: 3 },
+      { source: "s2.ts", target: "shell:packages/cli", kind: "dependency", count: 5, forward: 4, backward: 1 },
       { source: "shell:packages/cli", target: "shell:packages/explorer/src", kind: "dependency", count: 3, forward: 1, backward: 2 }
     ]);
   });
@@ -194,9 +195,9 @@ describe("a shell's wires", () => {
     const scope = spatialScope(all, both, new Set(["s2.ts"]), 1, pulls);
     expect(scope.groups.get("z/p.ts") ?? scope.groups.get("z/q.ts")).toBe(2);
     expect(scope.hidden.some(id => id.startsWith("z/"))).toBe(false);
-    // s2's hop shows s1 and e; the rest of their group is hidden, never the files no reference reaches, each a group of its own.
+    // s2's hop shows s1, e and f; the rest of their group is hidden, never the files no reference reaches, each a group of its own.
     const alone = ["packages/explorer/views/c.ts", "root.ts", "tests/x.ts", "tests/y.ts"];
-    expect(scope.hidden.sort()).toEqual(HIDDEN.filter(id => id !== "packages/cli/e.ts" && !alone.includes(id)).sort());
+    expect(scope.hidden.sort()).toEqual(HIDDEN.filter(id => id !== "packages/cli/e.ts" && id !== "packages/cli/f.ts" && !alone.includes(id)).sort());
   });
 });
 
@@ -232,12 +233,12 @@ describe("the horizon", () => {
   const hidden = [...ids.slice(1), doc.id];
   const shown = new Set(["app/s.ts"]);
   const pathOf = (id: string): string | undefined => (id === doc.id ? undefined : id);
-  const picture = (reach: "everything" | "next-step", popped: readonly string[] = [], expandPops = true) => shellPicture({ nodes: all, links, shown, hidden, depth: 1,
-    popped: new Set(popped), beside, reach, expandPops, bundles: link => link.kind !== "cited-by" });
+  const picture = (popped: readonly string[] = [], expandPops = true) => shellPicture({ nodes: all, links, shown, hidden, depth: 1,
+    popped: new Set(popped), beside, expandPops, bundles: link => link.kind !== "cited-by" });
 
   it("holds only the files one step past what is shown: a ring forms, and nothing two steps away is held", () => {
     expect(nextStepFiles(hidden, shown, beside, pathOf, 1, new Set())).toEqual(["x/a1.ts", "x/a2.ts", "w/d1.ts"]);
-    const ring = picture("next-step");
+    const ring = picture();
     expect(shellsOf(ring)).toEqual({ x: ["x/a1.ts", "x/a2.ts"] });
     expect(ring.lone).toEqual(["w/d1.ts"]);
     // y and z are not held, and no wire leads to them: the shell of x is wired to s alone.
@@ -245,7 +246,7 @@ describe("the horizon", () => {
   });
 
   it("breaks a shell at its pop and forms the ring beyond it", () => {
-    const after = picture("next-step", ["x"]);
+    const after = picture(["x"]);
     expect(after.released).toEqual(["x/a1.ts", "x/a2.ts"]);
     expect(shellsOf(after)).toEqual({ y: ["y/b1.ts", "y/b2.ts"] });
     expect(after.lone).toEqual(["w/d1.ts"]);
@@ -253,32 +254,26 @@ describe("the horizon", () => {
   });
 
   it("forms the next ring again at a second pop, a lone file where one file is reached", () => {
-    const after = picture("next-step", ["x", "y"]);
+    const after = picture(["x", "y"]);
     expect(after.released).toEqual(["x/a1.ts", "x/a2.ts", "y/b1.ts", "y/b2.ts"]);
     expect(after.shells).toEqual([]);
     expect(after.lone).toEqual(["w/d1.ts", "z/c1.ts"]);
   });
 
-  it("is today's partition exactly with everything beyond the hops", () => {
-    const everything = picture("everything");
-    const today = shellPicture({ nodes: all, links, shown, hidden, depth: 1, popped: new Set(), beside, bundles: link => link.kind !== "cited-by" });
-    expect(everything).toEqual(today);
-    expect(shellsOf(everything)).toEqual({ x: ["x/a1.ts", "x/a2.ts"], y: ["y/b1.ts", "y/b2.ts"] });
-    expect(everything.lone).toEqual(["w/d1.ts", "z/c1.ts"]);
-    // A directory popped beyond the horizon opens nothing under it: what is not at the edge is not held, popped or not.
-    expect(shellsOf(picture("next-step", ["y"]))).toEqual({ x: ["x/a1.ts", "x/a2.ts"] });
+  it("ignores a directory popped beyond the horizon", () => {
+    expect(shellsOf(picture(["y"]))).toEqual({ x: ["x/a1.ts", "x/a2.ts"] });
   });
 
   it("releases only the direct horizon when expandPops is false (zero-hop mode), pulling no 2-hop shells or unwired spheres (2026-12-01)", () => {
     expect(nextStepFiles(hidden, shown, beside, pathOf, 1, new Set(["x"]), false)).toEqual(["x/a1.ts", "x/a2.ts", "w/d1.ts"]);
-    const popped = picture("next-step", ["x"], false);
+    const popped = picture(["x"], false);
     expect(popped.released).toEqual(["x/a1.ts", "x/a2.ts"]);
     expect(popped.shells).toEqual([]);
     expect(popped.lone).toEqual(["w/d1.ts"]);
     // No 2-hop shell y is pulled in, so every released file still has its direct wire to app/s.ts and zero unwired bodies appear.
     expect(popped.wires).toEqual([]);
     // Deeper pop of an unreached directory beyond the direct horizon still releases nothing.
-    const deeper = picture("next-step", ["x", "y"], false);
+    const deeper = picture(["x", "y"], false);
     expect(deeper.released).toEqual(["x/a1.ts", "x/a2.ts"]);
     expect(deeper.shells).toEqual([]);
     expect(deeper.lone).toEqual(["w/d1.ts"]);
@@ -768,7 +763,8 @@ describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => 
       const spoke = spokes.get(id);
       if (!spoke) return { x: 0, y: 0, z: 0 };
       const hub = placed(spoke.hub);
-      return { x: hub.x + spoke.at.x, y: hub.y + spoke.at.y, z: hub.z + spoke.at.z };
+      const offset = spoke.away !== undefined ? framedOffset(spoke.at, hub, placed(spoke.away)) : spoke.at;
+      return { x: hub.x + offset.x, y: hub.y + offset.y, z: hub.z + offset.z };
     };
     // Nothing overlaps: every pair of the picture's spheres, hubs, files and bubbles, stands apart by the gap, the bubbles
     // of packages clear of the root's bubble of tests and of its file.
@@ -785,8 +781,8 @@ describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => 
   });
 });
 
-// Structure Members (a trial of 2026-12-02): a hub's members as a hand or a plate, in front of it, away from its parent.
-describe("a hand and a plate of a hub's members", () => {
+// Structure Members (settled on Hand, 2026-12-06): a hub's members stand in a hand in front of it, away from its parent.
+describe("a hand of a hub's members", () => {
   const GAP = tuning.linkGap, HUB = 5;
   /** Files of mixed sizes, as a directory's are: radii from 4 to 9 by a seeded spread. */
   const filesOfCount = (count: number, prefix = "f"): Array<{ id: string; radius: number }> =>
@@ -834,33 +830,9 @@ describe("a hand and a plate of a hub's members", () => {
     }
   });
 
-  it("packs a plate close on a dish in front of the hub, apart, its open hubs at its rim", () => {
-    const gap = GAP * PLATE_GAP_SHARE;
-    for (const count of [1, 5, 128]) {
-      const units = filesOfCount(count), { places, extent } = packPlate(units, HUB, gap);
-      standsApart(units, places, gap);
-      for (const unit of units) expect(distance(places.get(unit.id)!) + unit.radius).toBeLessThanOrEqual(extent + 1e-9);
-      // Dished: the farther a member stands from the plate's middle, the higher it stands above the hub's plane.
-      const byOut = [...places.values()].sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y));
-      for (let i = 1; i < byOut.length; i++) expect(byOut[i].z).toBeGreaterThanOrEqual(byOut[i - 1].z - 1e-9);
-    }
-    // A plate is close: its 128 members reach less far from the hub than a hand's do.
-    const units = filesOfCount(128);
-    expect(packPlate(units, HUB, gap).extent).toBeLessThan(packHand(units, HUB, GAP).extent);
-    // Edge-on it is an arc: its rim stands a quarter of its radius beyond its middle.
-    const flat = [...packPlate(units, HUB, gap).places.values()], rim = Math.max(...flat.map(p => Math.hypot(p.x, p.y)));
-    expect(Math.max(...flat.map(p => p.z)) - Math.min(...flat.map(p => p.z))).toBeGreaterThan(0.2 * rim);
-    // A subdirectory standing open with its own members stands at the rim, beyond every file.
-    const withOpen = [...filesOfCount(20), { id: "sub", radius: 60, open: true }], placed = packPlate(withOpen, HUB, gap).places;
-    standsApart(withOpen, placed, gap);
-    const out = (id: string): number => Math.hypot(placed.get(id)!.x, placed.get(id)!.y);
-    for (const unit of filesOfCount(20)) expect(out("sub")).toBeGreaterThan(out(unit.id));
-  });
-
-  it("packs a hand and a plate the same for the same members, whatever their order", () => {
+  it("packs a hand the same for the same members, whatever their order", () => {
     const units = filesOfCount(40), reversed = [...units].reverse();
     expect(packHand(reversed, HUB, GAP)).toEqual(packHand(units, HUB, GAP));
-    expect(packPlate(reversed, HUB, GAP / 4)).toEqual(packPlate(units, HUB, GAP / 4));
   });
 
   /** A tree: the root, its hub `a` holding 128 files and its open subdirectory `a/b` of five, and the root's own file. */
@@ -879,53 +851,42 @@ describe("a hand and a plate of a hub's members", () => {
     for (const [id, at] of places) expect(at.z / distance(at), id).toBeGreaterThanOrEqual(Math.cos(HAND_OPENING) - 1e-9);
   });
 
-  it("faces each member of a hand or a plate away from its hub's parent, and leaves the root's own children in the ball", () => {
-    for (const members of ["hand", "plate"] as const) {
-      const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP, members);
-      // The root has no parent shown: its children keep the ball, facing nothing.
-      expect(spokes.get("a")!.away).toBeUndefined();
-      expect(spokes.get("r.ts")!.away).toBeUndefined();
-      for (const [id, spoke] of spokes) {
-        if (spoke.hub === "root") continue;
-        expect(spoke.away, id).toBe(spoke.hub === "a" ? "root" : "a");
-        expect(spoke.rest).toBeCloseTo(distance(spoke.at), 12);
-        expect(spoke.at.z, `${id} behind its hub's plane`).toBeGreaterThanOrEqual(0);
-      }
+  it("faces each member of a hand away from its hub's parent, and leaves the root's own children in the ball", () => {
+    const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP);
+    // The root has no parent shown: its children keep the ball, facing nothing.
+    expect(spokes.get("a")!.away).toBeUndefined();
+    expect(spokes.get("r.ts")!.away).toBeUndefined();
+    for (const [id, spoke] of spokes) {
+      if (spoke.hub === "root") continue;
+      expect(spoke.away, id).toBe(spoke.hub === "a" ? "root" : "a");
+      expect(spoke.rest).toBeCloseTo(distance(spoke.at), 12);
+      expect(spoke.at.z, `${id} behind its hub's plane`).toBeGreaterThanOrEqual(0);
     }
   });
 
   it("stands every member of a subdirectory opened inside a hand in front of its own hub, away from the outer hub, in the picture's frame", () => {
-    for (const members of ["hand", "plate"] as const) {
-      const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP, members);
-      // Where each stands, the root at the origin, each place turned into the frame of its hub and that hub's parent.
-      const placed = new Map<string, { x: number; y: number; z: number }>([["root", { x: 0, y: 0, z: 0 }]]);
-      const place = (id: string): { x: number; y: number; z: number } => {
-        const known = placed.get(id);
-        if (known) return known;
-        const spoke = spokes.get(id)!, hub = place(spoke.hub);
-        const turned = spoke.away !== undefined ? framedOffset(spoke.at, hub, place(spoke.away)) : spoke.at;
-        const at = { x: hub.x + turned.x, y: hub.y + turned.y, z: hub.z + turned.z };
-        placed.set(id, at);
-        return at;
-      };
-      const a = place("a"), b = place("a/b"), root = place("root");
-      // In front of each hub's plane, facing away from its parent, at the height and distance the packing gave it.
-      const facing = (id: string, hub: { x: number; y: number; z: number }, parent: { x: number; y: number; z: number }): void => {
-        const p = place(id), away = { x: hub.x - parent.x, y: hub.y - parent.y, z: hub.z - parent.z }, length = distance(away);
-        const height = ((p.x - hub.x) * away.x + (p.y - hub.y) * away.y + (p.z - hub.z) * away.z) / length;
-        expect(height, `${id} in front of its hub`).toBeGreaterThanOrEqual(0);
-        expect(height).toBeCloseTo(spokes.get(id)!.at.z, 6);
-        expect(distance(p, hub)).toBeCloseTo(spokes.get(id)!.rest, 6);
-      };
-      for (const { id } of filesOfCount(5, "a/b/")) facing(id, b, a);
-      for (const { id } of filesOfCount(128, "a/")) facing(id, a, root);
-    }
-  });
-
-  it("keeps the ball when the members stand around, as before", () => {
-    const around = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP, "around");
-    expect(around).toEqual(structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP));
-    expect([...around.values()].some(spoke => spoke.away !== undefined)).toBe(false);
-    expect([...around.values()].some(spoke => spoke.hub === "a" && spoke.at.z < 0)).toBe(true);
+    const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP);
+    // Where each stands, the root at the origin, each place turned into the frame of its hub and that hub's parent.
+    const placed = new Map<string, { x: number; y: number; z: number }>([["root", { x: 0, y: 0, z: 0 }]]);
+    const place = (id: string): { x: number; y: number; z: number } => {
+      const known = placed.get(id);
+      if (known) return known;
+      const spoke = spokes.get(id)!, hub = place(spoke.hub);
+      const turned = spoke.away !== undefined ? framedOffset(spoke.at, hub, place(spoke.away)) : spoke.at;
+      const at = { x: hub.x + turned.x, y: hub.y + turned.y, z: hub.z + turned.z };
+      placed.set(id, at);
+      return at;
+    };
+    const a = place("a"), b = place("a/b"), root = place("root");
+    // In front of each hub's plane, facing away from its parent, at the height and distance the packing gave it.
+    const facing = (id: string, hub: { x: number; y: number; z: number }, parent: { x: number; y: number; z: number }): void => {
+      const p = place(id), away = { x: hub.x - parent.x, y: hub.y - parent.y, z: hub.z - parent.z }, length = distance(away);
+      const height = ((p.x - hub.x) * away.x + (p.y - hub.y) * away.y + (p.z - hub.z) * away.z) / length;
+      expect(height, `${id} in front of its hub`).toBeGreaterThanOrEqual(0);
+      expect(height).toBeCloseTo(spokes.get(id)!.at.z, 6);
+      expect(distance(p, hub)).toBeCloseTo(spokes.get(id)!.rest, 6);
+    };
+    for (const { id } of filesOfCount(5, "a/b/")) facing(id, b, a);
+    for (const { id } of filesOfCount(128, "a/")) facing(id, a, root);
   });
 });

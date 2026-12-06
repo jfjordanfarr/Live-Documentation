@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope, startHops, startOf } from "../../packages/explorer/src/client/views/forceGraphScope";
@@ -456,8 +456,8 @@ test("direct labels release independent pins, preserve required neighbors, and s
   test.setTimeout(60_000);
   await observeGraph(page);
   const file = "Portal/Services/GatewayClient.cs", solution = "Estate.sln";
-  // At one hop, so that the file's neighbours stand as spheres of their own (zero, the default since 2026-11-27, holds them in bubbles).
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: { forceGraph: { hops: 1 } },
+  // With Group Wrappers Off (1 hop), the file's neighbours stand as spheres of their own.
+  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: { forceGraph: { groupWrappers: "off" } },
     pinSet: { entries: [{ nodeId: file, symbol: "*" }, { nodeId: solution, symbol: "*" }] } })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const label = (id: string) => page.locator(`.force-graph-label[data-node-id="${id}"], .force-graph-focus[data-node-id="${id}"]`);
@@ -467,9 +467,7 @@ test("direct labels release independent pins, preserve required neighbors, and s
   // The pointer's preview still owns the released label until it leaves; then the released seed is dimmed as the frontier.
   const away = await emptyPoint(page);
   await page.mouse.move(away.x, away.y);
-  // Under the default Beyond the Hops = Next step (promoted 2026-11-24), releasing an unreached disconnected group's
-  // seed removes it from the horizon rather than leaving it dimmed beside the remaining pinned group.
-  await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === solution)).toBeUndefined();
+  await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === solution)?.opacity).toBeLessThan(0.5);
   const shared = await browser.newPage();
   try {
     await shared.goto(page.url());
@@ -874,7 +872,7 @@ test("hover peeks outside the retained scope, leaving restores it, and clearing 
   const data = spatialGraphOf(graph, () => true, [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   // The start shows what a start shows: in Flow the archipelago of seeds, nothing grown (2026-11-02).
-  const start = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow", getDefaultTuning().forceGraph), pulls);
+  const start = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow"), pulls);
   expect((await renderedNodes(page)).map(node => node.id).sort()).toEqual([...start.hops.keys()].sort());
 });
 

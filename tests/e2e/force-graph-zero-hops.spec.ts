@@ -1,13 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { FEWEST_HOPS_IN_STRUCTURE, FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP } from "../../packages/explorer/src/client/panels/tuning-levers";
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import { directoryNodeId, spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
-import { connectedNeighbours, spatialScope, structureSeeds, withoutUnreachedSeeds } from "../../packages/explorer/src/client/views/forceGraphScope";
-import { shellPicture, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
+import { spatialScope, structureSeeds } from "../../packages/explorer/src/client/views/forceGraphScope";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import { observeGraph, renderedNodes, wireEndsAtSkins } from "./force-graph-observation";
 import { currentSnapshot } from "./search-bar";
@@ -30,8 +28,8 @@ const HUB = "packages/engine/src/config/liveDocumentationConfig.ts";
 const FILE = "packages/explorer/src/client/pathfind.ts";
 const FILTERS = { showTests: true, showAssets: false };
 
-const entry = (extra: Partial<UrlStateSnapshot>, hops: number): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: FILTERS, layout: { forceGraph: { hops } }, ...extra })}`;
+const entry = (extra: Partial<UrlStateSnapshot>): string => `/?s=${compressSnapshot({
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: FILTERS, ...extra })}`;
 
 const end = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
 const parent = (path: string): string => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
@@ -98,12 +96,10 @@ for (const { name, subject, snapshot } of subjects) {
   test(`zero hops draws ${name} as itself and what is one step away as bubbles by directory and lone dimmed files, one wire to each`, async ({ page }) => {
     test.setTimeout(150_000);
     await observeGraph(page);
-    await page.goto(entry(snapshot, 0));
-    // The shared link's zero comes back as zero, offered first in the toolbar and in Tuning.
-    const hops = page.getByRole("combobox", { name: "Hops shown", exact: true });
-    await expect(hops).toHaveValue("0");
-    await expect(hops.locator("option").first()).toHaveText("0 hops");
-    await expect(page.locator("#tuning-force-hops")).toHaveValue("0");
+    await page.goto(entry(snapshot));
+    // Hops controls are retired; 3D Flow with Skin runs at 0 hops automatically.
+    await expect(page.locator("#hops-select")).toHaveCount(0);
+    await expect(page.locator("#tuning-force-hops")).toHaveCount(0);
     await settled(page);
     const expected = zeroHopsOf(await loadGraph(page, "/"), subject);
     expect(expected.near.size, "the subject has neighbours one step away").toBeGreaterThan(1);
@@ -166,7 +162,7 @@ for (const { name, subject, snapshot } of subjects) {
 test("a click on the directory's bubble at zero hops opens it one level: its own files stand free, its subdirectories stay bubbles", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
-  await page.goto(entry({ openDirectories: new Set([DIRECTORY]) }, 0));
+  await page.goto(entry({ openDirectories: new Set([DIRECTORY]) }));
   await settled(page);
   const graph = await loadGraph(page, "/");
   const expected = zeroHopsOf(graph, { directory: DIRECTORY });
@@ -199,11 +195,11 @@ test("a click on the directory's bubble at zero hops opens it one level: its own
  * `engine/src` around the directory at zero hops and 53 short of a bubble around the hub at one hop. Read from the scene:
  * each wire's end from its instance, each skin from the wrappers' mesh (`wireEndsAtSkins`).
  */
-test("a wire to a bubble ends on its skin, around the directory at zero hops and around a file at one hop", async ({ page }) => {
+test("a wire to a bubble ends on its skin, around the directory and around a file at zero hops", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
   const near = 3;
-  await page.goto(entry({ openDirectories: new Set([DIRECTORY]) }, 0));
+  await page.goto(entry({ openDirectories: new Set([DIRECTORY]) }));
   await settled(page);
   const pinned = `shell:${DIRECTORY}`;
   // The skins are built a few a frame after the picture stands; the reading waits for the directory's and a neighbour's.
@@ -214,23 +210,20 @@ test("a wire to a bubble ends on its skin, around the directory at zero hops and
   for (const end of await wireEndsAtSkins(page)) {
     expect(end.pixels, `the wire from ${end.other} ends ${end.pixels.toFixed(1)} px outside the skin of ${end.seed}`).toBeLessThanOrEqual(near);
   }
-  await page.goto(entry({ selectedNodeId: HUB }, 1));
+  await page.goto(entry({ selectedNodeId: HUB }));
   await settled(page);
-  await expect.poll(async () => (await wireEndsAtSkins(page)).length, { timeout: 30_000, message: "wires end at bubbles around the hub at one hop" }).toBeGreaterThan(5);
+  await expect.poll(async () => (await wireEndsAtSkins(page)).length, { timeout: 30_000, message: "wires end at bubbles around the hub" }).toBeGreaterThan(5);
   for (const end of await wireEndsAtSkins(page)) {
     expect(end.pixels, `the wire from ${end.other} ends ${end.pixels.toFixed(1)} px outside the skin of ${end.seed}`).toBeLessThanOrEqual(near);
   }
 });
 
 /**
- * With Group Wrappers Off the smallest picture is one hop (2026-11-27, the root's ruling on the dead end the zero-hop
+ * With Group Wrappers Off the picture uses one hop (2026-11-27, the root's ruling on the dead end the zero-hop
  * default left there): Off has no bubble to stand for what is one step away, so at zero a file stood alone with the
- * other groups' seeds, and a click on it only pinned it. Zero chosen with Off is drawn as one hop was drawn before, and
- * the controls say so: they read one, offer zero as unavailable with the reason, and keep the choice, so that a wrapper
- * turned on draws zero again. The pictures expected are the pure scope around what was asked, nothing wrapped, as the
- * page drew one hop with the wrappers Off before the floor.
+ * other groups' seeds, and a click on it only pinned it. Turning wrappers back on restores zero hops.
  */
-const off = (extra: Partial<UrlStateSnapshot>, hops = 0): string => entry({ ...extra, layout: { forceGraph: { hops, groupWrappers: "off" } } }, hops);
+const off = (extra: Partial<UrlStateSnapshot>): string => entry({ ...extra, layout: { forceGraph: { groupWrappers: "off" } } });
 
 /** The scope the page draws with the wrappers Off around what was asked about, at the hops given, from the bundle alone. */
 async function offScope(page: Page, layout: SpatialLayout, asked: ReadonlySet<string>, hops: number) {
@@ -240,14 +233,12 @@ async function offScope(page: Page, layout: SpatialLayout, asked: ReadonlySet<st
   return { data, scope: spatialScope(data.nodes, data.links, seeds, hops, pulls) };
 }
 
-const escaped = (words: string): string => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 async function openTuning(page: Page): Promise<void> {
   await page.getByRole("button", { name: /^Layout tuning/ }).click();
   await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
 }
 
-test("with Group Wrappers Off, zero hops draws a file with its neighbours one hop out; the controls read one, offer zero as unavailable and say why; Skin brings zero back unchosen", async ({ page }) => {
+test("with Group Wrappers Off, Flow draws a file with its neighbours one hop out; Skin brings zero hops back; clicking a dimmed neighbour grows the picture", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
   await page.goto(off({ selectedNodeId: FILE }));
@@ -255,59 +246,21 @@ test("with Group Wrappers Off, zero hops draws a file with its neighbours one ho
   const { scope: one } = await offScope(page, "flow", new Set([FILE]), 1);
   const neighbours = [...one.hops].filter(([, hop]) => hop === 1).map(([id]) => id);
   expect(neighbours.length, "the file has neighbours one step away").toBeGreaterThan(1);
-  // The picture is the one hop the wrappers Off drew before: the file, its neighbours at the frontier, the other groups'
-  // seeds past it; nothing wrapped.
+  // The picture is one hop: the file, its neighbours at the frontier, the other groups' seeds past it; nothing wrapped.
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...one.hops.keys()].sort());
   expect((await drawn(page)).bubbles).toEqual([]);
+  expect(JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!)).toMatchObject({ groupWrappers: "off" });
 
-  // The toolbar reads one; zero stays in its list, not offered, and its title, its accessible description, says why.
-  const hops = page.getByRole("combobox", { name: "Hops shown", exact: true });
-  await expect(hops).toHaveValue("1");
-  await expect(hops.locator("option")).toHaveText(["0 hops", "1 hop", "2 hops", "3 hops", "4 hops"]);
-  await expect(hops.locator('option[value="0"]')).toBeDisabled();
-  for (const value of ["1", "2", "3", "4"]) await expect(hops.locator(`option[value="${value}"]`)).toBeEnabled();
-  const why = new RegExp(`${escaped(FEWEST_HOPS_WITHOUT_WRAPPERS)}$`);
-  await expect(hops).toHaveAttribute("title", why);
-  // Reached by the keyboard from the layout's buttons beside it, the reason is the control's description, and a reach
-  // for zero by the keys finds nothing to choose.
-  // Flow is the layout button beside Hops since the pair became Structure then Flow (2026-12-04).
-  await page.getByRole("button", { name: "Flow", exact: true }).focus();
-  await page.keyboard.press("Tab");
-  await expect(hops).toBeFocused();
-  await expect(hops).toHaveAccessibleDescription(why);
-  await page.keyboard.press("Home");
-  await page.keyboard.press("ArrowUp");
-  await expect(hops).toHaveValue("1");
-  // Tuning's range reads one too, its stretch below one marked as not offered, and says why; a key toward zero leaves it.
+  // Skin: zero hops again with directory bubbles.
   await openTuning(page);
-  const range = page.locator("#tuning-force-hops");
-  await expect(range).toHaveValue("1");
-  await expect(page.locator("#tuning-force-hops-value")).toHaveText("1");
-  await expect(range).toHaveAttribute("data-fewest", "");
-  await expect(range).toHaveAccessibleDescription(`${TUNING_HELP["tuning-force-hops"]} ${FEWEST_HOPS_WITHOUT_WRAPPERS}`);
-  await range.focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(range).toHaveValue("1");
-  await expect(hops).toHaveValue("1");
-  // Nothing was chosen in silence: the choice the page would save and a link would carry is still zero, with Off.
-  expect(JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!)).toMatchObject({ hops: 0, groupWrappers: "off" });
-
-  // Skin: zero again, without the person choosing it, and the zero-hop picture with it.
   const wrappers = page.locator("#tuning-force-group-wrappers");
   await wrappers.selectOption("skin");
-  await expect(hops).toHaveValue("0");
-  await expect(hops.locator('option[value="0"]')).toBeEnabled();
-  await expect(hops).not.toHaveAttribute("aria-description");
-  await expect(range).toHaveValue("0");
-  await expect(range).not.toHaveAttribute("data-fewest");
-  await expect(range).toHaveAccessibleDescription(TUNING_HELP["tuning-force-hops"]);
   const zero = zeroHopsOf(await loadGraph(page, "/"), { file: FILE });
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...zero.free].sort());
   expect((await drawn(page)).bubbles.map(bubble => bubble.files).sort((a, b) => a - b)).toEqual([...zero.bubbles].sort((a, b) => a - b));
 
   // Off again: one hop; and a click on a dimmed neighbour grows the picture by its own hop.
   await wrappers.selectOption("off");
-  await expect(hops).toHaveValue("1");
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...one.hops.keys()].sort());
   await settled(page);
   await page.mouse.move(2, 2);
@@ -332,11 +285,10 @@ test("with Group Wrappers Off, zero hops draws a file with its neighbours one ho
   const { scope: grown } = await offScope(page, "flow", asked, 1);
   expect(grown.hops.size, "the press grows the picture").toBeGreaterThan(one.hops.size);
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...grown.hops.keys()].sort());
-  // A link written now carries the choices as they stand: zero hops and Off, which opens at this one-hop picture.
-  expect(currentSnapshot(page).layout?.forceGraph).toMatchObject({ hops: 0, groupWrappers: "off" });
+  expect(currentSnapshot(page).layout?.forceGraph).toMatchObject({ groupWrappers: "off" });
 });
 
-test("with Group Wrappers Off, zero hops draws a directory asked about, and a file in the Structure layout, at one hop", async ({ page }) => {
+test("with Group Wrappers Off, a directory asked about and a file in Structure draw at one hop", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
   await page.goto(off({ openDirectories: new Set([DIRECTORY]) }));
@@ -347,29 +299,12 @@ test("with Group Wrappers Off, zero hops draws a directory asked about, and a fi
   expect(directory.hops.size, "one hop reaches past the directory's own files").toBeGreaterThan(members.length);
   await expect.poll(async () => (await drawn(page)).free, { timeout: 60_000 }).toEqual([...directory.hops.keys()].sort());
   expect((await drawn(page)).bubbles).toEqual([]);
-  await expect(page.getByRole("combobox", { name: "Hops shown", exact: true })).toHaveValue("1");
 
   await page.goto(off({ selectedNodeId: FILE, spatialLayout: "structure" }));
   await settled(page);
   const { scope: tree } = await offScope(page, "structure", new Set([FILE]), 1);
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...tree.hops.keys()].sort());
   expect((await drawn(page)).bubbles).toEqual([]);
-  await expect(page.getByRole("combobox", { name: "Hops shown", exact: true })).toHaveValue("1");
-});
-
-test("one to four hops with Group Wrappers Off draw what they drew before the floor of one", async ({ page }) => {
-  test.setTimeout(240_000);
-  await observeGraph(page);
-  await page.goto(off({ selectedNodeId: FILE }, 1));
-  const hopsSelect = page.getByRole("combobox", { name: "Hops shown", exact: true });
-  for (const hops of [1, 2, 3, 4]) {
-    if (hops > 1) await hopsSelect.selectOption(String(hops));
-    await expect(hopsSelect).toHaveValue(String(hops));
-    await expect(page.locator("#tuning-force-hops")).toHaveValue(String(hops));
-    const { scope } = await offScope(page, "flow", new Set([FILE]), hops);
-    await expect.poll(async () => (await drawn(page)).free, { timeout: 60_000, message: `${hops} hops` }).toEqual([...scope.hops.keys()].sort());
-    expect((await drawn(page)).bubbles, `${hops} hops`).toEqual([]);
-  }
 });
 
 /**
@@ -397,42 +332,30 @@ function oneLevelOf(graph: ExplorerGraphPayload, file: string): { free: string[]
     bubbles: [...below.values()].filter(group => group.length > 1).map(group => group.length).sort((a, b) => a - b) };
 }
 
-test("in Structure with Skin, zero hops draws a file with its folder's one level; a press on a bubble opens it and on the frontier hub grows it; Connections brings zero back unchosen", async ({ page }) => {
+test("in Structure with Skin, draws a file with its folder's one level; a press on a bubble opens it and on the frontier hub grows it; Flow brings zero hops back", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
-  await page.goto(entry({ selectedNodeId: FILE, spatialLayout: "structure" }, 0));
+  await page.goto(entry({ selectedNodeId: FILE, spatialLayout: "structure" }));
   await settled(page);
   const graph = await loadGraph(page, "/");
   const level = oneLevelOf(graph, FILE);
   expect(level.bubbles.length, "the folder has subdirectories of two files or more").toBeGreaterThan(1);
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual(level.free);
   expect((await drawn(page)).bubbles.map(bubble => bubble.files).sort((a, b) => a - b), "a bubble for each subdirectory of two files or more").toEqual(level.bubbles);
+  expect(JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!)).toMatchObject({ groupWrappers: "skin" });
 
-  // The controls read one, offer zero as unavailable, and say Structure's reason; the choice is still zero.
-  const hops = page.getByRole("combobox", { name: "Hops shown", exact: true });
-  await expect(hops).toHaveValue("1");
-  await expect(hops.locator('option[value="0"]')).toBeDisabled();
-  await expect(hops).toHaveAccessibleDescription(new RegExp(`${escaped(FEWEST_HOPS_IN_STRUCTURE)}$`));
-  await openTuning(page);
-  const range = page.locator("#tuning-force-hops");
-  await expect(range).toHaveValue("1");
-  await expect(range).toHaveAttribute("data-fewest", "");
-  await expect(range).toHaveAccessibleDescription(`${TUNING_HELP["tuning-force-hops"]} ${FEWEST_HOPS_IN_STRUCTURE}`);
-  expect(JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!)).toMatchObject({ hops: 0, groupWrappers: "skin" });
-
-  // Connections, with the wrapper on: zero again without the person choosing it, and the zero-hop picture with it.
+  // Flow, with the wrapper on: zero hops with directory bubbles.
   await page.getByRole("button", { name: "Flow", exact: true }).click();
-  await expect(hops).toHaveValue("0");
-  await expect(hops.locator('option[value="0"]')).toBeEnabled();
-  await expect(range).toHaveValue("0");
-  await expect(range).not.toHaveAttribute("data-fewest");
   const zero = zeroHopsOf(graph, { file: FILE });
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...zero.free].sort());
 
-  // Structure again: one level; a press on the frontier hub grows the picture, and a press on a bubble opens its directory.
+  // Structure again: one level; fit the whole hand in view so the frontier parent hub behind the folder stands on screen,
+  // then a press on the frontier hub grows the picture, and a press on a bubble opens its directory.
   await page.getByRole("button", { name: "Structure", exact: true }).click();
-  await expect(hops).toHaveValue("1");
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual(level.free);
+  await settled(page);
+  await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+  await page.waitForTimeout(700);
   await settled(page);
   await page.mouse.move(2, 2);
   const frontierHub = directoryNodeId(parent(level.folder));
@@ -454,46 +377,4 @@ test("in Structure with Skin, zero hops draws a file with its folder's one level
   await expect.poll(() => [...currentSnapshot(page).openDirectories], { timeout: 10_000 }).toEqual([largest[0]]);
   await expect.poll(async () => (await drawn(page)).free.includes(directoryNodeId(largest[0])), { timeout: 30_000, message: "the bubble opens: its hub stands" }).toBe(true);
   expect((await drawn(page)).free.length, "and the picture grows by what stands under it").toBeGreaterThan(grown.free.length);
-});
-
-test("one to four hops in Structure with Skin draw what they drew before the floor of one", async ({ page }) => {
-  test.setTimeout(240_000);
-  await observeGraph(page);
-  await page.goto(entry({ selectedNodeId: FILE, spatialLayout: "structure" }, 1));
-  const data = spatialGraphOf(await loadGraph(page, "/"), node => (node.archetype || "").toLowerCase() !== "asset", [], "structure");
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "structure");
-  const hopsSelect = page.getByRole("combobox", { name: "Hops shown", exact: true });
-  for (const hops of [1, 2, 3, 4]) {
-    if (hops > 1) await hopsSelect.selectOption(String(hops));
-    await expect(hopsSelect).toHaveValue(String(hops));
-    // As the page drew a file asked about in Structure with a wrapper on before the floor: its folder's hub beside it,
-    // the hops around them, and each hub none of whose children stands drawn as the bubble of what lies under it.
-    const scope = spatialScope(data.nodes, data.links, structureSeeds(data.nodes, data.links, new Set([FILE])), hops, pulls, { question: true });
-    const { cells, lone } = structureCells(data.nodes, data.links, new Set(scope.hops.keys()));
-    const wrapped = new Set([...cells.map(cell => cell.id), ...lone.map(each => each.hub)]);
-    const free = [...[...scope.hops.keys()].filter(id => !wrapped.has(id)), ...lone.map(each => each.file)].sort();
-    await expect.poll(async () => (await drawn(page)).free, { timeout: 60_000, message: `${hops} hops` }).toEqual(free);
-    expect((await drawn(page)).bubbles.map(bubble => bubble.files).sort((a, b) => a - b), `${hops} hops`).toEqual(cells.map(cell => cell.files.length).sort((a, b) => a - b));
-  }
-});
-
-test("one to four hops draw what they drew before zero hops was offered", async ({ page }) => {
-  test.setTimeout(240_000);
-  await observeGraph(page);
-  await page.goto(entry({ selectedNodeId: FILE }, 1));
-  const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
-  const beside = connectedNeighbours(data.nodes, data.links, pulls);
-  const hopsSelect = page.getByRole("combobox", { name: "Hops shown", exact: true });
-  for (const hops of [1, 2, 3, 4]) {
-    if (hops > 1) await hopsSelect.selectOption(String(hops));
-    // As the page drew a pinned file at these hops before the trial: the scope without the question's flag, the horizon,
-    // the next step's shells; no directory asked about whole.
-    const scope = withoutUnreachedSeeds(spatialScope(data.nodes, data.links, new Set([FILE]), hops, pulls), hops);
-    const held = shellPicture({ nodes: data.nodes, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth: getDefaultTuning().forceGraph.shellDepth,
-      popped: new Set(), beside, reach: "next-step", bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
-    await expect.poll(async () => (await drawn(page)).free, { timeout: 60_000, message: `${hops} hops` }).toEqual([...scope.hops.keys(), ...held.released, ...held.lone].sort());
-    expect((await drawn(page)).bubbles.map(bubble => bubble.id), `${hops} hops`).toEqual(held.shells.map(shell => shell.id).sort());
-  }
 });

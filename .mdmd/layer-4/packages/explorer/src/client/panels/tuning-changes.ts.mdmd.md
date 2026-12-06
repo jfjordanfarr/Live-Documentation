@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-changes.ts`
-- Generated At: 2026-11-22T04:50:10.922Z
+- Generated At: 2026-12-06T05:59:58.653Z
 
 ## Authored
 ### Purpose
@@ -36,7 +36,7 @@ Every Tuning setting that differs from `defaults`, group by group in the order t
 
 #### `takeTuning` {#symbol-taketuning}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-changes.ts#L39)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-changes.ts#L42)
 - Parameters: `into`: [`TuningConfig`](../types.ts.mdmd.md#symbol-tuningconfig); `next`: [`TuningConfig`](../types.ts.mdmd.md#symbol-tuningconfig)
 
 ##### `takeTuning` — Summary
@@ -45,7 +45,7 @@ viewer's own and not counted stays as they have it. A reset and its taking back 
 
 #### `tuningControlId` {#symbol-tuningcontrolid}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-changes.ts#L58)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-changes.ts#L63)
 - Parameters: `setting`: [`ChangedSetting`](#symbol-changedsetting)
 
 ##### `tuningControlId` — Summary
@@ -54,7 +54,7 @@ kebab case (`forceGraph.linkGap` is `tuning-force-link-gap`). A setting no lever
 
 #### `changedSettingsWords` {#symbol-changedsettingswords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-changes.ts#L63)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-changes.ts#L68)
 
 ##### `changedSettingsWords` — Summary
 What the count beside Tuning's heading says to a screen reader and on hover.

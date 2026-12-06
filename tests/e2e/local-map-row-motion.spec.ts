@@ -17,7 +17,7 @@ for (const searching of [false, true]) {
     // for the search as it was until then, two starts and no least gain, whose moves are made by the same code.
     const search = searching ? { searchStarts: 32, orderStarts: 2, searchLeastGain: 0 } : { searchStarts: 0 };
     await page.addInitScript(({ key, version, search, subject }) => {
-      localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", ...search, moveMs: 1500, cardText: "grow" } } }));
+      localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", ...search, moveMs: 1500 } } }));
       const frames: RowFrame[] = [];
       (window as unknown as { rowFrames: RowFrame[] }).rowFrames = frames;
       const opaque = (row: HTMLElement): boolean => {
@@ -31,7 +31,7 @@ for (const searching of [false, true]) {
           const rows = [...card.querySelectorAll<HTMLElement>(".symbol-row:not(.branch-symbol-hidden)")];
           let overlaps = 0, exposed = 0;
           for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
-            const text = (row: HTMLElement): DOMRect[] => [...row.querySelectorAll<HTMLElement>(".symbol-label-wrapper, .local-reading-block:not([hidden])")]
+            const text = (row: HTMLElement): DOMRect[] => [...row.querySelectorAll<HTMLElement>(".symbol-label-wrapper, .local-reading-slot:not([hidden])")]
               .map(element => element.getBoundingClientRect()).filter(rect => rect.width && rect.height);
             for (const a of text(rows[i])) for (const b of text(rows[j])) {
               const left = Math.max(0, a.left, b.left), right = Math.min(innerWidth, a.right, b.right);
@@ -41,7 +41,7 @@ for (const searching of [false, true]) {
               const front = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest<HTMLElement>(".symbol-row");
               if (front !== rows[i] && front !== rows[j]) continue;
               overlaps++;
-              if (!opaque(front)) exposed++;
+              if (!front || !opaque(front)) exposed++;
             }
           }
           frames.push({ moving: !!document.querySelector(".local-placed[data-moving]"), order: rows.map(row => row.dataset.symbol!), overlaps, exposed });
@@ -51,7 +51,7 @@ for (const searching of [false, true]) {
       requestAnimationFrame(sample);
     }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION, search, subject: SUBJECT });
     await page.goto(`/?view=local&node=${SUBJECT}`);
-    await page.locator(`.node-card[data-id="${SUBJECT}"] .local-reading-block:visible`).first().waitFor();
+    await page.locator(`.node-card[data-id="${SUBJECT}"] .local-reading-slot:visible`).first().waitFor();
     await localMapSettled(page);
     await page.waitForTimeout(400);
     const frames = await page.evaluate(() => (window as unknown as { rowFrames: RowFrame[] }).rowFrames);

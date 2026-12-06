@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/closed-looks.ts`
-- Generated At: 2026-12-04T13:34:47.255Z
+- Generated At: 2026-12-06T05:59:59.824Z
 
 ## Authored
 ### Purpose
@@ -20,7 +20,7 @@ On 2026-11-15 ([November 15, Turn 1](../../../../../../../../AI-Agent-Workspace/
 ### Public Symbols
 #### `ClosedFile` {#symbol-closedfile}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L24)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L22)
 
 ##### `ClosedFile` — Summary
 A file as a cell stands for it: its own name, which the cell says on hover, its kind (its archetype, as the 3D map
@@ -28,21 +28,21 @@ colours a file), and its marble's two shares (2026-11-17), which tint the cell w
 
 #### `CellMarble` {#symbol-cellmarble}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L27)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L25)
 
 ##### `CellMarble` — Summary
 A marble's two shares as a cell carries them: the offering colour's and the using colour's.
 
 #### `ClosedContents` {#symbol-closedcontents}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L30)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L28)
 
 ##### `ClosedContents` — Summary
 What a directory holds, as the skin with cells draws it: each file directly in it, and each directory inside.
 
 #### `NestedContents` {#symbol-nestedcontents}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L37)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L35)
 - Extends: [`ClosedContents`](#symbol-closedcontents)
 
 ##### `NestedContents` — Summary
@@ -50,14 +50,14 @@ A directory inside a closed one: its name, what it holds directly, and how many 
 
 #### `CellRoom` {#symbol-cellroom}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L43)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L41)
 
 ##### `CellRoom` — Summary
 The room a field has, in its own units.
 
 #### `Band` {#symbol-band}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L52)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L50)
 
 ##### `Band` — Summary
 A strip of the field: "pair", as tall as a skin that holds skins, where loose cells stand in two staggered rows;
@@ -65,7 +65,7 @@ or "single", one row, as tall as a skin around cells where the room holds that, 
 
 #### `Cell` {#symbol-cell}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L58)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L56)
 
 ##### `Cell` — Summary
 A round cell's centre and radius, in the field's units, the kind of the file it stands for, and that file's name
@@ -73,14 +73,14 @@ where it stands for one file wholly shown: a cell under a veil, or one that stan
 
 #### `Rect` {#symbol-rect}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L60)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L58)
 
 ##### `Rect` — Summary
 A rectangle in the field's units.
 
 #### `Skin` {#symbol-skin}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L63)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L61)
 - Extends: [`Rect`](#symbol-rect)
 
 ##### `Skin` — Summary
@@ -88,7 +88,7 @@ A directory inside, drawn: its skin, its own files' cells, the skins of the dire
 
 #### `Veil` {#symbol-veil}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L76)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L74)
 - Extends: [`Rect`](#symbol-rect)
 
 ##### `Veil` — Summary
@@ -96,14 +96,14 @@ A veil: where more is held than shown, at the right end of a skin that holds mor
 
 #### `CellField (interface)` {#symbol-cellfield-interface}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L79)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L77)
 
 ##### `CellField (interface)` — Summary
 What a field draws: a cell for each file shown, a skin for each directory inside shown, and a veil wherever more is held than shown.
 
 #### `CELLS` {#symbol-cells}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L91)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L89)
 
 ##### `CELLS` — Summary
 A file's cell and the air between cells; a skin's padding around what it holds; the most cells a skin inside shows,
@@ -113,28 +113,28 @@ bag of round things rather than a grid of dots; a skin's own cells stand in one 
 
 #### `PAIR_HEIGHT` {#symbol-pair_height}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L96)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L94)
 
 ##### `PAIR_HEIGHT` — Summary
 The height of two staggered rows of cells.
 
 #### `SKIN_HEIGHT` {#symbol-skin_height}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L98)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L96)
 
 ##### `SKIN_HEIGHT` — Summary
 The height of a skin around a row of cells.
 
 #### `BAND_HEIGHT` {#symbol-band_height}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L100)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L98)
 
 ##### `BAND_HEIGHT` — Summary
 The height of a skin that holds skins, and so of a band of two rows.
 
 #### `fieldBands` {#symbol-fieldbands}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L106)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L104)
 - Returns: [`Band`](#symbol-band)[]
 - Parameters: `room`: [`CellRoom`](#symbol-cellroom)
 
@@ -144,7 +144,7 @@ around cells if the room holds that, else as tall as a cell, in the room's middl
 
 #### `cellField (function)` {#symbol-cellfield-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L175)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L173)
 - Returns: [`CellField`](#symbol-cellfield-interface)
 - Parameters: `contents`: [`ClosedContents`](#symbol-closedcontents)
 
@@ -158,7 +158,7 @@ names its file; one that fades under a veil, or stands for what was left out, na
 
 #### `LineMark` {#symbol-linemark}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L246)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L244)
 
 ##### `LineMark` — Summary
 One mark of a handle's line: what it stands for, a directory not drawn or a file not drawn, by its place in the
@@ -167,14 +167,14 @@ line's veil, where it names nothing.
 
 #### `MarkLine` {#symbol-markline}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L259)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L257)
 
 ##### `MarkLine` — Summary
 A handle's line of marks: the field drawn, each mark shown, the width every mark would take, and how many it holds.
 
 #### `lineMarks` {#symbol-linemarks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L271)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L269)
 - Returns: [`MarkLine`](#symbol-markline)
 - Parameters: `contents`: [`ClosedContents`](#symbol-closedcontents); `room`: [`CellRoom`](#symbol-cellroom)
 
@@ -190,7 +190,7 @@ line's room is an input, never an output.
 
 #### `clusterBounds` {#symbol-clusterbounds}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L315)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L313)
 - Returns: [`Rect`](#symbol-rect)
 - Parameters: `field`: [`CellField`](#symbol-cellfield-interface); `room`: [`CellRoom`](#symbol-cellroom)
 
@@ -199,16 +199,16 @@ Tight bounding box around the drawn marks of a cell field, expanded around its c
 `minWidth × minHeight` (clamped inside `room`) so a bundled cluster trigger is always comfortably clickable/tappable
 while leaving open air outside the cluster free for the directory handle beneath it. Returns `null` when nothing is drawn.
 
-#### `SHAPE_CORNER` {#symbol-shape_corner}
+#### `TAB_CORNER` {#symbol-tab_corner}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L347)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L345)
 
-##### `SHAPE_CORNER` — Summary
-Each shape's corner, in the map's units: the capsule's, a file card's, and between the two for the folder.
+##### `TAB_CORNER` — Summary
+The folder tab silhouette's corner radius, in the map's units.
 
 #### `tabOutline` {#symbol-taboutline}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L356)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L354)
 
 ##### `tabOutline` — Summary
 A folder's outline as path data, in a box `width` by `height` from its top left: a tab over the first `tab.width`
@@ -216,16 +216,9 @@ units, whose top is the box's own, and the body's top edge `tab.rise` lower to t
 `radius` and the inner corner under the tab's right edge turned the other way. The outline stands `inset` inside the
 box all round, for a stroke that stays within it. Where the tab would leave the body's top edge shorter than two
 corners, there is no step to draw and the outline is the box's rounded rectangle.
-
-#### `stackEdges` {#symbol-stackedges}
-- Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L370)
-
-##### `stackEdges` — Summary
-How many cards a stack shows under its top card, by the files under it at any depth: one, two or three.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`types.ClosedDirectoryShape`](../../types.ts.mdmd.md#symbol-closeddirectoryshape) (type-only)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

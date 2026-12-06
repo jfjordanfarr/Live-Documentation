@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/closed-looks.test.ts`
-- Generated At: 2026-12-01T16:33:58.656Z
+- Generated At: 2026-12-06T05:59:59.813Z
 
 ## Authored
 ### Purpose
@@ -36,7 +36,6 @@ _No public symbols detected_
 - [`closed-looks.clusterBounds`](./closed-looks.ts.mdmd.md#symbol-clusterbounds)
 - [`closed-looks.fieldBands`](./closed-looks.ts.mdmd.md#symbol-fieldbands)
 - [`closed-looks.lineMarks`](./closed-looks.ts.mdmd.md#symbol-linemarks)
-- [`closed-looks.stackEdges`](./closed-looks.ts.mdmd.md#symbol-stackedges)
 - [`closed-looks.tabOutline`](./closed-looks.ts.mdmd.md#symbol-taboutline)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

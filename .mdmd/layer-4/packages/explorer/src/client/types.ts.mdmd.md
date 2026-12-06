@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/types.ts`
-- Generated At: 2026-12-05T22:18:45.861Z
+- Generated At: 2026-12-06T05:59:58.933Z
 
 ## Authored
 ### Purpose
@@ -101,7 +101,7 @@ Toggle flags for the Explorer filter panel.
 
 #### `isCodeArchetype` {#symbol-iscodearchetype}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L63)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L62)
 
 ##### `isCodeArchetype` — Summary
 Whether an archetype belongs to Display's Show Code switch: working code (`implementation`, `component`,
@@ -110,19 +110,17 @@ an asset, unsupported, a related document, or a synthetic map node.
 
 #### `fileAllowedByFilters` {#symbol-fileallowedbyfilters}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L75)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L72)
 
 ##### `fileAllowedByFilters` — Summary
 Whether Display's file filters allow a source file of `archetype` into the map graph.
 
-Shared by 2D and 3D so both maps classify every file identically. When `excludeUnsupported` is false (2D while any
-other file kind is active), unsupported files remain eligible so `branches.ts` can fold them into directory cells
-and the scan root's unsupported line; when true (3D, or 2D when every file kind is unticked), unticking Show
-Unsupported Files excludes them completely.
+Shared by 2D and 3D so all four file-kind checkboxes (Show Code, Show Tests, Show Assets, Show Unsupported Files)
+obey one identical rule across every perspective: when a kind is unticked, files of that kind are excluded.
 
 #### `BezierTuning` {#symbol-beziertuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L92)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L88)
 
 ##### `BezierTuning` — Summary
 Cubic-Bézier connection path tuning parameters.
@@ -130,7 +128,7 @@ Exposed in the Explorer tuning panel (2025-12-05, commit `9047949`).
 
 #### `LocalMapTuning` {#symbol-localmaptuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L104)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L100)
 
 ##### `LocalMapTuning` — Summary
 Tuning knobs specific to the two-dimensional Local Map.
@@ -139,7 +137,7 @@ added 2025-12-07 (commit `a99ac04`) and 2025-12-17 (commit `f373c45`).
 
 #### `SymbolOrder` {#symbol-symbolorder}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L402)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L294)
 
 ##### `SymbolOrder` — Summary
 How a card's symbol rows stand: where their wires lead, which the many-file
@@ -148,14 +146,14 @@ Live Doc lists them, the order of appearance in the file.
 
 #### `TuningConfig` {#symbol-tuningconfig}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L405)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L297)
 
 ##### `TuningConfig` — Summary
 Aggregate tuning configuration threading through into every Explorer view.
 
 #### `AppearanceTuning` {#symbol-appearancetuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L417)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L309)
 
 ##### `AppearanceTuning` — Summary
 How the page is drawn, the viewer's own (2026-11-16): the palette, by name, and since 2026-11-17 whether files are
@@ -163,21 +161,21 @@ drawn as marbles. Saved, as every setting is, only when it differs from the defa
 
 #### `WhileMoving` {#symbol-whilemoving}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L436)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L328)
 
 ##### `WhileMoving` — Summary
 How the 3D map draws while it moves: always at full size (today's), or at half or two thirds each way when slow.
 
 #### `WHILE_MOVING` {#symbol-while_moving}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L439)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L331)
 
 ##### `WHILE_MOVING` — Summary
 Every While Moving choice, in the order Tuning offers them, the default first.
 
 #### `FrameChoice` {#symbol-framechoice}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L447)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L339)
 
 ##### `FrameChoice` — Summary
 What frames the map (a trial, 2026-11-19, the owner's "That would be great!" to a page without its sidebar, judged in
@@ -187,14 +185,14 @@ viewer's own, saved in the browser and never carried by a link.
 
 #### `FRAME_CHOICES` {#symbol-frame_choices}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L450)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L342)
 
 ##### `FRAME_CHOICES` — Summary
 Every frame, in the order the control offers them; the first, the sidebar, is the default.
 
 #### `MarbleChoice` {#symbol-marblechoice}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L460)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L352)
 
 ##### `MarbleChoice` — Summary
 Whether a file is drawn as a marble (a trial, 2026-11-17, the owner's "Do it do it do it do it!!!!" of the November 16
@@ -206,14 +204,14 @@ one colour meaning across the 3D spheres and the 2D cells, and less fine detail 
 
 #### `MARBLE_CHOICES` {#symbol-marble_choices}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L463)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L355)
 
 ##### `MARBLE_CHOICES` — Summary
 Every marble choice, in the order the control offers them; the first, off, is the default.
 
 #### `HistoryGranularity` {#symbol-historygranularity}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L470)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L362)
 
 ##### `HistoryGranularity` — Summary
 Which ticks the history's scrubber draws and the step key moves between: every step; one per day, week or month
@@ -222,21 +220,21 @@ five-commit repository shows five ticks and a long history shows months (the vie
 
 #### `HISTORY_GRANULARITIES` {#symbol-history_granularities}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L473)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L365)
 
 ##### `HISTORY_GRANULARITIES` — Summary
 Every granularity, in the order the control offers them.
 
 #### `HistoryAxis` {#symbol-historyaxis}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L476)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L368)
 
 ##### `HistoryAxis` — Summary
 How the scrubber lays its steps out: evenly by step, or by date, where a quiet stretch reads as a gap (scenario 14).
 
 #### `ChangeEmphasis` {#symbol-changeemphasis}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L483)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L375)
 
 ##### `ChangeEmphasis` — Summary
 How the files a step of the history changed are told apart in the 3D picture while the history is shown (the owner's
@@ -245,21 +243,21 @@ emphasis holds for the whole displayed commit, in playback and at rest; the next
 
 #### `CHANGE_EMPHASES` {#symbol-change_emphases}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L486)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L378)
 
 ##### `CHANGE_EMPHASES` — Summary
 Every emphasis, in the order the control offers them.
 
 #### `HistoryTuning` {#symbol-historytuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L489)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L381)
 
 ##### `HistoryTuning` — Summary
 The levers of the history's scrubber, the view's half of the granularity seam (2026-10-18), and the picture's emphasis on a step's changes (2026-10-31).
 
 #### `GroupWrappers` {#symbol-groupwrappers}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L503)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L395)
 
 ##### `GroupWrappers` — Summary
 How the 3D Local Map wraps the files it does not show (an experiment, 2026-11-05): not at all, the default; or, in a
@@ -268,32 +266,14 @@ only by its seed and, inside a group it shows in part, the hidden files of each 
 
 #### `GROUP_WRAPPERS` {#symbol-group_wrappers}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L506)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L398)
 
 ##### `GROUP_WRAPPERS` — Summary
 Every wrapper choice, in the order the control offers them.
 
-#### `BeyondHops` {#symbol-beyondhops}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L515)
-
-##### `BeyondHops` — Summary
-What the 3D Local Map draws of the files beyond the hops shown, with Group Wrappers on in the Flow layout while
-something is asked about (a trial of 2026-11-18, default Next step since 2026-11-24): "next-step", the horizon, only
-the files one step past what stands in the picture, in shells or alone, and nothing farther until a step brings it to
-the edge (`forceGraphShells.ts`); or "everything", every other file of a group shown in part held in a shell and every
-unreached group's seed standing past the hops.
-
-#### `BEYOND_HOPS` {#symbol-beyond_hops}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L518)
-
-##### `BEYOND_HOPS` — Summary
-Every choice of what stands beyond the hops, the default first, in the order the control offers them.
-
 #### `ScanGrowth` {#symbol-scangrowth}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L527)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L407)
 
 ##### `ScanGrowth` — Summary
 Whether the 3D Local Map, opened with nothing asked about, plays a scan (a trial for the owner's eye, 2026-11-22: "let
@@ -304,43 +284,28 @@ bundle's finished graph is fed in a scan's rhythm, so that the look can be judge
 
 #### `SCAN_GROWTHS` {#symbol-scan_growths}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L530)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L410)
 
 ##### `SCAN_GROWTHS` — Summary
 Every choice of the scan trial, the default first, in the order the control offers them.
 
 #### `ScanPace` {#symbol-scanpace}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L533)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L413)
 
 ##### `ScanPace` — Summary
 The rhythm the scan trial plays at: the one measured on this repository, or four times slower, as on a weak machine.
 
 #### `SCAN_PACES` {#symbol-scan_paces}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L536)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L416)
 
 ##### `SCAN_PACES` — Summary
 Every pace of the scan trial, the default first, in the order the control offers them.
 
-#### `ZoomLooks` {#symbol-zoomlooks}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L539)
-
-##### `ZoomLooks` — Summary
-How a slot card changes as the 2D map zooms out: the card ladder's steps, or the three looks of the 2026-11-10 trial.
-
-#### `ZOOM_LOOKS` {#symbol-zoom_looks}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L545)
-
-##### `ZOOM_LOOKS` — Summary
-Every Zoom Looks choice, in the order the control offers them, the default first: the three looks since 2026-11-13,
-when the owner asked that what they judge be what the build shows without a switch; the ladder's steps one choice away.
-
 #### `DirectoryLayout` {#symbol-directorylayout}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L552)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L423)
 
 ##### `DirectoryLayout` — Summary
 How an opened directory stands in the 2D map: by its folder, a grid with no line at rest ("structure"), or in the flow
@@ -349,119 +314,29 @@ order and pair lines first tried on 2026-11-12 ("flow"); the same two arrangemen
 
 #### `DIRECTORY_LAYOUTS` {#symbol-directory_layouts}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L558)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L429)
 
 ##### `DIRECTORY_LAYOUTS` — Summary
 Every Opened Directory choice, in the order the control offers them, the default first: Structure since 2026-11-25,
 keeping opened directories calm with no resting pair lines; Flow one choice away.
 
-#### `FlowAncestors` {#symbol-flowancestors}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L561)
-
-##### `FlowAncestors` — Summary
-Whether Flow propagates to ancestor folders ("whole-tree") or keeps each folder's own span local ("local").
-
-#### `FLOW_ANCESTORS` {#symbol-flow_ancestors}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L564)
-
-##### `FLOW_ANCESTORS` — Summary
-Every Flow Ancestors choice, in the order the control offers them; the first, local (Connected Folders Only), is the default since 2026-11-25.
-
 #### `StructureLines` {#symbol-structurelines}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L567)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L432)
 
 ##### `StructureLines` — Summary
 When 3D Structure draws file-to-file reference lines across the directory tree (a trial of 2026-11-24; Hover + Path default since 2026-11-25).
 
 #### `STRUCTURE_LINES` {#symbol-structure_lines}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L570)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L435)
 
 ##### `STRUCTURE_LINES` — Summary
 Every Structure Lines choice, in the order the control offers them; the first, hover-file (Hover + Path), is the default since 2026-11-25.
 
-#### `StructureMembers` {#symbol-structuremembers}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L578)
-
-##### `StructureMembers` — Summary
-Where an open hub's members stand about it in 3D Structure (a trial of 2026-12-02): all around it in a ball, as
-before; in a hand, the half of space facing away from the hub's own parent, nearest first and farther as the count
-grows (a cone tree); or packed close on a shallow dish facing away from the parent, its members' spokes drawn only
-on hover. The owner: "spread them like hands, trying to use only like 180 degrees of the space".
-
-#### `STRUCTURE_MEMBERS` {#symbol-structure_members}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L581)
-
-##### `STRUCTURE_MEMBERS` — Summary
-Every Structure Members choice, in the order the control offers them; the first, around, is the default.
-
-#### `ClosedDirectoryLook` {#symbol-closeddirectorylook}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L584)
-
-##### `ClosedDirectoryLook` — Summary
-How a closed directory's box is drawn in the 2D map: a skin with cells, the plain box, or a stack.
-
-#### `CLOSED_DIRECTORY_LOOKS` {#symbol-closed_directory_looks}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L587)
-
-##### `CLOSED_DIRECTORY_LOOKS` — Summary
-Every Closed Directory choice, in the order the control offers them; the first, the skin with cells, is the default.
-
-#### `ClosedDirectoryShape` {#symbol-closeddirectoryshape}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L590)
-
-##### `ClosedDirectoryShape` — Summary
-The shape of a closed directory's skin with cells: a folder's silhouette, the capsule, or a card's corners.
-
-#### `CLOSED_DIRECTORY_SHAPES` {#symbol-closed_directory_shapes}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L593)
-
-##### `CLOSED_DIRECTORY_SHAPES` — Summary
-Every shape, in the order the control offers them; the first is the default until the owner chooses.
-
-#### `ClosedCellColour` {#symbol-closedcellcolour}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L596)
-
-##### `ClosedCellColour` — Summary
-What colours a skin's cells: each file's kind, as in the 3D map, or one grey.
-
-#### `CLOSED_CELL_COLOURS` {#symbol-closed_cell_colours}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L599)
-
-##### `CLOSED_CELL_COLOURS` — Summary
-Every cell colouring, in the order the control offers them; the first is the default.
-
-#### `HiddenFilesLook` {#symbol-hiddenfileslook}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L605)
-
-##### `HiddenFilesLook` — Summary
-What a drawn directory's handle says of what it does not draw: the count's words; a cell for each beside its name; or, at the
-reading look, a cell for each under its name, in the strip's free height, and beside it from the connections look out.
-
-#### `HIDDEN_FILES_LOOKS` {#symbol-hidden_files_looks}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L612)
-
-##### `HIDDEN_FILES_LOOKS` — Summary
-Every Hidden Files choice, in the order the control offers them; the first, Cells under name, is the default since
-2026-11-18, when the owner asked that the defaults reflect the cells' pictures (the November 17 record, Turn 13) and
-root chose which of the two cell values. The count was the default before.
-
 #### `ArrivalFraming` {#symbol-arrivalframing}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L620)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L443)
 
 ##### `ArrivalFraming` — Summary
 How the 2D camera meets a fresh subject: at reading size, at reading size and then on the neighbours, or on the
@@ -471,7 +346,7 @@ its motion: "then-neighbours-after" holds the cards' look through the ease and c
 
 #### `ArrivalWait` {#symbol-arrivalwait}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L628)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L451)
 
 ##### `ArrivalWait` — Summary
 Whether an arrival's pull-back waits for the person: "attended", after the rest at reading size (Tuning's Arrival
@@ -481,7 +356,7 @@ the pointer stands on the card (camera-intent.ts, `arrivalReleased`).
 
 #### `ARRIVAL_WAITS` {#symbol-arrival_waits}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L635)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L458)
 
 ##### `ARRIVAL_WAITS` — Summary
 Every Arrival Waits choice, in the order the control offers them; the first is the default: "attended" since
@@ -490,7 +365,7 @@ pointer exits node". Never was the default before.
 
 #### `ARRIVALS` {#symbol-arrivals}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L642)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L465)
 
 ##### `ARRIVALS` — Summary
 Every Arrival choice, in the order the control offers them; the first is the default: the pull-back with its look
@@ -499,7 +374,7 @@ Neighbours, Look After\""). Reading size was the default before.
 
 #### `CameraFraming` {#symbol-cameraframing}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L649)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L472)
 
 ##### `CameraFraming` — Summary
 Who frames the 2D camera: the person by hand, or the camera following the pins until the person takes it; "follows-files",
@@ -508,14 +383,14 @@ target is a whole-file pin.
 
 #### `FRAMINGS` {#symbol-framings}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L652)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L475)
 
 ##### `FRAMINGS` — Summary
 Every Framing choice, in the order the control offers them; the first, by hand, is the default until the owner has seen the other.
 
 #### `StepFraming` {#symbol-stepframing}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L658)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L481)
 
 ##### `StepFraming` — Summary
 What the 2D camera frames after a step: the newcomer with what its lines reach (default since 2026-11-24), the
@@ -523,132 +398,42 @@ newcomer whole, or the newcomer's start by the least pan.
 
 #### `STEPS` {#symbol-steps}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L661)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L484)
 
 ##### `STEPS` — Summary
 Every Step choice, in the order the control offers them; the first, with its lines, is the default since 2026-11-24.
 
-#### `CutCounted` {#symbol-cutcounted}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L664)
-
-##### `CutCounted` — Summary
-Whether the cut is said at the edges after a step: on (default since 2026-11-24), or off.
-
-#### `CUT_COUNTED` {#symbol-cut_counted}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L667)
-
-##### `CUT_COUNTED` — Summary
-Every Cut Counted choice, in the order the control offers them; the first, on, is the default since 2026-11-24.
-
-#### `MoveClock` {#symbol-moveclock}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L670)
-
-##### `MoveClock` — Summary
-Whose clock a 2D move keeps where the machine cannot draw every frame: its own length, or the frames drawn (a trial, 2026-11-30).
-
-#### `MOVE_CLOCKS` {#symbol-move_clocks}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L673)
-
-##### `MOVE_CLOCKS` — Summary
-Every Move Clock choice, in the order the control offers them; the first, on time, is the default and the move as it was.
-
-#### `WireAnswersChoice` {#symbol-wireanswerschoice}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L676)
-
-##### `WireAnswersChoice` — Summary
-Whether a 2D wire answers a rested pointer, a press and the keyboard's focus: on or off.
-
-#### `WIRE_ANSWERS` {#symbol-wire_answers}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L682)
-
-##### `WIRE_ANSWERS` — Summary
-Every Wire Answers choice, in the order the control offers them; the first is the default: on since 2026-11-22, by the
-owner's eye ("Yeah the Wire Answers \"On\" is really awesome"). Off was the default while it was a trial of 2026-11-21.
-
 #### `DirectionMarks` {#symbol-directionmarks}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L685)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L487)
 
 ##### `DirectionMarks` — Summary
 The way a 2D wire's marks point: none drawn, along the owner's rule, or against it (a trial, 2026-11-21).
 
 #### `DIRECTION_MARKS` {#symbol-direction_marks}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L688)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L490)
 
 ##### `DIRECTION_MARKS` — Summary
 Every Direction Marks choice, in the order the control offers them; the first, none, is the default.
 
 #### `WayDown` {#symbol-waydown}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L691)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L493)
 
 ##### `WayDown` — Summary
 What a way down from the World Map brings: the thing's folder alone, or the question asked on the board (a trial, 2026-11-22).
 
 #### `WAY_DOWNS` {#symbol-way_downs}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L694)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L496)
 
 ##### `WAY_DOWNS` — Summary
 Every Way Down choice, in the order the control offers them; the first, the folder alone, is the default until the owner has seen the other.
 
-#### `MirrorTurn` {#symbol-mirrorturn}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L702)
-
-##### `MirrorTurn` — Summary
-How the 2D picture moves between as laid out and mirrored (a trial, 2026-11-22, mirror-turn.ts): the turn, its plane
-turned half way round about the card that holds still, the owner's idea; the slide, every card straight across to its
-mirrored place; or the cut, a fade of everything but the held card with no travel, which is also what reduced motion
-always gets.
-
-#### `MIRROR_TURNS` {#symbol-mirror_turns}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L711)
-
-##### `MIRROR_TURNS` — Summary
-Every Mirror Turn choice, in the order the control offers them; the first, the turn, is the default: the owner played
-with it on 2026-11-22 and chose it by eye ("The mirror icon and interaction is _AWESOME!!!!!_ It is SO FUN and SO
-USEFUL!!"). For some hours that day the default was the cut, by a rule that stood in for their eye before they had
-looked: on a heavy picture (86 cards) the turn is about a dozen frames, and on a graphics card it stalled for up to
-three quarters of a second, which the design system's motion rule records.
-
-#### `UnconnectedRows` {#symbol-unconnectedrows}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L714)
-
-##### `UnconnectedRows` — Summary
-What a card that draws every row does with its unconnected symbols' rows: folds them into its count, fades them, or shows them (default Folded since 2026-11-24).
-
-#### `UNCONNECTED_ROWS` {#symbol-unconnected_rows}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L717)
-
-##### `UNCONNECTED_ROWS` — Summary
-Every Unconnected choice, in the order the control offers them; the first, folded, is the default (owner, 2026-11-23).
-
-#### `BackingMarks` {#symbol-backingmarks}
-- Type: type (type-only)
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L723)
-
-#### `BACKING_MARKS` {#symbol-backing_marks}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L729)
-
-##### `BACKING_MARKS` — Summary
-Every Backing Marks choice, in the order the control offers them; the first, Edge and Ring, is the default (the owner,
-2026-11-27: "Let's go with C but I admit I'd like to see what 'B' looks like"), and Rings is the trial beside it.
-
 #### `MapReads` {#symbol-mapreads}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L735)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L502)
 
 ##### `MapReads` — Summary
 Which way a 2D picture reads (2026-11-22): what offers first from the left, the rule since December 2025, or what
@@ -656,29 +441,14 @@ uses first, the same picture mirrored. The colours never change with it.
 
 #### `MAP_READS` {#symbol-map_reads}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L738)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L505)
 
 ##### `MAP_READS` — Summary
 Both ways a 2D picture reads; the first is the default.
 
-#### `OverviewFiles` {#symbol-overviewfiles}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L744)
-
-##### `OverviewFiles` — Summary
-What the 2D map's overview look draws: files only, as in Flow, or cards at their size. Files only was a trial of
-2026-11-13 and is the default since 2026-11-15, by the owner's eye and a comparison with the cards' rows drawn as bars.
-
-#### `OVERVIEW_FILES` {#symbol-overview_files}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L747)
-
-##### `OVERVIEW_FILES` — Summary
-Every Zoomed Out Fully choice, in the order the control offers them, the default first.
-
 #### `HubPins` {#symbol-hubpins}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L754)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L512)
 
 ##### `HubPins` — Summary
 What a pin on a file that many use draws (the hub trial, 2026-12-03): every file joined to it a card, as before, or,
@@ -687,61 +457,43 @@ standing closed and counted (`foldHub` in branches.ts).
 
 #### `HUB_PINS` {#symbol-hub_pins}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L760)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L518)
 
 ##### `HUB_PINS` — Summary
 Every Pin That Many Use choice, in the order the control offers them, the default first: folders since 2026-12-04,
 the lever kept so that the owner has every card back until they have used folders as the default.
 
-#### `DescriptionsZoomedOut` {#symbol-descriptionszoomedout}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L769)
-
-##### `DescriptionsZoomedOut` — Summary
-What a described row keeps of its description in the connections look: nothing; its first line where its name leaves
-room, taking one line (the 2026-11-13 trial); or its first line on every described row, the name held to one line
-and cut with an ellipsis at its end, or in its middle at a seam, where it does not fit (2026-11-15, after the owner's
-"the only reason it doesn't look quite as good ... is because the symbol name itself is willing to wrap onto a new
-line").
-
-#### `DESCRIPTIONS_ZOOMED_OUT` {#symbol-descriptions_zoomed_out}
-- Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L772)
-
-##### `DESCRIPTIONS_ZOOMED_OUT` — Summary
-Every Descriptions Zoomed Out choice, in the order the control offers them; the first, first line where the name leaves room, is the default since 2026-11-24.
-
 #### `ForceGraphTuning` {#symbol-forcegraphtuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L775)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L521)
 
 ##### `ForceGraphTuning` — Summary
 The 3D Local Map's packing and stable visual encodings, shared with the headless layout lab.
 
 #### `PathDestination` {#symbol-pathdestination}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L898)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L630)
 
 ##### `PathDestination` — Summary
 The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14).
 
 #### `InspectionTarget` {#symbol-inspectiontarget}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L903)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L635)
 
 ##### `InspectionTarget` — Summary
 The evidence explicitly open in the reader, independent of the Local Map subject and its pins.
 
 #### `DiscoveryTarget` {#symbol-discoverytarget}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L910)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L642)
 
 ##### `DiscoveryTarget` — Summary
 The latest discovery remains in the map after its evidence closes; a new discovery replaces it and Pin keeps it.
 
 #### `ExplorerState` {#symbol-explorerstate}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L916)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L648)
 
 ##### `ExplorerState` — Summary
 Root state object for the Explorer client, managed by
@@ -749,21 +501,21 @@ Root state object for the Explorer client, managed by
 
 #### `TestCoverageMap` {#symbol-testcoveragemap}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L953)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L685)
 
 ##### `TestCoverageMap` — Summary
 Map from implementation file path → covering test node(s).
 
 #### `DocBackingEntry` {#symbol-docbackingentry}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L956)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L688)
 
 ##### `DocBackingEntry` — Summary
 A hand-authored document linked to or citing a source file, for the 2D documented card's mark (2026-11-25; its edge since 2026-11-27).
 
 #### `DocCoverageMap` {#symbol-doccoveragemap}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L962)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L694)
 
 ##### `DocCoverageMap` — Summary
 Map from source file path → related/citing document entries.
@@ -772,7 +524,6 @@ Map from source file path → related/citing document entries.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`liveDocumentationConfig.UNSUPPORTED_ARCHETYPE`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-unsupported_archetype)
-- [`palette.BackingMarks`](./palette.ts.mdmd.md#symbol-backingmarks) (type-only)
 - [`palette.PaletteName`](./palette.ts.mdmd.md#symbol-palettename) (type-only)
 - [`reading-state.ReadingChoice`](./reading-state.ts.mdmd.md#symbol-readingchoice) (type-only)
 - [`pin-state.PinSet`](./views/pin-state.ts.mdmd.md#symbol-pinset) (type-only)

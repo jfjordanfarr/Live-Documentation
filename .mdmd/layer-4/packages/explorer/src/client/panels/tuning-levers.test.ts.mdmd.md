@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/tuning-levers.test.ts`
-- Generated At: 2026-11-27T19:07:17.002Z
+- Generated At: 2026-12-06T05:59:58.658Z
 
 ## Authored
 ### Purpose
@@ -34,13 +34,9 @@ _No public symbols detected_
 ### Dependencies
 - `node:fs` - `readFileSync`
 - `node:path` - `path`
-- [`tuning-levers.FEWEST_HOPS_IN_STRUCTURE`](./tuning-levers.ts.mdmd.md#symbol-fewest_hops_in_structure)
-- [`tuning-levers.FEWEST_HOPS_WITHOUT_WRAPPERS`](./tuning-levers.ts.mdmd.md#symbol-fewest_hops_without_wrappers)
 - [`tuning-levers.TUNING_HELP`](./tuning-levers.ts.mdmd.md#symbol-tuning_help)
 - [`tuning-levers.tuningHelpId`](./tuning-levers.ts.mdmd.md#symbol-tuninghelpid)
-- [`tuning-levers.whyFewestHops`](./tuning-levers.ts.mdmd.md#symbol-whyfewesthops)
 - [`local-storage.getDefaultTuning`](../persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
-- [`types.GROUP_WRAPPERS`](../types.ts.mdmd.md#symbol-group_wrappers)
 - [`types.TuningConfig`](../types.ts.mdmd.md#symbol-tuningconfig) (type-only)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

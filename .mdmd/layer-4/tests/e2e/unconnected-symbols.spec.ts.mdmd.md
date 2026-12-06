@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/unconnected-symbols.spec.ts`
-- Generated At: 2026-11-25T02:53:42.294Z
+- Generated At: 2026-12-06T06:00:03.095Z
 
 ## Authored
 ### Purpose
@@ -27,8 +27,6 @@ _No public symbols detected_
 - [`graph.LiveDocGraph`](../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
-- [`compressed-url-state.decompressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
-- [`types.UnconnectedRows`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-unconnectedrows) (type-only)
 - [`StaticExplorerData`](../../packages/explorer/src/shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - [`contrast.AA_SMALL_TEXT`](./contrast.ts.mdmd.md#symbol-aa_small_text)
 - [`contrast.backdrop`](./contrast.ts.mdmd.md#symbol-backdrop)

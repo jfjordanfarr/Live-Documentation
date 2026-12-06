@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/mirror-motion.ts`
-- Generated At: 2026-11-25T02:53:40.568Z
+- Generated At: 2026-12-06T06:00:00.136Z
 
 ## Authored
 ### Purpose
@@ -24,14 +24,14 @@ Runs the motion Tuning's Mirror Turn chooses when the 2D picture is mirrored or 
 ### Public Symbols
 #### `TURNING_ATTRIBUTE` {#symbol-turning_attribute}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-motion.ts#L22)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-motion.ts#L21)
 
 ##### `TURNING_ATTRIBUTE` — Summary
-The attribute on the map's layer while the picture turns or slides, holding which: for a reader of the page, not for the stylesheet.
+The attribute on the map's layer while the picture turns, for a reader of the page, not for the stylesheet.
 
 #### `MirrorMotionOptions` {#symbol-mirrormotionoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-motion.ts#L25)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-motion.ts#L24)
 
 ##### `MirrorMotionOptions` — Summary
 What a motion needs of the map, and what it gives back.
@@ -55,7 +55,6 @@ Starts the motion; the picture is in its new state when `settle` has been called
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`types.MirrorTurn`](../../types.ts.mdmd.md#symbol-mirrorturn) (type-only)
 - [`mirror-turn.MIRROR_TURN_MS`](./mirror-turn.ts.mdmd.md#symbol-mirror_turn_ms)
 - [`mirror-turn.MirrorAxis`](./mirror-turn.ts.mdmd.md#symbol-mirroraxis-interface) (type-only)
 - [`mirror-turn.turnDistance`](./mirror-turn.ts.mdmd.md#symbol-turndistance)

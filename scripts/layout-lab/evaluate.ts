@@ -10,7 +10,7 @@
 import { applyLayoutPreset, type LayoutPreset } from "../../packages/explorer/src/client/layout-presets";
 import { payloadToSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { LocalMapTuning, SymbolOrder, UnconnectedRows } from "../../packages/explorer/src/client/types";
+import type { LocalMapTuning, SymbolOrder } from "../../packages/explorer/src/client/types";
 import type { BoundaryAlignment } from "../../packages/explorer/src/client/views/localView/branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, signalsOf, startName, startOrder, type StartSignals } from "../../packages/explorer/src/client/views/localView/branch-restarts";
 import { layoutScene, planBranches, type Scene } from "../../packages/explorer/src/client/views/localView/branch-scene";
@@ -19,7 +19,7 @@ import { horizontalWire, returningLinks, standingOrders, walkCycleTrials } from 
 import { unconnectedSymbols, type UnconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { addPin, EMPTY_PIN_SET, type PinSet } from "../../packages/explorer/src/client/views/pin-state";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../packages/explorer/src/shared/types";
-import type { Capture } from "./capture";
+import type { Capture, CaptureUnconnected } from "./capture";
 import type { CardMetrics } from "./card-model";
 import { capturedMeasurer } from "./measurer";
 import { routeScene, type Route } from "./routes";
@@ -81,7 +81,7 @@ export interface Evaluation {
    */
   cycleSearch: CycleSearch | null;
   /** Unconnected-symbol state computed from the full graph at evaluate(), reused by evaluateAlignment. */
-  unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols };
+  unconnected?: { choice: CaptureUnconnected; alone: UnconnectedSymbols };
 }
 
 /** A cycle trial's terms: the page's signals against the standing picture, the wires' horizontal length, the returning links. */
@@ -123,7 +123,7 @@ export function includeNode(pins: PinSet, subject: string, filters = payloadToSn
 
 /** A fresh scene for one fixed order, with optional equalities for an alignment trial. */
 function placeConfiguration(capture: Capture, run: ScopeRun, config: LabConfig, branches: BranchGraph, alignments: readonly BoundaryAlignment[] = [],
-  unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols }): { scene: Scene; metrics: Map<string, CardMetrics> } {
+  unconnected?: { choice: CaptureUnconnected; alone: UnconnectedSymbols }): { scene: Scene; metrics: Map<string, CardMetrics> } {
   const plan = planBranches(branches, config.membranePadding);
   const measurer = capturedMeasurer(capture, branches, { pins: scopePins(run), selected: retainedSubject(run), collapseOnPin: getDefaultTuning().localMap.collapseOnPin, symbolOrder: config.symbolOrder, unconnected });
   const scene = layoutScene(plan, branches, measurer, {
@@ -153,7 +153,7 @@ function layOutStarts(capture: Capture, graph: ExplorerGraphPayload, run: ScopeR
   const center = byId.get(retainedSubject(run));
   if (!center) throw new Error(`The bundle has no file ${JSON.stringify(retainedSubject(run))}.`);
   const pins = scopePins(run);
-  const unconnected = { choice: capture.unconnected ?? "shown" as UnconnectedRows, alone: unconnectedSymbols(graph) };
+  const unconnected = { choice: capture.unconnected ?? "shown" as CaptureUnconnected, alone: unconnectedSymbols(graph) };
   const explore = (orders?: ReadonlyMap<string, readonly string[]>): Exploration => exploreBranches(center, graph, pins, includeNode(pins, retainedSubject(run), capture.filters), {
     symbolOrder: config.symbolOrder,
     ranking: { pull: config.rankingPull, tie: config.rankingTie, orders },
@@ -203,7 +203,7 @@ export function evaluate(capture: Capture, graph: ExplorerGraphPayload, run: Sco
  */
 function searchCycles(capture: Capture, run: ScopeRun, config: LabConfig, explore: (orders?: ReadonlyMap<string, readonly string[]>) => Exploration,
   exploration: Exploration, branches: BranchGraph, scene: Scene, score: number,
-  unconnected?: { choice: UnconnectedRows; alone: UnconnectedSymbols }): CycleSearch {
+  unconnected?: { choice: CaptureUnconnected; alone: UnconnectedSymbols }): CycleSearch {
   const defaults = getDefaultTuning().localMap;
   const costs = { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: defaults.churnCost,
     evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity };

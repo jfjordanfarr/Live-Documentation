@@ -22,15 +22,18 @@ export function changedSettings(tuning: TuningConfig, defaults: TuningConfig): C
   const changed = changedTuningFromDefaults(tuning, defaults) ?? {};
   // The frame is where the page puts its controls, not how the picture is drawn: it is neither counted nor reset (the
   // Bare frame's trial, 2026-11-19), so that a viewer under Bare is not told of a change and Reset does not take the
-  // sheet it stands in away. Which way the 2D picture reads is how a person looks at the map, not a tuned lever (the
-  // toolbar's mirror button, 2026-11-22): it is neither counted nor reset either, so that a press the owner expects to
-  // make "all the time" is not reported as a changed setting and Reset does not turn the picture round.
+  // sheet it stands in away. Which way the 2D picture reads (Mirror) and the 2D Structure/Flow layout toggle live on
+  // the main map toolbar rather than inside Tuning: neither is reported as a changed Tuning setting nor reset by it.
   return (Object.keys(changed) as Array<keyof TuningConfig>).flatMap(group =>
-    Object.keys(changed[group] ?? {}).filter(key => !(group === "appearance" && VIEWERS_OWN.has(key))).map(key => ({ group, key })));
+    Object.keys(changed[group] ?? {})
+      .filter(key => !(group === "appearance" && VIEWERS_OWN.has(key)) && !(group === "localMap" && TOOLBAR_LOCAL_MAP.has(key)))
+      .map(key => ({ group, key })));
 }
 
 /** The appearance settings that are the viewer's own and no lever of Tuning's: neither counted nor reset. */
 const VIEWERS_OWN: ReadonlySet<string> = new Set<keyof TuningConfig["appearance"]>(["frame", "reads"]);
+/** The 2D layout toggle owned by the main toolbar (retired from Tuning): neither counted nor reset by Tuning. */
+const TOOLBAR_LOCAL_MAP: ReadonlySet<string> = new Set<keyof TuningConfig["localMap"]>(["directoryLayout"]);
 
 /**
  * Writes `next` into the tuning the views hold, group by group, so that no view keeps a stale record; what is the
@@ -38,8 +41,10 @@ const VIEWERS_OWN: ReadonlySet<string> = new Set<keyof TuningConfig["appearance"
  */
 export function takeTuning(into: TuningConfig, next: TuningConfig): void {
   const { frame, reads } = into.appearance;
+  const { directoryLayout } = into.localMap;
   for (const group of Object.keys(next) as Array<keyof TuningConfig>) Object.assign(into[group], next[group]);
   Object.assign(into.appearance, { frame, reads });
+  into.localMap.directoryLayout = directoryLayout;
 }
 
 /** The prefix of a group's controls' ids in the template: the 3D map's and the history's levers name their group. */

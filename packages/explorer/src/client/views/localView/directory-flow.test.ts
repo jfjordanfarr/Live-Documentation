@@ -177,13 +177,13 @@ describe("the columns of a directory in flow order", () => {
     expect(flowColumns(flow([["o/x", "o/y", "o/z"]], { d: {} }), shaped({ rows: 1 }))).toEqual([["o/x", "o/y", "o/z"]]);
   });
 
-  it("lays the deepest directory first, so that a directory's own line-less files stand after everything under it", () => {
-    // d/in is opened inside d: its line-less file follows its own column; d's follow d/in's block.
+  it("lays each directory locally so a parent's own line-less files stand right after its own ranked column, not flung past a deep child", () => {
+    // d/in is opened inside d: d/in's loose file follows d/in/b; d's own loose file follows d's own ranked file d/a.
     const columns = flowColumns(flow([["d/a"], ["d/in/b"]], { "d": { loose: ["d/p"] }, "d/in": { boxes: ["d/in/x"], loose: ["d/in/q"] } }));
-    expect(columns).toEqual([["d/a"], ["d/in/x", "d/in/b"], ["d/in/q"], ["d/p"]]);
+    expect(columns).toEqual([["d/a"], ["d/in/x", "d/in/b", "d/p"], ["d/in/q"]]);
   });
 
-  it("under ancestors: 'local', keeps each folder's span local to its own direct ranked files and does not fling ancestor loose files past a deep child", () => {
+  it("keeps each folder's span local to its own direct ranked files and does not fling ancestor loose files past a deep child", () => {
     // Root "" has direct ranked files in cols 0..1 plus loose files and boxes; child "a/b" has a 4-col chain (cols 0..3)
     // and intermediate ancestor "a" has zero direct ranked files.
     const ranked = [["r0", "a/b/c0"], ["r1", "a/b/c1"], ["a/b/c2"], ["a/b/c3"]];
@@ -192,17 +192,15 @@ describe("the columns of a directory in flow order", () => {
       "a": { boxes: ["a/other"] },
       "a/b": { boxes: ["a/b/sub"], loose: ["a/b/lone"] }
     };
-    const whole = flowColumns(flow(ranked, contents));
-    const local = flowColumns({ ...flow(ranked, contents), ancestors: "local" });
-    const wholeAt = columnOf(whole), localAt = columnOf(local);
-    // In whole-tree, "" loose files are flung past a/b/lone (col 5); in local, "" loose files stand right after r1 (col 2)!
-    expect(wholeAt.get("eslint")!).toBeGreaterThan(wholeAt.get("a/b/c3")!);
+    const local = flowColumns(flow(ranked, contents));
+    const localAt = columnOf(local);
+    // "" loose files stand right after r1 (col 2), not flung past a/b/lone.
     expect(localAt.get("eslint")!).toBe(2);
     expect(localAt.get("pkg")!).toBe(2);
     // Every item appears once and all ranked left-to-right order holds across shapes.
     const all = [...ranked.flat(), "docs", "tests", "eslint", "pkg", "a/other", "a/b/sub", "a/b/lone"].sort();
     for (const shape of [NARROW_SHAPE, shaped({ rows: 1, boxRows: { "": 1, "a/b": 1 }, looseColumns: { "": 2 } })]) {
-      const cols = flowColumns({ ...flow(ranked, contents), ancestors: "local" }, shape);
+      const cols = flowColumns(flow(ranked, contents), shape);
       expect(cols.flat().sort()).toEqual(all);
       const at = columnOf(cols);
       expect(at.get("r0")!).toBeLessThan(at.get("r1")!);
@@ -212,7 +210,7 @@ describe("the columns of a directory in flow order", () => {
     }
     // An ancestor with ZERO direct ranked files stays in its compact grid anchored at 0 instead of entering flowing.
     const deepOnly = flow([["a/b/c0"], ["a/b/c1"], ["a/b/c2"]], { "": { boxes: ["docs", "tests"], loose: ["readme", "pkg"] }, "a/b": { loose: ["a/b/lone"] } });
-    const deepLocal = flowColumns({ ...deepOnly, ancestors: "local" });
+    const deepLocal = flowColumns(deepOnly);
     const deepAt = columnOf(deepLocal);
     // 4 items in "" form a 2-column grid anchored at col 0 (cols 0..1), NOT flung past col 3.
     for (const item of ["docs", "tests", "readme", "pkg"]) expect(deepAt.get(item)!).toBeLessThanOrEqual(1);

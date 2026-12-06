@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/connections.ts`
-- Generated At: 2026-12-05T15:48:44.945Z
+- Generated At: 2026-12-06T05:59:59.858Z
 
 ## Authored
 ### Purpose
@@ -103,7 +103,7 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 
 #### `refreshStructureHoverWires` {#symbol-refreshstructurehoverwires}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L1423)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L1422)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshStructureHoverWires` — Summary

@@ -8,16 +8,9 @@
  * drawn from the meaning it shows (`rgba` here, and in a stylesheet `rgba(var(--meaning-rgb), alpha)`), never stored as a
  * second literal.
  *
- * Pure: no DOM. The mutable things are which palette is in force (`activePalette`), whether files are drawn as
- * marbles (`marblesDrawn`) and how their backing is marked (`backingMarksDrawn`), each chosen at startup and again
- * from Tuning.
+ * Pure: no DOM. The mutable things are which palette is in force (`activePalette`) and whether files are drawn as
+ * marbles (`marblesDrawn`), each chosen at startup and again from Tuning.
  */
-
-/**
- * How a file marks its backing (Tuning's Backing Marks, 2026-11-27): the tests' ring and the documentation's edge, or a
- * ring for each; on a 2D card, and on a 3D sphere in the trial of the same day.
- */
-export type BackingMarks = "edge" | "rings";
 
 /** A colour, `#rrggbb`. */
 export type Colour = `#${string}`;
@@ -644,6 +637,10 @@ export const DEFAULT_PALETTE: PaletteName = "graphiteVivid";
 /** Whether a saved name is a palette's. */
 export const isPaletteName = (name: unknown): name is PaletteName => typeof name === "string" && Object.hasOwn(PALETTES, name);
 
+/** Normalises a saved or linked palette name, accepting `"legacy"` as an alias for `"today"`. */
+export const readPaletteName = (name: unknown): PaletteName | undefined =>
+  name === "legacy" ? "today" : isPaletteName(name) ? name : undefined;
+
 /** A cell mask's luminance where the cells stay drawn: not a colour a person sees, and fixed in every palette. */
 export const MASK_KEEP: Colour = "#ffffff";
 /** A cell mask's luminance where the cells fade, at a field's end. */
@@ -664,13 +661,13 @@ export const activePalette = (): Palette => active;
 export const marblesDrawn = (): boolean => marbles;
 
 /** A palette by name, the default for a name no palette has. */
-export const paletteNamed = (name: unknown): Palette => PALETTES[isPaletteName(name) ? name : DEFAULT_PALETTE];
+export const paletteNamed = (name: unknown): Palette => PALETTES[readPaletteName(name) ?? DEFAULT_PALETTE];
 
 const listeners = new Set<(palette: Palette) => void>();
 
 /**
- * Calls `listener` each time another palette is put in force, the marbles are turned on or off, or another way of marking
- * a file's backing is chosen, so that what a script drew is drawn again as it now should be; returns the unsubscription.
+ * Calls `listener` each time another palette is put in force or the marbles are turned on or off, so that what a script
+ * drew is drawn again as it now should be; returns the unsubscription.
  */
 export function whenPaletteChanges(listener: (palette: Palette) => void): () => void {
   listeners.add(listener);
@@ -690,21 +687,6 @@ export function choosePalette(name: unknown): Palette {
 export function chooseMarbles(on: boolean): void {
   if (on === marbles) return;
   marbles = on;
-  for (const listener of listeners) listener(active);
-}
-
-let backing: BackingMarks = "edge";
-
-/**
- * How a file's backing is marked, Tuning's Backing Marks (2026-11-27): the one lever for the 2D cards, whose stylesheet
- * reads it from the page's root, and for the 3D spheres (`forceGraphBackingMarks.ts`), which read it here.
- */
-export const backingMarksDrawn = (): BackingMarks => backing;
-
-/** Chooses how a file's backing is marked, and tells whoever listens to the palette if that changed: the same redraw, nothing moving. */
-export function chooseBackingMarks(choice: BackingMarks): void {
-  if (choice === backing) return;
-  backing = choice;
   for (const listener of listeners) listener(active);
 }
 

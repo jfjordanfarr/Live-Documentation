@@ -354,7 +354,7 @@ test("the bar stands in every view, a file chosen on the World Map opens the Loc
   await page.goto(ESTATE);
   await expect(page.locator("#view-world.active")).toBeVisible();
   await expect(page.locator("#search-subject")).toBeVisible();
-  await page.getByRole("button", { name: "Knowledge Sources", exact: true }).click();
+  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
   await expect(page.locator("#view-sources.active")).toBeVisible();
   await expect(page.locator("#search-subject")).toBeVisible();
   await page.getByRole("button", { name: "World Map", exact: true }).click();

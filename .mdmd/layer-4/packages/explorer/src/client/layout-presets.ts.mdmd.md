@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-12-04T13:34:42.205Z
+- Generated At: 2026-12-06T05:59:58.531Z
 
 ## Authored
 ### Purpose
@@ -104,40 +104,19 @@ Return a fresh tuning record with both representations' packing set together.
 
 #### `readLayoutSettings` {#symbol-readlayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L88)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L67)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 
 ##### `readLayoutSettings` — Summary
-Read only known settings: the finite numbers, bound to their public control ranges, and the named settings a link or a
-saved tuning carries beside them: the 3D wrappers' look (2026-11-06, so that a shared link shows the group wrappers and
-the directory shells without a switch), the 2D Zoom Looks (2026-11-10, so that a link shows the trial's three looks)
-and how an opened directory stands (2026-11-12, so that the owner and the test agents compare that trial by link). Each
-of the last two is carried only when it is not its default, and {@link applyLayoutSettings} reads its absence as the
-default, so that a link shows what the build shows without a switch while a link that names the other choice still
-opens in it. Zoom Looks: only the stepped ladder is carried since the three looks became the default (2026-11-13); a
-link made between November 10 and 13 says either, since the default was written. Opened Directory: only Flow is
-carried since Grid became the default again (2026-11-25); Flow Ancestors likewise carries only "whole-tree" since
-"local" became the default (2026-11-25). Closed Directory (2026-11-13): only a trial's look is carried, and its absence reads as today's box;
-Descriptions Zoomed Out (2026-11-13) likewise: only the first line is carried, and its absence reads as hidden; and Hidden
-Files (2026-11-17): only a choice other than the default is carried, and its absence reads as the default, which was
-the count until 2026-11-18 and is Cells under name since; so a link of November 17 or 18 that carries Local Map
-settings and says nothing of Hidden Files, made with the count, now opens with the cells under the name. Beyond the Hops (2026-11-18, a
-trial of the 3D map): only the next step is carried, and its absence reads as everything. Arrival (2026-11-19) likewise:
-only a choice other than the default is carried, and its absence reads as the default, which was reading size until
-2026-11-22 and is the pull-back with its look changed after it since; so a link made before then that carries Local
-Map settings and says nothing of Arrival, made at reading size, now opens with the pull-back, and one that says
-"reading" exists only from now on. Arrival Waits and Wire Answers changed their defaults the same day, to waiting while
-attended and to on, and read the same way. And Framing (2026-11-19), only Follows Pins, its absence reading as By Hand.
-Scan Growth and Scan Pace (2026-11-22, a trial of the 3D map): only an order of arrival and the slower pace are
-carried, their absence reading as off and as measured. Drag (the same day, a trial of the 3D map) carried only Swings
-until the owner chose it on 2026-11-23 and the lever went: a link or a saved tuning that still says either value
-opens, the value unread, since a drag swings whatever it says. Unconnected (2026-11-23, a trial of the 2D map) likewise: only Dimmed or Folded is carried, and its
-absence reads as Shown. Backing Marks (2026-11-27, a trial of the 2D map) likewise: only Rings is carried, and its
-absence reads as Edge and Ring.
+Read only known settings: the finite numbers, bound to their public control ranges, and the active named choices
+carried beside them. Retired Bucket A trial levers (zoomLooks, flowAncestors, closedDirectory, closedShape,
+closedCells, hiddenFiles, cutCounted, wireAnswers, mirrorTurn, unconnected, backingMarks, overviewFiles,
+descriptionsZoomedOut, moveClock, hops, beyondHops, structureMembers, drag, wireRouting) are silently ignored when
+opening legacy saved URLs or localStorage payloads so older links keep working without corrupting active settings.
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L165)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L118)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -146,55 +125,33 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L180)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L127)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 
 ##### `applyLayoutSettings` — Summary
-Merge a validated partial snapshot over the current values, leaving unrelated preferences intact. A snapshot that
-carries the 2D map's settings without saying how an opened directory stands says Grid, the default since 2026-11-25,
-since only Flow is written; one that does not say its Zoom Looks says the three looks, since only the ladder is
-written (2026-11-13); one that does not say its Closed Directory, its shape or its cells' colour says the skin with
-cells, the folder's tab and the kinds' colours, the defaults since 2026-11-15 and 16, since only the other choices
-are written; and one that does not say what the overview look draws says files only, since only cards at their size
-is written (files only is the default since 2026-11-15; until then the link wrote files only and said nothing for
-the cards' size, so a link of the trial's two days that says files only is read as saying nothing, which is the same
-picture). So a link made with the defaults shows them in a browser whose own tuning holds the other choices.
+Merge a validated partial snapshot over the current values, leaving unrelated preferences intact. Non-default named
+choices are carried explicitly; when a snapshot carries settings for a group and omits one of those choices, it resets
+to that group's default so a shared link reproduces what its author saw.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`types.ARRIVALS`](./types.ts.mdmd.md#symbol-arrivals)
 - [`types.ARRIVAL_WAITS`](./types.ts.mdmd.md#symbol-arrival_waits)
-- [`types.BACKING_MARKS`](./types.ts.mdmd.md#symbol-backing_marks)
-- [`types.BEYOND_HOPS`](./types.ts.mdmd.md#symbol-beyond_hops)
-- [`types.CLOSED_CELL_COLOURS`](./types.ts.mdmd.md#symbol-closed_cell_colours)
-- [`types.CLOSED_DIRECTORY_LOOKS`](./types.ts.mdmd.md#symbol-closed_directory_looks)
-- [`types.CLOSED_DIRECTORY_SHAPES`](./types.ts.mdmd.md#symbol-closed_directory_shapes)
-- [`types.CUT_COUNTED`](./types.ts.mdmd.md#symbol-cut_counted)
-- [`types.DESCRIPTIONS_ZOOMED_OUT`](./types.ts.mdmd.md#symbol-descriptions_zoomed_out)
 - [`types.DIRECTION_MARKS`](./types.ts.mdmd.md#symbol-direction_marks)
 - [`types.DIRECTORY_LAYOUTS`](./types.ts.mdmd.md#symbol-directory_layouts)
-- [`types.FLOW_ANCESTORS`](./types.ts.mdmd.md#symbol-flow_ancestors)
 - [`types.FRAMINGS`](./types.ts.mdmd.md#symbol-framings)
 - [`types.ForceGraphTuning`](./types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
 - [`types.GROUP_WRAPPERS`](./types.ts.mdmd.md#symbol-group_wrappers)
-- [`types.HIDDEN_FILES_LOOKS`](./types.ts.mdmd.md#symbol-hidden_files_looks)
 - [`types.HUB_PINS`](./types.ts.mdmd.md#symbol-hub_pins)
 - [`types.LocalMapTuning`](./types.ts.mdmd.md#symbol-localmaptuning) (type-only)
-- [`types.MIRROR_TURNS`](./types.ts.mdmd.md#symbol-mirror_turns)
-- [`types.MOVE_CLOCKS`](./types.ts.mdmd.md#symbol-move_clocks)
-- [`types.OVERVIEW_FILES`](./types.ts.mdmd.md#symbol-overview_files)
 - [`types.SCAN_GROWTHS`](./types.ts.mdmd.md#symbol-scan_growths)
 - [`types.SCAN_PACES`](./types.ts.mdmd.md#symbol-scan_paces)
 - [`types.STEPS`](./types.ts.mdmd.md#symbol-steps)
 - [`types.STRUCTURE_LINES`](./types.ts.mdmd.md#symbol-structure_lines)
-- [`types.STRUCTURE_MEMBERS`](./types.ts.mdmd.md#symbol-structure_members)
 - [`types.TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig) (type-only)
-- [`types.UNCONNECTED_ROWS`](./types.ts.mdmd.md#symbol-unconnected_rows)
 - [`types.WAY_DOWNS`](./types.ts.mdmd.md#symbol-way_downs)
-- [`types.WIRE_ANSWERS`](./types.ts.mdmd.md#symbol-wire_answers)
-- [`types.ZOOM_LOOKS`](./types.ts.mdmd.md#symbol-zoom_looks)
 - [`camera-intent.ARRIVAL_REST_S`](./views/localView/camera-intent.ts.mdmd.md#symbol-arrival_rest_s)
 <!-- LIVE-DOC:END Dependencies -->
 

@@ -3,17 +3,11 @@ import { describe, expect, it } from "vitest";
 import { overviewEdge, zoomLook } from "./ladder-steps";
 import { filesNameScale, fitChoice, heldIndex, OVERVIEW_NEAREST, overviewFilesShown, pinnedRowScales, rowsFrame, wholeNameScale } from "./overview-files";
 
-describe("files only at the overview look (the trial of 2026-11-13)", () => {
-  const files = { zoomLooks: "three", cardText: "slot", overviewFiles: "files" } as const;
-
-  it("draws files only at the overview look, with the choice made and the three looks drawn, and nowhere else", () => {
-    expect(overviewFilesShown(files, "overview")).toBe(true);
-    expect(overviewFilesShown(files, "connections")).toBe(false);
-    expect(overviewFilesShown(files, "reading")).toBe(false);
-    // The default keeps the cards' size; the ladder and growing cards have no overview look of their own.
-    expect(overviewFilesShown({ ...files, overviewFiles: "keep" }, "overview")).toBe(false);
-    expect(overviewFilesShown({ ...files, zoomLooks: "stepped" }, "overview")).toBe(false);
-    expect(overviewFilesShown({ ...files, cardText: "grow" }, "overview")).toBe(false);
+describe("files only at the overview look", () => {
+  it("draws files only at the overview look, and nowhere else", () => {
+    expect(overviewFilesShown("overview")).toBe(true);
+    expect(overviewFilesShown("connections")).toBe(false);
+    expect(overviewFilesShown("reading")).toBe(false);
   });
 
   it("holds the element under the pointer, else the one nearest the frame's centre, never one with no box", () => {

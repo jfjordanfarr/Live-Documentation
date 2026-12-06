@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/measurer.ts`
-- Generated At: 2026-12-05T03:56:41.328Z
+- Generated At: 2026-12-06T06:00:01.088Z
 
 ## Authored
 ### Purpose
@@ -62,7 +62,6 @@ A measurer over the capture for one exploration.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`types.SymbolOrder`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-symbolorder) (type-only)
-- [`types.UnconnectedRows`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-unconnectedrows) (type-only)
 - [`branch-scene.SceneMeasurer`](../../packages/explorer/src/client/views/localView/branch-scene.ts.mdmd.md#symbol-scenemeasurer) (type-only)
 - [`branches.BranchGraph`](../../packages/explorer/src/client/views/localView/branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 - [`branches.compareSymbolNames`](../../packages/explorer/src/client/views/localView/branches.ts.mdmd.md#symbol-comparesymbolnames)
@@ -79,6 +78,7 @@ A measurer over the capture for one exploration.
 - [`pin-state.PinSet`](../../packages/explorer/src/client/views/pin-state.ts.mdmd.md#symbol-pinset) (type-only)
 - [`symbolAnchors.normalizeSymbolIdentifier`](../../packages/explorer/src/client/views/symbolAnchors.ts.mdmd.md#symbol-normalizesymbolidentifier)
 - [`Capture`](./capture.ts.mdmd.md#symbol-capture) (type-only)
+- [`capture.CaptureUnconnected`](./capture.ts.mdmd.md#symbol-captureunconnected) (type-only)
 - [`capture.CardCapture`](./capture.ts.mdmd.md#symbol-cardcapture) (type-only)
 - [`capture.RowCapture`](./capture.ts.mdmd.md#symbol-rowcapture) (type-only)
 - [`card-model.CardMetrics`](./card-model.ts.mdmd.md#symbol-cardmetrics-interface) (type-only)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/compressed-url-state.ts`
-- Generated At: 2026-12-05T22:18:45.586Z
+- Generated At: 2026-12-06T05:59:58.724Z
 
 ## Authored
 ### Purpose
@@ -49,7 +49,7 @@ minimize serialized size while remaining readable in code.
 
 #### `UrlStateSnapshot` {#symbol-urlstatesnapshot}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L115)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L117)
 
 ##### `UrlStateSnapshot` — Summary
 Application-level state snapshot that maps 1:1 with the URL.
@@ -58,7 +58,7 @@ This is what the controller produces and consumes; the
 
 #### `DEFAULT_SNAPSHOT` {#symbol-default_snapshot}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L154)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L158)
 - Returns: [`UrlStateSnapshot`](#symbol-urlstatesnapshot)
 
 ##### `DEFAULT_SNAPSHOT` — Summary
@@ -68,7 +68,7 @@ shows (2026-10-16; until then this said assets shown and every written link carr
 
 #### `snapshotToPayload` {#symbol-snapshottopayload}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L176)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L180)
 - Returns: [`CompressedPayload`](#symbol-compressedpayload)
 - Parameters: `snapshot`: [`UrlStateSnapshot`](#symbol-urlstatesnapshot)
 
@@ -78,7 +78,7 @@ Omits fields that match defaults to keep the output small.
 
 #### `payloadToSnapshot` {#symbol-payloadtosnapshot}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L250)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L255)
 - Returns: [`UrlStateSnapshot`](#symbol-urlstatesnapshot)
 - Parameters: `payload`: [`CompressedPayload`](#symbol-compressedpayload)
 
@@ -86,9 +86,23 @@ Omits fields that match defaults to keep the output small.
 Convert a compact JSON payload back into a typed snapshot.
 Applies version migrations and defaults for missing fields.
 
+#### `resolveSharedLocalLayout` {#symbol-resolvesharedlocallayout}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L315)
+- Returns: [`DirectoryLayout`](../types.ts.mdmd.md#symbol-directorylayout)
+- Parameters: `recipientLayout`: [`DirectoryLayout`](../types.ts.mdmd.md#symbol-directorylayout)
+
+##### `resolveSharedLocalLayout` — Summary
+Choose the 2D Local Map layout (`"structure"` or `"flow"`) when opening a URL snapshot:
+1. Respect an explicit `localLayout` (`z`) carried by a shared link — including when files are pinned.
+2. Respect a legacy Tuning `layout.localMap.directoryLayout` carried by a link.
+3. Otherwise fall back to the link recipient's explicitly saved layout preference when present.
+4. Return `null` when neither the link nor the recipient saved an explicit preference (letting the
+   view apply its cold-start rule: Structure for opened directories, Flow for pinned-file-only arrivals).
+
 #### `compressSnapshot` {#symbol-compresssnapshot}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L330)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L361)
 - Parameters: `snapshot`: [`UrlStateSnapshot`](#symbol-urlstatesnapshot)
 
 ##### `compressSnapshot` — Summary
@@ -96,7 +110,7 @@ Compress a snapshot into a URL-safe string.
 
 #### `decompressSnapshot` {#symbol-decompresssnapshot}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L339)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L370)
 - Returns: [`UrlStateSnapshot`](#symbol-urlstatesnapshot)
 
 ##### `decompressSnapshot` — Summary
@@ -105,7 +119,7 @@ Returns the default snapshot if decompression or parsing fails.
 
 #### `scrubSnapshot` {#symbol-scrubsnapshot}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L359)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L390)
 - Returns: [`UrlStateSnapshot`](#symbol-urlstatesnapshot)
 - Parameters: `snapshot`: [`UrlStateSnapshot`](#symbol-urlstatesnapshot); `nodesById`: `ReadonlyMap`
 
@@ -118,7 +132,7 @@ Pure function — returns a new snapshot; does not mutate the input.
 
 #### `readUrlState` {#symbol-readurlstate}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L451)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L482)
 - Returns: [`UrlStateSnapshot`](#symbol-urlstatesnapshot)
 
 ##### `readUrlState` — Summary
@@ -127,7 +141,7 @@ Falls back to defaults if no `?s=` parameter is present.
 
 #### `writeUrlState` {#symbol-writeurlstate}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L462)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/compressed-url-state.ts#L493)
 - Parameters: `snapshot`: [`UrlStateSnapshot`](#symbol-urlstatesnapshot)
 
 ##### `writeUrlState` — Summary
@@ -148,6 +162,7 @@ Preserves the `?data=` parameter if present (used for custom data sources).
 - [`reading-state.ReadingChoice`](../reading-state.ts.mdmd.md#symbol-readingchoice) (type-only)
 - [`reading-state.readReadingChoices`](../reading-state.ts.mdmd.md#symbol-readreadingchoices)
 - [`reading-state.scrubReadingChoices`](../reading-state.ts.mdmd.md#symbol-scrubreadingchoices)
+- [`types.DirectoryLayout`](../types.ts.mdmd.md#symbol-directorylayout) (type-only)
 - [`types.DiscoveryTarget`](../types.ts.mdmd.md#symbol-discoverytarget) (type-only)
 - [`types.InspectionTarget`](../types.ts.mdmd.md#symbol-inspectiontarget) (type-only)
 - [`types.LocalMapPerspective`](../types.ts.mdmd.md#symbol-localmapperspective) (type-only)

@@ -63,7 +63,7 @@ import { requireElement } from "../dom";
 import type { HistoryChanges, HistoryMoment } from "../history/moment";
 import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type Renames } from "../history/rekey";
 import { layoutSettingsOf } from "../layout-presets";
-import { activePalette, backingMarksDrawn, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
+import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { renderSpatialLegend } from "../panels/spatial-legend";
 import { fileAllowedByFilters, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
@@ -79,7 +79,7 @@ import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, 
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
-import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, hopsDrawn, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
+import { componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, directoryMembersWithinHops, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
 import { bodySteps, pictureVeils, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, veiledUnits, type BodyBuilding, type DirectoryShell, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
@@ -557,7 +557,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   const backingOf = (node: { id: string; archetype?: string }, historyRim: boolean): SphereBacking =>
     sphereBacking(backingFacts(node.id, node.archetype, options.testCoverage ?? noCoverage, options.docCoverage ?? noCoverage),
-      { choice: backingMarksDrawn(), wrappersOff: !wrapping(), past: moment !== null }, historyRim);
+      { wrappersOff: !wrapping(), past: moment !== null }, historyRim);
   /**
    * Whether a shown sphere is dimmed: at the last hop shown, or an unreached group's seed or a lone file one past it
    * (2026-11-18); never at hop 0. A directory shell and the files a pop shows stand one past the hops too, and are
@@ -1779,7 +1779,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (path?.includes(node.id) || subjectAt === node.id || discoveredFile === node.id || pins.entries.some(pin => pin.nodeId === node.id)) {
         return true;
       }
-      return fileAllowedByFilters(node.archetype, state.filters, { excludeUnsupported: true });
+      return fileAllowedByFilters(node.archetype, state.filters);
     };
 
     const filteredNodes = source.nodes.filter(includeNode);
@@ -1802,10 +1802,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // An open directory's files are asked about as a set; in the structure layout its hub and every hub under it too,
     // so that the directory stands whole with its tree, the root opened with every hub.
     const members = new Set<string>();
-    // The hops drawn: the Hops Shown chosen, but one at least with Group Wrappers Off, which has no bubble to stand for
-    // what is one step away, and in the structure layout, where zero around a file leaves nothing to open (2026-11-27,
-    // `hopsDrawn`); the toolbar and Tuning read the same.
-    const hops = hopsDrawn(state.tuning.forceGraph, state.spatialLayout);
+    // The hops drawn: 1 hop in Structure or with Group Wrappers Off, 0 hops in Flow with wrappers on.
+    const hops = defaultHops(state.spatialLayout, state.tuning.forceGraph.groupWrappers);
     if (discovery?.kind === "directory" && state.spatialLayout === "flow") {
       const explored = directoryAt(discovery.directory);
       // At zero hops a directory is one thing (a trial, 2026-11-27): explored, as opened, it asks about every file under it.
@@ -1837,13 +1835,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const absentRequest = hasQuestion && asked.size === 0 && members.size === 0;
     askedAbout = hasQuestion ? new Set(asked) : new Set();
     if (!hasQuestion) for (const id of startOf(data.nodes, data.links, state.spatialLayout, pulls)) asked.add(id);
-    // The hops shown: around a question the hops drawn; around a start what the start shows, the archipelago's seeds
-    // alone and the root with the hops drawn, its children at least (2026-11-02).
-    const hopsShown = hasQuestion ? hops : startHops(state.spatialLayout, state.tuning.forceGraph);
-    // Beyond the Hops at the next step, a trial (2026-11-18, the horizon): with wrappers on in the connections layout while
-    // something is asked about, the unreached groups' seeds are not drawn and the shells hold only the files one step
-    // past what stands (`nextStepFiles`). The start, the structure layout and Group Wrappers Off are as before.
-    const horizon = hasQuestion && wrapping() && state.spatialLayout === "flow" && state.tuning.forceGraph.beyondHops === "next-step";
+    // The hops shown: around a question the layout's default hops; around a start what the start shows, the
+    // archipelago's seeds alone in Flow and the root's children in Structure (2026-11-02).
+    const hopsShown = hasQuestion ? hops : startHops(state.spatialLayout);
+    // Horizon: with wrappers on in the Flow layout while something is asked about, unreached groups' seeds are not
+    // drawn and shells hold only files one step past what stands (`nextStepFiles`).
+    const horizon = hasQuestion && wrapping() && state.spatialLayout === "flow";
     const scopeSeeds = state.spatialLayout === "structure" && hasQuestion && !path?.length
       ? new Set([...structureSeeds(data.nodes, data.links, asked), ...members])
       : new Set([...asked, ...members]);
@@ -1911,7 +1908,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           named.push({ id: seed, key: `group\0${seed}\0${keyOf(files)}`, files, centre: seed });
         }
         held = shellPicture({ nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
-          depth: tuning.shellDepth, popped, beside: scope.beside, reach: horizon ? "next-step" : "everything",
+          depth: tuning.shellDepth, popped, beside: scope.beside,
           expandPops: !(hasQuestion && hopsShown === 0),
           bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by",
           pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(byId.get(id)?.codeRelativePath ?? id, directory)).sort() })), pinnedPopped });
@@ -2001,9 +1998,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           if (parent !== undefined && scopeHops.has(parent)) shellWires.push({ source: parent, target: file, kind: "containment", count: 1, forward: 1, backward: 0 });
         }
         scopeBeyond = new Map([...scope.beyond].filter(([id]) => !cells.has(id) && !loneNames.has(id) && scopeHops.has(id)));
-        // Each open hub packed with its children about it, a bubble at its body's size, apart by the link gap: the spokes (2026-11-08).
-        // Around it, as a hand or as a plate, by Tuning's Structure Members (a trial of 2026-12-02).
-        spokesOf = structureSpokes([...data.links, ...shellWires], new Set(scopeHops.keys()), id => spatialNodeRadius(byId.get(id)!, tuning), tuning.linkGap, tuning.structureMembers);
+        // Each open hub packed with its children in a hand facing away from its parent (root in a ball), apart by the link gap.
+        spokesOf = structureSpokes([...data.links, ...shellWires], new Set(scopeHops.keys()), id => spatialNodeRadius(byId.get(id)!, tuning), tuning.linkGap);
       }
     } else {
       cancelPacking();
@@ -2171,12 +2167,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       hopsShown,
       tf.groupWrappers,
       tf.shellDepth,
-      tf.beyondHops,
       [...poppedNow()].sort(),
       moment?.step ?? null,
       arriving ? arriving.nodes.length : null,
       tf.nodeSize, tf.symbolScale, tf.linkGap, tf.charge, tf.collisionGap, tf.coupling,
-      tf.gravity, tf.componentSeparation, tf.chargeRange, tf.approximation, tf.linkStrength, tf.tether, tf.citedByPull, tf.structureMembers
+      tf.gravity, tf.componentSeparation, tf.chargeRange, tf.approximation, tf.linkStrength, tf.tether, tf.citedByPull
     ]);
     const pureFilterToggle = Boolean(
       forceGraphInstance
@@ -2211,15 +2206,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     /** Build the field again when the forces' settings changed; unfold at full strength for a change of the forces alone, since a membership change is fed at the update energy instead. */
     const updateForces = (reheat: boolean): void => {
       const instance = forceGraphInstance!;
-      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, structureMembers, ...forces } = state.tuning.forceGraph;
+      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, ...forces } = state.tuning.forceGraph;
       // The energy feeds the next membership change and the Settle Hold the next settle; neither changes a force.
       void updateEnergy; void settleHold;
       // The scan trial feeds the picture what it shows; it changes no force.
       void scanGrowth; void scanPace;
       // Structure Lines controls wire visibility in 3D Structure without altering physics.
       void structureLines;
-      // Structure Members changes where the spokes rest and the braces, which the membership carries, held from where the spheres stand.
-      void structureMembers;
       // What is wrapped changes what is shown, which the membership carries; a wrapper's room is its seed's clearance.
       void groupWrappers; void shellDepth;
       void nodeZoomResistance; void wireZoomResistance; // Appearance does not change the layout's physical sizes.
@@ -2460,7 +2453,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     for (const [id, label] of nameLabels) if (!present.has(id)) { label.remove(); nameLabels.delete(id); labelSizes.delete(label); }
     const rootOverview = directories.includes("");
     const pathPairs = new Set(path?.slice(1).map((id, index) => JSON.stringify([id, path[index]].sort())));
-    const openHubs = new Set(spokesOf ? [...spokesOf.values()].map(spoke => spoke.hub) : []);
     const isReferenceVisible = (link: ForceGraphLink, hovered: string | null, hoveredDirectory: string | undefined): boolean => {
       if (state.spatialLayout !== "structure") {
         // In 3D Connections with an asked subject/pin, hide unpinned peer-to-peer file chords at rest to eliminate
@@ -2471,13 +2463,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         return true;
       }
-      if (link.kind === "containment") {
-        // A plate's member stands on the plate, which says it belongs (2026-12-02): its own spoke is drawn while it or its
-        // hub is hovered, or the path takes it; an open hub's spoke is its plate's stem and is always drawn.
-        const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
-        if (spokesOf?.get(b)?.away === undefined || state.tuning.forceGraph.structureMembers !== "plate" || openHubs.has(b)) return true;
-        return hovered === a || hovered === b || pathPairs.has(JSON.stringify([a, b].sort()));
-      }
+      if (link.kind === "containment") return true;
       // Hovering a directory hub highlights its subtree's containment without enabling zero-alpha ghost reference wires (2026-11-24).
       if (hoveredDirectory !== undefined) return false;
       const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-members.spec.ts`
-- Generated At: 2026-12-02T21:13:42.872Z
+- Generated At: 2026-12-06T06:00:02.148Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,6 @@ _No public symbols detected_
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
-- [`types.StructureMembers`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-structuremembers) (type-only)
 - [`forceGraphData.directoryNodeId`](../../packages/explorer/src/client/views/forceGraphData.ts.mdmd.md#symbol-directorynodeid)
 - [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)
 - [`force-graph-observation.renderedLinks`](./force-graph-observation.ts.mdmd.md#symbol-renderedlinks)

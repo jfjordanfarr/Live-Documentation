@@ -20,9 +20,9 @@ const pinned = (layout?: object): string => `/?s=${compressSnapshot({ ...DEFAULT
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
-async function open(page: Page, choice: "keep" | "files", path = pinned()): Promise<void> {
+async function open(page: Page, path = pinned()): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, overviewFiles: choice } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   await page.goto(path);
   await page.locator(`.node-card[data-id="${links}"]`).waitFor();
@@ -64,7 +64,7 @@ const picture = (page: Page) => page.evaluate(() => {
 
 test("with files only, the overview draws each file compact with one line a pair, and zooming back in returns every card to where it stood", async ({ page }) => {
   test.setTimeout(180_000);
-  await open(page, "files");
+  await open(page);
   await presses(page, 6);
   const six = await picture(page);
   expect(six.look).toBe("connections");
@@ -211,7 +211,7 @@ test("with a symbol pinned by name, files only and back in returns every card, r
 
 test("the element under the pointer is held still on screen while the picture changes layout, and Fit pressed twice changes nothing", async ({ page }) => {
   test.setTimeout(180_000);
-  await open(page, "files");
+  await open(page);
   await presses(page, 6);
   const card = page.locator(`.node-card[data-id="${links}"]`);
   const box = (await card.boundingBox())!;
@@ -246,7 +246,7 @@ test("the element under the pointer is held still on screen while the picture ch
 
 test("a render while files only shows leaves Fit framing the new picture with its rows: pressed twice it changes nothing", async ({ page }) => {
   test.setTimeout(180_000);
-  await open(page, "files");
+  await open(page);
   await presses(page, 7);
   const before = await picture(page);
   expect(before.files).toBe(true);
@@ -267,45 +267,17 @@ test("a render while files only shows leaves Fit framing the new picture with it
   expect(twice.cards).toEqual(once.cards);
 });
 
-test("with cards keeping their size chosen, and at every look but the overview, the picture is the cards as they stand", async ({ page, browser }) => {
-  test.setTimeout(180_000);
-  await open(page, "keep");
-  await presses(page, 6);
-  const keepSix = await picture(page);
-  await presses(page, 1);
-  const keepSeven = await picture(page);
-  expect(keepSeven.look).toBe("overview");
-  expect(keepSeven.files).toBe(false);
-  expect(keepSeven.cards).toEqual(keepSix.cards);
-  expect(keepSeven.rows).toBeGreaterThan(0);
-  // The choice changes nothing at the connections look: the same boxes and the same wires.
-  const other = await browser.newPage();
-  await open(other, "files");
-  await presses(other, 6);
-  const filesSix = await picture(other);
-  expect(filesSix.cards).toEqual(keepSix.cards);
-  expect(filesSix.wires).toEqual(keepSix.wires);
-  await other.close();
-});
-
-test("files only is the default, a link carries the cards' size only when chosen, and with reduced motion the new picture stands at once", async ({ browser }) => {
+test("files only is always active at overview, Zoomed Out Fully control is retired, and with reduced motion the new picture stands at once", async ({ browser }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
-  // Files only is Zoomed Out Fully's default since 2026-11-15, a design change by the owner's eye and a comparison with the cards' rows drawn as bars: until then
-  // this case opened a link that said files only and expected the default to keep the cards' size.
-  await page.goto(pinned({ localMap: { overviewFiles: "keep" } }));
-  await page.locator(`.node-card[data-id="${links}"]`).waitFor();
-  await still(page);
-  await expect(page.locator("#tuning-overview-files"), "a link that says so opens with the cards' size").toHaveValue("keep");
-  // A link that says nothing of it, in a browser that remembers nothing of it, opens with files only.
   await page.goto(pinned());
   await page.locator(`.node-card[data-id="${links}"]`).waitFor();
   await still(page);
-  await expect(page.locator("#tuning-overview-files")).toHaveValue("files");
+  await expect(page.locator("#tuning-overview-files")).toHaveCount(0);
   await presses(page, 6);
   const moving = await page.evaluate(async () => {
     document.querySelector<HTMLElement>('#controls [aria-label="Zoom Out"]')!.click();
@@ -318,13 +290,8 @@ test("files only is the default, a link carries the cards' size only when chosen
   await context.close();
 });
 
-/**
- * What a picture holds, apart from where the layout stood it and in what order: each card's size, its rows (each by its
- * name, its height and whether it is pinned by name), its ports (each by its side and its symbol) and whether it is
- * pinned, and every wire drawn, by its kind and its two ends. A card's rows and ports are listed by name, not by place:
- * the order of a card's rows is the picture's, like the cards' places (see the case below).
- */
-const heldIn = (page: Page) => page.evaluate(() => {
+interface HeldCard { size: string; rows: string[]; ports: string[]; pinned: boolean }
+const heldIn = (page: Page): Promise<{ look: string | undefined; files: boolean; cards: Record<string, HeldCard>; wires: string[] }> => page.evaluate(() => {
   const cards = Object.fromEntries([...document.querySelectorAll<HTMLElement>("#map-container .node-card")].map(card => {
     const rows = [...card.querySelectorAll<HTMLElement>(".symbol-row")].filter(row => row.offsetParent).map(row => `${row.dataset.symbol} ${row.offsetHeight}${row.classList.contains("symbol-pinned-named") ? " pinned by name" : ""}`).sort();
     const ports = [...card.querySelectorAll<HTMLElement>(".symbol-anchor")].filter(anchor => anchor.offsetParent)

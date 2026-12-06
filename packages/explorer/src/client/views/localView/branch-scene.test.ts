@@ -69,26 +69,31 @@ describe("the Local Map's scene", () => {
     expect(hostOf(plan.items.get("a/x.ts")!.box).directory).toBe("a");
   });
 
-  it("stands the scan root's line for its unsupported files above everything, at the left edge, a band's room below it", () => {
-    // The top level holds two read files and two unsupported ones, and a folder; Show Unsupported Files unticked.
-    const top = [node("index.ts"), node("main.ts"), node(".gitattributes", [], "unsupported"), node("LICENSE", [], "unsupported"), node("src/app.ts")];
-    const topGraph: ExplorerGraphPayload = { nodes: top, links: [{ source: "main.ts", target: "index.ts", sourceSymbol: "value", targetSymbol: "value", kind: "import" }],
-      stats: { nodes: 5, links: 1, references: 1, dependenciesOutsideScan: 0 } };
-    const unticked = buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnsupported: false });
-    const plan = planBranches(unticked);
+  it("stands the scan root's folded-files line above everything, at the left edge, a band's room below it", () => {
+    // A pinned file in lib/ with two root-level users folded by the hub limit: root has no handle of its own so its folded cells stand at plan.head.
+    const top = [node("lib/hub.ts"), node("lib/a.ts"), node("lib/b.ts"), node("top1.ts"), node("top2.ts")];
+    const topGraph: ExplorerGraphPayload = {
+      nodes: top,
+      links: ["lib/a.ts", "lib/b.ts", "top1.ts", "top2.ts"].map(source => ({
+        source, target: "lib/hub.ts", sourceSymbol: "value", targetSymbol: "value", kind: "import"
+      })),
+      stats: { nodes: 5, links: 4, references: 4, dependenciesOutsideScan: 0 }
+    };
+    const folded = buildBranches(null, topGraph, addPin(EMPTY_PIN_SET, "lib/hub.ts", "*"), () => true, { hub: { limit: 2 } });
+    const plan = planBranches(folded);
     expect(plan.head).toBe("⁣unsupported");
     const head = plan.items.get(plan.head!)!;
     expect(head.column).toBe(0);
     expect(head.box).toBe(plan.root);
     expect(plan.columns[0].at(-1)).toBe(plan.head);
-    const scene = layoutScene(plan, unticked, measurer(Object.fromEntries([...plan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
+    const scene = layoutScene(plan, folded, measurer(Object.fromEntries([...plan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
     expect(scene.tops.get(plan.head!)).toBe(0);
     expect(scene.lefts[head.column] + head.inset).toBe(0);
     const below = Math.min(...[...scene.tops].filter(([id]) => id !== plan.head).map(([, top]) => top),
       ...scene.boxes.filter(box => box.kind === "directory").map(box => box.top));
     expect(below).toBe(100 + DEFAULT_SCENE_TUNING.bandGap);
-    // Ticked, there is no line.
-    expect(planBranches(buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]) })).head).toBeNull();
+    // Without hub folding, there is no head line.
+    expect(planBranches(buildBranches(null, topGraph, addPin(EMPTY_PIN_SET, "lib/hub.ts", "*"), () => true)).head).toBeNull();
   });
 
   it("lays the columns across by the widest card with its insets, asks the page at those widths, and places down", () => {

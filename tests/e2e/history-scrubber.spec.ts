@@ -60,8 +60,9 @@ const entry = (base: string, extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): stri
   perspective: "3d",
   spatialLayout: "structure",
   filters: { showTests: true, showAssets: false },
-  // Four hops show the whole scripted sample from its start with nothing pinned (discovery, 2026-10-31).
-  layout: { forceGraph: { updateEnergy: 0, hops: 4 } },
+  // Open the scan root so the whole scripted sample stands in view.
+  openDirectories: new Set([""]),
+  layout: { forceGraph: { updateEnergy: 0 } },
   ...extra
 })}`;
 
@@ -118,7 +119,7 @@ test("a resize-only history step updates the drawn sphere without moving or repl
   await observeGraph(page);
   await page.goto(entry("/samples/history/", {
     commit: commits[4].id,
-    layout: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, nodeSize: 4, symbolScale: 1, hops: 4 } }
+    layout: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, nodeSize: 4, symbolScale: 1 } }
   }));
   await settled(page);
   const before = await renderedNodes(page);
@@ -487,7 +488,7 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
 test("a moment draws the documents its files' authored words linked to then, the panel names the links that came and went, and the reader says it reads today's version", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
-  await page.goto(entry("/samples/history/", { spatialLayout: "flow", filters: { showTests: true, showAssets: false, showRelatedDocs: true } }));
+  await page.goto(entry("/samples/history/", { spatialLayout: "flow", openDirectories: new Set([""]), layout: { forceGraph: { updateEnergy: 0, groupWrappers: "off" } }, filters: { showTests: true, showAssets: false, showRelatedDocs: true } }));
   await settled(page);
   await openHistory(page);
   const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(id => id.startsWith("related:")).sort();
@@ -818,7 +819,7 @@ test("a drag places every step it crosses without a tick, and the rest settles a
   test.setTimeout(120_000);
   await observeGraph(page);
   // Establish Home at full energy; the drag's release below is what this case feeds at a tenth.
-  await page.goto(entry("/samples/history/", { layout: { forceGraph: { updateEnergy: 1, hops: 1 } } }));
+  await page.goto(entry("/samples/history/", { openDirectories: new Set(), layout: { forceGraph: { updateEnergy: 1 } } }));
   await settled(page);
   await openHistory(page);
   await track(page).focus();
@@ -836,7 +837,6 @@ test("a drag places every step it crosses without a tick, and the rest settles a
   await expect(page.locator("#tuning-force-update-energy-value")).toHaveText("0.1");
   await expect.poll(async () => JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!).updateEnergy).toBe(.1);
   await expect.poll(() => decompressSnapshot(new URL(page.url()).searchParams.get("s")!).layout?.forceGraph?.updateEnergy).toBe(.1);
-  await expect.poll(() => decompressSnapshot(new URL(page.url()).searchParams.get("s")!).layout?.forceGraph?.hops).toBe(1);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
   expect((await engineActivity(page)).changes.length, "changing only energy does not restart the settled Home picture").toBe(idleBeforeEnergy.changes.length);
   await page.getByText("Tuning", { exact: true }).click();

@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <!-- The page loads only its own files: no script but its own, no request to any other site. A style may be inline
        because the Explorer's own code writes style attributes into markup it builds (a folder's indent in Knowledge
-       Sources, a card's marble shares, the World Map's key); the 3D libraries that once injected stylesheets left on
+       Center, a card's marble shares, the World Map's key); the 3D libraries that once injected stylesheets left on
        2026-10-29. A style can neither run script nor, under the rest of this policy, fetch from anywhere. -->
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
@@ -28,7 +28,7 @@
     <!-- View Navigation -->
     <nav class="sidebar-section" aria-label="Views">
       <button class="nav-item" data-view="sources">
-        <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 11h7M9 14.5h7M9 18h4"/></svg><span>Knowledge Sources</span>
+        <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 11h7M9 14.5h7M9 18h4"/></svg><span>Knowledge Center</span>
       </button>
       <button class="nav-item" data-view="world">
         <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/></svg><span>World Map</span>
@@ -86,7 +86,7 @@
           <span class="legend-shadow" aria-hidden="true"></span>
           <span class="legend-word">Test-backed</span>
         </div>
-        <!-- Under Backing Marks' default the sample is a card with an edge in the documented colour and no ring; under Rings, a ring in it (view-shared.css). The words are true of both. -->
+        <!-- Documented cards wear an edge in the documented colour and no ring (view-shared.css). -->
         <div class="legend-row" role="listitem"
           title="A card marked in this colour: hand-authored documentation cites or is linked from this file."
           aria-description="A card marked in this colour: hand-authored documentation cites or is linked from this file.">
@@ -121,7 +121,7 @@
               <option value="graphiteVivid" selected>Graphite vivid</option>
               <option value="moonlitInk">Moonlit ink</option>
               <option value="slateStructure">Slate structure</option>
-              <option value="today">Today</option>
+              <option value="today">Legacy</option>
               <option value="auroraNight">Aurora night</option>
               <option value="rosewoodJade">Rosewood jade</option>
               <option value="paper">Paper</option>
@@ -156,13 +156,6 @@
             <span>Vertical Offset</span>
             <input type="range" id="tuning-vertical-offset" min="0" max="0.5" step="0.02" value="0" />
             <output id="tuning-vertical-offset-value">0</output>
-          </label>
-          <label class="tuning-slider">
-            <span>Wire Answers</span>
-            <select id="tuning-wire-answers">
-              <option value="on" selected>On</option>
-              <option value="off">Off</option>
-            </select>
           </label>
           <label class="tuning-slider">
             <span>Direction Marks</span>
@@ -264,87 +257,6 @@
             <output id="tuning-move-ms-value">450</output>
           </label>
           <label class="tuning-slider">
-            <span>Move Clock</span>
-            <select id="tuning-move-clock">
-              <option value="on-time" selected>On Time</option>
-              <option value="every-frame">Every Frame</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Hold Still</span>
-            <select id="tuning-hold-still">
-              <option value="click">Last clicked card</option>
-              <option value="hover">Last clicked or hovered card</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Card Text</span>
-            <select id="tuning-card-text">
-              <option value="slot" selected>Fixed slots, cut with an ellipsis</option>
-              <option value="grow">Opens on a tap; the card grows</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Zoom Looks</span>
-            <select id="tuning-zoom-looks">
-              <option value="three" selected>Three looks, each held at one size</option>
-              <option value="stepped">Stepped: five bands, a held size every press</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Opened Directory</span>
-            <select id="tuning-directory-layout">
-              <option value="structure" selected>Structure: by folder, no lines until a file is pinned</option>
-              <option value="flow">Flow: in order of use, a line for each pair</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Flow Ancestors</span>
-            <select id="tuning-flow-ancestors">
-              <option value="local" selected>Connected Folders Only</option>
-              <option value="whole-tree">Whole Tree</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Closed Directory</span>
-            <select id="tuning-closed-directory">
-              <option value="cells" selected>Skin with cells: a cell for each file</option>
-              <option value="box">Box: name and count</option>
-              <option value="stack">Stack: cards waiting underneath</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Hidden Files</span>
-            <select id="tuning-hidden-files">
-              <option value="under" selected>Cells under name</option>
-              <option value="cells">Cells beside name</option>
-              <option value="count">Count</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Mirror Turn</span>
-            <select id="tuning-mirror-turn">
-              <option value="turn" selected>Turn</option>
-              <option value="slide">Slide</option>
-              <option value="cut">Cut</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Unconnected</span>
-            <select id="tuning-unconnected">
-              <option value="folded" selected>Folded</option>
-              <option value="dimmed">Dimmed</option>
-              <option value="shown">Shown</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Backing Marks</span>
-            <select id="tuning-backing-marks">
-              <option value="edge" selected>Edge and ring</option>
-              <option value="rings">Rings (a trial)</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
             <span>Way Down</span>
             <select id="tuning-way-down">
               <option value="alone" selected>Folder Alone</option>
@@ -391,48 +303,10 @@
             </select>
           </label>
           <label class="tuning-slider">
-            <span>Cut Counted</span>
-            <select id="tuning-cut-counted">
-              <option value="on" selected>On</option>
-              <option value="off">Off</option>
-            </select>
-          </label>
-          <label class="tuning-slider" data-closed-cells-only>
-            <span>Skin's Shape</span>
-            <select id="tuning-closed-shape">
-              <option value="tab" selected>Tab: a folder, its name on its tab</option>
-              <option value="round">Round: a capsule</option>
-              <option value="square">Square: a card's corners</option>
-            </select>
-          </label>
-          <label class="tuning-slider" data-closed-cells-only>
-            <span>Cells' Colour</span>
-            <select id="tuning-closed-cells">
-              <option value="kind" selected>By kind, as in 3D</option>
-              <option value="grey">One grey</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Zoomed Out Fully</span>
-            <select id="tuning-overview-files">
-              <option value="files" selected>Files only, as in Flow</option>
-              <option value="keep">Cards keep their size</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
             <span>Pin That Many Use</span>
             <select id="tuning-hub-pins">
               <option value="folders" selected>Folders, counted, past sixteen</option>
               <option value="cards">Every connected file a card</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Descriptions Zoomed Out</span>
-            <select id="tuning-descriptions-zoomed-out">
-              <option value="first-line" selected>First line, where the name leaves room</option>
-              <option value="hidden">Hidden</option>
-              <option value="line-end">First line always, name cut at its end</option>
-              <option value="line-middle">First line always, name cut in its middle</option>
             </select>
           </label>
           <label class="tuning-slider">
@@ -486,23 +360,12 @@
           <details class="tuning-subsection" open>
             <summary class="subsection-label">Discovery</summary>
             <label class="tuning-slider">
-              <span>Hops Shown</span><input type="range" id="tuning-force-hops" min="0" max="4" step="1" value="0" />
-              <output id="tuning-force-hops-value">0</output>
-            </label>
-            <label class="tuning-slider">
               <span>Group Wrappers</span>
               <select id="tuning-force-group-wrappers">
                 <option value="off">Off</option>
                 <option value="skin" selected>Skin</option>
                 <option value="cloud">Cloud</option>
                 <option value="cloud-rim">Cloud, rim on hover</option>
-              </select>
-            </label>
-            <label class="tuning-slider">
-              <span>Beyond the Hops</span>
-              <select id="tuning-force-beyond-hops">
-                <option value="next-step" selected>Next step</option>
-                <option value="everything">Everything</option>
               </select>
             </label>
             <label class="tuning-slider">
@@ -585,14 +448,6 @@
             <label class="tuning-slider">
               <span>Clearance</span><input type="range" id="tuning-force-collision-gap" min="0" max="20" step="0.5" value="8" />
               <output id="tuning-force-collision-gap-value">8</output>
-            </label>
-            <label class="tuning-slider">
-              <span>Structure Members</span>
-              <select id="tuning-force-structure-members">
-                <option value="around" selected>Around</option>
-                <option value="hand">Hand</option>
-                <option value="plate">Plate</option>
-              </select>
             </label>
           </details>
           <details class="tuning-subsection" open>

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-zero-hops.spec.ts`
-- Generated At: 2026-11-27T19:07:19.784Z
+- Generated At: 2026-12-06T06:00:02.289Z
 
 ## Authored
 ### Purpose
@@ -24,9 +24,6 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@playwright/test` - `Page`, `expect`, `test`
-- [`tuning-levers.FEWEST_HOPS_IN_STRUCTURE`](../../packages/explorer/src/client/panels/tuning-levers.ts.mdmd.md#symbol-fewest_hops_in_structure)
-- [`tuning-levers.FEWEST_HOPS_WITHOUT_WRAPPERS`](../../packages/explorer/src/client/panels/tuning-levers.ts.mdmd.md#symbol-fewest_hops_without_wrappers)
-- [`tuning-levers.TUNING_HELP`](../../packages/explorer/src/client/panels/tuning-levers.ts.mdmd.md#symbol-tuning_help)
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.UrlStateSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot) (type-only)
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
@@ -35,12 +32,8 @@ _No public symbols detected_
 - [`forceGraphData.directoryNodeId`](../../packages/explorer/src/client/views/forceGraphData.ts.mdmd.md#symbol-directorynodeid)
 - [`forceGraphData.spatialGraphOf`](../../packages/explorer/src/client/views/forceGraphData.ts.mdmd.md#symbol-spatialgraphof)
 - [`forceGraphLayout.linkPulls`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
-- [`forceGraphScope.connectedNeighbours`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
 - [`forceGraphScope.spatialScope`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphScope.structureSeeds`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-structureseeds)
-- [`forceGraphScope.withoutUnreachedSeeds`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-withoutunreachedseeds)
-- [`forceGraphShells.shellPicture`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-shellpicture-function)
-- [`forceGraphShells.structureCells`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-structurecells)
 - [`types.ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)
 - [`force-graph-observation.renderedNodes`](./force-graph-observation.ts.mdmd.md#symbol-renderednodes)

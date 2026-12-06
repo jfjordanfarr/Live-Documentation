@@ -106,7 +106,7 @@ test("under Bare the views are a menu after the crumbs, and choosing one goes th
   await page.locator("#frame-views .nav-item[data-view=\"sources\"]").click();
   await expect(page.locator("#frame-views")).toBeHidden();
   await expect(crumbs(page)).toHaveCount(1);
-  await expect(crumbs(page).first()).toHaveAttribute("aria-label", "Knowledge Sources");
+  await expect(crumbs(page).first()).toHaveAttribute("aria-label", "Knowledge Center");
 });
 
 test.describe("on a narrow window", () => {

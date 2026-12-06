@@ -14,7 +14,6 @@
  */
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
-import type { UnconnectedRows } from "../../types";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { buildSelfLoopEdges } from "./subgraph-builder";
 import { countOf } from "./word-seams";
@@ -97,17 +96,16 @@ export function unconnectedSymbols(graph: Pick<ExplorerGraphPayload, "nodes" | "
   return { get: of, has: (file) => of(file) !== undefined };
 }
 
-/** What one row of a card pinned whole is under the lever: drawn as today, drawn faded, or not drawn. */
-export type UnconnectedRow = "shown" | "dimmed" | "folded";
+/** What one row of a card pinned whole is: drawn, or folded into its card's "+N unconnected" pill. */
+export type UnconnectedRow = "shown" | "folded";
 
 /**
- * One row's treatment. Only an unconnected row of a card that draws every row is touched, and never one the person
+ * One row's treatment. Only an unconnected row of a card that draws every row is folded, and never one the person
  * asked for: a symbol pinned by name, the symbol the address or a search names, or a row whose evidence is open; nor
  * any row of a card whose folded rows the person has asked to see.
  */
-export function unconnectedRow(choice: UnconnectedRows, row: { unconnected: boolean; wholeCard: boolean; asked: boolean; revealed: boolean }): UnconnectedRow {
-  if (choice === "shown" || !row.unconnected || !row.wholeCard || row.asked) return "shown";
-  if (choice === "dimmed") return "dimmed";
+export function unconnectedRow(row: { unconnected: boolean; wholeCard: boolean; asked: boolean; revealed: boolean }): UnconnectedRow {
+  if (!row.unconnected || !row.wholeCard || row.asked) return "shown";
   return row.revealed ? "shown" : "folded";
 }
 

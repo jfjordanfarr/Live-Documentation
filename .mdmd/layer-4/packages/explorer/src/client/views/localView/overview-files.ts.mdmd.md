@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/overview-files.ts`
-- Generated At: 2026-12-04T04:47:12.317Z
+- Generated At: 2026-12-06T06:00:00.182Z
 
 ## Authored
 ### Purpose
@@ -72,31 +72,24 @@ scale of the tightest of them, the least, as a card's file name takes one scale,
 means nothing reads as a difference of kind. A row that is not pinned keeps its own, which no look draws there.
 Across cards the sizes may differ, as file names' do.
 
-#### `OverviewFilesTuning` {#symbol-overviewfilestuning}
-- Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L66)
-
-##### `OverviewFilesTuning` — Summary
-The tuning the choice reads: the three looks with fixed slots, and the choice itself.
-
 #### `overviewFilesShown` {#symbol-overviewfilesshown}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L73)
-- Parameters: `tuning`: [`OverviewFilesTuning`](#symbol-overviewfilestuning); `look`: [`ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L66)
+- Parameters: `look`: [`ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type)
 
 ##### `overviewFilesShown` — Summary
-Whether the map draws files only: the choice made, the three looks drawn, and the overview the look shown.
+Whether the map draws files only: true at the overview look.
 
 #### `PictureSize` {#symbol-picturesize}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L78)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L71)
 
 ##### `PictureSize` — Summary
 A picture's size in the map's own units, as the scene lays it out.
 
 #### `rowsFrame` {#symbol-rowsframe}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L90)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L83)
 - Returns: `Box`
 - Parameters: `content`: `Box`; `shown`: [`PictureSize`](#symbol-picturesize); `rows`: [`PictureSize`](#symbol-picturesize)
 
@@ -109,14 +102,14 @@ size of the picture with its rows the content is framed as it is.
 
 #### `FitChoice (interface)` {#symbol-fitchoice-interface}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L107)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L100)
 
 ##### `FitChoice (interface)` — Summary
 What Fit frames: a box, and the closest scale it may frame it at, as a ratio of the reading scale.
 
 #### `fitChoice (function)` {#symbol-fitchoice-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L127)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L120)
 - Returns: [`PictureSize`](#symbol-picturesize), [`FitChoice`](#symbol-fitchoice-interface)
 - Parameters: `content`: `Box`; `shown`: [`PictureSize`](#symbol-picturesize); `rows`: [`PictureSize`](#symbol-picturesize); `box`: `Box`; `look`: [`ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type)
 
@@ -136,21 +129,21 @@ only is not the overview's drawing, when the content is framed as it is.
 
 #### `OVERVIEW_NEAREST` {#symbol-overview_nearest}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L138)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L131)
 
 ##### `OVERVIEW_NEAREST` — Summary
 The nearest zoom, against the reading scale, that every look reaches the overview at: a hair inside its edge.
 
 #### `ScreenBox` {#symbol-screenbox}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L141)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L134)
 
 ##### `ScreenBox` — Summary
 A box on screen, as `getBoundingClientRect` gives it.
 
 #### `heldIndex` {#symbol-heldindex}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L153)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L146)
 
 ##### `heldIndex` — Summary
 The element held still while the picture changes between its two layouts: the one under the pointer when the pointer

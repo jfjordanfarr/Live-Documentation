@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
-- Generated At: 2026-12-04T13:34:45.201Z
+- Generated At: 2026-12-06T05:59:59.265Z
 
 ## Authored
 ### Purpose
@@ -168,44 +168,26 @@ no start.
 
 #### `startHops` {#symbol-starthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L280)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L278)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `startHops` — Summary
-How many hops a layout's start shows around itself, with nothing asked about: an archipelago's seeds alone, nothing
-grown, and a tree's root with the hops drawn around it (`hopsDrawn`), so at least its children, one level, since the
-structure layout draws no fewer (`leastHopsDrawn`). Until 2026-11-27 this function held that floor of one itself, for
-the start alone; it is now the structure layout's for every picture, said once.
+How many hops a layout's start shows around itself, with nothing asked about: an archipelago's seeds alone (0) in
+Flow, and the scan root's immediate children (1) in Structure.
 
-#### `leastHopsDrawn` {#symbol-leasthopsdrawn}
+#### `defaultHops` {#symbol-defaulthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L293)
-- Parameters: `groupWrappers`: [`GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L287)
+- Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `groupWrappers`: [`GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers)
 
-##### `leastHopsDrawn` — Summary
-The fewest hops a picture is drawn at, by the layout and the Group Wrappers chosen (2026-11-27): one with the wrappers
-Off or in the structure layout, zero otherwise. Zero hops draws what is one step away as a bubble for each directory,
-a click on which opens it. Off draws no bubble, so at zero nothing one step away would stand, nothing would say what
-is held back, and a click could not grow the picture. In the structure layout a hop is a step of containment, and zero
-around a file is the file and its folder's hub, which stand at hop 0 together, so no bubble stands at the frontier and
-nothing a press opens; the layout every fresh 3D visit starts in (since 2026-12-04; before, any repository with no
-declared entry) would collapse to two spheres at one click on a file. So in both the smallest picture is one hop, whose last hop is dimmed and grows or opens by a click.
-
-#### `hopsDrawn` {#symbol-hopsdrawn}
-- Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L304)
-- Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
-
-##### `hopsDrawn` — Summary
-The hops a picture is drawn at: the Hops Shown chosen, raised to the fewest the layout and the wrappers allow
-(`leastHopsDrawn`). The view and the headless layout lab draw at it, the start reads it (`startHops`), and the
-toolbar's Hops and Tuning's Hops Shown read it, so that no control claims a picture the page does not draw. The choice
-itself is not changed: it is what is saved and what a link carries, so that zero chosen with the wrappers Off or in
-Structure is drawn at one hop and is zero again in Flow with a wrapper on. One to four hops are drawn as chosen.
+##### `defaultHops` — Summary
+The hops a 3D picture draws around what was asked about: Structure draws 1 hop (containment children), Flow draws 0
+hops with directory shells on (the next step as bubbles) and 1 hop when Group Wrappers are Off (so the frontier
+still stands and can be clicked to grow).
 
 #### `structureSeeds` {#symbol-structureseeds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L314)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L297)
 - Parameters: `asked`: `ReadonlySet`
 - Constraints: [`StartableNode`](#symbol-startablenode)
 
@@ -218,7 +200,6 @@ subfolders, and parent directory without inflating what the user explicitly aske
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`types.ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
 - [`types.GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers) (type-only)
 - [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`forceGraphLayout.SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)

@@ -6,9 +6,9 @@
  */
 
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
-import { DEFAULT_PALETTE, isPaletteName } from "../palette";
+import { DEFAULT_PALETTE, readPaletteName } from "../palette";
 import { readReadingChoices, type ReadingChoice } from "../reading-state";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, BEYOND_HOPS, CUT_COUNTED, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_ANCESTORS, MAP_READS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, HIDDEN_FILES_LOOKS, FRAME_CHOICES, HISTORY_GRANULARITIES, HUB_PINS, MARBLE_CHOICES, MOVE_CLOCKS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, CHANGE_EMPHASES, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FRAME_CHOICES, FRAMINGS, HISTORY_GRANULARITIES, HUB_PINS, MAP_READS, MARBLE_CHOICES, STEPS, STRUCTURE_LINES, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { ARRIVAL_REST_S } from "../views/localView/camera-intent";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
@@ -68,33 +68,15 @@ export const getDefaultTuning = (): TuningConfig => ({
     collapseOnPin: true,
     symbolOrder: "layout",
     moveMs: 450,
-    // A trial of 2026-11-30 for the owner's eye: on time is the move as it was.
-    moveClock: MOVE_CLOCKS[0],
-    holdStill: "click",
-    cardText: "slot",
-    zoomLooks: "three",
     directoryLayout: DIRECTORY_LAYOUTS[0],
-    flowAncestors: FLOW_ANCESTORS[0],
-    closedDirectory: "cells",
-    closedShape: "tab",
-    closedCells: "kind",
-    // Cells under name since 2026-11-18, the first of its choices, so that a link's silence reads as the default.
-    hiddenFiles: HIDDEN_FILES_LOOKS[0],
     arrival: ARRIVALS[0],
     arrivalWaits: ARRIVAL_WAITS[0],
     arrivalRest: ARRIVAL_REST_S,
     framing: FRAMINGS[0],
     step: STEPS[0],
-    cutCounted: CUT_COUNTED[0],
-    wireAnswers: WIRE_ANSWERS[0],
     directionMarks: DIRECTION_MARKS[0],
     wayDown: WAY_DOWNS[0],
-    mirrorTurn: MIRROR_TURNS[0],
-    unconnected: UNCONNECTED_ROWS[0],
-    backingMarks: BACKING_MARKS[0],
-    overviewFiles: "files",
     hubPins: HUB_PINS[0],
-    descriptionsZoomedOut: DESCRIPTIONS_ZOOMED_OUT[0],
     slotLines: 2,
     textResistance: 1,
     controlResistance: 1,
@@ -119,10 +101,7 @@ export const getDefaultTuning = (): TuningConfig => ({
     membraneDepth: null,
     ...LAYOUT_PRESETS.relaxed.localMap
   },
-  // Hops Shown: zero since the owner's word of 2026-11-27 ("0 hops is SO MUCH BETTER! ... this should be the new
-  // default"); one since 2026-11-07, two before that. Saved Tuning holds only what differs from these defaults, so a
-  // viewer who never moved the lever lands at zero, and a saved or linked count other than zero is kept.
-  forceGraph: { ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.6, nodeSize: 4, symbolScale: 1, linkWidth: 1.5, nodeZoomResistance: 0.3, wireZoomResistance: 0.9, gravity: 0.015, componentSeparation: 0.2, chargeRange: 0, approximation: 0.3, linkStrength: 0.3, updateEnergy: 1, tether: 0.02, settleHold: 0.02, citedByPull: 1, hops: 0, revealFrames: 60, nameAt: 12, groupWrappers: "skin", shellDepth: 2, beyondHops: BEYOND_HOPS[0], scanGrowth: "off", scanPace: "measured", structureLines: STRUCTURE_LINES[0], structureMembers: STRUCTURE_MEMBERS[0] },
+  forceGraph: { ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.6, nodeSize: 4, symbolScale: 1, linkWidth: 1.5, nodeZoomResistance: 0.3, wireZoomResistance: 0.9, gravity: 0.015, componentSeparation: 0.2, chargeRange: 0, approximation: 0.3, linkStrength: 0.3, updateEnergy: 1, tether: 0.02, settleHold: 0.02, citedByPull: 1, revealFrames: 60, nameAt: 12, groupWrappers: "skin", shellDepth: 2, scanGrowth: "off", scanPace: "measured", structureLines: STRUCTURE_LINES[0] },
   // The history's scrubber: steps laid out by date, linear time in which no month counts for more than another (the
   // owner, 2026-10-22), the ticks chosen by the number of steps, two steps a second when played, and, while the history
   // is shown, the files a step did not change dimmed so that the changed keep their own colour (Dim since 2026-11-15,
@@ -160,12 +139,6 @@ const readNullableNumber = (value: unknown): number | null | undefined =>
 
 const readRankingTie = (value: unknown): "fewest" | "right" | "left" | undefined =>
   value === "fewest" || value === "right" || value === "left" ? value : undefined;
-
-const readHoldStill = (value: unknown): "click" | "hover" | undefined =>
-  value === "click" || value === "hover" ? value : undefined;
-
-const readCardText = (value: unknown): "grow" | "slot" | undefined =>
-  value === "grow" || value === "slot" ? value : undefined;
 
 const readHistoryAxis = (value: unknown): HistoryAxis | undefined =>
   value === "steps" || value === "time" ? value : undefined;
@@ -260,8 +233,6 @@ export const readPersistedUi = (): PersistedUi | null => {
         const collapseOnPin = readBoolean(localMapRaw.collapseOnPin);
         const symbolOrder = readSymbolOrder(localMapRaw.symbolOrder);
         const moveMs = readFiniteNumber(localMapRaw.moveMs);
-        const holdStill = readHoldStill(localMapRaw.holdStill);
-        const cardText = readCardText(localMapRaw.cardText);
         const slotLines = readFiniteNumber(localMapRaw.slotLines);
         const textResistance = readFiniteNumber(localMapRaw.textResistance);
         const controlResistance = readFiniteNumber(localMapRaw.controlResistance);
@@ -299,8 +270,6 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(collapseOnPin !== undefined ? { collapseOnPin } : null),
           ...(symbolOrder !== undefined ? { symbolOrder } : null),
           ...(moveMs !== undefined ? { moveMs } : null),
-          ...(holdStill !== undefined ? { holdStill } : null),
-          ...(cardText !== undefined ? { cardText } : null),
           ...(slotLines !== undefined ? { slotLines } : null),
           ...(textResistance !== undefined ? { textResistance } : null),
           ...(controlResistance !== undefined ? { controlResistance } : null),
@@ -346,12 +315,13 @@ export const readPersistedUi = (): PersistedUi | null => {
 
       const appearanceRaw = getRecord(parsedTuning, "appearance");
       if (appearanceRaw) {
+        const palette = readPaletteName(appearanceRaw.palette);
         const marbles = MARBLE_CHOICES.find(choice => choice === appearanceRaw.marbles);
         const frame = FRAME_CHOICES.find(choice => choice === appearanceRaw.frame);
         const reads = MAP_READS.find(choice => choice === appearanceRaw.reads);
         const whileMoving = WHILE_MOVING.find(choice => choice === appearanceRaw.whileMoving);
         tuning.appearance = {
-          ...(isPaletteName(appearanceRaw.palette) ? { palette: appearanceRaw.palette } : null),
+          ...(palette ? { palette } : null),
           ...(marbles ? { marbles } : null),
           ...(frame ? { frame } : null),
           ...(reads ? { reads } : null),

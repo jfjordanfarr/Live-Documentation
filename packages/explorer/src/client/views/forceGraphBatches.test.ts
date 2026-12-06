@@ -23,7 +23,7 @@ describe("direct spatial buffers", () => {
     const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
     camera.position.z = 1000; camera.updateMatrixWorld();
     // At 1000 units, 1000 px tall and 60 degrees, a unit stands 0.866 px on screen: radius 20 is 17 px, radius 4 is 3.5 px.
-    const backing = { big: { rim: true, rings: ["tests"] as const }, small: { rim: true, rings: ["tests", "docs"] as const }, plain: { rim: false, rings: [] as const } };
+    const backing = { big: { rim: true, rings: ["tests"] as const }, small: { rim: true, rings: ["tests"] as const }, plain: { rim: false, rings: [] as const } };
     const buffers = createSpatialBuffers<Node, Link>(scene, {
       radius: node => node.radius, nodeColor: node => node.color, linkColor: link => link.color, linkWidth: link => link.width,
       linkVisible: link => link.visible, arrowLength: link => link.arrow, ring: () => null, backing: node => backing[node.id as keyof typeof backing]
@@ -43,8 +43,8 @@ describe("direct spatial buffers", () => {
     expect([values.getX(0), values.getY(0), values.getW(0)], "the tests' ring alone, a 2 px line at full strength").toEqual([1, 2, 1]);
     expect(buffers.nodes.mesh.geometry.getAttribute("spatialChanged").getY(bigEntry.slot), "and the rim at full strength").toBe(1);
     expect(values.getZ(0)).toBeCloseTo(20 * Math.sqrt(1000 ** 2 / (1000 ** 2 - 400)) * (1 / Math.tan(Math.PI / 6)) * 500 / 1000, 3);
-    // The small sphere's both rings are uploaded beyond the drawn prefix, and its code says both.
-    expect(values.getX(rings.entries[1].slot)).toBe(3);
+    // The small sphere's tests ring is uploaded beyond the drawn prefix, with code 1.
+    expect(values.getX(rings.entries[1].slot)).toBe(1);
     // No ring is a hit target of its own.
     const hits: unknown[] = [];
     rings.mesh.raycast(new Raycaster(new Vector3(0, 0, 1000), new Vector3(0, 0, -1)), hits as never);

@@ -73,12 +73,12 @@ The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from
 | `--open <directory>` | Open a directory (`.` for the scan root), counted among the pins as the page counts it |
 | `--subject <path>` | The map's subject; default the newest pinned file |
 | `--to <path>[#Symbol]` | The end of a path from the newest pin: a file, a symbol or a directory |
-| `--3d`, `--layout structure\|flow`, `--hops <0-4>` | The 3D map, how it is arranged (Structure by folder, the default, or Flow by connections) and its Hops; Hops fewer than the layout draws (one in Structure) are refused |
+| `--3d`, `--layout structure\|flow` | The 3D map (`--3d`) and how the picture is arranged (`structure` by folder or `flow` by connections, in both 2D and 3D); in 2D `--layout structure` cannot be combined with `--to` |
 | `--tests`, `--assets`, `--related-docs`, `--citing-docs` `shown\|hidden` | The Display switches, each written into the link; the last two only with `--3d` |
 | `--base <address>` | What the query follows, as `http://localhost:8766`; without it, `/?s=…` |
-| `--json` | `{ kind: "link", address, state }`, the state as the page reads it back: `perspective`, `layout`, `hops`, `subject`, `pins` (oldest first), `destination`, `display` |
+| `--json` | `{ kind: "link", address, state }`, the state as the page reads it back: `perspective`, `layout`, `subject`, `pins` (oldest first), `destination`, `display` |
 
-The link names every Display switch and every layout setting as a fresh page has them (but the Hops asked), as an address the page writes does, so the person sees what you saw whatever they saved; opening it changes nothing they saved. A name the docs do not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
+The link names every Display switch and every layout setting as a fresh page has them, as an address the page writes does, so the person sees what you saw whatever they saved; opening it changes nothing they saved. A name the docs do not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
 
 Other commands: `npm run live-docs:generate` (regenerate the docs and the graph; `--dry-run` reports drift, `--changed` limits scope), `npm run live-docs:lint` (structural and link checks on the docs), `npm run live-docs:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-docs:board -- <board.md>` (read a board of systems and join it to the docs).
 
@@ -88,12 +88,12 @@ Served from `dist/explorer/` (for example `npx http-server dist/explorer -a 127.
 
 | Address | Opens |
 | --- | --- |
-| `/?view=sources` | Knowledge Sources: the bundle's shape, most used and most using, the entry points with "Reachable from", what nothing reaches, what only tests reach, the unreferenced symbols, and the downloads |
+| `/?view=sources` | Knowledge Center: the bundle's shape, most used and most using, the entry points with "Reachable from", what nothing reaches, what only tests reach, the unreferenced symbols, and the downloads |
 | `/?view=local&node=<path>` | The Local Map with that file as its subject, its neighbourhood laid out, and no pin: the pin tray reads "0 pins" |
 | `/?view=local&dir=<path>` | The Local Map with that directory opened, which the pin tray counts as one pin |
 | `/?view=local&mode=3d&node=<path>` | The same in the three-dimensional perspective |
 | `/?view=world` | The World Map, when the bundle carries a board |
-| `/?s=…` | A share link, as the Explorer writes it and `live-docs:link` prints it: every pin and opened directory, the subject, the perspective, the 3D layout and Hops, the destination and the Display switches |
+| `/?s=…` | A share link, as the Explorer writes it and `live-docs:link` prints it: every pin and opened directory, the subject, the perspective, the Structure/Flow layout, the destination and the Display switches |
 
 To hand a person a view with its subject pinned, print the address with `npm run -s live-docs:link -- --pin <path> --base http://localhost:8766`, not the `node=` form.
 

@@ -226,7 +226,7 @@ test("a card's connections outside the view are the same framed control in Flow,
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
   await page.locator(".local-placed").waitFor();
-  await expect(page.locator("#tuning-directory-layout")).toHaveValue("flow");
+  await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expectConnectionsControls(page, 2);
 });
 

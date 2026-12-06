@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/spatial.ts`
-- Generated At: 2026-12-04T13:34:52.212Z
+- Generated At: 2026-12-06T06:00:01.152Z
 
 ## Authored
 ### Purpose
@@ -48,7 +48,7 @@ Human-readable companion to the complete node, reference-count and coordinate JS
 - [`forceGraphLayout.linkPulls`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphLayout.spatialLinkDistance`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-spatiallinkdistance)
 - [`forceGraphLayout.spatialNodeRadius`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-spatialnoderadius)
-- [`forceGraphScope.hopsDrawn`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
+- [`forceGraphScope.defaultHops`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-defaulthops)
 - [`pin-state.getVisibleConnections`](../../packages/explorer/src/client/views/pin-state.ts.mdmd.md#symbol-getvisibleconnections)
 - [`staticExplorerData.RelatedDocLink`](../../packages/explorer/src/shared/staticExplorerData.ts.mdmd.md#symbol-relateddoclink) (type-only)
 - [`types.ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)

@@ -133,46 +133,6 @@
     border-radius: 4px;
 }
 
-/* Rings, the trial beside it (the owner, 2026-11-27: "I do want to see if B is sufficiently cool as to be worth it"): a
-   ring outside the card for each kind of backing. A card with one kind wears that kind's ring, held as the tests' ring
-   is above, with its wash and glow, and its border in that kind's colour, as both kinds were bordered until 2026-11-27.
-   A card with both wears two rings of equal weight, the tests' inside and the documentation's outside, with one glow
-   round the whole: the heaviest frame on the map. At reading size their 2 px lines stand 2 to 4 and 6 to 8 px outside
-   the card; in the middle and connections looks 3 px lines at 1 to 4 and 7 to 10 px, so that each is still a line of
-   about a pixel with about a pixel between them at the look's farthest press. The outer ring stays inside the 12 px a
-   directory's outline keeps round its cards, and two such cards stacked at the folder grid's least gap, 23.7 px, keep
-   7.7 px of map between their rings at reading size and 3.7 px in the connections look. At the overview there is no
-   room for two rings that do not merge into one frame, so a card with both wears the two marks of Edge and ring there:
-   the documentation's edge and the tests' ring. The selection's edge stays the subject's. */
-html[data-backing-marks="rings"] .node-card.test-backed:not(.doc-backed):not(.selected) { border-color: var(--has-tests-border); }
-html[data-backing-marks="rings"] .node-card.doc-backed:not(.test-backed):not(.selected) { border-color: var(--has-docs-border); }
-/* The documentation's purple is the darker of the two: its wash stays inside its line, so that the line stands on the
-   map as strong as the tests' line stands on their wash (4.1 and 3.8 to 1 under Graphite vivid; over its wash, 3.0). */
-html[data-backing-marks="rings"] .node-card.doc-backed:not(.test-backed)::after {
-    inset: var(--backing-ring);
-    border-radius: 10px;
-    background: var(--has-docs-wash) padding-box;
-    box-shadow: 0 12px 24px var(--has-docs-glow);
-    z-index: -1;
-}
-html[data-backing-marks="rings"] .node-card.test-backed.doc-backed:not(.selected) { border-color: var(--line-interactive); }
-html[data-backing-marks="rings"] #map-container:not([data-lod="overview"]) .node-card.test-backed.doc-backed::before {
-    inset: -5px;
-    border-radius: 9px;
-    border-width: 2px;
-    box-shadow: none;
-}
-html[data-backing-marks="rings"] #map-container:not([data-lod="overview"]) .node-card.test-backed.doc-backed::after {
-    inset: -9px;
-    border-radius: 12px;
-    border-width: 2px;
-    background: transparent;
-    box-shadow: 0 0 14px 2px var(--has-docs-glow);
-    z-index: -1;
-}
-html[data-backing-marks="rings"] #map-container:is([data-lod="middle"], [data-lod="far"]) .node-card.test-backed.doc-backed::before { border-width: 3px; }
-html[data-backing-marks="rings"] #map-container:is([data-lod="middle"], [data-lod="far"]) .node-card.test-backed.doc-backed::after { inset: -11px; border-radius: 14px; border-width: 3px; }
-
 .node-title {
     font-weight: bold;
     font-size: 13px;
@@ -431,14 +391,6 @@ body.zoom-controls-active #controls {
 .legend-shadow--doc::after {
     border: 2px solid rgb(var(--has-docs-mark-rgb));
 }
-
-html[data-backing-marks="rings"] .legend-shadow::after { border-color: var(--has-tests-border); }
-html[data-backing-marks="rings"] .legend-shadow--doc {
-    background: var(--has-docs-wash);
-    border-color: rgb(var(--has-docs-mark-rgb));
-    box-shadow: 0 3px 6px var(--has-docs-glow);
-}
-html[data-backing-marks="rings"] .legend-shadow--doc::after { border: 1px solid var(--has-docs-border); }
 
 .control-btn {
     width: 36px;

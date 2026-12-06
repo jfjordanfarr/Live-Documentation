@@ -14,7 +14,7 @@
  *
  * ```bash
  * npm run motion:sheet -- [--bundle dist/explorer] [--label <name>] [--against <built site> --against-label <name>]
- *   [--only open-directory,pin-member] [--clock stepped|real|both] [--cpu-throttle 4] [--search on|off] [--move-clock on-time|every-frame]
+ *   [--only open-directory,pin-member] [--clock stepped|real|both] [--cpu-throttle 4] [--search on|off]
  *   [--order-starts <0 to 16, the page's 8 when not given>] [--least-gain <per cent, the page's 0.1 when not given>]
  *   [--step <ms>] [--before <ms>] [--fold <cells>] [--plant stall:<ms>|flash] [--out <dir>] [--work <dir>] [--keep-pictures]
  * ```
@@ -116,11 +116,6 @@ function parseArgs(args: string[]): Options {
       if (choice !== "on" && choice !== "off") throw new UsageError(`--search takes on or off, not ${choice}.`);
       options.capture.search = choice === "on";
     }
-    else if (arg === "--move-clock") {
-      const choice = optionValue(args, ++i, arg);
-      if (choice !== "on-time" && choice !== "every-frame") throw new UsageError(`--move-clock takes on-time or every-frame, not ${choice}.`);
-      options.capture.moveClock = choice;
-    }
     else if (arg === "--order-starts") {
       const value = Number(optionValue(args, ++i, arg));
       if (!Number.isInteger(value) || value < 0 || value > 16) throw new UsageError(`--order-starts takes a whole number from 0 to 16, not ${args[i]}.`);
@@ -145,7 +140,7 @@ function parseArgs(args: string[]): Options {
     else if (arg === "--cell") options.cell = Math.round(positive(optionValue(args, ++i, arg), arg));
     else if (arg === "--across") options.across = Math.round(positive(optionValue(args, ++i, arg), arg));
     else if (arg === "--runs") options.runs = Math.round(positive(optionValue(args, ++i, arg), arg));
-    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --cell --across --runs --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --move-clock --order-starts --least-gain --step --before --fold --plant --keep-pictures`);
+    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --cell --across --runs --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --order-starts --least-gain --step --before --fold --plant --keep-pictures`);
   }
   if (options.repeatable) {
     if (against) throw new UsageError("--repeatable captures one build against itself; it takes no --against.");
@@ -172,7 +167,6 @@ function variant(options: Options): string {
     options.builds.length > 1 ? options.builds.map(build => build.label.replace(/[^\w-]+/gu, "-")).join("-over-") : "",
     options.capture.cpuThrottle !== 1 ? `cpu${options.capture.cpuThrottle}` : "",
     options.capture.search ? "search" : "",
-    options.capture.moveClock ? `clock-${options.capture.moveClock}` : "",
     options.capture.orderStarts !== undefined ? `starts${options.capture.orderStarts}` : "",
     options.capture.leastGain !== undefined ? `gain${options.capture.leastGain}` : "",
     options.plant ? (options.plant.kind === "stall" ? `stall${options.plant.ms}` : "flash") : ""
@@ -267,7 +261,6 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
   const conditions = [
     options.capture.cpuThrottle !== 1 ? `CPU slowed ${options.capture.cpuThrottle}x` : "",
     options.capture.search ? "continuing search on" : "continuing search off",
-    options.capture.moveClock ? `Move Clock ${options.capture.moveClock}` : "",
     options.capture.orderStarts !== undefined ? `${options.capture.orderStarts} starts before the picture` : "",
     options.capture.leastGain !== undefined ? `least gain ${options.capture.leastGain}%` : "",
     options.plant ? `planted ${options.plant.kind === "stall" ? `stall of ${options.plant.ms} ms` : "one-frame flash"} at the page's frame ${options.plant.frame} after the act` : ""

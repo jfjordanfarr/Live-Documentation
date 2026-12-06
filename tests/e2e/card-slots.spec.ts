@@ -80,7 +80,7 @@ test.use({ viewport: { width: 1440, height: 960 } });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
-    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardText: "slot" } } })
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
 });
 
@@ -205,19 +205,7 @@ test("Enter on a described name opens the reader, and the Tuning switch moves be
   await expect(reader).toContainText("Posting goes through a stored procedure");
   await page.keyboard.press("Escape");
   await expect(reader).not.toHaveClass(/visible/u);
-  await page.getByText("Tuning", { exact: true }).click();
-  const section = page.locator("details.tuning-subsection").filter({ hasText: "2D Layout" });
-  if (!await section.evaluate(details => (details as HTMLDetailsElement).open)) await section.locator("summary").click();
-  const control = page.locator("#tuning-card-text");
-  await expect(control).toBeVisible();
-  await expect(control).toHaveValue("slot");
-  await control.selectOption("grow");
-  await still(page);
-  await expect(subject.locator(".local-file-read")).toHaveCount(1);
-  await expect(subject.locator(".local-reading-slot")).toHaveCount(0);
-  await expect(subject).toHaveClass(/local-reading-card/u);
-  await control.selectOption("slot");
-  await still(page);
+  await expect(page.locator("#tuning-card-text")).toHaveCount(0);
   await expect(subject.locator(".local-file-read")).toHaveCount(1);
   await expect(subject.locator(".local-reading-purpose.local-reading-slot")).toBeVisible();
   await expect(subject).not.toHaveClass(/local-reading-card/u);
@@ -446,10 +434,15 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
   await atHeading("walk (function)");
 
   const context = "PaymentService/Data/PaymentsContext.cs";
-  // PaymentsContext (constructor) is unconnected, so ask for Unconnected = Shown to click its row directly.
-  await page.goto(`/samples/estate${url({ selectedNodeId: context, layout: { localMap: { ...AT_READING_SIZE, unconnected: "shown" } } })}`);
+  // PaymentsContext (constructor) is unconnected, so expand its card's folded unconnected rows before clicking it.
+  await page.goto(`/samples/estate${url({ selectedNodeId: context, layout: { localMap: { ...AT_READING_SIZE } } })}`);
   await card(page, context).waitFor();
   await still(page);
+  const expand = card(page, context).locator(":scope > button.local-disclosure[data-symbol-disclosure]");
+  if (await expand.count()) {
+    await expand.evaluate(el => (el as HTMLElement).click());
+    await still(page);
+  }
   const constructor = card(page, context).locator('.symbol-row[data-symbol="PaymentsContext (constructor)"] .symbol-label');
   await panIntoView(page, constructor);
   await pointAt(page, constructor, true);

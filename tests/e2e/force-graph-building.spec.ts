@@ -22,7 +22,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const entry = `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
-  layout: { forceGraph: { groupWrappers: "off", hops: 2, revealFrames: 240 } }
+  layout: { forceGraph: { groupWrappers: "off", revealFrames: 240 } }
 })}`;
 
 const map = (page: Page) => page.locator("#graph-svg");
@@ -40,7 +40,7 @@ async function archipelago(page: Page): Promise<Sphere> {
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
-  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow", { groupWrappers: "off", hops: 2 }), pulls);
+  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow"), pulls);
   const [largest] = [...scope.groups.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const seed = (await renderedNodes(page)).find(node => node.id === largest[0])!;
   expect(seed, "the largest group's seed is drawn").toBeDefined();

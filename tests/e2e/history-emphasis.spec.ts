@@ -237,7 +237,7 @@ for (const mode of ["dim", "both"] as const) {
     // the step left, each a sphere of its own (zero, the default since 2026-11-27, holds them in bubbles).
     const pinned = (commit: string): string => `/samples/history/?s=${compressSnapshot({
       ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
-      pinSet: { entries: [{ nodeId: util, symbol: "*" }] }, commit, layout: { forceGraph: { updateEnergy: 0, hops: 1 } }
+      pinSet: { entries: [{ nodeId: util, symbol: "*" }] }, commit, layout: { forceGraph: { updateEnergy: 0, groupWrappers: "off" } }
     })}`;
     const drawn = async (target: Page): Promise<void> => {
       await expect.poll(async () => {

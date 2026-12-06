@@ -1,11 +1,11 @@
 /**
  * What the link command makes: the Explorer's address for a Local Map view, from the pins, the opened directories,
- * the subject, the perspective, the 3D layout and Hops, the path's destination and the Display switches a command line
- * names. The address is written by the page's own writer (`compressSnapshot`), and the state it encodes is read back by
- * the page's own reader (`decompressSnapshot`), so that what the command says a link opens is what the page reads from
- * it; nothing of the address's form is kept here. A name the Live Docs do not hold, a symbol its file does not expose,
- * Hops the page would draw at another number and flags that contradict each other are refused, each in one line that
- * says what to do instead, since the page drops an unknown name without a word and a link must not open on nothing.
+ * the subject, the perspective, the layout (Structure or Flow), the path's destination and the Display switches a
+ * command line names. The address is written by the page's own writer (`compressSnapshot`), and the state it encodes
+ * is read back by the page's own reader (`decompressSnapshot`), so that what the command says a link opens is what the
+ * page reads from it; nothing of the address's form is kept here. A name the Live Docs do not hold, a symbol its file
+ * does not expose and flags that contradict each other are refused, each in one line that says what to do instead,
+ * since the page drops an unknown name without a word and a link must not open on nothing.
  *
  * @module
  */
@@ -14,11 +14,10 @@ import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { explorerGraphOf } from "@live-documentation/explorer/shared/graph";
 
-import { LAYOUT_RANGES, layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
+import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultFilters, getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
-import type { PathDestination, SpatialLayout } from "../../../packages/explorer/src/client/types";
-import { hopsDrawn, leastHopsDrawn } from "../../../packages/explorer/src/client/views/forceGraphScope";
+import type { DirectoryLayout, PathDestination, SpatialLayout } from "../../../packages/explorer/src/client/types";
 import { retainedItems, retainedKey, type RetainedItem } from "../../../packages/explorer/src/client/views/retained-state";
 import { optionValue, UsageError } from "../cli";
 import { parseSymbolReference, resolveEnd } from "../inspect/resolve";
@@ -34,10 +33,8 @@ export interface LinkRequest {
   subject?: string;
   /** Whether the 3D Local Map is asked for; the 2D map otherwise, as a fresh page opens. */
   threeD: boolean;
-  /** The 3D layout; Structure, a fresh page's, when not given. */
+  /** The layout (Structure or Flow), applicable in both 2D and 3D. */
   layout?: SpatialLayout;
-  /** The 3D map's Hops; the fewest the layout draws when not given. */
-  hops?: number;
   /** Directories whose 3D bubbles are popped open (`--pop`), in the Flow layout. */
   popped?: readonly string[];
   /** Directories whose files joined to the pins are shown, not the whole directory (`--open-connected`, the hub trial). */
@@ -70,8 +67,6 @@ const SWITCHES = {
   "--related-docs": "relatedDocs",
   "--citing-docs": "citingDocs"
 } as const;
-
-const [FEWEST_HOPS, MOST_HOPS] = LAYOUT_RANGES.forceGraph.hops;
 
 /** Parses the command line, refusing an option it does not know and a value an option does not take, in one line. */
 export function parseLinkArgs(argv: readonly string[]): LinkArgs {
@@ -107,15 +102,6 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
           throw new UsageError("--layout takes structure or flow.");
         }
         parsed.layout = once(parsed.layout, current, value);
-        break;
-      }
-      case "--hops": {
-        const raw = optionValue(args, ++index, current);
-        const hops = /^\d+$/u.test(raw) ? Number(raw) : Number.NaN;
-        if (!(hops >= FEWEST_HOPS && hops <= MOST_HOPS)) {
-          throw new UsageError(`--hops takes a whole number from ${FEWEST_HOPS} to ${MOST_HOPS}, as the page's Hops offers.`);
-        }
-        parsed.hops = once(parsed.hops, current, hops);
         break;
       }
       case "--code":
@@ -169,8 +155,8 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
   }
   const requestedPopped = request.popped ?? [];
   if (!request.threeD) {
-    if (request.layout !== undefined || request.hops !== undefined) {
-      throw new UsageError(`${request.layout !== undefined ? "--layout" : "--hops"} shapes the 3D map; add --3d, or leave it out for the 2D map.`);
+    if (request.to !== undefined && request.layout === "structure") {
+      throw new UsageError("--layout structure is unavailable with --to; paths always stand in flow order.");
     }
     if (requestedPopped.length > 0) {
       throw new UsageError("--pop opens bubbles in the 3D map only; add --3d, or leave it out for the 2D map.");
@@ -181,10 +167,9 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
       }
     }
   }
-  // A link that names no layout opens as a fresh page does, in Structure (2026-12-04), so the 3D map's switch from 2D
-  // follows the same choice; a 2D link carries it for that press.
-  const layout: SpatialLayout = request.layout ?? "structure";
-  if (layout === "structure" && requestedPopped.length > 0) {
+  // A 3D link that names no layout opens as a fresh page does, in Structure (2026-12-04).
+  const spatialLayout: SpatialLayout = request.threeD ? (request.layout ?? "structure") : "structure";
+  if (request.threeD && spatialLayout === "structure" && requestedPopped.length > 0) {
     throw new UsageError("--pop opens bubbles in the Flow layout only; add --layout flow, or open folders with --open in the Structure layout.");
   }
 
@@ -240,24 +225,20 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     }
   }
 
-  // The link names every layout setting a fresh page writes for its view (root's ruling of 2026-11-29), the Group
-  // Wrappers among them, so the fewest Hops the page draws is known exactly.
   const fresh = getDefaultTuning();
-  const wrappers = fresh.forceGraph.groupWrappers;
-  const fewest = leastHopsDrawn(wrappers, layout);
-  if (request.hops !== undefined && hopsDrawn({ hops: request.hops, groupWrappers: wrappers }, layout) !== request.hops) {
-    throw new UsageError(`The ${layout === "structure" ? "Structure" : "Flow"} layout draws at least ${fewest} hop${fewest === 1 ? "" : "s"}, so the page would show ${fewest} for --hops ${request.hops}; give --hops ${fewest} or more, or leave it out.`);
-  }
-
   const cold = getDefaultFilters();
+  const openDirectories = new Set(items.flatMap(item => item.kind === "directory" ? [item.directory] : []));
+  const defaultLocalLayout: DirectoryLayout = destination ? "flow" : openDirectories.size > 0 ? "structure" : "flow";
+  const localLayout: DirectoryLayout | undefined = request.threeD ? undefined : (request.layout ?? defaultLocalLayout);
   return {
     ...DEFAULT_SNAPSHOT,
     view: "map",
     perspective: request.threeD ? "3d" : "2d",
-    spatialLayout: layout,
+    spatialLayout,
+    ...(localLayout ? { localLayout } : {}),
     selectedNodeId: subject,
     pinSet: { entries: pins },
-    openDirectories: new Set(items.flatMap(item => item.kind === "directory" ? [item.directory] : [])),
+    openDirectories,
     ...(poppedDirs.size > 0 ? { poppedDirectories: poppedDirs } : {}),
     ...(connectedDirs.size > 0 ? { openConnected: connectedDirs } : {}),
     retentionOrder: items.map(retainedKey),
@@ -270,12 +251,10 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
       showRelatedDocs: request.display.relatedDocs ?? cold.showRelatedDocs ?? false,
       showCitingDocs: request.display.citingDocs ?? cold.showCitingDocs ?? false
     },
-    // Every layout setting, as the page writes them (`layoutSettingsOf`) over a fresh page's Tuning, with the Hops asked:
-    // so that the link is seen the same on every screen, whatever the visitor saved. It governs the visit only; the
-    // visitor's saved Tuning is not changed by it. The palette and the mirror are the viewer's and are not written.
-    // Without --hops the fresh page's own choice is written, which a layout that draws more draws at its fewest, so that
-    // a press from Structure to Flow shows what it shows on a fresh page (zero, the owner's of 2026-11-27).
-    layout: layoutSettingsOf({ ...fresh, forceGraph: { ...fresh.forceGraph, hops: request.hops ?? fresh.forceGraph.hops } }),
+    // Every layout setting, as the page writes them (`layoutSettingsOf`) over a fresh page's Tuning: so that the link
+    // is seen the same on every screen, whatever the visitor saved. It governs the visit only; the visitor's saved
+    // Tuning is not changed by it. The palette and the mirror are the viewer's and are not written.
+    layout: layoutSettingsOf(fresh),
     destination
   };
 }
@@ -397,10 +376,8 @@ export function addressOf(snapshot: UrlStateSnapshot, base?: string): string {
 /** The view an address opens, as the page reads it back from the address: the `--json` answer's `state`. */
 export interface LinkState {
   perspective: "2d" | "3d";
-  /** The 3D layout, or null in 2D. */
-  layout: SpatialLayout | null;
-  /** The Hops the page draws, or null in 2D. */
-  hops: number | null;
+  /** The active layout (Structure or Flow) for the chosen perspective. */
+  layout: SpatialLayout;
   /** The map's subject, or null when there is none. */
   subject: string | null;
   /** The pin tray's rows, oldest first, as the page counts its pins: files, symbols of files and opened directories. */
@@ -420,17 +397,17 @@ export function stateOf(address: string): LinkState {
   const query = address.slice(address.indexOf("?"));
   const snapshot = decompressSnapshot(new URLSearchParams(query).get("s") ?? "");
   const threeD = snapshot.perspective === "3d";
-  const tuning = getDefaultTuning().forceGraph;
   const pins = retainedItems({ pins: snapshot.pinSet, openDirectories: snapshot.openDirectories, retentionOrder: snapshot.retentionOrder })
     .map(item => item.kind === "directory" ? { directory: item.directory }
       : item.pin.symbol === "*" ? { file: item.pin.nodeId } : { file: item.pin.nodeId, symbol: item.pin.symbol });
   const destination = snapshot.destination?.kind === "directory" ? { directory: snapshot.destination.directory }
     : snapshot.destination ? { file: snapshot.destination.nodeId, ...(snapshot.destination.symbol ? { symbol: snapshot.destination.symbol } : {}) } : null;
   const popped = threeD && snapshot.poppedDirectories?.size ? [...snapshot.poppedDirectories].sort() : undefined;
+  const localLayout: DirectoryLayout = snapshot.localLayout ?? snapshot.layout?.localMap?.directoryLayout
+    ?? (snapshot.destination ? "flow" : snapshot.openDirectories.size > 0 ? "structure" : "flow");
   return {
     perspective: snapshot.perspective,
-    layout: threeD ? snapshot.spatialLayout : null,
-    hops: threeD ? hopsDrawn({ hops: snapshot.layout?.forceGraph?.hops ?? tuning.hops, groupWrappers: snapshot.layout?.forceGraph?.groupWrappers ?? tuning.groupWrappers }, snapshot.spatialLayout) : null,
+    layout: threeD ? snapshot.spatialLayout : localLayout,
     subject: snapshot.selectedNodeId,
     pins,
     destination,

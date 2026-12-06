@@ -193,7 +193,7 @@ With `--from` alone, a file's direct neighbours each way asked are listed by pat
 
 #### `live-docs:visualize`
 
-Builds a self-contained static Explorer bundle: the Local Map with explicit 2D and 3D representations, Knowledge Sources, and the World Map when a board is given, plus a fresh blank single-file scanning page (`live-documentation-scanner.html`) alongside `index.html` unless `--no-scanner` is given. Deployable to GitHub Pages or any static host. The folder must be served, for example by `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`: a page opened as a file cannot load its data. See [Visualizing Your Codebase](visualizing-codebase.mdmd.md).
+Builds a self-contained static Explorer bundle: the Local Map with explicit 2D and 3D representations, Knowledge Center, and the World Map when a board is given, plus a fresh blank single-file scanning page (`live-documentation-scanner.html`) alongside `index.html` unless `--no-scanner` is given. Deployable to GitHub Pages or any static host. The folder must be served, for example by `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`: a page opened as a file cannot load its data. See [Visualizing Your Codebase](visualizing-codebase.mdmd.md).
 
 The World Map is drawn from the board the configuration names as `board`, this repository's `.mdmd/layer-3/board.mdmd.md`, unless `--board` names another; a folder whose configuration names none gets an Explorer without a World Map.
 
@@ -221,7 +221,7 @@ npm run live-docs:visualize -- --workspace <folder>
 
 #### `live-docs:link`
 
-Prints, on one line, the address of a Local Map view: the pins, the opened directories, the subject, 2D or 3D, the 3D layout and Hops, a path's destination and the Display switches, so that a person opens the same view on their own screen. The address is the share link the Explorer itself writes (`/?s=…`), made by the page's own code. Like an address the page writes, it names every Display switch and every layout setting of Tuning, as a fresh page has them but for the Hops asked, so that it opens the same on every screen whatever the visitor saved; opening it changes nothing the visitor saved. The palette and the mirror are the viewer's own and are never in a link. Every name is checked against the Live Docs first, since the page drops a name it does not hold without a word: a file or directory the docs do not hold, a symbol its file does not expose, Hops fewer than the layout draws and options that contradict each other are each refused in one line on standard error, with exit 1. The same command line prints the same address. The examples name files of this repository, served as `live-docs:visualize` above says.
+Prints, on one line, the address of a Local Map view: the pins, the opened directories, the subject, 2D or 3D, the Structure or Flow layout, a path's destination and the Display switches, so that a person opens the same view on their own screen. The address is the share link the Explorer itself writes (`/?s=…`), made by the page's own code. Like an address the page writes, it names every Display switch and every layout setting of Tuning as a fresh page has them, so that it opens the same on every screen whatever the visitor saved; opening it changes nothing the visitor saved. The palette and the mirror are the viewer's own and are never in a link. Every name is checked against the Live Docs first, since the page drops a name it does not hold without a word: a file or directory the docs do not hold, a symbol its file does not expose, and options that contradict each other are each refused in one line on standard error, with exit 1. The same command line prints the same address. The examples name files of this repository, served as `live-docs:visualize` above says.
 
 ```bash
 # A file pinned, for the Explorer served on port 8766 (-s keeps npm's own lines out of the output)
@@ -230,8 +230,8 @@ npm run -s live-docs:link -- --pin packages/explorer/src/client/palette.ts --bas
 # A symbol pinned beside a file, and a directory opened; the last given is the newest pin
 npm run live-docs:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
 
-# The 3D map at one hop, its related documents shown
-npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --hops 1 --related-docs shown
+# The 3D map in Structure layout, its related documents shown
+npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --related-docs shown
 
 # A path from a pinned file, with the view it opens as data
 npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts --json
@@ -245,14 +245,13 @@ npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engi
 | `--subject <path>` | The map's subject (default: the newest pinned file). A subject given alone is not pinned, as the page holds it |
 | `--to <path[#symbol]>` | The end of a path from the newest pin or opened directory: a file, a symbol or a directory; refused without a pin, or when it is the newest pin itself |
 | `--3d` | The 3D Local Map (default: 2D, as a fresh page opens) |
-| `--layout <structure\|flow>` | With `--3d`, how the picture is arranged: `structure`, by folder (default, as a fresh page opens), or `flow`, by the connections among the files. A 2D link carries `structure` for the press of its 3D button. Until December 4, 2026 Flow was called `connections`; a link written before then still opens as it was |
-| `--hops <0-4>` | With `--3d`, the Hops shown (default: the fewest the layout draws, 1 in Structure and 0 in Flow). Structure draws at least one hop, so `--hops 0` there is refused rather than shown as 1 |
+| `--layout <structure\|flow>` | How the picture is arranged in both 2D and 3D: `structure`, by folder, or `flow`, by the connections among the files. Defaults to `structure` in 3D and when opening directories in 2D, or `flow` when pinning files in 2D without opening a directory. In 2D, `--layout structure` cannot be combined with `--to`. Until December 4, 2026 Flow was called `connections`; a link written before then still opens as it was |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory's bubble open (`.` for the scan root); repeat for more. Refused in Structure, where `--open` opens a folder |
 | `--code <shown\|hidden>`, `--tests <shown\|hidden>`, `--assets <shown\|hidden>` | Show Code (default: shown), Show Tests (default: shown), and Show Assets (default: hidden) |
-| `--unsupported <shown\|hidden>` | Show Unsupported Files (default: shown) in both 2D and 3D: hidden, 2D counts an opened folder's unsupported files (those whose docs say no reader read them) among its cells and 3D excludes them from the graph, unless a pin holds one or a link joins one to a file drawn |
+| `--unsupported <shown\|hidden>` | Show Unsupported Files (default: shown) in both 2D and 3D: when hidden, unsupported files (those whose docs say no reader read them) are excluded cleanly from both maps, following the same rule as Show Code, Show Tests and Show Assets (unless a pin or subject holds one) |
 | `--related-docs <shown\|hidden>`, `--citing-docs <shown\|hidden>` | Show Related Docs and Show Citing Docs (default: hidden); shown only with `--3d`, the map that draws them |
 | `--base <address>` | The address the query follows: a web address (`http://localhost:8766`) or a path of the site (`/samples/estate/`), with no query or fragment of its own (default: none, so `/?s=…`) |
-| `--json` | Print `{ kind: "link", address, state }`, the state read back from the address by the page's own reader: `perspective`, `layout` and `hops` (null in 2D), `subject`, `pins` (the pin tray's rows, oldest first, each `{ file, symbol? }` or `{ directory }`), `destination` and `display` |
+| `--json` | Print `{ kind: "link", address, state }`, the state read back from the address by the page's own reader: `perspective`, `layout`, `subject`, `pins` (the pin tray's rows, oldest first, each `{ file, symbol? }` or `{ directory }`), `destination` and `display` |
 | `--workspace <path>`, `--config <file>`, `--root <path>`, `--base-layer <name>`, `--extension <suffix>` | Where the docs are, as for `live-docs:inspect` |
 | `-v, --version` | Print the engine's version |
 

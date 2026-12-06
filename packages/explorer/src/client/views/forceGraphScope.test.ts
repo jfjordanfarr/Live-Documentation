@@ -75,7 +75,7 @@ describe("what the picture shows around what was asked about", () => {
   it("names a group by its seed while nothing else of it is shown, and stops once the group grows", () => {
     const graph = [...chain, node("x"), node("y")], links = [...chainLinks, link("x", "y")];
     // The archipelago: every seed asked about, nothing grown; the groups of more than one file are named by their size.
-    const archipelago = spatialScope(graph, links, startOf(graph, links, "flow", flow), startHops("flow", { hops: 2, groupWrappers: "skin" }), flow);
+    const archipelago = spatialScope(graph, links, startOf(graph, links, "flow", flow), startHops("flow"), flow);
     expect(archipelago.hops).toEqual(new Map([["c", 0], ["g", 0], ["x", 0]]));
     expect(archipelago.groups).toEqual(new Map([["c", 6], ["x", 2]]));
     // The pin on c grows its group; x's group stands by its dimmed seed and g by itself.
@@ -166,16 +166,16 @@ describe("where a picture starts with nothing asked about", () => {
     link("src/b.ts", "related:README.md", "related-doc"), link("src/main.ts", "related:README.md", "related-doc"), link("src/hub.ts", "related:README.md", "related-doc"),
     link("directory:", "directory:src", "containment"), link("directory:src", "src/main.ts", "containment")];
 
-  it("starts the structure layout at the scan root's hub, with the hops around it", () => {
+  it("starts the structure layout at the scan root's hub, with one hop around it", () => {
     expect(startOf(nodes, links, "structure", structure)).toEqual(new Set(["directory:"]));
-    expect(startHops("structure", { hops: 2, groupWrappers: "skin" })).toBe(2);
+    expect(startHops("structure")).toBe(1);
   });
 
   it("starts the flow layout at the archipelago: every group's most connected file, a lone file its own seed, and nothing grown", () => {
     // The document is cited by four files and the hub file connects to four: the file seeds the group, since a
     // document or a hub seeds nothing a file is in; the stylesheet, wired to nothing, is a group of one.
     expect(startOf(nodes, links, "flow", flow)).toEqual(new Set(["src/hub.ts", "src/style.css"]));
-    expect(startHops("flow", { hops: 2, groupWrappers: "skin" })).toBe(0);
+    expect(startHops("flow")).toBe(0);
     // A document alone in the picture is a group of one, seeded by itself.
     expect(startOf([...nodes, node("related:LONE.md", { archetype: "related-doc" })], links, "flow", flow))
       .toEqual(new Set(["src/hub.ts", "src/style.css", "related:LONE.md"]));

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphZeroHops.test.ts`
-- Generated At: 2026-12-01T16:33:58.342Z
+- Generated At: 2026-12-06T05:59:59.448Z
 
 ## Authored
 ### Purpose
@@ -23,11 +23,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`layout-presets.LAYOUT_RANGES`](../layout-presets.ts.mdmd.md#symbol-layout_ranges)
 - [`layout-presets.readLayoutSettings`](../layout-presets.ts.mdmd.md#symbol-readlayoutsettings)
-- [`compressed-url-state.DEFAULT_SNAPSHOT`](../persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
-- [`compressed-url-state.compressSnapshot`](../persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
-- [`compressed-url-state.decompressSnapshot`](../persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
 - [`local-storage.getDefaultTuning`](../persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
 - [`types.GROUP_WRAPPERS`](../types.ts.mdmd.md#symbol-group_wrappers)
 - [`types.GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers) (type-only)
@@ -37,9 +33,8 @@ _No public symbols detected_
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphScope.StartableNode`](./forceGraphScope.ts.mdmd.md#symbol-startablenode) (type-only)
 - [`forceGraphScope.connectedNeighbours`](./forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
-- [`forceGraphScope.hopsDrawn`](./forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
+- [`forceGraphScope.defaultHops`](./forceGraphScope.ts.mdmd.md#symbol-defaulthops)
 - [`forceGraphScope.isConnectionsReferenceVisibleAtRest`](./forceGraphScope.ts.mdmd.md#symbol-isconnectionsreferencevisibleatrest)
-- [`forceGraphScope.leastHopsDrawn`](./forceGraphScope.ts.mdmd.md#symbol-leasthopsdrawn)
 - [`forceGraphScope.pinnedDirectories`](./forceGraphScope.ts.mdmd.md#symbol-pinneddirectories)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphScope.startHops`](./forceGraphScope.ts.mdmd.md#symbol-starthops)

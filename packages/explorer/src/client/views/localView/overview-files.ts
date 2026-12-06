@@ -62,16 +62,9 @@ export function pinnedRowScales(rows: readonly { scale: number; pinned: boolean 
   return rows.map(row => row.pinned ? shared : row.scale);
 }
 
-/** The tuning the choice reads: the three looks with fixed slots, and the choice itself. */
-export interface OverviewFilesTuning {
-  zoomLooks: "stepped" | "three";
-  cardText: "grow" | "slot";
-  overviewFiles: "keep" | "files";
-}
-
-/** Whether the map draws files only: the choice made, the three looks drawn, and the overview the look shown. */
-export function overviewFilesShown(tuning: OverviewFilesTuning, look: ZoomLook): boolean {
-  return tuning.overviewFiles === "files" && tuning.zoomLooks === "three" && tuning.cardText === "slot" && look === "overview";
+/** Whether the map draws files only: true at the overview look. */
+export function overviewFilesShown(look: ZoomLook): boolean {
+  return look === "overview";
 }
 
 /** A picture's size in the map's own units, as the scene lays it out. */

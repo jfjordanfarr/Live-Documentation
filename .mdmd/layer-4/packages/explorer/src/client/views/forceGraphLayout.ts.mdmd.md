@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.ts`
-- Generated At: 2026-12-04T13:34:44.801Z
+- Generated At: 2026-12-06T05:59:59.162Z
 
 ## Authored
 ### Purpose
@@ -554,20 +554,20 @@ How a headless easing runs: its constant strength, how it begins, and the most t
 
 #### `easeSpatialLayout` {#symbol-easespatiallayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L1117)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L1119)
 - Parameters: `tuning`: [`ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `_unnamed_`: [`EaseOptions`](#symbol-easeoptions)
 
 ##### `easeSpatialLayout` — Summary
 Ease a picture headlessly as the page does: D3's simulation seats the spheres without a position, as the library does,
 resolves the links and drives the ticks, and the motion force moves the spheres at the strength given until they are
-still or `maxTicks` have passed. The picture is the page's (2026-10-31): what was asked about and the tuning's hops
-around it, with the seeds of the groups the hops do not reach, or the start where nothing was asked, the archipelago
-in the connections layout and the root with its hops in the structure layout (2026-11-02); a whole picture is asked
-for as members. It enters in pieces as the page reveals it (2026-10-28): the first
-piece, the first layer of the order, warmed for the hidden ticks the page gives its first picture, then a share of the
-whole at every tick so that the whole is in within the tuning's frames, each sphere placed beside what holds it as it
-enters. A first picture unfolds (the default); a change carried from a still picture is held from where its spheres
-stand. Inputs are not mutated; the result says whether the picture came to rest, over the spheres shown.
+still or `maxTicks` have passed. The picture is the page's (2026-10-31): what was asked about and its hops around it,
+with the seeds of the groups the hops do not reach, or the start where nothing was asked, the archipelago in the
+connections layout and the root with its hops in the structure layout (2026-11-02); a whole picture is asked for as
+members. It enters in pieces as the page reveals it (2026-10-28): the first piece, the first layer of the order,
+warmed for the hidden ticks the page gives its first picture, then a share of the whole at every tick so that the
+whole is in within the tuning's frames, each sphere placed beside what holds it as it enters. A first picture unfolds
+(the default); a change carried from a still picture is held from where its spheres stand. Inputs are not mutated;
+the result says whether the picture came to rest, over the spheres shown.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -586,7 +586,7 @@ stand. Inputs are not mutated; the result says whether the picture came to rest,
 - [`forceGraphReveal.nextRevealCount`](./forceGraphReveal.ts.mdmd.md#symbol-nextrevealcount)
 - [`forceGraphReveal.revealLayers`](./forceGraphReveal.ts.mdmd.md#symbol-reveallayers)
 - [`forceGraphScope.StartableNode`](./forceGraphScope.ts.mdmd.md#symbol-startablenode) (type-only)
-- [`forceGraphScope.hopsDrawn`](./forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
+- [`forceGraphScope.defaultHops`](./forceGraphScope.ts.mdmd.md#symbol-defaulthops)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphScope.startHops`](./forceGraphScope.ts.mdmd.md#symbol-starthops)
 - [`forceGraphScope.startOf`](./forceGraphScope.ts.mdmd.md#symbol-startof)

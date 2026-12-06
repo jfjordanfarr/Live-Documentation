@@ -50,7 +50,7 @@ async function expectedGroups(page: Page): Promise<{ wrapped: string[]; sizes: M
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
-  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow", getDefaultTuning().forceGraph), pulls);
+  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow"), pulls);
   return { wrapped: wrappedSeeds(scope.groups), sizes: scope.groups };
 }
 
@@ -146,7 +146,7 @@ test("the skin wraps every group of two files or more, in place of its seed's ri
 const OWNER_PIN = "packages/engine/src/live-docs/archetype.ts";
 const ownerPicture = (groupWrappers: GroupWrappers): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
   pinSet: { entries: [{ nodeId: OWNER_PIN, symbol: "*" }] }, filters: { showTests: true, showAssets: false, showRelatedDocs: true, showCitingDocs: true },
-  layout: { forceGraph: { groupWrappers, hops: 1 } } })}`;
+  layout: { forceGraph: { groupWrappers } } })}`;
 
 test("with any wrapper on, the owner's picture with documents shown wears no ring; with the wrappers Off it keeps them", async ({ page }) => {
   test.setTimeout(120_000);

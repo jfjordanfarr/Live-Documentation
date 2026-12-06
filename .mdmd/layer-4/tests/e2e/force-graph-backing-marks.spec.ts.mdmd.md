@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-backing-marks.spec.ts`
-- Generated At: 2026-11-27T19:37:59.819Z
+- Generated At: 2026-12-06T06:00:02.030Z
 
 ## Authored
 ### Purpose
@@ -31,7 +31,6 @@ _No public symbols detected_
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
-- [`types.BackingMarks`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-backingmarks) (type-only)
 - [`types.GroupWrappers`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-groupwrappers) (type-only)
 - [`forceGraphBackingMarks.BACKING_FULL_RADIUS`](../../packages/explorer/src/client/views/forceGraphBackingMarks.ts.mdmd.md#symbol-backing_full_radius)
 - [`forceGraphBackingMarks.BACKING_LEAST_RADIUS`](../../packages/explorer/src/client/views/forceGraphBackingMarks.ts.mdmd.md#symbol-backing_least_radius)

@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import type { DirectionMarks, MapReads, WireAnswersChoice } from "../../packages/explorer/src/client/types";
+import type { DirectionMarks, MapReads } from "../../packages/explorer/src/client/types";
 import { REST_DWELL } from "../../packages/explorer/src/client/views/pointerRest";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { choose } from "./search-bar";
@@ -20,7 +20,7 @@ import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, SHELF, SHELF_H
 const ESTATE = "/samples/estate/";
 const directoryBand = (directory: string): string => `.local-directory-band:has(> .local-directory-label[data-directory="${directory}"])`;
 
-async function visit(browser: Browser, { reads, ...localMap }: { wireAnswers?: WireAnswersChoice; directionMarks?: DirectionMarks; reads?: MapReads }) {
+async function visit(browser: Browser, { reads, ...localMap }: { directionMarks?: DirectionMarks; reads?: MapReads }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   // The way the picture reads is a choice of Appearance since the mirror's button (2026-11-22): it is stored there,
   // not among the Local Map's levers, where this visit first wrote it and the product no longer looks.
@@ -84,16 +84,10 @@ const faded = (page: Page): Promise<number> => page.evaluate(() =>
 const transformOf = (page: Page): Promise<string> => page.evaluate(() => document.querySelector<HTMLElement>("#map-viewport")!.style.transform);
 
 test.describe("Wire Answers", () => {
-  test("off, a wire takes no pointer and has no band; on, the default since 2026-11-22, every wire has one", async ({ browser }) => {
+  test("every wire has a band by default and the retired Wire Answers lever is absent", async ({ browser }) => {
     test.setTimeout(120_000);
-    const off = await visit(browser, { wireAnswers: "off" });
-    expect(await off.page.locator("#map-connections .connection-path").count()).toBeGreaterThan(0);
-    await expect(off.page.locator("#map-connections .wire-band")).toHaveCount(0);
-    await expect(off.page.locator(".wire-answer")).toBeHidden();
-    await off.context.close();
-    // Nothing chosen: the product's default.
     const { context, page } = await visit(browser, {});
-    await expect(page.locator("#tuning-wire-answers")).toHaveValue("on");
+    await expect(page.locator("#tuning-wire-answers")).toHaveCount(0);
     expect(await page.locator("#map-connections .wire-band").count()).toBeGreaterThan(0);
     await expect(page.locator(".wire-answer")).toBeHidden();
     await context.close();
@@ -190,7 +184,7 @@ test.describe("Wire Answers", () => {
 
   test("a pointer passing over a wire draws nothing; one resting on it fades the others and says who uses what; leaving takes the words away", async ({ browser }) => {
     test.setTimeout(90_000);
-    const { context, page } = await visit(browser, { wireAnswers: "on" });
+    const { context, page } = await visit(browser, {});
     const wire = await bandPoint(page);
     expect(wire, "a wire in view").not.toBeNull();
     // The user is the subject of its sentence, and the sentence is its spoken name.
@@ -228,7 +222,7 @@ test.describe("Wire Answers", () => {
 
   test("a press pins the words until Escape, and a press elsewhere lets go of them", async ({ browser }) => {
     test.setTimeout(90_000);
-    const { context, page } = await visit(browser, { wireAnswers: "on" });
+    const { context, page } = await visit(browser, {});
     const wire = await bandPoint(page);
     expect(wire).not.toBeNull();
     const before = await transformOf(page);
@@ -597,7 +591,7 @@ test.describe("Wire Answers", () => {
 
   test("a drag begun on a wire pans the map and pins nothing", async ({ browser }) => {
     test.setTimeout(90_000);
-    const { context, page } = await visit(browser, { wireAnswers: "on" });
+    const { context, page } = await visit(browser, {});
     const wire = await bandPoint(page);
     expect(wire).not.toBeNull();
     const before = await transformOf(page);
@@ -619,7 +613,7 @@ test.describe("Wire Answers", () => {
 
   test("the keyboard walks from a card to its wires, whose words show at once, and back by Escape", async ({ browser }) => {
     test.setTimeout(90_000);
-    const { context, page } = await visit(browser, { wireAnswers: "on" });
+    const { context, page } = await visit(browser, {});
     const card = "PaymentService/Data/PaymentsContext.cs";
     await page.locator(`#map-container .node-card[data-id="${card}"]`).focus();
     await page.keyboard.press("ArrowRight");
@@ -671,7 +665,7 @@ test.describe("Wire Answers", () => {
 
   test("a gathered wire's band speaks the user-as-subject sentence in place of the wire's own name", async ({ browser }) => {
     test.setTimeout(90_000);
-    const { context, page } = await visit(browser, { wireAnswers: "on" });
+    const { context, page } = await visit(browser, {});
     const gathered = await page.evaluate(() => [...document.querySelectorAll<SVGPathElement>("#map-connections .wire-band")]
       .filter(band => JSON.parse(JSON.parse(band.dataset.connectionKey!)[0])[1] === "gathered")
       .map(band => ({ name: band.getAttribute("aria-label"), wire: document.querySelector(`#map-connections [data-connection-key="${CSS.escape(JSON.parse(band.dataset.connectionKey!)[0])}"]`)?.getAttribute("aria-label") ?? null })));
@@ -717,7 +711,7 @@ test.describe("the design audit with both levers on", () => {
 
   test("on the estate's PaymentService with Data opened", async ({ browser }) => {
     test.setTimeout(90_000);
-    const { context, page } = await visit(browser, { wireAnswers: "on", directionMarks: "along" });
+    const { context, page } = await visit(browser, { directionMarks: "along" });
     await audit(page);
     await context.close();
   });
@@ -726,7 +720,7 @@ test.describe("the design audit with both levers on", () => {
     test.setTimeout(90_000);
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, wireAnswers: "on", directionMarks: "against" } } })
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directionMarks: "against" } } })
     });
     const page = await context.newPage();
     await page.goto(`/?view=local&node=${encodeURIComponent("packages/engine/src/live-docs/pathfind.ts")}`);

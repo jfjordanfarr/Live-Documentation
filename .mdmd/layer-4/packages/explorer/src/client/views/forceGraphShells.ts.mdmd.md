@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.ts`
-- Generated At: 2026-12-05T22:54:22.130Z
+- Generated At: 2026-12-06T05:59:59.323Z
 
 ## Authored
 ### Purpose
@@ -125,7 +125,7 @@ What the shells of a picture are read from.
 
 #### `nextStepFiles` {#symbol-nextstepfiles}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L241)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L236)
 - Parameters: `shown`: `ReadonlySet`; `beside`: `ReadonlyMap`; `popped`: `ReadonlySet`
 
 ##### `nextStepFiles` — Summary
@@ -144,7 +144,7 @@ shell that holds its neighbour.
 
 #### `shellPicture (function)` {#symbol-shellpicture-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L266)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L261)
 - Returns: [`ShellPicture`](#symbol-shellpicture-interface)
 - Parameters: `source`: [`ShellSource`](#symbol-shellsource)
 - Constraints: [`ShellCandidate`](#symbol-shellcandidate)
@@ -157,14 +157,14 @@ that its references to shown files are the picture's own wires and those to a sh
 
 #### `BodyGaps (interface)` {#symbol-bodygaps-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L324)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L317)
 
 ##### `BodyGaps (interface)` — Summary
 The room a body keeps between two of its units' surfaces, and between its units and its skin, in a tuning's units.
 
 #### `bodyGaps (function)` {#symbol-bodygaps-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L332)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L325)
 - Returns: [`BodyGaps`](#symbol-bodygaps-interface)
 
 ##### `bodyGaps (function)` — Summary
@@ -172,7 +172,7 @@ A body's gaps for a tuning: the collision's gap between units, half of it to the
 
 #### `packBall` {#symbol-packball}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L359)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L352)
 
 ##### `packBall` — Summary
 Pack spheres into a ball, apart by `gap` between their surfaces, about the origin (2026-11-06, second round): they start
@@ -184,7 +184,7 @@ order. Returns each sphere's place and the radius from the origin that holds the
 
 #### `BodyBuilding` {#symbol-bodybuilding}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L549)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L542)
 - Returns: `Generator`
 
 ##### `BodyBuilding` — Summary
@@ -192,7 +192,7 @@ A body's building, a step at a time: each step one bubble packed (2026-11-07, th
 
 #### `DRAWN_FILES` {#symbol-drawn_files}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L599)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L592)
 
 ##### `DRAWN_FILES` — Summary
 The most files a body draws within its skins (2026-11-06, second round), and a picture within all of them: over it,
@@ -205,7 +205,7 @@ repository veils nothing, as an interim number until a larger picture says where
 
 #### `bodyShape` {#symbol-bodyshape}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L610)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L603)
 - Returns: [`GroupShape`](./forceGraphWrappers.ts.mdmd.md#symbol-groupshape)
 - Parameters: `tuning`: [`ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning)
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode)
@@ -221,7 +221,7 @@ a bubble that would pass it drawn veiled with nothing shown inside it. Nothing d
 
 #### `bodySteps` {#symbol-bodysteps}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L624)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L617)
 - Returns: [`BodyBuilding`](#symbol-bodybuilding)
 - Parameters: `tuning`: [`ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning)
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode)
@@ -233,7 +233,7 @@ result is `bodyShape`'s, whatever the steps are spread over.
 
 #### `innerShape` {#symbol-innershape}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L647)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L640)
 - Returns: [`GroupShape`](./forceGraphWrappers.ts.mdmd.md#symbol-groupshape)
 - Parameters: `shape`: [`GroupShape`](./forceGraphWrappers.ts.mdmd.md#symbol-groupshape)
 
@@ -246,7 +246,7 @@ directory's hub's (`seed`, 2026-11-07).
 
 #### `VEILED_BAG_DEPTH` {#symbol-veiled_bag_depth}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L658)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L651)
 
 ##### `VEILED_BAG_DEPTH` — Summary
 Maximum nesting depth of directory cell bags drawn inside a veiled body or veiled directory (2026-12-05): four levels
@@ -255,7 +255,7 @@ while the visible-size floor naturally stops shallower trees earlier.
 
 #### `VEILED_MIN_RADIUS_SHARE` {#symbol-veiled_min_radius_share}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L664)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L657)
 
 ##### `VEILED_MIN_RADIUS_SHARE` — Summary
 Visible-size floor for nested directory cell bags inside a veiled body (2026-12-05), as a share of the outer body's
@@ -263,14 +263,14 @@ radius: smaller subdirectories would read as noise from outside the outer membra
 
 #### `VEILED_MAX_BAGS` {#symbol-veiled_max_bags}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L667)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L660)
 
 ##### `VEILED_MAX_BAGS` — Summary
 Maximum number of nested directory cell bags emitted for one veiled body (or across veiled subtrees of one body), bounding WebGL draw cost.
 
 #### `VEILED_MIN_COVERED_SHARE` {#symbol-veiled_min_covered_share}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L673)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L666)
 
 ##### `VEILED_MIN_COVERED_SHARE` — Summary
 Minimum share of a container directory's files its admitted child bags must cover before replacing its milky veil with
@@ -278,7 +278,7 @@ nested bags (2026-12-05), so a mostly-flat folder with one tiny subdirectory nev
 
 #### `veiledUnits` {#symbol-veiledunits}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L749)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L742)
 - Returns: [`BodyUnit`](./forceGraphWrappers.ts.mdmd.md#symbol-bodyunit)[]
 
 ##### `veiledUnits` — Summary
@@ -292,7 +292,7 @@ picture's budget (`pictureVeils`) veils it.
 
 #### `pictureVeils` {#symbol-pictureveils}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L775)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L768)
 - Parameters: `bodies`: `ReadonlyArray`
 
 ##### `pictureVeils` — Summary
@@ -313,7 +313,7 @@ group, one the picture shows only by its seed; the ids veiled are returned. Labe
 
 #### `poppedAfter` {#symbol-poppedafter}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L854)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L847)
 - Parameters: `popped`: `ReadonlySet`
 
 ##### `poppedAfter` — Summary
@@ -321,7 +321,7 @@ The pops of a picture after `directory` is popped open, or wrapped again with ev
 
 #### `releaseOf` {#symbol-releaseof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L867)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L860)
 - Parameters: `shape`: [`GroupShape`](./forceGraphWrappers.ts.mdmd.md#symbol-groupshape); `place`: [`Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed)
 
 ##### `releaseOf` — Summary
@@ -332,14 +332,14 @@ shell's id in the Flow layout, the directory's hub's in the Structure layout, wh
 
 #### `StructureCell` {#symbol-structurecell}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L879)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L872)
 
 ##### `StructureCell` — Summary
 One bubble of the Structure layout: a directory's hub drawn as the body of what stands under it, by the hub's id.
 
 #### `structureCells` {#symbol-structurecells}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L901)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L894)
 - Parameters: `nodes`: `ReadonlyArray`; `links`: `ReadonlyArray`; `shown`: `ReadonlySet`
 
 ##### `structureCells` — Summary
@@ -359,17 +359,17 @@ frontier with one file under it is no bubble; that file stands in the hub's plac
 
 #### `Spoke` {#symbol-spoke}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L938)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L931)
 
 ##### `Spoke` — Summary
 Where a child of the structure layout stands about its hub: the hub's id, its spoke's rest length, its place about the
-hub. In a hand or a plate (2026-12-02) the place is in the hub's own frame, whose z leads away from the hub's parent,
-`away`: the spoke holds how far the child stands from its hub, and a lift of the motion (`FieldLift`) how far in front
-from the parent's side, so that the formation turns with the hub's line to its parent.
+hub. In a hand (2026-12-02) the place is in the hub's own frame, whose z leads away from the hub's parent, `away`:
+the spoke holds how far the child stands from its hub, and a lift of the motion (`FieldLift`) how far in front from
+the parent's side, so that the formation turns with the hub's line to its parent.
 
 #### `HAND_OPENING` {#symbol-hand_opening}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L955)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L943)
 
 ##### `HAND_OPENING` — Summary
 How far round from the axis a hand opens (2026-12-02): 75 degrees, 150 across, short of the hub's own plane. Opened to
@@ -378,7 +378,7 @@ the owner's picture, 29 of them behind the hub; at 75 degrees the rim's height i
 
 #### `packHand` {#symbol-packhand}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1000)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L985)
 
 ##### `packHand` — Summary
 A hub's members as a hand (2026-12-02, the owner: "spread them like hands, trying to use only like 180 degrees of the
@@ -389,70 +389,27 @@ and every member placed by `gap` between their surfaces, in whichever direction 
 the axis of those as near: so the nearest tier fills first, from the axis out to the hub's own plane, and the next
 stands farther out as the count grows. Returns each member's place and the radius about the hub that holds them all.
 
-#### `PLATE_DISH` {#symbol-plate_dish}
-- Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1019)
-
-##### `PLATE_DISH` — Summary
-How deep a plate is dished, its rim beyond its middle as a share of its radius (2026-12-02): edge-on it reads as an arc.
-
-#### `packPlate` {#symbol-packplate}
-- Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1031)
-
-##### `packPlate` — Summary
-A hub's members as a plate (2026-12-02): packed close on a shallow dish just beyond a hub of `hubRadius` at the origin,
-its hollow facing away from the hub's parent, z leading away. Each member, the files and closed directories first and
-the largest of them first, the hubs standing open with their own members last, stands as near the plate's middle as
-it can clear every member placed by `gap` in the plate's plane, so that the plate fills as a sunflower's head does,
-from the middle out; open hubs stand at its rim, so that their own members open outward rather than over the plate.
-The plate is then dished: a member's height above the hub's plane grows with the square of its distance from the
-middle, `PLATE_DISH` of the plate's radius at its rim, so that edge-on the plate is an arc rather than a line; dishing
-moves members apart and never together. The middle stands as far beyond the hub as clears the hub and its largest file.
-
-#### `PLATE_GAP_SHARE` {#symbol-plate_gap_share}
-- Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1060)
-
-##### `PLATE_GAP_SHARE` — Summary
-A plate's members stand apart by this share of the gap a hand or a ball keeps (2026-12-02): close, so that it reads as one plate.
-
 #### `structureSpokes` {#symbol-structurespokes}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1087)
-- Parameters: `links`: `ReadonlyArray`; `shown`: `ReadonlySet`; `members`: [`StructureMembers`](../types.ts.mdmd.md#symbol-structuremembers)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L1015)
+- Parameters: `links`: `ReadonlyArray`; `shown`: `ReadonlySet`
 
 ##### `structureSpokes` — Summary
-The spokes of the structure layout's bag of cells (2026-11-08): each hub the picture shows with children shown is
-packed as a ball with its children about it, the hub the fixed centre, by `packBall` with the gap given; each
-child's distance from the hub there is its containment spoke's rest length, and its place about the hub where it is
-born once its hub is placed. A child is as large as it stands: a file its sphere, a bubble its body, and a hub shown
-open the ball of its own children, packed first, so that what an open subdirectory spreads around it has its room.
-The springs are then at rest where nothing overlaps: with spokes ruled by the two ends' sizes and the link gap, the
-bubbles of hundreds of files hung on spokes far shorter than themselves and stood through each other, and this
-repository's start at one hop rested in four and a half times the frames it took without them (2026-11-07).
+The spokes of the structure layout's bag of cells (2026-11-08, hand formation chosen by the owner 2026-12-02): each
+hub with a shown parent stands its children in front of it, away from its parent (`packHand`), each child's place in
+the hub's frame (`Spoke`). The root hub, with no shown parent, packs its children in a ball (`packBall`) with itself
+at the centre. A child is as large as it stands: a file its sphere, a bubble its body, and an open subdirectory hub
+the reach of its own formation, packed first, so that what an open subdirectory spreads around it has its room.
 
 The skins keep their own packing, free of their hubs: a ball centred on a small hub must be twice as wide as its
 largest child, and nested so, the bubble of this repository's tests grew tenfold (545 units to 5,748, tried on
 2026-11-08). So a pop releases its children where the skin showed them, and they move from there to where their
 spokes rest. By the child's id; the containment links read are those between shown nodes.
-
-The page packs the spokes with the tuning's link gap, the gap a spoke keeps between its ends when the wrappers are Off,
-not the collision's: packed as tight as a skin packs its files, a hub's many files were pressed together against the
-repulsion between them, and the headless twin of this repository's start at two hops took 824 ticks to rest against
-326 Off; with the link gap 328, and at one hop 147 against Off's 162 (2026-11-08).
-
-`members` is Tuning's Structure Members (a trial of 2026-12-02): `around` is the ball above; `hand` and `plate` stand
-each hub's children in front of it, away from its own parent (`packHand`, `packPlate`, the plate's gap a share of the
-ball's), each child's place in the hub's frame, facing away from that parent (`Spoke`). The root, with no parent shown, keeps
-the ball. A child's size is its own formation's reach about its hub, as in the ball.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`types.BeyondHops`](../types.ts.mdmd.md#symbol-beyondhops) (type-only)
 - [`types.ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
-- [`types.StructureMembers`](../types.ts.mdmd.md#symbol-structuremembers) (type-only)
 - [`fileConnections.FileConnection`](./fileConnections.ts.mdmd.md#symbol-fileconnection) (type-only)
 - [`forceGraphLayout.Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed) (type-only)
 - [`forceGraphLayout.SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode) (type-only)

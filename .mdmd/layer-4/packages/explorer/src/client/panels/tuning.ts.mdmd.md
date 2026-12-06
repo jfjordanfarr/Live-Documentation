@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- Generated At: 2026-12-04T15:48:47.799Z
+- Generated At: 2026-12-06T05:59:58.687Z
 
 ## Authored
 ### Purpose
@@ -61,7 +61,7 @@ Since 2026-11-29 the panel's change callback is told when a change is Reset to d
 ### Public Symbols
 #### `TuningChangeCallback` {#symbol-tuningchangecallback}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L17)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L16)
 - Parameters: `reset`: [`TuningReset`](./tuning-reset.ts.mdmd.md#symbol-tuningreset)
 
 ##### `TuningChangeCallback` — Summary
@@ -69,21 +69,21 @@ Callback for when tuning values change; told the press when the change is Reset 
 
 #### `RenderCallback` {#symbol-rendercallback}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L20)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L19)
 
 ##### `RenderCallback` — Summary
 Callback for when the current view needs to re-render
 
 #### `TuningPanelConfig` {#symbol-tuningpanelconfig}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L23)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L22)
 
 ##### `TuningPanelConfig` — Summary
 Tuning panel configuration
 
 #### `initTuningPanel` {#symbol-inittuningpanel}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L37)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L36)
 - Parameters: `config`: [`TuningPanelConfig`](#symbol-tuningpanelconfig)
 
 ##### `initTuningPanel` — Summary
@@ -91,19 +91,19 @@ Initialize the tuning panel with all slider and checkbox controls.
 
 #### `withholdThreeDLayout` {#symbol-withholdthreedlayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L746)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L516)
 
 ##### `withholdThreeDLayout` — Summary
 Where the browser cannot draw 3D (2026-11-21), the 3D layout's group is not offered, as the 3D control is not: its
 levers would change a picture this browser never shows. The group stays where it stands, closed, its heading a focus
 stop marked `aria-disabled` whose tooltip and description say why, and a press on it opens nothing. Its stored values
 are left as they are, for the browser that draws 3D. The History group, also kept for 3D before 2026-11-19, drives the
-scrubber both maps share and stays offered. The group is found by the lever it holds, the 3D map's Hops Shown. Called
+scrubber both maps share and stays offered. The group is found by the lever it holds, the 3D map's Repulsion. Called
 once, when the browser is known to refuse WebGL, which may be after the page's first picture (`index.ts`).
 
 #### `withholdFirstCommitOrder` {#symbol-withholdfirstcommitorder}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L762)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L532)
 
 ##### `withholdFirstCommitOrder` — Summary
 Where the bundle carries no history (2026-11-22), the scan trial's first-commit order is not offered, since only a
@@ -113,7 +113,6 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dom.applyBackingMarks`](../dom.ts.mdmd.md#symbol-applybackingmarks)
 - [`dom.applyMarbles`](../dom.ts.mdmd.md#symbol-applymarbles)
 - [`dom.applyPalette`](../dom.ts.mdmd.md#symbol-applypalette)
 - [`layout-presets.layoutSettingsOf`](../layout-presets.ts.mdmd.md#symbol-layoutsettingsof)
@@ -121,78 +120,46 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`palette.isPaletteName`](../palette.ts.mdmd.md#symbol-ispalettename)
 - [`tuning-levers.TUNING_HELP`](./tuning-levers.ts.mdmd.md#symbol-tuning_help)
 - [`tuning-levers.tuningHelpId`](./tuning-levers.ts.mdmd.md#symbol-tuninghelpid)
-- [`tuning-levers.whyFewestHops`](./tuning-levers.ts.mdmd.md#symbol-whyfewesthops)
 - [`tuning-reset.TuningReset`](./tuning-reset.ts.mdmd.md#symbol-tuningreset) (type-only)
 - [`tuning-reset.initTuningReset`](./tuning-reset.ts.mdmd.md#symbol-inittuningreset)
 - [`types.ARRIVALS`](../types.ts.mdmd.md#symbol-arrivals)
 - [`types.ARRIVAL_WAITS`](../types.ts.mdmd.md#symbol-arrival_waits)
-- [`types.BACKING_MARKS`](../types.ts.mdmd.md#symbol-backing_marks)
-- [`types.BEYOND_HOPS`](../types.ts.mdmd.md#symbol-beyond_hops)
 - [`types.CHANGE_EMPHASES`](../types.ts.mdmd.md#symbol-change_emphases)
-- [`types.CLOSED_CELL_COLOURS`](../types.ts.mdmd.md#symbol-closed_cell_colours)
-- [`types.CLOSED_DIRECTORY_LOOKS`](../types.ts.mdmd.md#symbol-closed_directory_looks)
-- [`types.CLOSED_DIRECTORY_SHAPES`](../types.ts.mdmd.md#symbol-closed_directory_shapes)
-- [`types.CUT_COUNTED`](../types.ts.mdmd.md#symbol-cut_counted)
-- [`types.DESCRIPTIONS_ZOOMED_OUT`](../types.ts.mdmd.md#symbol-descriptions_zoomed_out)
 - [`types.DIRECTION_MARKS`](../types.ts.mdmd.md#symbol-direction_marks)
-- [`types.DIRECTORY_LAYOUTS`](../types.ts.mdmd.md#symbol-directory_layouts)
 - [`types.ExplorerState`](../types.ts.mdmd.md#symbol-explorerstate) (type-only)
-- [`types.FLOW_ANCESTORS`](../types.ts.mdmd.md#symbol-flow_ancestors)
 - [`types.FRAME_CHOICES`](../types.ts.mdmd.md#symbol-frame_choices)
 - [`types.FRAMINGS`](../types.ts.mdmd.md#symbol-framings)
 - [`types.FrameChoice`](../types.ts.mdmd.md#symbol-framechoice) (type-only)
 - [`types.GROUP_WRAPPERS`](../types.ts.mdmd.md#symbol-group_wrappers)
-- [`types.HIDDEN_FILES_LOOKS`](../types.ts.mdmd.md#symbol-hidden_files_looks)
 - [`types.HUB_PINS`](../types.ts.mdmd.md#symbol-hub_pins)
 - [`types.MARBLE_CHOICES`](../types.ts.mdmd.md#symbol-marble_choices)
-- [`types.MIRROR_TURNS`](../types.ts.mdmd.md#symbol-mirror_turns)
-- [`types.MOVE_CLOCKS`](../types.ts.mdmd.md#symbol-move_clocks)
-- [`types.OVERVIEW_FILES`](../types.ts.mdmd.md#symbol-overview_files)
 - [`types.SCAN_GROWTHS`](../types.ts.mdmd.md#symbol-scan_growths)
 - [`types.SCAN_PACES`](../types.ts.mdmd.md#symbol-scan_paces)
 - [`types.STEPS`](../types.ts.mdmd.md#symbol-steps)
 - [`types.STRUCTURE_LINES`](../types.ts.mdmd.md#symbol-structure_lines)
-- [`types.STRUCTURE_MEMBERS`](../types.ts.mdmd.md#symbol-structure_members)
-- [`types.UNCONNECTED_ROWS`](../types.ts.mdmd.md#symbol-unconnected_rows)
 - [`types.WAY_DOWNS`](../types.ts.mdmd.md#symbol-way_downs)
 - [`types.WHILE_MOVING`](../types.ts.mdmd.md#symbol-while_moving)
-- [`types.WIRE_ANSWERS`](../types.ts.mdmd.md#symbol-wire_answers)
-- [`forceGraphScope.hopsDrawn`](../views/forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
-- [`forceGraphScope.leastHopsDrawn`](../views/forceGraphScope.ts.mdmd.md#symbol-leasthopsdrawn)
 - [`template.export-layout-settings`](../../shared/template.html.mdmd.md#symbol-export-layout-settings)
 - [`template.tuning-arrival`](../../shared/template.html.mdmd.md#symbol-tuning-arrival)
 - [`template.tuning-arrival-rest`](../../shared/template.html.mdmd.md#symbol-tuning-arrival-rest)
 - [`template.tuning-arrival-rest-value`](../../shared/template.html.mdmd.md#symbol-tuning-arrival-rest-value)
 - [`template.tuning-arrival-waits`](../../shared/template.html.mdmd.md#symbol-tuning-arrival-waits)
-- [`template.tuning-backing-marks`](../../shared/template.html.mdmd.md#symbol-tuning-backing-marks)
-- [`template.tuning-card-text`](../../shared/template.html.mdmd.md#symbol-tuning-card-text)
 - [`template.tuning-churn-cost`](../../shared/template.html.mdmd.md#symbol-tuning-churn-cost)
-- [`template.tuning-closed-cells`](../../shared/template.html.mdmd.md#symbol-tuning-closed-cells)
-- [`template.tuning-closed-directory`](../../shared/template.html.mdmd.md#symbol-tuning-closed-directory)
-- [`template.tuning-closed-shape`](../../shared/template.html.mdmd.md#symbol-tuning-closed-shape)
 - [`template.tuning-column-gap`](../../shared/template.html.mdmd.md#symbol-tuning-column-gap)
 - [`template.tuning-control-resistance`](../../shared/template.html.mdmd.md#symbol-tuning-control-resistance)
-- [`template.tuning-cut-counted`](../../shared/template.html.mdmd.md#symbol-tuning-cut-counted)
-- [`template.tuning-descriptions-zoomed-out`](../../shared/template.html.mdmd.md#symbol-tuning-descriptions-zoomed-out)
 - [`template.tuning-direction-marks`](../../shared/template.html.mdmd.md#symbol-tuning-direction-marks)
-- [`template.tuning-directory-layout`](../../shared/template.html.mdmd.md#symbol-tuning-directory-layout)
-- [`template.tuning-flow-ancestors`](../../shared/template.html.mdmd.md#symbol-tuning-flow-ancestors)
-- [`template.tuning-force-beyond-hops`](../../shared/template.html.mdmd.md#symbol-tuning-force-beyond-hops)
+- [`template.tuning-force-charge`](../../shared/template.html.mdmd.md#symbol-tuning-force-charge)
 - [`template.tuning-force-group-wrappers`](../../shared/template.html.mdmd.md#symbol-tuning-force-group-wrappers)
-- [`template.tuning-force-hops`](../../shared/template.html.mdmd.md#symbol-tuning-force-hops)
 - [`template.tuning-force-scan-growth`](../../shared/template.html.mdmd.md#symbol-tuning-force-scan-growth)
 - [`template.tuning-force-scan-pace`](../../shared/template.html.mdmd.md#symbol-tuning-force-scan-pace)
 - [`template.tuning-force-structure-lines`](../../shared/template.html.mdmd.md#symbol-tuning-force-structure-lines)
-- [`template.tuning-force-structure-members`](../../shared/template.html.mdmd.md#symbol-tuning-force-structure-members)
 - [`template.tuning-frame`](../../shared/template.html.mdmd.md#symbol-tuning-frame)
 - [`template.tuning-framing`](../../shared/template.html.mdmd.md#symbol-tuning-framing)
-- [`template.tuning-hidden-files`](../../shared/template.html.mdmd.md#symbol-tuning-hidden-files)
 - [`template.tuning-history-axis`](../../shared/template.html.mdmd.md#symbol-tuning-history-axis)
 - [`template.tuning-history-change-emphasis`](../../shared/template.html.mdmd.md#symbol-tuning-history-change-emphasis)
 - [`template.tuning-history-granularity`](../../shared/template.html.mdmd.md#symbol-tuning-history-granularity)
 - [`template.tuning-history-play-rate`](../../shared/template.html.mdmd.md#symbol-tuning-history-play-rate)
 - [`template.tuning-history-play-rate-value`](../../shared/template.html.mdmd.md#symbol-tuning-history-play-rate-value)
-- [`template.tuning-hold-still`](../../shared/template.html.mdmd.md#symbol-tuning-hold-still)
 - [`template.tuning-hover-dim-connections`](../../shared/template.html.mdmd.md#symbol-tuning-hover-dim-connections)
 - [`template.tuning-hover-dim-symbols`](../../shared/template.html.mdmd.md#symbol-tuning-hover-dim-symbols)
 - [`template.tuning-hub-pins`](../../shared/template.html.mdmd.md#symbol-tuning-hub-pins)
@@ -202,13 +169,10 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`template.tuning-marbles`](../../shared/template.html.mdmd.md#symbol-tuning-marbles)
 - [`template.tuning-membrane-evenness`](../../shared/template.html.mdmd.md#symbol-tuning-membrane-evenness)
 - [`template.tuning-membrane-simplicity`](../../shared/template.html.mdmd.md#symbol-tuning-membrane-simplicity)
-- [`template.tuning-mirror-turn`](../../shared/template.html.mdmd.md#symbol-tuning-mirror-turn)
-- [`template.tuning-move-clock`](../../shared/template.html.mdmd.md#symbol-tuning-move-clock)
 - [`template.tuning-move-ms`](../../shared/template.html.mdmd.md#symbol-tuning-move-ms)
 - [`template.tuning-move-ms-value`](../../shared/template.html.mdmd.md#symbol-tuning-move-ms-value)
 - [`template.tuning-name-growth`](../../shared/template.html.mdmd.md#symbol-tuning-name-growth)
 - [`template.tuning-order-starts`](../../shared/template.html.mdmd.md#symbol-tuning-order-starts)
-- [`template.tuning-overview-files`](../../shared/template.html.mdmd.md#symbol-tuning-overview-files)
 - [`template.tuning-palette`](../../shared/template.html.mdmd.md#symbol-tuning-palette)
 - [`template.tuning-return-cost`](../../shared/template.html.mdmd.md#symbol-tuning-return-cost)
 - [`template.tuning-row-levelness`](../../shared/template.html.mdmd.md#symbol-tuning-row-levelness)
@@ -223,12 +187,9 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`template.tuning-stub-min`](../../shared/template.html.mdmd.md#symbol-tuning-stub-min)
 - [`template.tuning-symbol-order`](../../shared/template.html.mdmd.md#symbol-tuning-symbol-order)
 - [`template.tuning-text-resistance`](../../shared/template.html.mdmd.md#symbol-tuning-text-resistance)
-- [`template.tuning-unconnected`](../../shared/template.html.mdmd.md#symbol-tuning-unconnected)
 - [`template.tuning-vertical-offset`](../../shared/template.html.mdmd.md#symbol-tuning-vertical-offset)
 - [`template.tuning-way-down`](../../shared/template.html.mdmd.md#symbol-tuning-way-down)
 - [`template.tuning-while-moving`](../../shared/template.html.mdmd.md#symbol-tuning-while-moving)
-- [`template.tuning-wire-answers`](../../shared/template.html.mdmd.md#symbol-tuning-wire-answers)
-- [`template.tuning-zoom-looks`](../../shared/template.html.mdmd.md#symbol-tuning-zoom-looks)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

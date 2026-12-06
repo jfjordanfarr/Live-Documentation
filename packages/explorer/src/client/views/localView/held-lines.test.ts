@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { chooseHeldHeader, chooseNameHeader, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldRoom, type TitleRooms } from "./held-lines";
-import { FIRST_STEP, LAST_STEP, LOOK_BANDS } from "./ladder-steps";
+import { chooseHeldHeader, chooseNameHeader, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldRoom, type TitleRooms } from "./held-lines";
+import { LOOK_BANDS } from "./ladder-steps";
 
 /** One unit a character, as a monospaced font would measure; a line one unit tall. */
 const measure = (text: string): number => text.length;
@@ -246,19 +246,7 @@ describe("heldTitle", () => {
 });
 
 describe("the stylesheet's held header", () => {
-  it("draws the lines and stands the controls of every band and step the card reading writes", () => {
-    const css = readFileSync(path.resolve(__dirname, "../../styles/reading.css"), "utf8");
-    for (const band of HELD_BANDS) for (let step = FIRST_STEP; step <= LAST_STEP; step += 1) {
-      // No alternative text (content: … / ""): the held name is aria-hidden already, and browsers before Firefox 128 and
-      // Safari 17.4 reject such a declaration whole, drawing no name.
-      const lines = `[data-lod="${band}"][data-step="${step}"] .local-slot-card .local-file-name-held::after { content: attr(data-lines-${band}-${step}); }`;
-      expect(css.includes(lines), lines).toBe(true);
-      const controls = `[data-lod="${band}"][data-step="${step}"] .local-slot-card .local-card-actions { top: calc(var(--controls-y-${band}-${step}, 0) * 1px); }`;
-      expect(css.includes(controls), controls).toBe(true);
-    }
-  });
-
-  it("draws the lines and stands the controls of each zoom look that holds the name, under the trial's attribute only", () => {
+  it("draws the lines and stands the controls of each zoom look that holds the name", () => {
     const css = readFileSync(path.resolve(__dirname, "../../styles/reading.css"), "utf8");
     for (const look of ["connections", "overview"] as const) {
       const band = LOOK_BANDS[look];

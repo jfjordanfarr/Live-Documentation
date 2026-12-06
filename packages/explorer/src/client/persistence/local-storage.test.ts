@@ -129,53 +129,48 @@ describe("persisted history tuning (2026-10-18)", () => {
 });
 
 describe("persisted 3D discovery defaults", () => {
-  // Zero hops is the default since the owner's word of 2026-11-27; one from 2026-11-07, two before that.
-  it("starts with Skin and zero hops without saved preferences", () => {
+  it("starts with Skin without saved preferences", () => {
     vi.stubGlobal("window", { localStorage: { getItem: () => null, removeItem: vi.fn() } });
     expect(applyPersistedUi({ filters: getDefaultFilters(), tuning: getDefaultTuning() }, readPersistedUi()).tuning.forceGraph)
-      .toMatchObject({ groupWrappers: "skin", hops: 0 });
+      .toMatchObject({ groupWrappers: "skin" });
   });
 
-  it.each(['{}', '{"gravity":0.03}', '{"shellDepth":4}'])("fills sparse settings %s with Skin and zero hops", saved => {
-    expect(restoreTuning("forceGraph", saved).forceGraph).toMatchObject({ groupWrappers: "skin", hops: 0, ...JSON.parse(saved) });
+  it.each(['{}', '{"gravity":0.03}', '{"shellDepth":4}'])("fills sparse settings %s with Skin", saved => {
+    expect(restoreTuning("forceGraph", saved).forceGraph).toMatchObject({ groupWrappers: "skin", ...JSON.parse(saved) });
   });
 
-  it("retains each explicit choice while filling its missing companion from the new defaults", () => {
-    expect(restoreTuning("forceGraph", '{"groupWrappers":"off"}').forceGraph).toMatchObject({ groupWrappers: "off", hops: 0 });
-    expect(restoreTuning("forceGraph", '{"hops":2}').forceGraph).toMatchObject({ groupWrappers: "skin", hops: 2 });
-    // A count saved as a choice is kept, one among them (saved so before 2026-11-07, when two was the default).
-    expect(restoreTuning("forceGraph", '{"hops":1}').forceGraph).toMatchObject({ groupWrappers: "skin", hops: 1 });
+  it("retains each explicit choice while filling missing companions from defaults", () => {
+    expect(restoreTuning("forceGraph", '{"groupWrappers":"off"}').forceGraph).toMatchObject({ groupWrappers: "off" });
     expect(restoreTuning("forceGraph", '{"groupWrappers":"cloud-rim","gravity":0.03}').forceGraph)
       .toMatchObject({ groupWrappers: "cloud-rim", gravity: 0.03 });
   });
 
   it.each(['"balloon"', "1", "null", "true"])("falls back from an invalid choice of %s to Skin, keeping the rest", saved => {
-    expect(restoreTuning("forceGraph", `{"groupWrappers":${saved},"hops":3}`).forceGraph).toMatchObject({ groupWrappers: "skin", hops: 3 });
+    expect(restoreTuning("forceGraph", `{"groupWrappers":${saved},"gravity":0.03}`).forceGraph).toMatchObject({ groupWrappers: "skin", gravity: 0.03 });
   });
 
-  it("defaults directoryLayout to structure, flowAncestors to local, and structureLines to hover-file while preserving explicit choices (2026-11-25)", () => {
+  it("defaults directoryLayout to structure and structureLines to hover-file while preserving explicit choices (2026-11-25)", () => {
     const defaults = getDefaultTuning();
     expect(defaults.localMap.directoryLayout).toBe("structure");
     // Structure was called the grid until 2026-12-04, and was the default then too: a saved "grid" opens as it.
     expect(restoreLocalMap('{"directoryLayout":"grid"}').directoryLayout).toBe("structure");
-    expect(defaults.localMap.flowAncestors).toBe("local");
     expect(defaults.forceGraph.structureLines).toBe("hover-file");
-    expect(restoreLocalMap('{"directoryLayout":"flow","flowAncestors":"whole-tree"}')).toMatchObject({
-      directoryLayout: "flow",
-      flowAncestors: "whole-tree"
-    });
+    expect(restoreLocalMap('{"directoryLayout":"flow"}')).toMatchObject({ directoryLayout: "flow" });
     expect(restoreTuning("forceGraph", '{"structureLines":"on-demand"}').forceGraph.structureLines).toBe("on-demand");
     expect(restoreTuning("forceGraph", '{"structureLines":"none"}').forceGraph.structureLines).toBe("none");
   });
 
-  it("defaults settleHold and tuned 3D forces while harmlessly ignoring legacy wireRouting values (2026-11-25)", () => {
+  it("defaults settleHold and tuned 3D forces while harmlessly ignoring legacy wireRouting and retired Bucket A values", () => {
     const defaults = getDefaultTuning();
     expect(defaults.forceGraph).toMatchObject({
       linkGap: 110, charge: 160, collisionGap: 8, coupling: 1.6, linkStrength: 0.3, gravity: 0.015, settleHold: 0.02
     });
     expect(restoreTuning("forceGraph", '{"settleHold":0}').forceGraph.settleHold).toBe(0);
-    expect(restoreTuning("forceGraph", '{"wireRouting":"straight","hops":2}').forceGraph).toEqual({ ...defaults.forceGraph, hops: 2 });
+    expect(restoreTuning("forceGraph", '{"wireRouting":"straight","gravity":0.03}').forceGraph).toEqual({ ...defaults.forceGraph, gravity: 0.03 });
     expect(restoreTuning("forceGraph", '{"wireRouting":"bundled"}').forceGraph).toEqual(defaults.forceGraph);
+    // Legacy palette alias "legacy" resolves to internal key "today".
+    expect(restoreTuning("appearance", '{"palette":"legacy"}').appearance.palette).toBe("today");
+    expect(restoreTuning("appearance", '{"palette":"today"}').appearance.palette).toBe("today");
   });
 });
 
@@ -215,28 +210,39 @@ describe("saving only what a person changed (2026-10-22)", () => {
     expect(restored.tuning.history.axis).toBe(getDefaultTuning().history.axis);
   });
 
-  it("keeps explicit Off and two hops through a save and reload without changing the storage version", () => {
+  it("keeps explicit Off and gravity through a save and reload without changing the storage version", () => {
     vi.useFakeTimers();
-    const store = new Map<string, string>([[PERSISTED_UI_KEY, '{"version":2,"tuning":{"forceGraph":{"groupWrappers":"off","hops":2}}}']]);
+    const store = new Map<string, string>([[PERSISTED_UI_KEY, '{"version":2,"tuning":{"forceGraph":{"groupWrappers":"off","gravity":0.03}}}']]);
     vi.stubGlobal("window", {
       localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) },
       setTimeout,
       clearTimeout
     });
     const state = applyPersistedUi(defaults(), readPersistedUi());
-    expect(state.tuning.forceGraph).toMatchObject({ groupWrappers: "off", hops: 2 });
+    expect(state.tuning.forceGraph).toMatchObject({ groupWrappers: "off", gravity: 0.03 });
     const scheduler = createPersistUiScheduler(() => state);
     scheduler.schedule();
     scheduler.flush();
-    expect(JSON.parse(store.get(PERSISTED_UI_KEY)!)).toEqual({ version: 2, tuning: { forceGraph: { groupWrappers: "off", hops: 2 } } });
-    expect(applyPersistedUi(defaults(), readPersistedUi()).tuning.forceGraph).toMatchObject({ groupWrappers: "off", hops: 2 });
+    expect(JSON.parse(store.get(PERSISTED_UI_KEY)!)).toEqual({ version: 2, tuning: { forceGraph: { groupWrappers: "off", gravity: 0.03 } } });
+    expect(applyPersistedUi(defaults(), readPersistedUi()).tuning.forceGraph).toMatchObject({ groupWrappers: "off", gravity: 0.03 });
   });
 
   it("loads a setting no lever holds any more without error, and does not write it back", () => {
-    // The Marble Pattern trial's two settings (2026-11-18 and 19), removed with the trial on 2026-11-19: a browser that
-    // saved them keeps its other choices, and the next save drops them.
+    // Retired Bucket A settings and earlier trials: a browser that saved them keeps its active choices, and the next save drops the retired keys.
     vi.useFakeTimers();
-    const saved = { version: PERSISTED_UI_VERSION, tuning: { appearance: { marbles: "on", marblePattern: "doc", marbleBend: 0.3 }, forceGraph: { hops: 2 } } };
+    const saved = {
+      version: PERSISTED_UI_VERSION,
+      tuning: {
+        appearance: { marbles: "on", marblePattern: "doc", marbleBend: 0.3 },
+        forceGraph: { hops: 2, beyondHops: "everything", structureMembers: "plate", gravity: 0.03 },
+        localMap: {
+          wireAnswers: "off", moveClock: "every-frame", holdStill: "hover", cardText: "grow", zoomLooks: "stepped",
+          flowAncestors: "whole-tree", closedDirectory: "box", hiddenFiles: "count", mirrorTurn: "slide",
+          unconnected: "shown", backingMarks: "rings", cutCounted: "off", closedShape: "round", closedCells: "grey",
+          overviewFiles: "keep", descriptionsZoomedOut: "hidden", columnGap: 120
+        }
+      }
+    };
     const store = new Map<string, string>([[PERSISTED_UI_KEY, JSON.stringify(saved)]]);
     vi.stubGlobal("window", {
       localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) },
@@ -245,11 +251,15 @@ describe("saving only what a person changed (2026-10-22)", () => {
     });
     const state = applyPersistedUi(defaults(), readPersistedUi());
     expect(state.tuning.appearance).toEqual({ ...getDefaultTuning().appearance, marbles: "on" });
-    expect(state.tuning.forceGraph.hops).toBe(2);
+    expect(state.tuning.forceGraph).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.03 });
+    expect(state.tuning.localMap).toEqual({ ...getDefaultTuning().localMap, columnGap: 120 });
     const scheduler = createPersistUiScheduler(() => state);
     scheduler.schedule();
     scheduler.flush();
-    expect(JSON.parse(store.get(PERSISTED_UI_KEY)!)).toEqual({ version: PERSISTED_UI_VERSION, tuning: { appearance: { marbles: "on" }, forceGraph: { hops: 2 } } });
+    expect(JSON.parse(store.get(PERSISTED_UI_KEY)!)).toEqual({
+      version: PERSISTED_UI_VERSION,
+      tuning: { appearance: { marbles: "on" }, forceGraph: { gravity: 0.03 }, localMap: { columnGap: 120 } }
+    });
   });
 
   it("loads a saved Drag, either value, without error, keeps the other choices and does not write it back (2026-11-23)", () => {
@@ -257,18 +267,18 @@ describe("saving only what a person changed (2026-10-22)", () => {
     // to the held sphere whatever a browser saved, and the next save drops the word.
     for (const drag of ["holds", "swings"]) {
       vi.useFakeTimers();
-      const store = new Map<string, string>([[PERSISTED_UI_KEY, JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { forceGraph: { drag, hops: 2 } } })]]);
+      const store = new Map<string, string>([[PERSISTED_UI_KEY, JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { forceGraph: { drag, gravity: 0.03 } } })]]);
       vi.stubGlobal("window", {
         localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) },
         setTimeout,
         clearTimeout
       });
       const state = applyPersistedUi(defaults(), readPersistedUi());
-      expect(state.tuning.forceGraph, drag).toEqual({ ...getDefaultTuning().forceGraph, hops: 2 });
+      expect(state.tuning.forceGraph, drag).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.03 });
       const scheduler = createPersistUiScheduler(() => state);
       scheduler.schedule();
       scheduler.flush();
-      expect(JSON.parse(store.get(PERSISTED_UI_KEY)!), drag).toEqual({ version: PERSISTED_UI_VERSION, tuning: { forceGraph: { hops: 2 } } });
+      expect(JSON.parse(store.get(PERSISTED_UI_KEY)!), drag).toEqual({ version: PERSISTED_UI_VERSION, tuning: { forceGraph: { gravity: 0.03 } } });
       vi.unstubAllGlobals();
       vi.useRealTimers();
     }

@@ -3,8 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getDefaultTuning } from "../persistence/local-storage";
-import { GROUP_WRAPPERS, type TuningConfig } from "../types";
-import { FEWEST_HOPS_IN_STRUCTURE, FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
+import type { TuningConfig } from "../types";
+import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 
 const template = readFileSync(path.resolve(__dirname, "../../shared/template.html"), "utf8");
 
@@ -40,7 +40,8 @@ describe("tuning help", () => {
     // Unread Files (2D Layout) joined on 2026-12-03, a trial of how a card of a file no reader read says so, and left the
     // same evening when the owner chose its receding card as the one look.
     // While Moving (3D Layout -> Appearance) joined on 2026-12-04, a trial of the 3D drawing buffer drawn smaller while slow.
-    expect(ids.length).toBe(91);
+    // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls.
+    expect(ids.length).toBe(71);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -49,20 +50,6 @@ describe("tuning help", () => {
       expect(sentence, id).toMatch(/^[A-Z][^.!?]*\.$/);
       expect(sentence.length, id).toBeLessThanOrEqual(120);
     }
-  });
-
-  it("says why zero hops is not offered, with the wrappers Off and in Structure, each in one short sentence of its own", () => {
-    for (const sentence of [FEWEST_HOPS_WITHOUT_WRAPPERS, FEWEST_HOPS_IN_STRUCTURE]) {
-      expect(sentence).toMatch(/^[A-Z][^.!?]*\.$/);
-      expect(sentence.length).toBeLessThanOrEqual(120);
-    }
-  });
-
-  it("gives the reason that is true where zero is not offered, and none where it is", () => {
-    // In Structure its own reason, whatever the wrappers, Off among them; in Flow Off's, and none with a wrapper on.
-    for (const groupWrappers of GROUP_WRAPPERS) expect(whyFewestHops(groupWrappers, "structure"), groupWrappers).toBe(FEWEST_HOPS_IN_STRUCTURE);
-    expect(whyFewestHops("off", "flow")).toBe(FEWEST_HOPS_WITHOUT_WRAPPERS);
-    for (const groupWrappers of GROUP_WRAPPERS.filter(choice => choice !== "off")) expect(whyFewestHops(groupWrappers, "flow"), groupWrappers).toBeNull();
   });
 
   it("leaves the sentences to the table: the template carries none of its own", () => {
@@ -111,7 +98,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(91);
+    expect(ids.length).toBe(71);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

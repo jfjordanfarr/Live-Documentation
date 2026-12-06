@@ -26,9 +26,9 @@ export interface SpatialLegendDrawn {
    * assets, and the key named neither).
    */
   inside?: readonly string[];
-  /** Whether a sphere wears the tests' ring, and how a documented sphere is marked, a rim or a ring (the trial of 2026-11-27). */
+  /** Whether a sphere wears the tests' ring, and whether a documented sphere wears its rim. */
   tested?: boolean;
-  documented?: "rim" | "ring" | null;
+  documented?: "rim" | null;
 }
 
 /** A sample of the key and the words beside it, two at most. */
@@ -46,7 +46,7 @@ export interface SpatialLegendMark {
  * with its one word.
  */
 export interface SpatialLegendRow {
-  shape: "node" | "veins" | "tested" | "documented" | "documented-ring" | "size" | "width" | "wire" | "arrow" | "path" | "frontier" | "ring" | "wrapped" | "shell";
+  shape: "node" | "veins" | "tested" | "documented" | "size" | "width" | "wire" | "arrow" | "path" | "frontier" | "ring" | "wrapped" | "shell";
   marks: SpatialLegendMark[];
   description: string;
 }
@@ -70,7 +70,6 @@ export function spatialLegendRows(graph: SpatialGraphData, symbolScale: number, 
   const { hasTests, hasDocs } = activePalette();
   if (drawn.tested) row("tested", "Test-backed", hasTests.mark, "A sphere in this ring: tests use the file.");
   if (drawn.documented === "rim") row("documented", "Documented", hasDocs.mark, "A sphere edged in this colour: hand-authored documentation cites or is linked from this file.");
-  if (drawn.documented === "ring") row("documented-ring", "Documented", hasDocs.mark, "A sphere in this ring: hand-authored documentation cites or is linked from this file.");
   if (graph.nodes.length && symbolScale > 0) {
     // Folders and documents offer no symbols and are drawn at one size, the same for both (2026-11-27); the sentence names those drawn.
     const folders = styles.has(spatialNodeStyles().directory), documents = styles.has(spatialNodeStyles().document);
@@ -181,7 +180,7 @@ export function watchLocalKinds(): void {
         continue;
       }
       const kind = styles[cell.dataset.kind ?? ""];
-      if (kind && !drawn.has(kind) && !cell.closest(".local-closed-cells--grey") && cell.checkVisibility({ visibilityProperty: true })) drawn.add(kind);
+      if (kind && !drawn.has(kind) && cell.checkVisibility({ visibilityProperty: true })) drawn.add(kind);
     }
     const marks = kindMarks(drawn), signature = `${marks.map(mark => `${mark.label}${mark.color}`).join()}${unsupported ? `,${UNSUPPORTED}` : ""}`;
     if (signature === shown) return;

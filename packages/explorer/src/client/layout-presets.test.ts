@@ -68,19 +68,49 @@ describe("shared packing preferences", () => {
     expect(applyLayoutSettings(getDefaultTuning(), restored.layout).forceGraph.groupWrappers).toBe("skin");
   });
 
-  it("carries Beyond the Hops only at everything, and opens a link that does not say it at next-step (default since 2026-11-24)", () => {
-    const horizon = getDefaultTuning();
-    expect(horizon.forceGraph.beyondHops).toBe("next-step");
-    expect(layoutSettingsOf(horizon).forceGraph).not.toHaveProperty("beyondHops");
-    expect(readLayoutSettings({ forceGraph: { beyondHops: "next-step" } })).toBeUndefined();
-    expect(readLayoutSettings({ forceGraph: { beyondHops: "far" } })).toBeUndefined();
-    const everything = getDefaultTuning();
-    everything.forceGraph.beyondHops = "everything";
-    expect(layoutSettingsOf(everything).forceGraph?.beyondHops).toBe("everything");
-    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(everything) }));
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).forceGraph.beyondHops).toBe("everything");
-    // A link made at next-step opens at next-step in a browser whose own tuning holds everything.
-    expect(applyLayoutSettings(everything, layoutSettingsOf(horizon)).forceGraph.beyondHops).toBe("next-step");
+  it("silently ignores all retired Bucket A tuning keys in legacy links and layout settings without corrupting active settings (2026-12-06)", () => {
+    const base = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d" });
+    const legacyLayout = {
+      forceGraph: {
+        hops: 3,
+        beyondHops: "everything",
+        structureMembers: "plate",
+        gravity: 0.1
+      },
+      localMap: {
+        wireAnswers: "off",
+        moveClock: "every-frame",
+        holdStill: "hover",
+        cardText: "grow",
+        zoomLooks: "stepped",
+        flowAncestors: "whole-tree",
+        closedDirectory: "box",
+        hiddenFiles: "count",
+        mirrorTurn: "slide",
+        unconnected: "shown",
+        backingMarks: "rings",
+        cutCounted: "off",
+        closedShape: "square",
+        closedCells: "grey",
+        overviewFiles: "keep",
+        descriptionsZoomedOut: "hidden",
+        columnGap: 72
+      }
+    };
+    const opened = payloadToSnapshot({ ...base, l: legacyLayout as CompressedPayload["l"] });
+    expect(opened.perspective).toBe("3d");
+    expect(opened.layout).toEqual({
+      forceGraph: { gravity: 0.1 },
+      localMap: { columnGap: 72 }
+    });
+    const applied = applyLayoutSettings(getDefaultTuning(), opened.layout);
+    expect(applied.forceGraph).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.1 });
+    expect(applied.localMap).toEqual({ ...getDefaultTuning().localMap, columnGap: 72 });
+    // Purely retired objects return undefined rather than empty partial groups.
+    expect(readLayoutSettings({
+      forceGraph: { hops: 2, beyondHops: "everything", structureMembers: "around" },
+      localMap: { closedDirectory: "stack", backingMarks: "rings", zoomLooks: "stepped", unconnected: "dimmed" }
+    })).toBeUndefined();
   });
 
   it("opens a link that says a Drag, either value, with the value unread, since a drag swings since 2026-11-23", () => {
@@ -123,103 +153,20 @@ describe("shared packing preferences", () => {
     expect(applyLayoutSettings(flow, undefined).localMap.directoryLayout).toBe("flow");
   });
 
-  it("carries a closed directory's look only when it is not the skin with cells, and reads its absence as the skin (2026-11-15)", () => {
-    const cells = getDefaultTuning();
-    expect(cells.localMap.closedDirectory).toBe("cells");
-    expect(layoutSettingsOf(cells).localMap).not.toHaveProperty("closedDirectory");
-    expect(readLayoutSettings({ localMap: { closedDirectory: "cells" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { closedDirectory: "balloon" } })).toBeUndefined();
-    // The folded membrane was deleted on 2026-11-15: a link or a stored choice that names it shows the default.
-    expect(readLayoutSettings({ localMap: { closedDirectory: "folded" } })).toBeUndefined();
-    for (const look of ["box", "stack"] as const) {
-      const tuning = getDefaultTuning();
-      tuning.localMap.closedDirectory = look;
-      expect(readLayoutSettings({ localMap: { closedDirectory: look } })).toEqual({ localMap: { closedDirectory: look } });
-      const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(tuning) }));
-      expect(applyLayoutSettings(getDefaultTuning(), restored.layout).localMap.closedDirectory).toBe(look);
-      // A link made with the skin shows the skin in a browser whose own tuning last held another look.
-      const plain = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(cells) }));
-      expect(applyLayoutSettings(tuning, plain.layout).localMap.closedDirectory).toBe("cells");
-      // An address that carries no layout at all leaves the browser's own choice alone.
-      expect(applyLayoutSettings(tuning, undefined).localMap.closedDirectory).toBe(look);
-    }
-  });
-
-  it("carries Descriptions Zoomed Out only when away from first-line, and reads its absence as first-line (default since 2026-11-24)", () => {
-    const kept = getDefaultTuning();
-    expect(kept.localMap.descriptionsZoomedOut).toBe("first-line");
-    expect(layoutSettingsOf(kept).localMap).not.toHaveProperty("descriptionsZoomedOut");
-    expect(readLayoutSettings({ localMap: { descriptionsZoomedOut: "first-line" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { descriptionsZoomedOut: "all" } })).toBeUndefined();
-    const hidden = getDefaultTuning();
-    hidden.localMap.descriptionsZoomedOut = "hidden";
-    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(hidden) }));
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).localMap.descriptionsZoomedOut).toBe("hidden");
-    // A link made with the default shows first-line in a browser whose own tuning hides descriptions.
-    const plain = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(kept) }));
-    expect(applyLayoutSettings(hidden, plain.layout).localMap.descriptionsZoomedOut).toBe("first-line");
-    expect(applyLayoutSettings(hidden, undefined).localMap.descriptionsZoomedOut).toBe("hidden");
-  });
-
-  it("carries Step and Cut Counted only when away from lines and on (defaults since 2026-11-24)", () => {
+  it("carries Step only when away from lines (default since 2026-11-24)", () => {
     const plain = getDefaultTuning();
-    expect([plain.localMap.step, plain.localMap.cutCounted]).toEqual(["lines", "on"]);
+    expect(plain.localMap.step).toBe("lines");
     expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("step");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("cutCounted");
-    expect(readLayoutSettings({ localMap: { step: "lines", cutCounted: "on" } })).toBeUndefined();
+    expect(readLayoutSettings({ localMap: { step: "lines" } })).toBeUndefined();
     for (const step of ["whole", "least"] as const) {
       const chosen = getDefaultTuning();
       chosen.localMap.step = step;
-      chosen.localMap.cutCounted = "off";
       const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.localMap).toMatchObject({ step, cutCounted: "off" });
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap).toMatchObject({ step, cutCounted: "off" });
+      expect(carried.layout?.localMap).toMatchObject({ step });
+      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap).toMatchObject({ step });
       const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-      expect(applyLayoutSettings(chosen, unsaid.layout).localMap).toMatchObject({ step: "lines", cutCounted: "on" });
+      expect(applyLayoutSettings(chosen, unsaid.layout).localMap).toMatchObject({ step: "lines" });
     }
-  });
-
-  it("carries the skin's shape and its cells' colour only when they are not the defaults: the tab, and the kinds' colours, the owner's choice of 2026-11-16", () => {
-    const plain = getDefaultTuning();
-    expect([plain.localMap.closedShape, plain.localMap.closedCells]).toEqual(["tab", "kind"]);
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("closedShape");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("closedCells");
-    expect(readLayoutSettings({ localMap: { closedShape: "tab", closedCells: "kind" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { closedShape: "triangle", closedCells: "rainbow" } })).toBeUndefined();
-    for (const shape of ["round", "square"] as const) {
-      const tuning = getDefaultTuning();
-      tuning.localMap.closedShape = shape;
-      tuning.localMap.closedCells = "grey";
-      const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(tuning) }));
-      expect(restored.layout?.localMap).toMatchObject({ closedShape: shape, closedCells: "grey" });
-      expect(applyLayoutSettings(getDefaultTuning(), restored.layout).localMap).toMatchObject({ closedShape: shape, closedCells: "grey" });
-      // A link made with the defaults shows them in a browser whose own tuning holds the other choices.
-      const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-      expect(applyLayoutSettings(tuning, unsaid.layout).localMap).toMatchObject({ closedShape: "tab", closedCells: "kind" });
-      expect(applyLayoutSettings(tuning, undefined).localMap).toMatchObject({ closedShape: shape, closedCells: "grey" });
-    }
-  });
-
-  it("carries Hidden Files only when it is not Cells under name, the default since 2026-11-18, and reads its absence as the default", () => {
-    const plain = getDefaultTuning();
-    expect(plain.localMap.hiddenFiles).toBe("under");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("hiddenFiles");
-    expect(readLayoutSettings({ localMap: { hiddenFiles: "under" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { hiddenFiles: "sparkles" } })).toBeUndefined();
-    // Cells beside name and the count, the default until 2026-11-18, are each carried.
-    for (const value of ["cells", "count"] as const) {
-      const chosen = getDefaultTuning();
-      chosen.localMap.hiddenFiles = value;
-      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.localMap?.hiddenFiles).toBe(value);
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.hiddenFiles).toBe(value);
-    }
-    const count = getDefaultTuning();
-    count.localMap.hiddenFiles = "count";
-    // A link made with the default shows it in a browser whose own tuning holds the count; no link keeps the browser's own.
-    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-    expect(applyLayoutSettings(count, unsaid.layout).localMap.hiddenFiles).toBe("under");
-    expect(applyLayoutSettings(count, undefined).localMap.hiddenFiles).toBe("count");
   });
 
   it("carries Arrival only when it is not the pull-back with its look changed after, the default since 2026-11-22, and reads its absence as that", () => {
@@ -241,21 +188,19 @@ describe("shared packing preferences", () => {
     }
   });
 
-  it("carries Arrival Waits and Wire Answers only when they are not their defaults since 2026-11-22, waiting while attended and on", () => {
+  it("carries Arrival Waits only when it is not its default since 2026-11-22, waiting while attended", () => {
     const plain = getDefaultTuning();
-    expect([plain.localMap.arrivalWaits, plain.localMap.wireAnswers]).toEqual(["attended", "on"]);
+    expect(plain.localMap.arrivalWaits).toBe("attended");
     expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("arrivalWaits");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("wireAnswers");
-    expect(readLayoutSettings({ localMap: { arrivalWaits: "attended", wireAnswers: "on" } })).toBeUndefined();
+    expect(readLayoutSettings({ localMap: { arrivalWaits: "attended" } })).toBeUndefined();
     for (const waits of ["never", "pointed"] as const) {
       const chosen = getDefaultTuning();
       chosen.localMap.arrivalWaits = waits;
-      chosen.localMap.wireAnswers = "off";
       const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.localMap).toMatchObject({ arrivalWaits: waits, wireAnswers: "off" });
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap).toMatchObject({ arrivalWaits: waits, wireAnswers: "off" });
+      expect(carried.layout?.localMap).toMatchObject({ arrivalWaits: waits });
+      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap).toMatchObject({ arrivalWaits: waits });
       const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-      expect(applyLayoutSettings(chosen, unsaid.layout).localMap).toMatchObject({ arrivalWaits: "attended", wireAnswers: "on" });
+      expect(applyLayoutSettings(chosen, unsaid.layout).localMap).toMatchObject({ arrivalWaits: "attended" });
     }
   });
 
@@ -311,103 +256,12 @@ describe("shared packing preferences", () => {
     expect(applyLayoutSettings(chosen, unsaid.layout).localMap.wayDown).toBe("alone");
   });
 
-  it("carries Unconnected only when it dims or shows, and reads its absence as folded (2026-11-24)", () => {
+  it("carries Structure Lines only when away from its default, and restores the default when omitted (2026-11-25)", () => {
     const plain = getDefaultTuning();
-    expect(plain.localMap.unconnected).toBe("folded");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("unconnected");
-    expect(readLayoutSettings({ localMap: { unconnected: "folded" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { unconnected: "hidden" } })).toBeUndefined();
-    for (const choice of ["dimmed", "shown"] as const) {
-      const chosen = getDefaultTuning();
-      chosen.localMap.unconnected = choice;
-      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.localMap?.unconnected).toBe(choice);
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.unconnected).toBe(choice);
-      const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-      expect(applyLayoutSettings(chosen, unsaid.layout).localMap.unconnected).toBe("folded");
-    }
-  });
-
-  it("carries Backing Marks only when it is the Rings trial, and reads its absence as Edge and Ring (2026-11-27)", () => {
-    const plain = getDefaultTuning();
-    expect(plain.localMap.backingMarks).toBe("edge");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("backingMarks");
-    expect(readLayoutSettings({ localMap: { backingMarks: "edge" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { backingMarks: "halo" } })).toBeUndefined();
-    const chosen = getDefaultTuning();
-    chosen.localMap.backingMarks = "rings";
-    const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-    expect(carried.layout?.localMap?.backingMarks).toBe("rings");
-    expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.backingMarks).toBe("rings");
-    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-    expect(applyLayoutSettings(chosen, unsaid.layout).localMap.backingMarks).toBe("edge");
-  });
-
-  it("opens a link in the three looks unless it says the ladder, which it carries only when chosen (2026-11-13)", () => {
-    // The default is the three looks, and a link made with it does not write it.
-    const three = getDefaultTuning();
-    expect(three.localMap.zoomLooks).toBe("three");
-    expect(layoutSettingsOf(three).localMap).not.toHaveProperty("zoomLooks");
-    // A link with the ladder chosen carries it through the address and opens in it, whatever the browser last held.
-    const stepped = getDefaultTuning();
-    stepped.localMap.zoomLooks = "stepped";
-    const ladder = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(stepped) }));
-    expect(ladder.layout?.localMap?.zoomLooks).toBe("stepped");
-    expect(applyLayoutSettings(getDefaultTuning(), ladder.layout).localMap.zoomLooks).toBe("stepped");
-    // A link with the 2D map's settings and no Zoom Looks, made before the trial or since with the default, opens in
-    // the three looks even in a browser whose own tuning holds the ladder; one that says "three", as links of November
-    // 10 to 13 may, likewise.
-    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: { localMap: { columnGap: 72 } } }));
-    expect(applyLayoutSettings(stepped, unsaid.layout).localMap.zoomLooks).toBe("three");
-    expect(applyLayoutSettings(stepped, readLayoutSettings({ localMap: { columnGap: 72, zoomLooks: "three" } })).localMap.zoomLooks).toBe("three");
-    expect(readLayoutSettings({ localMap: { zoomLooks: "three" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { zoomLooks: "ladder" } })).toBeUndefined();
-    // An address that carries no layout at all leaves the browser's own choice alone.
-    expect(applyLayoutSettings(stepped, undefined).localMap.zoomLooks).toBe("stepped");
-  });
-
-  it("opens a link with files only when zoomed out fully unless it says the cards keep their size, carried only when chosen", () => {
-    // Files only is the default since 2026-11-15, a design change by the owner's eye and a comparison with the cards'
-    // rows drawn as bars; until then the default kept the cards' size and a link wrote files only. A link made with the
-    // default does not write it.
-    const files = getDefaultTuning();
-    expect(files.localMap.overviewFiles).toBe("files");
-    expect(layoutSettingsOf(files).localMap).not.toHaveProperty("overviewFiles");
-    // A link with the cards' size chosen carries it through the address and opens in it, whatever the browser last held.
-    const keep = getDefaultTuning();
-    keep.localMap.overviewFiles = "keep";
-    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(keep) }));
-    expect(restored.layout?.localMap?.overviewFiles).toBe("keep");
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).localMap.overviewFiles).toBe("keep");
-    // A link with the 2D map's settings and no choice opens with files only even in a browser whose own tuning holds the
-    // cards' size; a link of the trial's days that says files only says nothing now, and a value the control does not
-    // offer carries nothing.
-    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: { localMap: { columnGap: 72 } } }));
-    expect(applyLayoutSettings(keep, unsaid.layout).localMap.overviewFiles).toBe("files");
-    expect(readLayoutSettings({ localMap: { overviewFiles: "files" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { overviewFiles: "flow" } })).toBeUndefined();
-    // An address that carries no layout at all leaves the browser's own choice alone.
-    expect(applyLayoutSettings(keep, undefined).localMap.overviewFiles).toBe("keep");
-  });
-
-  it("carries Flow Ancestors and Structure Lines only when away from their defaults, and restores defaults when omitted (2026-11-25)", () => {
-    const plain = getDefaultTuning();
-    expect(plain.localMap.flowAncestors).toBe("local");
     expect(plain.forceGraph.structureLines).toBe("hover-file");
-    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("flowAncestors");
     expect(layoutSettingsOf(plain).forceGraph).not.toHaveProperty("structureLines");
-    expect(readLayoutSettings({ localMap: { flowAncestors: "local" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { flowAncestors: "unknown" } })).toBeUndefined();
     expect(readLayoutSettings({ forceGraph: { structureLines: "hover-file" } })).toBeUndefined();
     expect(readLayoutSettings({ forceGraph: { structureLines: "all" } })).toBeUndefined();
-
-    const wholeTree = getDefaultTuning();
-    wholeTree.localMap.flowAncestors = "whole-tree";
-    const wholeCarried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(wholeTree) }));
-    expect(wholeCarried.layout?.localMap?.flowAncestors).toBe("whole-tree");
-    expect(applyLayoutSettings(getDefaultTuning(), wholeCarried.layout).localMap.flowAncestors).toBe("whole-tree");
-    expect(applyLayoutSettings(wholeTree, layoutSettingsOf(plain)).localMap.flowAncestors).toBe("local");
-    expect(applyLayoutSettings(wholeTree, undefined).localMap.flowAncestors).toBe("whole-tree");
 
     for (const mode of ["on-demand", "none"] as const) {
       const chosen = getDefaultTuning();
@@ -417,23 +271,6 @@ describe("shared packing preferences", () => {
       expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.structureLines).toBe(mode);
       expect(applyLayoutSettings(chosen, layoutSettingsOf(plain)).forceGraph.structureLines).toBe("hover-file");
       expect(applyLayoutSettings(chosen, undefined).forceGraph.structureLines).toBe(mode);
-    }
-  });
-
-  it("carries Structure Members in a link only away from Around, and reads its absence as Around (2026-12-02)", () => {
-    const plain = getDefaultTuning();
-    expect(plain.forceGraph.structureMembers).toBe("around");
-    expect(layoutSettingsOf(plain).forceGraph).not.toHaveProperty("structureMembers");
-    expect(readLayoutSettings({ forceGraph: { structureMembers: "around" } })).toBeUndefined();
-    expect(readLayoutSettings({ forceGraph: { structureMembers: "fan" } })).toBeUndefined();
-    for (const members of ["hand", "plate"] as const) {
-      const chosen = getDefaultTuning();
-      chosen.forceGraph.structureMembers = members;
-      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.forceGraph?.structureMembers).toBe(members);
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.structureMembers).toBe(members);
-      expect(applyLayoutSettings(chosen, layoutSettingsOf(plain)).forceGraph.structureMembers).toBe("around");
-      expect(applyLayoutSettings(chosen, undefined).forceGraph.structureMembers).toBe(members);
     }
   });
 

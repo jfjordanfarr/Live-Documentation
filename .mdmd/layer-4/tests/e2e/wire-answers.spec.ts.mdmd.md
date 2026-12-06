@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/wire-answers.spec.ts`
-- Generated At: 2026-12-04T14:17:20.402Z
+- Generated At: 2026-12-06T06:00:03.145Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,6 @@ _No public symbols detected_
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
 - [`types.DirectionMarks`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-directionmarks) (type-only)
 - [`types.MapReads`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-mapreads) (type-only)
-- [`types.WireAnswersChoice`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-wireanswerschoice) (type-only)
 - [`pointerRest.REST_DWELL`](../../packages/explorer/src/client/views/pointerRest.ts.mdmd.md#symbol-rest_dwell)
 - [`design-audit.describeFaults`](./design-audit.ts.mdmd.md#symbol-describefaults)
 - [`design-audit.overlapsAmong`](./design-audit.ts.mdmd.md#symbol-overlapsamong)
