@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { describeFaults, outlines, overlapsAmong, textBoxes, textOverShapes, truncations, type TextBox } from "./design-audit";
-import { LOCAL_MAP } from "./still-picture";
+import { currentSnapshot } from "./search-bar";
+import { LOCAL_MAP, localMapStill } from "./still-picture";
 
 
 /**
@@ -289,5 +290,116 @@ test.describe("The estate on the World Map", () => {
     for (const fill of look.feet) {
       expect(fill).not.toBe(look.board);
     }
+  });
+
+  // The owner (2026-12-05 Turn 9): "if a 'door' maps to a symbol, the user should be able to go into that door from
+  // the world map, drifting all the way in to the 2D local map, pinned to that symbol (potentially even defaulting to
+  // Flow layout?)"
+  test("entering an estate door lands in 2D Flow pinned to its real declaring symbol, with Back returning to the World Map", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+    const postKey = "offers:gateway:POST api/payments";
+    const doorPt = await page.evaluate((key) => window.__worldMap!.doorPointOf(key), postKey);
+    expect(doorPt).not.toBeNull();
+
+    // 1. Clicking a door ring pins the door and offers direct entry to the real C# symbol (Post).
+    await page.mouse.click(doorPt![0], doorPt![1]);
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "door", id: postKey });
+    const evidence = page.locator("#view-world .world-evidence");
+    await expect(evidence).toHaveClass(/pinned/);
+    await expect(evidence).toContainText("POST api/payments");
+    await expect(evidence).toContainText("symbol Post in Gateway/Controllers/PaymentsController.cs");
+    const openLink = evidence.locator(`a[data-open-door="${postKey}"]`);
+    await expect(openLink).toHaveText("open Post in Local Map");
+
+    await openLink.click();
+    await expect(page.locator("#view-map.active")).toHaveCount(1);
+    await localMapStill(page);
+    await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Structure", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "false");
+    const snapshot = currentSnapshot(page);
+    expect(snapshot.perspective).toBe("2d");
+    expect(snapshot.localLayout).toBe("flow");
+    expect(snapshot.selectedNodeId).toBe("Gateway/Controllers/PaymentsController.cs");
+    expect([...snapshot.openDirectories]).toEqual([]);
+    expect(snapshot.pinSet.entries).toEqual([{ nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" }]);
+    const postRow = page.locator('#view-map .node-card[data-id="Gateway/Controllers/PaymentsController.cs"] .symbol-row[data-symbol="Post"]');
+    await expect(postRow).toHaveCount(1);
+    await expect(postRow.getByRole("button", { name: "Unpin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
+    // Inbound caller and outbound contract type connected to Post appear immediately in Flow.
+    await expect(page.locator('#view-map .node-card[data-id="Portal/Services/GatewayClient.cs"]')).toHaveCount(1);
+    await expect(page.locator('#view-map .node-card[data-id="Contracts/PaymentRequest.cs"]')).toHaveCount(1);
+
+    // Back returns cleanly to the World Map; Forward returns to 2D Flow pinned to Post.
+    await page.goBack();
+    await expect(page.locator("#view-world.active")).toBeVisible();
+    await page.goForward();
+    await expect(page.locator("#view-map.active")).toBeVisible();
+    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" }]);
+
+    // 2. Double-clicking a standalone SQL procedure door enters 2D Flow pinned to dbo.usp_PostPayment.
+    await page.goBack();
+    await expect(page.locator("#view-world.active")).toBeVisible();
+    const procKey = "offers:sqlserver:dbo.usp_PostPayment";
+    const procPt = await page.evaluate((key) => window.__worldMap!.doorPointOf(key), procKey);
+    expect(procPt).not.toBeNull();
+    await page.mouse.dblclick(procPt![0], procPt![1]);
+    await expect(page.locator("#view-map.active")).toBeVisible();
+    await localMapStill(page);
+    const procSnapshot = currentSnapshot(page);
+    expect(procSnapshot.perspective).toBe("2d");
+    expect(procSnapshot.localLayout).toBe("flow");
+    expect(procSnapshot.pinSet.entries).toEqual([{ nodeId: "Database/SqlServer/dbo.usp_PostPayment.sql", symbol: "dbo.usp_PostPayment" }]);
+    await expect(page.locator('#view-map .node-card[data-id="PaymentService/Data/PaymentsContext.cs"]')).toHaveCount(1);
+
+    // 3. Clicking a served WCF service-contract door in a pinned piece panel resolves to the real C# service class.
+    await page.goBack();
+    await expect(page.locator("#view-world.active")).toBeVisible();
+    await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
+    const wcfLink = evidence.locator('a[data-open-served-symbol="PaymentHub"]');
+    await expect(wcfLink).toHaveCount(1);
+    await wcfLink.click();
+    await expect(page.locator("#view-map.active")).toBeVisible();
+    await localMapStill(page);
+    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: "Hub/PaymentHub.cs", symbol: "PaymentHub" }]);
+    await page.goBack();
+    await expect(page.locator("#view-world.active")).toBeVisible();
+  });
+
+  // The owner (2026-12-05 Turn 9): "if the user enters a primitive not through a door, then perhaps it would even be
+  // wise to let them land on the 3D local map by default if they're viewing in structure mode anyway -- structure mode
+  // is where the 3D local map shines, and it lets us come in at things from above (zooming in)".
+  test("entering a system tile in World Map Structure lands in 3D Structure on that folder, and Back returns cleanly", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+    const structureBtn = page.locator("#view-world .world-tools").getByRole("button", { name: "Structure", exact: true });
+    await structureBtn.click();
+    await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+
+    await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
+    await page.locator('#view-world .world-evidence a[data-open="hub"]').click();
+    await expect(page.locator("#view-graph.active canvas")).toBeVisible();
+    await expect(page.getByRole("button", { name: "3D", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Structure", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#graph-svg")).toHaveAttribute("data-directory-scope", JSON.stringify(["Hub"]));
+    await expect(page.locator("#context-name")).toHaveText("Hub");
+
+    const snapshot = currentSnapshot(page);
+    expect(snapshot.view).toBe("map");
+    expect(snapshot.perspective).toBe("3d");
+    expect(snapshot.spatialLayout).toBe("structure");
+    expect([...snapshot.openDirectories]).toEqual(["Hub"]);
+    expect(snapshot.pinSet.entries).toEqual([]);
+    expect(snapshot.selectedNodeId).toBeNull();
+
+    // Back returns cleanly to the World Map (still in Structure); Forward returns to 3D Structure on Hub.
+    await page.goBack();
+    await expect(page.locator("#view-world.active")).toBeVisible();
+    await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+    await page.goForward();
+    await expect(page.locator("#view-graph.active canvas")).toBeVisible();
+    await expect(page.locator("#graph-svg")).toHaveAttribute("data-directory-scope", JSON.stringify(["Hub"]));
   });
 });

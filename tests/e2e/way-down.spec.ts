@@ -316,4 +316,23 @@ test.describe("The way down from the World Map", () => {
     expect(hops.at(-1)).toBe("Database/SqlServer/dbo.Payment.sql");
     await close();
   });
+
+  test("even in World Map Structure mode, Carries The Question overrides with 2D Flow when a thing carries wire files", async ({ browser }) => {
+    const { page, close } = await visit(browser, "question");
+    await page.locator("#view-world .world-tools").getByRole("button", { name: "Structure", exact: true }).click();
+    await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
+    await evidence(page).locator("a[data-open]").click();
+    await page.waitForSelector("#view-map.active .node-card");
+    await localMapStill(page);
+    const snapshot = currentSnapshot(page);
+    expect(snapshot.perspective).toBe("2d");
+    expect(snapshot.localLayout).toBe("flow");
+    expect(pinnedFiles(page)).toEqual(["Hub/App.config"]);
+    expect([...snapshot.openDirectories]).toEqual(["Hub"]);
+    await expect(page.locator('#view-map .node-card[data-id="Gateway/Web.config"]')).toHaveCount(1);
+    await expect(page.locator('#view-map .node-card[data-id="PaymentService/App.config"]')).toHaveCount(1);
+    await page.goBack();
+    await expect(page.locator("#view-world.active")).toBeVisible();
+    await close();
+  });
 });

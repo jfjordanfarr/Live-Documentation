@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/worldMap/way-down.test.ts`
-- Generated At: 2026-11-22T02:00:46.980Z
+- Generated At: 2026-12-06T07:25:58.381Z
 
 ## Authored
 ### Purpose
@@ -21,9 +21,15 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`graph.GraphFile`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
+- [`graph.LiveDocGraph`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
+- [`model.WorldPiece`](./model.ts.mdmd.md#symbol-worldpiece) (type-only)
 - [`model.WorldRoad`](./model.ts.mdmd.md#symbol-worldroad) (type-only)
 - [`way-down.WAY_DOWN_CARDS`](./way-down.ts.mdmd.md#symbol-way_down_cards)
 - [`way-down.heldFiles`](./way-down.ts.mdmd.md#symbol-heldfiles)
+- [`way-down.resolveDoorSymbol`](./way-down.ts.mdmd.md#symbol-resolvedoorsymbol)
+- [`way-down.resolveDoorTarget`](./way-down.ts.mdmd.md#symbol-resolvedoortarget)
+- [`way-down.resolveWorldThingEntry`](./way-down.ts.mdmd.md#symbol-resolveworldthingentry)
 - [`way-down.wireEndsOf`](./way-down.ts.mdmd.md#symbol-wireendsof)
 - [`way-down.wireFilesOf`](./way-down.ts.mdmd.md#symbol-wirefilesof)
 - `vitest` - `describe`, `expect`, `it`

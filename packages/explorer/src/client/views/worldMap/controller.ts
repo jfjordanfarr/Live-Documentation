@@ -10,7 +10,7 @@
 
 import { renderBoard, type Board } from "@live-documentation/engine/live-docs/board";
 import type { Ghost, ServedDoor } from "@live-documentation/engine/live-docs/boardGraph";
-import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import { escapeHtml } from "../../graph-helpers";
 import { activePalette, mix, whenPaletteChanges, type WorldForm } from "../../palette";
@@ -74,7 +74,7 @@ import {
   type Point3,
   type Screen
 } from "./projection";
-import { wireEndsOf, wireFilesOf } from "./way-down";
+import { resolveDoorSymbol, resolveDoorTarget, wireEndsOf, wireFilesOf, type ResolvedDoorTarget } from "./way-down";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -149,9 +149,16 @@ export interface WorldMapOptions {
   onOpenFile?: (file: string) => void;
   /**
    * Opens a thing's folder in the Local Map: the wheel past half the view, a double-click, or the link in its pinned
-   * panel. Where the way down carries the question, with the files that carry the thing's wires.
+   * panel. Where the way down carries the question, with the files that carry the thing's wires; carries the World
+   * Map's active Structure/Flow layout so entry routes scale-consistently.
    */
   onOpenThing?: (thing: OpenedThing) => void;
+  /**
+   * Opens a World Map door directly in the 2D Local Map in Flow layout, pinned and focused on its declaring file and
+   * real symbol (or primary calling file for a `uses` door): double-click a door ring, follow `open` in a pinned
+   * door's panel, or follow a served door in a pinned piece's `offers` list.
+   */
+  onOpenDoor?: (door: OpenedDoor) => void;
   /**
    * Whether a way down carries the question asked on the board (Tuning's Way Down, a trial of 2026-11-22), read at each
    * press and each panel drawn: a thing then opens with the files that carry its wires, a wire's pinned panel offers its
@@ -165,13 +172,22 @@ export interface WorldMapOptions {
 }
 
 /**
- * A thing as its way down hands it to the page: its board name, its folder, and, where the question is carried, every
- * file that carries its wires, in the order a picture should take them.
+ * A thing as its way down hands it to the page: its board name, its folder, the World Map's active layout at entry,
+ * and, where the question is carried, every file that carries its wires, in the order a picture should take them.
  */
 export interface OpenedThing {
   name: string;
   folder: string;
   wireFiles?: string[];
+  worldLayout?: WorldLayout;
+}
+
+/**
+ * A door as its way down hands it to the page: resolved to its declaring (or calling) file and real public symbol,
+ * together with the World Map's active layout at entry.
+ */
+export interface OpenedDoor extends ResolvedDoorTarget {
+  worldLayout?: WorldLayout;
 }
 
 interface Door {
@@ -238,6 +254,7 @@ export class WorldMapController {
   private readonly graph: LiveDocGraph;
   private readonly onOpenFile?: (file: string) => void;
   private readonly onOpenThing?: (thing: OpenedThing) => void;
+  private readonly onOpenDoor?: (door: OpenedDoor) => void;
   private readonly carriesQuestion: () => boolean;
   private readonly onOpenWire?: WorldMapOptions["onOpenWire"];
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
@@ -313,6 +330,7 @@ export class WorldMapController {
     this.graph = options.graph;
     this.onOpenFile = options.onOpenFile;
     this.onOpenThing = options.onOpenThing;
+    this.onOpenDoor = options.onOpenDoor;
     this.carriesQuestion = options.carriesQuestion ?? (() => false);
     this.onOpenWire = options.onOpenWire;
     this.onPinnedThing = options.onPinnedThing;
@@ -1819,9 +1837,20 @@ export class WorldMapController {
         packages.length ? `${packages.length} package${packages.length === 1 ? "" : "s"}` : "",
         references.length ? `${references.length} reference${references.length === 1 ? "" : "s"}` : ""
       ].filter(Boolean).join(", ");
-      const served = piece.doors.map((door) => (full
-        ? `<span class="f">${escapeHtml(door.name)} <span class="k">· ${escapeHtml(door.kind)}${door.file ? ` in ${this.fileLink(door.file, inside(door.file))}` : ", declared"}</span></span>`
-        : escapeHtml(door.name)));
+      const served = piece.doors.map((door) => {
+        if (!full) {
+          return escapeHtml(door.name);
+        }
+        if (!door.file) {
+          return `<span class="f">${escapeHtml(door.name)} <span class="k">· ${escapeHtml(door.kind)}, declared</span></span>`;
+        }
+        const symbol = resolveDoorSymbol(fileAt(this.graph.files, door.file), door.name, door.kind);
+        const doorLink = this.onOpenDoor
+          ? `<a href="#" class="door" data-open-served-piece="${escapeHtml(piece.name)}" data-open-served-name="${escapeHtml(door.name)}" data-open-served-kind="${escapeHtml(door.kind)}" data-open-served-file="${escapeHtml(door.file)}"${symbol ? ` data-open-served-symbol="${escapeHtml(symbol)}"` : ""}>${escapeHtml(door.name)}</a>`
+          : escapeHtml(door.name);
+        const symbolPart = symbol && symbol !== door.name ? ` · ${escapeHtml(symbol)}` : "";
+        return `<span class="f">${doorLink} <span class="k">· ${escapeHtml(door.kind)}${symbolPart} in ${this.fileLink(door.file, inside(door.file))}</span></span>`;
+      });
       const standsList = full && piece.standsOn.length ? `<div class="list">${piece.standsOn.map((item) => `<span class="f">${escapeHtml(item.label)} <span class="k">in ${this.fileLink(item.manifest, inside(item.manifest))}</span></span>`).join("")}</div>` : "";
       const named = piece.standsOn.length && !full ? `<div class="src">named in ${manifests.map((manifest) => this.fileLink(manifest, inside(manifest))).join(", ")}</div>` : "";
       // What the piece is, who it talks to, the way inside, and last its files, folded behind their count when pinned
@@ -1870,9 +1899,19 @@ export class WorldMapController {
       if (door.declared) {
         return { head: title(escapeHtml(door.label), "a door declared"), body: `<div class="k">a door ${this.pinLink("piece", door.piece)} promises on the board that nothing on the board uses; a thing that called it would draw a wire</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
       }
-      const served = door.role === "offers" ? this.model.pieces.find((candidate) => candidate.name === door.piece)?.doors.find((candidate) => candidate.name === door.label) : undefined;
-      const where = served?.file ? `<div class="src">in ${this.fileLink(served.file)}</div>` : "";
-      return { head: title(escapeHtml(door.label), door.role === "offers" ? "a door that offers" : "a door that uses"), body: `<div class="k">${escapeHtml(door.sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}` };
+      const target = this.doorTarget(door);
+      const where = target
+        ? target.symbol && target.symbol !== door.label
+          ? `<div><span class="k">symbol</span> ${escapeHtml(target.symbol)} <span class="k">in</span> ${this.fileLink(target.file)}</div>`
+          : `<div class="src">in ${this.fileLink(target.file)}</div>`
+        : "";
+      const openLabel = target?.symbol && target.symbol !== door.label
+        ? `open ${target.symbol} in Local Map`
+        : "open in Local Map";
+      const open = full && target && this.onOpenDoor
+        ? `<a href="#" class="open" data-open-door="${escapeHtml(door.key)}">${escapeHtml(openLabel)}</a>`
+        : "";
+      return { head: title(escapeHtml(door.label), door.role === "offers" ? "a door that offers" : "a door that uses"), body: `<div class="k">${escapeHtml(door.sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${open}` };
     }
     if (h.kind === "region") {
       const region = this.model.regions.find((candidate) => candidate.name === h.id);
@@ -1969,7 +2008,49 @@ export class WorldMapController {
       const centre = this.lidCorners(name).reduce<Point2>((sum, p) => [sum[0] + p[0] / 4, sum[1] + p[1] / 4], [0, 0]);
       this.zoomBy((0.3 * width) / span, centre[0], centre[1]);
     }
-    this.onOpenThing({ name: piece.name, folder: piece.folder, ...(carries ? { wireFiles: wireFilesOf(this.model, piece.name) } : null) });
+    this.onOpenThing({ name: piece.name, folder: piece.folder, worldLayout: this.layout, ...(carries ? { wireFiles: wireFilesOf(this.model, piece.name) } : null) });
+  }
+
+  /** Resolves a drawn door on the board to its declaring (or calling) file and real symbol in the graph. */
+  private doorTarget(door: Door): ResolvedDoorTarget | null {
+    return resolveDoorTarget(this.model, this.graph, door);
+  }
+
+  /**
+   * Enters a door by its board key, drifting into the 2D Local Map in Flow layout pinned to its declaring symbol
+   * (or primary calling file for a `uses` door); if nothing in the graph backs it (a ghost or declared-only door),
+   * pins the door instead so its panel says why.
+   */
+  enterDoor(key: string): void {
+    const door = this.doors.find((candidate) => candidate.key === key);
+    if (!door) {
+      return;
+    }
+    const target = this.doorTarget(door);
+    if (!target) {
+      this.pin({ kind: "door", id: door.key });
+      return;
+    }
+    if (!this.onOpenDoor) {
+      return;
+    }
+    this.hover = null;
+    if (!this.carriesQuestion()) {
+      this.unpin(false);
+    }
+    this.onOpenDoor({ ...target, worldLayout: this.layout });
+  }
+
+  /** Enters a file-backed served door directly from a piece's pinned panel `offers` list. */
+  private enterServedDoor(piece: string, name: string, kind: string | undefined, file: string, symbol: string | undefined): void {
+    if (!this.onOpenDoor || !fileAt(this.graph.files, file)) {
+      return;
+    }
+    this.hover = null;
+    if (!this.carriesQuestion()) {
+      this.unpin(false);
+    }
+    this.onOpenDoor({ name, ...(kind ? { kind } : {}), piece, role: "offers", file, ...(symbol ? { symbol } : {}), worldLayout: this.layout });
   }
 
   /** Opens a wire as the files at its two ends, from the link in its pinned panel; the wire stays pinned on the board. */
@@ -2097,7 +2178,7 @@ export class WorldMapController {
         // The panel waited out the turn or the pan where it stood; it takes its place again now.
         this.showEvidence(this.pinned ?? this.hover);
       } else if (drag && !drag.moved && !drag.orbit) {
-        const h = this.hoverAt(drag.target, true);
+        const h = this.hoverAt(drag.target);
         if (h) {
           this.pin(h);
         } else {
@@ -2129,6 +2210,11 @@ export class WorldMapController {
     }, { passive: false });
 
     on(svg, "dblclick", () => {
+      const door = this.lastPressed?.closest<SVGElement>("[data-door]")?.dataset.door;
+      if (door) {
+        this.enterDoor(door);
+        return;
+      }
       const piece = this.lastPressed?.closest<SVGElement>(".w-piece")?.dataset.piece;
       if (piece) {
         this.enter(piece);
@@ -2238,7 +2324,7 @@ export class WorldMapController {
     });
 
     on(this.evidence, "click", (event: MouseEvent) => {
-      const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[data-pin-id], a[data-file], a[data-open], a[data-open-road]");
+      const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[data-pin-id], a[data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-served-file]");
       if (!anchor) {
         return;
       }
@@ -2247,6 +2333,18 @@ export class WorldMapController {
       if (anchor.dataset.open !== undefined) {
         event.preventDefault();
         this.enter(anchor.dataset.open);
+      } else if (anchor.dataset.openDoor !== undefined) {
+        event.preventDefault();
+        this.enterDoor(anchor.dataset.openDoor);
+      } else if (anchor.dataset.openServedFile !== undefined) {
+        event.preventDefault();
+        this.enterServedDoor(
+          anchor.dataset.openServedPiece ?? "",
+          anchor.dataset.openServedName ?? "",
+          anchor.dataset.openServedKind || undefined,
+          anchor.dataset.openServedFile,
+          anchor.dataset.openServedSymbol || undefined
+        );
       } else if (anchor.dataset.openRoad !== undefined) {
         event.preventDefault();
         this.openWire(anchor.dataset.openRoad);
@@ -2359,7 +2457,7 @@ export class WorldMapController {
     }
   }
 
-  private hoverAt(target: Element, forClick = false): Hover | null {
+  private hoverAt(target: Element): Hover | null {
     const door = target.closest<SVGElement>("[data-door]");
     const road = target.closest<SVGElement>("[data-road]");
     const crossing = target.closest<SVGElement>("[data-crossing]");
@@ -2367,7 +2465,7 @@ export class WorldMapController {
     const piece = target.closest<SVGElement>(".w-piece");
     const region = target.closest<SVGElement>("[data-region]");
     if (door?.dataset.door) {
-      return forClick && door.dataset.piece ? { kind: "piece", id: door.dataset.piece } : { kind: "door", id: door.dataset.door };
+      return { kind: "door", id: door.dataset.door };
     }
     if (road?.dataset.road) {
       return { kind: "road", id: road.dataset.road };
@@ -2450,6 +2548,11 @@ export class WorldMapController {
     }
     this.world.dataset.theme = this.theme;
     this.syncButtons();
+  }
+
+  /** The board's active layout: Structure or Flow. */
+  currentLayout(): WorldLayout {
+    return this.layout;
   }
 
   /**
@@ -2589,7 +2692,7 @@ export class WorldMapController {
 <h4>Structure and Flow</h4><p><b>Flow</b> draws every wire, stand line and crossing. <b>Structure</b> draws none, and nothing on the board moves: a thing you hover or pin shows its own, and <b>built on</b> still lays out what things share.</p>
 <h4>What a thing stands on</h4><p>The strands under a thing are what it is built with: another thing's code, drawn as a dotted line on the board to that thing, and the packages its manifests name. No call crosses these while the things run. <b>built on</b> lays out what two or more things share.</p>
 <h4>Pinned</h4><p>A hover peeks; a click pins. In a pinned panel every name is a link: a thing pins it, a file opens it in the Local Map.</p>
-<h4>Inside a thing</h4><p>Wheel into a thing, double-click it, or follow <b>open</b> in its pinned panel: it opens in the Local Map, its folders as membranes. World Map in the sidebar leads back to the board.</p>
+<h4>Inside a thing</h4><p>Wheel into a thing, double-click it, or follow <b>open</b> in its pinned panel: in <b>Structure</b> it opens in the 3D Local Map on its folder; in <b>Flow</b> it opens in the Local Map. Double-click a door, or follow <b>open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or World Map in the sidebar leads back to the board.</p>
 <h4>Moving around</h4><p>Drag to pan. Right-drag or <kbd>Shift</kbd>-drag to orbit. Wheel to zoom. Drag a thing to move it; <b>save board</b> writes the positions into the board text.</p>
 <p><kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>T</kbd> top-down · <kbd>F</kbd> fit · <kbd>U</kbd> built on · <kbd>G</kbd> snap · <kbd>D</kbd> dark · <kbd>R</kbd> reset, and again to put back · <kbd>Esc</kbd> let go</p><p>The keys work while the board has the keyboard: click it, or <kbd>Tab</kbd> to it.</p>
 <button data-act="tour">walk me through it</button>`;
@@ -2729,9 +2832,18 @@ export class WorldMapController {
         const p = toScreen(this.screen, project(this.camera, this.pivot, placed.cx, placed.cy, placed.z0 + placed.h / 2));
         return [p[0] + this.svgLeft(), p[1] + this.svgTop()];
       },
+      doorPointOf: (key) => {
+        const door = this.doors.find((candidate) => candidate.key === key);
+        if (!door) {
+          return null;
+        }
+        const p = toScreen(this.screen, project(this.camera, this.pivot, door.anchor.p[0], door.anchor.p[1], door.anchor.p[2]));
+        return [p[0] + this.svgLeft(), p[1] + this.svgTop()];
+      },
       lidCorners: (name) => this.lidCorners(name),
       pointInLid: (name, sx, sy) => pointInPolygon(this.lidCorners(name), [sx, sy]),
-      enter: (name) => this.enter(name)
+      enter: (name) => this.enter(name),
+      enterDoor: (key) => this.enterDoor(key)
     };
   }
 }
@@ -2764,9 +2876,13 @@ export interface WorldMapApi {
   doors: () => string[];
   tokens: () => string[];
   screenPointOf: (name: string) => Point2;
+  /** Screen coordinates of a drawn door port by its key, or `null` if absent. */
+  doorPointOf: (key: string) => Point2 | null;
   lidCorners: (name: string) => Point2[];
   pointInLid: (name: string, sx: number, sy: number) => boolean;
   enter: (name: string) => void;
+  /** Enters a door by its key into the 2D Local Map in Flow layout, pinned to its symbol. */
+  enterDoor: (key: string) => void;
 }
 
 // ============================================================================

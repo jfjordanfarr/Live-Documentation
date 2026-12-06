@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/index.ts`
-- Generated At: 2026-11-22T07:12:56.782Z
+- Generated At: 2026-12-06T07:25:58.290Z
 
 ## Authored
 ### Purpose
@@ -16,11 +16,31 @@ The World Map view's door: reads the bundle's board text, refuses it with a note
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `OpenedDoor` {#symbol-openeddoor}
+- Type: type (type-only)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L14)
+
 #### `OpenedThing` {#symbol-openedthing}
 - Type: type (type-only)
 - Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L14)
 
+#### `WorldLayout` {#symbol-worldlayout}
+- Type: type (type-only)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L14)
+
 #### `heldFiles` {#symbol-heldfiles}
+- Type: unknown
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
+
+#### `resolveDoorSymbol` {#symbol-resolvedoorsymbol}
+- Type: unknown
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
+
+#### `resolveDoorTarget` {#symbol-resolvedoortarget}
+- Type: unknown
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
+
+#### `resolveWorldThingEntry` {#symbol-resolveworldthingentry}
 - Type: unknown
 - Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
 
@@ -33,14 +53,14 @@ What the World Map view is given: where to draw, the graph, the bundle's board w
 
 #### `WorldMapView` {#symbol-worldmapview}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L35)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L37)
 
 ##### `WorldMapView` — Summary
 The World Map view as the client holds it: drawn, disposed, and driven by tests through its handle.
 
 #### `createWorldMapView` {#symbol-createworldmapview}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L47)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L51)
 - Returns: [`WorldMapView`](#symbol-worldmapview)
 - Parameters: `options`: [`WorldMapViewOptions`](#symbol-worldmapviewoptions)
 
@@ -55,12 +75,17 @@ Creates the World Map over the bundle's board, or a note saying the bundle has n
 - [`boardGraph.deriveBoardGraph`](../../../../../engine/src/live-docs/boardGraph.ts.mdmd.md#symbol-deriveboardgraph)
 - [`document.LiveDocSyntaxError`](../../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedocsyntaxerror)
 - [`graph.LiveDocGraph`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
+- [`controller.OpenedDoor`](./controller.ts.mdmd.md#symbol-openeddoor) (type-only)
 - [`controller.OpenedThing`](./controller.ts.mdmd.md#symbol-openedthing) (type-only)
+- [`controller.WorldLayout`](./controller.ts.mdmd.md#symbol-worldlayout) (type-only)
 - [`controller.WorldMapApi`](./controller.ts.mdmd.md#symbol-worldmapapi) (type-only)
 - [`controller.WorldMapController`](./controller.ts.mdmd.md#symbol-worldmapcontroller)
 - [`controller.WorldMapOptions`](./controller.ts.mdmd.md#symbol-worldmapoptions) (type-only)
 - [`model.buildWorldModel`](./model.ts.mdmd.md#symbol-buildworldmodel)
 - [`way-down.heldFiles`](./way-down.ts.mdmd.md#symbol-heldfiles) (re-export)
+- [`way-down.resolveDoorSymbol`](./way-down.ts.mdmd.md#symbol-resolvedoorsymbol) (re-export)
+- [`way-down.resolveDoorTarget`](./way-down.ts.mdmd.md#symbol-resolvedoortarget) (re-export)
+- [`way-down.resolveWorldThingEntry`](./way-down.ts.mdmd.md#symbol-resolveworldthingentry) (re-export)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

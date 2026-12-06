@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-06T06:01:36.012Z
+- Generated At: 2026-12-06T07:25:55.679Z
 
 ## Authored
 ### Purpose
@@ -230,9 +230,12 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`webgl-support.webglKnown`](./views/webgl-support.ts.mdmd.md#symbol-webglknown)
 - [`webgl-support.webglOffered`](./views/webgl-support.ts.mdmd.md#symbol-webgloffered)
 - [`webgl-support.whenIdle`](./views/webgl-support.ts.mdmd.md#symbol-whenidle)
+- [`index.OpenedDoor`](./views/worldMap/index.ts.mdmd.md#symbol-openeddoor) (type-only)
 - [`index.OpenedThing`](./views/worldMap/index.ts.mdmd.md#symbol-openedthing) (type-only)
+- [`index.WorldLayout`](./views/worldMap/index.ts.mdmd.md#symbol-worldlayout) (type-only)
 - [`index.createWorldMapView`](./views/worldMap/index.ts.mdmd.md#symbol-createworldmapview)
 - [`index.heldFiles`](./views/worldMap/index.ts.mdmd.md#symbol-heldfiles)
+- [`index.resolveWorldThingEntry`](./views/worldMap/index.ts.mdmd.md#symbol-resolveworldthingentry)
 - [`graph.explorerGraphOf`](../shared/graph.ts.mdmd.md#symbol-explorergraphof)
 - [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - [`template.context-name`](../shared/template.html.mdmd.md#symbol-context-name)

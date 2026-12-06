@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/world-map-estate.spec.ts`
-- Generated At: 2026-11-22T07:12:59.451Z
+- Generated At: 2026-12-06T07:26:01.981Z
 
 ## Authored
 ### Purpose
@@ -32,7 +32,9 @@ _No public symbols detected_
 - [`design-audit.textBoxes`](./design-audit.ts.mdmd.md#symbol-textboxes)
 - [`design-audit.textOverShapes`](./design-audit.ts.mdmd.md#symbol-textovershapes)
 - [`design-audit.truncations`](./design-audit.ts.mdmd.md#symbol-truncations)
+- [`search-bar.currentSnapshot`](./search-bar.ts.mdmd.md#symbol-currentsnapshot)
 - [`still-picture.LOCAL_MAP`](./still-picture.ts.mdmd.md#symbol-local_map)
+- [`still-picture.localMapStill`](./still-picture.ts.mdmd.md#symbol-localmapstill)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

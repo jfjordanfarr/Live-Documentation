@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/controller.ts`
-- Generated At: 2026-12-06T05:48:12.522Z
+- Generated At: 2026-12-06T07:25:58.276Z
 
 ## Authored
 ### Purpose
@@ -63,22 +63,31 @@ What the controller is given: where to draw, the board and its join, the graph, 
 
 #### `OpenedThing` {#symbol-openedthing}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L171)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L178)
 
 ##### `OpenedThing` — Summary
-A thing as its way down hands it to the page: its board name, its folder, and, where the question is carried, every
-file that carries its wires, in the order a picture should take them.
+A thing as its way down hands it to the page: its board name, its folder, the World Map's active layout at entry,
+and, where the question is carried, every file that carries its wires, in the order a picture should take them.
+
+#### `OpenedDoor` {#symbol-openeddoor}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L189)
+- Extends: [`ResolvedDoorTarget`](./way-down.ts.mdmd.md#symbol-resolveddoortarget)
+
+##### `OpenedDoor` — Summary
+A door as its way down hands it to the page: resolved to its declaring (or calling) file and real public symbol,
+together with the World Map's active layout at entry.
 
 #### `WorldMapController` {#symbol-worldmapcontroller}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L233)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L249)
 
 ##### `WorldMapController` — Summary
 Draws a board and answers the pointer.
 
 #### `WorldMapApi` {#symbol-worldmapapi}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2740)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2852)
 
 ##### `WorldMapApi` — Summary
 The handle a test or a screenshot script drives, at `window.__worldMap`.
@@ -91,6 +100,7 @@ The handle a test or a screenshot script drives, at `window.__worldMap`.
 - [`boardGraph.Ghost`](../../../../../engine/src/live-docs/boardGraph.ts.mdmd.md#symbol-ghost) (type-only)
 - [`boardGraph.ServedDoor`](../../../../../engine/src/live-docs/boardGraph.ts.mdmd.md#symbol-serveddoor) (type-only)
 - [`graph.LiveDocGraph`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
+- [`graph.fileAt`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-fileat)
 - [`graph-helpers.escapeHtml`](../../graph-helpers.ts.mdmd.md#symbol-escapehtml)
 - [`palette.WorldForm`](../../palette.ts.mdmd.md#symbol-worldform) (type-only)
 - [`palette.activePalette`](../../palette.ts.mdmd.md#symbol-activepalette)
@@ -165,6 +175,9 @@ The handle a test or a screenshot script drives, at `window.__worldMap`.
 - [`projection.toScreen`](./projection.ts.mdmd.md#symbol-toscreen)
 - [`projection.unproject`](./projection.ts.mdmd.md#symbol-unproject)
 - [`projection.zoomAt`](./projection.ts.mdmd.md#symbol-zoomat)
+- [`way-down.ResolvedDoorTarget`](./way-down.ts.mdmd.md#symbol-resolveddoortarget) (type-only)
+- [`way-down.resolveDoorSymbol`](./way-down.ts.mdmd.md#symbol-resolvedoorsymbol)
+- [`way-down.resolveDoorTarget`](./way-down.ts.mdmd.md#symbol-resolvedoortarget)
 - [`way-down.wireEndsOf`](./way-down.ts.mdmd.md#symbol-wireendsof)
 - [`way-down.wireFilesOf`](./way-down.ts.mdmd.md#symbol-wirefilesof)
 <!-- LIVE-DOC:END Dependencies -->

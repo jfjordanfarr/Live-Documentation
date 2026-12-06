@@ -9,7 +9,12 @@
  * the controller hands what this returns to the page, which pins it in the Local Map.
  */
 
-import type { WorldModel, WorldRoad } from "./model";
+import { symbolDoors } from "@live-documentation/engine/live-docs/board";
+import type { Ghost, ServedDoor } from "@live-documentation/engine/live-docs/boardGraph";
+import { symbolName } from "@live-documentation/engine/live-docs/document";
+import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+
+import type { WorldLayout, WorldModel, WorldRoad } from "./model";
 
 /**
  * How many cards one way down's picture is asked to hold: the files it pins and every file a line joins to one of them,
@@ -99,4 +104,214 @@ export function heldFiles(files: readonly string[], neighbours: (file: string) =
     }
   });
   return { files: held.length > 0 ? held : files.slice(0, 1), total: files.length };
+}
+
+// ============================================================================
+// Door-to-symbol resolution and scale-consistent World → Local entry routing
+// ============================================================================
+
+/** The minimum door fields needed to resolve a World Map door to its graph target. */
+export interface DoorDescriptor {
+  piece: string;
+  role: "offers" | "uses";
+  label: string;
+  roads: readonly string[];
+  ghost?: Ghost;
+  declared?: ServedDoor;
+}
+
+/** A World Map door resolved to its declaring (or calling) file and real symbol in the graph. */
+export interface ResolvedDoorTarget {
+  /** The door's board name (e.g., `"POST api/payments"`, `"dbo.usp_PostPayment"`, `"to gateway"`). */
+  name: string;
+  /** The opening kind when known (e.g., `"route"`, `"service-contract"`, `"procedure"`, `"address"`). */
+  kind?: string;
+  /** The board piece that carries the door. */
+  piece: string;
+  /** Whether the door offers an opening or uses another piece's opening. */
+  role: "offers" | "uses";
+  /** The workspace-relative file path in the graph. */
+  file: string;
+  /** The real public symbol heading (`symbol.name`) that declares the opening, when resolved. */
+  symbol?: string;
+}
+
+/**
+ * Resolves a door's name (and optional opening kind) to the real public symbol on `file` that declares it:
+ * matches both standalone opening symbols (SQL procedures/tables, config addresses) and real symbols carrying
+ * `openings` (controller actions, WCF/ASMX services) via {@link symbolDoors}, returning the full documented
+ * heading (`symbol.name`) used by Local Map symbol pins and rows.
+ */
+export function resolveDoorSymbol(file: GraphFile | undefined, doorName: string, doorKind?: string): string | undefined {
+  if (!file) {
+    return undefined;
+  }
+  if (doorKind) {
+    const exact = file.symbols.find((symbol) =>
+      symbolDoors(symbol).some((door) => door.name === doorName && door.kind === doorKind)
+    );
+    if (exact) {
+      return exact.name;
+    }
+  }
+  const byDoor = file.symbols.find((symbol) =>
+    symbolDoors(symbol).some((door) => door.name === doorName)
+  );
+  if (byDoor) {
+    return byDoor.name;
+  }
+  const byName = file.symbols.find((symbol) =>
+    symbol.name === doorName
+    || symbolName(symbol) === doorName
+    || (symbol.openings ?? []).some((opening) => opening.name === doorName)
+  );
+  return byName?.name;
+}
+
+/**
+ * Resolves a World Map door to its graph file and real symbol, or `null` when nothing in the graph backs it
+ * (ghost doors, board-declared promises without files, or declared-only wires).
+ */
+export function resolveDoorTarget(
+  model: Pick<WorldModel, "pieces" | "roads">,
+  graph: Pick<LiveDocGraph, "files">,
+  door: DoorDescriptor
+): ResolvedDoorTarget | null {
+  if (door.ghost || door.declared) {
+    return null;
+  }
+  const roads = door.roads
+    .map((id) => model.roads.find((candidate) => candidate.id === id))
+    .filter((road): road is WorldRoad => road !== undefined);
+
+  if (door.role === "offers") {
+    const piece = model.pieces.find((candidate) => candidate.name === door.piece);
+    const roadKind = roads.find((road) => road.door?.kind)?.door?.kind;
+    const served = (roadKind
+      ? piece?.doors.find((candidate) => candidate.file !== undefined && candidate.name === door.label && candidate.kind === roadKind)
+      : undefined)
+      ?? piece?.doors.find((candidate) => candidate.file !== undefined && candidate.name === door.label);
+    if (served?.file) {
+      const graphFile = fileAt(graph.files, served.file);
+      if (graphFile) {
+        const symbol = resolveDoorSymbol(graphFile, served.name, served.kind);
+        return {
+          name: served.name,
+          kind: served.kind,
+          piece: door.piece,
+          role: "offers",
+          file: served.file,
+          ...(symbol ? { symbol } : {})
+        };
+      }
+    }
+    const targets = [...new Set(roads.flatMap((road) => road.lines.map((line) => line.to)))].filter((file) => fileAt(graph.files, file) !== undefined);
+    for (const file of targets) {
+      const symbol = resolveDoorSymbol(fileAt(graph.files, file), door.label, roadKind);
+      if (symbol) {
+        return {
+          name: door.label,
+          ...(roadKind ? { kind: roadKind } : {}),
+          piece: door.piece,
+          role: "offers",
+          file,
+          symbol
+        };
+      }
+    }
+    if (targets.length > 0) {
+      return {
+        name: door.label,
+        ...(roadKind ? { kind: roadKind } : {}),
+        piece: door.piece,
+        role: "offers",
+        file: targets[0]
+      };
+    }
+    return null;
+  }
+
+  // Consumer ("uses") door: pick the primary calling file behind the door's roads (most edges first, then path order).
+  const edges = new Map<string, number>();
+  for (const road of roads) {
+    for (const line of road.lines) {
+      if (fileAt(graph.files, line.from) !== undefined) {
+        edges.set(line.from, (edges.get(line.from) ?? 0) + 1);
+      }
+    }
+  }
+  const primaryCaller = [...edges].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+  if (!primaryCaller) {
+    return null;
+  }
+  return {
+    name: door.label,
+    piece: door.piece,
+    role: "uses",
+    file: primaryCaller
+  };
+}
+
+/** Local Map perspective chosen by World Map entry routing. */
+export type EntryPerspective = "2d" | "3d";
+
+/** Local Map arrangement chosen by World Map entry routing. */
+export type EntryLocalLayout = "structure" | "flow";
+
+/** Inputs to {@link resolveWorldThingEntry}. */
+export interface WorldThingEntryInput {
+  /** World Map layout active at entry (`"structure"` or `"flow"`). */
+  worldLayout: WorldLayout;
+  /** Number of wire-bearing files carried by Tuning's Way Down (`0` under Folder Alone or when a thing has no file-backed wires). */
+  wireFilesCount: number;
+  /** The viewer's current/remembered Local Map perspective. */
+  currentPerspective: EntryPerspective;
+  /** The viewer's current 3D Local Map layout. */
+  currentSpatialLayout: EntryLocalLayout;
+  /** The viewer's 2D directory layout preference (Tuning → Opened Directory). */
+  directoryLayout: EntryLocalLayout;
+}
+
+/** The Local Map destination chosen when entering a World Map system tile (not through a door). */
+export interface WorldThingEntryPlan {
+  /** Requested perspective (`"3d"` degrades to `"2d"` automatically where WebGL is unavailable). */
+  perspective: EntryPerspective;
+  /** Effective 2D Local Map layout (`"flow"` for wire-bearing questions; `"structure"` for Structure fallback; `directoryLayout` otherwise). */
+  localLayout: EntryLocalLayout;
+  /** Effective 3D Local Map layout (`"structure"` for World Map Structure tile entry; preserves `currentSpatialLayout` otherwise). */
+  spatialLayout: EntryLocalLayout;
+}
+
+/**
+ * Scale-consistent World Map → Local Map entry routing for a system tile (not through a door):
+ *
+ * - **Wire-bearing question (`wireFilesCount > 0`, Tuning's Way Down = Carries The Question)**:
+ *   Always lands in **2D Flow** so the pinned doorway files and their neighbours' wires draw and frame together.
+ * - **World Map in `Structure` mode** (without a wire-bearing override):
+ *   Lands in **3D Structure** (falling back to 2D Structure where WebGL is refused) scoped to the system's folder —
+ *   coming in from above through the 3D directory shells.
+ * - **World Map in `Flow` mode** (Folder Alone / no wire files):
+ *   Preserves the viewer's remembered Local Map perspective (`2D` by default, or `3D` when explicitly chosen via
+ *   `mode=3d` / prior navigation) and layout preferences (`directoryLayout` in 2D, `currentSpatialLayout` in 3D).
+ */
+export function resolveWorldThingEntry(input: WorldThingEntryInput): WorldThingEntryPlan {
+  if (input.wireFilesCount > 0) {
+    return {
+      perspective: "2d",
+      localLayout: "flow",
+      spatialLayout: input.currentSpatialLayout
+    };
+  }
+  if (input.worldLayout === "structure") {
+    return {
+      perspective: "3d",
+      localLayout: "structure",
+      spatialLayout: "structure"
+    };
+  }
+  return {
+    perspective: input.currentPerspective,
+    localLayout: input.directoryLayout,
+    spatialLayout: input.currentSpatialLayout
+  };
 }

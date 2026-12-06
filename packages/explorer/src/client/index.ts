@@ -61,7 +61,7 @@ import { clearRetainedDirectory, describeRetained, newestRetained, reconcileReta
 import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
-import { createWorldMapView, heldFiles, type OpenedThing } from "./views/worldMap";
+import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldLayout } from "./views/worldMap";
 
 // The scanning page's scan runs in a worker made from the page's own script, which holds this module too and has no
 // document (`scan-worker.ts`, 2026-12-04): there this module only declares.
@@ -610,24 +610,48 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
    * Lands a way down on the Local Map: the files given pinned and nothing else, the directories given opened, framed with
    * the cards the lines of what was brought reach; where more files carry the question than one picture is asked to
    * hold, the report above the map says how many of them are pinned, and the page's status region says it once.
+   *
+   * Scale-consistent World → Local entry matrix (owner, 2026-12-05 Turn 9 & 2026-12-06 Turn 2):
+   * - Door entry (`openDoorInLocalMap`): always 2D Local Map in Flow layout, pinned & focused on the exact declaring symbol.
+   * - System tile with wire-bearing question (`files.length > 0`): 2D Local Map in Flow layout, doorway files pinned + framed.
+   * - System tile from World Map Structure (no wire-bearing override): 3D Local Map in Structure layout scoped to the folder
+   *   (degrading to 2D Structure if WebGL is unavailable).
+   * - System tile from World Map Flow (Folder Alone / no wire files): remembered perspective, folder scoped in viewer layout.
+   * - Wire entry (`openWireInLocalMap`): 2D Local Map in Flow layout, caller + server files pinned + framed.
    */
-  const landWayDown = (files: readonly string[], directories: readonly string[], frame: { card: string } | { directory: string } | null, left: string | null): void => {
+  const landWayDown = (
+    files: readonly string[],
+    directories: readonly string[],
+    frame: { card: string } | { directory: string } | null,
+    left: string | null,
+    worldLayout: WorldLayout = "flow"
+  ): void => {
     leavePath();
     state.discovery = null;
     state.pins = files.reduce((pins, file) => retainFile(pins, file), EMPTY_PIN_SET);
     state.openDirectories = new Set(directories);
+    state.openConnected = new Set();
     state.selectedNode = null;
     closeInspection(false);
-    // When a way down carries wire-bearing door files (Carries The Question), open in Flow so those wires draw and frame
-    // the thing with its neighbours; Folder Alone opens in the viewer's directory layout (default Structure).
-    localView.setEffectiveLayout(files.length > 0 ? "flow" : state.tuning.localMap.directoryLayout);
+    const entry = resolveWorldThingEntry({
+      worldLayout,
+      wireFilesCount: files.length,
+      currentPerspective: state.perspective,
+      currentSpatialLayout: state.spatialLayout,
+      directoryLayout: state.tuning.localMap.directoryLayout
+    });
+    state.spatialLayout = entry.spatialLayout;
+    localView.setEffectiveLayout(entry.localLayout);
     // The line that counts what is not pinned stands before the map is drawn, so that the arrival is framed in the room
     // the line leaves it: set after, the line pushed the map down and the opened folder's label under itself.
     wayDownNote = left ? { pins: pinsKey(), text: left } : null;
-    changePerspective(state.perspective, null);
-    // What carries a question is framed with what its lines reach; a folder opened alone arrives as it always has.
+    changePerspective(entry.perspective, null);
+    // What carries a question is framed with what its lines reach; a folder entered in 3D frames its directory scope.
     if (frame && state.perspective === "2d") localView.arriveWithLines(frame);
-    else if (frame) forceGraphView.fit();
+    else if (state.perspective === "3d") {
+      if (directories.length === 1 && files.length === 0) forceGraphView.focusDirectory(directories[0]);
+      else if (frame) forceGraphView.fit();
+    }
     if (left) announce(left);
     persistExploration();
   };
@@ -646,10 +670,40 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     return heldFiles(files.filter(file => nodesById.has(file)), file => [...wired.dependents(file), ...wired.dependencies(file)], least);
   };
 
-  // Opening a thing is a new Local Map scope, rendered in the remembered representation.
+  // Opening a thing is a new Local Map scope routed scale-consistently by World Map mode and Tuning's Way Down.
   const openThingInLocalMap = (thing: OpenedThing): void => {
     const held = heldOf(thing.wireFiles ?? [], 0);
-    landWayDown(held.files, [thing.folder], thing.wireFiles ? { directory: thing.folder } : null, leftWords(held.files.length, held.total, `${thing.name}'s wires`));
+    landWayDown(
+      held.files,
+      [thing.folder],
+      thing.wireFiles ? { directory: thing.folder } : null,
+      leftWords(held.files.length, held.total, `${thing.name}'s wires`),
+      thing.worldLayout ?? worldMapView.layout()
+    );
+  };
+
+  /**
+   * Drifts through a World Map door straight into the 2D Local Map in Flow layout, pinned and focused on the exact
+   * declaring symbol (or calling file for a `uses` door) so the doorway's inbound and outbound connections draw at once.
+   */
+  const openDoorInLocalMap = (door: OpenedDoor): void => {
+    const node = nodesById.get(door.file);
+    if (!node) return;
+    leavePath();
+    state.discovery = null;
+    state.openDirectories = new Set();
+    state.openConnected = new Set();
+    const pinSymbol = door.symbol ?? "*";
+    state.pins = door.symbol
+      ? pressSymbol(EMPTY_PIN_SET, node.id, door.symbol)
+      : retainFile(EMPTY_PIN_SET, node.id);
+    state.retentionOrder = [retainedKey({ kind: "pin", pin: { nodeId: node.id, symbol: pinSymbol } })];
+    closeInspection(false);
+    wayDownNote = null;
+    localView.setEffectiveLayout("flow");
+    changePerspective("2d", node);
+    localView.focusNode(node.id, door.symbol);
+    persistExploration();
   };
 
   /** A wire opens as the files at its two ends, both pinned: the file that calls and the file that serves. */
@@ -670,6 +724,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       }
     },
     onOpenThing: openThingInLocalMap,
+    onOpenDoor: openDoorInLocalMap,
     carriesQuestion,
     onOpenWire: openWireInLocalMap,
     onPinnedThing: thing => {

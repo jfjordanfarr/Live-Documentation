@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import type { WorldRoad } from "./model";
-import { WAY_DOWN_CARDS, heldFiles, wireEndsOf, wireFilesOf } from "./way-down";
+import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+
+import type { WorldPiece, WorldRoad } from "./model";
+import {
+  WAY_DOWN_CARDS,
+  heldFiles,
+  resolveDoorSymbol,
+  resolveDoorTarget,
+  resolveWorldThingEntry,
+  wireEndsOf,
+  wireFilesOf
+} from "./way-down";
 
 /** A wire as the board's join gives it: who calls or stands on whom, and the file-level edges behind it, caller first. */
 function road(from: string, to: string, kind: WorldRoad["kind"], lines: Array<[string, string]>): WorldRoad {
@@ -110,5 +120,243 @@ describe("what one way down pins", () => {
 
   it("pins a wire's first two whatever they bring: the file that calls and the file that serves", () => {
     expect(heldFiles(["hub", "shared", "light"], of, 2).files).toEqual(["hub", "shared"]);
+  });
+});
+
+function graphFile(codePath: string, symbols: GraphFile["symbols"]): GraphFile {
+  return {
+    codePath,
+    docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
+    layer: 4,
+    entries: [],
+    authored: "",
+    symbols,
+    dependencies: [],
+    edges: [],
+    outbound: [],
+    inbound: []
+  };
+}
+
+function symbol(
+  name: string,
+  kind: string,
+  openings?: Array<{ name: string; kind: string }>
+): GraphFile["symbols"][number] {
+  return {
+    name,
+    kind,
+    flags: [],
+    ...(openings ? { openings } : {}),
+    references: [],
+    sections: []
+  };
+}
+
+describe("resolving a World Map door to its declaring symbol and file", () => {
+  const controller = graphFile("Gateway/Controllers/PaymentsController.cs", [
+    symbol("PaymentsController", "class"),
+    symbol("Post", "method", [{ name: "POST api/payments", kind: "route" }]),
+    symbol("Get", "method", [{ name: "GET api/payments/{paymentId}", kind: "route" }])
+  ]);
+  const hubService = graphFile("Hub/PaymentHub.cs", [
+    symbol("PaymentHub", "class", [{ name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }]),
+    symbol("PostPayment", "method")
+  ]);
+  const hubConfig = graphFile("Hub/App.config", [
+    symbol("Estate.Hub.PaymentHub", "service"),
+    symbol("net.tcp://hub.onprem.example:8731/PaymentHub", "address")
+  ]);
+  const storedProc = graphFile("Database/SqlServer/dbo.usp_PostPayment.sql", [
+    symbol("dbo.usp_PostPayment", "procedure")
+  ]);
+  const overloaded = graphFile("Api/OverloadsController.cs", [
+    symbol("Send (method overload 1)", "method", [{ name: "POST api/send", kind: "route" }]),
+    symbol("Send (method overload 2)", "method", [{ name: "POST api/send/batch", kind: "route" }])
+  ]);
+  const caller = graphFile("Portal/Services/GatewayClient.cs", [symbol("GatewayClient (class)", "class")]);
+  const graph: Pick<LiveDocGraph, "files"> = {
+    files: {
+      [controller.codePath]: controller,
+      [hubService.codePath]: hubService,
+      [hubConfig.codePath]: hubConfig,
+      [storedProc.codePath]: storedProc,
+      [overloaded.codePath]: overloaded,
+      [caller.codePath]: caller
+    }
+  };
+
+  it("matches symbol-attached openings (routes, WCF contracts, overloaded methods) to their real declaring symbol", () => {
+    expect(resolveDoorSymbol(controller, "POST api/payments", "route")).toBe("Post");
+    expect(resolveDoorSymbol(controller, "GET api/payments/{paymentId}", "route")).toBe("Get");
+    expect(resolveDoorSymbol(hubService, "{http://estate.example/payments/hub}IPaymentHub", "service-contract")).toBe("PaymentHub");
+    expect(resolveDoorSymbol(overloaded, "POST api/send/batch", "route")).toBe("Send (method overload 2)");
+  });
+
+  it("matches standalone opening symbols (SQL procedures, config addresses) directly", () => {
+    expect(resolveDoorSymbol(hubConfig, "net.tcp://hub.onprem.example:8731/PaymentHub", "address")).toBe("net.tcp://hub.onprem.example:8731/PaymentHub");
+    expect(resolveDoorSymbol(storedProc, "dbo.usp_PostPayment", "procedure")).toBe("dbo.usp_PostPayment");
+    expect(resolveDoorSymbol(undefined, "POST api/payments", "route")).toBeUndefined();
+    expect(resolveDoorSymbol(controller, "DELETE api/missing", "route")).toBeUndefined();
+  });
+
+  it("resolves offers doors, uses doors, and refuses ghost or board-declared doors without code", () => {
+    const piece = (name: string, doors: WorldPiece["doors"]): WorldPiece => ({
+      name,
+      shape: "cube",
+      files: [],
+      symbols: 0,
+      doors,
+      standsOn: [],
+      ghosts: [],
+      imagined: false
+    });
+    const model = {
+      pieces: [
+        piece("gateway", [
+          { name: "POST api/payments", kind: "route", file: controller.codePath },
+          { name: "GET api/payments/{paymentId}", kind: "route", file: controller.codePath }
+        ]),
+        piece("sqlserver", [{ name: "dbo.usp_PostPayment", kind: "procedure", file: storedProc.codePath }]),
+        piece("portal", []),
+        piece("pages", [{ name: "https://example.test/", kind: "address" }])
+      ],
+      roads: [
+        {
+          id: "portal>gateway:POST api/payments:contract",
+          from: "portal",
+          to: "gateway",
+          kind: "call" as const,
+          door: { name: "POST api/payments", kind: "route" },
+          basis: "contract" as const,
+          count: 1,
+          lines: [{ from: caller.codePath, to: controller.codePath, label: "PaymentsController.POST api/payments" }]
+        }
+      ]
+    };
+
+    expect(resolveDoorTarget(model, graph, {
+      piece: "gateway",
+      role: "offers",
+      label: "POST api/payments",
+      roads: ["portal>gateway:POST api/payments:contract"]
+    })).toEqual({
+      name: "POST api/payments",
+      kind: "route",
+      piece: "gateway",
+      role: "offers",
+      file: controller.codePath,
+      symbol: "Post"
+    });
+
+    expect(resolveDoorTarget(model, graph, {
+      piece: "sqlserver",
+      role: "offers",
+      label: "dbo.usp_PostPayment",
+      roads: []
+    })).toEqual({
+      name: "dbo.usp_PostPayment",
+      kind: "procedure",
+      piece: "sqlserver",
+      role: "offers",
+      file: storedProc.codePath,
+      symbol: "dbo.usp_PostPayment"
+    });
+
+    expect(resolveDoorTarget(model, graph, {
+      piece: "portal",
+      role: "uses",
+      label: "to gateway",
+      roads: ["portal>gateway:POST api/payments:contract"]
+    })).toEqual({
+      name: "to gateway",
+      piece: "portal",
+      role: "uses",
+      file: caller.codePath
+    });
+
+    expect(resolveDoorTarget(model, graph, {
+      piece: "pages",
+      role: "offers",
+      label: "https://example.test/",
+      roads: [],
+      declared: { name: "https://example.test/", kind: "address" }
+    })).toBeNull();
+
+    expect(resolveDoorTarget(model, graph, {
+      piece: "hub",
+      role: "uses",
+      label: "net.tcp://missing",
+      roads: [],
+      ghost: { label: "net.tcp://missing", basis: "configuration", files: [hubConfig.codePath] }
+    })).toBeNull();
+  });
+});
+
+describe("scale-consistent World Map → Local Map entry routing for system tiles", () => {
+  it("enters 3D Structure when World Map is in Structure mode and no wire-bearing question overrides", () => {
+    expect(resolveWorldThingEntry({
+      worldLayout: "structure",
+      wireFilesCount: 0,
+      currentPerspective: "2d",
+      currentSpatialLayout: "flow",
+      directoryLayout: "flow"
+    })).toEqual({
+      perspective: "3d",
+      localLayout: "structure",
+      spatialLayout: "structure"
+    });
+  });
+
+  it("lands in 2D Flow whenever Tuning's Way Down carries wire-bearing files, even from World Map Structure or 3D", () => {
+    expect(resolveWorldThingEntry({
+      worldLayout: "structure",
+      wireFilesCount: 2,
+      currentPerspective: "3d",
+      currentSpatialLayout: "structure",
+      directoryLayout: "structure"
+    })).toEqual({
+      perspective: "2d",
+      localLayout: "flow",
+      spatialLayout: "structure"
+    });
+
+    expect(resolveWorldThingEntry({
+      worldLayout: "flow",
+      wireFilesCount: 1,
+      currentPerspective: "3d",
+      currentSpatialLayout: "flow",
+      directoryLayout: "structure"
+    })).toEqual({
+      perspective: "2d",
+      localLayout: "flow",
+      spatialLayout: "flow"
+    });
+  });
+
+  it("preserves remembered perspective and viewer layout in World Map Flow mode without wire files", () => {
+    expect(resolveWorldThingEntry({
+      worldLayout: "flow",
+      wireFilesCount: 0,
+      currentPerspective: "2d",
+      currentSpatialLayout: "structure",
+      directoryLayout: "structure"
+    })).toEqual({
+      perspective: "2d",
+      localLayout: "structure",
+      spatialLayout: "structure"
+    });
+
+    expect(resolveWorldThingEntry({
+      worldLayout: "flow",
+      wireFilesCount: 0,
+      currentPerspective: "3d",
+      currentSpatialLayout: "flow",
+      directoryLayout: "structure"
+    })).toEqual({
+      perspective: "3d",
+      localLayout: "structure",
+      spatialLayout: "flow"
+    });
   });
 });

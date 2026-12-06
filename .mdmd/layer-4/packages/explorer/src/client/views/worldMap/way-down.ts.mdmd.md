@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/way-down.ts`
-- Generated At: 2026-12-04T13:34:49.799Z
+- Generated At: 2026-12-06T07:25:58.393Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,7 @@ The way down from the World Map, as facts, for Tuning → 2D Layout → Way Down
 ### Public Symbols
 #### `WAY_DOWN_CARDS` {#symbol-way_down_cards}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L21)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L26)
 
 ##### `WAY_DOWN_CARDS` — Summary
 How many cards one way down's picture is asked to hold: the files it pins and every file a line joins to one of them,
@@ -33,14 +33,14 @@ fit is counted, never silently left out.
 
 #### `WayDownFiles` {#symbol-waydownfiles}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L24)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L29)
 
 ##### `WayDownFiles` — Summary
 The files a way down asks the Local Map to pin, and how many more carry the same wires and are not pinned.
 
 #### `wireFilesOf` {#symbol-wirefilesof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L60)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L65)
 
 ##### `wireFilesOf` — Summary
 Every file of a thing that carries one of its wires to another thing of the board: the files that serve what another
@@ -51,7 +51,7 @@ every neighbouring thing is reached before any is reached twice.
 
 #### `wireEndsOf` {#symbol-wireendsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L77)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L82)
 
 ##### `wireEndsOf` — Summary
 The files at a wire's two ends, pair by pair as its edges stand in the docs: the file that calls, then the file that
@@ -59,7 +59,7 @@ serves it, each once.
 
 #### `heldFiles` {#symbol-heldfiles}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L88)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L93)
 - Returns: `Iterable`, [`WayDownFiles`](#symbol-waydownfiles)
 
 ##### `heldFiles` — Summary
@@ -68,10 +68,99 @@ while the cards they bring, themselves and the files `neighbours` joins to them,
 would overrun it is passed over for the next that fits, so that one much-used file does not take the whole picture
 from the rest. The first `least` are pinned whatever they bring: a wire's first two, the file that calls and the file
 that serves. Where no file fits at all, the first is pinned alone, so that a way down never arrives with nothing.
+
+#### `DoorDescriptor` {#symbol-doordescriptor}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L114)
+
+##### `DoorDescriptor` — Summary
+The minimum door fields needed to resolve a World Map door to its graph target.
+
+#### `ResolvedDoorTarget` {#symbol-resolveddoortarget}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L124)
+
+##### `ResolvedDoorTarget` — Summary
+A World Map door resolved to its declaring (or calling) file and real symbol in the graph.
+
+#### `resolveDoorSymbol` {#symbol-resolvedoorsymbol}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L145)
+- Parameters: `file`: [`GraphFile`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile)
+
+##### `resolveDoorSymbol` — Summary
+Resolves a door's name (and optional opening kind) to the real public symbol on `file` that declares it:
+matches both standalone opening symbols (SQL procedures/tables, config addresses) and real symbols carrying
+`openings` (controller actions, WCF/ASMX services) via {@link symbolDoors}, returning the full documented
+heading (`symbol.name`) used by Local Map symbol pins and rows.
+
+#### `resolveDoorTarget` {#symbol-resolvedoortarget}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L175)
+- Returns: [`ResolvedDoorTarget`](#symbol-resolveddoortarget)
+- Parameters: `door`: [`DoorDescriptor`](#symbol-doordescriptor)
+
+##### `resolveDoorTarget` — Summary
+Resolves a World Map door to its graph file and real symbol, or `null` when nothing in the graph backs it
+(ghost doors, board-declared promises without files, or declared-only wires).
+
+#### `EntryPerspective` {#symbol-entryperspective}
+- Type: type
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L256)
+
+##### `EntryPerspective` — Summary
+Local Map perspective chosen by World Map entry routing.
+
+#### `EntryLocalLayout` {#symbol-entrylocallayout}
+- Type: type
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L259)
+
+##### `EntryLocalLayout` — Summary
+Local Map arrangement chosen by World Map entry routing.
+
+#### `WorldThingEntryInput` {#symbol-worldthingentryinput}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L262)
+
+##### `WorldThingEntryInput` — Summary
+Inputs to {@link resolveWorldThingEntry}.
+
+#### `WorldThingEntryPlan` {#symbol-worldthingentryplan}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L276)
+
+##### `WorldThingEntryPlan` — Summary
+The Local Map destination chosen when entering a World Map system tile (not through a door).
+
+#### `resolveWorldThingEntry` {#symbol-resolveworldthingentry}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L297)
+- Returns: [`WorldThingEntryPlan`](#symbol-worldthingentryplan)
+- Parameters: `input`: [`WorldThingEntryInput`](#symbol-worldthingentryinput)
+
+##### `resolveWorldThingEntry` — Summary
+Scale-consistent World Map → Local Map entry routing for a system tile (not through a door):
+
+- **Wire-bearing question (`wireFilesCount > 0`, Tuning's Way Down = Carries The Question)**:
+  Always lands in **2D Flow** so the pinned doorway files and their neighbours' wires draw and frame together.
+- **World Map in `Structure` mode** (without a wire-bearing override):
+  Lands in **3D Structure** (falling back to 2D Structure where WebGL is refused) scoped to the system's folder —
+  coming in from above through the 3D directory shells.
+- **World Map in `Flow` mode** (Folder Alone / no wire files):
+  Preserves the viewer's remembered Local Map perspective (`2D` by default, or `3D` when explicitly chosen via
+  `mode=3d` / prior navigation) and layout preferences (`directoryLayout` in 2D, `currentSpatialLayout` in 3D).
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`board.symbolDoors`](../../../../../engine/src/live-docs/board.ts.mdmd.md#symbol-symboldoors)
+- [`boardGraph.Ghost`](../../../../../engine/src/live-docs/boardGraph.ts.mdmd.md#symbol-ghost) (type-only)
+- [`boardGraph.ServedDoor`](../../../../../engine/src/live-docs/boardGraph.ts.mdmd.md#symbol-serveddoor) (type-only)
+- [`document.symbolName`](../../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolname)
+- [`graph.GraphFile`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
+- [`graph.LiveDocGraph`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
+- [`graph.fileAt`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-fileat)
+- [`model.WorldLayout`](./model.ts.mdmd.md#symbol-worldlayout) (type-only)
 - [`model.WorldModel`](./model.ts.mdmd.md#symbol-worldmodel) (type-only)
 - [`model.WorldRoad`](./model.ts.mdmd.md#symbol-worldroad) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
