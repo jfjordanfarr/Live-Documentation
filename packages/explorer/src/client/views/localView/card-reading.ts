@@ -302,20 +302,29 @@ export class CardReading {
     return descriptionIsOpen(this.options.choices(), nodeId, symbol, false);
   }
 
+  private resetCard(card: HTMLElement): void {
+    card.style.removeProperty("--head-gap");
+    card.style.removeProperty("--foot-gap");
+    card.style.removeProperty("--refold-gap");
+    card.classList.remove("local-file-kept-on");
+    for (const count of card.querySelectorAll(":scope > button.local-disclosure")) count.classList.remove("local-foot-held");
+    for (const row of card.querySelectorAll(".symbol-row")) row.classList.remove(...HELD_LOOKS.map(look => `local-name-lines-${look}`), ...HELD_LOOKS.map(look => `local-name-clamped-${look}`), "local-row-kept-on");
+  }
+
+  /** Re-measure a single slot card's rooms (used when probing a cycle trial's returning-connections foot). */
+  measureCard(card: HTMLElement): void {
+    if (!card.classList.contains("local-slot-card")) return;
+    this.resetCard(card);
+    for (const write of measureRooms(card)) applyRoomWrite(write);
+  }
+
   /** Measure rooms after the native layout assigns final widths and before it reads card heights. */
   measure(): void {
     // The rooms of every slot card are read before any is written, so that the page lays out once for them all rather
     // than once a row (direction.md's November 6 cost finding).
     // What the zoom looks drew from the last reading, a name wrapped below its line and the foot's counts held, is taken
     // back first, all at once, so that every box is read as the layout put it (a reading may come between renders).
-    for (const { card } of this.cards.values()) {
-      card.style.removeProperty("--head-gap");
-      card.style.removeProperty("--foot-gap");
-      card.style.removeProperty("--refold-gap");
-      card.classList.remove("local-file-kept-on");
-      for (const count of card.querySelectorAll(":scope > button.local-disclosure")) count.classList.remove("local-foot-held");
-      for (const row of card.querySelectorAll(".symbol-row")) row.classList.remove(...HELD_LOOKS.map(look => `local-name-lines-${look}`), ...HELD_LOOKS.map(look => `local-name-clamped-${look}`), "local-row-kept-on");
-    }
+    for (const { card } of this.cards.values()) this.resetCard(card);
     const rooms = [...this.cards.values()].flatMap(({ card }) => measureRooms(card));
     rooms.push(...closedBoxWrites([...this.container.querySelectorAll<HTMLElement>(".local-directory-closed")]));
     for (const write of rooms) applyRoomWrite(write);

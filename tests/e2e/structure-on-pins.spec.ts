@@ -88,7 +88,7 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
   await expect(structureBtn).toHaveAttribute("aria-pressed", "false");
   await expect(structureBtn).not.toHaveAttribute("aria-disabled", "true");
-  const flowWireCount = await page.locator("#map-connections .connection-path:not(.bundle-run)").count();
+  const flowWireCount = await page.locator("#map-connections .connection-path:not(.bundle-run):not(.self-loop)").count();
   expect(flowWireCount, "pinned-file link arrives with wired connections in Flow").toBeGreaterThan(0);
   const flowCards = await cardIds(page);
 
@@ -126,7 +126,20 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   expect(cliHoverWires, "hovering the pinned file illuminates its connections on demand").toBeGreaterThan(0);
 
   // Hovering a pulled-in neighbour connects straight back to cli.ts so the reader sees why it is on screen.
-  await neighbourCard.hover();
+  // Pick a neighbour clear of the floating bottom perspective-controls bar so pointer hover lands directly on the card.
+  const clearNeighbourId = await page.evaluate(cliId => {
+    const bar = document.querySelector(".perspective-controls")?.getBoundingClientRect();
+    const cards = [...document.querySelectorAll<HTMLElement>("#map-container .node-card[data-id]")];
+    const hit = cards.find(card => {
+      if (card.dataset.id === cliId) return false;
+      const r = card.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.top >= 8 && (!bar || r.bottom < bar.top - 4);
+    });
+    return hit?.dataset.id ?? "";
+  }, cli);
+  expect(clearNeighbourId, "at least one pulled-in neighbour stands clear of the bottom toolbar").not.toBe("");
+  const clearNeighbourCard = page.locator(`#map-container .node-card[data-id="${clearNeighbourId}"]`);
+  await clearNeighbourCard.hover();
   await page.waitForTimeout(150);
   const neighbourLinks = await page.locator("#map-connections .connection-path.structure-hover-wire").evaluateAll(paths =>
     paths.map(path => ({ source: (path as SVGElement).dataset.sourceId, target: (path as SVGElement).dataset.targetId }))
@@ -140,14 +153,19 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   await expect(page.locator("#map-container")).not.toHaveClass(/flow-hover/);
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
 
-  // Clicking Flow returns cleanly to the wired Flow view (at overview zoom after Fit, gathered pair wires match the hidden count).
+  // Clicking Flow returns cleanly to the wired Flow view: at overview zoom after Fit, gathered pair wires carry every
+  // wire Flow originally drew at reading scale.
   await flowBtn.click();
   await settled2D(page);
   await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
   await expect(structureBtn).toHaveAttribute("aria-pressed", "false");
   await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
-  const returnedWires = await page.locator("#map-connections .connection-path:not(.bundle-run)").count();
-  expect(returnedWires, "returning to Flow restores wired connections among the shown files").toBeGreaterThanOrEqual(unshownCount);
+  const returned = await page.locator("#map-connections .connection-path:not(.bundle-run)").evaluateAll(paths => ({
+    wires: paths.length,
+    references: paths.reduce((sum, el) => sum + (Number((el as SVGElement).dataset.references) || 1), 0)
+  }));
+  expect(returned.wires, "returning to Flow draws gathered pair wires among the shown files").toBeGreaterThan(20);
+  expect(returned.references, "returning to Flow accounts for every wire Flow originally drew").toBeGreaterThanOrEqual(flowWireCount);
 });
 
 test("Journey 2: pinning a file while already in 2D Structure stays calm with zero permanent wires and reveals hover wires plus folded conduits on demand", async ({ page }) => {
@@ -155,7 +173,9 @@ test("Journey 2: pinning a file while already in 2D Structure stays calm with ze
   await seed2D(page, { directoryLayout: "structure" });
 
   const clientDir = "packages/explorer/src/client";
-  const palette = `${clientDir}/palette.ts`;
+  // types.ts has >100 connected files (above HUB_LIMIT = 48), so pinning it in Structure folds distant folders while
+  // keeping sibling client cards on screen — exercising BOTH hover wires and folded conduits on demand.
+  const hubFile = `${clientDir}/types.ts`;
   await page.goto(`/?view=local&dir=${clientDir}`);
   await settled2D(page);
 
@@ -164,24 +184,24 @@ test("Journey 2: pinning a file while already in 2D Structure stays calm with ze
   await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
 
-  // Pin palette.ts while in Structure.
-  const paletteCard = page.locator(`#map-container .node-card[data-id="${palette}"]`);
-  await paletteCard.locator(".local-file-pin").evaluate(button => (button as HTMLButtonElement).click());
+  // Pin types.ts while in Structure.
+  const hubCard = page.locator(`#map-container .node-card[data-id="${hubFile}"]`);
+  await hubCard.locator(".local-file-pin").evaluate(button => (button as HTMLButtonElement).click());
   await settled2D(page);
 
-  // Stays in calm Structure: zero permanent file-to-file wires, palette.ts clearly marked pinned, Flow dot lit.
+  // Stays in calm Structure: zero permanent file-to-file wires, types.ts clearly marked pinned, Flow dot lit.
   await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
-  await expect(paletteCard).toHaveClass(/file-pinned/);
-  await expect(paletteCard.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
+  await expect(hubCard).toHaveClass(/file-pinned/);
+  await expect(hubCard.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveClass(/has-unshown-connections/);
   expect(Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"))).toBeGreaterThan(0);
 
-  // Fit and hover palette.ts: draws clean on-demand hover wires and lights any closed-folder conduits touching it.
+  // Fit and hover types.ts: draws clean on-demand hover wires and lights any closed-folder conduits touching it.
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
   await settled2D(page);
-  await paletteCard.hover();
+  await hubCard.hover();
   await page.waitForTimeout(150);
 
   await expect(page.locator("#map-container")).toHaveClass(/flow-hover/);

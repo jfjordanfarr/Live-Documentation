@@ -62,6 +62,7 @@ import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
 import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldLayout } from "./views/worldMap";
+import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller";
 
 // The scanning page's scan runs in a worker made from the page's own script, which holds this module too and has no
 // document (`scan-worker.ts`, 2026-12-04): there this module only declares.
@@ -269,6 +270,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   };
   applyPalette(state.tuning.appearance.palette);
   applyMarbles(state.tuning.appearance.marbles);
+  syncWorldSky(readStoredWorldTheme());
 
   const currentNodesById = new Map(graphData.nodes.map(node => [node.id, node]));
   // Historical selection identities are a lookup alongside today's files, never additional nodes in today's graph.

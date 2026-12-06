@@ -32,6 +32,8 @@ describe("the palette", () => {
     expect(names.get("--has-tests-mark")).toBe(GRAPHITE_VIVID.hasTests.mark);
     expect(names.get("--has-docs-mark")).toBe(GRAPHITE_VIVID.hasDocs.mark);
     expect(names.get("--has-docs-mark-rgb")).toBe(channels(GRAPHITE_VIVID.hasDocs.mark).join(", "));
+    expect(names.get("--doorway-sun-beam")).toBe(GRAPHITE_VIVID.doorway.sun.beam);
+    expect(names.get("--doorway-moon-beam")).toBe(GRAPHITE_VIVID.doorway.moon.beam);
   });
 
   it("puts a palette in force by name, and the default for a name it does not have", () => {
@@ -203,16 +205,23 @@ function shortfalls(palette: Palette): string[] {
   stands({ cardUnconnected: text.cardUnconnected }, { "a hovered card": ground.cardHover }, 4.5);
   stands({ onSelected: text.onSelected }, { selected: state.selected }, 4.5);
 
-  // External doorway light tokens: threshold bar clears 3:1 UI contrast and route badge text clears 4.5:1 WCAG AA
-  // against both the card ground and the blended doorway light wash.
+  // External doorway light tokens: BOTH daytime sunlight (`sun`) and nighttime moonlight (`moon`) clear 3:1 UI
+  // contrast on the threshold bar and 4.5:1 WCAG AA on route badge text and symbol names across card ground,
+  // card hover, and blended doorway light wash.
   const blend = (base: string, over: string, alpha: number): string => {
     const a = channels(base), b = channels(over);
     return `#${a.map((v, i) => Math.round(v * (1 - alpha) + b[i] * alpha).toString(16).padStart(2, "0")).join("")}`;
   };
-  const doorwaySurface = blend(ground.card, doorway.wash, groundKey(palette) === "light" ? 0.36 : 0.22);
-  stands({ "doorway.beam": doorway.beam }, { "a card": ground.card }, 3);
-  stands({ "doorway.text": doorway.text }, { "a card": ground.card, "a hovered card": ground.cardHover, "the doorway wash": doorwaySurface }, 4.5);
-  stands({ cardSymbolName: text.cardSymbolName }, { "the doorway wash": doorwaySurface }, 4.5);
+  for (const sky of ["sun", "moon"] as const) {
+    const light = doorway[sky];
+    const doorwaySurface = blend(ground.card, light.wash, groundKey(palette) === "light" ? 0.36 : 0.22);
+    stands({ [`doorway.${sky}.beam`]: light.beam }, { "a card": ground.card }, 3);
+    stands({ [`doorway.${sky}.text`]: light.text }, { "a card": ground.card, "a hovered card": ground.cardHover, [`the doorway ${sky} wash`]: doorwaySurface }, 4.5);
+    stands({ cardSymbolName: text.cardSymbolName }, { [`the doorway ${sky} wash`]: doorwaySurface }, 4.5);
+  }
+  if (doorway.sun.beam === doorway.moon.beam) {
+    found.push("doorway.sun.beam and doorway.moon.beam must be distinct");
+  }
 
   // Every `secondValues` entry matches its true semantic meaning (no legacy drift).
   const expectedSecond: Array<[keyof Palette["secondValues"], string]> = [

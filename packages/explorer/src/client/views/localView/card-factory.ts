@@ -416,6 +416,16 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   floor.style.setProperty("--closed-indent", String(HANDLE_INDENT));
   for (const piece of seamsOf(closed.name)) floor.append(Object.assign(document.createElement("span"), { textContent: piece }), " ");
   box.append(name, count, room, more, held, floor);
+  // Real Uses (left) and Offers (right) hip pins on visible closed folders, docking macro conduits cleanly.
+  const inboundHip = document.createElement("div");
+  inboundHip.className = "symbol-anchor hub inbound folder-hip-pin";
+  inboundHip.setAttribute("aria-hidden", "true");
+  const outboundHip = document.createElement("div");
+  outboundHip.className = "symbol-anchor hub outbound folder-hip-pin";
+  outboundHip.setAttribute("aria-hidden", "true");
+  box.append(inboundHip, outboundHip);
+  context.registerAnchor(closed.path, "center", `inbound:${NODE_HUB}`, inboundHip);
+  context.registerAnchor(closed.path, "center", `outbound:${NODE_HUB}`, outboundHip);
   // A box that counts its connected files keeps room down for its name and the counts' own line at every look, so that
   // counts its name leaves no room beside stand inside it (directory-handle.ts's COUNTED_ROOM, 2026-12-04).
   if (closed.joined) {

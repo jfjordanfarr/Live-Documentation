@@ -198,6 +198,48 @@ describe("the lab's card model, the parts that need no page", () => {
     expect(resolvePin(metrics, "outbound", " Item ").offset).toBe(60);
   });
 
+  it("recomputes a slot card's foot gap dynamically when TESTS chips wrap onto a second line", () => {
+    const label: PreparedText = { text: "X", font: "text", prepared: {
+      widths: [10], lineEndFitAdvances: [10], lineEndPaintAdvances: [10], kinds: ["text"],
+      simpleLineWalkFastPath: true, segLevels: null, breakableFitAdvances: [null], breakablePreferredBreaks: [null],
+      letterSpacing: 0, spacingGraphemeCounts: [1], discretionaryHyphenWidth: 0, tabStopAdvance: 0,
+      chunks: [{ startSegmentIndex: 0, endSegmentIndex: 1, consumedEndSegmentIndex: 1 }], segments: ["X"]
+    } as PreparedText["prepared"] };
+    const constants = Object.fromEntries([
+      "titleMarginBottom", "titlePaddingRight", "symbolsMarginTop", "gridRowGap", "gridColumnGap", "gridSideColumn",
+      "badgeHeight", "badgeGap", "testsMarginTop", "testsMarginBottom", "testsGap", "directoryMarginTop",
+      "disclosureMarginTop", "internalsDotMarginTop", "placeholderHeight"
+    ].map(key => [key, 0])) as unknown as Capture["constants"];
+    constants.dotHeight = 14;
+    constants.testsMarginTop = 8;
+    constants.testsGap = 6;
+    const capture = { fonts: { text: { lineHeight: 15, glyphs: { X: 8 } } }, constants } as unknown as Capture;
+    const internals = { symbol: "__internals__", label, badgesWidth: 0 };
+    const view = { rows: [internals], registration: [internals], notes: [], footNotes: [] };
+    // Internals' held height at 2.2x is ceil(max(0 + 17*2.2, (2 + 13)*2.2) + 2) = 40 px.
+    // At 300 px wide: TESTS fits on one 18 px line (8 + 18 = 26 px below Internals' 15 px row => avail = 41? Wait:
+    // use 14 px chip height so 15 + 8 + 14 = 37 < 40 => footGap = 3 px; at 160 px wide TESTS wraps to 2 lines (+20 px)
+    // so avail = 57 >= 40 => footGap = 0!).
+    const card = {
+      id: "a", borderWidth: 0, padding: 0, title: label, path: label, directory: label, directoryHidden: true,
+      rows: [internals], footGap: 3,
+      tests: { label: { width: 40, height: 14 }, chips: [{ width: 90, height: 14 }, { width: 90, height: 14 }] },
+      slot: { rowHeight: 66, purposeHeight: 0 },
+      slotRooms: {
+        titleTopOffset: 0, titleLeftOffset: 0, name: "a.ts", actionsW: 20, moreW: 20, moreH: 20,
+        controlCeiling: 3.3, line: 15, nameFont: "text", nameWidths: { "a.ts": 24, "…": 8 },
+        hasPurposeEl: true, keptAsked: false,
+        internalsHead: { nameTop: 2, line: 13, moreTop: 0, moreHeight: 17 }
+      }
+    } as unknown as CardCapture;
+    const wide = cardMetrics(capture, card, 300, view);
+    const narrow = cardMetrics(capture, card, 160, view);
+    // Wide: title 15 + path 15 + internals 15 + tests (8 + 14) + dynamic footGap (40 - 37 = 3) = 70.
+    expect(wide.height).toBe(70);
+    // Narrow: TESTS wraps (+6 + 14 = +20), pushing avail to 57 >= 40, so footGap drops from 3 to 0 (+17 net, not +20).
+    expect(narrow.height).toBe(87);
+  });
+
   it("tells a point inside a stepped membrane from one outside, by the even-odd rule", () => {
     const polygon = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 200, y: 50 }, { x: 200, y: 100 }, { x: 0, y: 100 }];
     expect(insidePolygon(polygon, 50, 25)).toBe(true);

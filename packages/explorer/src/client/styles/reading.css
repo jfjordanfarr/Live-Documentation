@@ -155,8 +155,11 @@
 }
 :is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-row { --name-scale: max(1, min(var(--row-held-fill, var(--row-fill-h, 1)), max(var(--text-scale, 1), min(0.9 * var(--name-room) / var(--row-name-w, 1), var(--text-scale, 1) * var(--name-growth, 1))))); }
 /* The ladder scales a name's text, never its button, whose box fills the row and would cover the row's buttons scaled
-   (2026-11-06), about the row's top edge, so that the name, its buttons and its dots keep their reading alignment. */
-.local-slot-card .symbol-label .symbol-label-text { display: inline-block; transform: translateY(calc(var(--row-held-y, 0) * 1px)) scale(var(--name-scale, 1)); transform-origin: left calc(var(--row-name-y, 0) * -1px); }
+   (2026-11-06), about the row's top edge, so that the name, its buttons and its dots keep their reading alignment.
+   `max-width: 100%` keeps inline-block text inside its button at narrow card caps so `overflow-wrap: break-word`
+   wraps long unseamed words instead of overflowing over badges and row buttons (intrinsic max-content sizing ignores
+   percentage max-width per CSS Sizing 3 §5.2.1). */
+.local-slot-card .symbol-label .symbol-label-text { display: inline-block; max-width: 100%; transform: translateY(calc(var(--row-held-y, 0) * 1px)) scale(var(--name-scale, 1)); transform-origin: left calc(var(--row-name-y, 0) * -1px); }
 /* A held name is one line, as wide as its text up to its room, ending with an ellipsis of its own where the room runs
    out, so that it never runs under a button. Below reading scale it is a block at its label's top, so that its box is
    the label's line and the highlight below holds it exactly; in the reading band it stays the inline block it is there,
@@ -208,6 +211,14 @@
 .local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .symbol-doorway-badge { height: 16px; line-height: 16px; margin-top: -3px; margin-bottom: -4px; }
 .local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .local-reading-slot { padding: 0 2px 2px; font-size: 11px; line-height: 14px; }
 .local-slot-card .symbol-row.symbol-doorway:not(.local-row-short) .local-reading-slot .local-reading-prose { height: calc(var(--slot-lines, 2) * 14px); }
+/* In middle/far/overview looks, `.symbol-doorway-badge` is hidden and the row head shifts/scales via `--row-held-y`
+   and `--row-held-h`: track the held head cleanly on the unified column-2 `::after` pill so held names and More never
+   cross the doorway border. */
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-row.symbol-doorway::after {
+    top: calc((var(--row-held-y, 0) - 2) * 1px);
+    bottom: auto;
+    height: clamp(calc(100% - 2px), calc((max((var(--row-name-y, 0) + var(--row-name-h, 0) + (var(--row-lines, 1) - 1 + var(--row-kept, 0)) * var(--row-line, 0)) * var(--name-scale, 1), var(--row-more-y, 0) + var(--row-more-h, 17) * var(--row-control-scale, 1)) - var(--row-wrapper-y, -2) + 2) * 1px), calc((var(--row-held-h, var(--row-h, 44)) - var(--row-wrapper-y, -2)) * 1px));
+}
 /* A symbol whose description is not shown, none written or folded with its book, has a short row and no slot (the
    owner, 2026-11-13: "symbols with no description shown to occupy less vertical space on their row"), as tall as its
    head needs at the connections look: the row's More held at the look's 2.2, which also holds one line of its name,

@@ -77,6 +77,36 @@ export interface ChipCapture {
   height: number;
 }
 
+/**
+ * Inputs a fixed-slot card's room model (`card-reading.ts` + `measureDisclosureGroups`) needs to recompute
+ * `--head-gap` and `--foot-gap` at any proposed width when cards narrow or wrap. Absent in older captures.
+ */
+export interface SlotRoomsCapture {
+  /** Untransformed offset of `.local-file-name` below the card's top border + padding (`edge`). */
+  titleTopOffset: number;
+  /** Horizontal inset of `.local-file-name` from `.node-title`'s left edge. */
+  titleLeftOffset: number;
+  /** Held file name text (`held.dataset.name`). */
+  name: string;
+  actionsW: number;
+  moreW: number;
+  moreH: number;
+  controlCeiling: number;
+  line: number;
+  /** Font key of `.local-file-name-held` in `Capture.fonts`. */
+  nameFont: string;
+  /** Exact canvas widths of substrings measured by `chooseNameHeader` for this file name. */
+  nameWidths: Record<string, number>;
+  /** Whether `.local-reading-purpose` exists on this card (unannotated cards omit it and may reserve `--head-gap`). */
+  hasPurposeEl: boolean;
+  /** Whether `.local-file-kept` is present and open at reading size. */
+  keptAsked: boolean;
+  /** Internals row head geometry for `headHeight(..., 1, LOOK_SCALES.connections)`, when present. */
+  internalsHead?: { nameTop: number; line: number; moreTop: number; moreHeight: number };
+  /** Exact `offsetWidth` of `:scope > button.local-disclosure.local-reveal-connections`, when present. */
+  revealWidth?: number;
+}
+
 /** One card, as the page built it. */
 export interface CardCapture {
   id: string;
@@ -105,6 +135,8 @@ export interface CardCapture {
   headGap?: number;
   /** Extra zoom-independent bottom padding on `.node-symbols` / `.node-directory` (`--foot-gap`) keeping held footer counts clear of Internals. */
   footGap?: number;
+  /** Dynamic slot-card room inputs for recomputing `--head-gap` and `--foot-gap` at any width. Absent in older captures. */
+  slotRooms?: SlotRoomsCapture;
   /** Relationship counts; older captures place them after the rows. */
   footer?: { items: ChipCapture[]; gap: number; top: number; marginTop: number; bottom?: number; position?: "after-path" };
   hubY?: number;
@@ -182,9 +214,9 @@ export interface Capture {
   folded?: boolean;
   /**
    * Each closed folder's box by its directory, in the map's units: its width as its content asks (read as a card's is),
-   * and the width and height the page drew it at; absent where none was drawn.
+   * the width and height the page drew it at, and its hip-pin vertical offsets; absent where none was drawn.
    */
-  closed?: Record<string, { naturalWidth: number; width: number; height: number }>;
+  closed?: Record<string, { naturalWidth: number; width: number; height: number; pinInboundY?: number; pinOutboundY?: number }>;
 }
 
 const PRETEXT_DIST = path.join(path.dirname(require.resolve("@chenglou/pretext/package.json")), "dist");
@@ -263,6 +295,24 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
     const fonts: Record<string, { font: string; letterSpacing: number; lineHeight: number; glyphs: Record<string, number> }> = {};
     const calibrated = new Set<string>();
     const canvas = document.createElement("canvas").getContext("2d")!;
+    const nameCanvas = document.createElement("canvas").getContext("2d")!;
+    const round = (value: number): number => Math.round(value + 1e-3);
+    const layoutOffsetFrom = (element: HTMLElement, reference: HTMLElement): { top: number; left: number } => {
+      const trace = (node: HTMLElement): { top: number; left: number } => {
+        let top = 0, left = 0;
+        for (let cur: HTMLElement | null = node; cur; cur = cur.offsetParent as HTMLElement | null) {
+          top += cur.offsetTop;
+          left += cur.offsetLeft;
+          if (cur.offsetParent) {
+            top += (cur.offsetParent as HTMLElement).clientTop;
+            left += (cur.offsetParent as HTMLElement).clientLeft;
+          }
+        }
+        return { top, left };
+      };
+      const a = trace(element), b = trace(reference);
+      return { top: a.top - b.top, left: a.left - b.left };
+    };
     const GLYPHS = " \u00a0+\u2212-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const fontOf = (element: Element): string => {
       const style = getComputedStyle(element);
@@ -473,12 +523,45 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       for (const probe of probes) probe.remove();
     }
     let constants: CardConstants | null = null;
-    // Every row's label stands in a wrapper with its badges and its controls; the controls are the wrapper's other children.
-    let shownControls: { width: number; height: number } | null = null;
-    const unmeasuredControls: Array<{ controls?: { width: number; height: number } }> = [];
+    // Every row's label stands in a wrapper with its badges and its controls; the controls are the wrapper's other shown children
+    // (excluding `.local-row-kept`, which is `display: none` at reading size and only drawn in the connections look).
+    const shownControlsByCount = new Map<number, { width: number; height: number }>();
+    const unmeasuredControls: Array<{ row: RowCapture; count: number }> = [];
+    let shownInternalsHead: { nameTop: number; line: number; moreTop: number; moreHeight: number } | null = null;
+    const unmeasuredInternals: SlotRoomsCapture[] = [];
+    const measureNameWidths = (heldEl: HTMLElement, text: string): { nameFont: string; nameWidths: Record<string, number> } => {
+      const nameFont = fontOf(heldEl);
+      const heldStyle = getComputedStyle(heldEl);
+      nameCanvas.font = `${heldStyle.fontStyle} ${heldStyle.fontWeight} ${heldStyle.fontSize} ${heldStyle.fontFamily}`;
+      nameCanvas.letterSpacing = heldStyle.letterSpacing === "normal" ? "0px" : heldStyle.letterSpacing;
+      const widths: Record<string, number> = {};
+      const add = (s: string): void => { if (s && !(s in widths)) widths[s] = nameCanvas.measureText(s).width; };
+      add("…");
+      add(text);
+      for (const ch of text) add(ch);
+      const parts = text.split(/(?<=[/._\-\s])|(?=[A-Z][a-z])|(?<=[a-z0-9])(?=[A-Z])|(?=\.[^.]{1,2}$)/u).filter(Boolean);
+      for (let a = 0; a < parts.length; a++) {
+        let acc = "";
+        for (let b = a; b < parts.length; b++) {
+          acc += parts[b];
+          add(acc);
+          add(`${acc}…`);
+        }
+        const tail = parts.slice(a).join("");
+        for (let k = 1; k < tail.length; k++) {
+          const pre = tail.slice(0, k);
+          add(pre);
+          add(`${pre}…`);
+        }
+      }
+      return { nameFont, nameWidths: widths };
+    };
+    const visibleControlsOf = (wrapper: HTMLElement, label: HTMLElement, badges: HTMLElement | null): HTMLElement[] =>
+      [...wrapper.children].filter((child): child is HTMLElement =>
+        child !== label && child !== badges && !child.classList.contains("local-row-kept"));
     const controlsOf = (label: HTMLElement, badges: HTMLElement | null): { width: number; height: number } | null => {
       const wrapper = label.parentElement!;
-      const others = [...wrapper.children].filter(child => child !== label && child !== badges);
+      const others = visibleControlsOf(wrapper, label, badges);
       const rects = others.map(child => child.getBoundingClientRect());
       if (label.getBoundingClientRect().width === 0 || rects.some(rect => rect.width === 0)) return null;
       const gap = px(getComputedStyle(wrapper).columnGap);
@@ -526,8 +609,9 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       const rows = [...grid.querySelectorAll<HTMLElement>(":scope > .symbol-row")].map(row => {
         const label = row.querySelector<HTMLElement>(".symbol-label")!;
         const badges = row.querySelector<HTMLElement>(".type-refs-indicator");
+        const controlCount = visibleControlsOf(label.parentElement!, label, badges).length;
         const controls = controlsOf(label, badges);
-        if (controls) shownControls ??= controls;
+        if (controls && !shownControlsByCount.has(controlCount)) shownControlsByCount.set(controlCount, controls);
         // From the computed style, which a collapsed row has as well as a shown one.
         const wrapperStyle = getComputedStyle(label.parentElement!);
         const sides = (...keys: Array<"marginLeft" | "marginRight" | "marginTop" | "marginBottom" | "paddingLeft" | "paddingRight" | "paddingTop" | "paddingBottom" | "borderLeftWidth" | "borderRightWidth" | "borderTopWidth" | "borderBottomWidth">): number =>
@@ -540,7 +624,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         captured.reading = visibleFlow(row.querySelector<HTMLElement>(".local-reading-block"));
         if (row.classList.contains("local-row-short")) captured.short = true;
         if (controls) captured.controls = controls;
-        else if (label.parentElement!.children.length > (badges ? 2 : 1)) unmeasuredControls.push(captured);
+        else if (controlCount > 0) unmeasuredControls.push({ row: captured, count: controlCount });
         return captured;
       });
       {
@@ -575,7 +659,6 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       }
       const chip = (element: Element): ChipCapture => chipBoxes.get(element)!;
       const pins: Record<string, number> = {};
-      const round = (value: number): number => Math.round(value + 1e-3);
       const wrapperRect = wrapper.getBoundingClientRect();
       for (const anchor of card.querySelectorAll<HTMLElement>(".symbol-anchor")) {
         // The overview band's own hub, where its gathered wires arrive (2026-11-06), is no pin of the placement: the
@@ -630,6 +713,57 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         directoryHidden: getComputedStyle(directory).display === "none",
         headGap: px(getComputedStyle(pathElement).paddingBottom) || undefined,
         footGap: (px(getComputedStyle(directory).paddingBottom) + px(getComputedStyle([...card.querySelectorAll<HTMLElement>(":scope > .node-symbols")].at(-1) ?? symbols).paddingBottom)) || undefined,
+        slotRooms: card.classList.contains("local-slot-card") ? (() => {
+          const fileNameEl = title.querySelector<HTMLElement>(".local-file-name") ?? title;
+          const heldEl = fileNameEl.querySelector<HTMLElement>(".local-file-name-held");
+          const actionsEl = title.querySelector<HTMLElement>(":scope > .local-card-actions");
+          const moreEl = card.querySelector<HTMLElement>(".local-file-more");
+          const keptCount = actionsEl ? [...actionsEl.children].filter(control => !control.classList.contains("local-file-read")).length : 0;
+          const moreW = moreEl?.offsetWidth ?? 0, moreH = moreEl?.offsetHeight ?? 0;
+          const actionsW = keptCount * moreW + Math.max(0, keptCount - 1) * (actionsEl ? px(getComputedStyle(actionsEl).columnGap) : 0);
+          const slotLines = parseFloat(cardStyle.getPropertyValue("--slot-lines")) || 2;
+          const nameText = heldEl?.dataset.name ?? "";
+          const { nameFont, nameWidths } = heldEl ? measureNameWidths(heldEl, nameText) : { nameFont: fontOf(title), nameWidths: {} };
+          const purposeEl = card.querySelector<HTMLElement>(":scope > .local-reading-purpose");
+          const keptEl = card.querySelector<HTMLElement>(":scope > .local-file-kept");
+          const intRow = grid.querySelector<HTMLElement>(":scope > .symbol-row.internals-row");
+          let internalsHead: SlotRoomsCapture["internalsHead"];
+          if (intRow && intRow.offsetHeight > 0) {
+            const intLabel = intRow.querySelector<HTMLElement>(".symbol-label");
+            const intMore = intRow.querySelector<HTMLElement>(".local-symbol-more");
+            if (intLabel && intLabel.offsetHeight > 0) {
+              internalsHead = {
+                nameTop: layoutOffsetFrom(intLabel, intRow).top,
+                line: intLabel.offsetHeight,
+                moreTop: intMore ? layoutOffsetFrom(intMore, intRow).top : 0,
+                moreHeight: intMore?.offsetHeight || 17
+              };
+              shownInternalsHead ??= internalsHead;
+            }
+          }
+          const revealBtn = card.querySelector<HTMLElement>(":scope > button.local-disclosure.local-reveal-connections");
+          const revealWidth = revealBtn && revealBtn.offsetHeight > 0 ? revealBtn.offsetWidth : undefined;
+          const fileNameAt = layoutOffsetFrom(fileNameEl, card);
+          const headerAt = layoutOffsetFrom(title, card);
+          const capturedRooms: SlotRoomsCapture = {
+            titleTopOffset: fileNameAt.top - (px(cardStyle.borderTopWidth) + px(cardStyle.paddingTop)),
+            titleLeftOffset: fileNameAt.left - headerAt.left,
+            name: nameText,
+            actionsW,
+            moreW,
+            moreH,
+            controlCeiling: (32 + slotLines * 17) / 20,
+            line: parseFloat(cardStyle.getPropertyValue("--title-line")) || 15,
+            nameFont,
+            nameWidths,
+            hasPurposeEl: purposeEl !== null,
+            keptAsked: !!keptEl?.textContent && purposeEl?.dataset.readingOpen !== "false",
+            ...(internalsHead ? { internalsHead } : null),
+            ...(revealWidth !== undefined ? { revealWidth } : null)
+          };
+          if (!internalsHead && intRow) unmeasuredInternals.push(capturedRooms);
+          return capturedRooms;
+        })() : undefined,
         // The hub's centre as laid out, at the name's first line since 2026-11-19 (half way down a slot card before).
         hubY: px(getComputedStyle(hub!).top) + px(cardStyle.borderTopWidth) + hub!.offsetHeight / 2,
         footer: (() => {
@@ -657,7 +791,12 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         truth: { width: wrapper.offsetWidth, height: wrapper.offsetHeight, pins }
       };
     });
-    for (const row of unmeasuredControls) if (shownControls) row.controls = shownControls;
+    const fallbackControls = shownControlsByCount.values().next().value;
+    for (const entry of unmeasuredControls) {
+      const matched = shownControlsByCount.get(entry.count) ?? fallbackControls;
+      if (matched) entry.row.controls = matched;
+    }
+    for (const rooms of unmeasuredInternals) if (shownInternalsHead) rooms.internalsHead = shownInternalsHead;
     // A drawn directory's label is a strip of constant height (2026-11-15): the page's height is read for the drift
     // check, and nothing of its text enters the model.
     const labelHeights: Record<string, number> = {};
@@ -670,10 +809,27 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
     // changes: read as drawn, in the map's units, and given back to the layout by the lab's measurer as the page's own
     // measure of it.
     const folded = document.querySelector<HTMLSelectElement>("#tuning-hub-pins")?.value === "folders";
-    const closed: Record<string, { naturalWidth: number; width: number; height: number }> = {};
+    const closed: Record<string, { naturalWidth: number; width: number; height: number; pinInboundY?: number; pinOutboundY?: number }> = {};
     wrappers.forEach((wrapper, i) => {
       const box = wrapper.querySelector<HTMLElement>(".local-directory-closed[data-directory]");
-      if (box && !wrapper.querySelector(".node-card")) closed[box.dataset.directory!] = { naturalWidth: naturals[i], width: wrapper.offsetWidth, height: wrapper.offsetHeight };
+      if (box && !wrapper.querySelector(".node-card")) {
+        const wrapperRect = wrapper.getBoundingClientRect();
+        const hipY = (dir: "inbound" | "outbound"): number | undefined => {
+          const el = box.querySelector<HTMLElement>(`.folder-hip-pin.${dir}`);
+          if (!el) return undefined;
+          const r = el.getBoundingClientRect();
+          if (!r.width && !r.height) return undefined;
+          return round(unit((r.top - wrapperRect.top + r.height / 2) / scale));
+        };
+        const pinInboundY = hipY("inbound"), pinOutboundY = hipY("outbound");
+        closed[box.dataset.directory!] = {
+          naturalWidth: naturals[i],
+          width: wrapper.offsetWidth,
+          height: wrapper.offsetHeight,
+          ...(pinInboundY !== undefined ? { pinInboundY } : null),
+          ...(pinOutboundY !== undefined ? { pinOutboundY } : null)
+        };
+      }
     });
     return {
       userAgent: navigator.userAgent,

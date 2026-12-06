@@ -239,7 +239,7 @@ describe("the nominal model the shape is chosen on", () => {
     expect(measured.heights).toEqual(new Map([["d/a", NOMINAL_CARD.height], ["d/box", NOMINAL_BOX.height]]));
     expect(measured.labelHeights).toEqual(new Map([["d label", NOMINAL_LABEL]]));
     expect(measured.pin("d/a", "inbound", "#hub")).toBe(NOMINAL_CARD.height / 2);
-    expect(measured.pin("d/box", "outbound", "#hub")).toBeNull();
+    expect(measured.pin("d/box", "outbound", "#hub")).toBe(Math.round(NOMINAL_BOX.height / 2));
   });
 });
 

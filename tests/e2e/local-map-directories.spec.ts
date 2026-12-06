@@ -397,9 +397,15 @@ const flowPicture = (page: Page) => page.evaluate(() => {
     provider: path.dataset.targetId ?? "", consumer: path.dataset.sourceId ?? "", links: Number(path.dataset.references), returns: path.classList.contains("back-route"),
     name: path.getAttribute("aria-label") ?? ""
   }));
+  const conduits = [...document.querySelectorAll<SVGPathElement>("#map-connections path.directory-conduit")].map(path => ({
+    from: (path.dataset.fromEntity ?? "").replace(/^(?:dir|file):/u, ""),
+    to: (path.dataset.toEntity ?? "").replace(/^(?:dir|file):/u, ""),
+    returns: path.classList.contains("directory-conduit--return")
+  }));
   return {
     items,
     lines,
+    conduits,
     elements: document.querySelectorAll("#map-container *, #map-connections *:not(.wire-flow-pulse)").length,
     pulses: document.querySelectorAll("#map-connections .wire-flow-pulse").length
   };
@@ -439,15 +445,25 @@ test("with Opened Directory at Flow, a directory's files stand in the order of u
   }
   expect(flow.items.some(item => !item.box && item.notDrawn < before.get(item.id)!)).toBe(true);
   expect(Math.max(...before.values())).toBeGreaterThan(0);
-  // The closed boxes head their columns, level with one another, a band above the files; the files no line joins stand
-  // together after the last file that a line joins.
+  // Closed boxes participate in Flow ranking via hip-pin conduits (forward conduits flow strictly left-to-right),
+  // unranked closed boxes head their columns above files, and loose files (joined by neither pair lines nor conduits)
+  // stand after the last file joined by a pair line.
   const joined = new Set(flow.lines.flatMap(line => [line.provider, line.consumer]));
+  const conduitJoined = new Set(flow.conduits.flatMap(c => [c.from, c.to]));
   const boxes = flow.items.filter(item => item.box), files = flow.items.filter(item => !item.box);
   expect(boxes.length).toBeGreaterThan(2);
-  expect(Math.max(...boxes.map(item => item.top)) - Math.min(...boxes.map(item => item.top))).toBeLessThanOrEqual(1);
-  for (const item of boxes) for (const file of files.filter(each => each.column === item.column)) expect(item.bottom, `${item.id} above ${file.id}`).toBeLessThanOrEqual(file.top);
+  expect(flow.conduits.length, "closed folders join Flow via hip-pin conduits").toBeGreaterThan(0);
+  for (const conduit of flow.conduits) {
+    if (conduit.returns) continue;
+    const provider = at.get(conduit.from), consumer = at.get(conduit.to);
+    if (provider && consumer) expect(provider.right, `${conduit.from} -> ${conduit.to}`).toBeLessThan(consumer.left);
+  }
+  const unrankedBoxes = boxes.filter(item => !conduitJoined.has(item.id));
+  for (const item of unrankedBoxes) {
+    for (const file of files.filter(each => each.column === item.column)) expect(item.bottom, `${item.id} above ${file.id}`).toBeLessThanOrEqual(file.top);
+  }
   const lastJoined = Math.max(...files.filter(item => joined.has(item.id)).map(item => item.column));
-  const loose = files.filter(item => !joined.has(item.id));
+  const loose = files.filter(item => !joined.has(item.id) && !conduitJoined.has(item.id));
   expect(loose.length).toBeGreaterThan(0);
   for (const item of loose) expect(item.column, item.id).toBeGreaterThan(lastJoined);
   // Arrival is still the picture's top left at reading size, and it holds directories and the start of the flow together.

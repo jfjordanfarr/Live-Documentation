@@ -10,10 +10,20 @@
  */
 import { layout, walkLineRanges } from "@chenglou/pretext";
 
+import { chooseNameHeader, CONTROLS_GAP, heldTitle, type TitleRooms } from "../../packages/explorer/src/client/views/localView/held-lines";
+import { FILE_KEPT_AIR, fileLineRoom, footHold, footStackHold, headHeight, NAME_LINE, type FootCount } from "../../packages/explorer/src/client/views/localView/ladder-rooms";
+import { LOOK_SCALES } from "../../packages/explorer/src/client/views/localView/ladder-steps";
 import { hubLine } from "../../packages/explorer/src/client/views/localView/wire-gathering";
 import { buildNormalizedAnchorKey } from "../../packages/explorer/src/client/views/symbolAnchors";
 import type { Capture, CardCapture, ChipCapture, PreparedText, RowCapture } from "./capture";
 import { readingHeight } from "./reading-model";
+
+/** Structural role of a note under a card, matching `card-reading.ts` (`footWrites`) and `measureDisclosureGroups`. */
+export type CardFootNote =
+  | { kind: "single-pill"; width: number }
+  | { kind: "pill-group"; widths: readonly number[]; lineHeight: number; gapX: number; gapY: number }
+  | { kind: "reveal"; width: number }
+  | { kind: "static" };
 
 /** What a card shows under a configuration: its rows in order, and the lines under it. */
 export interface CardView {
@@ -22,6 +32,8 @@ export interface CardView {
   registration: RowCapture[];
   /** Each note's height at a content width. */
   notes: Array<(width: number) => number>;
+  /** Parallel role metadata for each entry in `notes`, used to recompute `--foot-gap` on slot cards. */
+  footNotes?: readonly CardFootNote[];
 }
 
 /**
@@ -141,7 +153,36 @@ export function cardMetrics(capture: Capture, card: CardCapture, width: number, 
   const text = (t: PreparedText, w: number): number => textHeight(capture, t, w);
   let y = edge;
   y += titleTextHeight(capture, card.title, content - c.titlePaddingRight, card.titleRoom) + c.titleMarginBottom + (c.titlePaddingTop ?? 0);
-  y += text(card.path, content) + (card.headGap ?? 0);
+  y += text(card.path, content);
+  const sr = card.slot ? card.slotRooms : undefined;
+  const fixed1 = (value: number): number => Number(value.toFixed(1));
+  const measureName = sr
+    ? (textValue: string): number => sr.nameWidths[textValue]
+      ?? [...textValue].reduce((sum, ch) => sum + (sr.nameWidths[ch] ?? capture.fonts[sr.nameFont]?.glyphs[ch] ?? 0), 0)
+    : null;
+  let headGap = card.headGap ?? 0;
+  let rawHeadH = 0;
+  let titleTop = edge;
+  let roomW = 0;
+  if (sr && measureName) {
+    titleTop = Math.round(edge + sr.titleTopOffset);
+    roomW = fixed1(Math.round(content) - sr.titleLeftOffset);
+    const purposeH = card.purpose ? card.slot!.purposeHeight : 0;
+    const metaH = card.meta ? text(card.meta, content) + (c.metaMarginBottom ?? 0) : 0;
+    rawHeadH = fixed1(Math.round(y + purposeH + c.symbolsMarginTop + metaH) - titleTop);
+    headGap = 0;
+    if (!sr.hasPurposeEl) {
+      const twoLineRooms: TitleRooms = {
+        roomW, headH: Math.max(rawHeadH, 2 * sr.line * LOOK_SCALES.connections), cardH: 0,
+        actionsW: sr.actionsW, moreW: sr.moreW, moreH: sr.moreH, controlCeiling: sr.controlCeiling, line: sr.line
+      };
+      const connTitle = heldTitle(twoLineRooms, "far", { text: LOOK_SCALES.connections, control: LOOK_SCALES.connections }, null);
+      const connHeader = chooseNameHeader(sr.name, connTitle.room, measureName);
+      const neededHeadH = Math.max(connHeader.lines.length * connTitle.room.line, connHeader.controls.top + connTitle.room.controlsHeight) * connTitle.scale + 6;
+      if (neededHeadH > rawHeadH + 0.5) headGap = Math.ceil(neededHeadH - rawHeadH);
+    }
+  }
+  y += headGap;
   if (card.footer?.position === "after-path") y += card.footer.top + chipsHeight(card.footer.items, content, card.footer.gap) + (card.footer.bottom ?? 0);
   // A slot card's Purpose has a fixed allotment, whatever its text (2026-11-06).
   if (card.purpose) y += card.slot ? card.slot.purposeHeight : readingHeight(card.purpose, content);
@@ -149,6 +190,9 @@ export function cardMetrics(capture: Capture, card: CardCapture, width: number, 
   if (card.meta) y += text(card.meta, content) + (c.metaMarginBottom ?? 0);
   const cell = content - 2 * c.gridSideColumn - 2 * c.gridColumnGap;
   const centres = new Map<RowCapture, number>();
+  let lastRowTop = 0;
+  let lastRowHeight = 0;
+  let lastIsInternals = false;
   view.rows.forEach((row, i) => {
     const frame = row.frame ?? { width: 0, height: 0 };
     const labelWidth = cell - frame.width - (row.badgesWidth > 0 ? row.badgesWidth + c.badgeGap : 0) - (row.controls?.width ?? 0);
@@ -161,12 +205,15 @@ export function cardMetrics(capture: Capture, card: CardCapture, width: number, 
     // the rest (2026-11-06); the Internals row and every row of the other compositions take their content.
     const height = card.slot && !internals ? (row.short ? card.slot.shortHeight ?? card.slot.rowHeight : card.slot.rowHeight) : natural;
     if (i > 0) y += c.gridRowGap;
+    lastRowTop = y;
+    lastRowHeight = height;
+    lastIsInternals = internals;
     const centre = y + Math.floor((natural - c.dotHeight - dotMargin) / 2 * 64 + 1e-3) / 64 + dotMargin + c.dotHeight / 2;
     centres.set(row, centre);
     y += height;
     if (row.reading && !card.slot) y += c.gridRowGap + readingHeight(row.reading, cell);
   });
-  y += card.footGap ?? 0;
+  const gridBottom = y;
   if (card.tests) {
     y += c.testsMarginTop + chipsHeight([card.tests.label, ...card.tests.chips], content, c.testsGap);
     y += Math.max(c.testsMarginBottom, card.directoryHidden ? 0 : c.directoryMarginTop);
@@ -181,7 +228,84 @@ export function cardMetrics(capture: Capture, card: CardCapture, width: number, 
   if (view.notes.length && card.directoryHidden && card.tests && !hasBottomFooter) {
     y -= Math.min(c.testsMarginBottom, c.disclosureMarginTop);
   }
-  for (const note of view.notes) y += c.disclosureMarginTop + note(content);
+  const noteBoxes: Array<{ top: number; bottom: number }> = [];
+  for (const note of view.notes) {
+    const top = y + c.disclosureMarginTop;
+    const bottom = top + note(content);
+    noteBoxes.push({ top, bottom });
+    y = bottom;
+  }
+  const contentBottomNoFootGap = y;
+  let footGap = card.footGap ?? 0;
+  if (sr && measureName && view.footNotes) {
+    // Match `card-reading.ts` and `measureDisclosureGroups`, which read untransformed integer CSSOM `offsetTop`/`offsetHeight`.
+    const contentLeft = card.borderWidth + (card.paddingInline ?? card.padding);
+    const contentRight = Math.round(width) - card.borderWidth - (card.paddingInline ?? card.padding);
+    const footCounts: FootCount[] = [];
+    let revealBox: FootCount | null = null;
+    let pillGroup: { pills: FootCount[]; below: FootCount[] } | null = null;
+    view.footNotes.forEach((fn, idx) => {
+      const box = noteBoxes[idx];
+      if (!box) return;
+      const top = Math.round(box.top);
+      const bottom = top + Math.round(box.bottom - box.top);
+      if (fn.kind === "single-pill") {
+        footCounts.push({ top, bottom, left: contentLeft, width: Math.min(fn.width, contentRight - contentLeft), frame: 2 });
+      } else if (fn.kind === "reveal") {
+        revealBox = { top, bottom, left: contentLeft, width: Math.min(fn.width, contentRight - contentLeft), frame: 3 };
+        footCounts.push(revealBox);
+      } else if (fn.kind === "pill-group") {
+        const pills: FootCount[] = [];
+        const pillH = Math.round(fn.lineHeight);
+        let x = 0, topY = box.top;
+        for (const pw of fn.widths) {
+          const w = Math.min(pw, contentRight - contentLeft);
+          if (x > 0 && x + fn.gapX + w > content + TEXT_TOLERANCE) { topY += fn.lineHeight + fn.gapY; x = 0; }
+          const pTop = Math.round(topY);
+          pills.push({ top: pTop, bottom: pTop + pillH, left: contentLeft + Math.round(x), width: w, frame: 2 });
+          x += w + fn.gapX;
+        }
+        pillGroup = { pills, below: [] };
+      }
+    });
+    if (pillGroup && revealBox) (pillGroup as { pills: FootCount[]; below: FootCount[] }).below.push(revealBox);
+    const internalsNeeded = sr.internalsHead ? Math.ceil(headHeight(sr.internalsHead, 1, LOOK_SCALES.connections)) : 0;
+    const gridBottomInt = Math.round(gridBottom);
+    const lastRowTopInt = Math.round(lastRowTop);
+    const lastRowHeightInt = Math.round(lastRowHeight);
+    let freeForFoot: number;
+    let freeForGroup: number;
+    if (view.rows.length > 0) {
+      const internalsBottomFoot = lastIsInternals && footCounts.length > 0 ? lastRowTopInt + Math.max(lastRowHeightInt, internalsNeeded) : 0;
+      const internalsBottomGroup = lastIsInternals ? lastRowTopInt + Math.max(lastRowHeightInt, internalsNeeded) : 0;
+      freeForFoot = Math.max(gridBottomInt, internalsBottomFoot);
+      freeForGroup = Math.max(gridBottomInt, internalsBottomGroup);
+    } else {
+      const roomsAfterHead: TitleRooms = {
+        roomW, headH: fixed1(rawHeadH + headGap), cardH: 0,
+        actionsW: sr.actionsW, moreW: sr.moreW, moreH: sr.moreH, controlCeiling: sr.controlCeiling, line: sr.line
+      };
+      const connTitle = heldTitle(roomsAfterHead, "far", { text: LOOK_SCALES.connections, control: LOOK_SCALES.connections }, null);
+      const connHeader = chooseNameHeader(sr.name, connTitle.room, measureName);
+      const headerH = Math.max(connHeader.lines.length * connTitle.room.line, connHeader.controls.top + connTitle.room.controlsHeight) * connTitle.scale;
+      const keptOn = sr.keptAsked && fileLineRoom(roomsAfterHead.headH, headerH, LOOK_SCALES.connections).fits;
+      freeForFoot = titleTop + headerH + (keptOn ? FILE_KEPT_AIR + NAME_LINE * LOOK_SCALES.connections : 0);
+      freeForGroup = freeForFoot;
+    }
+    footGap = 0;
+    if (footCounts.length > 0) {
+      footGap = footHold(footCounts, freeForFoot, contentRight, LOOK_SCALES.connections, 3, CONTROLS_GAP).extraGap;
+    } else if (lastIsInternals && internalsNeeded > 0) {
+      const avail = Math.floor(Math.round(contentBottomNoFootGap) - lastRowTopInt);
+      if (internalsNeeded > avail) footGap = Math.ceil(internalsNeeded - avail);
+    }
+    if (pillGroup) {
+      const group = pillGroup as { pills: FootCount[]; below: FootCount[] };
+      const stacked = footStackHold(group.pills, group.below, freeForGroup, contentLeft, contentRight, LOOK_SCALES.connections, CONTROLS_GAP, 6);
+      if (stacked.pills.some(item => item.held)) footGap = Math.max(footGap, stacked.extraGap);
+    }
+  }
+  y += footGap;
   y += card.borderWidth + (card.paddingBottom ?? card.padding);
   if (Math.round(y - 2 * card.borderWidth) > (card.readingFrameHeight ?? Infinity)) {
     const extra = card.purpose ? readingHeight(card.purpose, content, true) - readingHeight(card.purpose, content)

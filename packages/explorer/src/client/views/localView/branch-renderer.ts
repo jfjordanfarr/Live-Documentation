@@ -15,6 +15,7 @@ import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
 import { cycleOrdersOf, horizontalWire, nextCycleTrial, returningLinks, standingOrders, type CycleTrial } from "./cycle-trials";
 import { ancestryButton } from "./directory-ancestry";
+import { conduitKey } from "./directory-conduits";
 import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ShapeSearch } from "./directory-flow";
 import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HANDLE_FLOOR, HANDLE_HOLD, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, type Standing } from "./directory-handle";
 import { CONTROLS_GAP } from "./held-lines";
@@ -1760,12 +1761,19 @@ function footedHeights(controller: LocalViewController, stage: BranchStage, sear
  */
 function footChange(controller: LocalViewController, card: HTMLElement, wording: string | null): number {
   const standing = card.offsetHeight;
+  const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
+  const remeasure = (): void => {
+    controller.reading?.measureCard(card);
+    measureCardDisclosureGroups(card, filesOnly);
+  };
   const note = card.querySelector<HTMLElement>(":scope > .local-back-references");
   if (note) {
     const worded = note.textContent, next = note.nextSibling;
     if (wording === null) note.remove(); else note.textContent = wording;
+    remeasure();
     const change = card.offsetHeight - standing;
     if (wording === null) card.insertBefore(note, next); else note.textContent = worded;
+    remeasure();
     return change;
   }
   if (wording === null) return 0;
@@ -1773,8 +1781,10 @@ function footChange(controller: LocalViewController, card: HTMLElement, wording:
   probe.className = "local-disclosure local-back-references";
   probe.textContent = wording;
   card.insertBefore(probe, card.querySelector(":scope > [data-outside]"));
+  remeasure();
   const change = card.offsetHeight - standing;
   probe.remove();
+  remeasure();
   return change;
 }
 
@@ -1904,10 +1914,33 @@ function rowsOf(controller: LocalViewController, stage: BranchStage, scale: numb
     request(edge.targetId, "outbound", edge.targetSymbol);
     request(edge.sourceId, "inbound", edge.sourceSymbol);
   }
+  for (const conduit of branches.conduits ?? []) {
+    if (!everyEndpoint && branches.conduitBack?.has(conduitKey(conduit))) continue;
+    request(conduit.fromId, "outbound", NODE_HUB);
+    request(conduit.toId, "inbound", NODE_HUB);
+  }
   const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
   for (const [id, wrapper] of stage.wrappers) {
     const card = wrapper.querySelector<HTMLElement>(".node-card");
-    if (!card) continue;
+    if (!card) {
+      const boxRequests = requests.get(id);
+      if (!boxRequests) continue;
+      const boxTop = wrapper.getBoundingClientRect().top;
+      const endpoints = new Map<string, ResolvedPin | null>();
+      for (const [key, { direction, symbol }] of boxRequests) {
+        const anchor = controller.getAnchor(id, "center", direction, NODE_HUB);
+        const rect = anchor?.getBoundingClientRect();
+        if (!anchor || !rect || (!rect.width && !rect.height)) {
+          endpoints.set(key, null);
+          continue;
+        }
+        const box = laidOutBox(anchor, scale);
+        endpoints.set(key, { row: null, offset: onLayoutGrid(((box.top + box.bottom) / 2 - boxTop) / scale) });
+        void symbol;
+      }
+      measured.set(id, { header: 0, gap: 0, rows: [], internals: null, endpoints });
+      continue;
+    }
     const cardTop = wrapper.getBoundingClientRect().top;
     const grid = card.querySelector<HTMLElement>(":scope > .node-symbols:not(.node-symbols-unconnected) > .symbol-grid") ?? card.querySelector<HTMLElement>(".symbol-grid");
     const gap = grid ? Number.parseFloat(getComputedStyle(grid).rowGap) || 0 : 0;
@@ -2200,110 +2233,114 @@ function offsetInCard(element: HTMLElement, card: HTMLElement): { top: number; l
  */
 function measureDisclosureGroups(controller: LocalViewController, stage: BranchStage): void {
   const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
-  const scale = LOOK_SCALES.connections;
-
   for (const wrapper of stage.wrappers.values()) {
     const card = wrapper.querySelector<HTMLElement>(".node-card.local-slot-card");
-    if (!card) continue;
-    const groups = [...card.querySelectorAll<HTMLElement>(":scope > .local-symbol-disclosures")];
-    if (!groups.length) continue;
-    for (const group of groups) {
-      for (const btn of group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")) {
-        btn.classList.remove("local-foot-held");
-        btn.style.removeProperty("--foot-dx");
-        btn.style.removeProperty("--foot-dy");
+    if (card) measureCardDisclosureGroups(card, filesOnly);
+  }
+}
+
+/** Measures multi-pill `.local-symbol-disclosures` groups on a single fixed-slot card at the connections look. */
+function measureCardDisclosureGroups(card: HTMLElement, filesOnly: boolean): void {
+  if (!card.classList.contains("local-slot-card")) return;
+  const scale = LOOK_SCALES.connections;
+  const groups = [...card.querySelectorAll<HTMLElement>(":scope > .local-symbol-disclosures")];
+  if (!groups.length) return;
+  for (const group of groups) {
+    for (const btn of group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")) {
+      btn.classList.remove("local-foot-held");
+      btn.style.removeProperty("--foot-dx");
+      btn.style.removeProperty("--foot-dy");
+    }
+  }
+  if (filesOnly) return;
+
+  const cardStyle = getComputedStyle(card);
+  const contentLeft = card.clientLeft + (parseFloat(cardStyle.paddingLeft) || 0);
+  const contentRight = card.offsetWidth - (parseFloat(cardStyle.borderRightWidth) || 0) - (parseFloat(cardStyle.paddingRight) || 0);
+  const title = card.querySelector<HTMLElement>(".local-file-name");
+  const heldTitleEl = title?.querySelector<HTMLElement>(".local-file-name-held");
+  const actions = card.querySelector<HTMLElement>(".local-card-actions");
+
+  const freeBelowGrid = (grid: HTMLElement | null): number => {
+    if (grid && [...grid.querySelectorAll<HTMLElement>(".symbol-row")].some(row => row.offsetHeight > 0)) {
+      let bottom = offsetInCard(grid, card).top + grid.offsetHeight;
+      const internals = grid.querySelector<HTMLElement>(":scope > .symbol-row.internals-row");
+      if (internals && !internals.nextElementSibling && internals.offsetHeight > 0) {
+        const label = internals.querySelector<HTMLElement>(".symbol-label");
+        const moreBtn = internals.querySelector<HTMLElement>(".local-symbol-more");
+        if (label) {
+          const needed = Math.ceil(headHeight({
+            nameTop: offsetInCard(label, internals).top,
+            line: label.offsetHeight,
+            moreTop: moreBtn ? offsetInCard(moreBtn, internals).top : 0,
+            moreHeight: moreBtn?.offsetHeight || 17
+          }, 1, scale));
+          bottom = Math.max(bottom, offsetInCard(internals, card).top + Math.max(internals.clientHeight, needed));
+        }
+      }
+      return bottom;
+    }
+    if (!title) return 0;
+    const titleTop = offsetInCard(title, card).top;
+    const titleHeadH = parseFloat(card.style.getPropertyValue("--title-head-h")) || 0;
+    const line = parseFloat(cardStyle.getPropertyValue("--title-line")) || 15;
+    const titleScale = Math.max(1, Math.min(scale, titleHeadH > 0 ? titleHeadH / line : scale));
+    const lines = Math.max(1, (heldTitleEl?.getAttribute("data-lines-look-connections") ?? "").split("\n").length);
+    const moreH = parseFloat(card.style.getPropertyValue("--title-more-h")) || 20;
+    const controlScale = Math.min(scale, (line * titleScale) / moreH);
+    const controlsY = parseFloat(actions?.style.getPropertyValue("--controls-y-look-connections") ?? "") || 0;
+    const headerHeight = Math.max(lines * line * titleScale, controlsY + moreH * controlScale);
+    return titleTop + headerHeight + (card.classList.contains("local-file-kept-on") ? FILE_KEPT_AIR + NAME_LINE * scale : 0);
+  };
+
+  const grids = [...card.querySelectorAll<HTMLElement>(".symbol-grid")];
+  let addedCardH = 0;
+
+  for (const group of groups) {
+    const pills = [...group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")].filter(btn => btn.offsetHeight > 0);
+    if (!pills.length) continue;
+    const isSeam = group.classList.contains("local-refold-symbols");
+    const prevGap = isSeam ? 0 : (parseFloat(card.style.getPropertyValue("--foot-gap")) || 0);
+    const grid = isSeam ? (grids[0] ?? null) : (grids.at(-1) ?? null);
+    const free = freeBelowGrid(grid);
+    const pillBoxes: FootCount[] = pills.map(btn => {
+      const at = offsetInCard(btn, card);
+      return { top: at.top - prevGap, bottom: at.top - prevGap + btn.offsetHeight, left: at.left, width: btn.offsetWidth, frame: 2 };
+    });
+    const revealBtn = isSeam ? null : card.querySelector<HTMLElement>(":scope > button.local-disclosure.local-reveal-connections");
+    const belowBoxes: FootCount[] = revealBtn && revealBtn.offsetHeight > 0
+      ? [{ top: offsetInCard(revealBtn, card).top - prevGap, bottom: offsetInCard(revealBtn, card).top - prevGap + revealBtn.offsetHeight,
+        left: offsetInCard(revealBtn, card).left, width: revealBtn.offsetWidth, frame: 3 }]
+      : [];
+    const stacked = footStackHold(pillBoxes, belowBoxes, free, contentLeft, contentRight, scale, CONTROLS_GAP, 6);
+    const anyHeld = stacked.pills.some(item => item.held);
+    for (const [index, btn] of pills.entries()) {
+      const placed = stacked.pills[index];
+      btn.classList.toggle("local-foot-held", placed.held);
+      if (placed.held) {
+        btn.style.setProperty("--foot-dx", `${placed.dx.toFixed(2)}px`);
+        btn.style.setProperty("--foot-dy", `${placed.dy.toFixed(2)}px`);
       }
     }
-    if (filesOnly) continue;
-
-    const cardStyle = getComputedStyle(card);
-    const contentLeft = card.clientLeft + (parseFloat(cardStyle.paddingLeft) || 0);
-    const contentRight = card.offsetWidth - (parseFloat(cardStyle.borderRightWidth) || 0) - (parseFloat(cardStyle.paddingRight) || 0);
-    const title = card.querySelector<HTMLElement>(".local-file-name");
-    const heldTitleEl = title?.querySelector<HTMLElement>(".local-file-name-held");
-    const actions = card.querySelector<HTMLElement>(".local-card-actions");
-
-    const freeBelowGrid = (grid: HTMLElement | null): number => {
-      if (grid && [...grid.querySelectorAll<HTMLElement>(".symbol-row")].some(row => row.offsetHeight > 0)) {
-        let bottom = offsetInCard(grid, card).top + grid.offsetHeight;
-        const internals = grid.querySelector<HTMLElement>(":scope > .symbol-row.internals-row");
-        if (internals && !internals.nextElementSibling && internals.offsetHeight > 0) {
-          const label = internals.querySelector<HTMLElement>(".symbol-label");
-          const moreBtn = internals.querySelector<HTMLElement>(".local-symbol-more");
-          if (label) {
-            const needed = Math.ceil(headHeight({
-              nameTop: offsetInCard(label, internals).top,
-              line: label.offsetHeight,
-              moreTop: moreBtn ? offsetInCard(moreBtn, internals).top : 0,
-              moreHeight: moreBtn?.offsetHeight || 17
-            }, 1, scale));
-            bottom = Math.max(bottom, offsetInCard(internals, card).top + Math.max(internals.clientHeight, needed));
-          }
-        }
-        return bottom;
+    if (!anyHeld) continue;
+    card.style.setProperty("--foot-scale", String(scale));
+    if (isSeam) {
+      if (stacked.extraGap > 0) {
+        card.style.setProperty("--refold-gap", String(stacked.extraGap));
+        addedCardH += stacked.extraGap;
       }
-      if (!title) return 0;
-      const titleTop = offsetInCard(title, card).top;
-      const titleHeadH = parseFloat(card.style.getPropertyValue("--title-head-h")) || 0;
-      const line = parseFloat(cardStyle.getPropertyValue("--title-line")) || 15;
-      const titleScale = Math.max(1, Math.min(scale, titleHeadH > 0 ? titleHeadH / line : scale));
-      const lines = Math.max(1, (heldTitleEl?.getAttribute("data-lines-look-connections") ?? "").split("\n").length);
-      const moreH = parseFloat(card.style.getPropertyValue("--title-more-h")) || 20;
-      const controlScale = Math.min(scale, (line * titleScale) / moreH);
-      const controlsY = parseFloat(actions?.style.getPropertyValue("--controls-y-look-connections") ?? "") || 0;
-      const headerHeight = Math.max(lines * line * titleScale, controlsY + moreH * controlScale);
-      return titleTop + headerHeight + (card.classList.contains("local-file-kept-on") ? FILE_KEPT_AIR + NAME_LINE * scale : 0);
-    };
-
-    const grids = [...card.querySelectorAll<HTMLElement>(".symbol-grid")];
-    let addedCardH = 0;
-
-    for (const group of groups) {
-      const pills = [...group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")].filter(btn => btn.offsetHeight > 0);
-      if (!pills.length) continue;
-      const isSeam = group.classList.contains("local-refold-symbols");
-      const prevGap = isSeam ? 0 : (parseFloat(card.style.getPropertyValue("--foot-gap")) || 0);
-      const grid = isSeam ? (grids[0] ?? null) : (grids.at(-1) ?? null);
-      const free = freeBelowGrid(grid);
-      const pillBoxes: FootCount[] = pills.map(btn => {
-        const at = offsetInCard(btn, card);
-        return { top: at.top - prevGap, bottom: at.top - prevGap + btn.offsetHeight, left: at.left, width: btn.offsetWidth, frame: 2 };
-      });
-      const revealBtn = isSeam ? null : card.querySelector<HTMLElement>(":scope > button.local-disclosure.local-reveal-connections");
-      const belowBoxes: FootCount[] = revealBtn && revealBtn.offsetHeight > 0
-        ? [{ top: offsetInCard(revealBtn, card).top - prevGap, bottom: offsetInCard(revealBtn, card).top - prevGap + revealBtn.offsetHeight,
-          left: offsetInCard(revealBtn, card).left, width: revealBtn.offsetWidth, frame: 3 }]
-        : [];
-      const stacked = footStackHold(pillBoxes, belowBoxes, free, contentLeft, contentRight, scale, CONTROLS_GAP, 6);
-      const anyHeld = stacked.pills.some(item => item.held);
-      for (const [index, btn] of pills.entries()) {
-        const placed = stacked.pills[index];
-        btn.classList.toggle("local-foot-held", placed.held);
-        if (placed.held) {
-          btn.style.setProperty("--foot-dx", `${placed.dx.toFixed(2)}px`);
-          btn.style.setProperty("--foot-dy", `${placed.dy.toFixed(2)}px`);
-        }
-      }
-      if (!anyHeld) continue;
-      card.style.setProperty("--foot-scale", String(scale));
-      if (isSeam) {
-        if (stacked.extraGap > 0) {
-          card.style.setProperty("--refold-gap", String(stacked.extraGap));
-          addedCardH += stacked.extraGap;
-        }
-      } else {
-        const nextFootGap = Math.max(prevGap, stacked.extraGap);
-        if (nextFootGap !== prevGap) {
-          card.style.setProperty("--foot-gap", String(nextFootGap));
-          addedCardH += nextFootGap - prevGap;
-        }
+    } else {
+      const nextFootGap = Math.max(prevGap, stacked.extraGap);
+      if (nextFootGap !== prevGap) {
+        card.style.setProperty("--foot-gap", String(nextFootGap));
+        addedCardH += nextFootGap - prevGap;
       }
     }
+  }
 
-    if (addedCardH > 0) {
-      const prevCardH = parseFloat(card.style.getPropertyValue("--title-card-h"));
-      if (Number.isFinite(prevCardH)) card.style.setProperty("--title-card-h", Number((prevCardH + addedCardH).toFixed(1)).toString());
-    }
+  if (addedCardH > 0) {
+    const prevCardH = parseFloat(card.style.getPropertyValue("--title-card-h"));
+    if (Number.isFinite(prevCardH)) card.style.setProperty("--title-card-h", Number((prevCardH + addedCardH).toFixed(1)).toString());
   }
 }
 

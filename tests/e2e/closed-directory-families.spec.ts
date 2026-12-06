@@ -184,14 +184,16 @@ for (const lines of ["fallback", "segoe"] as const) {
       // The name's width by its own type, whatever its box cuts of it.
       const leaf = label.querySelector<HTMLElement>(".local-directory-leaf")!, style = getComputedStyle(leaf), canvas = document.createElement("canvas").getContext("2d")!;
       canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      return { need, controls, text: canvas.measureText(leaf.textContent ?? "").width, between: at(400), short: at(150) };
+      return { need, controls, text: canvas.measureText(leaf.textContent ?? "").width, between: at(400), short: at(100) };
     });
     expect(fitted.need, "the chevron and the name's own width, written for the stylesheet").toBeGreaterThan(60);
     expect(fitted.between.scale).toBeCloseTo(400 / (fitted.need + fitted.controls + 2), 2);
-    expect(fitted.between.scale).toBeGreaterThan(LOOK_SCALES.connections);
+    expect(fitted.between.scale).toBeGreaterThan(1);
     expect(fitted.between.scale).toBeLessThan(LOOK_SCALES.overview);
     expect(fitted.between.whole, "whole at the size it came down to").toBe(true);
-    expect(fitted.short.scale, "never below the floor").toBeCloseTo(LOOK_SCALES.connections, 2);
+    // Opened directory handles scale cleanly down to 1x (`--dir-floor: 1`, 3eece9dce) so long folder names stay unclipped
+    // on narrow membranes, truncating with an ellipsis only when even 1x exceeds the room.
+    expect(fitted.short.scale, "never below the 1x floor").toBeCloseTo(1, 2);
     expect(fitted.short.whole, "cut only at the floor").toBe(false);
     // What the handle needs is the name's whole width, read rightly while the name is cut, and the name's box is one line tall.
     expect(Math.abs(fitted.short.full - fitted.text), "the cut name's whole width").toBeLessThan(1.5);

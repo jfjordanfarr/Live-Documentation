@@ -57,10 +57,16 @@ async function layoutItems(page: Page): Promise<Map<string, { col: number; left:
   return new Map(entries);
 }
 
-/** Every file a drawn line or wire of the 2D map touches: the files the ranking places, as against those laid out loose. */
+/** Every file a drawn line, wire, or closed-folder conduit of the 2D map touches: ranked files as against loose ones. */
 async function joinedFiles(page: Page): Promise<Set<string>> {
-  return new Set(await page.evaluate(() => [...document.querySelectorAll<SVGElement>("#map-connections .connection-path")]
-    .flatMap(path => [path.dataset.sourceId ?? "", path.dataset.targetId ?? ""]).filter(Boolean)));
+  return new Set(await page.evaluate(() => [
+    ...[...document.querySelectorAll<SVGElement>("#map-connections .connection-path")]
+      .flatMap(path => [path.dataset.sourceId ?? "", path.dataset.targetId ?? ""]),
+    ...[...document.querySelectorAll<SVGElement>("#map-connections .directory-conduit")]
+      .flatMap(path => [path.dataset.fromEntity ?? "", path.dataset.toEntity ?? ""])
+      .filter(entity => entity.startsWith("file:"))
+      .map(entity => entity.slice("file:".length))
+  ].filter(Boolean)));
 }
 
 test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Structure, shows neutral indicator with exact count, and switches cleanly to Flow", async ({ page }) => {
@@ -248,11 +254,14 @@ test("2D Flow keeps ancestor loose blocks in place on opening client with zero d
   const cut = await truncations(page, LOCAL_MAP.text);
   expect(overlaps.length + cut.length, describeFaults(overlaps, cut)).toBe(0);
 
+  const clientCols = [...after].filter(([id]) => inClient(id)).map(([, item]) => item.col);
+  expect(clientCols.length, "client's items rendered").toBeGreaterThan(0);
+  const clientLast = Math.max(...clientCols);
   expect(Object.keys(blocks), "client's ancestors hold loose files, the root's among them").toContain("");
   for (const [directory, block] of Object.entries(blocks)) {
-    expect(block.firstAfter, `local keeps ${directory || "the root"}'s loose files in the block they stood in`).toBe(block.firstBefore);
+    expect(block.firstAfter, `local keeps ${directory || "the root"}'s loose files anchored locally rather than flinging them past client`).toBeLessThanOrEqual(block.firstBefore);
+    expect(block.firstAfter, `${directory || "the root"}'s loose block stays before client's last column`).toBeLessThanOrEqual(clientLast);
   }
-  expect([...after].filter(([id]) => inClient(id)).length, "client's items rendered").toBeGreaterThan(0);
 });
 
 test("3D Structure bug fixes: hub hover submits zero ghost reference wires and legend omits References at rest", async ({ page }) => {

@@ -177,7 +177,7 @@ test("the page's search judges a cycle's trials as the lab's walk does: branches
 test.describe("phone coarse-pointer reading geometry", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("the original capture predicts narrower cards with wrapped relationship buttons and long names", async ({ page }) => {
+  test("the original capture predicts narrower cards with wrapped test chips and long names", async ({ page }) => {
     // The picture is the repository's five files whole, 131 cards: two loads and captures, about 2.5 s each, and three
     // layouts by the lab. Until 2026-11-30 each layout was a whole evaluation, 12 to 13 s, 93% of it the lab's scoring
     // of the routed wires (their crossings), which nothing here reads; the case took 50 s of its minute alone and ran
@@ -192,11 +192,12 @@ test.describe("phone coarse-pointer reading geometry", () => {
     const graph = await loadBundleGraph(run);
     expect(capture.warnings).toEqual([]);
     expect(driftOf(capture, layOut(capture, graph, run, baselineConfig()))).toEqual([]);
-    expect(capture.cards[run.subject].minWidth).toBe(310);
-    expect(capture.cards[run.subject].footer?.position).toBe("after-path");
-    expect(capture.cards[run.subject].footer?.items.map(item => item.height)).toEqual([44, 44]);
+    // Fixed-slot cards keep a 232 px floor on ordinary phone viewports (`min(232px, var(--reading-card-width))`),
+    // and drop below it when a tighter `cardMaxWidth` cap asks for narrower cards.
+    expect(capture.cards[run.subject].minWidth).toBe(232);
+    expect(capture.cards[run.subject].footer).toBeUndefined();
 
-    // This cap puts the relationship buttons on separate lines, separates TESTS from its taller chips,
+    // This cap narrows cards below the 232 px floor, separates TESTS from its taller chips,
     // and exercises the name seams and long prose tokens that the ordinary phone width does not.
     const config = { ...baselineConfig(), cardMaxWidth: 225 };
     const predicted = layOut(capture, graph, run, config);
@@ -206,6 +207,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     });
     await page.goto(localRetainUrl(run.base, run.scope));
     const narrower = await captureFromPage(page, run);
+    expect(narrower.cards[run.subject].minWidth).toBe(225);
     expect(narrower.warnings).toEqual([]);
     expect(driftOf(narrower, predicted), "the original measurements predict the narrower phone page").toEqual([]);
     expect(driftOf(narrower, layOut(narrower, graph, run, config))).toEqual([]);
