@@ -439,6 +439,17 @@ export type StructureLines = "on-demand" | "hover-file" | "none";
 export const STRUCTURE_LINES: readonly StructureLines[] = ["hover-file", "on-demand", "none"];
 
 /**
+ * Apical/basal vertical polarity and outward radial X-Z doorway pull in 3D Flow (a trial of 2026-12-07):
+ * `"hyphae"` opens generous vertical room for branching trees while pushing external doorways outward;
+ * `"gentle"` applies mild vertical stratification and doorway push; `"outward"` emphasizes an exterior
+ * X-Z doorway ring over a subtle basal floor; `"off"` restores isotropic baseline gravity.
+ */
+export type FlowPolarity = "hyphae" | "gentle" | "outward" | "off";
+
+/** Every 3D Flow polarity regime; the first (`hyphae`) is the default when omitted. */
+export const FLOW_POLARITIES: readonly FlowPolarity[] = ["hyphae", "gentle", "outward", "off"];
+
+/**
  * How the 2D camera meets a fresh subject: at reading size, at reading size and then on the neighbours, or on the
  * neighbours. The pull-back to the neighbours has two more forms beside it, trials of 2026-11-21 for the owner's eye on
  * its motion: "then-neighbours-after" holds the cards' look through the ease and changes it once at rest at the end;
@@ -630,6 +641,8 @@ export interface ForceGraphTuning {
   structureLines: StructureLines;
   /** Independent frostedness of veiled directory and cluster membranes (`0` = clear glass, `0.65` = etched frost, `1` = heavy frost, 2026-12-06). */
   veilFrost: number;
+  /** 3D Flow apical/basal polarity & outward doorway pull regime (defaults to `FLOW_POLARITIES[0]` = `"hyphae"`, 2026-12-07). */
+  flowPolarity: FlowPolarity;
 }
 
 /** The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14). */

@@ -6,6 +6,7 @@ import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
 import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
+import { FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
 
 const node = (id: string, symbols: number): SpatialNode => ({ id, publicSymbols: Array.from({ length: symbols }, (_, index) => `symbol${index}`) });
 const separation = (nodes: SpatialNode[]): number => Math.hypot(nodes[0].x! - nodes[1].x!, nodes[0].y! - nodes[1].y!, nodes[0].z! - nodes[1].z!);
@@ -1336,5 +1337,74 @@ describe("Scan-root Flow macro shell spacing, cold-start placement, and weighted
     const f = new Float64Array(6);
     field.forces(x, f);
     expect(Math.abs(f[0])).toBeGreaterThan(Math.abs(f[3]));
+  });
+});
+
+describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (2026-12-07)", () => {
+  const tuning = getDefaultTuning().forceGraph;
+
+  it("leaves Structure mode and default zero-polarity Flow fields completely untouched", () => {
+    const tree: SpatialNode[] = [
+      { ...node("directory:", 0), directoryPath: "" },
+      node("door.cs", 4),
+      node("base.cs", 4)
+    ];
+    const treeLinks: SpatialLink[] = [
+      { source: "directory:", target: "door.cs", count: 1, kind: "containment" },
+      { source: "directory:", target: "base.cs", count: 1, kind: "containment" }
+    ];
+    const polMap = new Map<string, SpatialNodePolarity>([
+      ["door.cs", { vertical: 1, outward: 1, door: 1 }],
+      ["base.cs", { vertical: -0.9, outward: 0, door: 0 }]
+    ]);
+    const structField = spatialFieldOf(tree, treeLinks, tuning, "structure", undefined, [], undefined, {
+      of: n => polMap.get(n.id),
+      settings: FLOW_POLARITY_PRESETS.hyphae
+    });
+    expect(structField.polarity).toBeUndefined();
+
+    const offField = spatialFieldOf(tree.slice(1), [{ source: "door.cs", target: "base.cs", count: 2 }], tuning, "flow", undefined, [], undefined, {
+      of: n => polMap.get(n.id),
+      settings: FLOW_POLARITY_PRESETS.off
+    });
+    expect(offField.polarity).toBeUndefined();
+  });
+
+  it("stratifies a Flow graph vertically and pushes doors outward while settling cleanly to still === true", () => {
+    const chainNodes: SpatialNode[] = [
+      node("doorA.cs", 3),
+      node("doorB.cs", 3),
+      node("svcA.cs", 3),
+      node("svcB.cs", 3),
+      node("baseA.cs", 3),
+      node("baseB.cs", 3)
+    ];
+    const chainLinks: SpatialLink[] = [
+      { source: "doorA.cs", target: "svcA.cs", count: 2 },
+      { source: "doorB.cs", target: "svcB.cs", count: 2 },
+      { source: "svcA.cs", target: "svcB.cs", count: 1 },
+      { source: "svcA.cs", target: "baseA.cs", count: 2 },
+      { source: "svcB.cs", target: "baseA.cs", count: 2 },
+      { source: "svcA.cs", target: "baseB.cs", count: 2 },
+      { source: "svcB.cs", target: "baseB.cs", count: 2 }
+    ];
+    const polMap = new Map<string, SpatialNodePolarity>([
+      ["doorA.cs", { vertical: 1, outward: 1, door: 1 }],
+      ["doorB.cs", { vertical: 1, outward: 1, door: 1 }],
+      ["svcA.cs", { vertical: 0, outward: 0, door: 0 }],
+      ["svcB.cs", { vertical: 0, outward: 0, door: 0 }],
+      ["baseA.cs", { vertical: -0.9, outward: 0, door: 0 }],
+      ["baseB.cs", { vertical: -0.9, outward: 0, door: 0 }]
+    ]);
+    const whole = { reveal: { asked: new Set(chainNodes.map(n => n.id)) } };
+    const settled = easeSpatialLayout(chainNodes, chainLinks, tuning, "flow", {
+      ...whole,
+      polarity: { of: n => polMap.get(n.id), settings: FLOW_POLARITY_PRESETS.hyphae }
+    });
+    expect(settled.still).toBe(true);
+    const byId = new Map(settled.nodes.map(n => [n.id, n]));
+    const yDoors = (byId.get("doorA.cs")!.y! + byId.get("doorB.cs")!.y!) / 2;
+    const yBase = (byId.get("baseA.cs")!.y! + byId.get("baseB.cs")!.y!) / 2;
+    expect(yDoors - yBase).toBeGreaterThan(100);
   });
 });

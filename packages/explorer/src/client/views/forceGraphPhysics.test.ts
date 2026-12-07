@@ -2,7 +2,7 @@ import { forceSimulation } from "d3-force-3d";
 import { describe, expect, it, vi } from "vitest";
 
 import { MOTION, QUIET_TICKS, STILL_FRACTION, UNFOLDED_FRACTION } from "./forceGraphLayout";
-import { diagonalOf, SpatialField, SpatialMotion, type FieldReading, type FieldSettings, type FieldSpring, type MotionTick } from "./forceGraphPhysics";
+import { diagonalOf, SpatialField, SpatialMotion, type FieldPolarity, type FieldReading, type FieldSettings, type FieldSpring, type MotionTick } from "./forceGraphPhysics";
 
 const SETTINGS: FieldSettings = { charge: 60, chargeRange: 0, approximation: 0, gravity: 0.01, collisionGap: 5, collisionStiffness: 3, tether: 0 };
 const UP = (): { x: number; y: number; z: number } => ({ x: 0, y: 0, z: 1 });
@@ -974,5 +974,160 @@ describe("per-sphere charge and gravity weights (Scan-root Flow Kuiper belt)", (
     }
     expect(minOuter).toBeGreaterThan(60);
     expect(maxOuter).toBeLessThan(350);
+  });
+});
+
+describe("3D Flow apical/basal polarity and outward radial X-Z pull (2026-12-07)", () => {
+  it("stays strictly conservative: exact forces match the finite-difference gradient of energy across gravityYScale, componentSeparation, and weights", () => {
+    const { x, radii } = cube(10, 91, 220);
+    // Two connected components (0-1-2-3-4 and 5-6-7) plus two single-node isolates (8 and 9).
+    const springs: FieldSpring[] = [
+      { a: 0, b: 1, rest: 45, strength: 0.35 },
+      { a: 1, b: 2, rest: 45, strength: 0.35 },
+      { a: 2, b: 3, rest: 45, strength: 0.35 },
+      { a: 3, b: 4, rest: 45, strength: 0.35 },
+      { a: 5, b: 6, rest: 50, strength: 0.3 },
+      { a: 6, b: 7, rest: 50, strength: 0.3 }
+    ];
+    const polarity: FieldPolarity = {
+      vertical: Float64Array.from([1, 0.4, 0, -0.5, -0.95, 0.85, 0, -0.8, 0.9, -0.7]),
+      outward: Float64Array.from([1, 0.3, 0, 0, 0, 0.9, 0.2, 0, 1, 0]),
+      verticalStiffness: 0.08,
+      verticalSpan: 180,
+      gravityYScale: 0.72,
+      outwardCoeff: 0.09,
+      outwardRadius: 190
+    };
+    const gravityWeight = Float64Array.from([1.8, 1.2, 1.0, 1.4, 2.2, 1.5, 1.0, 1.3, 0.25, 0.25]);
+    const mass = Float64Array.from([2, 1, 1, 1, 3, 2, 1, 1, 1, 1]);
+    const eps = 1e-5;
+
+    for (const componentSeparation of [0, 0.35]) {
+      for (const useWeights of [false, true]) {
+        const field = new SpatialField(
+          radii,
+          springs,
+          { ...SETTINGS, approximation: 0, componentSeparation, charge: 90, gravity: 0.02, tether: 0.01 },
+          PARTING,
+          undefined,
+          useWeights ? mass : undefined,
+          undefined,
+          undefined,
+          useWeights ? gravityWeight : undefined,
+          polarity
+        );
+        const anchor = x.map((value, k) => value + 4 * Math.sin(k + 2));
+        const force = new Float64Array(x.length);
+        field.forces(x, force, anchor);
+        for (let k = 0; k < x.length; k++) {
+          const plus = Float64Array.from(x), minus = Float64Array.from(x);
+          plus[k] += eps; minus[k] -= eps;
+          const ePlus = field.forces(plus, new Float64Array(x.length), anchor).energy;
+          const eMinus = field.forces(minus, new Float64Array(x.length), anchor).energy;
+          expect(force[k], `coord=${k} sep=${componentSeparation} w=${useWeights}`).toBeCloseTo(-(ePlus - eMinus) / (2 * eps), 4);
+        }
+      }
+    }
+  });
+
+  it("imposes exact zero net polarity force per connected component and leaves single-node isolates completely untouched", () => {
+    const { x, radii } = cube(8, 37, 200);
+    const springs: FieldSpring[] = [
+      { a: 0, b: 1, rest: 40, strength: 0.3 },
+      { a: 1, b: 2, rest: 40, strength: 0.3 },
+      { a: 2, b: 3, rest: 40, strength: 0.3 },
+      { a: 4, b: 5, rest: 40, strength: 0.3 }
+    ]; // Components: [0,1,2,3], [4,5], [6], [7]
+    const polarity: FieldPolarity = {
+      vertical: Float64Array.from([1, 0.2, -0.3, -0.9, 0.8, -0.6, 1, -1]),
+      outward: Float64Array.from([1, 0.4, 0, 0, 0.9, 0, 1, 0.5]),
+      verticalStiffness: 0.09,
+      verticalSpan: 170,
+      gravityYScale: 1,
+      outwardCoeff: 0.08,
+      outwardRadius: 160
+    };
+    const base = new SpatialField(radii, springs, { ...SETTINGS, gravity: 0.02, componentSeparation: 0.2 }, PARTING);
+    const polarized = new SpatialField(radii, springs, { ...SETTINGS, gravity: 0.02, componentSeparation: 0.2 }, PARTING, undefined, undefined, undefined, undefined, undefined, polarity);
+    const fBase = new Float64Array(x.length), fPol = new Float64Array(x.length);
+    base.forces(x, fBase);
+    polarized.forces(x, fPol);
+    // Net added force on each component sums to zero on all three axes.
+    for (const comp of [[0, 1, 2, 3], [4, 5], [6], [7]]) {
+      for (let axis = 0; axis < 3; axis++) {
+        let sum = 0;
+        for (const i of comp) sum += fPol[3 * i + axis] - fBase[3 * i + axis];
+        expect(Math.abs(sum)).toBeLessThan(1e-10);
+      }
+    }
+    // Single-node isolates (6 and 7) feel bit-for-bit identical forces even with gravityYScale < 1.
+    const relaxedY = new SpatialField(radii, springs, { ...SETTINGS, gravity: 0.02, componentSeparation: 0.2 }, PARTING, undefined, undefined, undefined, undefined, undefined, { ...polarity, gravityYScale: 0.35 });
+    const fRelaxed = new Float64Array(x.length);
+    relaxedY.forces(x, fRelaxed);
+    for (const iso of [6, 7]) {
+      for (let axis = 0; axis < 3; axis++) {
+        expect(fRelaxed[3 * iso + axis]).toBeCloseTo(fBase[3 * iso + axis], 12);
+      }
+    }
+  });
+
+  it("loses energy monotonically, settles cleanly to rest, lifts apical doors above basal foundations, and pushes doors outward in X-Z", () => {
+    // 6-node layered tree: 2 apical doors -> 2 mid services -> 2 basal foundations
+    const radii = new Float64Array(6).fill(5);
+    const springs: FieldSpring[] = [
+      { a: 0, b: 2, rest: 65, strength: 0.3 },
+      { a: 1, b: 3, rest: 65, strength: 0.3 },
+      { a: 2, b: 3, rest: 65, strength: 0.2 },
+      { a: 2, b: 4, rest: 65, strength: 0.3 },
+      { a: 3, b: 4, rest: 65, strength: 0.3 },
+      { a: 2, b: 5, rest: 65, strength: 0.3 },
+      { a: 3, b: 5, rest: 65, strength: 0.3 }
+    ];
+    const polarity: FieldPolarity = {
+      vertical: Float64Array.from([1, 1, 0, 0, -0.9, -0.9]),
+      outward: Float64Array.from([1, 1, 0, 0, 0, 0]),
+      verticalStiffness: 0.09,
+      verticalSpan: 160,
+      gravityYScale: 0.72,
+      outwardCoeff: 0.09,
+      outwardRadius: 180
+    };
+    const field = new SpatialField(radii, springs, { ...SETTINGS, approximation: 0, charge: 100, gravity: 0.015, tether: 0 }, PARTING, undefined, undefined, undefined, undefined, undefined, polarity);
+    const x = Float64Array.from([-20, -10, 15, 25, -5, -18, -10, 12, 8, 14, 15, -6, 5, 30, 4, -8, 28, -9]);
+    const motion = new SpatialMotion(field, x, MOTION);
+    motion.release();
+    let prevTotal = Infinity;
+    let last = motion.tick(1);
+    for (let tick = 0; tick < 6000; tick++) {
+      last = motion.tick(1);
+      let kinetic = 0;
+      for (const v of motion.velocity) kinetic += v * v / 2;
+      expect(last.energy + kinetic).toBeLessThan(prevTotal + 1e-5);
+      prevTotal = last.energy + kinetic;
+      if (last.moveMax < 1e-7) break;
+    }
+    expect(last.moveMax).toBeLessThan(1e-6);
+    const force = new Float64Array(x.length);
+    field.forces(x, force);
+    expect(Math.max(...force.map(Math.abs))).toBeLessThan(1e-4);
+
+    // Apical doors (0, 1) rose decisively above mid (2, 3) and basal (4, 5), and sit bounded within reasonable radius
+    const meanY = (ids: number[]): number => ids.reduce((s, i) => s + x[3 * i + 1], 0) / ids.length;
+    expect(meanY([0, 1])).toBeGreaterThan(meanY([2, 3]) + 30);
+    expect(meanY([2, 3])).toBeGreaterThan(meanY([4, 5]) + 30);
+    const cx = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + x[3 * i], 0) / 6;
+    const cz = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + x[3 * i + 2], 0) / 6;
+    const meanRxz = (ids: number[]): number => ids.reduce((s, i) => s + Math.hypot(x[3 * i] - cx, x[3 * i + 2] - cz), 0) / ids.length;
+    expect(meanRxz([0, 1])).toBeGreaterThan(meanRxz([4, 5]));
+    expect(meanRxz([0, 1])).toBeLessThan(500);
+  });
+
+  it("rejects invalid FieldPolarity arrays and constants", () => {
+    const radii = Float64Array.from([4, 4]);
+    const valid: FieldPolarity = { vertical: Float64Array.from([0.5, -0.5]), outward: Float64Array.from([0.5, 0]), verticalStiffness: 0.05, verticalSpan: 120, gravityYScale: 0.75, outwardCoeff: 0.04, outwardRadius: 100 };
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, vertical: Float64Array.from([1.5, 0]) })).toThrow("vertical polarity");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outward: Float64Array.from([-0.1, 0]) })).toThrow("outward polarity");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outwardRadius: 0 })).toThrow("Polarity field constants");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, gravityYScale: 0 })).toThrow("Polarity field constants");
   });
 });

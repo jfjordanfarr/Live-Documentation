@@ -66,7 +66,7 @@ import { layoutSettingsOf } from "../layout-presets";
 import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { renderSpatialLegend } from "../panels/spatial-legend";
-import { fileAllowedByFilters, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
+import { fileAllowedByFilters, FLOW_POLARITIES, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
@@ -77,6 +77,8 @@ import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
 import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, spatialLabelAttention, type ProjectedHitCandidate, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
+import { hasExternalDoorway } from "./forceGraphLighting";
+import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
@@ -451,6 +453,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let chamberedGroups = new Set<string>();
   /** Mass-weighted per-node charge/gravity/files overrides active in Scan-root 3D Flow overview. */
   let flowNodeWeights = new Map<string, SpatialNodeWeights>();
+  /** Cached per-file apical/basal polarity and external doorway ids derived once per source graph snapshot (2026-12-07). */
+  let polaritySource: ExplorerGraphPayload | null = null;
+  let baseFilePolarities = new Map<string, SpatialNodePolarity>();
+  let doorwayFileIds = new Set<string>();
+  /** Active per-node polarities (files + macro/directory/island shells) for the current 3D Flow render. */
+  let flowNodePolarities = new Map<string, SpatialNodePolarity>();
   /** Popped emergent-community wrap-back chips. */
   const poppedCommunityChips = new Map<string, HTMLButtonElement>();
   /** The hidden files the pops show (2026-11-06): with the shells, drawn as bright as a shown file. */
@@ -557,7 +565,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     const look = fileLook(unit.id, unit.archetype);
     const hollow = Boolean(spatialNodeStyle(unit.archetype).hollow);
-    return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null), ...(hollow ? { hollow: true } : null) };
+    const doorway = doorwayFileIds.has(unit.id);
+    return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null), ...(hollow ? { hollow: true } : null), ...(doorway ? { doorway: true } : null) };
   });
   /** What a wrapped body's skin shows within it: every allocated file, in its kind's colour, and every inner or veiled frosted-marble bubble. */
   const plainUnitsOf = (id: string): readonly SpatialWrapperUnit[] | undefined => {
@@ -1895,6 +1904,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // The marbles' counts are the scan's: a moment of the history has its own, and the files within the skins take them.
     const counts = marbleCounts(source);
     if (counts !== scanCounts) { scanCounts = counts; fileLooks = new Map(); shownUnits = new WeakMap(); allocatedShown = new WeakMap(); }
+    if (polaritySource !== source) {
+      polaritySource = source;
+      baseFilePolarities = computeFilePolarities(source.nodes, source.links);
+      doorwayFileIds = new Set();
+      for (const n of source.nodes) if (hasExternalDoorway(n)) doorwayFileIds.add(n.id);
+      shownUnits = new WeakMap();
+      allocatedShown = new WeakMap();
+    }
     const todayPins = state.pins ?? EMPTY_PIN_SET;
     const pins: PinSet = moment
       ? { entries: todayPins.entries.flatMap(pin => { const at = fileAt(pin.nodeId); return at ? [{ ...pin, nodeId: at }] : []; }) }
@@ -2352,6 +2369,33 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         flowNodeWeights.set(node.id, { charge: qSpeck * islandBoost, gravity: gSpeck * islandBoost, files });
       }
     }
+    // Compute per-node apical/basal and outward doorway polarities strictly in 3D Flow mode (zero effect in Structure).
+    flowNodePolarities = new Map();
+    if (state.spatialLayout === "flow") {
+      for (const node of picture.nodes) {
+        const p = baseFilePolarities.get(node.id);
+        if (p) flowNodePolarities.set(node.id, p);
+      }
+      if (communityShells.size > 0) {
+        const commAgg = aggregateShellPolarities([...communityShells.values()], baseFilePolarities, shellWires);
+        for (const [id, p] of commAgg) flowNodePolarities.set(id, p);
+      }
+      if (shells.size > 0) {
+        const dirAgg = aggregateShellPolarities([...shells.values()], baseFilePolarities, shellWires);
+        for (const [id, p] of dirAgg) flowNodePolarities.set(id, p);
+      }
+      const wrappedIslands: Array<{ id: string; files: readonly string[] }> = [];
+      for (const [seed, files] of scope.groupFiles) {
+        if (files.length >= 2 && !communityShells.has(seed) && !shells.has(seed)) {
+          wrappedIslands.push({ id: seed, files });
+        }
+      }
+      if (wrappedIslands.length > 0) {
+        for (const [id, p] of aggregateShellPolarities(wrappedIslands, baseFilePolarities)) {
+          flowNodePolarities.set(id, p);
+        }
+      }
+    }
     // A scan that has finished no file yet shows no absence: its own sign says what it is doing.
     emptyHint.hidden = picture.nodes.length > 0 || (!!arriving && !moment);
     deeperDirectory = !picture.nodes.length && discovery?.kind === "directory" && state.spatialLayout === "flow"
@@ -2455,7 +2499,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       moment?.step ?? null,
       arriving ? arriving.nodes.length : null,
       tf.nodeSize, tf.symbolScale, tf.linkGap, tf.charge, tf.collisionGap, tf.coupling,
-      tf.gravity, tf.componentSeparation, tf.chargeRange, tf.approximation, tf.linkStrength, tf.tether, tf.citedByPull
+      tf.gravity, tf.componentSeparation, tf.chargeRange, tf.approximation, tf.linkStrength, tf.tether, tf.citedByPull,
+      tf.flowPolarity ?? FLOW_POLARITIES[0]
     ]);
     const pureFilterToggle = Boolean(
       forceGraphInstance
@@ -2490,13 +2535,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     /** Build the field again when the forces' settings changed; unfold at full strength for a change of the forces alone, since a membership change is fed at the update energy instead. */
     const updateForces = (reheat: boolean): void => {
       const instance = forceGraphInstance!;
-      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, veilFrost, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, ...forces } = state.tuning.forceGraph;
+      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, veilFrost, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, flowPolarity, ...forces } = state.tuning.forceGraph;
       // The energy feeds the next membership change and the Settle Hold the next settle; neither changes a force.
       void updateEnergy; void settleHold;
       // The scan trial feeds the picture what it shows; it changes no force.
       void scanGrowth; void scanPace;
       // Structure Lines controls wire visibility in 3D Structure without altering physics.
       void structureLines;
+      // Flow Polarity is read via the polaritySettings callback into spatialFieldOf.
+      void flowPolarity;
       // What is wrapped changes what is shown, which the membership carries; a wrapper's room is its seed's clearance.
       void groupWrappers; void shellDepth;
       void nodeZoomResistance; void wireZoomResistance; // Appearance does not change the layout's physical sizes.
@@ -2541,6 +2588,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           // A wrapped group's seed keeps the room its wrapper takes, so that no wrapper covers another or what is shown.
           clearance: node => wrapperRoom.get(node.id),
           weights: node => flowNodeWeights.get(node.id),
+          polarity: node => (state.spatialLayout === "flow" ? flowNodePolarities.get(node.id) : undefined),
+          polaritySettings: () => (state.spatialLayout === "flow" ? FLOW_POLARITY_PRESETS[state.tuning.forceGraph.flowPolarity ?? FLOW_POLARITIES[0]] : undefined),
           // A picture still part way through its reveal is not still: the rest enters first.
           onStill: () => {
             if (reveal.shown === reveal.order.length) {

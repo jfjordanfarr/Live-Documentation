@@ -1,7 +1,8 @@
 import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-3d";
 
 import type { ForceGraphTuning, SpatialLayout } from "../types";
-import { diagonalOf, SpatialField, SpatialMotion, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
+import { diagonalOf, SpatialField, SpatialMotion, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
+import { characteristicFieldRadius, type FlowPolaritySettings, type SpatialNodePolarity } from "./forceGraphPolarity";
 import { nextRevealCount, REVEAL, revealLayers, type RevealAttention, type RevealSettings } from "./forceGraphReveal";
 import { defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
 import { under } from "./localView/directory-state";
@@ -518,6 +519,12 @@ export interface SpatialNodeWeights {
   files?: number;
 }
 
+/** Optional 3D Flow polarity input passed into {@link spatialFieldOf} and {@link easeSpatialLayout}. */
+export interface SpatialPolarityInput<N extends SpatialNode = SpatialNode> {
+  of: (node: N) => SpatialNodePolarity | undefined;
+  settings: FlowPolaritySettings;
+}
+
 /**
  * The field of a picture: its spheres' radii, a spring on each link that pulls in the layout with the rest length and
  * strength ruled above, and the tuning's repulsion with its reach and approximation, gravity, collision gap and tether.
@@ -526,7 +533,8 @@ export interface SpatialNodeWeights {
  * A directory shell's contacts are soft (`SHELL_SOFTNESS`, 2026-11-06); a picture without shells is the field it was.
  */
 export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  clearance?: (node: N) => number | undefined, lifts: readonly MemberLift[] = [], weights?: (node: N) => SpatialNodeWeights | undefined): SpatialField {
+  clearance?: (node: N) => number | undefined, lifts: readonly MemberLift[] = [], weights?: (node: N) => SpatialNodeWeights | undefined,
+  polarity?: SpatialPolarityInput<N>): SpatialField {
   const index = new Map(nodes.map((node, i) => [node.id, i]));
   const endpoint = (end: string | N): N | undefined => {
     const at = index.get(typeof end === "string" ? end : end.id);
@@ -558,14 +566,60 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
   const hasGravityWeights = Boolean(nodeWeights?.some(w => w?.gravity !== undefined));
   const filesOf = (node: N, i: number): number | undefined => node.shellFiles ?? nodeWeights?.[i]?.files;
   const soft = nodes.some((node, i) => { const f = filesOf(node, i); return f !== undefined && f >= 2; });
-  return new SpatialField(Float64Array.from(nodes.map(node => Math.max(spatialNodeRadius(node, tuning), clearance?.(node) ?? 0))), springs,
+  const radii = Float64Array.from(nodes.map(node => Math.max(spatialNodeRadius(node, tuning), clearance?.(node) ?? 0)));
+  const chargeWeight = hasChargeWeights ? Float64Array.from(nodeWeights!.map(w => w?.charge ?? 1)) : undefined;
+  const gravityWeight = hasGravityWeights ? Float64Array.from(nodeWeights!.map(w => w?.gravity ?? 1)) : undefined;
+  let fieldPolarity: FieldPolarity | undefined;
+  if (layout === "flow" && polarity && tuning.gravity > 0) {
+    const ps = polarity.settings;
+    const active = ps.verticalStrength > 0 || ps.outwardStrength > 0 || ps.gravityYScale < 1;
+    if (active) {
+      const vertical = new Float64Array(nodes.length);
+      const outward = new Float64Array(nodes.length);
+      let anySignal = false;
+      for (let i = 0; i < nodes.length; i++) {
+        const p = polarity.of(nodes[i]);
+        if (!p) continue;
+        vertical[i] = p.vertical;
+        outward[i] = p.outward;
+        if (p.vertical !== 0 || p.outward > 0) anySignal = true;
+      }
+      if (anySignal) {
+        const hasSpring = new Uint8Array(nodes.length);
+        for (const s of springs) {
+          if (s.strength > 0) { hasSpring[s.a] = 1; hasSpring[s.b] = 1; }
+        }
+        const connectedIndices: number[] = [];
+        for (let i = 0; i < nodes.length; i++) if (hasSpring[i]) connectedIndices.push(i);
+        const naturalRadius = characteristicFieldRadius(radii, tuning.linkGap, {
+          charge: tuning.charge,
+          chargeRange: tuning.chargeRange,
+          gravity: tuning.gravity,
+          chargeWeight,
+          gravityWeight,
+          connectedIndices
+        });
+        fieldPolarity = {
+          vertical,
+          outward,
+          verticalStiffness: ps.verticalStrength * tuning.gravity,
+          verticalSpan: ps.verticalSpan * naturalRadius,
+          gravityYScale: ps.gravityYScale,
+          outwardCoeff: ps.outwardStrength * tuning.gravity,
+          outwardRadius: Math.max(80, ps.outwardRadiusScale * naturalRadius)
+        };
+      }
+    }
+  }
+  return new SpatialField(radii, springs,
     { charge: tuning.charge, chargeRange: tuning.chargeRange, approximation: tuning.approximation, gravity: tuning.gravity, componentSeparation: tuning.componentSeparation, collisionGap: tuning.collisionGap, collisionStiffness: COLLISION_STIFFNESS, tether: tuning.tether },
     (low, high) => seededDirection(`${nodes[low].id}\0${nodes[high].id}`),
     soft ? Float64Array.from(nodes.map((node, i) => { const f = filesOf(node, i); return f !== undefined && f >= 2 ? SHELL_SOFTNESS : 1; })) : undefined,
     soft ? Float64Array.from(nodes.map((node, i) => shellMass(filesOf(node, i)))) : undefined,
     held,
-    hasChargeWeights ? Float64Array.from(nodeWeights!.map(w => w?.charge ?? 1)) : undefined,
-    hasGravityWeights ? Float64Array.from(nodeWeights!.map(w => w?.gravity ?? 1)) : undefined);
+    chargeWeight,
+    gravityWeight,
+    fieldPolarity);
 }
 
 /**
@@ -755,6 +809,10 @@ export interface MotionSource<N extends SpatialNode> {
   clearance?(node: N): number | undefined;
   /** Optional per-node mass/charge/gravity weights for Scan-root Flow overview. */
   weights?(node: N): SpatialNodeWeights | undefined;
+  /** Optional per-node apical/basal and outward polarity profile (3D Flow only, 2026-12-07). */
+  polarity?(node: N): SpatialNodePolarity | undefined;
+  /** Optional 3D Flow polarity settings; omit or zero to disable polarity forces. */
+  polaritySettings?(): FlowPolaritySettings | undefined;
   /** The members of the structure layout's hands and plates held round their hubs (2026-12-02); none in a ball. */
   lifts?(): readonly MemberLift[];
 }
@@ -857,7 +915,9 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   };
   const build = (): SpatialMotion => {
     keep();
-    const field = spatialFieldOf(nodes, source.links(), source.tuning(), source.layout(), source.clearance ? node => source.clearance!(node) : undefined, source.lifts?.() ?? [], source.weights ? node => source.weights!(node) : undefined);
+    const polSettings = source.polaritySettings?.();
+    const field = spatialFieldOf(nodes, source.links(), source.tuning(), source.layout(), source.clearance ? node => source.clearance!(node) : undefined, source.lifts?.() ?? [], source.weights ? node => source.weights!(node) : undefined,
+      source.polarity && polSettings ? { of: node => source.polarity!(node), settings: polSettings } : undefined);
     const places = nodes.map(node => [node.x ?? 0, node.y ?? 0, node.z ?? 0]);
     const positions = Float64Array.from(places.flat());
     const velocity = Float64Array.from(nodes.flatMap(node => kept.get(node.id)?.velocity ?? [0, 0, 0]));
@@ -1161,6 +1221,8 @@ export interface EaseOptions {
    * eased, entering from where the page would start (`startOf`).
    */
   reveal?: Partial<RevealSettings> & Partial<RevealAttention>;
+  /** Optional 3D Flow apical/basal and outward polarity settings for headless sweeps and layout parity. */
+  polarity?: SpatialPolarityInput<SpatialNode>;
 }
 
 /**
@@ -1176,7 +1238,7 @@ export interface EaseOptions {
  * the result says whether the picture came to rest, over the spheres shown.
  */
 export function easeSpatialLayout(nodes: readonly StartableNode[], links: readonly SpatialLink[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  { strength = 1, start = "unfold", maxTicks = 20_000, hops, reveal = {} }: EaseOptions = {}): { nodes: SpatialNode[]; links: SpatialLink[]; ticks: number; still: boolean } {
+  { strength = 1, start = "unfold", maxTicks = 20_000, hops, reveal = {}, polarity }: EaseOptions = {}): { nodes: SpatialNode[]; links: SpatialLink[]; ticks: number; still: boolean } {
   if (!Number.isInteger(maxTicks) || maxTicks < 0) throw new Error("Spatial easing's tick bound must be a nonnegative integer.");
   // D3 treats NaN positions/velocities as a request for its seed. Missing coordinates are a new sphere; corrupted
   // coordinates are a failure, never a replacement picture that the caller could mistake for a successful easing.
@@ -1215,7 +1277,8 @@ export function easeSpatialLayout(nodes: readonly StartableNode[], links: readon
   let shown = kept.length ? Math.max(kept.length, Math.min(order.length, kept.length + first)) : first;
   const simulation = forceSimulation<SpatialNode>([], 3).stop();
   const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => layout, links: () => edges, strength: () => strength,
-    readyToAnchor: () => shown >= order.length });
+    readyToAnchor: () => shown >= order.length,
+    ...(polarity ? { polarity: node => polarity.of(node), polaritySettings: () => polarity.settings } : {}) });
   simulation.force("motion", motion);
   const feed = (): void => {
     const ids = new Set(order.slice(0, shown));

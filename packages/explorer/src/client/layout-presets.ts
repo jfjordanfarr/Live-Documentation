@@ -1,4 +1,4 @@
-import { ARRIVAL_WAITS, ARRIVALS, DIRECTION_MARKS, DIRECTORY_LAYOUTS, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS, SCAN_PACES, STEPS, STRUCTURE_LINES, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
+import { ARRIVAL_WAITS, ARRIVALS, DIRECTION_MARKS, DIRECTORY_LAYOUTS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS, SCAN_PACES, STEPS, STRUCTURE_LINES, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
 import { ARRIVAL_REST_S } from "./views/localView/camera-intent";
 
 /** One packing preference interpreted by both Local Map representations. */
@@ -106,9 +106,11 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
     const scanGrowth = SCAN_GROWTHS.slice(1).find(choice => choice === (input as Record<string, unknown>).scanGrowth);
     const scanPace = SCAN_PACES.slice(1).find(choice => choice === (input as Record<string, unknown>).scanPace);
     const structureLines = STRUCTURE_LINES.slice(1).find(choice => choice === (input as Record<string, unknown>).structureLines);
-    if (Object.keys(numbers).length || groupWrappers || scanGrowth || scanPace || structureLines) {
+    const flowPolarity = FLOW_POLARITIES.slice(1).find(choice => choice === (input as Record<string, unknown>).flowPolarity);
+    if (Object.keys(numbers).length || groupWrappers || scanGrowth || scanPace || structureLines || flowPolarity) {
       result.forceGraph = { ...numbers, ...(groupWrappers ? { groupWrappers } : null),
-        ...(scanGrowth ? { scanGrowth } : null), ...(scanPace ? { scanPace } : null), ...(structureLines ? { structureLines } : null) };
+        ...(scanGrowth ? { scanGrowth } : null), ...(scanPace ? { scanPace } : null), ...(structureLines ? { structureLines } : null),
+        ...(flowPolarity ? { flowPolarity } : null) };
     }
   }
   return Object.keys(result).length ? result : undefined;
@@ -129,7 +131,7 @@ export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettin
     ? { directoryLayout: DIRECTORY_LAYOUTS[0], hubPins: HUB_PINS[0], arrival: ARRIVALS[0], arrivalWaits: ARRIVAL_WAITS[0], arrivalRest: ARRIVAL_REST_S, framing: FRAMINGS[0], step: STEPS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], ...SEARCH_DEFAULTS }
     : null;
   const forceDefaults = settings?.forceGraph
-    ? { scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], structureLines: STRUCTURE_LINES[0] }
+    ? { scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], structureLines: STRUCTURE_LINES[0], flowPolarity: FLOW_POLARITIES[0] }
     : null;
   return { ...tuning, localMap: { ...tuning.localMap, ...localDefaults, ...settings?.localMap },
     forceGraph: { ...tuning.forceGraph, ...forceDefaults, ...settings?.forceGraph } };

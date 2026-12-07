@@ -284,4 +284,22 @@ describe("shared packing preferences", () => {
       expect(readLayoutSettings({ forceGraph: { wireRouting } }), wireRouting).toBeUndefined();
     }
   });
+
+  it("carries 3D Flow Polarity only when away from its default and restores default when omitted (2026-12-07)", () => {
+    const plain = getDefaultTuning();
+    expect(plain.forceGraph.flowPolarity).toBe("hyphae");
+    expect(layoutSettingsOf(plain).forceGraph).not.toHaveProperty("flowPolarity");
+    expect(readLayoutSettings({ forceGraph: { flowPolarity: "hyphae" } })).toBeUndefined();
+    expect(readLayoutSettings({ forceGraph: { flowPolarity: "unknown" } })).toBeUndefined();
+
+    for (const mode of ["gentle", "outward", "off"] as const) {
+      const chosen = getDefaultTuning();
+      chosen.forceGraph.flowPolarity = mode;
+      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(chosen) }));
+      expect(carried.layout?.forceGraph?.flowPolarity).toBe(mode);
+      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.flowPolarity).toBe(mode);
+      expect(applyLayoutSettings(chosen, layoutSettingsOf(plain)).forceGraph.flowPolarity).toBe("hyphae");
+      expect(applyLayoutSettings(chosen, undefined).forceGraph.flowPolarity).toBe(mode);
+    }
+  });
 });

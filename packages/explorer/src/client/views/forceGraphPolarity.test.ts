@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  aggregateShellPolarities,
+  characteristicFieldRadius,
+  computeFilePolarities,
+  exteriorDoorWeight,
+  type PolarityLinkInput,
+  type PolarityNodeInput
+} from "./forceGraphPolarity";
+
+const file = (
+  id: string,
+  extra: Partial<PolarityNodeInput> = {}
+): PolarityNodeInput => ({
+  id,
+  archetype: "implementation",
+  ...extra
+});
+
+describe("3D Flow apical/basal polarity model (forceGraphPolarity.ts)", () => {
+  it("classifies exterior World Map doors accurately while excluding SQL foundations and unhosted contracts", () => {
+    expect(exteriorDoorWeight(undefined)).toBe(0);
+    expect(exteriorDoorWeight([])).toBe(0);
+    // HTTP route attached opening -> 1.0
+    expect(
+      exteriorDoorWeight([{ name: "CreatePayment", kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] }])
+    ).toBe(1);
+    // Hosted SOAP service-contract opening -> 1.0
+    expect(
+      exteriorDoorWeight([{ name: "PaymentHub", kind: "class", openings: [{ name: "{urn:hub}IPaymentHub", kind: "service-contract" }] }])
+    ).toBe(1);
+    // Standalone legacy route/service-contract symbol kind -> 1.0
+    expect(exteriorDoorWeight([{ name: "GET /api/brands", kind: "route" }])).toBe(1);
+    expect(exteriorDoorWeight([{ name: "ICatalogService", kind: "service-contract" }])).toBe(1);
+    // Hosted endpoint address config -> 0.65
+    expect(exteriorDoorWeight([{ name: "net.tcp://hub", kind: "address" }])).toBe(0.65);
+    // Shared contract without hosted opening -> NOT an exterior door
+    expect(
+      exteriorDoorWeight([{ name: "IPaymentHub", kind: "interface", contracts: [{ name: "{urn:hub}IPaymentHub", kind: "service-contract" }] }])
+    ).toBe(0);
+    // SQL tables, views, procedures, sequences -> basal data foundations, NOT exterior doors
+    for (const kind of ["table", "view", "procedure", "sql-function", "sequence", "sql-type"]) {
+      expect(exteriorDoorWeight([{ name: "dbo.Payment", kind }]), kind).toBe(0);
+      expect(exteriorDoorWeight([{ name: "dbo.Payment", kind: "class", openings: [{ name: "dbo.Payment", kind }] }]), `opening:${kind}`).toBe(0);
+    }
+  });
+
+  it("stratifies a layered chain monotonically from apical doors down to basal foundations and keeps directory hubs/tests/docs/isolates neutral", () => {
+    const nodes: PolarityNodeInput[] = [
+      file("Portal/Controller.cs", {
+        publicSymbolsExtended: [{ name: "Post", kind: "method", openings: [{ name: "POST api/pay", kind: "route" }] }]
+      }),
+      file("Portal/Service.cs"),
+      file("Hub/PaymentHub.cs", {
+        publicSymbolsExtended: [{ name: "Submit", kind: "class", openings: [{ name: "{urn:hub}IHub", kind: "service-contract" }] }]
+      }),
+      file("Data/Context.cs"),
+      file("Db/dbo.usp_Pay.sql", { publicSymbolsExtended: [{ name: "dbo.usp_Pay", kind: "procedure" }] }),
+      file("Db/dbo.Payment.sql", { publicSymbolsExtended: [{ name: "dbo.Payment", kind: "table" }] }),
+      file("Contracts/Request.cs"),
+      file("Cli/Runner.ts"),
+      file("Tests/Request.test.ts", { archetype: "test" }),
+      file("related:docs/arch.md", { archetype: "related-doc" }),
+      file("directory:Portal", { directoryPath: "Portal", archetype: "directory" }),
+      file("Orphan.ts")
+    ];
+    const links: PolarityLinkInput[] = [
+      { source: "Portal/Controller.cs", target: "Portal/Service.cs", forward: 2, backward: 0, kind: "dependency" },
+      { source: "Portal/Service.cs", target: "Hub/PaymentHub.cs", forward: 2, backward: 0, kind: "dependency" },
+      { source: "Hub/PaymentHub.cs", target: "Data/Context.cs", forward: 2, backward: 0, kind: "dependency" },
+      { source: "Data/Context.cs", target: "Db/dbo.usp_Pay.sql", forward: 1, backward: 0, kind: "dependency" },
+      { source: "Db/dbo.usp_Pay.sql", target: "Db/dbo.Payment.sql", forward: 1, backward: 0, kind: "dependency" },
+      // Shared DTO used across multiple layers -> basal bedrock
+      { source: "Portal/Controller.cs", target: "Contracts/Request.cs", forward: 2, backward: 0, kind: "dependency" },
+      { source: "Portal/Service.cs", target: "Contracts/Request.cs", forward: 2, backward: 0, kind: "dependency" },
+      { source: "Hub/PaymentHub.cs", target: "Contracts/Request.cs", forward: 3, backward: 0, kind: "dependency" },
+      { source: "Cli/Runner.ts", target: "Portal/Service.cs", forward: 1, backward: 0, kind: "dependency" },
+      // Non-code and structural edges must not skew production code polarity
+      { source: "Tests/Request.test.ts", target: "Contracts/Request.cs", forward: 4, backward: 0, kind: "dependency" },
+      { source: "related:docs/arch.md", target: "Portal/Controller.cs", forward: 1, backward: 0, kind: "cited-by" },
+      { source: "directory:Portal", target: "Portal/Controller.cs", forward: 1, backward: 0, kind: "containment" }
+    ];
+
+    const polarities = computeFilePolarities(nodes, links);
+
+    // Non-code observers, directory hubs, and isolated files get zero polarity (absent)
+    expect(polarities.has("Tests/Request.test.ts")).toBe(false);
+    expect(polarities.has("related:docs/arch.md")).toBe(false);
+    expect(polarities.has("directory:Portal")).toBe(false);
+    expect(polarities.has("Orphan.ts")).toBe(false);
+
+    // Doors get strong apical vertical and strong outward weight
+    const ctrl = polarities.get("Portal/Controller.cs")!;
+    const hub = polarities.get("Hub/PaymentHub.cs")!;
+    expect(ctrl.door).toBe(1);
+    expect(ctrl.vertical).toBeGreaterThan(0.75);
+    expect(ctrl.outward).toBeGreaterThan(0.8);
+    expect(hub.door).toBe(1);
+    expect(hub.vertical).toBeGreaterThan(0.65);
+    expect(hub.outward).toBeGreaterThan(0.75);
+
+    // Pure entry CLI consumer gets moderate apical and moderate outward weight (< true doors)
+    const cli = polarities.get("Cli/Runner.ts")!;
+    expect(cli.door).toBe(0);
+    expect(cli.vertical).toBeGreaterThan(0.3);
+    expect(cli.outward).toBeGreaterThan(0.1);
+    expect(cli.outward).toBeLessThan(ctrl.outward);
+
+    // Basal layers descend below mid layers and have zero outward push
+    const ctx = polarities.get("Data/Context.cs")!;
+    const proc = polarities.get("Db/dbo.usp_Pay.sql")!;
+    const table = polarities.get("Db/dbo.Payment.sql")!;
+    const req = polarities.get("Contracts/Request.cs")!;
+    expect(ctx.vertical).toBeGreaterThan(proc.vertical);
+    expect(proc.vertical).toBeGreaterThan(table.vertical);
+    expect(table.vertical).toBeLessThan(-0.5);
+    expect(table.outward).toBe(0);
+    expect(req.vertical).toBeLessThan(-0.5);
+    expect(req.outward).toBe(0);
+  });
+
+  it("is deterministic and invariant to input order, handles pure cycles symmetrically, and scales field radius smoothly", () => {
+    const nodes: PolarityNodeInput[] = [file("a.ts"), file("b.ts"), file("c.ts"), file("d.ts")];
+    const links: PolarityLinkInput[] = [
+      { source: "a.ts", target: "b.ts", count: 3 },
+      { source: "b.ts", target: "c.ts", count: 2 },
+      { source: "c.ts", target: "d.ts", count: 1 }
+    ];
+    const forward = computeFilePolarities(nodes, links);
+    const reversed = computeFilePolarities([...nodes].reverse(), [...links].reverse());
+    expect([...reversed.entries()].sort()).toEqual([...forward.entries()].sort());
+
+    // Symmetric 2-cycle cancels cleanly to neutral
+    const cycle = computeFilePolarities(
+      [file("x.ts"), file("y.ts")],
+      [{ source: "x.ts", target: "y.ts", forward: 2, backward: 2 }]
+    );
+    expect(cycle.size).toBe(0);
+
+    // Characteristic radius grows monotonically with node count and sphere radii
+    const small = characteristicFieldRadius([4, 4, 4], 110);
+    const large = characteristicFieldRadius(new Array(200).fill(8), 110);
+    expect(small).toBeGreaterThanOrEqual(160);
+    expect(large).toBeGreaterThan(small * 1.5);
+  });
+
+  it("aggregates community macro-shell polarities from constituent files and inter-community directed flow", () => {
+    const nodes: PolarityNodeInput[] = [
+      file("web/a.cs", { publicSymbolsExtended: [{ name: "Get", kind: "method", openings: [{ name: "GET api/items", kind: "route" }] }] }),
+      file("web/b.cs"),
+      file("core/types.cs"),
+      file("core/model.cs"),
+      file("tests/only.test.ts", { archetype: "test" })
+    ];
+    const links: PolarityLinkInput[] = [
+      { source: "web/a.cs", target: "web/b.cs", forward: 2, backward: 0 },
+      { source: "web/b.cs", target: "core/types.cs", forward: 4, backward: 0 },
+      { source: "web/b.cs", target: "core/model.cs", forward: 3, backward: 0 },
+      { source: "core/model.cs", target: "core/types.cs", forward: 2, backward: 0 }
+    ];
+    const filePol = computeFilePolarities(nodes, links);
+    const shells = [
+      { id: "community:web", files: ["web/a.cs", "web/b.cs"] },
+      { id: "community:core", files: ["core/types.cs", "core/model.cs"] },
+      { id: "community:tests", files: ["tests/only.test.ts"] }
+    ];
+    const macroLinks: PolarityLinkInput[] = [
+      { source: "community:web", target: "community:core", forward: 7, backward: 0, kind: "dependency" }
+    ];
+    const agg = aggregateShellPolarities(shells, filePol, macroLinks);
+    expect(agg.get("community:web")!.vertical).toBeGreaterThan(0.5);
+    expect(agg.get("community:web")!.outward).toBeGreaterThan(0.7);
+    expect(agg.get("community:core")!.vertical).toBeLessThan(-0.4);
+    expect(agg.get("community:core")!.outward).toBe(0);
+    expect(agg.has("community:tests")).toBe(false);
+  });
+});

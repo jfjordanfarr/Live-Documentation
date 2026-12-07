@@ -70,6 +70,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   // 3D forces: the field and its motion (forceGraphPhysics.ts, forceGraphLayout.ts).
   "tuning-force-charge":              "How strongly spheres push one another apart.",
   "tuning-force-link-strength":       "How strongly connected spheres pull toward their preferred gap; zero turns the pull off.",
+  "tuning-force-flow-polarity":       "In 3D Flow, lifts doorways and consumers upward while grounding shared foundations below, or turns polarity off.",
   "tuning-force-gravity":             "How strongly spheres are drawn to the centre, so that clusters pushed apart come back.",
   "tuning-force-component-separation": "Let disconnected groups separate while keeping each group together; higher weakens their pull to the common centre.",
   "tuning-force-tether":              "How strongly spheres hold to where they stood when the picture began to move; more keeps your bearings.",
