@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/entry-points/workspace/styles.css`
-- Generated At: 2026-11-19T21:10:25.002Z
+- File Bytes: 149
+- Generated At: 2026-12-07T05:04:57.998Z
 
 ## Authored
 ### Purpose

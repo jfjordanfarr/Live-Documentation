@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/tokens.test.ts`
-- Generated At: 2026-11-22T07:12:59.243Z
+- File Bytes: 6636
+- Generated At: 2026-12-07T05:04:57.625Z
 
 ## Authored
 ### Purpose

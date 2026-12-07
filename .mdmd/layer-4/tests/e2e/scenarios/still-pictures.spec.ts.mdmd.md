@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/still-pictures.spec.ts`
-- Generated At: 2026-11-22T07:12:59.235Z
+- File Bytes: 7871
+- Generated At: 2026-12-07T05:04:57.618Z
 
 ## Authored
 ### Purpose

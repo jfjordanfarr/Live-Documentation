@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/cpp/rosetta/src/main.cpp`
 - Entry: program [`main`](#symbol-main)
-- Generated At: 2026-11-19T21:10:26.254Z
+- File Bytes: 1300
+- Generated At: 2026-12-07T05:04:58.768Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-overview.spec.ts`
-- Generated At: 2026-12-04T14:17:16.566Z
+- File Bytes: 21439
+- Generated At: 2026-12-07T05:04:57.305Z
 
 ## Authored
 ### Purpose
@@ -43,8 +44,3 @@ _No public symbols detected_
 - [`still-picture.SHELF_HUB`](./still-picture.ts.mdmd.md#symbol-shelf_hub)
 - [`still-picture.localMapStill`](./still-picture.ts.mdmd.md#symbol-localmapstill)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

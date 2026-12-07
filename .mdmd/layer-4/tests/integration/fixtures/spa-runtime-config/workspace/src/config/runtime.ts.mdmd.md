@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/spa-runtime-config/workspace/src/config/runtime.ts`
-- Generated At: 2026-11-19T21:10:25.525Z
+- File Bytes: 269
+- Generated At: 2026-12-07T05:04:58.239Z
 
 ## Authored
 ### Purpose

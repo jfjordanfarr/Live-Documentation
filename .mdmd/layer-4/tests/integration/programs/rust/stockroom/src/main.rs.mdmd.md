@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/stockroom/src/main.rs`
 - Entry: program `main`
-- Generated At: 2026-11-19T21:10:28.368Z
+- File Bytes: 757
+- Generated At: 2026-12-07T05:04:59.787Z
 
 ## Authored
 ### Purpose

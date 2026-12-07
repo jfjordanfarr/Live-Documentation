@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-row-motion.spec.ts`
-- Generated At: 2026-12-06T23:57:55.385Z
+- File Bytes: 5162
+- Generated At: 2026-12-07T05:04:57.345Z
 
 ## Authored
 ### Purpose

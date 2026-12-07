@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/frame-clock.ts`
-- Generated At: 2026-11-30T22:21:07.065Z
+- File Bytes: 1817
+- Generated At: 2026-12-07T05:04:54.638Z
 
 ## Authored
 ### Purpose

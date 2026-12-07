@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/slopcop/assetPaths.ts`
-- Generated At: 2026-11-21T18:50:12.300Z
+- File Bytes: 6266
+- Generated At: 2026-12-07T05:04:56.411Z
 
 ## Authored
 ### Purpose

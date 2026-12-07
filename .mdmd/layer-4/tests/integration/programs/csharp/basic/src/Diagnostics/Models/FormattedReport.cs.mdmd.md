@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/basic/src/Diagnostics/Models/FormattedReport.cs`
-- Generated At: 2026-11-19T21:10:26.407Z
+- File Bytes: 94
+- Generated At: 2026-12-07T05:04:58.812Z
 
 ## Authored
 ### Purpose

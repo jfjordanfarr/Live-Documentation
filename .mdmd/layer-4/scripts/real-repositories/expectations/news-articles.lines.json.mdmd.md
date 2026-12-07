@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/news-articles.lines.json`
-- Generated At: 2026-12-04T05:11:37.915Z
+- File Bytes: 4015
+- Generated At: 2026-12-07T05:04:56.339Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/lib/Settings.inc.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.184Z
+- File Bytes: 37
+- Generated At: 2026-12-07T05:04:58.172Z
 
 ## Authored
 ### Purpose

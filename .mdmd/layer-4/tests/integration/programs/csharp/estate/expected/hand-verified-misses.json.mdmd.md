@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/expected/hand-verified-misses.json`
-- Generated At: 2026-11-21T05:11:48.820Z
+- File Bytes: 1877
+- Generated At: 2026-12-07T05:04:58.950Z
 
 ## Authored
 ### Purpose

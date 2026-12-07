@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/pin-state.test.ts`
-- Generated At: 2026-11-19T21:10:17.326Z
+- File Bytes: 13093
+- Generated At: 2026-12-07T05:04:54.967Z
 
 ## Authored
 ### Purpose

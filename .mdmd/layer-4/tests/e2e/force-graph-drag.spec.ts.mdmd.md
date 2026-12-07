@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-drag.spec.ts`
-- Generated At: 2026-11-23T16:13:11.424Z
+- File Bytes: 6218
+- Generated At: 2026-12-07T05:04:56.859Z
 
 ## Authored
 ### Purpose

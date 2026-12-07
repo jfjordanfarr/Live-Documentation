@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/windows-proof/windows-proof.test.ts`
-- Generated At: 2026-12-05T15:24:38.070Z
+- File Bytes: 7591
+- Generated At: 2026-12-07T05:04:56.526Z
 
 ## Authored
 ### Purpose

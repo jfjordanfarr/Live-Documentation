@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/workspace-sources.test.ts`
-- Generated At: 2026-12-04T04:37:54.316Z
+- File Bytes: 4069
+- Generated At: 2026-12-07T05:04:56.529Z
 
 ## Authored
 ### Purpose

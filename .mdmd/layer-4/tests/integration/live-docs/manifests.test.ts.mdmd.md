@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/manifests.test.ts`
-- Generated At: 2026-11-19T21:10:25.799Z
+- File Bytes: 6184
+- Generated At: 2026-12-07T05:04:58.491Z
 
 ## Authored
 ### Purpose

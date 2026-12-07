@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Extras/Extras.psm1`
-- Generated At: 2026-11-21T02:25:26.142Z
+- File Bytes: 219
+- Generated At: 2026-12-07T05:04:58.132Z
 
 ## Authored
 ### Purpose

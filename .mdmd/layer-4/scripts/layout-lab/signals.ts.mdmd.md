@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/signals.ts`
-- Generated At: 2026-11-22T07:12:57.639Z
+- File Bytes: 6786
+- Generated At: 2026-12-07T05:04:55.818Z
 
 ## Authored
 ### Purpose

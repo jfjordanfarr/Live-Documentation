@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/types.ts`
-- Generated At: 2026-12-06T23:57:51.637Z
+- File Bytes: 40719
+- Generated At: 2026-12-07T05:04:53.282Z
 
 ## Authored
 ### Purpose
@@ -335,9 +336,26 @@ When 3D Structure draws file-to-file reference lines across the directory tree (
 ##### `STRUCTURE_LINES` — Summary
 Every Structure Lines choice, in the order the control offers them; the first, hover-file (Hover + Path), is the default since 2026-11-25.
 
-#### `ArrivalFraming` {#symbol-arrivalframing}
+#### `FlowPolarity` {#symbol-flowpolarity}
 - Type: type
 - Source: [source](../../../../../../packages/explorer/src/client/types.ts#L447)
+
+##### `FlowPolarity` — Summary
+Apical/basal vertical polarity and outward radial X-Z doorway pull in 3D Flow (a trial of 2026-12-07):
+`"hyphae"` opens generous vertical room for branching trees while pushing external doorways outward;
+`"gentle"` applies mild vertical stratification and doorway push; `"outward"` emphasizes an exterior
+X-Z doorway ring over a subtle basal floor; `"off"` restores isotropic baseline gravity.
+
+#### `FLOW_POLARITIES` {#symbol-flow_polarities}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L450)
+
+##### `FLOW_POLARITIES` — Summary
+Every 3D Flow polarity regime; the first (`hyphae`) is the default when omitted.
+
+#### `ArrivalFraming` {#symbol-arrivalframing}
+- Type: type
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L458)
 
 ##### `ArrivalFraming` — Summary
 How the 2D camera meets a fresh subject: at reading size, at reading size and then on the neighbours, or on the
@@ -347,7 +365,7 @@ its motion: "then-neighbours-after" holds the cards' look through the ease and c
 
 #### `ArrivalWait` {#symbol-arrivalwait}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L455)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L466)
 
 ##### `ArrivalWait` — Summary
 Whether an arrival's pull-back waits for the person: "attended", after the rest at reading size (Tuning's Arrival
@@ -357,7 +375,7 @@ the pointer stands on the card (camera-intent.ts, `arrivalReleased`).
 
 #### `ARRIVAL_WAITS` {#symbol-arrival_waits}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L462)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L473)
 
 ##### `ARRIVAL_WAITS` — Summary
 Every Arrival Waits choice, in the order the control offers them; the first is the default: "attended" since
@@ -366,7 +384,7 @@ pointer exits node". Never was the default before.
 
 #### `ARRIVALS` {#symbol-arrivals}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L469)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L480)
 
 ##### `ARRIVALS` — Summary
 Every Arrival choice, in the order the control offers them; the first is the default: the pull-back with its look
@@ -375,7 +393,7 @@ Neighbours, Look After\""). Reading size was the default before.
 
 #### `CameraFraming` {#symbol-cameraframing}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L476)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L487)
 
 ##### `CameraFraming` — Summary
 Who frames the 2D camera: the person by hand, or the camera following the pins until the person takes it; "follows-files",
@@ -384,14 +402,14 @@ target is a whole-file pin.
 
 #### `FRAMINGS` {#symbol-framings}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L479)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L490)
 
 ##### `FRAMINGS` — Summary
 Every Framing choice, in the order the control offers them; the first, by hand, is the default until the owner has seen the other.
 
 #### `StepFraming` {#symbol-stepframing}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L485)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L496)
 
 ##### `StepFraming` — Summary
 What the 2D camera frames after a step: the newcomer with what its lines reach (default since 2026-11-24), the
@@ -399,42 +417,42 @@ newcomer whole, or the newcomer's start by the least pan.
 
 #### `STEPS` {#symbol-steps}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L488)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L499)
 
 ##### `STEPS` — Summary
 Every Step choice, in the order the control offers them; the first, with its lines, is the default since 2026-11-24.
 
 #### `DirectionMarks` {#symbol-directionmarks}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L491)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L502)
 
 ##### `DirectionMarks` — Summary
 The way a 2D wire's marks point: none drawn, along the owner's rule, or against it (a trial, 2026-11-21).
 
 #### `DIRECTION_MARKS` {#symbol-direction_marks}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L494)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L505)
 
 ##### `DIRECTION_MARKS` — Summary
 Every Direction Marks choice, in the order the control offers them; the first, none, is the default.
 
 #### `WayDown` {#symbol-waydown}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L497)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L508)
 
 ##### `WayDown` — Summary
 What a way down from the World Map brings: the thing's folder alone, or the question asked on the board (a trial, 2026-11-22).
 
 #### `WAY_DOWNS` {#symbol-way_downs}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L500)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L511)
 
 ##### `WAY_DOWNS` — Summary
 Every Way Down choice, in the order the control offers them; the first, the folder alone, is the default until the owner has seen the other.
 
 #### `MapReads` {#symbol-mapreads}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L506)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L517)
 
 ##### `MapReads` — Summary
 Which way a 2D picture reads (2026-11-22): what offers first from the left, the rule since December 2025, or what
@@ -442,14 +460,14 @@ uses first, the same picture mirrored. The colours never change with it.
 
 #### `MAP_READS` {#symbol-map_reads}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L509)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L520)
 
 ##### `MAP_READS` — Summary
 Both ways a 2D picture reads; the first is the default.
 
 #### `HubPins` {#symbol-hubpins}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L516)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L527)
 
 ##### `HubPins` — Summary
 What a pin on a file that many use draws (the hub trial, 2026-12-03): every file joined to it a card, as before, or,
@@ -458,7 +476,7 @@ standing closed and counted (`foldHub` in branches.ts).
 
 #### `HUB_PINS` {#symbol-hub_pins}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L522)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L533)
 
 ##### `HUB_PINS` — Summary
 Every Pin That Many Use choice, in the order the control offers them, the default first: folders since 2026-12-04,
@@ -466,35 +484,35 @@ the lever kept so that the owner has every card back until they have used folder
 
 #### `ForceGraphTuning` {#symbol-forcegraphtuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L525)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L536)
 
 ##### `ForceGraphTuning` — Summary
 The 3D Local Map's packing and stable visual encodings, shared with the headless layout lab.
 
 #### `PathDestination` {#symbol-pathdestination}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L636)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L649)
 
 ##### `PathDestination` — Summary
 The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14).
 
 #### `InspectionTarget` {#symbol-inspectiontarget}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L641)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L654)
 
 ##### `InspectionTarget` — Summary
 The evidence explicitly open in the reader, independent of the Local Map subject and its pins.
 
 #### `DiscoveryTarget` {#symbol-discoverytarget}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L648)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L661)
 
 ##### `DiscoveryTarget` — Summary
 The latest discovery remains in the map after its evidence closes; a new discovery replaces it and Pin keeps it.
 
 #### `ExplorerState` {#symbol-explorerstate}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L654)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L667)
 
 ##### `ExplorerState` — Summary
 Root state object for the Explorer client, managed by
@@ -502,21 +520,21 @@ Root state object for the Explorer client, managed by
 
 #### `TestCoverageMap` {#symbol-testcoveragemap}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L691)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L704)
 
 ##### `TestCoverageMap` — Summary
 Map from implementation file path → covering test node(s).
 
 #### `DocBackingEntry` {#symbol-docbackingentry}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L694)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L707)
 
 ##### `DocBackingEntry` — Summary
 A hand-authored document linked to or citing a source file, for the 2D documented card's mark (2026-11-25; its edge since 2026-11-27).
 
 #### `DocCoverageMap` {#symbol-doccoveragemap}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L700)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L713)
 
 ##### `DocCoverageMap` — Summary
 Map from source file path → related/citing document entries.
@@ -534,6 +552,4 @@ Map from source file path → related/citing document entries.
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

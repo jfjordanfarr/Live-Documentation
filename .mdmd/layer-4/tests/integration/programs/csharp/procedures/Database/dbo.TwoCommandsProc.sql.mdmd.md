@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.TwoCommandsProc.sql`
 - Entry: opening [`dbo.TwoCommandsProc`](#symbol-dbotwocommandsproc)
-- Generated At: 2026-12-03T12:17:23.561Z
+- File Bytes: 88
+- Generated At: 2026-12-07T05:04:59.318Z
 
 ## Authored
 ### Purpose

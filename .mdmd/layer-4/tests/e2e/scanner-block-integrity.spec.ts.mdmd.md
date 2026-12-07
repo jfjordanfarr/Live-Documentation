@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-block-integrity.spec.ts`
-- Generated At: 2026-12-05T03:56:45.089Z
+- File Bytes: 7020
+- Generated At: 2026-12-07T05:04:57.511Z
 
 ## Authored
 ### Purpose

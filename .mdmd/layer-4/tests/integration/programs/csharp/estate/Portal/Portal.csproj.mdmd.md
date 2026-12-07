@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Portal/Portal.csproj`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:26.785Z
+- File Bytes: 511
+- Generated At: 2026-12-07T05:04:58.931Z
 
 ## Authored
 ### Purpose

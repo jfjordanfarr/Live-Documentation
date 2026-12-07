@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/backing-marks.spec.ts`
-- Generated At: 2026-12-06T06:00:01.779Z
+- File Bytes: 16497
+- Generated At: 2026-12-07T05:04:56.539Z
 
 ## Authored
 ### Purpose

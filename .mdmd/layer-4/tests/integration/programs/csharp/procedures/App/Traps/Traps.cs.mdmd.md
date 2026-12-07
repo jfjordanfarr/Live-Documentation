@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Traps/Traps.cs`
-- Generated At: 2026-12-03T20:09:45.399Z
+- File Bytes: 2675
+- Generated At: 2026-12-07T05:04:59.285Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvHelperNamed.sql`
 - Entry: opening [`dbo.RvHelperNamed`](#symbol-dborvhelpernamed)
-- Generated At: 2026-12-03T12:53:33.353Z
+- File Bytes: 52
+- Generated At: 2026-12-07T05:04:59.205Z
 
 ## Authored
 ### Purpose

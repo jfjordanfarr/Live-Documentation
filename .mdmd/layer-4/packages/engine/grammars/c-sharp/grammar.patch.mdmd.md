@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/c-sharp/grammar.patch`
-- Generated At: 2026-12-04T15:54:19.013Z
+- File Bytes: 6662
+- Generated At: 2026-12-07T05:04:50.459Z
 
 ## Authored
 ### Purpose

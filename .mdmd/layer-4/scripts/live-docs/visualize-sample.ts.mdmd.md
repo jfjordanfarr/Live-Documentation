@@ -9,7 +9,8 @@
 - Entry: command `live-docs:visualize:powershell` of [`package.json`](../../package.json.mdmd.md)
 - Entry: command `live-docs:visualize:shelf` of [`package.json`](../../package.json.mdmd.md)
 - Entry: command `live-docs:visualize:tidepool` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T14:17:07.569Z
+- File Bytes: 3127
+- Generated At: 2026-12-07T05:04:56.002Z
 
 ## Authored
 ### Purpose

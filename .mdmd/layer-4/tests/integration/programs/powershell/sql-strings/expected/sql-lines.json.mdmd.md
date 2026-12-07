@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/expected/sql-lines.json`
-- Generated At: 2026-12-04T07:26:37.986Z
+- File Bytes: 4710
+- Generated At: 2026-12-07T05:04:59.585Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/src/storedForm.ts`
 - Entry: module of [`packages/stored-form/package.json`](../package.json.mdmd.md)
-- Generated At: 2026-12-06T05:37:12.861Z
+- File Bytes: 103065
+- Generated At: 2026-12-07T05:04:55.467Z
 
 ## Authored
 ### Purpose
@@ -118,21 +119,21 @@ One scanned file's facts.
 
 #### `Scan` {#symbol-scan}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L165)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L167)
 
 ##### `Scan` — Summary
 A whole scan: its head and its files in path order.
 
 #### `Result` {#symbol-result}
 - Type: type
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L171)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L173)
 
 ##### `Result` — Summary
 The answer of a reader: facts, or a refusal that says why.
 
 #### `SIGNATURE` {#symbol-signature}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L181)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L183)
 
 ##### `SIGNATURE` — Summary
 The file's first eight bytes. Provisional: a door that closes at a first release, the owner's to settle. Shaped as
@@ -140,21 +141,21 @@ PNG's is, so that a transfer that changes line endings or drops the high bit is 
 
 #### `LAYOUT_VERSION` {#symbol-layout_version}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L184)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L186)
 
 ##### `LAYOUT_VERSION` — Summary
 The layout's version, written in the head; a reader refuses any other.
 
 #### `CHUNK` {#symbol-chunk}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L187)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L189)
 
 ##### `CHUNK` — Summary
 Files per section of records.
 
 #### `READ_AHEAD` {#symbol-read_ahead}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L193)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L195)
 
 ##### `READ_AHEAD` — Summary
 The most raw bytes a reader inflates ahead of the section it is checking: 8 MiB, the smaller constant, owed to a
@@ -162,14 +163,14 @@ weak machine. A file refused by a section has cost at most this much inflation p
 
 #### `MAX_SECTION` {#symbol-max_section}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L196)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L198)
 
 ##### `MAX_SECTION` — Summary
 The most bytes one section may inflate to. A writer refuses facts that would need more.
 
 #### `inflationBound` {#symbol-inflationbound}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L207)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L209)
 
 ##### `inflationBound` — Summary
 The most bytes a whole file's sections may inflate to, by the file's size: 64 times it, and a mebibyte. Every fact a
@@ -178,14 +179,14 @@ inflate about four times (the measurements beside the specification).
 
 #### `Refusal` {#symbol-refusal}
 - Type: class
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L230)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L232)
 
 ##### `Refusal` — Summary
 Why bytes or text were refused, or facts could not be stored. Thrown inside; returned as a {@link Result}.
 
 #### `comparePaths` {#symbol-comparepaths}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L544)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L584)
 
 ##### `comparePaths` — Summary
 The order paths are kept in: by their UTF-8 bytes, which is the order of their code points, and the order a reader in
@@ -195,7 +196,7 @@ alone against U+E000 to U+FFFF. Strings are well formed, so a surrogate here is 
 
 #### `linkNames` {#symbol-linknames}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L925)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L983)
 - Parameters: `location`: [`Location`](#symbol-location)
 
 ##### `linkNames` — Summary
@@ -205,21 +206,21 @@ scan's location. Stated in full there, for a reader in any language; this is the
 
 #### `ResumeState` {#symbol-resumestate}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1279)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1337)
 
 ##### `ResumeState` — Summary
 What a writer needs to go on from a stopped write: found by {@link resumeFrom}.
 
 #### `Writer` {#symbol-writer}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1291)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1349)
 
 ##### `Writer` — Summary
 A writer of one scan, handed its files one at a time in path order.
 
 #### `createWriter` {#symbol-createwriter}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1305)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1363)
 - Returns: [`Writer`](#symbol-writer)
 - Parameters: `head`: [`ScanHead`](#symbol-scanhead)
 
@@ -230,7 +231,7 @@ a host can keep it as it goes (a file appended to, a store in the page); the pie
 
 #### `writeScan` {#symbol-writescan}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1397)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1455)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 
 ##### `writeScan` — Summary
@@ -238,7 +239,7 @@ Writes a whole scan at once: the same bytes as its files handed to {@link create
 
 #### `resumeFrom` {#symbol-resumefrom}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1409)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1467)
 
 ##### `resumeFrom` — Summary
 What a stopped write left whole: every frame up to the last full section of records, the strings, paths and targets
@@ -246,14 +247,14 @@ it holds, and so where a writer goes on. A file already finished is refused, as 
 
 #### `OpenedScan` {#symbol-openedscan}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1511)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1569)
 
 ##### `OpenedScan` — Summary
 A scan opened for questions: the paths and the wires read, each file's facts read when asked for.
 
 #### `openScan` {#symbol-openscan}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1530)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1588)
 
 ##### `openScan` — Summary
 Opens a finished scan by reading its head, its paths and its wires, each checked against its hash, and every
@@ -261,21 +262,21 @@ section's header. What it has not read it has not checked: {@link readScan} read
 
 #### `readScan` {#symbol-readscan}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1666)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1724)
 
 ##### `readScan` — Summary
 Reads and checks a whole scan: every section against its hash, every fact, and every derived section against what it derives from.
 
 #### `TEXT_FORMAT` {#symbol-text_format}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1710)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1768)
 
 ##### `TEXT_FORMAT` — Summary
 The text form's first line names the layout: provisional, as {@link SIGNATURE} is.
 
 #### `textOfScan` {#symbol-textofscan}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1812)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1871)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 
 ##### `textOfScan` — Summary
@@ -283,7 +284,7 @@ The text form of a scan: one fact a line, each line a JSON array, the head first
 
 #### `textOf` {#symbol-textof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1821)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1880)
 
 ##### `textOf` — Summary
 The text form of a stored scan's bytes: read and checked whole first, then written line by line and counted as it is
@@ -292,7 +293,7 @@ times, so a small file can have a very long text.
 
 #### `scanOfText` {#symbol-scanoftext}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1834)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1893)
 - Returns: [`Result`](#symbol-result)
 
 ##### `scanOfText` — Summary
@@ -302,28 +303,28 @@ byte-order mark, decoded strictly; given a string, it is taken as those bytes de
 
 #### `bytesOfText` {#symbol-bytesoftext}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1983)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2045)
 
 ##### `bytesOfText` — Summary
 Reads the text form and writes its layout: the bytes {@link textOf} came from, when it came from bytes.
 
 #### `EdgeKind` {#symbol-edgekind}
 - Type: type
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1993)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2055)
 
 ##### `EdgeKind` — Summary
 How an edge arose.
 
 #### `GraphEdge` {#symbol-graphedge}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1996)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2058)
 
 ##### `GraphEdge` — Summary
 One reference a file makes, with the scanned file it lands on, if any.
 
 #### `KEPT_NAME_KINDS` {#symbol-kept_name_kinds}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2015)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2077)
 - Returns: `ReadonlySet`
 
 ##### `KEPT_NAME_KINDS` — Summary
@@ -333,14 +334,14 @@ same as the engine's `KEPT_NAME_KINDS` (`openings.ts`), which this package does 
 
 #### `GraphFile` {#symbol-graphfile}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2018)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2080)
 
 ##### `GraphFile` — Summary
 One file of the graph: its facts without what its links name, and its edges and wires.
 
 #### `DocumentationEdge` {#symbol-documentationedge}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2047)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2110)
 
 ##### `DocumentationEdge` — Summary
 One reference a symbol's documentation makes to a scanned file: the author's word that the two are related, which
@@ -348,7 +349,7 @@ is not a use, so that nothing that follows the edges or the wires follows it.
 
 #### `Graph` {#symbol-graph}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2057)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2120)
 - Extends: [`Location`](#symbol-location)
 
 ##### `Graph` — Summary
@@ -356,7 +357,7 @@ The graph of a scan: its location and every file keyed by path, in path order.
 
 #### `docPathOf` {#symbol-docpathof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2064)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2127)
 - Parameters: `location`: [`Location`](#symbol-location)
 
 ##### `docPathOf` — Summary
@@ -364,7 +365,7 @@ Where a file's document is: the location's root, its base layer, and the path wi
 
 #### `GraphView` {#symbol-graphview}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2077)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2140)
 - Extends: [`Location`](#symbol-location)
 
 ##### `GraphView` — Summary
@@ -372,7 +373,7 @@ The graph of a scan, each file's part built only when it is asked for.
 
 #### `graphViewOf` {#symbol-graphviewof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2090)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2153)
 - Returns: [`GraphView`](#symbol-graphview)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 
@@ -384,7 +385,7 @@ rest wait until it is asked for. A link lands on a file when what it names was s
 
 #### `graphOf` {#symbol-graphof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2247)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2311)
 - Returns: [`Graph`](#symbol-graph)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 

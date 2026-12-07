@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/leftOutPaths.ts`
-- Generated At: 2026-12-04T18:36:59.807Z
+- File Bytes: 11337
+- Generated At: 2026-12-07T05:04:52.089Z
 
 ## Authored
 ### Purpose
@@ -96,4 +97,5 @@ doc's lines as the graph and the stored form carry them.
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
+- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

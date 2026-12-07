@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-rows-hold.spec.ts`
-- Generated At: 2026-12-04T04:49:12.804Z
+- File Bytes: 10698
+- Generated At: 2026-12-07T05:04:57.559Z
 
 ## Authored
 ### Purpose

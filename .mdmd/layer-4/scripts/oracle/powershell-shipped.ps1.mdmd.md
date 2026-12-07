@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-shipped.ps1`
 - Entry: program
-- Generated At: 2026-11-21T05:02:06.235Z
+- File Bytes: 2414
+- Generated At: 2026-12-07T05:04:56.209Z
 
 ## Authored
 ### Purpose

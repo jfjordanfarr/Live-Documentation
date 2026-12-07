@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/live-docs/inspect/resolve.test.ts`
-- Generated At: 2026-11-19T22:40:13.289Z
+- File Bytes: 3274
+- Generated At: 2026-12-07T05:04:55.947Z
 
 ## Authored
 ### Purpose

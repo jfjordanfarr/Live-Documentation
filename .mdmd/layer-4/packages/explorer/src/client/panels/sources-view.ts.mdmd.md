@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
-- Generated At: 2026-12-06T05:59:58.628Z
+- File Bytes: 42079
+- Generated At: 2026-12-07T05:04:52.941Z
 
 ## Authored
 ### Purpose
@@ -121,5 +122,4 @@ Render the panel into its container and wire its buttons and its field.
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

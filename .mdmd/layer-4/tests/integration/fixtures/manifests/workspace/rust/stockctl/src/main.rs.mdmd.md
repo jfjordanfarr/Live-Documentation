@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/manifests/workspace/rust/stockctl/src/main.rs`
 - Entry: program `main`
 - Entry: command `count` of [`tests/integration/fixtures/manifests/workspace/rust/stockctl/Cargo.toml`](../Cargo.toml.mdmd.md)
-- Generated At: 2026-11-19T21:10:25.249Z
+- File Bytes: 71
+- Generated At: 2026-12-07T05:04:58.071Z
 
 ## Authored
 ### Purpose

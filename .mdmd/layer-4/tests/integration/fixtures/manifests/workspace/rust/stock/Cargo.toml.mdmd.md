@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/rust/stock/Cargo.toml`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:25.225Z
+- File Bytes: 87
+- Generated At: 2026-12-07T05:04:58.066Z
 
 ## Authored
 ### Purpose

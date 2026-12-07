@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Estate.sln`
-- Generated At: 2026-11-21T02:52:05.581Z
+- File Bytes: 6087
+- Generated At: 2026-12-07T05:04:58.877Z
 
 ## Authored
 ### Purpose

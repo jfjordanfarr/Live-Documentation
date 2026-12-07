@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/webforms-appsettings/workspace/Web.config`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:25.540Z
+- File Bytes: 198
+- Generated At: 2026-12-07T05:04:58.288Z
 
 ## Authored
 ### Purpose

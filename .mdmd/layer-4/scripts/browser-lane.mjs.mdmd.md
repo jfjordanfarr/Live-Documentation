@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/browser-lane.mjs`
-- Generated At: 2026-12-04T08:02:20.063Z
+- File Bytes: 24096
+- Generated At: 2026-12-07T05:04:55.560Z
 
 ## Authored
 ### Purpose

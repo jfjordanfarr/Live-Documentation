@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/sql-sqlite.ts`
 - Entry: command `oracle:sqlite` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T13:34:53.759Z
+- File Bytes: 6411
+- Generated At: 2026-12-07T05:04:56.276Z
 
 ## Authored
 ### Purpose

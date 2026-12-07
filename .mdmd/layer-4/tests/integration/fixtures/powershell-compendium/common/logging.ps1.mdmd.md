@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-compendium/common/logging.ps1`
-- Generated At: 2026-11-21T02:25:26.104Z
+- File Bytes: 97
+- Generated At: 2026-12-07T05:04:58.072Z
 
 ## Authored
 ### Purpose

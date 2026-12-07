@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/oracle/sources.test.ts`
-- Generated At: 2026-11-21T07:25:44.834Z
+- File Bytes: 1956
+- Generated At: 2026-12-07T05:04:56.240Z
 
 ## Authored
 ### Purpose

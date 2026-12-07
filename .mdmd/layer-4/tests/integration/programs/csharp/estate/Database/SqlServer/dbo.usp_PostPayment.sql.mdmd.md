@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Database/SqlServer/dbo.usp_PostPayment.sql`
 - Entry: opening [`dbo.usp_PostPayment`](#symbol-dbousp_postpayment)
-- Generated At: 2026-11-19T21:10:26.516Z
+- File Bytes: 817
+- Generated At: 2026-12-07T05:04:58.870Z
 
 ## Authored
 ### Purpose

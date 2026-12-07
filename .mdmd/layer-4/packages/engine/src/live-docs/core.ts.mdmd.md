@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/core.ts`
-- Generated At: 2026-11-24T07:15:05.658Z
+- File Bytes: 1609
+- Generated At: 2026-12-07T05:04:51.559Z
 
 ## Authored
 ### Purpose
@@ -184,5 +185,4 @@ The engine's analysis facade: the names that consumers import through `core` rat
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-pipeline.mdmd.md`](../../../../../layer-3/live-documentation-pipeline.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

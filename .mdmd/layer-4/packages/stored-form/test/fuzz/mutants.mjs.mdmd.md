@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/fuzz/mutants.mjs`
-- Generated At: 2026-11-22T05:54:03.163Z
+- File Bytes: 8480
+- Generated At: 2026-12-07T05:04:55.480Z
 
 ## Authored
 ### Purpose

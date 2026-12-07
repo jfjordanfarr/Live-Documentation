@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.review2.test.ts`
-- Generated At: 2026-12-03T10:13:57.154Z
+- File Bytes: 30522
+- Generated At: 2026-12-07T05:04:55.519Z
 
 ## Authored
 ### Purpose

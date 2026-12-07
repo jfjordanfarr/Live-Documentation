@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/e2e-bundles.test.ts`
-- Generated At: 2026-11-19T21:10:18.308Z
+- File Bytes: 3347
+- Generated At: 2026-12-07T05:04:55.634Z
 
 ## Authored
 ### Purpose

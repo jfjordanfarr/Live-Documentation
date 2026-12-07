@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/csharp-oracle.test.ts`
-- Generated At: 2026-11-22T07:12:59.751Z
+- File Bytes: 15110
+- Generated At: 2026-12-07T05:04:58.323Z
 
 ## Authored
 ### Purpose

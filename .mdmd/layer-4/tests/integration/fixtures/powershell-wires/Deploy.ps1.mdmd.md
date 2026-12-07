@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Deploy.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.139Z
+- File Bytes: 658
+- Generated At: 2026-12-07T05:04:58.129Z
 
 ## Authored
 ### Purpose

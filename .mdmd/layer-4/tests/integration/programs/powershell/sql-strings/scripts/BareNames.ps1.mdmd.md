@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/BareNames.ps1`
 - Entry: program
-- Generated At: 2026-12-03T23:39:42.029Z
+- File Bytes: 758
+- Generated At: 2026-12-07T05:04:59.587Z
 
 ## Authored
 ### Purpose

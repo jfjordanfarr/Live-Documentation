@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvTwoPath.sql`
 - Entry: opening [`dbo.RvTwoPath`](#symbol-dborvtwopath)
-- Generated At: 2026-12-03T12:53:33.381Z
+- File Bytes: 48
+- Generated At: 2026-12-07T05:04:59.251Z
 
 ## Authored
 ### Purpose

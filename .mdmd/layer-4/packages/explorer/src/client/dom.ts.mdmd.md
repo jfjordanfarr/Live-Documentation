@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/dom.ts`
-- Generated At: 2026-12-06T05:59:58.304Z
+- File Bytes: 8451
+- Generated At: 2026-12-07T05:04:52.593Z
 
 ## Authored
 ### Purpose
@@ -48,7 +49,7 @@ views draw again in it at once where they drew a colour themselves (`whenPalette
 
 #### `applyMarbles` {#symbol-applymarbles}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L47)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L50)
 - Parameters: `choice`: [`MarbleChoice`](./types.ts.mdmd.md#symbol-marblechoice)
 
 ##### `applyMarbles` — Summary
@@ -57,7 +58,7 @@ tint the 2D map's cells, and the maps' scripts draw again as for a palette chose
 
 #### `settleViews` {#symbol-settleviews}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L71)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L74)
 
 ##### `settleViews` — Summary
 Give each view the state its place calls for; the one way a view is put away, for every view, for the sidebar's
@@ -73,14 +74,14 @@ is inert, focus offered to it is given back ({@link keepFocusInTheViewShown}).
 
 #### `giveFocus` {#symbol-givefocus}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L91)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L94)
 
 ##### `giveFocus` — Summary
 Give focus to the first of these that takes it; a disabled control does not, nor one in a view not shown.
 
 #### `setActiveView` {#symbol-setactiveview}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L117)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L120)
 - Parameters: `view`: [`ViewName`](./types.ts.mdmd.md#symbol-viewname); `perspective`: [`LocalMapPerspective`](./types.ts.mdmd.md#symbol-localmapperspective)
 
 ##### `setActiveView` — Summary
@@ -89,7 +90,7 @@ goes to the sidebar's control of the view shown: a view on its way out is not in
 
 #### `setSeamedText` {#symbol-setseamedtext}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L168)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L171)
 
 ##### `setSeamedText` — Summary
 Write a name into an element with a soft break at each of its seams (`seamsOf`), so that a name wider than its box
@@ -110,8 +111,3 @@ wraps at a seam rather than at whatever letter the box ran out at; the element's
 - [`template.detail-panel`](../shared/template.html.mdmd.md#symbol-detail-panel)
 - [`template.main`](../shared/template.html.mdmd.md#symbol-main)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

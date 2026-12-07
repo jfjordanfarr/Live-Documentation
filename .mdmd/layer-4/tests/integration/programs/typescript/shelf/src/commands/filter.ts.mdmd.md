@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/filter.ts`
-- Generated At: 2026-12-06T07:26:43.322Z
+- File Bytes: 278
+- Generated At: 2026-12-07T05:04:59.905Z
 
 ## Authored
 ### Purpose

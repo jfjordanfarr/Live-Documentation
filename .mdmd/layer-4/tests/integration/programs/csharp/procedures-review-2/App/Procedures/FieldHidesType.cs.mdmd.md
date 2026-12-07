@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/FieldHidesType.cs`
-- Generated At: 2026-12-04T22:39:21.941Z
+- File Bytes: 1040
+- Generated At: 2026-12-07T05:04:59.012Z
 
 ## Authored
 ### Purpose

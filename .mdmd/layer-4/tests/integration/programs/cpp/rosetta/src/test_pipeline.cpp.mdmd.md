@@ -5,7 +5,8 @@
 - Archetype: test
 - Code Path: `tests/integration/programs/cpp/rosetta/src/test_pipeline.cpp`
 - Entry: program [`main`](#symbol-main)
-- Generated At: 2026-11-19T21:10:26.337Z
+- File Bytes: 3440
+- Generated At: 2026-12-07T05:04:58.791Z
 
 ## Authored
 ### Purpose

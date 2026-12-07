@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphEmphasis.ts`
-- Generated At: 2026-12-04T13:34:44.547Z
+- File Bytes: 11449
+- Generated At: 2026-12-07T05:04:53.465Z
 
 ## Authored
 ### Purpose

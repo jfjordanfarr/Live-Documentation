@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/history/bundled.test.ts`
-- Generated At: 2026-11-22T07:12:52.971Z
+- File Bytes: 3180
+- Generated At: 2026-12-07T05:04:51.799Z
 
 ## Authored
 ### Purpose

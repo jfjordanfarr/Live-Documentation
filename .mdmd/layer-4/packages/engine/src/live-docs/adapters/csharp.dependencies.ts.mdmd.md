@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.dependencies.ts`
-- Generated At: 2026-12-04T18:56:30.274Z
+- File Bytes: 10144
+- Generated At: 2026-12-07T05:04:50.655Z
 
 ## Authored
 ### Purpose
@@ -125,8 +126,3 @@ One dependency per workspace file that declares any of the named types, carrying
 - [`core.DependencyEntry`](../core.ts.mdmd.md#symbol-dependencyentry) (type-only)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

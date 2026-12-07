@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/OverwrittenText.cs`
-- Generated At: 2026-12-03T20:09:45.191Z
+- File Bytes: 560
+- Generated At: 2026-12-07T05:04:59.033Z
 
 ## Authored
 ### Purpose

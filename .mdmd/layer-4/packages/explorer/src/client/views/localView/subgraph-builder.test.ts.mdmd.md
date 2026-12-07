@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/subgraph-builder.test.ts`
-- Generated At: 2026-11-22T07:12:56.267Z
+- File Bytes: 10433
+- Generated At: 2026-12-07T05:04:54.824Z
 
 ## Authored
 ### Purpose

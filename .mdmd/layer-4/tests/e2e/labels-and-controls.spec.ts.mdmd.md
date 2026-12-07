@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/labels-and-controls.spec.ts`
-- Generated At: 2026-11-25T02:53:41.936Z
+- File Bytes: 18691
+- Generated At: 2026-12-07T05:04:57.157Z
 
 ## Authored
 ### Purpose

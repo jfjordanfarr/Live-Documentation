@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/history/directories.test.ts`
-- Generated At: 2026-11-19T21:10:11.935Z
+- File Bytes: 4615
+- Generated At: 2026-12-07T05:04:51.833Z
 
 ## Authored
 ### Purpose

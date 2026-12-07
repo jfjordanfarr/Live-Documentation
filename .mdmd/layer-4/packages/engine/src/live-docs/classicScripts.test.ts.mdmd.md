@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/classicScripts.test.ts`
-- Generated At: 2026-12-04T06:46:41.695Z
+- File Bytes: 3192
+- Generated At: 2026-12-07T05:04:51.473Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Types/TypeParameter.cs`
-- Generated At: 2026-12-05T04:33:20.213Z
+- File Bytes: 287
+- Generated At: 2026-12-07T05:04:59.076Z
 
 ## Authored
 ### Purpose

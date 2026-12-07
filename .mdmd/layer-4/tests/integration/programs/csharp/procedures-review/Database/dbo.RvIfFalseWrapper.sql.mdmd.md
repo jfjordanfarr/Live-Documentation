@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvIfFalseWrapper.sql`
 - Entry: opening [`dbo.RvIfFalseWrapper`](#symbol-dborviffalsewrapper)
-- Generated At: 2026-12-03T12:53:33.356Z
+- File Bytes: 55
+- Generated At: 2026-12-07T05:04:59.210Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/rosetta/src/processor.c`
-- Generated At: 2026-11-19T21:10:26.134Z
+- File Bytes: 1668
+- Generated At: 2026-12-07T05:04:58.706Z
 
 ## Authored
 ### Purpose

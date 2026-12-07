@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/bootstrap/landing.ts`
-- Generated At: 2026-11-19T21:10:12.846Z
+- File Bytes: 1854
+- Generated At: 2026-12-07T05:04:52.546Z
 
 ## Authored
 ### Purpose
@@ -48,5 +49,4 @@ The landing a graph's Entry lines decide.
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

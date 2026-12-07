@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/knownDifferences.ts`
-- Generated At: 2026-12-04T14:59:04.995Z
+- File Bytes: 14792
+- Generated At: 2026-12-07T05:04:51.111Z
 
 ## Authored
 ### Purpose

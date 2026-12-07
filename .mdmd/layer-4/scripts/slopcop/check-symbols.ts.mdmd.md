@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/slopcop/check-symbols.ts`
 - Entry: command `slopcop:symbols` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:58.145Z
+- File Bytes: 7485
+- Generated At: 2026-12-07T05:04:56.447Z
 
 ## Authored
 ### Purpose

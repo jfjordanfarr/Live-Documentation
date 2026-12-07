@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-server/Procedures/Billing.usp_Settle.sql`
 - Entry: opening [`Billing.usp_Settle`](#symbol-billingusp_settle)
-- Generated At: 2026-12-04T15:52:33.142Z
+- File Bytes: 833
+- Generated At: 2026-12-07T05:04:58.267Z
 
 ## Authored
 ### Purpose

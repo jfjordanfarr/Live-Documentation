@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/NoBreakSpaceDirective.cs`
-- Generated At: 2026-12-03T20:09:45.183Z
+- File Bytes: 606
+- Generated At: 2026-12-07T05:04:59.028Z
 
 ## Authored
 ### Purpose

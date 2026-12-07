@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Database/SqlServer/dbo.Payment.sql`
 - Entry: opening [`dbo.Payment`](#symbol-dbopayment)
-- Generated At: 2026-11-19T21:10:26.500Z
+- File Bytes: 256
+- Generated At: 2026-12-07T05:04:58.868Z
 
 ## Authored
 ### Purpose

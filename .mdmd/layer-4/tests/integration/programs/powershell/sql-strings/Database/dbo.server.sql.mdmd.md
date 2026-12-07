@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.server.sql`
 - Entry: opening [`dbo.server`](#symbol-dboserver)
-- Generated At: 2026-12-03T23:39:42.023Z
+- File Bytes: 52
+- Generated At: 2026-12-07T05:04:59.583Z
 
 ## Authored
 ### Purpose

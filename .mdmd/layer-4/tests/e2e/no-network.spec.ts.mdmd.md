@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/no-network.spec.ts`
-- Generated At: 2026-11-19T21:10:23.256Z
+- File Bytes: 15829
+- Generated At: 2026-12-07T05:04:57.408Z
 
 ## Authored
 ### Purpose
@@ -39,5 +40,4 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

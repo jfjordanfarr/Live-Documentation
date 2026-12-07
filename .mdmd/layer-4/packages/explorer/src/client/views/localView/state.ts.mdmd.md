@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/state.ts`
-- Generated At: 2026-11-19T21:10:17.070Z
+- File Bytes: 3121
+- Generated At: 2026-12-07T05:04:54.818Z
 
 ## Authored
 ### Purpose
@@ -114,8 +115,3 @@ Set the transient hover without rewriting equal state.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

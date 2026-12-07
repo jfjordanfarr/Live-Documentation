@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-server/Schema/Billing.Invoice.sql`
 - Entry: opening [`Billing.Invoice`](#symbol-billinginvoice)
-- Generated At: 2026-11-21T02:15:35.143Z
+- File Bytes: 358
+- Generated At: 2026-12-07T05:04:58.273Z
 
 ## Authored
 ### Purpose

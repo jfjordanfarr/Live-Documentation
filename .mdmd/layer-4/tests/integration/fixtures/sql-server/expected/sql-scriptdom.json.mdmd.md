@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-server/expected/sql-scriptdom.json`
-- Generated At: 2026-11-21T07:25:47.675Z
+- File Bytes: 18437
+- Generated At: 2026-12-07T05:04:58.279Z
 
 ## Authored
 ### Purpose

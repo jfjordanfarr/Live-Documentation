@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/measurer.ts`
-- Generated At: 2026-12-06T17:48:55.849Z
+- File Bytes: 13745
+- Generated At: 2026-12-07T05:04:55.756Z
 
 ## Authored
 ### Purpose

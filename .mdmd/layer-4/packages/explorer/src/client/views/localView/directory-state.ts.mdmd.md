@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-state.ts`
-- Generated At: 2026-11-22T05:09:39.320Z
+- File Bytes: 2808
+- Generated At: 2026-12-07T05:04:54.605Z
 
 ## Authored
 ### Purpose

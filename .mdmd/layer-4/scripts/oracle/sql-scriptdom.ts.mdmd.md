@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/sql-scriptdom.ts`
-- Generated At: 2026-11-21T07:25:44.873Z
+- File Bytes: 6710
+- Generated At: 2026-12-07T05:04:56.270Z
 
 ## Authored
 ### Purpose

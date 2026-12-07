@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/go/app/main.go`
 - Entry: program [`main`](#symbol-main)
-- Generated At: 2026-11-19T21:10:25.135Z
+- File Bytes: 172
+- Generated At: 2026-12-07T05:04:58.045Z
 
 ## Authored
 ### Purpose

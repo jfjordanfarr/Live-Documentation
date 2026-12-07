@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scan-worker.ts`
-- Generated At: 2026-12-05T03:56:37.497Z
+- File Bytes: 8352
+- Generated At: 2026-12-07T05:04:53.128Z
 
 ## Authored
 ### Purpose
@@ -32,21 +33,21 @@ What the worker asks of the page's host, by the name of the host's method.
 
 #### `CarriedFailure (interface)` {#symbol-carriedfailure-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L47)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L48)
 
 ##### `CarriedFailure (interface)` — Summary
 A failure as the page's host met it, carried to the worker whole: the engine reads its `code` and `syscall`.
 
 #### `HostAnswer` {#symbol-hostanswer}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L57)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L58)
 
 ##### `HostAnswer` — Summary
 The page's answer to a {@link HostQuestion}.
 
 #### `WorkerNews` {#symbol-workernews}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L62)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L63)
 - Returns: [`HostQuestion`](#symbol-hostquestion)
 
 ##### `WorkerNews` — Summary
@@ -54,7 +55,7 @@ What the worker tells the page.
 
 #### `carriedFailure (function)` {#symbol-carriedfailure-function}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L75)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L76)
 - Returns: [`CarriedFailure`](#symbol-carriedfailure-interface)
 
 ##### `carriedFailure (function)` — Summary
@@ -62,7 +63,7 @@ A failure the page's host threw, as it can cross to the worker.
 
 #### `answerFrom` {#symbol-answerfrom}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L88)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L89)
 - Parameters: `host`: [`FileHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-filehost); `question`: [`HostQuestion`](#symbol-hostquestion)
 
 ##### `answerFrom` — Summary
@@ -70,7 +71,7 @@ Answers one of the worker's questions from the page's host; the answer's bytes a
 
 #### `serveScan` {#symbol-servescan}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L114)
+- Source: [source](../../../../../../packages/explorer/src/client/scan-worker.ts#L121)
 - Parameters: `scope`: `WorkerScope`
 
 ##### `serveScan` — Summary

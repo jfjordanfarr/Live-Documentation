@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/generatorIdentity.ts`
-- Generated At: 2026-12-04T13:34:50.603Z
+- File Bytes: 27072
+- Generated At: 2026-12-07T05:04:55.360Z
 
 ## Authored
 ### Purpose

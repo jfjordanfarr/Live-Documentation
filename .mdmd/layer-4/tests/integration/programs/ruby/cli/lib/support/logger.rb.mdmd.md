@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/ruby/cli/lib/support/logger.rb`
-- Generated At: 2026-11-19T21:10:28.139Z
+- File Bytes: 503
+- Generated At: 2026-12-07T05:04:59.703Z
 
 ## Authored
 ### Purpose

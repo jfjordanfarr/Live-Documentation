@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/java/warehouse/src/main/java/com/acme/warehouse/App.java`
 - Entry: program [`main`](#symbol-main)
-- Generated At: 2026-11-19T21:10:27.617Z
+- File Bytes: 1136
+- Generated At: 2026-12-07T05:04:59.494Z
 
 ## Authored
 ### Purpose

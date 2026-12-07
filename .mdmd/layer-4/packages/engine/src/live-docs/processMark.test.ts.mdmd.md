@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/processMark.test.ts`
-- Generated At: 2026-12-05T03:56:36.379Z
+- File Bytes: 6612
+- Generated At: 2026-12-07T05:04:52.192Z
 
 ## Authored
 ### Purpose

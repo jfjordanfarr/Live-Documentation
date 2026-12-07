@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/anchored-ranking.test.ts`
-- Generated At: 2026-11-24T02:21:12.846Z
+- File Bytes: 9932
+- Generated At: 2026-12-07T05:04:53.970Z
 
 ## Authored
 ### Purpose

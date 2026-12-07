@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/directory-conduits.test.ts`
-- Generated At: 2026-11-25T03:35:22.398Z
+- File Bytes: 10950
+- Generated At: 2026-12-07T05:04:54.545Z
 
 ## Authored
 ### Purpose

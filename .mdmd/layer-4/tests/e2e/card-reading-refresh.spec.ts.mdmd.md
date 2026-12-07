@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/card-reading-refresh.spec.ts`
-- Generated At: 2026-11-22T07:12:58.299Z
+- File Bytes: 10700
+- Generated At: 2026-12-07T05:04:56.615Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.NameFirst.sql`
 - Entry: opening [`dbo.NameFirst`](#symbol-dbonamefirst)
-- Generated At: 2026-12-03T15:28:15.939Z
+- File Bytes: 83
+- Generated At: 2026-12-07T05:04:59.298Z
 
 ## Authored
 ### Purpose

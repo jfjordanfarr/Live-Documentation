@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.test.ts`
-- Generated At: 2026-11-22T07:12:54.810Z
+- File Bytes: 68162
+- Generated At: 2026-12-07T05:04:53.637Z
 
 ## Authored
 ### Purpose
@@ -38,6 +39,7 @@ _No public symbols detected_
 - [`forceGraphLayout.QUIET_TICKS`](./forceGraphLayout.ts.mdmd.md#symbol-quiet_ticks)
 - [`forceGraphLayout.STILL_FRACTION`](./forceGraphLayout.ts.mdmd.md#symbol-still_fraction)
 - [`forceGraphLayout.UNFOLDED_FRACTION`](./forceGraphLayout.ts.mdmd.md#symbol-unfolded_fraction)
+- [`forceGraphPhysics.FieldPolarity`](./forceGraphPhysics.ts.mdmd.md#symbol-fieldpolarity) (type-only)
 - [`forceGraphPhysics.FieldReading`](./forceGraphPhysics.ts.mdmd.md#symbol-fieldreading) (type-only)
 - [`forceGraphPhysics.FieldSettings`](./forceGraphPhysics.ts.mdmd.md#symbol-fieldsettings) (type-only)
 - [`forceGraphPhysics.FieldSpring`](./forceGraphPhysics.ts.mdmd.md#symbol-fieldspring) (type-only)

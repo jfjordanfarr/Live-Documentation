@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/table.ts`
-- Generated At: 2026-11-19T21:10:23.960Z
+- File Bytes: 4727
+- Generated At: 2026-12-07T05:04:57.621Z
 
 ## Authored
 ### Purpose

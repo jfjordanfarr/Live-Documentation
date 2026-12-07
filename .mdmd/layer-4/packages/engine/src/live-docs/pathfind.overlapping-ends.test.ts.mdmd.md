@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts`
-- Generated At: 2026-11-22T05:38:27.675Z
+- File Bytes: 3661
+- Generated At: 2026-12-07T05:04:52.160Z
 
 ## Authored
 ### Purpose

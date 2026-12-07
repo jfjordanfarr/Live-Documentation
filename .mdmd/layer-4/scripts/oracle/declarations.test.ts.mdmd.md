@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/oracle/declarations.test.ts`
-- Generated At: 2026-12-04T08:14:34.921Z
+- File Bytes: 5764
+- Generated At: 2026-12-07T05:04:56.135Z
 
 ## Authored
 ### Purpose

@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/powershell-wires/tests/Tools.Tests.ps1`
 - Entry: program
 - Unread Lines: 2
-- Generated At: 2026-12-04T08:14:39.024Z
+- File Bytes: 668
+- Generated At: 2026-12-07T05:04:58.177Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/shared/scannerBuilder.test.ts`
-- Generated At: 2026-12-05T03:56:40.378Z
+- File Bytes: 8290
+- Generated At: 2026-12-07T05:04:55.202Z
 
 ## Authored
 ### Purpose

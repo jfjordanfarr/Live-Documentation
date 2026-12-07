@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-wires.spec.ts`
-- Generated At: 2026-11-22T02:10:44.466Z
+- File Bytes: 26690
+- Generated At: 2026-12-07T05:04:57.008Z
 
 ## Authored
 ### Purpose

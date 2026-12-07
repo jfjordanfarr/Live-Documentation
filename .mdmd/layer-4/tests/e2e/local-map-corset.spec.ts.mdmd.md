@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-corset.spec.ts`
-- Generated At: 2026-11-19T21:10:22.333Z
+- File Bytes: 11428
+- Generated At: 2026-12-07T05:04:57.213Z
 
 ## Authored
 ### Purpose

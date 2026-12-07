@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/card-reading-even-places.test.ts`
-- Generated At: 2026-11-30T20:40:46.023Z
+- File Bytes: 2045
+- Generated At: 2026-12-07T05:04:54.321Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/graph-helpers.test.ts`
-- Generated At: 2026-12-06T23:57:51.096Z
+- File Bytes: 7532
+- Generated At: 2026-12-07T05:04:52.609Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/word-seams.test.ts`
-- Generated At: 2026-11-19T21:10:17.184Z
+- File Bytes: 2810
+- Generated At: 2026-12-07T05:04:54.910Z
 
 ## Authored
 ### Purpose

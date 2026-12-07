@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/still-picture.ts`
-- Generated At: 2026-12-06T23:57:55.737Z
+- File Bytes: 77145
+- Generated At: 2026-12-07T05:04:57.754Z
 
 ## Authored
 ### Purpose
@@ -548,8 +549,3 @@ The chain journeys of one bundle as a table.
 - [`still-picture-geometry.planTour`](./still-picture-geometry.ts.mdmd.md#symbol-plantour)
 - [`still-picture-geometry.sharedChannels`](./still-picture-geometry.ts.mdmd.md#symbol-sharedchannels)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

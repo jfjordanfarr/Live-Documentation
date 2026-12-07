@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/rust/rosetta/src/pipeline_test.rs`
-- Generated At: 2026-11-19T21:10:28.320Z
+- File Bytes: 2055
+- Generated At: 2026-12-07T05:04:59.773Z
 
 ## Authored
 ### Purpose

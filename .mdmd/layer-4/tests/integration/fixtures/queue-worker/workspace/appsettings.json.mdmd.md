@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/queue-worker/workspace/appsettings.json`
-- Generated At: 2026-11-19T21:10:25.366Z
+- File Bytes: 49
+- Generated At: 2026-12-07T05:04:58.186Z
 
 ## Authored
 ### Purpose

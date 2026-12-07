@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `tests/integration/fixtures/powershell-judged/licences/dbatools.txt`
-- Generated At: 2026-12-04T15:54:51.480Z
+- File Bytes: 1072
+- Generated At: 2026-12-07T05:04:58.105Z
 
 ## Authored
 ### Purpose

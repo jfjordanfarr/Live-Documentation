@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `packages/engine/grammars/c-sharp/tree-sitter-c-sharp.wasm`
-- Generated At: 2026-12-04T09:18:06.355Z
+- File Bytes: 7352243
+- Generated At: 2026-12-07T05:04:50.465Z
 
 ## Authored
 ### Purpose

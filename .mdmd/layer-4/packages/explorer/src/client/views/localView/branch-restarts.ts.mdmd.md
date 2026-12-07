@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-restarts.ts`
-- Generated At: 2026-11-22T07:12:55.327Z
+- File Bytes: 8340
+- Generated At: 2026-12-07T05:04:54.115Z
 
 ## Authored
 ### Purpose

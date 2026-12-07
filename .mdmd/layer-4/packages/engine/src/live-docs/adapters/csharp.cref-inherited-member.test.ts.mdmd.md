@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.cref-inherited-member.test.ts`
-- Generated At: 2026-11-22T07:13:50.005Z
+- File Bytes: 4406
+- Generated At: 2026-12-07T05:04:50.644Z
 
 ## Authored
 ### Purpose

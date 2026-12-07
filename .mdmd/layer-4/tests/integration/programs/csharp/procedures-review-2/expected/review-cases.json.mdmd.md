@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/expected/review-cases.json`
-- Generated At: 2026-12-03T18:11:50.190Z
+- File Bytes: 11474
+- Generated At: 2026-12-07T05:04:59.141Z
 
 ## Authored
 ### Purpose

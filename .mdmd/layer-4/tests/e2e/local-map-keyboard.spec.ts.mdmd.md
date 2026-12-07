@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-keyboard.spec.ts`
-- Generated At: 2026-11-19T21:10:22.576Z
+- File Bytes: 2961
+- Generated At: 2026-12-07T05:04:57.254Z
 
 ## Authored
 ### Purpose

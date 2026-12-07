@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/names/Names.sln`
-- Generated At: 2026-11-21T05:35:21.942Z
+- File Bytes: 3841
+- Generated At: 2026-12-07T05:04:58.990Z
 
 ## Authored
 ### Purpose

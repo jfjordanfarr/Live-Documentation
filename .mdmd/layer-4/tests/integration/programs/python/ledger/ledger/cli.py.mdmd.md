@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/ledger/ledger/cli.py`
 - Entry: program
-- Generated At: 2026-11-19T21:10:27.850Z
+- File Bytes: 730
+- Generated At: 2026-12-07T05:04:59.619Z
 
 ## Authored
 ### Purpose

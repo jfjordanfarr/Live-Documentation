@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/markdownLinks.test.ts`
-- Generated At: 2026-12-04T13:34:40.890Z
+- File Bytes: 7947
+- Generated At: 2026-12-07T05:04:52.425Z
 
 ## Authored
 ### Purpose

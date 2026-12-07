@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Contracts/PaymentQuery.cs`
-- Generated At: 2026-11-19T21:10:26.471Z
+- File Bytes: 452
+- Generated At: 2026-12-07T05:04:58.860Z
 
 ## Authored
 ### Purpose

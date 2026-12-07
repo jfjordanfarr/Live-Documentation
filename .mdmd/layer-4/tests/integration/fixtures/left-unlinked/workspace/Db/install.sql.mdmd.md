@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/left-unlinked/workspace/Db/install.sql`
 - Entry: opening [`dbo.usp_Purge`](#symbol-dbousp_purge)
 - Entry: opening [`dbo.usp_Count`](#symbol-dbousp_count)
-- Generated At: 2026-12-04T17:59:21.385Z
+- File Bytes: 150
+- Generated At: 2026-12-07T05:04:58.036Z
 
 ## Authored
 ### Purpose

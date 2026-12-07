@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphAppearance.ts`
-- Generated At: 2026-12-06T17:48:53.955Z
+- File Bytes: 16265
+- Generated At: 2026-12-07T05:04:53.327Z
 
 ## Authored
 ### Purpose

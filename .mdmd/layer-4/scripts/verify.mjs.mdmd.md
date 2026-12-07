@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/verify.mjs`
 - Entry: command `verify` of [`package.json`](../package.json.mdmd.md)
-- Generated At: 2026-11-19T21:10:19.754Z
+- File Bytes: 916
+- Generated At: 2026-12-07T05:04:56.484Z
 
 ## Authored
 ### Purpose

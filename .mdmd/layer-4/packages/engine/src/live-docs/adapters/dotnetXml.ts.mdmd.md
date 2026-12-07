@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetXml.ts`
-- Generated At: 2026-12-04T15:54:21.299Z
+- File Bytes: 9345
+- Generated At: 2026-12-07T05:04:50.935Z
 
 ## Authored
 ### Purpose

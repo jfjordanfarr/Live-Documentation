@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/rollout/modules/Rollout.Targets/Rollout.Targets.psm1`
-- Generated At: 2026-11-19T21:10:27.793Z
+- File Bytes: 994
+- Generated At: 2026-12-07T05:04:59.549Z
 
 ## Authored
 ### Purpose

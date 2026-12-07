@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/rosetta/src/models.ts`
-- Generated At: 2026-12-04T13:31:26.306Z
+- File Bytes: 923
+- Generated At: 2026-12-07T05:04:59.843Z
 
 ## Authored
 ### Purpose

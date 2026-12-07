@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-12-06T05:59:58.531Z
+- File Bytes: 10394
+- Generated At: 2026-12-07T05:04:52.831Z
 
 ## Authored
 ### Purpose
@@ -116,7 +117,7 @@ opening legacy saved URLs or localStorage payloads so older links keep working w
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L118)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L120)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -125,7 +126,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L127)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L129)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 
@@ -141,6 +142,7 @@ to that group's default so a shared link reproduces what its author saw.
 - [`types.ARRIVAL_WAITS`](./types.ts.mdmd.md#symbol-arrival_waits)
 - [`types.DIRECTION_MARKS`](./types.ts.mdmd.md#symbol-direction_marks)
 - [`types.DIRECTORY_LAYOUTS`](./types.ts.mdmd.md#symbol-directory_layouts)
+- [`types.FLOW_POLARITIES`](./types.ts.mdmd.md#symbol-flow_polarities)
 - [`types.FRAMINGS`](./types.ts.mdmd.md#symbol-framings)
 - [`types.ForceGraphTuning`](./types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
 - [`types.GROUP_WRAPPERS`](./types.ts.mdmd.md#symbol-group_wrappers)
@@ -154,9 +156,3 @@ to that group's default so a shared link reproduces what its author saw.
 - [`types.WAY_DOWNS`](./types.ts.mdmd.md#symbol-way_downs)
 - [`camera-intent.ARRIVAL_REST_S`](./views/localView/camera-intent.ts.mdmd.md#symbol-arrival_rest_s)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

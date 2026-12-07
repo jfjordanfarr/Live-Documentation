@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/boardGraph.ts`
-- Generated At: 2026-12-06T05:37:06.686Z
+- File Bytes: 12655
+- Generated At: 2026-12-07T05:04:51.467Z
 
 ## Authored
 ### Purpose

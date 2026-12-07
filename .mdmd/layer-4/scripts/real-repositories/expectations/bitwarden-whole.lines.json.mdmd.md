@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/bitwarden-whole.lines.json`
-- Generated At: 2026-12-04T18:24:17.567Z
+- File Bytes: 18768
+- Generated At: 2026-12-07T05:04:56.320Z
 
 ## Authored
 ### Purpose

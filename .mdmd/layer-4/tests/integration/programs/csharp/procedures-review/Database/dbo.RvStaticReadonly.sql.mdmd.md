@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvStaticReadonly.sql`
 - Entry: opening [`dbo.RvStaticReadonly`](#symbol-dborvstaticreadonly)
-- Generated At: 2026-12-03T12:53:33.376Z
+- File Bytes: 55
+- Generated At: 2026-12-07T05:04:59.245Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/leftUnlinked.test.ts`
-- Generated At: 2026-12-04T17:59:13.526Z
+- File Bytes: 1381
+- Generated At: 2026-12-07T05:04:52.093Z
 
 ## Authored
 ### Purpose

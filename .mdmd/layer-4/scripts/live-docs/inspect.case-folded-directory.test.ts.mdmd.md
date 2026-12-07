@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/live-docs/inspect.case-folded-directory.test.ts`
-- Generated At: 2026-12-05T04:30:15.637Z
+- File Bytes: 4541
+- Generated At: 2026-12-07T05:04:55.890Z
 
 ## Authored
 ### Purpose

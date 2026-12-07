@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/aspnet.test.ts`
-- Generated At: 2026-11-21T07:18:21.466Z
+- File Bytes: 29925
+- Generated At: 2026-12-07T05:04:50.569Z
 
 ## Authored
 ### Purpose

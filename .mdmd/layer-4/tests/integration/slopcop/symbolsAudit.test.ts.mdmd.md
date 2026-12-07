@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/slopcop/symbolsAudit.test.ts`
-- Generated At: 2026-11-19T21:10:29.015Z
+- File Bytes: 3406
+- Generated At: 2026-12-07T05:05:00.084Z
 
 ## Authored
 ### Purpose

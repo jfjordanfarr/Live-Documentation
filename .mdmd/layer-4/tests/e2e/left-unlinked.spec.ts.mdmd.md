@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/left-unlinked.spec.ts`
-- Generated At: 2026-12-04T18:37:08.126Z
+- File Bytes: 4767
+- Generated At: 2026-12-07T05:04:57.170Z
 
 ## Authored
 ### Purpose

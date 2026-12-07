@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-compare.ts`
 - Entry: command `oracle:powershell` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T13:34:53.462Z
+- File Bytes: 15099
+- Generated At: 2026-12-07T05:04:56.183Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/QueryProcedureTraps.ps1`
-- Generated At: 2026-12-04T07:26:38.021Z
+- File Bytes: 748
+- Generated At: 2026-12-07T05:04:59.603Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvThroughRef.sql`
 - Entry: opening [`dbo.RvThroughRef`](#symbol-dborvthroughref)
-- Generated At: 2026-12-03T12:53:33.379Z
+- File Bytes: 51
+- Generated At: 2026-12-07T05:04:59.249Z
 
 ## Authored
 ### Purpose

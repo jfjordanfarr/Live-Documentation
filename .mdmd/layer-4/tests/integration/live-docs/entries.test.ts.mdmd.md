@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/entries.test.ts`
-- Generated At: 2026-11-19T21:10:25.596Z
+- File Bytes: 5148
+- Generated At: 2026-12-07T05:17:36.447Z
 
 ## Authored
 ### Purpose

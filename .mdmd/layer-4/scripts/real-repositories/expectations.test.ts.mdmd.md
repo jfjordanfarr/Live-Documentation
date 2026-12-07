@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/expectations.test.ts`
-- Generated At: 2026-12-04T10:09:16.778Z
+- File Bytes: 6152
+- Generated At: 2026-12-07T05:04:56.300Z
 
 ## Authored
 ### Purpose

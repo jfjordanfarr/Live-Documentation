@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `tests/integration/fixtures/c-include-excluded/gen/colours.inc`
-- Generated At: 2026-12-04T15:54:51.075Z
+- File Bytes: 65
+- Generated At: 2026-12-07T05:04:57.926Z
 
 ## Authored
 ### Purpose

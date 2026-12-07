@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.ts`
-- Generated At: 2026-12-06T17:48:54.187Z
+- File Bytes: 62134
+- Generated At: 2026-12-07T05:04:53.660Z
 
 ## Authored
 ### Purpose
@@ -69,30 +70,48 @@ picture did not rest in four minutes. Over the length at rest the stiffness is b
 constant; a line stretched past its rest lowers the members a little, one pressed shorter raises them, and a height
 meant in front of the hub stays in front of it.
 
+#### `FieldPolarity` {#symbol-fieldpolarity}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L87)
+
+##### `FieldPolarity` — Summary
+Per-sphere apical/basal vertical polarity and outward radial X-Z reverse-gravity for 3D Flow (2026-12-07).
+
+All three terms are strictly conservative scalar potentials centered per connected component:
+- Internal Y-gravity scaling (`gravityYScale` in `(0, 1]`) relaxes vertical compression inside connected
+  components while keeping inter-component translation gravity isotropic (preserving spherical Kuiper belts).
+- Weighted harmonic layer potential: `U_vert = 0.5 * sum_c sum_{i in c} k_i * ((y_i - yBar_c) - verticalSpan * vertical[i])^2`
+  with `k_i = verticalStiffness * w_i * |vertical[i]|`. Neutral spheres (`vertical[i] = 0`) feel zero direct layer pull,
+  inverted seeds feel strong corrective torque, forces self-regulate to zero at the target layer height `±verticalSpan`,
+  and net vertical force per component is identically zero.
+- Outward radial X-Z pull (`alpha_i * R^4 / (2 * (R^2 + r_i^2))` relative to each component's X-Z centroid)
+  pushes exterior doorway nodes outward onto a bounded shell at `~R`, smooth at `r = 0` and decaying as `1/r^3`
+  outside `R` with exact zero net force per component.
+
 #### `FieldSettings` {#symbol-fieldsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L74)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L105)
 
 ##### `FieldSettings` — Summary
 The field's constants, read from the tuning.
 
 #### `FieldReading` {#symbol-fieldreading}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L98)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L129)
 
 ##### `FieldReading` — Summary
 What one evaluation of the field found beside the forces.
 
 #### `PairDirection` {#symbol-pairdirection}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L109)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L140)
 
 ##### `PairDirection` — Summary
 A direction for two spheres that stand exactly together, the same on every machine (set by `forceGraphLayout.ts`).
 
 #### `FieldEvaluation` {#symbol-fieldevaluation}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L115)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L146)
 
 ##### `FieldEvaluation` — Summary
 One evaluation of the field in steps, so that its work can be spread across animation frames and the page never holds
@@ -100,7 +119,7 @@ the browser long enough to be offered its end (the owner, 2026-10-28). `forces` 
 
 #### `SpatialField` {#symbol-spatialfield}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L175)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L206)
 
 ##### `SpatialField` — Summary
 The field over spheres at fixed indices. Positions and forces are flat arrays, x, y, z per sphere. At `approximation`
@@ -113,14 +132,14 @@ spheres.
 
 #### `MotionSettings` {#symbol-motionsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L639)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L754)
 
 ##### `MotionSettings` — Summary
 The motion's constants: the step of time per tick and the drag per unit of time.
 
 #### `MotionTick` {#symbol-motiontick}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L646)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L761)
 - Extends: [`FieldReading`](#symbol-fieldreading)
 
 ##### `MotionTick` — Summary
@@ -128,7 +147,7 @@ How far one tick moved the spheres, beside the field's reading at the new positi
 
 #### `SpatialMotion` {#symbol-spatialmotion}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L678)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L793)
 
 ##### `SpatialMotion` — Summary
 Damped velocity Verlet through a field at a constant strength: half a kick, a drift, the forces at the new place, half a
@@ -148,7 +167,7 @@ are the same either way.
 
 #### `diagonalOf` {#symbol-diagonalof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L925)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L1040)
 
 ##### `diagonalOf` — Summary
 The diagonal of the box around the spheres, the measure of the picture's size that stillness is judged against.
@@ -162,6 +181,4 @@ The diagonal of the box around the spheres, the measure of the picture's size th
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

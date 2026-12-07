@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.test.ts`
-- Generated At: 2026-12-06T23:57:51.950Z
+- File Bytes: 24986
+- Generated At: 2026-12-07T05:04:53.720Z
 
 ## Authored
 ### Purpose

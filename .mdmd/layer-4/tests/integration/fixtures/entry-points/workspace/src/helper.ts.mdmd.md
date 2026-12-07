@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/entry-points/workspace/src/helper.ts`
-- Generated At: 2026-11-19T21:10:24.938Z
+- File Bytes: 96
+- Generated At: 2026-12-07T05:04:57.984Z
 
 ## Authored
 ### Purpose

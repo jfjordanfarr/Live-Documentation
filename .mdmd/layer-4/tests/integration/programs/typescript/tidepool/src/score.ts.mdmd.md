@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/score.ts`
-- Generated At: 2026-11-19T21:10:28.894Z
+- File Bytes: 447
+- Generated At: 2026-12-07T05:05:00.055Z
 
 ## Authored
 ### Purpose

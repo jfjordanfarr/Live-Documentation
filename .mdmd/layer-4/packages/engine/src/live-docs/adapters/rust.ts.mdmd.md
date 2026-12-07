@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/rust.ts`
-- Generated At: 2026-12-04T08:14:25.959Z
+- File Bytes: 41775
+- Generated At: 2026-12-07T05:04:51.356Z
 
 ## Authored
 ### Purpose
@@ -58,8 +59,3 @@ Language adapter for Rust (`.rs`): tree-sitter symbols and path resolution throu
 - [`workspaceProbes.ListedFiles`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles) (type-only)
 - [`workspaceProbes.pathKind`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-pathkind)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/modular/src/metrics.h`
-- Generated At: 2026-11-19T21:10:26.041Z
+- File Bytes: 678
+- Generated At: 2026-12-07T05:04:58.654Z
 
 ## Authored
 ### Purpose

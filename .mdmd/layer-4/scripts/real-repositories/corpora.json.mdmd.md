@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/corpora.json`
-- Generated At: 2026-11-27T15:15:40.420Z
+- File Bytes: 8612
+- Generated At: 2026-12-07T05:04:56.289Z
 
 ## Authored
 ### Purpose

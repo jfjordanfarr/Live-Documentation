@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/still-picture-reference.spec.ts`
-- Generated At: 2026-11-22T19:23:40.441Z
+- File Bytes: 12541
+- Generated At: 2026-12-07T05:04:57.703Z
 
 ## Authored
 ### Purpose

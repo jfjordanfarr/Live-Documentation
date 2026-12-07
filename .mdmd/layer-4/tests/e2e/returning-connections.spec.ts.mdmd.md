@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/returning-connections.spec.ts`
-- Generated At: 2026-12-01T03:33:44.412Z
+- File Bytes: 20217
+- Generated At: 2026-12-07T05:04:57.491Z
 
 ## Authored
 ### Purpose

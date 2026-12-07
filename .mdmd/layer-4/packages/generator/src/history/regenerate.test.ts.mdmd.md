@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/history/regenerate.test.ts`
-- Generated At: 2026-12-05T04:30:15.194Z
+- File Bytes: 25905
+- Generated At: 2026-12-07T05:04:55.380Z
 
 ## Authored
 ### Purpose

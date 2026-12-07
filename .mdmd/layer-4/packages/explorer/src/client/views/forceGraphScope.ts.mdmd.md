@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
-- Generated At: 2026-12-06T23:57:51.961Z
+- File Bytes: 28229
+- Generated At: 2026-12-07T05:04:53.732Z
 
 ## Authored
 ### Purpose
@@ -273,8 +274,3 @@ attaches deterministically to the single community it links to most strongly.
 - [`forceGraphLayout.SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode) (type-only)
 - [`directory-state.under`](./localView/directory-state.ts.mdmd.md#symbol-under)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/jsDoc.ts`
-- Generated At: 2026-11-19T21:10:12.487Z
+- File Bytes: 10686
+- Generated At: 2026-12-07T05:04:52.076Z
 
 ## Authored
 ### Purpose

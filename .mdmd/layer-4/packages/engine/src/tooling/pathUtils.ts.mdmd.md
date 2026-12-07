@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/pathUtils.ts`
-- Generated At: 2026-11-24T10:31:38.945Z
+- File Bytes: 1849
+- Generated At: 2026-12-07T05:04:52.470Z
 
 ## Authored
 ### Purpose

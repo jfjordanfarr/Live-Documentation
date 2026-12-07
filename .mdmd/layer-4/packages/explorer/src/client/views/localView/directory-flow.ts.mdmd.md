@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-flow.ts`
-- Generated At: 2026-12-06T17:48:54.920Z
+- File Bytes: 20286
+- Generated At: 2026-12-07T05:04:54.579Z
 
 ## Authored
 ### Purpose

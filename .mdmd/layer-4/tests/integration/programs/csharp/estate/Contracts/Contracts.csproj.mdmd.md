@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Contracts/Contracts.csproj`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:26.442Z
+- File Bytes: 375
+- Generated At: 2026-12-07T05:04:58.853Z
 
 ## Authored
 ### Purpose

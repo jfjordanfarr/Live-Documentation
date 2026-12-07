@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/render/palette.ts`
-- Generated At: 2026-11-19T21:10:28.836Z
+- File Bytes: 407
+- Generated At: 2026-12-07T05:05:00.040Z
 
 ## Authored
 ### Purpose

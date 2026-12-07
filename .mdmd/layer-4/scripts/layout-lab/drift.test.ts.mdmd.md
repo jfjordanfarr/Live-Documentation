@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/layout-lab/drift.test.ts`
-- Generated At: 2026-11-19T21:10:18.558Z
+- File Bytes: 7257
+- Generated At: 2026-12-07T05:04:55.710Z
 
 ## Authored
 ### Purpose

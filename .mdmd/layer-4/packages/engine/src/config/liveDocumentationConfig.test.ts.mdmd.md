@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/config/liveDocumentationConfig.test.ts`
-- Generated At: 2026-11-19T21:10:08.708Z
+- File Bytes: 6778
+- Generated At: 2026-12-07T05:04:50.502Z
 
 ## Authored
 ### Purpose

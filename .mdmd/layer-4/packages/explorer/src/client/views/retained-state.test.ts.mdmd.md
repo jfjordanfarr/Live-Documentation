@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/retained-state.test.ts`
-- Generated At: 2026-11-22T07:12:56.559Z
+- File Bytes: 13536
+- Generated At: 2026-12-07T05:04:54.990Z
 
 ## Authored
 ### Purpose

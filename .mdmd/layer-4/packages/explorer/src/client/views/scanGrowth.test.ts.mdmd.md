@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/scanGrowth.test.ts`
-- Generated At: 2026-11-22T01:29:35.257Z
+- File Bytes: 6531
+- Generated At: 2026-12-07T05:04:55.001Z
 
 ## Authored
 ### Purpose

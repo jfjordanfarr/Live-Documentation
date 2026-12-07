@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvLiveBranch.sql`
 - Entry: opening [`dbo.RvLiveBranch`](#symbol-dborvlivebranch)
-- Generated At: 2026-12-03T12:53:33.358Z
+- File Bytes: 51
+- Generated At: 2026-12-07T05:04:59.214Z
 
 ## Authored
 ### Purpose

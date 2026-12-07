@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/webforms/src/Pages/Default.aspx.cs`
-- Generated At: 2026-11-19T21:10:27.046Z
+- File Bytes: 407
+- Generated At: 2026-12-07T05:04:59.372Z
 
 ## Authored
 ### Purpose

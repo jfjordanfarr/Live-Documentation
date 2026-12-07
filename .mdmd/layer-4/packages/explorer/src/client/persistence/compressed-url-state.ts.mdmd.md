@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/compressed-url-state.ts`
-- Generated At: 2026-12-06T23:57:51.446Z
+- File Bytes: 25507
+- Generated At: 2026-12-07T05:04:53.039Z
 
 ## Authored
 ### Purpose
@@ -176,9 +177,3 @@ Preserves the `?data=` parameter if present (used for custom data sources).
 - [`pin-state.serializePins`](../views/pin-state.ts.mdmd.md#symbol-serializepins)
 - [`retained-state.reconcileRetained`](../views/retained-state.ts.mdmd.md#symbol-reconcileretained)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

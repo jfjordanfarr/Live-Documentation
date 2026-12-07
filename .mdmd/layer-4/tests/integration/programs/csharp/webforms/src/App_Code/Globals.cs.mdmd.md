@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/webforms/src/App_Code/Globals.cs`
-- Generated At: 2026-12-03T23:39:41.776Z
+- File Bytes: 552
+- Generated At: 2026-12-07T05:04:59.368Z
 
 ## Authored
 ### Purpose

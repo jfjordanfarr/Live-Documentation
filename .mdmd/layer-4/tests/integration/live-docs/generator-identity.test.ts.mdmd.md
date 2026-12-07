@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/generator-identity.test.ts`
-- Generated At: 2026-11-19T21:10:25.677Z
+- File Bytes: 19841
+- Generated At: 2026-12-07T05:04:58.364Z
 
 ## Authored
 ### Purpose

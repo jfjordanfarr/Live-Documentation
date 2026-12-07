@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-shape.ts`
-- Generated At: 2026-12-04T13:34:46.606Z
+- File Bytes: 2772
+- Generated At: 2026-12-07T05:04:54.173Z
 
 ## Authored
 ### Purpose
@@ -43,8 +44,3 @@ price. Rows pair cards in their column order only within their own membrane, wit
 - [`branch-scene.rowItemsOf`](./branch-scene.ts.mdmd.md#symbol-rowitemsof)
 - [`branches.BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

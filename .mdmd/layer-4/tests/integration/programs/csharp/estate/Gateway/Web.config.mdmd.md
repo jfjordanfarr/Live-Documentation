@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Gateway/Web.config`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:26.603Z
+- File Bytes: 731
+- Generated At: 2026-12-07T05:04:58.891Z
 
 ## Authored
 ### Purpose

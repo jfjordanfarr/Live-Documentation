@@ -5,7 +5,8 @@
 - Archetype: test
 - Code Path: `tests/e2e/playwright.config.ts`
 - Entry: tooling
-- Generated At: 2026-11-22T07:12:59.142Z
+- File Bytes: 6080
+- Generated At: 2026-12-07T05:04:57.464Z
 
 ## Authored
 ### Purpose

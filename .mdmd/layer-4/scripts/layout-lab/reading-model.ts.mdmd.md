@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/reading-model.ts`
-- Generated At: 2026-11-19T21:10:18.748Z
+- File Bytes: 2097
+- Generated At: 2026-12-07T05:04:55.763Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeGrammars.ts`
-- Generated At: 2026-11-24T07:54:04.570Z
+- File Bytes: 2329
+- Generated At: 2026-12-07T05:04:52.451Z
 
 ## Authored
 ### Purpose

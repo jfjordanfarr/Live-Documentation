@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/python.ts`
-- Generated At: 2026-11-22T07:12:51.648Z
+- File Bytes: 3793
+- Generated At: 2026-12-07T05:04:50.550Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/powershell-judged.test.ts`
-- Generated At: 2026-11-22T07:12:59.974Z
+- File Bytes: 10459
+- Generated At: 2026-12-07T05:04:58.522Z
 
 ## Authored
 ### Purpose

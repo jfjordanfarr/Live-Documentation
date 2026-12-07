@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvCaseOnly.sql`
 - Entry: opening [`dbo.RvCaseOnly`](#symbol-dborvcaseonly)
-- Generated At: 2026-12-03T12:53:33.342Z
+- File Bytes: 49
+- Generated At: 2026-12-07T05:04:59.191Z
 
 ## Authored
 ### Purpose

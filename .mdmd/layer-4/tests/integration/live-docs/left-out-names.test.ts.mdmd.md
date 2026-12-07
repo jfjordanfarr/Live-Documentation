@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/left-out-names.test.ts`
-- Generated At: 2026-12-03T18:03:02.140Z
+- File Bytes: 10985
+- Generated At: 2026-12-07T05:04:58.482Z
 
 ## Authored
 ### Purpose

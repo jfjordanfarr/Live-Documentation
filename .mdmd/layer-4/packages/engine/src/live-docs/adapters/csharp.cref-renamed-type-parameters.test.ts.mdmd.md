@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.cref-renamed-type-parameters.test.ts`
-- Generated At: 2026-11-22T07:13:50.016Z
+- File Bytes: 3488
+- Generated At: 2026-12-07T05:04:50.650Z
 
 ## Authored
 ### Purpose

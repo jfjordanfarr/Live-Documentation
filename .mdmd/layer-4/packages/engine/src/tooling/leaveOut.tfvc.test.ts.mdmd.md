@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/leaveOut.tfvc.test.ts`
-- Generated At: 2026-11-21T18:33:55.112Z
+- File Bytes: 5372
+- Generated At: 2026-12-07T05:04:52.350Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Types/GenericBase.cs`
-- Generated At: 2026-12-03T18:11:49.943Z
+- File Bytes: 183
+- Generated At: 2026-12-07T05:04:59.059Z
 
 ## Authored
 ### Purpose

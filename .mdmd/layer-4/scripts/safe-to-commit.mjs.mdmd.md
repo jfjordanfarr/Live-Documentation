@@ -6,7 +6,8 @@
 - Code Path: `scripts/safe-to-commit.mjs`
 - Entry: command `ci-check` of [`package.json`](../package.json.mdmd.md)
 - Entry: command `safe:commit` of [`package.json`](../package.json.mdmd.md)
-- Generated At: 2026-11-19T21:10:19.518Z
+- File Bytes: 3452
+- Generated At: 2026-12-07T05:04:56.405Z
 
 ## Authored
 ### Purpose

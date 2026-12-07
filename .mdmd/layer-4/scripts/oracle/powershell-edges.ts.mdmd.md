@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-edges.ts`
-- Generated At: 2026-11-21T07:51:38.382Z
+- File Bytes: 13743
+- Generated At: 2026-12-07T05:04:56.194Z
 
 ## Authored
 ### Purpose

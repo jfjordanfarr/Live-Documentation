@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/overview-files.spec.ts`
-- Generated At: 2026-12-04T11:21:13.360Z
+- File Bytes: 25217
+- Generated At: 2026-12-07T05:04:57.430Z
 
 ## Authored
 ### Purpose

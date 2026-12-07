@@ -9,7 +9,8 @@
 - Entry: opening [`sales.usp_Refund`](#symbol-salesusp_refund)
 - Entry: opening [`dbo.fn_OrderTotal`](#symbol-dbofn_ordertotal)
 - Entry: opening [`dbo.tvf_OpenOrders`](#symbol-dbotvf_openorders)
-- Generated At: 2026-12-04T07:08:09.124Z
+- File Bytes: 651
+- Generated At: 2026-12-07T05:04:58.826Z
 
 ## Authored
 ### Purpose

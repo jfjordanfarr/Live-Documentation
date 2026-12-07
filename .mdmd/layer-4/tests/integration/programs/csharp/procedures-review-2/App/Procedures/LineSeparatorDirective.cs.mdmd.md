@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/LineSeparatorDirective.cs`
 - Unread Lines: 12
-- Generated At: 2026-12-04T08:14:40.157Z
+- File Bytes: 605
+- Generated At: 2026-12-07T05:04:59.026Z
 
 ## Authored
 ### Purpose

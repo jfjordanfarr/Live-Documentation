@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/copy.spec.ts`
-- Generated At: 2026-12-02T21:11:03.989Z
+- File Bytes: 17530
+- Generated At: 2026-12-07T05:04:56.691Z
 
 ## Authored
 ### Purpose

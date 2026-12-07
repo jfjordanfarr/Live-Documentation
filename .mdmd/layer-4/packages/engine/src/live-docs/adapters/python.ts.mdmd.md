@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/python.ts`
-- Generated At: 2026-12-04T08:14:25.842Z
+- File Bytes: 29365
+- Generated At: 2026-12-07T05:04:51.290Z
 
 ## Authored
 ### Purpose
@@ -51,8 +52,3 @@ Language adapter for Python (`.py`): tree-sitter symbols, import resolution that
 - [`workspaceProbes.ListedFiles`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles) (type-only)
 - [`workspaceProbes.folderChildren`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-folderchildren)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

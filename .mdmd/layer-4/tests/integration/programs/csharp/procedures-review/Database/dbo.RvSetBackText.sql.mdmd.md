@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvSetBackText.sql`
 - Entry: opening [`dbo.RvSetBackText`](#symbol-dborvsetbacktext)
-- Generated At: 2026-12-03T12:53:33.374Z
+- File Bytes: 52
+- Generated At: 2026-12-07T05:04:59.241Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/spa-runtime-config/workspace/src/bootstrap.ts`
-- Generated At: 2026-11-19T21:10:25.517Z
+- File Bytes: 229
+- Generated At: 2026-12-07T05:04:58.237Z
 
 ## Authored
 ### Purpose

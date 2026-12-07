@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/history/derive.test.ts`
-- Generated At: 2026-11-22T07:12:53.001Z
+- File Bytes: 7408
+- Generated At: 2026-12-07T05:04:51.824Z
 
 ## Authored
 ### Purpose

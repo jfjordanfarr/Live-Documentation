@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/lock.ts`
-- Generated At: 2026-12-06T07:26:43.345Z
+- File Bytes: 262
+- Generated At: 2026-12-07T05:04:59.927Z
 
 ## Authored
 ### Purpose

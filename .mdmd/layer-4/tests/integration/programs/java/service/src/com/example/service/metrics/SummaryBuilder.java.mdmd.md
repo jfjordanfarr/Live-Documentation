@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/java/service/src/com/example/service/metrics/SummaryBuilder.java`
-- Generated At: 2026-11-19T21:10:27.578Z
+- File Bytes: 456
+- Generated At: 2026-12-07T05:04:59.482Z
 
 ## Authored
 ### Purpose

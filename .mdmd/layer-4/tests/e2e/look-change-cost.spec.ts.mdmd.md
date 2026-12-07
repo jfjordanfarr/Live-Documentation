@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/look-change-cost.spec.ts`
-- Generated At: 2026-11-22T02:10:45.933Z
+- File Bytes: 6754
+- Generated At: 2026-12-07T05:04:57.383Z
 
 ## Authored
 ### Purpose

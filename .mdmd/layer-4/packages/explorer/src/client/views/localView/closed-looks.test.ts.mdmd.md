@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/closed-looks.test.ts`
-- Generated At: 2026-12-06T05:59:59.813Z
+- File Bytes: 18494
+- Generated At: 2026-12-07T05:04:54.369Z
 
 ## Authored
 ### Purpose

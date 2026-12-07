@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/shared/bundledMarkdownScanner.test.ts`
-- Generated At: 2026-11-19T21:10:17.755Z
+- File Bytes: 2496
+- Generated At: 2026-12-07T05:04:55.179Z
 
 ## Authored
 ### Purpose

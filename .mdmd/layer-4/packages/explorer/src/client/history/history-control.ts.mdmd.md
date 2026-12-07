@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/history-control.ts`
-- Generated At: 2026-11-22T07:12:53.730Z
+- File Bytes: 25240
+- Generated At: 2026-12-07T05:04:52.645Z
 
 ## Authored
 ### Purpose
@@ -117,5 +118,4 @@ Make the control under the 3D view, its scrubber and panel hidden until opened.
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

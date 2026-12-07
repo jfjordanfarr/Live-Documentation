@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Security/Permissions.Notes.cs`
-- Generated At: 2026-12-03T15:28:15.923Z
+- File Bytes: 284
+- Generated At: 2026-12-07T05:04:59.277Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Binary/Lib/Lib.csproj`
 - Entry: tooling
-- Generated At: 2026-12-03T18:11:50.012Z
+- File Bytes: 593
+- Generated At: 2026-12-07T05:04:59.080Z
 
 ## Authored
 ### Purpose

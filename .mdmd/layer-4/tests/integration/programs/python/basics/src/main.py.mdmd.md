@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/basics/src/main.py`
-- Generated At: 2026-11-19T21:10:27.820Z
+- File Bytes: 299
+- Generated At: 2026-12-07T05:04:59.611Z
 
 ## Authored
 ### Purpose

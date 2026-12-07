@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/entry-points/workspace/src/util.ts`
-- Generated At: 2026-11-19T21:10:24.992Z
+- File Bytes: 114
+- Generated At: 2026-12-07T05:04:57.996Z
 
 ## Authored
 ### Purpose

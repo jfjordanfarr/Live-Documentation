@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `tests/integration/fixtures/powershell-judged/licences/al-go.txt`
-- Generated At: 2026-12-04T15:54:51.470Z
+- File Bytes: 1141
+- Generated At: 2026-12-07T05:04:58.101Z
 
 ## Authored
 ### Purpose

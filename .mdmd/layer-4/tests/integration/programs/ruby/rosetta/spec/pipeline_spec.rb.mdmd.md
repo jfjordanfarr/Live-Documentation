@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/ruby/rosetta/spec/pipeline_spec.rb`
-- Generated At: 2026-11-19T21:10:28.191Z
+- File Bytes: 1944
+- Generated At: 2026-12-07T05:04:59.725Z
 
 ## Authored
 ### Purpose

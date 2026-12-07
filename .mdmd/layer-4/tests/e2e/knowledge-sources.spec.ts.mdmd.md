@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/knowledge-sources.spec.ts`
-- Generated At: 2026-12-04T15:54:47.859Z
+- File Bytes: 24433
+- Generated At: 2026-12-07T05:04:57.149Z
 
 ## Authored
 ### Purpose

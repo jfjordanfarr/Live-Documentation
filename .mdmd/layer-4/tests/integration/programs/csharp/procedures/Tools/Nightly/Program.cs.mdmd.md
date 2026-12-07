@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Tools/Nightly/Program.cs`
 - Entry: program
-- Generated At: 2026-12-04T05:33:33.047Z
+- File Bytes: 379
+- Generated At: 2026-12-07T05:04:59.322Z
 
 ## Authored
 ### Purpose

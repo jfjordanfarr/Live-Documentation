@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/first-draw-pricing.spec.ts`
-- Generated At: 2026-12-04T14:17:13.151Z
+- File Bytes: 8778
+- Generated At: 2026-12-07T05:04:56.767Z
 
 ## Authored
 ### Purpose

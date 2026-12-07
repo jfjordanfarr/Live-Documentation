@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/camera-intent.spec.ts`
-- Generated At: 2026-12-06T23:57:54.651Z
+- File Bytes: 68473
+- Generated At: 2026-12-07T05:04:56.596Z
 
 ## Authored
 ### Purpose

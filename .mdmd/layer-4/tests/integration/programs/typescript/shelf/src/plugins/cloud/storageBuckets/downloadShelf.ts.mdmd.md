@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/plugins/cloud/storageBuckets/downloadShelf.ts`
-- Generated At: 2026-12-04T14:17:28.851Z
+- File Bytes: 256
+- Generated At: 2026-12-07T05:04:59.964Z
 
 ## Authored
 ### Purpose

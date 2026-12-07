@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/entry-points/workspace/src/lib.ts`
 - Entry: module of [`tests/integration/fixtures/entry-points/workspace/package.json`](../package.json.mdmd.md)
-- Generated At: 2026-11-19T21:10:24.957Z
+- File Bytes: 156
+- Generated At: 2026-12-07T05:04:57.988Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/camera-intent.test.ts`
-- Generated At: 2026-11-30T15:57:41.211Z
+- File Bytes: 37662
+- Generated At: 2026-12-07T05:04:54.262Z
 
 ## Authored
 ### Purpose

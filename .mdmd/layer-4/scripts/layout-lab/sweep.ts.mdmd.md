@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/sweep.ts`
-- Generated At: 2026-12-04T13:34:52.242Z
+- File Bytes: 6625
+- Generated At: 2026-12-07T05:04:55.838Z
 
 ## Authored
 ### Purpose

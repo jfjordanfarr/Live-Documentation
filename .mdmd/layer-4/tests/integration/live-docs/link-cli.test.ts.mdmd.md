@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/link-cli.test.ts`
-- Generated At: 2026-11-29T22:17:07.250Z
+- File Bytes: 6192
+- Generated At: 2026-12-07T05:04:58.487Z
 
 ## Authored
 ### Purpose

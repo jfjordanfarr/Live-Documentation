@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/ruby/basic/lib/formatter.rb`
-- Generated At: 2026-11-19T21:10:28.066Z
+- File Bytes: 400
+- Generated At: 2026-12-07T05:04:59.682Z
 
 ## Authored
 ### Purpose

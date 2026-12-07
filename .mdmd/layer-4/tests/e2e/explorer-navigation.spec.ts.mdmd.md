@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/explorer-navigation.spec.ts`
-- Generated At: 2026-11-19T21:10:20.727Z
+- File Bytes: 12071
+- Generated At: 2026-12-07T05:04:56.762Z
 
 ## Authored
 ### Purpose
@@ -38,8 +39,3 @@ _No public symbols detected_
 - [`search-bar.pathAddress`](./search-bar.ts.mdmd.md#symbol-pathaddress)
 - [`still-picture.localMapStill`](./still-picture.ts.mdmd.md#symbol-localmapstill)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

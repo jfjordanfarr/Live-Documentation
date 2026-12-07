@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/perspectiveTransition.ts`
-- Generated At: 2026-12-04T13:34:49.089Z
+- File Bytes: 50932
+- Generated At: 2026-12-07T05:04:54.960Z
 
 ## Authored
 ### Purpose
@@ -128,8 +129,3 @@ zoom controls kept below it, which would otherwise grow the held map into that r
 - [`perspectiveGeometry.sampleOutline`](./perspectiveGeometry.ts.mdmd.md#symbol-sampleoutline)
 - [`perspectiveGeometry.tokenLabelPresence`](./perspectiveGeometry.ts.mdmd.md#symbol-tokenlabelpresence)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

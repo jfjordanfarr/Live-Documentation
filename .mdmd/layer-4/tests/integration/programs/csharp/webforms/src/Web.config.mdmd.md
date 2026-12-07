@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/webforms/src/Web.config`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:27.072Z
+- File Bytes: 245
+- Generated At: 2026-12-07T05:04:59.378Z
 
 ## Authored
 ### Purpose

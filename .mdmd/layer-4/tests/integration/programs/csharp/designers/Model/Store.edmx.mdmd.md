@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Model/Store.edmx`
-- Generated At: 2026-12-04T13:37:09.989Z
+- File Bytes: 4703
+- Generated At: 2026-12-07T05:04:58.833Z
 
 ## Authored
 ### Purpose

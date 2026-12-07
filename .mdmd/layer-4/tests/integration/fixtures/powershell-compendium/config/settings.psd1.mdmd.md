@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-compendium/config/settings.psd1`
-- Generated At: 2026-11-19T21:10:25.277Z
+- File Bytes: 128
+- Generated At: 2026-12-07T05:04:58.074Z
 
 ## Authored
 ### Purpose

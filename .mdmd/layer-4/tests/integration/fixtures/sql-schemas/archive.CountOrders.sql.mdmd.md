@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/archive.CountOrders.sql`
 - Entry: opening [`archive.CountOrders`](#symbol-archivecountorders)
-- Generated At: 2026-11-21T05:00:41.264Z
+- File Bytes: 195
+- Generated At: 2026-12-07T05:04:58.243Z
 
 ## Authored
 ### Purpose

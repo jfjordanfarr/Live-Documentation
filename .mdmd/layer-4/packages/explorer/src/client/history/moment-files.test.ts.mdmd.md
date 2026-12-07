@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/history/moment-files.test.ts`
-- Generated At: 2026-11-22T07:12:53.738Z
+- File Bytes: 6862
+- Generated At: 2026-12-07T05:04:52.651Z
 
 ## Authored
 ### Purpose

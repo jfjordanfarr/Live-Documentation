@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/csharp/rosetta/src/App/PipelineTests.cs`
-- Generated At: 2026-11-19T21:10:26.888Z
+- File Bytes: 2549
+- Generated At: 2026-12-07T05:04:59.335Z
 
 ## Authored
 ### Purpose

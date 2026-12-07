@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/history.ts`
-- Generated At: 2026-12-06T07:26:43.330Z
+- File Bytes: 279
+- Generated At: 2026-12-07T05:04:59.912Z
 
 ## Authored
 ### Purpose

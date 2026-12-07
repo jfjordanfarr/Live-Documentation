@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/java/rosetta/pom.xml`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:27.436Z
+- File Bytes: 915
+- Generated At: 2026-12-07T05:04:59.443Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphData.ts`
-- Generated At: 2026-12-06T23:57:51.768Z
+- File Bytes: 8299
+- Generated At: 2026-12-07T05:04:53.446Z
 
 ## Authored
 ### Purpose
@@ -28,7 +29,7 @@ Since 2026-11-05 a node may carry `shellFiles`, and since 2026-11-06 `shellBody`
 ### Public Symbols
 #### `SpatialGraphNode` {#symbol-spatialgraphnode}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L9)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L10)
 - Extends: [`ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload)
 
 ##### `SpatialGraphNode` — Summary
@@ -36,7 +37,7 @@ A source file, a related document or, in the structure layout, a directory hub d
 
 #### `SpatialLinkKind` {#symbol-spatiallinkkind}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L23)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L26)
 - Returns: [`ExplorerLinkKind`](../../shared/types.ts.mdmd.md#symbol-explorerlinkkind)
 
 ##### `SpatialLinkKind` — Summary
@@ -45,21 +46,21 @@ of a file (`cited-by`) is told from a file's citation of a document (`related-do
 
 #### `directoryNodeId` {#symbol-directorynodeid}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L26)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L29)
 
 ##### `directoryNodeId` — Summary
 Stable directory identity outside the source-file namespace.
 
 #### `SpatialGraphData` {#symbol-spatialgraphdata}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L29)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L32)
 
 ##### `SpatialGraphData` — Summary
 A filtered, counted spatial graph, before the simulation adds positions.
 
 #### `spatialGraphOf` {#symbol-spatialgraphof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L44)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L47)
 - Returns: [`SpatialGraphData`](#symbol-spatialgraphdata)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../shared/types.ts.mdmd.md#symbol-explorergraphpayload); `node`: [`ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
@@ -75,14 +76,14 @@ into it, as the 2D bands collapse such chains; the scan root stands whatever it 
 
 #### `LabelledNode` {#symbol-labellednode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L131)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L135)
 
 ##### `LabelledNode` — Summary
 What a sphere's label reads of its node: a hub's directory, a file's name and path.
 
 #### `labelNamesOf` {#symbol-labelnamesof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L139)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L143)
 
 ##### `labelNamesOf` — Summary
 The name each sphere's label shows, by node id: a directory hub its path, the scan root "Scan root"; a file its name,
@@ -97,6 +98,8 @@ files costs a tenth of a second where asking every file about every other cost s
 - [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`fileConnections.FileConnection`](./fileConnections.ts.mdmd.md#symbol-fileconnection) (type-only)
 - [`fileConnections`](./fileConnections.ts.mdmd.md#symbol-fileconnections)
+- [`forceGraphNodeScale.NodeScaleReference`](./forceGraphNodeScale.ts.mdmd.md#symbol-nodescalereference) (type-only)
+- [`forceGraphNodeScale.nodeScaleReferenceOf`](./forceGraphNodeScale.ts.mdmd.md#symbol-nodescalereferenceof)
 - [`directory-bands.parentDirectory`](./localView/directory-bands.ts.mdmd.md#symbol-parentdirectory)
 - [`staticExplorerData.RelatedDocLink`](../../shared/staticExplorerData.ts.mdmd.md#symbol-relateddoclink) (type-only)
 - [`types.ExplorerGraphPayload`](../../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
@@ -107,6 +110,4 @@ files costs a tenth of a second where asking every file about every other cost s
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

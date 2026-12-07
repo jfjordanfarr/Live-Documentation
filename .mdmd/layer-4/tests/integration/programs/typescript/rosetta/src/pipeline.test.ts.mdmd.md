@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/typescript/rosetta/src/pipeline.test.ts`
-- Generated At: 2026-11-19T21:10:28.583Z
+- File Bytes: 1963
+- Generated At: 2026-12-07T05:04:59.846Z
 
 ## Authored
 ### Purpose

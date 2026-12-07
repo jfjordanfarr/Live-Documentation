@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/unconnected-symbols.test.ts`
-- Generated At: 2026-12-05T03:56:39.913Z
+- File Bytes: 13799
+- Generated At: 2026-12-07T05:04:54.855Z
 
 ## Authored
 ### Purpose

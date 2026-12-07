@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/TaxProvider.Helpers.cs`
-- Generated At: 2026-12-03T12:02:39.916Z
+- File Bytes: 631
+- Generated At: 2026-12-07T05:04:59.273Z
 
 ## Authored
 ### Purpose

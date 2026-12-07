@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/c-sharp/test/corpus/declaration_ends.txt`
-- Generated At: 2026-12-04T15:54:19.025Z
+- File Bytes: 1648
+- Generated At: 2026-12-07T05:04:50.463Z
 
 ## Authored
 ### Purpose

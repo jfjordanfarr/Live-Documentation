@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/slopcop-assets/workspace/slopcop.config.json`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:25.487Z
+- File Bytes: 232
+- Generated At: 2026-12-07T05:04:58.230Z
 
 ## Authored
 ### Purpose

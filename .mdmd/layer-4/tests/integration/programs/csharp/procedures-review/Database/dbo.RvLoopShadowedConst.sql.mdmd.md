@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvLoopShadowedConst.sql`
 - Entry: opening [`dbo.RvLoopShadowedConst`](#symbol-dborvloopshadowedconst)
-- Generated At: 2026-12-03T12:53:33.363Z
+- File Bytes: 58
+- Generated At: 2026-12-07T05:04:59.221Z
 
 ## Authored
 ### Purpose

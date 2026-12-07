@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/reader-links.ts`
-- Generated At: 2026-12-06T23:57:51.498Z
+- File Bytes: 5787
+- Generated At: 2026-12-07T05:04:53.105Z
 
 ## Authored
 ### Purpose

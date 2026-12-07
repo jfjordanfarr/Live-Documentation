@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/dependencies.test.ts`
-- Generated At: 2026-11-20T15:53:16.586Z
+- File Bytes: 8905
+- Generated At: 2026-12-07T05:04:51.588Z
 
 ## Authored
 ### Purpose

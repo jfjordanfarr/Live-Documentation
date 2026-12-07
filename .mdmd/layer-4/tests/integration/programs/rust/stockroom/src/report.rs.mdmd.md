@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/stockroom/src/report.rs`
-- Generated At: 2026-11-19T21:10:28.375Z
+- File Bytes: 550
+- Generated At: 2026-12-07T05:04:59.788Z
 
 ## Authored
 ### Purpose

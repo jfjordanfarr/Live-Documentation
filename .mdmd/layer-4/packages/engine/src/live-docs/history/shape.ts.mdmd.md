@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/shape.ts`
-- Generated At: 2026-11-19T21:10:12.291Z
+- File Bytes: 8549
+- Generated At: 2026-12-07T05:04:51.995Z
 
 ## Authored
 ### Purpose

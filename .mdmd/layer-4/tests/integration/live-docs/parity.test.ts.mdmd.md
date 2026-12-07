@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/parity.test.ts`
-- Generated At: 2026-11-22T07:12:59.956Z
+- File Bytes: 7236
+- Generated At: 2026-12-07T05:04:58.510Z
 
 ## Authored
 ### Purpose

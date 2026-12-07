@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `packages/engine/grammars/powershell/tree-sitter-powershell.wasm`
-- Generated At: 2026-11-19T21:10:08.658Z
+- File Bytes: 1003223
+- Generated At: 2026-12-07T05:04:50.489Z
 
 ## Authored
 ### Purpose

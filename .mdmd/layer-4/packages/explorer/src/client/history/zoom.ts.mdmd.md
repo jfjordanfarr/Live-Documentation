@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/zoom.ts`
-- Generated At: 2026-11-19T21:10:13.438Z
+- File Bytes: 4266
+- Generated At: 2026-12-07T05:04:52.745Z
 
 ## Authored
 ### Purpose

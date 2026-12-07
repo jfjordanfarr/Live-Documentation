@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/reader-sections.ts`
-- Generated At: 2026-11-19T21:10:14.364Z
+- File Bytes: 2957
+- Generated At: 2026-12-07T05:04:53.111Z
 
 ## Authored
 ### Purpose

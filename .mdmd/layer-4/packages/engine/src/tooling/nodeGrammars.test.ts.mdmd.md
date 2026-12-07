@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/nodeGrammars.test.ts`
-- Generated At: 2026-11-24T07:54:04.567Z
+- File Bytes: 2679
+- Generated At: 2026-12-07T05:04:52.448Z
 
 ## Authored
 ### Purpose

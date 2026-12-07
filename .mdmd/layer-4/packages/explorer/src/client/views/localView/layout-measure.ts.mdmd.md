@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/layout-measure.ts`
-- Generated At: 2026-12-04T13:34:48.303Z
+- File Bytes: 18429
+- Generated At: 2026-12-07T05:04:54.715Z
 
 ## Authored
 ### Purpose
@@ -196,8 +197,3 @@ Sets container/overlay dimensions based on content extents.
 ### Dependencies
 - [`types.MapTransform`](./types.ts.mdmd.md#symbol-maptransform) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

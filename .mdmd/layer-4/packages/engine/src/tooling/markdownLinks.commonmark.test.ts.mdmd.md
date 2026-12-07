@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/markdownLinks.commonmark.test.ts`
-- Generated At: 2026-11-19T22:40:10.838Z
+- File Bytes: 4286
+- Generated At: 2026-12-07T05:04:52.419Z
 
 ## Authored
 ### Purpose

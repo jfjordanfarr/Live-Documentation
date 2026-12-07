@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/card-ladder.spec.ts`
-- Generated At: 2026-12-06T06:01:39.703Z
+- File Bytes: 6253
+- Generated At: 2026-12-07T05:04:56.608Z
 
 ## Authored
 ### Purpose

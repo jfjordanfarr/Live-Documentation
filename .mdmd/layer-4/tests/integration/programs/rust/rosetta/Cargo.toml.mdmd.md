@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/rosetta/Cargo.toml`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:28.280Z
+- File Bytes: 75
+- Generated At: 2026-12-07T05:04:59.757Z
 
 ## Authored
 ### Purpose

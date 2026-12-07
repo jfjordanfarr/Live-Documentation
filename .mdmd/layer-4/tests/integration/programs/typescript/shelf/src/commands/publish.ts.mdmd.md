@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/publish.ts`
-- Generated At: 2026-12-06T07:26:43.356Z
+- File Bytes: 275
+- Generated At: 2026-12-07T05:04:59.939Z
 
 ## Authored
 ### Purpose

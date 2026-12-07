@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/Audit.server_role_members.sql`
 - Entry: opening [`Audit.server_role_members`](#symbol-auditserver_role_members)
-- Generated At: 2026-12-03T23:39:41.987Z
+- File Bytes: 69
+- Generated At: 2026-12-07T05:04:59.554Z
 
 ## Authored
 ### Purpose

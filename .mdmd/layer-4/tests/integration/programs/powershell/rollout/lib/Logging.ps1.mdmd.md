@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/rollout/lib/Logging.ps1`
-- Generated At: 2026-11-21T02:25:26.926Z
+- File Bytes: 759
+- Generated At: 2026-12-07T05:04:59.539Z
 
 ## Authored
 ### Purpose

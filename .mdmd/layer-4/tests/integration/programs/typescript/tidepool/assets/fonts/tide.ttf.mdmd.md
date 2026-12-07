@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `tests/integration/programs/typescript/tidepool/assets/fonts/tide.ttf`
-- Generated At: 2026-11-19T21:10:28.629Z
+- File Bytes: 2060
+- Generated At: 2026-12-07T05:04:59.981Z
 
 ## Authored
 ### Purpose

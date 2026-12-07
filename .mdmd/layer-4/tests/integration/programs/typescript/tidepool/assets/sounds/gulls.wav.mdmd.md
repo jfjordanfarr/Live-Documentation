@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `tests/integration/programs/typescript/tidepool/assets/sounds/gulls.wav`
-- Generated At: 2026-11-19T21:10:28.658Z
+- File Bytes: 2444
+- Generated At: 2026-12-07T05:04:59.994Z
 
 ## Authored
 ### Purpose

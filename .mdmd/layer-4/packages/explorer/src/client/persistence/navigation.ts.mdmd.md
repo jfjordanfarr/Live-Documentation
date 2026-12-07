@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/navigation.ts`
-- Generated At: 2026-12-04T04:46:58.672Z
+- File Bytes: 935
+- Generated At: 2026-12-07T05:04:53.076Z
 
 ## Authored
 ### Purpose

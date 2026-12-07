@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/grammar.patch`
-- Generated At: 2026-12-04T15:54:19.037Z
+- File Bytes: 9350
+- Generated At: 2026-12-07T05:04:50.470Z
 
 ## Authored
 ### Purpose

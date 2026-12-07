@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/layout-lab/spatial.test.ts`
-- Generated At: 2026-11-19T21:10:18.939Z
+- File Bytes: 6700
+- Generated At: 2026-12-07T05:04:55.824Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Shop/Shop.dbml`
-- Generated At: 2026-12-04T15:52:37.726Z
+- File Bytes: 2116
+- Generated At: 2026-12-07T05:04:58.843Z
 
 ## Authored
 ### Purpose

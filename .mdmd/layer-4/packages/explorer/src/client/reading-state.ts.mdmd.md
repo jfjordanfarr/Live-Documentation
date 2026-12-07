@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/reading-state.ts`
-- Generated At: 2026-12-04T13:34:43.374Z
+- File Bytes: 3107
+- Generated At: 2026-12-07T05:04:53.117Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/webforms-appsettings/workspace/packages/site/Default.aspx.cs`
-- Generated At: 2026-11-19T21:10:25.560Z
+- File Bytes: 516
+- Generated At: 2026-12-07T05:04:58.292Z
 
 ## Authored
 ### Purpose

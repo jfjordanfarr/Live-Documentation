@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/linked.sql`
-- Generated At: 2026-12-04T13:37:08.252Z
+- File Bytes: 285
+- Generated At: 2026-12-07T05:04:58.255Z
 
 ## Authored
 ### Purpose

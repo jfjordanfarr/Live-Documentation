@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/workspaceWalk.test.ts`
-- Generated At: 2026-11-24T07:15:06.329Z
+- File Bytes: 6858
+- Generated At: 2026-12-07T05:04:52.510Z
 
 ## Authored
 ### Purpose

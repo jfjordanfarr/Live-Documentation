@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-server/Procedures/Billing.usp_Archive.sql`
 - Entry: opening [`Billing.usp_Archive`](#symbol-billingusp_archive)
-- Generated At: 2026-11-21T02:15:35.132Z
+- File Bytes: 188
+- Generated At: 2026-12-07T05:04:58.264Z
 
 ## Authored
 ### Purpose

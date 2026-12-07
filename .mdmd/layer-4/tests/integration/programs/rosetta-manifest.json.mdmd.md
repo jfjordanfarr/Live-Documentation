@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rosetta-manifest.json`
-- Generated At: 2026-11-19T21:10:28.050Z
+- File Bytes: 7455
+- Generated At: 2026-12-07T05:04:59.677Z
 
 ## Authored
 ### Purpose

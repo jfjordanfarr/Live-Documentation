@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-reset.ts`
-- Generated At: 2026-11-30T03:01:28.035Z
+- File Bytes: 4762
+- Generated At: 2026-12-07T05:04:52.982Z
 
 ## Authored
 ### Purpose
@@ -61,8 +62,3 @@ of a reset that stood to be taken back.
 - [`template.tuning-changed-words`](../../shared/template.html.mdmd.md#symbol-tuning-changed-words)
 - [`template.tuning-reset`](../../shared/template.html.mdmd.md#symbol-tuning-reset)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

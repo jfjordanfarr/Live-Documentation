@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/ladder-rooms.test.ts`
-- Generated At: 2026-11-25T02:53:40.525Z
+- File Bytes: 19583
+- Generated At: 2026-12-07T05:04:54.671Z
 
 ## Authored
 ### Purpose

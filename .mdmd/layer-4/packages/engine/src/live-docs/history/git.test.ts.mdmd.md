@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/history/git.test.ts`
-- Generated At: 2026-12-05T04:30:12.242Z
+- File Bytes: 64287
+- Generated At: 2026-12-07T05:04:51.871Z
 
 ## Authored
 ### Purpose

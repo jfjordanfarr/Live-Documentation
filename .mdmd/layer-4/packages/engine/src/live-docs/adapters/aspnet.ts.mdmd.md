@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/aspnet.ts`
-- Generated At: 2026-12-06T05:37:05.061Z
+- File Bytes: 25512
+- Generated At: 2026-12-07T05:04:50.579Z
 
 ## Authored
 ### Purpose
@@ -150,5 +151,5 @@ from the web roots of the applications it may be deployed into, as above.
 
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
+- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

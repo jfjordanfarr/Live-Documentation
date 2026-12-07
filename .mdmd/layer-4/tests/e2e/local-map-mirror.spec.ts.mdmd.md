@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-mirror.spec.ts`
-- Generated At: 2026-11-24T11:59:35.643Z
+- File Bytes: 28346
+- Generated At: 2026-12-07T05:04:57.278Z
 
 ## Authored
 ### Purpose

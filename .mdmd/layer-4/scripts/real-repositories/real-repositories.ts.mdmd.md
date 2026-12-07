@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/real-repositories.ts`
 - Entry: command `proof:real-repositories` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T18:24:17.619Z
+- File Bytes: 15359
+- Generated At: 2026-12-07T05:04:56.371Z
 
 ## Authored
 ### Purpose

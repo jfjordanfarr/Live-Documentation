@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-wires.ts`
-- Generated At: 2026-11-22T07:12:58.011Z
+- File Bytes: 13810
+- Generated At: 2026-12-07T05:04:56.222Z
 
 ## Authored
 ### Purpose

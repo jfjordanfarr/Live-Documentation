@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetSolutions.test.ts`
-- Generated At: 2026-12-04T15:17:19.498Z
+- File Bytes: 6245
+- Generated At: 2026-12-07T05:04:50.920Z
 
 ## Authored
 ### Purpose

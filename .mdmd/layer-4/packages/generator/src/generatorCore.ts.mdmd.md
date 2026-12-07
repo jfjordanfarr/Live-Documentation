@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- Generated At: 2026-12-05T22:18:16.540Z
+- File Bytes: 43169
+- Generated At: 2026-12-07T05:04:55.306Z
 
 ## Authored
 ### Purpose
@@ -169,4 +170,5 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../layer-3/engine-and-hosts.mdmd.md)
+- [`.mdmd/layer-3/live-documentation-pipeline.mdmd.md`](../../../../layer-3/live-documentation-pipeline.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

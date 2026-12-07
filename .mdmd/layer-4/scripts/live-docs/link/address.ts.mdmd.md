@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/link/address.ts`
-- Generated At: 2026-12-06T23:57:54.124Z
+- File Bytes: 21728
+- Generated At: 2026-12-07T05:04:55.978Z
 
 ## Authored
 ### Purpose

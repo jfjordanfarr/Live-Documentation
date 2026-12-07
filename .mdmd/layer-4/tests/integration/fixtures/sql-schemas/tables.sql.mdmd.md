@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/sql-schemas/tables.sql`
 - Entry: opening [`dbo.Orders`](#symbol-dboorders)
 - Entry: opening [`dbo.Customers`](#symbol-dbocustomers)
-- Generated At: 2026-11-21T04:55:45.808Z
+- File Bytes: 188
+- Generated At: 2026-12-07T05:04:58.262Z
 
 ## Authored
 ### Purpose

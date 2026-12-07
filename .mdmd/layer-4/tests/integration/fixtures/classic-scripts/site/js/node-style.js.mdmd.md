@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/js/node-style.js`
-- Generated At: 2026-12-04T06:07:51.872Z
+- File Bytes: 132
+- Generated At: 2026-12-07T05:04:57.941Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/expected/procedure-edges.json`
-- Generated At: 2026-12-04T07:26:37.580Z
+- File Bytes: 7697
+- Generated At: 2026-12-07T05:04:59.324Z
 
 ## Authored
 ### Purpose

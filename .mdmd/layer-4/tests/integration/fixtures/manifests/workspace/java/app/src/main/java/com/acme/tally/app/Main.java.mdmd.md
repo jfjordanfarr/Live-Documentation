@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/manifests/workspace/java/app/src/main/java/com/acme/tally/app/Main.java`
 - Entry: program [`main`](#symbol-main-method)
 - Entry: command `tally-app` of [`tests/integration/fixtures/manifests/workspace/java/app/pom.xml`](../../../../../../../pom.xml.mdmd.md)
-- Generated At: 2026-11-19T21:10:25.166Z
+- File Bytes: 380
+- Generated At: 2026-12-07T05:04:58.053Z
 
 ## Authored
 ### Purpose

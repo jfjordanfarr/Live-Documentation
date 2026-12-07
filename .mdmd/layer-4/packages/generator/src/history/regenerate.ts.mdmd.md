@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/regenerate.ts`
-- Generated At: 2026-12-04T13:34:50.737Z
+- File Bytes: 25325
+- Generated At: 2026-12-07T05:04:55.389Z
 
 ## Authored
 ### Purpose

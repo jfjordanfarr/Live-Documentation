@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/ruby.ts`
-- Generated At: 2026-11-24T10:31:38.339Z
+- File Bytes: 25300
+- Generated At: 2026-12-07T05:04:51.313Z
 
 ## Authored
 ### Purpose
@@ -57,8 +58,3 @@ the guard, the data and the heredocs alone for the symbols, whose documentation 
 - [`workspaceProbes.ListedFiles`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles) (type-only)
 - [`workspaceProbes.pathKind`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-pathkind)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

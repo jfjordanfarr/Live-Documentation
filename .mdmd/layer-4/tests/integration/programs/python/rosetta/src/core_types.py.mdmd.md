@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/rosetta/src/core_types.py`
-- Generated At: 2026-11-19T21:10:27.994Z
+- File Bytes: 717
+- Generated At: 2026-12-07T05:04:59.659Z
 
 ## Authored
 ### Purpose

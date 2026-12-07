@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/cli.ts`
-- Generated At: 2026-12-05T04:30:15.618Z
+- File Bytes: 13256
+- Generated At: 2026-12-07T05:04:55.870Z
 
 ## Authored
 ### Purpose

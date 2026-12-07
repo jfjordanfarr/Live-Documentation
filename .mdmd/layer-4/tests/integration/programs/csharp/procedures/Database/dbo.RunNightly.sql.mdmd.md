@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.RunNightly.sql`
 - Entry: opening [`dbo.RunNightly`](#symbol-dborunnightly)
-- Generated At: 2026-12-04T05:33:32.995Z
+- File Bytes: 86
+- Generated At: 2026-12-07T05:04:59.309Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Folding/CallerLocalShadowsConst.cs`
-- Generated At: 2026-12-03T20:09:45.314Z
+- File Bytes: 866
+- Generated At: 2026-12-07T05:04:59.162Z
 
 ## Authored
 ### Purpose

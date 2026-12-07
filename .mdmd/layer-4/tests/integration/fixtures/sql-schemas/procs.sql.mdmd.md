@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/sql-schemas/procs.sql`
 - Entry: opening [`dbo.ListOrders`](#symbol-dbolistorders)
 - Entry: opening [`dbo.ListSisterOrders`](#symbol-dbolistsisterorders)
-- Generated At: 2026-11-21T05:04:27.010Z
+- File Bytes: 344
+- Generated At: 2026-12-07T05:04:58.259Z
 
 ## Authored
 ### Purpose

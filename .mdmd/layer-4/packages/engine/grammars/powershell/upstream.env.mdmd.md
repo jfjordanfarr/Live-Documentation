@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/upstream.env`
-- Generated At: 2026-12-04T15:54:19.098Z
+- File Bytes: 1196
+- Generated At: 2026-12-07T05:04:50.491Z
 
 ## Authored
 ### Purpose

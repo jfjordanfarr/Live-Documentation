@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/table.test.ts`
-- Generated At: 2026-11-27T15:15:40.437Z
+- File Bytes: 6536
+- Generated At: 2026-12-07T05:04:56.383Z
 
 ## Authored
 ### Purpose

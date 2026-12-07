@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/sql-generation.test.ts`
-- Generated At: 2026-11-21T02:15:35.419Z
+- File Bytes: 2392
+- Generated At: 2026-12-07T05:04:58.600Z
 
 ## Authored
 ### Purpose

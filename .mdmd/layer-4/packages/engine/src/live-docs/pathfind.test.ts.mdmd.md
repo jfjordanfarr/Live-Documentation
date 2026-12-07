@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/pathfind.test.ts`
-- Generated At: 2026-11-22T04:55:06.280Z
+- File Bytes: 14092
+- Generated At: 2026-12-07T05:04:52.170Z
 
 ## Authored
 ### Purpose

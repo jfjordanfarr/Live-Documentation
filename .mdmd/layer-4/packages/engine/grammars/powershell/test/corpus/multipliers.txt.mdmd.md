@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/test/corpus/multipliers.txt`
-- Generated At: 2026-12-04T15:54:19.066Z
+- File Bytes: 5564
+- Generated At: 2026-12-07T05:04:50.479Z
 
 ## Authored
 ### Purpose

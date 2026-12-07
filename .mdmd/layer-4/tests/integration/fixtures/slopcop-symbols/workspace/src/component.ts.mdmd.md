@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/slopcop-symbols/workspace/src/component.ts`
-- Generated At: 2026-11-19T21:10:25.509Z
+- File Bytes: 94
+- Generated At: 2026-12-07T05:04:58.235Z
 
 ## Authored
 ### Purpose

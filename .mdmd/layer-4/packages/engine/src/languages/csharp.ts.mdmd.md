@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/csharp.ts`
-- Generated At: 2026-11-22T07:12:51.614Z
+- File Bytes: 1694
+- Generated At: 2026-12-07T05:04:50.523Z
 
 ## Authored
 ### Purpose

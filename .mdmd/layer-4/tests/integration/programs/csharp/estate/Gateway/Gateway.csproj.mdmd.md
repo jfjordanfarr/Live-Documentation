@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Gateway/Gateway.csproj`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:26.572Z
+- File Bytes: 570
+- Generated At: 2026-12-07T05:04:58.884Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-focus.spec.ts`
-- Generated At: 2026-12-06T06:01:40.017Z
+- File Bytes: 65559
+- Generated At: 2026-12-07T05:04:56.893Z
 
 ## Authored
 ### Purpose
@@ -60,8 +61,3 @@ _No public symbols detected_
 - [`pointer-frames.sweepThrough`](./pointer-frames.ts.mdmd.md#symbol-sweepthrough)
 - [`search-bar.currentSnapshot`](./search-bar.ts.mdmd.md#symbol-currentsnapshot)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

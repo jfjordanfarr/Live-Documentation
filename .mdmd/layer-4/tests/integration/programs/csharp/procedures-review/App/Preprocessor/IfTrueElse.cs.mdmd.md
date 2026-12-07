@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Preprocessor/IfTrueElse.cs`
-- Generated At: 2026-12-03T20:09:45.332Z
+- File Bytes: 1026
+- Generated At: 2026-12-07T05:04:59.179Z
 
 ## Authored
 ### Purpose

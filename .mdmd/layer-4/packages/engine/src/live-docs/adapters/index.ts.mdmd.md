@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/index.ts`
-- Generated At: 2026-12-04T14:21:10.356Z
+- File Bytes: 5810
+- Generated At: 2026-12-07T05:04:51.012Z
 
 ## Authored
 ### Purpose
@@ -113,5 +114,4 @@ Analyzer output when an adapter reads the file by its name or its extension, oth
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

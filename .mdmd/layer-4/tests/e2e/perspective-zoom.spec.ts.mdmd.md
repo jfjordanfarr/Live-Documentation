@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/perspective-zoom.spec.ts`
-- Generated At: 2026-11-27T16:59:45.829Z
+- File Bytes: 25873
+- Generated At: 2026-12-07T05:04:57.451Z
 
 ## Authored
 ### Purpose
@@ -52,8 +53,3 @@ _No public symbols detected_
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 - [`still-picture.panIntoView`](./still-picture.ts.mdmd.md#symbol-panintoview)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

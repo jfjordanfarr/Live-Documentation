@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/network-simplex.test.ts`
-- Generated At: 2026-11-22T07:12:56.142Z
+- File Bytes: 6616
+- Generated At: 2026-12-07T05:04:54.751Z
 
 ## Authored
 ### Purpose

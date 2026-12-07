@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBuilding.ts`
-- Generated At: 2026-11-19T21:10:14.816Z
+- File Bytes: 3498
+- Generated At: 2026-12-07T05:04:53.416Z
 
 ## Authored
 ### Purpose
@@ -88,8 +89,3 @@ since a press is the pointer's own act. A press while building is dropped, never
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

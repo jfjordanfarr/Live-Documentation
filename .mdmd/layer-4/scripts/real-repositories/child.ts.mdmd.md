@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/child.ts`
-- Generated At: 2026-12-04T13:34:53.786Z
+- File Bytes: 6391
+- Generated At: 2026-12-07T05:04:56.286Z
 
 ## Authored
 ### Purpose

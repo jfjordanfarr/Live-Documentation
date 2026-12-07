@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Aliases/Helpers.ps1`
-- Generated At: 2026-11-21T07:29:14.941Z
+- File Bytes: 100
+- Generated At: 2026-12-07T05:04:58.108Z
 
 ## Authored
 ### Purpose

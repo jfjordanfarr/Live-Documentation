@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/import.ts`
-- Generated At: 2026-12-04T14:17:28.760Z
+- File Bytes: 329
+- Generated At: 2026-12-07T05:04:59.915Z
 
 ## Authored
 ### Purpose

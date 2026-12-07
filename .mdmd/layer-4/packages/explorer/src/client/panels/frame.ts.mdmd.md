@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/frame.ts`
-- Generated At: 2026-11-22T07:12:54.053Z
+- File Bytes: 12416
+- Generated At: 2026-12-07T05:04:52.889Z
 
 ## Authored
 ### Purpose
@@ -69,8 +70,3 @@ Tuning) to the top bar and the strip's two panels, and under Sidebar puts each b
 - [`template.sidebar`](../../shared/template.html.mdmd.md#symbol-sidebar)
 - [`template.tuning-changed`](../../shared/template.html.mdmd.md#symbol-tuning-changed)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

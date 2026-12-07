@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Contracts/IPaymentService.cs`
-- Generated At: 2026-12-06T05:37:19.657Z
+- File Bytes: 444
+- Generated At: 2026-12-07T05:04:58.858Z
 
 ## Authored
 ### Purpose

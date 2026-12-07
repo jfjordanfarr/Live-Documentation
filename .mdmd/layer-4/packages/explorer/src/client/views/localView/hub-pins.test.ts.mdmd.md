@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/hub-pins.test.ts`
-- Generated At: 2026-12-03T20:11:52.109Z
+- File Bytes: 7588
+- Generated At: 2026-12-07T05:04:54.658Z
 
 ## Authored
 ### Purpose

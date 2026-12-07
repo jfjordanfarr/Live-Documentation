@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/history.ts`
 - Entry: command `live-docs:history` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-19T19:18:27.945Z
+- File Bytes: 12632
+- Generated At: 2026-12-07T05:04:55.887Z
 
 ## Authored
 ### Purpose
@@ -50,5 +51,4 @@ _No public symbols detected_
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-pipeline.mdmd.md`](../../../layer-3/live-documentation-pipeline.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

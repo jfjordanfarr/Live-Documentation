@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvCommented.sql`
 - Entry: opening [`dbo.RvCommented`](#symbol-dborvcommented)
-- Generated At: 2026-12-03T12:53:33.344Z
+- File Bytes: 50
+- Generated At: 2026-12-07T05:04:59.194Z
 
 ## Authored
 ### Purpose

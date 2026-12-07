@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/pan-zoom.test.ts`
-- Generated At: 2026-12-01T16:33:58.979Z
+- File Bytes: 10880
+- Generated At: 2026-12-07T05:04:54.778Z
 
 ## Authored
 ### Purpose

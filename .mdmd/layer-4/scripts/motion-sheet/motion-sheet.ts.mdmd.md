@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/motion-sheet.ts`
 - Entry: command `motion:sheet` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-30T19:26:30.806Z
+- File Bytes: 32159
+- Generated At: 2026-12-07T05:04:56.055Z
 
 ## Authored
 ### Purpose

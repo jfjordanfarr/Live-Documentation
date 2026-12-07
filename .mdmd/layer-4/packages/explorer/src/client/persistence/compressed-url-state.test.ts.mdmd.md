@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/persistence/compressed-url-state.test.ts`
-- Generated At: 2026-12-06T05:59:58.712Z
+- File Bytes: 35695
+- Generated At: 2026-12-07T05:04:53.027Z
 
 ## Authored
 ### Purpose

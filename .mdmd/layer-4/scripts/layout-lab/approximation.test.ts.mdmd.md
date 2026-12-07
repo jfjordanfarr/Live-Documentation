@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/layout-lab/approximation.test.ts`
-- Generated At: 2026-11-22T07:12:57.403Z
+- File Bytes: 7901
+- Generated At: 2026-12-07T05:04:55.644Z
 
 ## Authored
 ### Purpose

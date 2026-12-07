@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/page-scan/page-entry.mjs`
-- Generated At: 2026-11-24T10:31:43.738Z
+- File Bytes: 11852
+- Generated At: 2026-12-07T05:05:00.118Z
 
 ## Authored
 ### Purpose

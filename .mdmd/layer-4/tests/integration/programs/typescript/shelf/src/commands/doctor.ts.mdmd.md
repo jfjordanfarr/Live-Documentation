@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/doctor.ts`
-- Generated At: 2026-12-06T07:26:43.316Z
+- File Bytes: 280
+- Generated At: 2026-12-07T05:04:59.900Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/zoom-looks.spec.ts`
-- Generated At: 2026-12-04T14:17:20.809Z
+- File Bytes: 68527
+- Generated At: 2026-12-07T05:04:57.909Z
 
 ## Authored
 ### Purpose

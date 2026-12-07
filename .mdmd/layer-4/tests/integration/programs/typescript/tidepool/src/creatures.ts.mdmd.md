@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/creatures.ts`
-- Generated At: 2026-11-22T07:13:00.645Z
+- File Bytes: 1215
+- Generated At: 2026-12-07T05:05:00.018Z
 
 ## Authored
 ### Purpose

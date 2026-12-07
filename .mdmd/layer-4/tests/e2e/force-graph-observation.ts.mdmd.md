@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-observation.ts`
-- Generated At: 2026-12-04T13:34:56.275Z
+- File Bytes: 35413
+- Generated At: 2026-12-07T05:04:56.925Z
 
 ## Authored
 ### Purpose
@@ -199,8 +200,3 @@ Read skin vertices and interior marks from uploaded geometry, independently of t
 - [`forceGraphBatches.SpatialDrawEntry`](../../packages/explorer/src/client/views/forceGraphBatches.ts.mdmd.md#symbol-spatialdrawentry) (type-only)
 - `three` - `BufferGeometry`, `Camera`, `InstancedMesh`, `Mesh`, `Scene`, `Vector3`, `WebGLRenderer` (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

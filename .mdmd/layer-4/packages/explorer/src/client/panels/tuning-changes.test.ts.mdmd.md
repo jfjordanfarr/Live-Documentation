@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/tuning-changes.test.ts`
-- Generated At: 2026-11-22T07:12:54.136Z
+- File Bytes: 5752
+- Generated At: 2026-12-07T05:04:52.966Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/branch-order.test.ts`
-- Generated At: 2026-12-03T18:35:25.269Z
+- File Bytes: 21611
+- Generated At: 2026-12-07T05:04:54.007Z
 
 ## Authored
 ### Purpose

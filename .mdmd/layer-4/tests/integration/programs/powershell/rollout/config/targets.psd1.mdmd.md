@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/rollout/config/targets.psd1`
-- Generated At: 2026-11-19T21:10:27.709Z
+- File Bytes: 311
+- Generated At: 2026-12-07T05:04:59.527Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/d3-force-3d.d.ts`
-- Generated At: 2026-11-19T21:10:17.785Z
+- File Bytes: 4062
+- Generated At: 2026-12-07T05:04:55.186Z
 
 ## Authored
 ### Purpose

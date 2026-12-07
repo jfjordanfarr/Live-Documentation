@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/cut-sign-landing.spec.ts`
-- Generated At: 2026-12-03T11:47:09.120Z
+- File Bytes: 5898
+- Generated At: 2026-12-07T05:04:56.697Z
 
 ## Authored
 ### Purpose

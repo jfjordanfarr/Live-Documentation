@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/board.ts`
 - Entry: command `live-docs:board` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:57.691Z
+- File Bytes: 8155
+- Generated At: 2026-12-07T05:04:55.856Z
 
 ## Authored
 ### Purpose

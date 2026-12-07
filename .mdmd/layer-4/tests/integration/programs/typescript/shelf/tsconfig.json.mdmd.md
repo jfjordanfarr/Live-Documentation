@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/tsconfig.json`
 - Entry: tooling
-- Generated At: 2026-12-04T14:17:28.918Z
+- File Bytes: 197
+- Generated At: 2026-12-07T05:04:59.979Z
 
 ## Authored
 ### Purpose

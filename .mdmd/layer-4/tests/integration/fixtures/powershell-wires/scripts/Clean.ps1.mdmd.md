@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/scripts/Clean.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.186Z
+- File Bytes: 101
+- Generated At: 2026-12-07T05:04:58.174Z
 
 ## Authored
 ### Purpose

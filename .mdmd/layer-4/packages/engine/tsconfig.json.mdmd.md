@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/engine/tsconfig.json`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:12.776Z
+- File Bytes: 214
+- Generated At: 2026-12-07T05:04:52.519Z
 
 ## Authored
 ### Purpose

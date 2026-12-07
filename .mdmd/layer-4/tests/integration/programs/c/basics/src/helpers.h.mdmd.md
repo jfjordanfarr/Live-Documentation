@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/basics/src/helpers.h`
-- Generated At: 2026-11-19T21:10:25.964Z
+- File Bytes: 130
+- Generated At: 2026-12-07T05:04:58.626Z
 
 ## Authored
 ### Purpose

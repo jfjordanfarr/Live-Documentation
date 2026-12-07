@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/prune.ts`
-- Generated At: 2026-12-06T07:26:43.354Z
+- File Bytes: 301
+- Generated At: 2026-12-07T05:04:59.937Z
 
 ## Authored
 ### Purpose

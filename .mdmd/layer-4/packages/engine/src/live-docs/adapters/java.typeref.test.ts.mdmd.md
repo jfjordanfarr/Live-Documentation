@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/java.typeref.test.ts`
-- Generated At: 2026-11-19T21:10:09.963Z
+- File Bytes: 4847
+- Generated At: 2026-12-07T05:04:51.067Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/perspectiveGeometry.test.ts`
-- Generated At: 2026-11-24T15:35:03.385Z
+- File Bytes: 7377
+- Generated At: 2026-12-07T05:04:54.935Z
 
 ## Authored
 ### Purpose

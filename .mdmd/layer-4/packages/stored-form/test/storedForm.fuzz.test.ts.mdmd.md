@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.fuzz.test.ts`
-- Generated At: 2026-11-22T02:13:56.305Z
+- File Bytes: 4869
+- Generated At: 2026-12-07T05:04:55.497Z
 
 ## Authored
 ### Purpose

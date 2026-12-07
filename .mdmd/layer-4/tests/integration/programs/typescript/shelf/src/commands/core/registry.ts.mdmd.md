@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/core/registry.ts`
-- Generated At: 2026-12-04T14:17:28.735Z
+- File Bytes: 890
+- Generated At: 2026-12-07T05:04:59.892Z
 
 ## Authored
 ### Purpose

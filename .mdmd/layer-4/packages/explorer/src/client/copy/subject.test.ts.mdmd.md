@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/copy/subject.test.ts`
-- Generated At: 2026-12-02T19:19:44.619Z
+- File Bytes: 7694
+- Generated At: 2026-12-07T05:04:52.559Z
 
 ## Authored
 ### Purpose

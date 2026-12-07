@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-reading.test.ts`
-- Generated At: 2026-11-20T09:32:50.728Z
+- File Bytes: 26671
+- Generated At: 2026-12-07T05:04:58.382Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/Ops.Hidden.sql`
 - Entry: opening [`Ops.Hidden`](#symbol-opshidden)
-- Generated At: 2026-12-03T23:39:41.993Z
+- File Bytes: 59
+- Generated At: 2026-12-07T05:04:59.557Z
 
 ## Authored
 ### Purpose

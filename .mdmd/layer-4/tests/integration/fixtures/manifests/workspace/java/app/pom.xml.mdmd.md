@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/java/app/pom.xml`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:25.160Z
+- File Bytes: 1060
+- Generated At: 2026-12-07T05:04:58.051Z
 
 ## Authored
 ### Purpose

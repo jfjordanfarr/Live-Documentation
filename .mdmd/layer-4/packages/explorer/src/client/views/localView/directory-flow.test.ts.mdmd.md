@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/directory-flow.test.ts`
-- Generated At: 2026-11-22T07:12:55.900Z
+- File Bytes: 18634
+- Generated At: 2026-12-07T05:04:54.569Z
 
 ## Authored
 ### Purpose

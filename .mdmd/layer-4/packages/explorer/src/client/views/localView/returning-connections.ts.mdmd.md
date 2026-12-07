@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/returning-connections.ts`
-- Generated At: 2026-12-06T23:57:53.093Z
+- File Bytes: 9817
+- Generated At: 2026-12-07T05:04:54.805Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/js/own-copy.js`
-- Generated At: 2026-12-04T06:46:52.508Z
+- File Bytes: 194
+- Generated At: 2026-12-07T05:04:57.942Z
 
 ## Authored
 ### Purpose

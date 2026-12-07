@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvLocalConst.sql`
 - Entry: opening [`dbo.RvLocalConst`](#symbol-dborvlocalconst)
-- Generated At: 2026-12-03T12:53:33.359Z
+- File Bytes: 51
+- Generated At: 2026-12-07T05:04:59.215Z
 
 ## Authored
 ### Purpose

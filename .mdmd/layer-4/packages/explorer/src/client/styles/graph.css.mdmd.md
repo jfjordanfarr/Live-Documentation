@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/graph.css`
-- Generated At: 2026-11-19T21:10:14.483Z
+- File Bytes: 8338
+- Generated At: 2026-12-07T05:04:53.244Z
 
 ## Authored
 ### Purpose

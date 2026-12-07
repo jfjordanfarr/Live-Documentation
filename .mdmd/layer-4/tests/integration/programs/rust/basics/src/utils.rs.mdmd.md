@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/basics/src/utils.rs`
-- Generated At: 2026-11-19T21:10:28.275Z
+- File Bytes: 219
+- Generated At: 2026-12-07T05:04:59.755Z
 
 ## Authored
 ### Purpose

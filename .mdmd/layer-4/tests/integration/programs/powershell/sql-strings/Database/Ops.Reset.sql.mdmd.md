@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/Ops.Reset.sql`
 - Entry: opening [`Ops.Reset`](#symbol-opsreset)
-- Generated At: 2026-12-03T23:39:41.995Z
+- File Bytes: 58
+- Generated At: 2026-12-07T05:04:59.559Z
 
 ## Authored
 ### Purpose

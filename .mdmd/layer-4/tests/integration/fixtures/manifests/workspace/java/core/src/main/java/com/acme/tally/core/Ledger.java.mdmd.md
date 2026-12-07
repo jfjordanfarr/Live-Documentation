@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/java/core/src/main/java/com/acme/tally/core/Ledger.java`
-- Generated At: 2026-11-19T21:10:25.184Z
+- File Bytes: 252
+- Generated At: 2026-12-07T05:04:58.056Z
 
 ## Authored
 ### Purpose

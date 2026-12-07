@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/navigation.ts`
-- Generated At: 2026-11-22T07:12:53.759Z
+- File Bytes: 2986
+- Generated At: 2026-12-07T05:04:52.672Z
 
 ## Authored
 ### Purpose

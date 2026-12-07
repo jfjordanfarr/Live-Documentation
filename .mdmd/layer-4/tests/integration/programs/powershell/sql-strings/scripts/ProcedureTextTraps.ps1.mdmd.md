@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/ProcedureTextTraps.ps1`
 - Entry: program
-- Generated At: 2026-12-04T05:22:11.957Z
+- File Bytes: 1120
+- Generated At: 2026-12-07T05:04:59.599Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/modular/expected/compiler-edges.json`
-- Generated At: 2026-11-19T21:10:25.998Z
+- File Bytes: 2642
+- Generated At: 2026-12-07T05:04:58.638Z
 
 ## Authored
 ### Purpose

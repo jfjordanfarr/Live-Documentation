@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/table.ts`
-- Generated At: 2026-12-04T08:36:44.902Z
+- File Bytes: 18275
+- Generated At: 2026-12-07T05:04:56.390Z
 
 ## Authored
 ### Purpose

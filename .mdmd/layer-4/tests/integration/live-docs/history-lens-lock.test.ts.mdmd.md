@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-lens-lock.test.ts`
-- Generated At: 2026-11-20T14:15:09.425Z
+- File Bytes: 16226
+- Generated At: 2026-12-07T05:04:58.373Z
 
 ## Authored
 ### Purpose

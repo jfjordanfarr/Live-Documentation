@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/webgl-refused.spec.ts`
-- Generated At: 2026-11-21T03:33:23.190Z
+- File Bytes: 12208
+- Generated At: 2026-12-07T05:04:57.815Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/cycle-trials.ts`
-- Generated At: 2026-12-06T00:36:42.882Z
+- File Bytes: 5984
+- Generated At: 2026-12-07T05:04:54.521Z
 
 ## Authored
 ### Purpose

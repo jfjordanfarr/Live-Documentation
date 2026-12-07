@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/compose.ts`
-- Generated At: 2026-12-06T05:37:06.749Z
+- File Bytes: 42813
+- Generated At: 2026-12-07T05:04:51.547Z
 
 ## Authored
 ### Purpose
@@ -218,6 +219,5 @@ uses that provider's actual indexed heading when the workspace index is present.
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-pipeline.mdmd.md`](../../../../../layer-3/live-documentation-pipeline.mdmd.md)
 - [`.mdmd/layer-3/openings.mdmd.md`](../../../../../layer-3/openings.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

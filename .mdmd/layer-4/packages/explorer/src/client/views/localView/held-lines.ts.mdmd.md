@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/held-lines.ts`
-- Generated At: 2026-11-24T04:28:06.166Z
+- File Bytes: 15970
+- Generated At: 2026-12-07T05:04:54.652Z
 
 ## Authored
 ### Purpose

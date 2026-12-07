@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/renderer-report.ts`
-- Generated At: 2026-12-04T13:34:58.276Z
+- File Bytes: 1660
+- Generated At: 2026-12-07T05:04:57.474Z
 
 ## Authored
 ### Purpose

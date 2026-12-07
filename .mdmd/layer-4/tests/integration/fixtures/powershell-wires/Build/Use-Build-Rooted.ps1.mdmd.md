@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Build/Use-Build-Rooted.ps1`
 - Entry: program
-- Generated At: 2026-11-21T19:30:06.805Z
+- File Bytes: 110
+- Generated At: 2026-12-07T05:04:58.115Z
 
 ## Authored
 ### Purpose

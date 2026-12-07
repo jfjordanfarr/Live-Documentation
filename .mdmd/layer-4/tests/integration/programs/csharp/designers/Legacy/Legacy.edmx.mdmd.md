@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Legacy/Legacy.edmx`
-- Generated At: 2026-12-04T07:08:09.139Z
+- File Bytes: 2385
+- Generated At: 2026-12-07T05:04:58.831Z
 
 ## Authored
 ### Purpose

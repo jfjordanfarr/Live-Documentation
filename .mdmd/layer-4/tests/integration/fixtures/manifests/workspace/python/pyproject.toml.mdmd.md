@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/python/pyproject.toml`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:25.200Z
+- File Bytes: 230
+- Generated At: 2026-12-07T05:04:58.060Z
 
 ## Authored
 ### Purpose

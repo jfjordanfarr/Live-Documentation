@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/dbatools.lines.json`
-- Generated At: 2026-12-04T06:05:42.316Z
+- File Bytes: 2366
+- Generated At: 2026-12-07T05:04:56.330Z
 
 ## Authored
 ### Purpose

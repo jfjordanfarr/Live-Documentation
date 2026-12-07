@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.AuditOrder.sql`
 - Entry: opening [`dbo.AuditOrder`](#symbol-dboauditorder)
-- Generated At: 2026-12-03T12:17:23.543Z
+- File Bytes: 122
+- Generated At: 2026-12-07T05:04:59.289Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/commentGuard.test.ts`
-- Generated At: 2026-12-04T14:00:55.108Z
+- File Bytes: 44571
+- Generated At: 2026-12-07T05:04:50.639Z
 
 ## Authored
 ### Purpose

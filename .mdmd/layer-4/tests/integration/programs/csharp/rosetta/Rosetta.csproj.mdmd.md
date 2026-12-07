@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/rosetta/Rosetta.csproj`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:26.845Z
+- File Bytes: 290
+- Generated At: 2026-12-07T05:04:59.326Z
 
 ## Authored
 ### Purpose

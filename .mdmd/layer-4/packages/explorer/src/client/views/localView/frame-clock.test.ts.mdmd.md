@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/frame-clock.test.ts`
-- Generated At: 2026-11-30T20:55:24.882Z
+- File Bytes: 1898
+- Generated At: 2026-12-07T05:04:54.636Z
 
 ## Authored
 ### Purpose

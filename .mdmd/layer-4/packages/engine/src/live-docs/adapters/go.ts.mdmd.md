@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/go.ts`
-- Generated At: 2026-12-04T08:14:25.082Z
+- File Bytes: 29704
+- Generated At: 2026-12-07T05:04:50.965Z
 
 ## Authored
 ### Purpose
@@ -54,8 +55,3 @@ Language adapter for Go (`.go`): tree-sitter symbols and package-aware name reso
 - [`workspaceProbes.ListedFiles`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles) (type-only)
 - [`workspaceProbes.pathKind`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-pathkind)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

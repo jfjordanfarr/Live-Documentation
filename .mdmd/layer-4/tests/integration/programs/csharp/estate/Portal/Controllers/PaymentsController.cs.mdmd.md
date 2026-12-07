@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/programs/csharp/estate/Portal/Controllers/PaymentsController.cs`
 - Entry: opening [`POST api/payments`](#symbol-post)
 - Entry: opening [`GET api/payments/{paymentId}`](#symbol-get)
-- Generated At: 2026-12-06T05:37:19.759Z
+- File Bytes: 1067
+- Generated At: 2026-12-07T05:04:58.919Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/fetch.ts`
-- Generated At: 2026-12-05T04:33:17.380Z
+- File Bytes: 14532
+- Generated At: 2026-12-07T05:04:56.365Z
 
 ## Authored
 ### Purpose

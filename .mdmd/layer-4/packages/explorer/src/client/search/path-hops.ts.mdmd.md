@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/path-hops.ts`
-- Generated At: 2026-11-24T11:19:16.142Z
+- File Bytes: 2547
+- Generated At: 2026-12-07T05:04:53.209Z
 
 ## Authored
 ### Purpose

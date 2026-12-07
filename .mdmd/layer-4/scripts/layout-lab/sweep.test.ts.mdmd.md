@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/layout-lab/sweep.test.ts`
-- Generated At: 2026-11-19T21:10:18.972Z
+- File Bytes: 4279
+- Generated At: 2026-12-07T05:04:55.833Z
 
 ## Authored
 ### Purpose

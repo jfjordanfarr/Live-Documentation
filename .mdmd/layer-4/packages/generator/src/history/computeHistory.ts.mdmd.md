@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/computeHistory.ts`
-- Generated At: 2026-12-04T13:34:50.475Z
+- File Bytes: 67608
+- Generated At: 2026-12-07T05:04:55.336Z
 
 ## Authored
 ### Purpose
@@ -213,5 +214,4 @@ A size in the units a person reads it in.
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-pipeline.mdmd.md`](../../../../../layer-3/live-documentation-pipeline.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/FormFeedDirective.cs`
-- Generated At: 2026-12-03T20:09:45.163Z
+- File Bytes: 568
+- Generated At: 2026-12-07T05:04:59.014Z
 
 ## Authored
 ### Purpose

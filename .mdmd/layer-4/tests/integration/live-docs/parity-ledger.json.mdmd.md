@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/parity-ledger.json`
-- Generated At: 2026-11-22T13:53:12.949Z
+- File Bytes: 12149
+- Generated At: 2026-12-07T05:04:58.506Z
 
 ## Authored
 ### Purpose

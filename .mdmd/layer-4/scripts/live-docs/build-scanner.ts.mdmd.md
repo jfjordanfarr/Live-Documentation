@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/build-scanner.ts`
 - Entry: command `live-docs:scanner` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-25T06:34:15.635Z
+- File Bytes: 4239
+- Generated At: 2026-12-07T05:04:55.861Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/documentationLinks.ts`
-- Generated At: 2026-12-04T13:34:51.439Z
+- File Bytes: 20870
+- Generated At: 2026-12-07T05:04:55.606Z
 
 ## Authored
 ### Purpose

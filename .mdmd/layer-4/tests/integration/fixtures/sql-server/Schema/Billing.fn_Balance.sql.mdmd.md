@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/sql-server/Schema/Billing.fn_Balance.sql`
 - Entry: opening [`Billing.fn_Balance`](#symbol-billingfn_balance)
 - Entry: opening [`Billing.fn_OpenInvoices`](#symbol-billingfn_openinvoices)
-- Generated At: 2026-11-21T02:15:35.146Z
+- File Bytes: 574
+- Generated At: 2026-12-07T05:04:58.275Z
 
 ## Authored
 ### Purpose

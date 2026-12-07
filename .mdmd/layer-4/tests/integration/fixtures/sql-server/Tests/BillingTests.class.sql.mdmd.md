@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/sql-server/Tests/BillingTests.class.sql`
 - Entry: opening [`BillingTests.test it doesn't count a settled invoice`](#symbol-billingteststest-it-doesnt-count-a-settled-invoice)
 - Entry: opening [`BillingTests.[test fn_Balance.sums the open ones]`](#symbol-billingteststest-fn_balancesums-the-open-ones)
-- Generated At: 2026-12-04T15:52:33.214Z
+- File Bytes: 1050
+- Generated At: 2026-12-07T05:04:58.277Z
 
 ## Authored
 ### Purpose

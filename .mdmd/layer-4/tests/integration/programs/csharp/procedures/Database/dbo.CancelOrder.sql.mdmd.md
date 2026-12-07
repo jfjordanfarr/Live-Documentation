@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.CancelOrder.sql`
 - Entry: opening [`dbo.CancelOrder`](#symbol-dbocancelorder)
-- Generated At: 2026-12-03T12:17:23.545Z
+- File Bytes: 128
+- Generated At: 2026-12-07T05:04:59.290Z
 
 ## Authored
 ### Purpose

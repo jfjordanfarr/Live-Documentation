@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.RefundOrder.sql`
 - Entry: opening [`dbo.RefundOrder`](#symbol-dborefundorder)
-- Generated At: 2026-12-03T12:17:23.553Z
+- File Bytes: 127
+- Generated At: 2026-12-07T05:04:59.306Z
 
 ## Authored
 ### Purpose

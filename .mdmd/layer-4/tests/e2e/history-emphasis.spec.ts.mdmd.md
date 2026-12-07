@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/history-emphasis.spec.ts`
-- Generated At: 2026-11-22T18:35:34.416Z
+- File Bytes: 40221
+- Generated At: 2026-12-07T05:04:57.069Z
 
 ## Authored
 ### Purpose

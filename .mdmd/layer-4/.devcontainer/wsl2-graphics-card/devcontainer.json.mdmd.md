@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `.devcontainer/wsl2-graphics-card/devcontainer.json`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:08.315Z
+- File Bytes: 3694
+- Generated At: 2026-12-07T05:04:50.394Z
 
 ## Authored
 ### Purpose

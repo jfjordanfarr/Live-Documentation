@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/c-sharp/test/corpus/contextual_names.txt`
-- Generated At: 2026-12-04T15:54:19.021Z
+- File Bytes: 4759
+- Generated At: 2026-12-07T05:04:50.461Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/dom.ts`
-- Generated At: 2026-12-04T13:34:38.853Z
+- File Bytes: 8900
+- Generated At: 2026-12-07T05:04:51.783Z
 
 ## Authored
 ### Purpose

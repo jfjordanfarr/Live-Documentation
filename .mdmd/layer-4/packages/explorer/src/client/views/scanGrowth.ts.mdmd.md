@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/scanGrowth.ts`
-- Generated At: 2026-12-04T13:34:49.273Z
+- File Bytes: 7360
+- Generated At: 2026-12-07T05:04:55.006Z
 
 ## Authored
 ### Purpose

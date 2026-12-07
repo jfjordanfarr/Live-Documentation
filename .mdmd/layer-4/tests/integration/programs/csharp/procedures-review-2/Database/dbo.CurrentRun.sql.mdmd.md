@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Database/dbo.CurrentRun.sql`
 - Entry: opening [`dbo.CurrentRun`](#symbol-dbocurrentrun)
-- Generated At: 2026-12-03T18:11:50.066Z
+- File Bytes: 69
+- Generated At: 2026-12-07T05:04:59.099Z
 
 ## Authored
 ### Purpose

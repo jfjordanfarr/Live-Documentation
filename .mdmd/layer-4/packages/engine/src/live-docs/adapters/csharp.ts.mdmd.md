@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-06T05:47:36.490Z
+- File Bytes: 234030
+- Generated At: 2026-12-07T05:04:50.822Z
 
 ## Authored
 ### Purpose
@@ -212,5 +213,4 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

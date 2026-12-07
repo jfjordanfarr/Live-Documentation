@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/typescript/tidepool/src/rng.test.ts`
-- Generated At: 2026-11-19T21:10:28.877Z
+- File Bytes: 505
+- Generated At: 2026-12-07T05:05:00.051Z
 
 ## Authored
 ### Purpose

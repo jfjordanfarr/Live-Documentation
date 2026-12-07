@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/include-dirs/include/core/engine.hpp`
-- Generated At: 2026-11-19T21:10:25.044Z
+- File Bytes: 291
+- Generated At: 2026-12-07T05:04:58.007Z
 
 ## Authored
 ### Purpose

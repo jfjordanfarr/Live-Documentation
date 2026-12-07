@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/queue-worker/workspace/Controllers/TelemetryController.cs`
 - Entry: opening [`POST api/telemetry`](#symbol-record)
-- Generated At: 2026-12-06T05:37:18.489Z
+- File Bytes: 509
+- Generated At: 2026-12-07T05:04:58.180Z
 
 ## Authored
 ### Purpose

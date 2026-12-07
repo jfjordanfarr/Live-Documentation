@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeGitHost.ts`
-- Generated At: 2026-11-24T07:54:04.565Z
+- File Bytes: 1069
+- Generated At: 2026-12-07T05:04:52.444Z
 
 ## Authored
 ### Purpose

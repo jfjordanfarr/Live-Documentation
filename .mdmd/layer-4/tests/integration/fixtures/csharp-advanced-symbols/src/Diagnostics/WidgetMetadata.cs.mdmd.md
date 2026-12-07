@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/WidgetMetadata.cs`
-- Generated At: 2026-11-19T21:10:24.841Z
+- File Bytes: 1025
+- Generated At: 2026-12-07T05:04:57.958Z
 
 ## Authored
 ### Purpose

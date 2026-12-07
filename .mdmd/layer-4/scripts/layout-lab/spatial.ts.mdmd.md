@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/spatial.ts`
-- Generated At: 2026-12-06T06:00:01.152Z
+- File Bytes: 7376
+- Generated At: 2026-12-07T05:04:55.829Z
 
 ## Authored
 ### Purpose
@@ -57,8 +58,3 @@ Human-readable companion to the complete node, reference-count and coordinate JS
 - [`scopes.ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun) (type-only)
 - [`scopes.retainedSubject`](./scopes.ts.mdmd.md#symbol-retainedsubject)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

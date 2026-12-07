@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/rollout/Invoke-Rollout.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.915Z
+- File Bytes: 2145
+- Generated At: 2026-12-07T05:04:59.525Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/go/app/go.mod`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:25.126Z
+- File Bytes: 126
+- Generated At: 2026-12-07T05:04:58.042Z
 
 ## Authored
 ### Purpose

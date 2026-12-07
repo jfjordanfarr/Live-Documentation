@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.ArchiveOrder.sql`
 - Entry: opening [`dbo.ArchiveOrder`](#symbol-dboarchiveorder)
-- Generated At: 2026-12-03T12:17:23.542Z
+- File Bytes: 128
+- Generated At: 2026-12-07T05:04:59.287Z
 
 ## Authored
 ### Purpose

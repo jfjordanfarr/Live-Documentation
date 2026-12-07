@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `tests/integration/programs/csharp/designers/Billing/Invoice.xsd`
-- Generated At: 2026-12-04T15:54:53.978Z
+- File Bytes: 579
+- Generated At: 2026-12-07T05:04:58.823Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/retained-state.ts`
-- Generated At: 2026-12-04T13:34:49.230Z
+- File Bytes: 10875
+- Generated At: 2026-12-07T05:04:54.996Z
 
 ## Authored
 ### Purpose

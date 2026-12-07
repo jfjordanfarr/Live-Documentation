@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/cpp/rosetta/src/types.hpp`
-- Generated At: 2026-11-19T21:10:26.361Z
+- File Bytes: 797
+- Generated At: 2026-12-07T05:04:58.799Z
 
 ## Authored
 ### Purpose

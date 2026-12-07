@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-listing.spec.ts`
-- Generated At: 2026-12-03T15:23:51.002Z
+- File Bytes: 11431
+- Generated At: 2026-12-07T05:04:57.538Z
 
 ## Authored
 ### Purpose

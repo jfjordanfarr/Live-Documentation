@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/basics/src/main.rs`
 - Entry: program `main`
-- Generated At: 2026-11-19T21:10:28.265Z
+- File Bytes: 244
+- Generated At: 2026-12-07T05:04:59.751Z
 
 ## Authored
 ### Purpose

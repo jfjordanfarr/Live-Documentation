@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Security/PermissionsBase.cs`
-- Generated At: 2026-12-03T12:02:39.924Z
+- File Bytes: 573
+- Generated At: 2026-12-07T05:04:59.281Z
 
 ## Authored
 ### Purpose

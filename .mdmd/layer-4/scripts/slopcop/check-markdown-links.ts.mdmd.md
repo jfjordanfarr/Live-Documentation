@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/slopcop/check-markdown-links.ts`
 - Entry: command `slopcop:markdown` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:58.134Z
+- File Bytes: 5887
+- Generated At: 2026-12-07T05:04:56.438Z
 
 ## Authored
 ### Purpose

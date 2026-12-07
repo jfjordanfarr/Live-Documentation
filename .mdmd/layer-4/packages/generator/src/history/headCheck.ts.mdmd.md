@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/headCheck.ts`
-- Generated At: 2026-12-04T13:34:50.640Z
+- File Bytes: 17117
+- Generated At: 2026-12-07T05:04:55.369Z
 
 ## Authored
 ### Purpose

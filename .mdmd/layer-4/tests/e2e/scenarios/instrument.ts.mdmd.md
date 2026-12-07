@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/instrument.ts`
-- Generated At: 2026-12-04T13:34:58.572Z
+- File Bytes: 15007
+- Generated At: 2026-12-07T05:04:57.582Z
 
 ## Authored
 ### Purpose

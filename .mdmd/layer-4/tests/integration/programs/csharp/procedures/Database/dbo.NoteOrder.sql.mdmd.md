@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.NoteOrder.sql`
 - Entry: opening [`dbo.NoteOrder`](#symbol-dbonoteorder)
-- Generated At: 2026-12-03T12:17:23.549Z
+- File Bytes: 113
+- Generated At: 2026-12-07T05:04:59.300Z
 
 ## Authored
 ### Purpose

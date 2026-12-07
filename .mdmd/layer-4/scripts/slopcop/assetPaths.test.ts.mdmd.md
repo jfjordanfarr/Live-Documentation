@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/slopcop/assetPaths.test.ts`
-- Generated At: 2026-11-19T21:10:19.531Z
+- File Bytes: 5999
+- Generated At: 2026-12-07T05:04:56.408Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-selection.spec.ts`
-- Generated At: 2026-11-30T23:35:29.541Z
+- File Bytes: 24062
+- Generated At: 2026-12-07T05:04:57.361Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/classic-scripts-oracle.test.ts`
-- Generated At: 2026-12-04T06:07:52.427Z
+- File Bytes: 5457
+- Generated At: 2026-12-07T05:04:58.304Z
 
 ## Authored
 ### Purpose

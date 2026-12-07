@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.RestoreOrder.sql`
 - Entry: opening [`dbo.RestoreOrder`](#symbol-dborestoreorder)
-- Generated At: 2026-12-03T12:17:23.554Z
+- File Bytes: 124
+- Generated At: 2026-12-07T05:04:59.308Z
 
 ## Authored
 ### Purpose

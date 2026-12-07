@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-learning.spec.ts`
-- Generated At: 2026-12-06T23:57:55.308Z
+- File Bytes: 24426
+- Generated At: 2026-12-07T05:04:57.265Z
 
 ## Authored
 ### Purpose

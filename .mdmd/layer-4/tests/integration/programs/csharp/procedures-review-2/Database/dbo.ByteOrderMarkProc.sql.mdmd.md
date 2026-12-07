@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Database/dbo.ByteOrderMarkProc.sql`
 - Entry: opening [`dbo.ByteOrderMarkProc`](#symbol-dbobyteordermarkproc)
-- Generated At: 2026-12-03T18:11:50.056Z
+- File Bytes: 76
+- Generated At: 2026-12-07T05:04:59.096Z
 
 ## Authored
 ### Purpose

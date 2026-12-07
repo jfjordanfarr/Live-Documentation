@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/Audit.server_permissions.sql`
 - Entry: opening [`Audit.server_permissions`](#symbol-auditserver_permissions)
-- Generated At: 2026-12-03T23:39:41.981Z
+- File Bytes: 68
+- Generated At: 2026-12-07T05:04:59.552Z
 
 ## Authored
 ### Purpose

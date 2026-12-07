@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/go/ledger/go.mod`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:25.145Z
+- File Bytes: 41
+- Generated At: 2026-12-07T05:04:58.047Z
 
 ## Authored
 ### Purpose

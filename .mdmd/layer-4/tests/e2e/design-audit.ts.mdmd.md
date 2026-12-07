@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/design-audit.ts`
-- Generated At: 2026-12-06T06:00:01.968Z
+- File Bytes: 26795
+- Generated At: 2026-12-07T05:04:56.728Z
 
 ## Authored
 ### Purpose
@@ -151,8 +152,3 @@ The faults in words, for an assertion's message.
 ### Dependencies
 - `@playwright/test` - `Page` (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

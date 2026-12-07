@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/c-include-excluded/src/main.c`
 - Entry: program [`main`](#symbol-main)
-- Generated At: 2026-11-19T22:40:14.939Z
+- File Bytes: 238
+- Generated At: 2026-12-07T05:04:57.929Z
 
 ## Authored
 ### Purpose

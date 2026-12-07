@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Shop/Scopes.cs`
-- Generated At: 2026-12-04T08:31:04.331Z
+- File Bytes: 1081
+- Generated At: 2026-12-07T05:04:58.839Z
 
 ## Authored
 ### Purpose

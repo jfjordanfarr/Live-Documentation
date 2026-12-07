@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/drift.ts`
-- Generated At: 2026-11-22T07:12:57.499Z
+- File Bytes: 11676
+- Generated At: 2026-12-07T05:04:55.716Z
 
 ## Authored
 ### Purpose
@@ -121,5 +122,4 @@ A table a person reads: one row per setting, the extent's growth across the cycl
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../layer-3/change-over-time.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

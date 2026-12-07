@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/names/A/A.csproj`
 - Entry: tooling
-- Generated At: 2026-11-21T05:35:21.847Z
+- File Bytes: 261
+- Generated At: 2026-12-07T05:04:58.954Z
 
 ## Authored
 ### Purpose

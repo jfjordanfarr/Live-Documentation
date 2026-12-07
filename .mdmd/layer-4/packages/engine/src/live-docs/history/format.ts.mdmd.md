@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/format.ts`
-- Generated At: 2026-11-20T19:52:24.924Z
+- File Bytes: 15485
+- Generated At: 2026-12-07T05:04:51.843Z
 
 ## Authored
 ### Purpose

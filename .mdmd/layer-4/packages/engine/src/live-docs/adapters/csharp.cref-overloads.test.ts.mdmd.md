@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.cref-overloads.test.ts`
-- Generated At: 2026-11-22T05:57:44.345Z
+- File Bytes: 3735
+- Generated At: 2026-12-07T05:04:50.647Z
 
 ## Authored
 ### Purpose

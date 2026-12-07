@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/leave-out.ts`
 - Entry: command `live-docs:leave-out` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-25T06:34:15.706Z
+- File Bytes: 9442
+- Generated At: 2026-12-07T05:04:55.958Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Database/archive.SaveViaArchive.sql`
 - Entry: opening [`archive.SaveViaArchive`](#symbol-archivesaveviaarchive)
-- Generated At: 2026-12-03T18:11:50.033Z
+- File Bytes: 77
+- Generated At: 2026-12-07T05:04:59.088Z
 
 ## Authored
 ### Purpose

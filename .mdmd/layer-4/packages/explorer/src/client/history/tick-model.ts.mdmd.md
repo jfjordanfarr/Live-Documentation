@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/tick-model.ts`
-- Generated At: 2026-12-04T13:34:41.862Z
+- File Bytes: 12758
+- Generated At: 2026-12-07T05:04:52.737Z
 
 ## Authored
 ### Purpose
@@ -143,5 +144,4 @@ The stop a coarse move reaches from a step: the next mark forward, the previous 
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

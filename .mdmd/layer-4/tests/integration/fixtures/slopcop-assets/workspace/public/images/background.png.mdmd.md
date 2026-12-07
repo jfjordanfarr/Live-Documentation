@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/slopcop-assets/workspace/public/images/background.png`
-- Generated At: 2026-11-19T21:10:25.435Z
+- File Bytes: 29
+- Generated At: 2026-12-07T05:04:58.208Z
 
 ## Authored
 ### Purpose

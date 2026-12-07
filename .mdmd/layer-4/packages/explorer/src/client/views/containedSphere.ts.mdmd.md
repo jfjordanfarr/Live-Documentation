@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/containedSphere.ts`
-- Generated At: 2026-12-05T04:01:21.835Z
+- File Bytes: 18503
+- Generated At: 2026-12-07T05:04:53.315Z
 
 ## Authored
 ### Purpose
@@ -26,7 +27,7 @@ Since the marble trial ([November 16 record, Turns 7 to 9](../../../../../../../
 ### Public Symbols
 #### `containedSphereGeometry` {#symbol-containedspheregeometry}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L6)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L7)
 - Returns: `PlaneGeometry`
 
 ##### `containedSphereGeometry` — Summary
@@ -34,7 +35,7 @@ Four submitted corners bound a sphere; its material draws the actual curved surf
 
 #### `projectSphereBoundary` {#symbol-projectsphereboundary}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L14)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L15)
 - Parameters: `camera`: `Camera`
 
 ##### `projectSphereBoundary` — Summary
@@ -42,7 +43,7 @@ Actual front-surface silhouette candidates, clipped only in depth; moving carrie
 
 #### `projectSphereSurface` {#symbol-projectspheresurface}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L64)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L65)
 - Parameters: `camera`: `Camera`
 
 ##### `projectSphereSurface` — Summary
@@ -50,7 +51,7 @@ A depth-cut sphere needs its front-surface polygons as well as its outer silhoue
 
 #### `supportsContainedSphereSamples` {#symbol-supportscontainedspheresamples}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L102)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L103)
 - Parameters: `renderer`: `WebGLRenderer`
 
 ##### `supportsContainedSphereSamples` — Summary
@@ -58,7 +59,7 @@ Enable the actual per-sample interpolation needed to preserve native MSAA covera
 
 #### `containedSpherePrimitive` {#symbol-containedsphereprimitive}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L110)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L111)
 - Parameters: `renderer`: `WebGLRenderer`
 
 ##### `containedSpherePrimitive` — Summary
@@ -66,7 +67,7 @@ Choose the compatible native primitive before any shader compilation on unsuppor
 
 #### `HOLLOW_SPHERE_FRAGMENT` {#symbol-hollow_sphere_fragment}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L122)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L123)
 
 ##### `HOLLOW_SPHERE_FRAGMENT` — Summary
 A hollow outline for an unsupported file's sphere (2026-12-05, twin of 2D's hollow `.local-cell[data-kind="unsupported"]`):
@@ -76,7 +77,7 @@ solid `other` sphere or for a floating test/documentation ring.
 
 #### `CHANGED_RIM_FRAGMENT` {#symbol-changed_rim_fragment}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L145)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L146)
 
 ##### `CHANGED_RIM_FRAGMENT` — Summary
 The rim a sphere wears on its silhouette, by its `vChanged`: 1 for a sphere changed at the displayed history step
@@ -90,7 +91,7 @@ rises as the square root of the distance in from its silhouette, so that distanc
 
 #### `ContainedSphereMaterial` {#symbol-containedspherematerial}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L165)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L166)
 - Extends: `RawShaderMaterial`
 
 ##### `ContainedSphereMaterial` — Summary
@@ -106,5 +107,10 @@ marbles' two role colours (`uMarbleOffers`, `uMarbleUses`) and the two rims' col
 - [`forceGraphAppearance.MARBLE_SHINE`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_shine)
 - [`forceGraphAppearance.MARBLE_VERTEX`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_vertex)
 - [`forceGraphAppearance.MARBLE_VERTEX_PARS`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_vertex_pars)
+- [`forceGraphLighting.SPATIAL_LIGHTING_FRAGMENT`](./forceGraphLighting.ts.mdmd.md#symbol-spatial_lighting_fragment)
+- [`forceGraphLighting.SPATIAL_LIGHTING_FRAGMENT_PARS`](./forceGraphLighting.ts.mdmd.md#symbol-spatial_lighting_fragment_pars)
+- [`forceGraphLighting.SPATIAL_LIGHTING_VERTEX`](./forceGraphLighting.ts.mdmd.md#symbol-spatial_lighting_vertex)
+- [`forceGraphLighting.SPATIAL_LIGHTING_VERTEX_PARS`](./forceGraphLighting.ts.mdmd.md#symbol-spatial_lighting_vertex_pars)
+- [`forceGraphLighting.createSpatialLightingUniforms`](./forceGraphLighting.ts.mdmd.md#symbol-createspatiallightinguniforms)
 - `three` - `Camera`, `Color`, `GLSL3`, `LinearSRGBColorSpace`, `Matrix4`, `NoToneMapping`, `PlaneGeometry`, `RawShaderMaterial`, `SRGBColorSpace`, `ShaderChunk`, `ShaderLib`, `Sphere`, `SphereGeometry`, `UniformsUtils`, `Vector3`, `WebGLRenderer`
 <!-- LIVE-DOC:END Dependencies -->

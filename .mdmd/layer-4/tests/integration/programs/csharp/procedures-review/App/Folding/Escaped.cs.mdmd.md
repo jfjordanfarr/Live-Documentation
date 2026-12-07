@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Folding/Escaped.cs`
-- Generated At: 2026-12-03T20:09:45.320Z
+- File Bytes: 565
+- Generated At: 2026-12-07T05:04:59.167Z
 
 ## Authored
 ### Purpose

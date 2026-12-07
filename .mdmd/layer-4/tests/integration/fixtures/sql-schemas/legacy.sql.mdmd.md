@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/legacy.sql`
 - Entry: opening [`ListLegacy`](#symbol-listlegacy)
-- Generated At: 2026-11-21T05:38:45.195Z
+- File Bytes: 290
+- Generated At: 2026-12-07T05:04:58.254Z
 
 ## Authored
 ### Purpose

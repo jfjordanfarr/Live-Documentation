@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/still-picture.spec.ts`
-- Generated At: 2026-11-22T18:50:22.590Z
+- File Bytes: 24314
+- Generated At: 2026-12-07T05:04:57.724Z
 
 ## Authored
 ### Purpose
@@ -80,8 +81,3 @@ _No public symbols detected_
 - [`still-picture.scoreboardTable`](./still-picture.ts.mdmd.md#symbol-scoreboardtable)
 - [`still-picture.symbolCounts`](./still-picture.ts.mdmd.md#symbol-symbolcounts)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

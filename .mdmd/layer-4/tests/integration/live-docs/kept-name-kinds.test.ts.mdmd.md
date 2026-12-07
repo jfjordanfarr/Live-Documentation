@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/kept-name-kinds.test.ts`
-- Generated At: 2026-12-04T13:37:08.911Z
+- File Bytes: 778
+- Generated At: 2026-12-07T05:04:58.471Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Copies/Beta.psm1`
-- Generated At: 2026-11-21T02:25:26.132Z
+- File Bytes: 70
+- Generated At: 2026-12-07T05:04:58.122Z
 
 ## Authored
 ### Purpose

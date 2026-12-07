@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Hub/ServiceRouting.cs`
-- Generated At: 2026-11-19T21:10:26.638Z
+- File Bytes: 448
+- Generated At: 2026-12-07T05:04:58.900Z
 
 ## Authored
 ### Purpose

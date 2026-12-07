@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/init.ts`
-- Generated At: 2026-12-06T07:26:43.337Z
+- File Bytes: 274
+- Generated At: 2026-12-07T05:04:59.920Z
 
 ## Authored
 ### Purpose

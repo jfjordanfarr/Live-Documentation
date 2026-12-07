@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/sales.GetOrder.sql`
 - Entry: opening [`sales.GetOrder`](#symbol-salesgetorder)
-- Generated At: 2026-12-03T12:17:23.562Z
+- File Bytes: 121
+- Generated At: 2026-12-07T05:04:59.320Z
 
 ## Authored
 ### Purpose

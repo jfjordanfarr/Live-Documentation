@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/staticExplorerData.ts`
-- Generated At: 2026-12-05T15:27:06.744Z
+- File Bytes: 4299
+- Generated At: 2026-12-07T05:04:55.225Z
 
 ## Authored
 ### Purpose
@@ -75,9 +76,3 @@ The `related:` prefix on target IDs distinguishes bundled docs from Live Doc nod
 - [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`format.HistoryHead`](../../../engine/src/live-docs/history/format.ts.mdmd.md#symbol-historyhead) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

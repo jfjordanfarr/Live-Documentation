@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/page-scan/fixtures.test.ts`
-- Generated At: 2026-11-21T03:40:56.640Z
+- File Bytes: 2327
+- Generated At: 2026-12-07T05:05:00.099Z
 
 ## Authored
 ### Purpose

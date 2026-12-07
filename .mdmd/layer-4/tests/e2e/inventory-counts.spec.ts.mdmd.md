@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/inventory-counts.spec.ts`
-- Generated At: 2026-11-19T21:10:22.016Z
+- File Bytes: 6428
+- Generated At: 2026-12-07T05:04:57.138Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/capture.ts`
-- Generated At: 2026-12-06T23:57:53.875Z
+- File Bytes: 55374
+- Generated At: 2026-12-07T05:04:55.679Z
 
 ## Authored
 ### Purpose

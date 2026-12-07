@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/reading-direction.test.ts`
-- Generated At: 2026-11-22T05:00:50.651Z
+- File Bytes: 2339
+- Generated At: 2026-12-07T05:04:54.789Z
 
 ## Authored
 ### Purpose

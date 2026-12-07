@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/files.ts`
-- Generated At: 2026-11-22T07:12:57.912Z
+- File Bytes: 4432
+- Generated At: 2026-12-07T05:04:56.148Z
 
 ## Authored
 ### Purpose

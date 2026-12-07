@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `tests/integration/programs/typescript/tidepool/assets/images/logo.png`
-- Generated At: 2026-11-19T21:10:28.645Z
+- File Bytes: 233
+- Generated At: 2026-12-07T05:04:59.989Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/Extensions/WidgetExtensions.cs`
-- Generated At: 2026-11-19T21:10:24.827Z
+- File Bytes: 450
+- Generated At: 2026-12-07T05:04:57.953Z
 
 ## Authored
 ### Purpose

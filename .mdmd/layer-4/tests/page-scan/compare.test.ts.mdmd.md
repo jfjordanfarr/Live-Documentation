@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/page-scan/compare.test.ts`
-- Generated At: 2026-11-22T07:13:00.714Z
+- File Bytes: 3234
+- Generated At: 2026-12-07T05:05:00.090Z
 
 ## Authored
 ### Purpose

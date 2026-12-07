@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/names/App/Overloads.cs`
-- Generated At: 2026-11-22T07:11:41.151Z
+- File Bytes: 1956
+- Generated At: 2026-12-07T05:04:58.975Z
 
 ## Authored
 ### Purpose

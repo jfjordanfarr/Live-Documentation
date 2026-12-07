@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/dependencies.ts`
-- Generated At: 2026-12-05T03:56:35.725Z
+- File Bytes: 21723
+- Generated At: 2026-12-07T05:04:51.598Z
 
 ## Authored
 ### Purpose

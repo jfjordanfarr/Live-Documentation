@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-judged.ts`
-- Generated At: 2026-12-04T13:34:53.529Z
+- File Bytes: 18805
+- Generated At: 2026-12-07T05:04:56.204Z
 
 ## Authored
 ### Purpose

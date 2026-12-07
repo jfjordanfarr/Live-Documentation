@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/pointerRest.ts`
-- Generated At: 2026-11-22T02:10:39.515Z
+- File Bytes: 6620
+- Generated At: 2026-12-07T05:04:54.983Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/archive.PurgeOrders.sql`
 - Entry: opening [`archive.PurgeOrders`](#symbol-archivepurgeorders)
-- Generated At: 2026-11-21T05:00:41.275Z
+- File Bytes: 182
+- Generated At: 2026-12-07T05:04:58.248Z
 
 ## Authored
 ### Purpose

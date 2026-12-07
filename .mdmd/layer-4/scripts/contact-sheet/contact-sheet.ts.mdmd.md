@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/contact-sheet/contact-sheet.ts`
 - Entry: command `contact:sheet` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T13:34:51.392Z
+- File Bytes: 20445
+- Generated At: 2026-12-07T05:04:55.589Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/worldMap/model.test.ts`
-- Generated At: 2026-12-06T05:48:12.565Z
+- File Bytes: 10004
+- Generated At: 2026-12-07T05:04:55.125Z
 
 ## Authored
 ### Purpose
@@ -33,8 +34,3 @@ _No public symbols detected_
 - [`model.roadCrosses`](./model.ts.mdmd.md#symbol-roadcrosses)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

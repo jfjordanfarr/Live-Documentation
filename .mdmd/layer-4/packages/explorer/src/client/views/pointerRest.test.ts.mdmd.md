@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/pointerRest.test.ts`
-- Generated At: 2026-11-22T14:29:55.726Z
+- File Bytes: 7519
+- Generated At: 2026-12-07T05:04:54.979Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/board.ts`
-- Generated At: 2026-12-06T05:37:06.662Z
+- File Bytes: 17474
+- Generated At: 2026-12-07T05:04:51.453Z
 
 ## Authored
 ### Purpose

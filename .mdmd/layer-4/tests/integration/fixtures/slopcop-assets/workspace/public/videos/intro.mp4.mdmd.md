@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/slopcop-assets/workspace/public/videos/intro.mp4`
-- Generated At: 2026-11-19T21:10:25.481Z
+- File Bytes: 24
+- Generated At: 2026-12-07T05:04:58.228Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/cli/prompt.ts`
-- Generated At: 2026-12-04T14:17:28.679Z
+- File Bytes: 412
+- Generated At: 2026-12-07T05:04:59.863Z
 
 ## Authored
 ### Purpose

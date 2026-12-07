@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/worldMap/projection.test.ts`
-- Generated At: 2026-11-19T21:10:17.700Z
+- File Bytes: 7982
+- Generated At: 2026-12-07T05:04:55.138Z
 
 ## Authored
 ### Purpose
@@ -41,8 +42,3 @@ _No public symbols detected_
 - [`projection.zoomAt`](./projection.ts.mdmd.md#symbol-zoomat)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

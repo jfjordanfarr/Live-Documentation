@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `tests/integration/programs/typescript/tidepool/tests/snapshot.png`
-- Generated At: 2026-11-19T21:10:28.981Z
+- File Bytes: 204
+- Generated At: 2026-12-07T05:05:00.076Z
 
 ## Authored
 ### Purpose

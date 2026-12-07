@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/UndefinedSymbol.cs`
-- Generated At: 2026-12-03T20:09:45.207Z
+- File Bytes: 610
+- Generated At: 2026-12-07T05:04:59.042Z
 
 ## Authored
 ### Purpose

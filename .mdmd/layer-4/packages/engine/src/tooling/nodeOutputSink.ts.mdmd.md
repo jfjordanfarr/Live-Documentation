@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeOutputSink.ts`
-- Generated At: 2026-12-05T22:18:13.719Z
+- File Bytes: 5047
+- Generated At: 2026-12-07T05:04:52.467Z
 
 ## Authored
 ### Purpose

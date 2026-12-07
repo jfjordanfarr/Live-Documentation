@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/camera-intent.ts`
-- Generated At: 2026-12-04T13:34:46.931Z
+- File Bytes: 31203
+- Generated At: 2026-12-07T05:04:54.275Z
 
 ## Authored
 ### Purpose
@@ -416,8 +417,3 @@ Every box given as one, in the same units; null for none.
 - [`layout-measure.framePadding`](./layout-measure.ts.mdmd.md#symbol-framepadding)
 - [`types.MapTransform`](./types.ts.mdmd.md#symbol-maptransform) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

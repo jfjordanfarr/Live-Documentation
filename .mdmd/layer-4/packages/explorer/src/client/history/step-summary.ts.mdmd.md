@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/step-summary.ts`
-- Generated At: 2026-11-22T07:12:53.824Z
+- File Bytes: 8507
+- Generated At: 2026-12-07T05:04:52.723Z
 
 ## Authored
 ### Purpose
@@ -114,5 +115,4 @@ cursor is not seeked again) and whether a path stands in today's bundle.
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

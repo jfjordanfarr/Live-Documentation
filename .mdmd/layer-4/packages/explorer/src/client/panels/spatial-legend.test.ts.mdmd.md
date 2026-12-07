@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/spatial-legend.test.ts`
-- Generated At: 2026-12-04T15:54:29.433Z
+- File Bytes: 9347
+- Generated At: 2026-12-07T05:04:52.948Z
 
 ## Authored
 ### Purpose

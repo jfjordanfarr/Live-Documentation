@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/sqlite-oracle.test.ts`
-- Generated At: 2026-11-22T07:13:00.058Z
+- File Bytes: 4677
+- Generated At: 2026-12-07T05:04:58.608Z
 
 ## Authored
 ### Purpose

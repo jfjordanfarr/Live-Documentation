@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/layout-lab/restarts.test.ts`
-- Generated At: 2026-11-22T07:12:57.586Z
+- File Bytes: 8947
+- Generated At: 2026-12-07T05:04:55.782Z
 
 ## Authored
 ### Purpose

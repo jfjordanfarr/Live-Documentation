@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/rosetta/tsconfig.json`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:28.623Z
+- File Bytes: 2
+- Generated At: 2026-12-07T05:04:59.855Z
 
 ## Authored
 ### Purpose

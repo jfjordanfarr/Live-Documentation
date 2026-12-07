@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/python/src/tally/cli.py`
 - Entry: command `tally` of [`tests/integration/fixtures/manifests/workspace/python/pyproject.toml`](../../pyproject.toml.mdmd.md)
-- Generated At: 2026-11-19T21:10:25.210Z
+- File Bytes: 220
+- Generated At: 2026-12-07T05:04:58.063Z
 
 ## Authored
 ### Purpose

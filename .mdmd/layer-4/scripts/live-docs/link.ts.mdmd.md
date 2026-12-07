@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/link.ts`
 - Entry: command `live-docs:link` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-29T22:17:05.999Z
+- File Bytes: 6843
+- Generated At: 2026-12-07T05:04:55.962Z
 
 ## Authored
 ### Purpose

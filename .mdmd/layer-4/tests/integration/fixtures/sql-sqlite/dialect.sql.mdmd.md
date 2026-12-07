@@ -13,7 +13,8 @@
 - Entry: opening [`shop_notes`](#symbol-shop_notes)
 - Entry: opening [`shop_customers_archive`](#symbol-shop_customers_archive)
 - Entry: opening [`shop_after_the_trigger`](#symbol-shop_after_the_trigger)
-- Generated At: 2026-11-21T19:30:56.954Z
+- File Bytes: 1470
+- Generated At: 2026-12-07T05:04:58.282Z
 
 ## Authored
 ### Purpose

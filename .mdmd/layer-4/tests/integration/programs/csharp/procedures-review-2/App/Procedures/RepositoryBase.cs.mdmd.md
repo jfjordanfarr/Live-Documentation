@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/RepositoryBase.cs`
-- Generated At: 2026-12-03T18:11:49.878Z
+- File Bytes: 236
+- Generated At: 2026-12-07T05:04:59.038Z
 
 ## Authored
 ### Purpose

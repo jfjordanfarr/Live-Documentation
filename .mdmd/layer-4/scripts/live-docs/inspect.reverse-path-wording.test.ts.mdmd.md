@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/live-docs/inspect.reverse-path-wording.test.ts`
-- Generated At: 2026-11-22T05:57:50.555Z
+- File Bytes: 3214
+- Generated At: 2026-12-07T05:04:55.898Z
 
 ## Authored
 ### Purpose

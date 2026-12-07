@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-press-twice.spec.ts`
-- Generated At: 2026-11-27T21:39:47.666Z
+- File Bytes: 9830
+- Generated At: 2026-12-07T05:04:56.939Z
 
 ## Authored
 ### Purpose

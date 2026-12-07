@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/history/tick-model.test.ts`
-- Generated At: 2026-11-19T21:10:13.394Z
+- File Bytes: 11075
+- Generated At: 2026-12-07T05:04:52.730Z
 
 ## Authored
 ### Purpose

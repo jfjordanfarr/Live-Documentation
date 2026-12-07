@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/buildAssets.ts`
-- Generated At: 2026-12-04T13:34:49.823Z
+- File Bytes: 2951
+- Generated At: 2026-12-07T05:04:55.176Z
 
 ## Authored
 ### Purpose
@@ -49,8 +50,3 @@ building or consuming the assets succeeds or fails.
 - [`palette.paletteStylesheet`](../client/palette.ts.mdmd.md#symbol-palettestylesheet)
 - `path`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

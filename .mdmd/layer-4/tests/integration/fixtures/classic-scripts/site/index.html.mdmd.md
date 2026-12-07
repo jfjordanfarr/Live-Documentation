@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/index.html`
-- Generated At: 2026-12-04T06:07:51.849Z
+- File Bytes: 264
+- Generated At: 2026-12-07T05:04:57.932Z
 
 ## Authored
 ### Purpose

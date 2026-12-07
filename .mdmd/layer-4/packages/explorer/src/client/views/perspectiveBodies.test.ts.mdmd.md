@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/perspectiveBodies.test.ts`
-- Generated At: 2026-11-22T07:12:56.437Z
+- File Bytes: 7915
+- Generated At: 2026-12-07T05:04:54.924Z
 
 ## Authored
 ### Purpose

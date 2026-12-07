@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/powershell.ts`
-- Generated At: 2026-12-04T18:36:58.821Z
+- File Bytes: 119753
+- Generated At: 2026-12-07T05:04:51.209Z
 
 ## Authored
 ### Purpose
@@ -94,5 +95,4 @@ Language adapter for PowerShell (`.ps1`, `.psm1`, `.psd1`): published functions 
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

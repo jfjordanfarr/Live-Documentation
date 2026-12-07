@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/window.ts`
-- Generated At: 2026-11-19T21:10:12.426Z
+- File Bytes: 2388
+- Generated At: 2026-12-07T05:04:52.054Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/pipeline.test.ts`
-- Generated At: 2026-11-19T21:10:25.821Z
+- File Bytes: 4529
+- Generated At: 2026-12-07T05:04:58.514Z
 
 ## Authored
 ### Purpose

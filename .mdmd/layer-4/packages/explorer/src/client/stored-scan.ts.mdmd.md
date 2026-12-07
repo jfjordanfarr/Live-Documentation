@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/stored-scan.ts`
-- Generated At: 2026-12-05T03:56:37.643Z
+- File Bytes: 11722
+- Generated At: 2026-12-07T05:04:53.239Z
 
 ## Authored
 ### Purpose

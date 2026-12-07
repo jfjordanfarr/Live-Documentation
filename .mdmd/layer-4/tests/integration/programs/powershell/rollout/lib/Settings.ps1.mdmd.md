@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/rollout/lib/Settings.ps1`
-- Generated At: 2026-11-21T02:25:26.928Z
+- File Bytes: 413
+- Generated At: 2026-12-07T05:04:59.540Z
 
 ## Authored
 ### Purpose

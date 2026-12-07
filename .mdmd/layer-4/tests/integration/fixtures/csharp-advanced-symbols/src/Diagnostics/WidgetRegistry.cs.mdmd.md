@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/WidgetRegistry.cs`
-- Generated At: 2026-11-22T02:45:13.677Z
+- File Bytes: 4936
+- Generated At: 2026-12-07T05:04:57.961Z
 
 ## Authored
 ### Purpose

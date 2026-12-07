@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/card-slots.spec.ts`
-- Generated At: 2026-12-04T09:50:22.288Z
+- File Bytes: 30970
+- Generated At: 2026-12-07T05:04:56.634Z
 
 ## Authored
 ### Purpose

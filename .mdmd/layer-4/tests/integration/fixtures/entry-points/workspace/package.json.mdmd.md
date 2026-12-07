@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/entry-points/workspace/package.json`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:24.920Z
+- File Bytes: 494
+- Generated At: 2026-12-07T05:04:57.979Z
 
 ## Authored
 ### Purpose

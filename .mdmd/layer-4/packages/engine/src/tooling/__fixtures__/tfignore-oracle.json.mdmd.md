@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/__fixtures__/tfignore-oracle.json`
-- Generated At: 2026-11-21T05:14:49.815Z
+- File Bytes: 76244
+- Generated At: 2026-12-07T05:04:52.267Z
 
 ## Authored
 ### Purpose

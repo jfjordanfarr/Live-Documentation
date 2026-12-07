@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `.github/workflows/windows.yml`
-- Generated At: 2026-12-04T15:54:18.829Z
+- File Bytes: 13497
+- Generated At: 2026-12-07T05:04:50.414Z
 
 ## Authored
 ### Purpose

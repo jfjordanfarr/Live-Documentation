@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/__fixtures__/network-simplex.systems.json`
-- Generated At: 2026-11-19T22:40:11.837Z
+- File Bytes: 114499
+- Generated At: 2026-12-07T05:04:53.964Z
 
 ## Authored
 ### Purpose

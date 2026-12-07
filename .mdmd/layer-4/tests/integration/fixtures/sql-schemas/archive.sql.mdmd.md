@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/fixtures/sql-schemas/archive.sql`
 - Entry: opening [`archive.Orders`](#symbol-archiveorders)
 - Entry: opening [`archive.Notes`](#symbol-archivenotes)
-- Generated At: 2026-11-21T04:55:45.788Z
+- File Bytes: 233
+- Generated At: 2026-12-07T05:04:58.249Z
 
 ## Authored
 ### Purpose

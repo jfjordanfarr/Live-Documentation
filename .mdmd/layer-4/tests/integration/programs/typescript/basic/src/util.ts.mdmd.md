@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/basic/src/util.ts`
-- Generated At: 2026-11-19T21:10:28.466Z
+- File Bytes: 133
+- Generated At: 2026-12-07T05:04:59.813Z
 
 ## Authored
 ### Purpose

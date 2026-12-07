@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Database/dbo.AdapterTextReplaced.sql`
 - Entry: opening [`dbo.AdapterTextReplaced`](#symbol-dboadaptertextreplaced)
-- Generated At: 2026-12-03T18:11:50.042Z
+- File Bytes: 78
+- Generated At: 2026-12-07T05:04:59.091Z
 
 ## Authored
 ### Purpose

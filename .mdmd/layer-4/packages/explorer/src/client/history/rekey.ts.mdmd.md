@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/rekey.ts`
-- Generated At: 2026-11-19T21:10:13.247Z
+- File Bytes: 5743
+- Generated At: 2026-12-07T05:04:52.682Z
 
 ## Authored
 ### Purpose
@@ -105,5 +106,4 @@ every line resolved to it, and never drawn or moved again).
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

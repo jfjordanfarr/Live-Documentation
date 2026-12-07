@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/summarizeChange.ts`
-- Generated At: 2026-12-05T22:18:16.644Z
+- File Bytes: 24693
+- Generated At: 2026-12-07T05:04:55.401Z
 
 ## Authored
 ### Purpose

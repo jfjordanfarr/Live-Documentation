@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/LocalsHideMethods.cs`
-- Generated At: 2026-12-03T15:28:15.816Z
+- File Bytes: 1379
+- Generated At: 2026-12-07T05:04:59.146Z
 
 ## Authored
 ### Purpose

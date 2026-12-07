@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/typescript/tidepool/tests/creatures.test.ts`
-- Generated At: 2026-11-19T21:10:28.931Z
+- File Bytes: 640
+- Generated At: 2026-12-07T05:05:00.063Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/facts.ts`
 - Entry: command `proof:windows:facts` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T05:03:02.349Z
+- File Bytes: 8392
+- Generated At: 2026-12-07T05:04:56.501Z
 
 ## Authored
 ### Purpose

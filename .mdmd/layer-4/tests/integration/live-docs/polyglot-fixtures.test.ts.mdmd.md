@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/polyglot-fixtures.test.ts`
-- Generated At: 2026-11-19T21:10:25.832Z
+- File Bytes: 13450
+- Generated At: 2026-12-07T05:04:58.517Z
 
 ## Authored
 ### Purpose

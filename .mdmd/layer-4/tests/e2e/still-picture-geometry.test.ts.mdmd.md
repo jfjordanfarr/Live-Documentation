@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/still-picture-geometry.test.ts`
-- Generated At: 2026-11-22T07:12:59.317Z
+- File Bytes: 9973
+- Generated At: 2026-12-07T05:04:57.684Z
 
 ## Authored
 ### Purpose

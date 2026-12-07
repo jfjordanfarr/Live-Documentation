@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/report.sql`
-- Generated At: 2026-11-21T05:38:45.202Z
+- File Bytes: 257
+- Generated At: 2026-12-07T05:04:58.261Z
 
 ## Authored
 ### Purpose

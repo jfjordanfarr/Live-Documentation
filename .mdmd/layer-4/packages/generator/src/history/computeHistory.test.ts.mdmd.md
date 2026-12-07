@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/history/computeHistory.test.ts`
-- Generated At: 2026-11-22T07:12:57.001Z
+- File Bytes: 12286
+- Generated At: 2026-12-07T05:04:55.314Z
 
 ## Authored
 ### Purpose

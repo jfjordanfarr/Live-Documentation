@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/model.ts`
-- Generated At: 2026-12-06T05:48:12.574Z
+- File Bytes: 10653
+- Generated At: 2026-12-07T05:04:55.131Z
 
 ## Authored
 ### Purpose
@@ -139,5 +140,5 @@ the set's size is the exact count of hidden connections for the Flow button's cu
 
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
+- [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../../../layer-3/world-map.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

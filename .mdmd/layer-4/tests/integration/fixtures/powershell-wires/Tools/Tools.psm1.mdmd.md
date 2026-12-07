@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Tools/Tools.psm1`
 - Entry: module of [`tests/integration/fixtures/powershell-wires/Tools/Tools.psd1`](./Tools.psd1.mdmd.md)
-- Generated At: 2026-11-21T02:25:26.161Z
+- File Bytes: 356
+- Generated At: 2026-12-07T05:04:58.147Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/js/log-console.js`
-- Generated At: 2026-12-04T07:14:15.611Z
+- File Bytes: 267
+- Generated At: 2026-12-07T05:04:57.936Z
 
 ## Authored
 ### Purpose

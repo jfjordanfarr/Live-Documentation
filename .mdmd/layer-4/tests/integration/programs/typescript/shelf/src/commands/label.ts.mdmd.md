@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/label.ts`
-- Generated At: 2026-12-06T07:26:43.339Z
+- File Bytes: 281
+- Generated At: 2026-12-07T05:04:59.922Z
 
 ## Authored
 ### Purpose

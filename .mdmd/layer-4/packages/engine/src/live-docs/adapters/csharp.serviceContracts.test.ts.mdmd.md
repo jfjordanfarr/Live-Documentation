@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.serviceContracts.test.ts`
-- Generated At: 2026-12-04T15:50:42.612Z
+- File Bytes: 39469
+- Generated At: 2026-12-07T05:04:50.707Z
 
 ## Authored
 ### Purpose

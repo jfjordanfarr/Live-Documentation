@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/unsupported-files.spec.ts`
-- Generated At: 2026-12-05T04:01:28.982Z
+- File Bytes: 16220
+- Generated At: 2026-12-07T05:04:57.797Z
 
 ## Authored
 ### Purpose

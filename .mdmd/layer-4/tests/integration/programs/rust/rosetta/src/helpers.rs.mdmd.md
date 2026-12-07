@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/rosetta/src/helpers.rs`
-- Generated At: 2026-11-19T21:10:28.292Z
+- File Bytes: 778
+- Generated At: 2026-12-07T05:04:59.763Z
 
 ## Authored
 ### Purpose

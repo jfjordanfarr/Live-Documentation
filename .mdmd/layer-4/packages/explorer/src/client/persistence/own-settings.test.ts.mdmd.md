@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/persistence/own-settings.test.ts`
-- Generated At: 2026-11-30T03:01:28.147Z
+- File Bytes: 5844
+- Generated At: 2026-12-07T05:04:53.080Z
 
 ## Authored
 ### Purpose

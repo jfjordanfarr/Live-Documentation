@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/tide.ts`
-- Generated At: 2026-11-19T21:10:28.903Z
+- File Bytes: 676
+- Generated At: 2026-12-07T05:05:00.058Z
 
 ## Authored
 ### Purpose

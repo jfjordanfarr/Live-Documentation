@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/rosetta/src/main/main.go`
 - Entry: program [`main`](#symbol-main-function-overload-2)
-- Generated At: 2026-11-19T21:10:27.259Z
+- File Bytes: 815
+- Generated At: 2026-12-07T05:04:59.416Z
 
 ## Authored
 ### Purpose

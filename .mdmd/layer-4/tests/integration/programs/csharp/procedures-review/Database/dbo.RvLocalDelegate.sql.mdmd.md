@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvLocalDelegate.sql`
 - Entry: opening [`dbo.RvLocalDelegate`](#symbol-dborvlocaldelegate)
-- Generated At: 2026-12-03T12:53:33.360Z
+- File Bytes: 54
+- Generated At: 2026-12-07T05:04:59.217Z
 
 ## Authored
 ### Purpose

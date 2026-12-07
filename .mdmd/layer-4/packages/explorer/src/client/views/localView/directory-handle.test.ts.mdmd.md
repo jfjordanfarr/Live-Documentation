@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/directory-handle.test.ts`
-- Generated At: 2026-12-04T07:34:32.934Z
+- File Bytes: 15971
+- Generated At: 2026-12-07T05:04:54.589Z
 
 ## Authored
 ### Purpose

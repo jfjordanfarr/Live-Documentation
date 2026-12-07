@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/history/file-identity.test.ts`
-- Generated At: 2026-11-19T21:10:13.036Z
+- File Bytes: 4107
+- Generated At: 2026-12-07T05:04:52.629Z
 
 ## Authored
 ### Purpose

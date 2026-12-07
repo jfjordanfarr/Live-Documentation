@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/rosetta/compile_commands.json`
-- Generated At: 2026-11-19T21:10:26.067Z
+- File Bytes: 966
+- Generated At: 2026-12-07T05:04:58.662Z
 
 ## Authored
 ### Purpose

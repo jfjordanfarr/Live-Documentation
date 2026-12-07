@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/bundledMarkdownScanner.ts`
-- Generated At: 2026-12-04T13:34:49.848Z
+- File Bytes: 4647
+- Generated At: 2026-12-07T05:04:55.183Z
 
 ## Authored
 ### Purpose
@@ -72,8 +73,3 @@ that cannot be read is dropped with it, so that the Related Docs name only what 
 - [`staticExplorerData.RelatedDocLink`](./staticExplorerData.ts.mdmd.md#symbol-relateddoclink) (type-only)
 - `path`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

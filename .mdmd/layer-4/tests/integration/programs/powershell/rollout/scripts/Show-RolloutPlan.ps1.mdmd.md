@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/rollout/scripts/Show-RolloutPlan.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.937Z
+- File Bytes: 584
+- Generated At: 2026-12-07T05:04:59.551Z
 
 ## Authored
 ### Purpose

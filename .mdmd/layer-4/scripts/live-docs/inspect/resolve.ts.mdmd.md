@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/inspect/resolve.ts`
-- Generated At: 2026-11-29T22:17:05.993Z
+- File Bytes: 9388
+- Generated At: 2026-12-07T05:04:55.952Z
 
 ## Authored
 ### Purpose

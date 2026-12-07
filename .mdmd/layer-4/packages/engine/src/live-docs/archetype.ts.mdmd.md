@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/archetype.ts`
-- Generated At: 2026-12-04T15:54:23.397Z
+- File Bytes: 17926
+- Generated At: 2026-12-07T05:04:51.435Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceWalk.ts`
-- Generated At: 2026-12-04T13:34:41.170Z
+- File Bytes: 13068
+- Generated At: 2026-12-07T05:04:52.517Z
 
 ## Authored
 ### Purpose

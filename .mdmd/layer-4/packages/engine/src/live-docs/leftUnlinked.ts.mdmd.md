@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/leftUnlinked.ts`
-- Generated At: 2026-12-04T17:59:13.529Z
+- File Bytes: 1902
+- Generated At: 2026-12-07T05:04:52.097Z
 
 ## Authored
 ### Purpose
@@ -43,3 +44,8 @@ path order.
 - [`document.LeftUnlinked`](./document.ts.mdmd.md#symbol-leftunlinked) (type-only)
 - [`compareText`](../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Cited By -->
+### Cited By
+- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
+<!-- LIVE-DOC:END Cited By -->

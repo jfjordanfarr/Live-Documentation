@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/markdown-links-commonmark.test.ts`
-- Generated At: 2026-11-19T22:40:15.202Z
+- File Bytes: 5308
+- Generated At: 2026-12-07T05:04:58.495Z
 
 ## Authored
 ### Purpose

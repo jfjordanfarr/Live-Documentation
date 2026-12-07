@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/copy/keyboard.ts`
-- Generated At: 2026-12-04T13:34:41.270Z
+- File Bytes: 5334
+- Generated At: 2026-12-07T05:04:52.554Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/processMark.ts`
-- Generated At: 2026-12-05T03:56:36.386Z
+- File Bytes: 8902
+- Generated At: 2026-12-07T05:04:52.197Z
 
 ## Authored
 ### Purpose

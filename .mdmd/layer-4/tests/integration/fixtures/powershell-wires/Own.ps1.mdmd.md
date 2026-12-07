@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Own.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.149Z
+- File Bytes: 204
+- Generated At: 2026-12-07T05:04:58.138Z
 
 ## Authored
 ### Purpose

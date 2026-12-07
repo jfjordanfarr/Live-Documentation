@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/basic/expected/csharp-compiler.json`
-- Generated At: 2026-11-22T01:24:27.140Z
+- File Bytes: 4136
+- Generated At: 2026-12-07T05:04:58.805Z
 
 ## Authored
 ### Purpose

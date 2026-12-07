@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
-- Generated At: 2026-12-04T14:21:14.224Z
+- File Bytes: 15032
+- Generated At: 2026-12-07T05:04:52.497Z
 
 ## Authored
 ### Purpose
@@ -144,28 +145,28 @@ for seconds, so the page's scan moved to a worker and the turns went.
 
 #### `WorkspaceReads (interface)` {#symbol-workspacereads-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L195)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L197)
 
 ##### `WorkspaceReads (interface)` — Summary
 A run's reads: each file read once through the host, decoded once, and kept for the run.
 
 #### `BinaryTest` {#symbol-binarytest}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L203)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L207)
 
 ##### `BinaryTest` — Summary
 The run's one test of whether a file is binary, over its first `bytes` bytes (`isBinaryContent` in `archetype.ts`).
 
 #### `ReadsWatch` {#symbol-readswatch}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L209)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L213)
 
 ##### `ReadsWatch` — Summary
 What a run's reads tell of themselves as they go.
 
 #### `workspaceReads (function)` {#symbol-workspacereads-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L231)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L236)
 - Returns: [`WorkspaceReads`](#symbol-workspacereads-interface)
 - Parameters: `test`: [`BinaryTest`](#symbol-binarytest); `watch`: [`ReadsWatch`](#symbol-readswatch)
 

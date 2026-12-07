@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvDeadBranch.sql`
 - Entry: opening [`dbo.RvDeadBranch`](#symbol-dborvdeadbranch)
-- Generated At: 2026-12-03T12:53:33.348Z
+- File Bytes: 51
+- Generated At: 2026-12-07T05:04:59.198Z
 
 ## Authored
 ### Purpose

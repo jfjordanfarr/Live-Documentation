@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/shell-accessibility.spec.ts`
-- Generated At: 2026-11-19T21:10:24.215Z
+- File Bytes: 10684
+- Generated At: 2026-12-07T05:04:57.668Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphLabels.test.ts`
-- Generated At: 2026-12-01T16:33:58.044Z
+- File Bytes: 18465
+- Generated At: 2026-12-07T05:04:53.475Z
 
 ## Authored
 ### Purpose

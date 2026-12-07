@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/pan-zoom.ts`
-- Generated At: 2026-12-04T13:34:48.526Z
+- File Bytes: 10412
+- Generated At: 2026-12-07T05:04:54.785Z
 
 ## Authored
 ### Purpose
@@ -147,8 +148,3 @@ Starts a drag operation.
 - [`zoom-limits.CLOSEST_SCALE`](./zoom-limits.ts.mdmd.md#symbol-closest_scale)
 - [`zoom-limits.UNMEASURED_FLOOR`](./zoom-limits.ts.mdmd.md#symbol-unmeasured_floor)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

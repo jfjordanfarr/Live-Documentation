@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/basics/Cargo.toml`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:28.253Z
+- File Bytes: 74
+- Generated At: 2026-12-07T05:04:59.746Z
 
 ## Authored
 ### Purpose

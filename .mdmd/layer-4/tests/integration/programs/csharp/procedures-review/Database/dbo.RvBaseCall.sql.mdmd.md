@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvBaseCall.sql`
 - Entry: opening [`dbo.RvBaseCall`](#symbol-dborvbasecall)
-- Generated At: 2026-12-03T12:53:33.339Z
+- File Bytes: 49
+- Generated At: 2026-12-07T05:04:59.187Z
 
 ## Authored
 ### Purpose

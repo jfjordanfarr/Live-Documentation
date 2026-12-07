@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/world-map.spec.ts`
-- Generated At: 2026-11-22T07:12:59.481Z
+- File Bytes: 48886
+- Generated At: 2026-12-07T05:04:57.879Z
 
 ## Authored
 ### Purpose
@@ -39,6 +40,5 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
 - [`.mdmd/layer-3/world-map.mdmd.md`](../../../layer-3/world-map.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

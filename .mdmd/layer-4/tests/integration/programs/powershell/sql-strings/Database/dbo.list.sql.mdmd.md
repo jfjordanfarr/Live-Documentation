@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.list.sql`
 - Entry: opening [`dbo.list`](#symbol-dbolist)
-- Generated At: 2026-12-03T23:39:42.021Z
+- File Bytes: 50
+- Generated At: 2026-12-07T05:04:59.581Z
 
 ## Authored
 ### Purpose

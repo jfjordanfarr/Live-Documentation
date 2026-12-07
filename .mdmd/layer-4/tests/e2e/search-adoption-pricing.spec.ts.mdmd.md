@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/search-adoption-pricing.spec.ts`
-- Generated At: 2026-12-04T14:17:18.373Z
+- File Bytes: 9217
+- Generated At: 2026-12-07T05:04:57.638Z
 
 ## Authored
 ### Purpose

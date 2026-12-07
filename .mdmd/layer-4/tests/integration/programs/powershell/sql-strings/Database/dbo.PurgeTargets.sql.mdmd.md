@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.PurgeTargets.sql`
 - Entry: opening [`dbo.PurgeTargets`](#symbol-dbopurgetargets)
-- Generated At: 2026-12-04T05:22:11.943Z
+- File Bytes: 65
+- Generated At: 2026-12-07T05:04:59.573Z
 
 ## Authored
 ### Purpose

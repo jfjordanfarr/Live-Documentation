@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphRenderer.ts`
-- Generated At: 2026-12-04T15:48:51.935Z
+- File Bytes: 22117
+- Generated At: 2026-12-07T05:04:53.691Z
 
 ## Authored
 ### Purpose
@@ -38,21 +39,21 @@ Since 2026-11-20 the scene offers whoever observes it, as the browser cases do t
 ### Public Symbols
 #### `SPATIAL_DRAG_SLOP` {#symbol-spatial_drag_slop}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L15)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L16)
 
 ##### `SPATIAL_DRAG_SLOP` — Summary
 Mouse/touch motion within this CSS-pixel distance is still a click, shared with the view's press/hold handling.
 
 #### `SpatialRendererOptions` {#symbol-spatialrendereroptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L18)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L19)
 
 ##### `SpatialRendererOptions` — Summary
 The view owns motion and attention; this layer owns only their picture, camera and direct instance picking.
 
 #### `SpatialRenderer` {#symbol-spatialrenderer}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L31)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L32)
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode), [`SpatialDrawLink`](./forceGraphBatches.ts.mdmd.md#symbol-spatialdrawlink)
 
 ##### `SpatialRenderer` — Summary
@@ -74,6 +75,10 @@ A direct Three renderer with a bounded number of scene objects, irrespective of 
 - [`forceGraphCamera.CameraPoint`](./forceGraphCamera.ts.mdmd.md#symbol-camerapoint) (type-only)
 - [`forceGraphLayout.Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed) (type-only)
 - [`forceGraphLayout.SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode) (type-only)
+- [`forceGraphLighting.ClusterBounceLight`](./forceGraphLighting.ts.mdmd.md#symbol-clusterbouncelight) (type-only)
+- [`forceGraphLighting.WorldSky`](./forceGraphLighting.ts.mdmd.md#symbol-worldsky) (type-only)
+- [`forceGraphLighting.spatialLightRig`](./forceGraphLighting.ts.mdmd.md#symbol-spatiallightrig-function)
+- [`forceGraphLighting.worldSkyFromDataset`](./forceGraphLighting.ts.mdmd.md#symbol-worldskyfromdataset)
 - [`forceGraphResolution.FULL_SIZE`](./forceGraphResolution.ts.mdmd.md#symbol-full_size)
 - [`forceGraphResolution.WhileMoving`](./forceGraphResolution.ts.mdmd.md#symbol-whilemoving) (type-only)
 - [`forceGraphResolution.drawScale`](./forceGraphResolution.ts.mdmd.md#symbol-drawscale)
@@ -82,12 +87,11 @@ A direct Three renderer with a bounded number of scene objects, irrespective of 
 - [`forceGraphWrappers.WrapperHull`](./forceGraphWrappers.ts.mdmd.md#symbol-wrapperhull-interface) (type-only)
 - [`perspectiveBodies.SceneBody`](./perspectiveBodies.ts.mdmd.md#symbol-scenebody) (type-only)
 - [`perspectiveBodies.projectSpatialBodies`](./perspectiveBodies.ts.mdmd.md#symbol-projectspatialbodies)
-- `three` - `AmbientLight`, `DirectionalLight`, `PerspectiveCamera`, `Plane`, `Raycaster`, `Scene`, `Vector2`, `Vector3`, `WebGLRenderer`
+- `three` - `AmbientLight`, `DirectionalLight`, `HemisphereLight`, `PerspectiveCamera`, `Plane`, `Raycaster`, `Scene`, `Vector2`, `Vector3`, `WebGLRenderer`
 - `three/addons/controls/TrackballControls.js` - `TrackballControls`
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

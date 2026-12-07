@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- Generated At: 2026-12-06T05:59:58.687Z
+- File Bytes: 34686
+- Generated At: 2026-12-07T05:04:53.002Z
 
 ## Authored
 ### Purpose
@@ -91,7 +92,7 @@ Initialize the tuning panel with all slider and checkbox controls.
 
 #### `withholdThreeDLayout` {#symbol-withholdthreedlayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L516)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L526)
 
 ##### `withholdThreeDLayout` — Summary
 Where the browser cannot draw 3D (2026-11-21), the 3D layout's group is not offered, as the 3D control is not: its
@@ -103,7 +104,7 @@ once, when the browser is known to refuse WebGL, which may be after the page's f
 
 #### `withholdFirstCommitOrder` {#symbol-withholdfirstcommitorder}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L532)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L542)
 
 ##### `withholdFirstCommitOrder` — Summary
 Where the bundle carries no history (2026-11-22), the scan trial's first-commit order is not offered, since only a
@@ -127,6 +128,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`types.CHANGE_EMPHASES`](../types.ts.mdmd.md#symbol-change_emphases)
 - [`types.DIRECTION_MARKS`](../types.ts.mdmd.md#symbol-direction_marks)
 - [`types.ExplorerState`](../types.ts.mdmd.md#symbol-explorerstate) (type-only)
+- [`types.FLOW_POLARITIES`](../types.ts.mdmd.md#symbol-flow_polarities)
 - [`types.FRAME_CHOICES`](../types.ts.mdmd.md#symbol-frame_choices)
 - [`types.FRAMINGS`](../types.ts.mdmd.md#symbol-framings)
 - [`types.FrameChoice`](../types.ts.mdmd.md#symbol-framechoice) (type-only)
@@ -149,6 +151,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`template.tuning-control-resistance`](../../shared/template.html.mdmd.md#symbol-tuning-control-resistance)
 - [`template.tuning-direction-marks`](../../shared/template.html.mdmd.md#symbol-tuning-direction-marks)
 - [`template.tuning-force-charge`](../../shared/template.html.mdmd.md#symbol-tuning-force-charge)
+- [`template.tuning-force-flow-polarity`](../../shared/template.html.mdmd.md#symbol-tuning-force-flow-polarity)
 - [`template.tuning-force-group-wrappers`](../../shared/template.html.mdmd.md#symbol-tuning-force-group-wrappers)
 - [`template.tuning-force-scan-growth`](../../shared/template.html.mdmd.md#symbol-tuning-force-scan-growth)
 - [`template.tuning-force-scan-pace`](../../shared/template.html.mdmd.md#symbol-tuning-force-scan-pace)
@@ -191,9 +194,3 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`template.tuning-way-down`](../../shared/template.html.mdmd.md#symbol-tuning-way-down)
 - [`template.tuning-while-moving`](../../shared/template.html.mdmd.md#symbol-tuning-while-moving)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/package-modules.json`
-- Generated At: 2026-11-22T05:07:15.955Z
+- File Bytes: 1184
+- Generated At: 2026-12-07T05:04:58.338Z
 
 ## Authored
 ### Purpose

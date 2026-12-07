@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-same-bytes.spec.ts`
-- Generated At: 2026-12-03T11:40:32.600Z
+- File Bytes: 3753
+- Generated At: 2026-12-07T05:04:57.563Z
 
 ## Authored
 ### Purpose

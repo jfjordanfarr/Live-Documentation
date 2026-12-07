@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/Comment.ps1`
 - Entry: program
-- Generated At: 2026-12-03T23:39:42.038Z
+- File Bytes: 150
+- Generated At: 2026-12-07T05:04:59.588Z
 
 ## Authored
 ### Purpose

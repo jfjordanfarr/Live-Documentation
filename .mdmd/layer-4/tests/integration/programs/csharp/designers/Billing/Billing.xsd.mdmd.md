@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Billing/Billing.xsd`
-- Generated At: 2026-12-04T15:52:37.622Z
+- File Bytes: 6477
+- Generated At: 2026-12-07T05:04:58.821Z
 
 ## Authored
 ### Purpose

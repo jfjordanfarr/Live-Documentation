@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/wire-marks.test.ts`
-- Generated At: 2026-11-21T09:00:48.014Z
+- File Bytes: 4519
+- Generated At: 2026-12-07T05:04:54.889Z
 
 ## Authored
 ### Purpose

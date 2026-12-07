@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/cpp/rosetta/src/models.cpp`
-- Generated At: 2026-11-19T21:10:26.264Z
+- File Bytes: 603
+- Generated At: 2026-12-07T05:04:58.770Z
 
 ## Authored
 ### Purpose

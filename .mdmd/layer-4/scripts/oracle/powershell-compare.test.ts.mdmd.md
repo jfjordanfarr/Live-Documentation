@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/oracle/powershell-compare.test.ts`
-- Generated At: 2026-11-21T05:19:49.119Z
+- File Bytes: 4259
+- Generated At: 2026-12-07T05:04:56.175Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/windows-proof/scanning-page.spec.ts`
-- Generated At: 2026-12-05T15:24:38.064Z
+- File Bytes: 30181
+- Generated At: 2026-12-07T05:04:56.521Z
 
 ## Authored
 ### Purpose

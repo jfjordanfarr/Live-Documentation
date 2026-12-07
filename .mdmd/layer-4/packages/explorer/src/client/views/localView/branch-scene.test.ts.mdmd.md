@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/branch-scene.test.ts`
-- Generated At: 2026-11-30T15:37:35.032Z
+- File Bytes: 13056
+- Generated At: 2026-12-07T05:04:54.135Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scan-growth.spec.ts`
-- Generated At: 2026-11-22T01:53:31.399Z
+- File Bytes: 12730
+- Generated At: 2026-12-07T05:04:57.500Z
 
 ## Authored
 ### Purpose

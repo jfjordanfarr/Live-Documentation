@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/timeline.ts`
-- Generated At: 2026-11-30T19:26:30.835Z
+- File Bytes: 13831
+- Generated At: 2026-12-07T05:04:56.087Z
 
 ## Authored
 ### Purpose

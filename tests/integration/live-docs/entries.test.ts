@@ -57,10 +57,12 @@ describe("the Entry lines", () => {
 
   it("are written in the Metadata block with the manifest linked, where the parser reads them back", () => {
     const text = fs.readFileSync(path.join(workspace, graph.files["src/cli.ts"].docPath), "utf8");
+    const cliBytes = fs.statSync(path.join(workspace, "src/cli.ts")).size;
     expect(text).toContain([
       "- Code Path: `src/cli.ts`",
       "- Entry: command `demo` of [`package.json`](../package.json.md)",
       "- Entry: command `start` of [`package.json`](../package.json.md)",
+      `- File Bytes: ${cliBytes}`,
       "- Generated At: "
     ].join("\n"));
     expect(graph.files["src/cli.ts"].entries[0].declarer).toEqual({ label: "package.json", link: "../package.json.md" });

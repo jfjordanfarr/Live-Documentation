@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/generator.utf16.test.ts`
-- Generated At: 2026-11-19T22:40:12.792Z
+- File Bytes: 2211
+- Generated At: 2026-12-07T05:04:55.290Z
 
 ## Authored
 ### Purpose

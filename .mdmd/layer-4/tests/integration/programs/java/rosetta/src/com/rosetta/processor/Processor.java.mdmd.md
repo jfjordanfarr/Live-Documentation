@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/java/rosetta/src/com/rosetta/processor/Processor.java`
-- Generated At: 2026-11-19T21:10:27.500Z
+- File Bytes: 2229
+- Generated At: 2026-12-07T05:04:59.460Z
 
 ## Authored
 ### Purpose

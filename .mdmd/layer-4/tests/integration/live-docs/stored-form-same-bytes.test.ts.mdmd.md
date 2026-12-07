@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/stored-form-same-bytes.test.ts`
-- Generated At: 2026-12-03T11:40:33.337Z
+- File Bytes: 2508
+- Generated At: 2026-12-07T05:04:58.611Z
 
 ## Authored
 ### Purpose

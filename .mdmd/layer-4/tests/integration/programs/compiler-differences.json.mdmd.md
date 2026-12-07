@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/compiler-differences.json`
-- Generated At: 2026-11-23T00:34:57.561Z
+- File Bytes: 11505
+- Generated At: 2026-12-07T05:04:58.753Z
 
 ## Authored
 ### Purpose

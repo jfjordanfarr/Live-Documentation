@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/sampling.ts`
-- Generated At: 2026-11-19T21:10:12.232Z
+- File Bytes: 3511
+- Generated At: 2026-12-07T05:04:51.965Z
 
 ## Authored
 ### Purpose

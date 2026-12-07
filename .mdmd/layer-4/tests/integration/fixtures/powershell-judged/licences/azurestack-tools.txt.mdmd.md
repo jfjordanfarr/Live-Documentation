@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `tests/integration/fixtures/powershell-judged/licences/azurestack-tools.txt`
-- Generated At: 2026-12-04T15:54:51.474Z
+- File Bytes: 1075
+- Generated At: 2026-12-07T05:04:58.103Z
 
 ## Authored
 ### Purpose

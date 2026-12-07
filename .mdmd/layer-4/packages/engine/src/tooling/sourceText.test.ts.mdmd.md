@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/sourceText.test.ts`
-- Generated At: 2026-11-19T22:40:10.868Z
+- File Bytes: 5876
+- Generated At: 2026-12-07T05:04:52.482Z
 
 ## Authored
 ### Purpose

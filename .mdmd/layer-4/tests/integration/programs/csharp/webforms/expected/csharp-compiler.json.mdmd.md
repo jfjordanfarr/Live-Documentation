@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/webforms/expected/csharp-compiler.json`
-- Generated At: 2026-11-22T01:24:27.304Z
+- File Bytes: 1378
+- Generated At: 2026-12-07T05:04:59.366Z
 
 ## Authored
 ### Purpose

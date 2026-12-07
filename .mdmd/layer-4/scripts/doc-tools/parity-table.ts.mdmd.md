@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/parity-table.ts`
-- Generated At: 2026-11-22T13:53:11.185Z
+- File Bytes: 4841
+- Generated At: 2026-12-07T05:04:55.628Z
 
 ## Authored
 ### Purpose

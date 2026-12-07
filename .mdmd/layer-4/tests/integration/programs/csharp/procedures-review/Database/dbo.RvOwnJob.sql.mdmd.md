@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvOwnJob.sql`
 - Entry: opening [`dbo.RvOwnJob`](#symbol-dborvownjob)
-- Generated At: 2026-12-03T12:53:33.369Z
+- File Bytes: 47
+- Generated At: 2026-12-07T05:04:59.232Z
 
 ## Authored
 ### Purpose

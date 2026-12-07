@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/step-panel.ts`
-- Generated At: 2026-11-30T01:05:10.407Z
+- File Bytes: 15697
+- Generated At: 2026-12-07T05:04:52.710Z
 
 ## Authored
 ### Purpose
@@ -76,5 +77,4 @@ Make the panel and its dialog under their parent, hidden until synced.
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

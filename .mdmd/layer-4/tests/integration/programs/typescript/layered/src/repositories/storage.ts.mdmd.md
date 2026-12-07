@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/layered/src/repositories/storage.ts`
-- Generated At: 2026-11-19T21:10:28.500Z
+- File Bytes: 327
+- Generated At: 2026-12-07T05:04:59.822Z
 
 ## Authored
 ### Purpose

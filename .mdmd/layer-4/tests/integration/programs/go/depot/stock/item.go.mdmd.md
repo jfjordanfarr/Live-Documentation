@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/depot/stock/item.go`
-- Generated At: 2026-11-19T21:10:27.150Z
+- File Bytes: 310
+- Generated At: 2026-12-07T05:04:59.395Z
 
 ## Authored
 ### Purpose

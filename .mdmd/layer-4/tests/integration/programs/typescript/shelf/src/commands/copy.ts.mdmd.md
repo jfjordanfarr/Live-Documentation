@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/copy.ts`
-- Generated At: 2026-12-04T14:17:28.704Z
+- File Bytes: 325
+- Generated At: 2026-12-07T05:04:59.886Z
 
 ## Authored
 ### Purpose

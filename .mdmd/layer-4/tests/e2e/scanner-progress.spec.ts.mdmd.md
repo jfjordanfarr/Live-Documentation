@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-progress.spec.ts`
-- Generated At: 2026-12-03T10:13:37.570Z
+- File Bytes: 11577
+- Generated At: 2026-12-07T05:04:57.552Z
 
 ## Authored
 ### Purpose

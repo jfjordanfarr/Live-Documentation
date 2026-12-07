@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.minimalApis.ts`
-- Generated At: 2026-12-06T05:37:05.261Z
+- File Bytes: 51875
+- Generated At: 2026-12-07T05:04:50.693Z
 
 ## Authored
 ### Purpose
@@ -120,3 +121,8 @@ prefix. Only files that yield at least one composed endpoint or hub appear in th
 - [`openings.routeSegments`](../openings.ts.mdmd.md#symbol-routesegments)
 - [`openings.routeSymbolName`](../openings.ts.mdmd.md#symbol-routesymbolname)
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Cited By -->
+### Cited By
+- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
+<!-- LIVE-DOC:END Cited By -->

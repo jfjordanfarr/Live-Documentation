@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-worker-warning.test.ts`
-- Generated At: 2026-11-20T16:43:10.273Z
+- File Bytes: 4717
+- Generated At: 2026-12-07T05:04:58.403Z
 
 ## Authored
 ### Purpose

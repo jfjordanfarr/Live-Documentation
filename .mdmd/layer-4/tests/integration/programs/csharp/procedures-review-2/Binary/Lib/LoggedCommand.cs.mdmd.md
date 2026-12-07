@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Binary/Lib/LoggedCommand.cs`
-- Generated At: 2026-12-03T18:11:50.019Z
+- File Bytes: 547
+- Generated At: 2026-12-07T05:04:59.082Z
 
 ## Authored
 ### Purpose

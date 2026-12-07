@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/world-map-design.spec.ts`
-- Generated At: 2026-11-19T21:10:24.569Z
+- File Bytes: 7676
+- Generated At: 2026-12-07T05:04:57.845Z
 
 ## Authored
 ### Purpose
@@ -32,8 +33,3 @@ _No public symbols detected_
 - [`design-audit.truncations`](./design-audit.ts.mdmd.md#symbol-truncations)
 - [`still-picture.LOCAL_MAP`](./still-picture.ts.mdmd.md#symbol-local_map)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

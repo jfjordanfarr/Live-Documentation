@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
-- Generated At: 2026-12-05T05:03:11.472Z
+- File Bytes: 7580
+- Generated At: 2026-12-07T05:04:58.341Z
 
 ## Authored
 ### Purpose

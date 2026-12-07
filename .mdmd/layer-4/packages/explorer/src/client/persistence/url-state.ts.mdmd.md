@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/url-state.ts`
-- Generated At: 2026-11-19T21:10:14.320Z
+- File Bytes: 3469
+- Generated At: 2026-12-07T05:04:53.096Z
 
 ## Authored
 ### Purpose
@@ -63,8 +64,3 @@ Write view, subject, representation and 3D layout together, preserving paths and
 - [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`types.ViewName`](../types.ts.mdmd.md#symbol-viewname) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

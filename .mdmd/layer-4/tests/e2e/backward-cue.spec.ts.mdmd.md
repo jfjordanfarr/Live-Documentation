@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/backward-cue.spec.ts`
-- Generated At: 2026-12-06T23:57:54.598Z
+- File Bytes: 19935
+- Generated At: 2026-12-07T05:04:56.548Z
 
 ## Authored
 ### Purpose

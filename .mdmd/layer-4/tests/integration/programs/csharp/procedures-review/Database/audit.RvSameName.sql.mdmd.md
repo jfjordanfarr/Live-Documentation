@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/audit.RvSameName.sql`
 - Entry: opening [`audit.RvSameName`](#symbol-auditrvsamename)
-- Generated At: 2026-12-03T12:53:33.337Z
+- File Bytes: 72
+- Generated At: 2026-12-07T05:04:59.186Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/large-folder-warning.test.ts`
-- Generated At: 2026-12-05T03:56:37.085Z
+- File Bytes: 9945
+- Generated At: 2026-12-07T05:04:52.807Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-motion.ts`
-- Generated At: 2026-11-30T15:57:41.028Z
+- File Bytes: 7465
+- Generated At: 2026-12-07T05:04:53.995Z
 
 ## Authored
 ### Purpose

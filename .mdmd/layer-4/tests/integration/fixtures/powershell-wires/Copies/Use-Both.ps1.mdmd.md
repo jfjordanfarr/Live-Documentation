@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Copies/Use-Both.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.135Z
+- File Bytes: 110
+- Generated At: 2026-12-07T05:04:58.125Z
 
 ## Authored
 ### Purpose

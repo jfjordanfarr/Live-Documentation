@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/errors.ts`
-- Generated At: 2026-12-04T13:34:41.424Z
+- File Bytes: 4420
+- Generated At: 2026-12-07T05:04:52.605Z
 
 ## Authored
 ### Purpose
@@ -62,8 +63,3 @@ Installs a `window.error` listener that delegates to {@link reportFatalExplorerE
 - [`template.stats-line`](../shared/template.html.mdmd.md#symbol-stats-line)
 - [`template.views`](../shared/template.html.mdmd.md#symbol-views)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

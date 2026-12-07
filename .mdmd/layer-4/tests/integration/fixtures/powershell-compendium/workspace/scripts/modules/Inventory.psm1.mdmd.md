@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-compendium/workspace/scripts/modules/Inventory.psm1`
-- Generated At: 2026-11-19T21:10:25.334Z
+- File Bytes: 365
+- Generated At: 2026-12-07T05:04:58.088Z
 
 ## Authored
 ### Purpose

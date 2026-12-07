@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-documents.spec.ts`
-- Generated At: 2026-11-27T23:03:20.672Z
+- File Bytes: 10642
+- Generated At: 2026-12-07T05:04:56.854Z
 
 ## Authored
 ### Purpose

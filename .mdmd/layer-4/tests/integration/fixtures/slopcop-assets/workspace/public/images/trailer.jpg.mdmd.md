@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/slopcop-assets/workspace/public/images/trailer.jpg`
-- Generated At: 2026-11-19T21:10:25.470Z
+- File Bytes: 26
+- Generated At: 2026-12-07T05:04:58.225Z
 
 ## Authored
 ### Purpose

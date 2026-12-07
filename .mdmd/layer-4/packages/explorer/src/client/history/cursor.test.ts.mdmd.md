@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/history/cursor.test.ts`
-- Generated At: 2026-11-22T07:12:53.697Z
+- File Bytes: 4933
+- Generated At: 2026-12-07T05:04:52.621Z
 
 ## Authored
 ### Purpose

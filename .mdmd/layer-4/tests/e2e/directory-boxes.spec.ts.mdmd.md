@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/directory-boxes.spec.ts`
-- Generated At: 2026-12-03T08:53:26.050Z
+- File Bytes: 6018
+- Generated At: 2026-12-07T05:04:56.735Z
 
 ## Authored
 ### Purpose

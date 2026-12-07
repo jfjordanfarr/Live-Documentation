@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/scopes.ts`
-- Generated At: 2026-12-06T23:57:53.990Z
+- File Bytes: 5277
+- Generated At: 2026-12-07T05:04:55.810Z
 
 ## Authored
 ### Purpose

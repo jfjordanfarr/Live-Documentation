@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/sources-view.test.ts`
-- Generated At: 2026-12-05T15:27:04.374Z
+- File Bytes: 3681
+- Generated At: 2026-12-07T05:04:52.928Z
 
 ## Authored
 ### Purpose

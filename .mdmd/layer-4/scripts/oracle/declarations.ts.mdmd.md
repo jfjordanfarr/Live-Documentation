@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/declarations.ts`
-- Generated At: 2026-12-04T08:14:34.939Z
+- File Bytes: 12715
+- Generated At: 2026-12-07T05:04:56.141Z
 
 ## Authored
 ### Purpose

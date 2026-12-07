@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Portal/Models/PaymentResultModel.cs`
-- Generated At: 2026-11-19T21:10:26.729Z
+- File Bytes: 331
+- Generated At: 2026-12-07T05:04:58.923Z
 
 ## Authored
 ### Purpose

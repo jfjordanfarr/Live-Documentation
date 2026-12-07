@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-changes.ts`
-- Generated At: 2026-12-06T05:59:58.653Z
+- File Bytes: 3800
+- Generated At: 2026-12-07T05:04:52.969Z
 
 ## Authored
 ### Purpose
@@ -65,8 +66,3 @@ What the count beside Tuning's heading says to a screen reader and on hover.
 - [`local-storage.changedTuningFromDefaults`](../persistence/local-storage.ts.mdmd.md#symbol-changedtuningfromdefaults)
 - [`types.TuningConfig`](../types.ts.mdmd.md#symbol-tuningconfig) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

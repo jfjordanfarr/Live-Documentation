@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/oracle/powershell-edges.test.ts`
-- Generated At: 2026-11-22T07:12:57.964Z
+- File Bytes: 5180
+- Generated At: 2026-12-07T05:04:56.188Z
 
 ## Authored
 ### Purpose

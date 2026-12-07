@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.CommandLog.sql`
 - Entry: opening [`dbo.CommandLog`](#symbol-dbocommandlog)
-- Generated At: 2026-12-03T23:39:42.009Z
+- File Bytes: 56
+- Generated At: 2026-12-07T05:04:59.568Z
 
 ## Authored
 ### Purpose

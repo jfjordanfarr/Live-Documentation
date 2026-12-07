@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.ListOrderLines.sql`
 - Entry: opening [`dbo.ListOrderLines`](#symbol-dbolistorderlines)
-- Generated At: 2026-12-04T05:22:11.736Z
+- File Bytes: 112
+- Generated At: 2026-12-07T05:04:59.295Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/python/rosetta/src/test_pipeline.py`
-- Generated At: 2026-11-19T21:10:28.035Z
+- File Bytes: 1934
+- Generated At: 2026-12-07T05:04:59.672Z
 
 ## Authored
 ### Purpose

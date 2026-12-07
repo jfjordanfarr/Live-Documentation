@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/treeSitter.ts`
-- Generated At: 2026-12-04T13:34:37.680Z
+- File Bytes: 11465
+- Generated At: 2026-12-07T05:04:51.408Z
 
 ## Authored
 ### Purpose
@@ -155,5 +156,4 @@ the same in the text.
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
 - [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../../layer-3/engine-and-hosts.mdmd.md)
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

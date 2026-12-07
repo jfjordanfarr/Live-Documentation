@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/typescript.ts`
-- Generated At: 2026-11-22T07:12:51.668Z
+- File Bytes: 1500
+- Generated At: 2026-12-07T05:04:50.561Z
 
 ## Authored
 ### Purpose

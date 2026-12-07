@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Database/dbo.RealLoadByField.sql`
 - Entry: opening [`dbo.RealLoadByField`](#symbol-dborealloadbyfield)
-- Generated At: 2026-12-03T18:11:50.147Z
+- File Bytes: 74
+- Generated At: 2026-12-07T05:04:59.125Z
 
 ## Authored
 ### Purpose

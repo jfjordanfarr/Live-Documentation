@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/judgments.ts`
-- Generated At: 2026-11-22T04:50:14.798Z
+- File Bytes: 35669
+- Generated At: 2026-12-07T05:04:57.605Z
 
 ## Authored
 ### Purpose

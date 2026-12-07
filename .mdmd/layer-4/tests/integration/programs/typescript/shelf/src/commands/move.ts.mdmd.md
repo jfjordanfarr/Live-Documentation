@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/move.ts`
-- Generated At: 2026-12-04T14:17:28.778Z
+- File Bytes: 411
+- Generated At: 2026-12-07T05:04:59.933Z
 
 ## Authored
 ### Purpose

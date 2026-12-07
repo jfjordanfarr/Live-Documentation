@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/subtext.procedures.json`
-- Generated At: 2026-12-03T12:14:46.122Z
+- File Bytes: 47233
+- Generated At: 2026-12-07T05:04:56.342Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `tests/integration/fixtures/powershell-judged/licences/tsqlt.txt`
-- Generated At: 2026-12-04T15:54:51.486Z
+- File Bytes: 9246
+- Generated At: 2026-12-07T05:04:58.106Z
 
 ## Authored
 ### Purpose

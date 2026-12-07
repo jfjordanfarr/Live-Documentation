@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.CountOrders.sql`
 - Entry: opening [`dbo.CountOrders`](#symbol-dbocountorders)
-- Generated At: 2026-12-04T05:22:11.733Z
+- File Bytes: 74
+- Generated At: 2026-12-07T05:04:59.292Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/generator.unmappable.test.ts`
-- Generated At: 2026-11-19T22:40:12.787Z
+- File Bytes: 4627
+- Generated At: 2026-12-07T05:04:55.284Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/connection-geometry.ts`
-- Generated At: 2026-11-19T21:10:14.622Z
+- File Bytes: 16195
+- Generated At: 2026-12-07T05:04:53.302Z
 
 ## Authored
 ### Purpose
@@ -254,8 +255,3 @@ Merges multiple rectangles into their bounding box.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

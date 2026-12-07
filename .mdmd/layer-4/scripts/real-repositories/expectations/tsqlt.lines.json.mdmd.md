@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/tsqlt.lines.json`
-- Generated At: 2026-12-04T06:05:42.332Z
+- File Bytes: 4766
+- Generated At: 2026-12-07T05:04:56.344Z
 
 ## Authored
 ### Purpose

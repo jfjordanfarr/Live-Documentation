@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/prototype-names.test.ts`
-- Generated At: 2026-11-22T06:36:02.826Z
+- File Bytes: 4774
+- Generated At: 2026-12-07T05:04:53.101Z
 
 ## Authored
 ### Purpose

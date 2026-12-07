@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/icon-button.ts`
-- Generated At: 2026-12-05T15:48:43.781Z
+- File Bytes: 2219
+- Generated At: 2026-12-07T05:04:52.895Z
 
 ## Authored
 ### Purpose

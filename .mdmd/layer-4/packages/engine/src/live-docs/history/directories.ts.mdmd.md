@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/directories.ts`
-- Generated At: 2026-12-04T13:34:39.037Z
+- File Bytes: 4921
+- Generated At: 2026-12-07T05:04:51.837Z
 
 ## Authored
 ### Purpose

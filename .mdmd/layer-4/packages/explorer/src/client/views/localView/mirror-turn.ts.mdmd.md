@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/mirror-turn.ts`
-- Generated At: 2026-12-06T06:00:00.146Z
+- File Bytes: 6348
+- Generated At: 2026-12-07T05:04:54.737Z
 
 ## Authored
 ### Purpose

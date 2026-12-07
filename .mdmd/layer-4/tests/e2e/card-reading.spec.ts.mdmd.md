@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/card-reading.spec.ts`
-- Generated At: 2026-12-06T06:00:01.865Z
+- File Bytes: 4727
+- Generated At: 2026-12-07T05:04:56.620Z
 
 ## Authored
 ### Purpose

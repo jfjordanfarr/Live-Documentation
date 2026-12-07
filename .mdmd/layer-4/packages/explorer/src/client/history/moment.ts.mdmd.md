@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/moment.ts`
-- Generated At: 2026-11-19T21:10:13.176Z
+- File Bytes: 2783
+- Generated At: 2026-12-07T05:04:52.665Z
 
 ## Authored
 ### Purpose
@@ -43,5 +44,4 @@ The displayed commit's change facts, also usable over today's graph at the last 
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

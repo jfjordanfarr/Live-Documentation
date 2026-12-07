@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/leaveOut.oracle.test.ts`
-- Generated At: 2026-11-22T07:12:53.480Z
+- File Bytes: 12120
+- Generated At: 2026-12-07T05:04:52.340Z
 
 ## Authored
 ### Purpose

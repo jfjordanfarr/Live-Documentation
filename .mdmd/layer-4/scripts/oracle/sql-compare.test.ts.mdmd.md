@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/oracle/sql-compare.test.ts`
-- Generated At: 2026-11-21T04:55:42.476Z
+- File Bytes: 6211
+- Generated At: 2026-12-07T05:04:56.246Z
 
 ## Authored
 ### Purpose

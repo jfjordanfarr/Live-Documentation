@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/display-filters.spec.ts`
-- Generated At: 2026-12-05T22:18:49.953Z
+- File Bytes: 17128
+- Generated At: 2026-12-07T05:04:56.744Z
 
 ## Authored
 ### Purpose

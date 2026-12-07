@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/test/corpus/command_arguments.txt`
-- Generated At: 2026-12-04T15:54:19.050Z
+- File Bytes: 4516
+- Generated At: 2026-12-07T05:04:50.475Z
 
 ## Authored
 ### Purpose

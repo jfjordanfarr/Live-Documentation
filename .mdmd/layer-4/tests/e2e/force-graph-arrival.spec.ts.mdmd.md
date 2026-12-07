@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-arrival.spec.ts`
-- Generated At: 2026-12-03T18:59:14.683Z
+- File Bytes: 7664
+- Generated At: 2026-12-07T05:04:56.785Z
 
 ## Authored
 ### Purpose

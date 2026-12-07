@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/ruby/rosetta/lib/main.rb`
 - Entry: program
-- Generated At: 2026-11-19T21:10:28.155Z
+- File Bytes: 885
+- Generated At: 2026-12-07T05:04:59.709Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.SaveOrder.sql`
 - Entry: opening [`dbo.SaveOrder`](#symbol-dbosaveorder)
-- Generated At: 2026-12-03T12:17:23.556Z
+- File Bytes: 147
+- Generated At: 2026-12-07T05:04:59.311Z
 
 ## Authored
 ### Purpose

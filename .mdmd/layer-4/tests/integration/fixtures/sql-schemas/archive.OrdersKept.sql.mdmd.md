@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/archive.OrdersKept.sql`
-- Generated At: 2026-11-21T05:00:41.272Z
+- File Bytes: 217
+- Generated At: 2026-12-07T05:04:58.246Z
 
 ## Authored
 ### Purpose

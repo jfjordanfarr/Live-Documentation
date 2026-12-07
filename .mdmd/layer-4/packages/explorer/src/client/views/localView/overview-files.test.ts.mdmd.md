@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/overview-files.test.ts`
-- Generated At: 2026-12-04T04:47:12.274Z
+- File Bytes: 7408
+- Generated At: 2026-12-07T05:04:54.766Z
 
 ## Authored
 ### Purpose

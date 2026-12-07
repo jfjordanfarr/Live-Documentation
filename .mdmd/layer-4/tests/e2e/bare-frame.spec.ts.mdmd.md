@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/bare-frame.spec.ts`
-- Generated At: 2026-11-19T21:10:19.845Z
+- File Bytes: 7426
+- Generated At: 2026-12-07T05:04:56.555Z
 
 ## Authored
 ### Purpose

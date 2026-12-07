@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.ts`
-- Generated At: 2026-12-04T14:01:04.620Z
+- File Bytes: 9474
+- Generated At: 2026-12-07T05:04:51.794Z
 
 ## Authored
 ### Purpose

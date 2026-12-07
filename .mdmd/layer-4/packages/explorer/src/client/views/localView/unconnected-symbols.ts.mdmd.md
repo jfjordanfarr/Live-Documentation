@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/unconnected-symbols.ts`
-- Generated At: 2026-12-06T06:00:00.272Z
+- File Bytes: 12442
+- Generated At: 2026-12-07T05:04:54.861Z
 
 ## Authored
 ### Purpose
@@ -125,8 +126,3 @@ Every pill carries the exact row delta on click, zero inert pills are emitted, a
 - [`types.ExplorerGraphPayload`](../../../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`types.ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.ts`
-- Generated At: 2026-12-06T17:48:54.292Z
+- File Bytes: 87429
+- Generated At: 2026-12-07T05:04:53.803Z
 
 ## Authored
 ### Purpose
@@ -497,8 +498,3 @@ spokes rest. By the child's id; the containment links read are those between sho
 - [`forceGraphWrappers.VeiledDotSample`](./forceGraphWrappers.ts.mdmd.md#symbol-veileddotsample) (type-only)
 - [`directory-bands.parentDirectory`](./localView/directory-bands.ts.mdmd.md#symbol-parentdirectory)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

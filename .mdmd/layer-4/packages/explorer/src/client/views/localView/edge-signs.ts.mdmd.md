@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/edge-signs.ts`
-- Generated At: 2026-12-04T13:34:47.964Z
+- File Bytes: 2299
+- Generated At: 2026-12-07T05:04:54.610Z
 
 ## Authored
 ### Purpose

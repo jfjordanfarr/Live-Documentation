@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/coreUtils.ts`
-- Generated At: 2026-11-24T10:31:38.471Z
+- File Bytes: 11008
+- Generated At: 2026-12-07T05:04:51.580Z
 
 ## Authored
 ### Purpose

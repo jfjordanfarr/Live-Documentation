@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Extras/Two.ps1`
-- Generated At: 2026-11-21T02:25:26.146Z
+- File Bytes: 29
+- Generated At: 2026-12-07T05:04:58.135Z
 
 ## Authored
 ### Purpose

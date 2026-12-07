@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-12-06T23:57:53.480Z
+- File Bytes: 36109
+- Generated At: 2026-12-07T05:04:55.233Z
 
 ## Authored
 ### Purpose
@@ -295,6 +296,9 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-force-coupling-value` {#symbol-tuning-force-coupling-value}
+- Type: variable
+
+#### `tuning-force-flow-polarity` {#symbol-tuning-force-flow-polarity}
 - Type: variable
 
 #### `tuning-force-gravity` {#symbol-tuning-force-gravity}
@@ -622,5 +626,4 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

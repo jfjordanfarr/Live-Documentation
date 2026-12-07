@@ -6,7 +6,8 @@
 - Code Path: `tests/integration/programs/csharp/estate/Hub/App.config`
 - Entry: opening [`net.tcp://hub.onprem.example:8731/PaymentHub`](#symbol-nettcphubonpremexample8731paymenthub)
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:26.610Z
+- File Bytes: 944
+- Generated At: 2026-12-07T05:04:58.893Z
 
 ## Authored
 ### Purpose

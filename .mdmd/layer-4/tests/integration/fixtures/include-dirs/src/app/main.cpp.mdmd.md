@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/include-dirs/src/app/main.cpp`
 - Entry: program [`main`](#symbol-main)
-- Generated At: 2026-11-19T21:10:25.063Z
+- File Bytes: 531
+- Generated At: 2026-12-07T05:04:58.013Z
 
 ## Authored
 ### Purpose

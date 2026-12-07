@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/python/src/tally/__init__.py`
-- Generated At: 2026-11-19T21:10:25.205Z
+- File Bytes: 36
+- Generated At: 2026-12-07T05:04:58.062Z
 
 ## Authored
 ### Purpose

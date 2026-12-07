@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/queue-worker/workspace/Workers/TelemetryWorker.cs`
-- Generated At: 2026-11-19T21:10:25.358Z
+- File Bytes: 579
+- Generated At: 2026-12-07T05:04:58.185Z
 
 ## Authored
 ### Purpose

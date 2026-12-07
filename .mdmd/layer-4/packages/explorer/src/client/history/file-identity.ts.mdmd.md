@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/file-identity.ts`
-- Generated At: 2026-12-04T13:34:41.516Z
+- File Bytes: 3954
+- Generated At: 2026-12-07T05:04:52.633Z
 
 ## Authored
 ### Purpose

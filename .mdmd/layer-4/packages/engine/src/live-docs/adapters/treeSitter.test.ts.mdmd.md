@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/treeSitter.test.ts`
-- Generated At: 2026-12-04T17:42:30.010Z
+- File Bytes: 11793
+- Generated At: 2026-12-07T05:04:51.401Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/structure-on-pins.spec.ts`
-- Generated At: 2026-12-06T06:00:03.071Z
+- File Bytes: 18262
+- Generated At: 2026-12-07T05:04:57.767Z
 
 ## Authored
 ### Purpose

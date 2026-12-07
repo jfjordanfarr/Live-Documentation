@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/rosetta/expected/compiler-edges.json`
-- Generated At: 2026-11-19T21:10:27.226Z
+- File Bytes: 5135
+- Generated At: 2026-12-07T05:04:59.409Z
 
 ## Authored
 ### Purpose

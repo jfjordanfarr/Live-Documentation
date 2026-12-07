@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/document.fuzz.test.ts`
-- Generated At: 2026-12-04T17:59:13.049Z
+- File Bytes: 31703
+- Generated At: 2026-12-07T05:04:51.678Z
 
 ## Authored
 ### Purpose

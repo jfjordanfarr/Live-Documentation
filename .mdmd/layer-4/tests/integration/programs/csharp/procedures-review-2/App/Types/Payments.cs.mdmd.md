@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Types/Payments.cs`
-- Generated At: 2026-12-03T19:04:17.284Z
+- File Bytes: 245
+- Generated At: 2026-12-07T05:04:59.070Z
 
 ## Authored
 ### Purpose

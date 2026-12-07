@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/oracle/scip-edges.test.ts`
-- Generated At: 2026-11-22T07:12:58.023Z
+- File Bytes: 19812
+- Generated At: 2026-12-07T05:04:56.229Z
 
 ## Authored
 ### Purpose

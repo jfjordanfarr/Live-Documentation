@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/modular/src/pipeline.c`
-- Generated At: 2026-11-19T21:10:26.050Z
+- File Bytes: 776
+- Generated At: 2026-12-07T05:04:58.656Z
 
 ## Authored
 ### Purpose

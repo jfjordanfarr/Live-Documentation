@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-bands.ts`
-- Generated At: 2026-12-04T14:16:57.118Z
+- File Bytes: 10201
+- Generated At: 2026-12-07T05:04:54.539Z
 
 ## Authored
 ### Purpose

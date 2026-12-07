@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Aliases/Use-Aliases.ps1`
 - Entry: program
-- Generated At: 2026-11-21T07:29:14.944Z
+- File Bytes: 47
+- Generated At: 2026-12-07T05:04:58.109Z
 
 ## Authored
 ### Purpose

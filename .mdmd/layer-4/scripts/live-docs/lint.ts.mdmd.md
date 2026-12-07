@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/lint.ts`
 - Entry: command `live-docs:lint` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:57.825Z
+- File Bytes: 11120
+- Generated At: 2026-12-07T05:04:55.985Z
 
 ## Authored
 ### Purpose
@@ -49,8 +50,3 @@ _No public symbols detected_
 - [`cli.runCommand`](./cli.ts.mdmd.md#symbol-runcommand)
 - [`cli.workspaceFolder`](./cli.ts.mdmd.md#symbol-workspacefolder)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/slopcop.mdmd.md`](../../../layer-3/slopcop.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

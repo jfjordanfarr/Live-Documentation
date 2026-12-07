@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/live-docs/cli.test.ts`
-- Generated At: 2026-11-19T22:40:13.220Z
+- File Bytes: 8689
+- Generated At: 2026-12-07T05:04:55.865Z
 
 ## Authored
 ### Purpose

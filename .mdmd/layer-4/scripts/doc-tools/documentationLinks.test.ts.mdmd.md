@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/doc-tools/documentationLinks.test.ts`
-- Generated At: 2026-11-22T07:12:57.345Z
+- File Bytes: 4771
+- Generated At: 2026-12-07T05:04:55.598Z
 
 ## Authored
 ### Purpose

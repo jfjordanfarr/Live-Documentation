@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/names/App/Derived.cs`
-- Generated At: 2026-11-21T05:53:30.220Z
+- File Bytes: 126
+- Generated At: 2026-12-07T05:04:58.960Z
 
 ## Authored
 ### Purpose

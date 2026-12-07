@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/history/ticks.test.ts`
-- Generated At: 2026-11-22T07:12:53.238Z
+- File Bytes: 9726
+- Generated At: 2026-12-07T05:04:52.032Z
 
 ## Authored
 ### Purpose

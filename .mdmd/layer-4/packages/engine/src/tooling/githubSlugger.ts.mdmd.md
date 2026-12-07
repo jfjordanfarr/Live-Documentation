@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/githubSlugger.ts`
-- Generated At: 2026-11-19T22:40:10.825Z
+- File Bytes: 5122
+- Generated At: 2026-12-07T05:04:52.325Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/Ops.CreateBuildLog.sql`
 - Entry: opening [`Ops.CreateBuildLog`](#symbol-opscreatebuildlog)
-- Generated At: 2026-12-03T23:39:41.990Z
+- File Bytes: 67
+- Generated At: 2026-12-07T05:04:59.555Z
 
 ## Authored
 ### Purpose

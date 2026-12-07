@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/ladder-steps.test.ts`
-- Generated At: 2026-11-22T07:12:56.031Z
+- File Bytes: 11743
+- Generated At: 2026-12-07T05:04:54.687Z
 
 ## Authored
 ### Purpose

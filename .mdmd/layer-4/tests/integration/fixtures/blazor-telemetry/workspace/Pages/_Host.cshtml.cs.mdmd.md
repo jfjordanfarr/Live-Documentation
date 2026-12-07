@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/blazor-telemetry/workspace/Pages/_Host.cshtml.cs`
-- Generated At: 2026-11-19T21:10:24.788Z
+- File Bytes: 509
+- Generated At: 2026-12-07T05:04:57.920Z
 
 ## Authored
 ### Purpose

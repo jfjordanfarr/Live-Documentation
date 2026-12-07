@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/leftOutPaths.test.ts`
-- Generated At: 2026-12-03T18:02:54.216Z
+- File Bytes: 8401
+- Generated At: 2026-12-07T05:04:52.082Z
 
 ## Authored
 ### Purpose

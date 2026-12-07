@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.Shipments.sql`
 - Entry: opening [`dbo.Shipments`](#symbol-dboshipments)
-- Generated At: 2026-12-04T00:43:26.118Z
+- File Bytes: 55
+- Generated At: 2026-12-07T05:04:59.578Z
 
 ## Authored
 ### Purpose

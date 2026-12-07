@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/find.ts`
-- Generated At: 2026-12-06T07:26:43.324Z
+- File Bytes: 268
+- Generated At: 2026-12-07T05:04:59.907Z
 
 ## Authored
 ### Purpose

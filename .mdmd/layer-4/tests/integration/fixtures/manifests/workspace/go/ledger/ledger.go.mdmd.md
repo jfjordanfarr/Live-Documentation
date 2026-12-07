@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/go/ledger/ledger.go`
-- Generated At: 2026-11-19T21:10:25.153Z
+- File Bytes: 224
+- Generated At: 2026-12-07T05:04:58.049Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/levels/rockpool.json`
-- Generated At: 2026-11-19T21:10:28.685Z
+- File Bytes: 115
+- Generated At: 2026-12-07T05:05:00.001Z
 
 ## Authored
 ### Purpose

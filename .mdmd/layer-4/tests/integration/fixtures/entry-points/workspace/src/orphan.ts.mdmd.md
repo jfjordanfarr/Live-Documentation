@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/entry-points/workspace/src/orphan.ts`
-- Generated At: 2026-11-19T21:10:24.974Z
+- File Bytes: 146
+- Generated At: 2026-12-07T05:04:57.992Z
 
 ## Authored
 ### Purpose

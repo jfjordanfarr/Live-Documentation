@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphBackingMarks.test.ts`
-- Generated At: 2026-12-06T05:59:58.979Z
+- File Bytes: 7870
+- Generated At: 2026-12-07T05:04:53.333Z
 
 ## Authored
 ### Purpose

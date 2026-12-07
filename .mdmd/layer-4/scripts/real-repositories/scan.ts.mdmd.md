@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/scan.ts`
-- Generated At: 2026-12-04T15:54:44.413Z
+- File Bytes: 9520
+- Generated At: 2026-12-07T05:04:56.379Z
 
 ## Authored
 ### Purpose

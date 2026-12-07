@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/mirror-turn.test.ts`
-- Generated At: 2026-11-25T02:53:40.572Z
+- File Bytes: 7681
+- Generated At: 2026-12-07T05:04:54.734Z
 
 ## Authored
 ### Purpose

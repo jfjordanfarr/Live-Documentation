@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/basics/src/util.h`
-- Generated At: 2026-11-19T21:10:25.986Z
+- File Bytes: 510
+- Generated At: 2026-12-07T05:04:58.634Z
 
 ## Authored
 ### Purpose

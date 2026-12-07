@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-zero-hops.spec.ts`
-- Generated At: 2026-12-06T06:00:02.289Z
+- File Bytes: 26947
+- Generated At: 2026-12-07T05:04:57.035Z
 
 ## Authored
 ### Purpose

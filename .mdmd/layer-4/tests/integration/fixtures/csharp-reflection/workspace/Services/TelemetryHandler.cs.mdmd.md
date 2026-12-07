@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-reflection/workspace/Services/TelemetryHandler.cs`
-- Generated At: 2026-11-19T21:10:24.911Z
+- File Bytes: 153
+- Generated At: 2026-12-07T05:04:57.976Z
 
 ## Authored
 ### Purpose

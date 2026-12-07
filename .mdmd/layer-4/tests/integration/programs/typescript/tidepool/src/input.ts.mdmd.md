@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/input.ts`
-- Generated At: 2026-12-04T13:35:04.168Z
+- File Bytes: 871
+- Generated At: 2026-12-07T05:05:00.024Z
 
 ## Authored
 ### Purpose

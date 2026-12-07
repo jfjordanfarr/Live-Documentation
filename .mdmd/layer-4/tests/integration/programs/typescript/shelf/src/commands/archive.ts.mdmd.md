@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/archive.ts`
-- Generated At: 2026-12-04T14:17:28.690Z
+- File Bytes: 353
+- Generated At: 2026-12-07T05:04:59.868Z
 
 ## Authored
 ### Purpose

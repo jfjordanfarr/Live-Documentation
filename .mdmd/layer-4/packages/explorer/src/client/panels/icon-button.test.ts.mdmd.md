@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/icon-button.test.ts`
-- Generated At: 2026-12-05T04:01:21.058Z
+- File Bytes: 1400
+- Generated At: 2026-12-07T05:04:52.893Z
 
 ## Authored
 ### Purpose

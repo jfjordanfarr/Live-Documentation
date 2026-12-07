@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvSameName.sql`
 - Entry: opening [`dbo.RvSameName`](#symbol-dborvsamename)
-- Generated At: 2026-12-03T12:53:33.372Z
+- File Bytes: 53
+- Generated At: 2026-12-07T05:04:59.237Z
 
 ## Authored
 ### Purpose

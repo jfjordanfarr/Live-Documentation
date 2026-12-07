@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/wire-reach.test.ts`
-- Generated At: 2026-11-22T19:55:40.418Z
+- File Bytes: 2456
+- Generated At: 2026-12-07T05:04:54.896Z
 
 ## Authored
 ### Purpose

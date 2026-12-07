@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/wire-gathering.test.ts`
-- Generated At: 2026-11-19T21:10:17.161Z
+- File Bytes: 6401
+- Generated At: 2026-12-07T05:04:54.880Z
 
 ## Authored
 ### Purpose

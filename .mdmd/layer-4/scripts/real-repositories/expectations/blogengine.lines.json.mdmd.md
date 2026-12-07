@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/blogengine.lines.json`
-- Generated At: 2026-12-04T05:11:37.866Z
+- File Bytes: 10418
+- Generated At: 2026-12-07T05:04:56.322Z
 
 ## Authored
 ### Purpose

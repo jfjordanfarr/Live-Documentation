@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/oracle/powershell-verdicts.test.ts`
-- Generated At: 2026-11-22T07:12:57.997Z
+- File Bytes: 2930
+- Generated At: 2026-12-07T05:04:56.212Z
 
 ## Authored
 ### Purpose

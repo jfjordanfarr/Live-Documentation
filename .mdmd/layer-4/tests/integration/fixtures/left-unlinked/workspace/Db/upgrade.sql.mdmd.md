@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/left-unlinked/workspace/Db/upgrade.sql`
 - Entry: opening [`dbo.usp_Purge`](#symbol-dbousp_purge)
-- Generated At: 2026-12-04T17:59:21.387Z
+- File Bytes: 146
+- Generated At: 2026-12-07T05:04:58.038Z
 
 ## Authored
 ### Purpose

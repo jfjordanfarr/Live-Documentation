@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.hangfire.test.ts`
-- Generated At: 2026-11-19T21:10:09.270Z
+- File Bytes: 4902
+- Generated At: 2026-12-07T05:04:50.665Z
 
 ## Authored
 ### Purpose

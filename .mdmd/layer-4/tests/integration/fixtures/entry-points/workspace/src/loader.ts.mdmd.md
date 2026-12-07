@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/entry-points/workspace/src/loader.ts`
-- Generated At: 2026-12-04T13:34:59.927Z
+- File Bytes: 249
+- Generated At: 2026-12-07T05:04:57.990Z
 
 ## Authored
 ### Purpose

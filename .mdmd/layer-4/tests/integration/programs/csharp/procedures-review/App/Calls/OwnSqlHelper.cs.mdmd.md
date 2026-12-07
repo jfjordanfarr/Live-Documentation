@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/OwnSqlHelper.cs`
-- Generated At: 2026-12-03T20:09:45.300Z
+- File Bytes: 929
+- Generated At: 2026-12-07T05:04:59.151Z
 
 ## Authored
 ### Purpose

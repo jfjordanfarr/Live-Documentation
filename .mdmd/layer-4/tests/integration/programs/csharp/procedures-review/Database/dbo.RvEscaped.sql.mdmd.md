@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvEscaped.sql`
 - Entry: opening [`dbo.RvEscaped`](#symbol-dborvescaped)
-- Generated At: 2026-12-03T12:53:33.349Z
+- File Bytes: 48
+- Generated At: 2026-12-07T05:04:59.200Z
 
 ## Authored
 ### Purpose

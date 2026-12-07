@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/notes.sql`
 - Entry: opening [`dbo.ListNotes`](#symbol-dbolistnotes)
-- Generated At: 2026-12-04T13:37:08.257Z
+- File Bytes: 205
+- Generated At: 2026-12-07T05:04:58.257Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/generator.archetype.test.ts`
-- Generated At: 2026-11-21T02:28:43.983Z
+- File Bytes: 2309
+- Generated At: 2026-12-07T05:04:55.248Z
 
 ## Authored
 ### Purpose

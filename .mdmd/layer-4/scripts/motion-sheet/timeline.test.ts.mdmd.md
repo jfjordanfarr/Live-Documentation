@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/motion-sheet/timeline.test.ts`
-- Generated At: 2026-11-30T17:53:58.443Z
+- File Bytes: 10362
+- Generated At: 2026-12-07T05:04:56.081Z
 
 ## Authored
 ### Purpose

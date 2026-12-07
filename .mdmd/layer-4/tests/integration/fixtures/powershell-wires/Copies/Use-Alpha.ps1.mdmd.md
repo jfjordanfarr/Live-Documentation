@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Copies/Use-Alpha.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.133Z
+- File Bytes: 69
+- Generated At: 2026-12-07T05:04:58.123Z
 
 ## Authored
 ### Purpose

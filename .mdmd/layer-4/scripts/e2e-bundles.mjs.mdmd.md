@@ -6,7 +6,8 @@
 - Code Path: `scripts/e2e-bundles.mjs`
 - Entry: command `e2e:bundles` of [`package.json`](../package.json.mdmd.md)
 - Entry: command `test:e2e` of [`package.json`](../package.json.mdmd.md)
-- Generated At: 2026-12-04T14:17:04.497Z
+- File Bytes: 7390
+- Generated At: 2026-12-07T05:04:55.631Z
 
 ## Authored
 ### Purpose

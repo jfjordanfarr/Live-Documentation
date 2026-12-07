@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/motion-sheet/compare.test.ts`
-- Generated At: 2026-11-30T19:26:30.773Z
+- File Bytes: 6377
+- Generated At: 2026-12-07T05:04:56.022Z
 
 ## Authored
 ### Purpose

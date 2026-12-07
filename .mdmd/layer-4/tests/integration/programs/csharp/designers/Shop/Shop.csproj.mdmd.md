@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Shop/Shop.csproj`
 - Entry: tooling
-- Generated At: 2026-12-04T08:31:04.335Z
+- File Bytes: 127
+- Generated At: 2026-12-07T05:04:58.841Z
 
 ## Authored
 ### Purpose

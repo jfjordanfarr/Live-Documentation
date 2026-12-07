@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/names/expected/compiler-edges.json`
-- Generated At: 2026-11-21T07:28:52.350Z
+- File Bytes: 1746
+- Generated At: 2026-12-07T05:04:58.992Z
 
 ## Authored
 ### Purpose

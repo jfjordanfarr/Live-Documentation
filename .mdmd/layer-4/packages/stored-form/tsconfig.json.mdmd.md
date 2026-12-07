@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/tsconfig.json`
 - Entry: tooling
-- Generated At: 2026-12-04T04:29:40.999Z
+- File Bytes: 477
+- Generated At: 2026-12-07T05:04:55.551Z
 
 ## Authored
 ### Purpose

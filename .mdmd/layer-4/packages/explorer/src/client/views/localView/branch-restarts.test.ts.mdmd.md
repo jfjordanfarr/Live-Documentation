@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/branch-restarts.test.ts`
-- Generated At: 2026-11-22T07:12:55.319Z
+- File Bytes: 9624
+- Generated At: 2026-12-07T05:04:54.110Z
 
 ## Authored
 ### Purpose

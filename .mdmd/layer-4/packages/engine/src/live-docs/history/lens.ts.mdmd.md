@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/lens.ts`
-- Generated At: 2026-11-20T19:52:24.978Z
+- File Bytes: 4721
+- Generated At: 2026-12-07T05:04:51.908Z
 
 ## Authored
 ### Purpose

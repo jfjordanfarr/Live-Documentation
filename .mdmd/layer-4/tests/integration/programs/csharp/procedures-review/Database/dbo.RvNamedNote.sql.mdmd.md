@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvNamedNote.sql`
 - Entry: opening [`dbo.RvNamedNote`](#symbol-dborvnamednote)
-- Generated At: 2026-12-03T12:53:33.364Z
+- File Bytes: 50
+- Generated At: 2026-12-07T05:04:59.223Z
 
 ## Authored
 ### Purpose

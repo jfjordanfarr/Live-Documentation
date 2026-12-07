@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `packages/explorer/src/client/views/localView/__fixtures__/hub-91.json.gz`
-- Generated At: 2026-12-03T18:46:44.840Z
+- File Bytes: 196094
+- Generated At: 2026-12-07T05:04:53.956Z
 
 ## Authored
 ### Purpose

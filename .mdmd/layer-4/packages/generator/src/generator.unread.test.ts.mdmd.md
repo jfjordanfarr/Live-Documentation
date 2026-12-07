@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/generator.unread.test.ts`
-- Generated At: 2026-12-04T08:36:41.368Z
+- File Bytes: 2935
+- Generated At: 2026-12-07T05:04:55.288Z
 
 ## Authored
 ### Purpose

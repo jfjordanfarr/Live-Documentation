@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/merged-live-docs.ts`
-- Generated At: 2026-11-22T14:01:43.041Z
+- File Bytes: 7131
+- Generated At: 2026-12-07T05:04:55.624Z
 
 ## Authored
 ### Purpose

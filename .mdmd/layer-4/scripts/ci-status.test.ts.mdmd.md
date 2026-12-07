@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/ci-status.test.ts`
-- Generated At: 2026-12-04T04:37:52.831Z
+- File Bytes: 6290
+- Generated At: 2026-12-07T05:04:55.577Z
 
 ## Authored
 ### Purpose

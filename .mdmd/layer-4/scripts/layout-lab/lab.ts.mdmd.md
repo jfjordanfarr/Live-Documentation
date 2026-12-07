@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/lab.ts`
 - Entry: command `layout:lab` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T04:47:14.353Z
+- File Bytes: 29309
+- Generated At: 2026-12-07T05:04:55.747Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/tuning-reset.spec.ts`
-- Generated At: 2026-11-19T21:10:24.490Z
+- File Bytes: 10387
+- Generated At: 2026-12-07T05:04:57.773Z
 
 ## Authored
 ### Purpose

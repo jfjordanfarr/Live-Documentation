@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/palette.test.ts`
-- Generated At: 2026-12-06T05:59:58.557Z
+- File Bytes: 36143
+- Generated At: 2026-12-07T05:04:52.859Z
 
 ## Authored
 ### Purpose

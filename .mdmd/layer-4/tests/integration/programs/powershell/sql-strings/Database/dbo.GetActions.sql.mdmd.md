@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.GetActions.sql`
 - Entry: opening [`dbo.GetActions`](#symbol-dbogetactions)
-- Generated At: 2026-12-04T05:22:11.941Z
+- File Bytes: 63
+- Generated At: 2026-12-07T05:04:59.571Z
 
 ## Authored
 ### Purpose

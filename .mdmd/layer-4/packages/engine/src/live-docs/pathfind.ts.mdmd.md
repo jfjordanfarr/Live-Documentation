@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/pathfind.ts`
-- Generated At: 2026-12-04T17:33:14.476Z
+- File Bytes: 22650
+- Generated At: 2026-12-07T05:04:52.184Z
 
 ## Authored
 ### Purpose
@@ -330,6 +331,5 @@ once the `symbol-` prefix is removed and case ignored.
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
 - [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

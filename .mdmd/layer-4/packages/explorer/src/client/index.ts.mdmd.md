@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-06T23:57:51.254Z
+- File Bytes: 143818
+- Generated At: 2026-12-07T05:04:52.797Z
 
 ## Authored
 ### Purpose
@@ -256,5 +257,4 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

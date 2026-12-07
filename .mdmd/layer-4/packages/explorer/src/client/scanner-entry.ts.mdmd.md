@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-entry.ts`
 - Entry: declared
-- Generated At: 2026-12-05T03:56:37.505Z
+- File Bytes: 3813
+- Generated At: 2026-12-07T05:04:53.134Z
 
 ## Authored
 ### Purpose

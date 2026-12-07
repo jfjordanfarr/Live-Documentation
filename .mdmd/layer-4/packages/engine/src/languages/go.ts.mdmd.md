@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/go.ts`
-- Generated At: 2026-11-22T07:12:51.619Z
+- File Bytes: 3570
+- Generated At: 2026-12-07T05:04:50.527Z
 
 ## Authored
 ### Purpose

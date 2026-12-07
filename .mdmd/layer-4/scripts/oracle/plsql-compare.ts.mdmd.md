@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/plsql-compare.ts`
 - Entry: command `oracle:plsql` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T13:34:53.411Z
+- File Bytes: 17675
+- Generated At: 2026-12-07T05:04:56.166Z
 
 ## Authored
 ### Purpose

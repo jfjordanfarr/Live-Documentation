@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.RegisterExecution.sql`
 - Entry: opening [`dbo.RegisterExecution`](#symbol-dboregisterexecution)
-- Generated At: 2026-12-04T05:22:11.944Z
+- File Bytes: 94
+- Generated At: 2026-12-07T05:04:59.575Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `.github/workflows/npm-audit.yml`
-- Generated At: 2026-12-04T15:54:18.818Z
+- File Bytes: 1513
+- Generated At: 2026-12-07T05:04:50.408Z
 
 ## Authored
 ### Purpose

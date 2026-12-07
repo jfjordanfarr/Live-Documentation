@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/vitest-setup.ts`
-- Generated At: 2026-11-24T10:31:43.741Z
+- File Bytes: 582
+- Generated At: 2026-12-07T05:05:00.122Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/basic/expected/compiler-edges.json`
-- Generated At: 2026-11-19T21:10:28.430Z
+- File Bytes: 1321
+- Generated At: 2026-12-07T05:04:59.804Z
 
 ## Authored
 ### Purpose

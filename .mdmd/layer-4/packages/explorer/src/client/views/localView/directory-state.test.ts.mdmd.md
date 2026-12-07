@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/directory-state.test.ts`
-- Generated At: 2026-11-19T21:10:16.734Z
+- File Bytes: 1595
+- Generated At: 2026-12-07T05:04:54.602Z
 
 ## Authored
 ### Purpose

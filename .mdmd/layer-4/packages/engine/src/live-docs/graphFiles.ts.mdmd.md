@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/graphFiles.ts`
-- Generated At: 2026-12-04T13:34:38.815Z
+- File Bytes: 4740
+- Generated At: 2026-12-07T05:04:51.771Z
 
 ## Authored
 ### Purpose

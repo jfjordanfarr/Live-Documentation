@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/powershell-sql.test.ts`
-- Generated At: 2026-12-03T23:39:40.738Z
+- File Bytes: 4206
+- Generated At: 2026-12-07T05:04:58.534Z
 
 ## Authored
 ### Purpose

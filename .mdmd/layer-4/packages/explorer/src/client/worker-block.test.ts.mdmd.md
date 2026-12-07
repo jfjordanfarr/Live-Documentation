@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/worker-block.test.ts`
-- Generated At: 2026-12-05T03:56:40.312Z
+- File Bytes: 6759
+- Generated At: 2026-12-07T05:04:55.165Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scan-worker-entry.ts`
 - Entry: declared
-- Generated At: 2026-12-05T05:03:07.133Z
+- File Bytes: 1003
+- Generated At: 2026-12-07T05:04:53.119Z
 
 ## Authored
 ### Purpose

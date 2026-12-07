@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/webforms/WebForms.csproj`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:27.013Z
+- File Bytes: 361
+- Generated At: 2026-12-07T05:04:59.362Z
 
 ## Authored
 ### Purpose

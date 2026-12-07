@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/history/step-summary.test.ts`
-- Generated At: 2026-11-22T07:12:53.817Z
+- File Bytes: 10896
+- Generated At: 2026-12-07T05:04:52.717Z
 
 ## Authored
 ### Purpose

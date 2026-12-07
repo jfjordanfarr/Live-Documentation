@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/card-ladder-boxes.spec.ts`
-- Generated At: 2026-12-06T06:00:01.843Z
+- File Bytes: 4768
+- Generated At: 2026-12-07T05:04:56.602Z
 
 ## Authored
 ### Purpose
@@ -43,8 +44,3 @@ _No public symbols detected_
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)
 - [`still-picture.localMapStill`](./still-picture.ts.mdmd.md#symbol-localmapstill)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

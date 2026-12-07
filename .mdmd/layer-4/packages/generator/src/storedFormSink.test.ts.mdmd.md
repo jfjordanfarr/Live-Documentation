@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/storedFormSink.test.ts`
-- Generated At: 2026-11-25T06:09:17.359Z
+- File Bytes: 19070
+- Generated At: 2026-12-07T05:04:55.412Z
 
 ## Authored
 ### Purpose

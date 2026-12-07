@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/evaluate.ts`
-- Generated At: 2026-12-06T23:57:53.925Z
+- File Bytes: 19265
+- Generated At: 2026-12-07T05:04:55.732Z
 
 ## Authored
 ### Purpose

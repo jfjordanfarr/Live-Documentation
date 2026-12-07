@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Hub/PaymentHub.cs`
 - Entry: opening [`{http://estate.example/payments/hub}IPaymentHub`](#symbol-paymenthub)
-- Generated At: 2026-12-06T05:37:19.718Z
+- File Bytes: 1381
+- Generated At: 2026-12-07T05:04:58.898Z
 
 ## Authored
 ### Purpose

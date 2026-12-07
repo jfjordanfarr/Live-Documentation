@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/closed-looks.ts`
-- Generated At: 2026-12-06T05:59:59.824Z
+- File Bytes: 20752
+- Generated At: 2026-12-07T05:04:54.379Z
 
 ## Authored
 ### Purpose

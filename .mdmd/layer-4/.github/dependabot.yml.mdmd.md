@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `.github/dependabot.yml`
-- Generated At: 2026-12-04T15:54:18.793Z
+- File Bytes: 1287
+- Generated At: 2026-12-07T05:04:50.401Z
 
 ## Authored
 ### Purpose

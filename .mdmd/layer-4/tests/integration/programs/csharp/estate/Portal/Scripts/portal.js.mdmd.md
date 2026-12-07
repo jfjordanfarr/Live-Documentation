@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Portal/Scripts/portal.js`
-- Generated At: 2026-12-06T05:37:19.788Z
+- File Bytes: 1543
+- Generated At: 2026-12-07T05:04:58.934Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/layered/src/utils/format.ts`
-- Generated At: 2026-11-19T21:10:28.524Z
+- File Bytes: 219
+- Generated At: 2026-12-07T05:04:59.828Z
 
 ## Authored
 ### Purpose

@@ -16,7 +16,8 @@
 - Entry: opening [`dbo.BuiltNow`](#symbol-dbobuiltnow)
 - Entry: opening [`dbo.HelperText`](#symbol-dbohelpertext)
 - Entry: opening [`dbo.Changed`](#symbol-dbochanged)
-- Generated At: 2026-12-03T15:28:15.951Z
+- File Bytes: 672
+- Generated At: 2026-12-07T05:04:59.316Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/powershell.test.ts`
-- Generated At: 2026-11-22T07:12:52.214Z
+- File Bytes: 58034
+- Generated At: 2026-12-07T05:04:51.162Z
 
 ## Authored
 ### Purpose

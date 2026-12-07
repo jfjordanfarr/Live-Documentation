@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/corpora.test.ts`
-- Generated At: 2026-11-27T15:41:28.689Z
+- File Bytes: 5245
+- Generated At: 2026-12-07T05:04:56.292Z
 
 ## Authored
 ### Purpose

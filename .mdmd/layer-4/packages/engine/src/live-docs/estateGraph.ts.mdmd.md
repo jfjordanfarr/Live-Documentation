@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
-- Generated At: 2026-12-06T05:37:07.068Z
+- File Bytes: 13810
+- Generated At: 2026-12-07T05:04:51.739Z
 
 ## Authored
 ### Purpose
@@ -92,5 +93,6 @@ True when `inner` is the same folder as `outer` or lies inside it; the empty fol
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/boards.mdmd.md`](../../../../../layer-3/boards.mdmd.md)
+- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
 - [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../layer-3/world-map.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

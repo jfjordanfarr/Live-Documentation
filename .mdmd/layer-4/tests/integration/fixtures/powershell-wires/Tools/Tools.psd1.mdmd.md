@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Tools/Tools.psd1`
 - Entry: tooling
-- Generated At: 2026-11-21T02:25:26.157Z
+- File Bytes: 202
+- Generated At: 2026-12-07T05:04:58.144Z
 
 ## Authored
 ### Purpose

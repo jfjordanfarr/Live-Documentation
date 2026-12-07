@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-backing-marks.spec.ts`
-- Generated At: 2026-12-06T06:00:02.030Z
+- File Bytes: 15910
+- Generated At: 2026-12-07T05:04:56.794Z
 
 ## Authored
 ### Purpose

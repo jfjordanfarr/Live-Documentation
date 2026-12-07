@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/graph-search.ts`
-- Generated At: 2026-12-03T18:30:50.478Z
+- File Bytes: 18399
+- Generated At: 2026-12-07T05:04:53.202Z
 
 ## Authored
 ### Purpose
@@ -228,5 +229,4 @@ a fold.
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

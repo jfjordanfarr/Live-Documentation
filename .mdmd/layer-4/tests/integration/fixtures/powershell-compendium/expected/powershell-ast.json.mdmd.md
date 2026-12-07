@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-compendium/expected/powershell-ast.json`
-- Generated At: 2026-11-21T07:51:41.076Z
+- File Bytes: 17527
+- Generated At: 2026-12-07T05:04:58.078Z
 
 ## Authored
 ### Purpose

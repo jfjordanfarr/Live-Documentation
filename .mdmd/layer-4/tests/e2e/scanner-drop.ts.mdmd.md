@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-drop.ts`
-- Generated At: 2026-12-04T13:34:58.383Z
+- File Bytes: 2987
+- Generated At: 2026-12-07T05:04:57.515Z
 
 ## Authored
 ### Purpose

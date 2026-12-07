@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.dependencies.unit.test.ts`
-- Generated At: 2026-11-21T02:51:58.715Z
+- File Bytes: 10140
+- Generated At: 2026-12-07T05:04:50.662Z
 
 ## Authored
 ### Purpose

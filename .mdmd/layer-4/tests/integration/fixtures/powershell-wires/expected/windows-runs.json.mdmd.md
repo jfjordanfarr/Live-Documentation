@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/expected/windows-runs.json`
-- Generated At: 2026-11-21T19:30:06.858Z
+- File Bytes: 659
+- Generated At: 2026-12-07T05:04:58.165Z
 
 ## Authored
 ### Purpose

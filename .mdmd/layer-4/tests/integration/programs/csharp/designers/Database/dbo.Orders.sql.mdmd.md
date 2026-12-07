@@ -7,7 +7,8 @@
 - Entry: opening [`dbo.Consignments`](#symbol-dboconsignments)
 - Entry: opening [`dbo.Order Details`](#symbol-dboorder-details)
 - Entry: opening [`dbo.vw_OrderSummary`](#symbol-dbovw_ordersummary)
-- Generated At: 2026-12-04T07:08:09.117Z
+- File Bytes: 366
+- Generated At: 2026-12-07T05:04:58.825Z
 
 ## Authored
 ### Purpose

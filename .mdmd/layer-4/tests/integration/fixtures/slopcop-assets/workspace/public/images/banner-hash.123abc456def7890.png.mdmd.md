@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/slopcop-assets/workspace/public/images/banner-hash.123abc456def7890.png`
-- Generated At: 2026-11-19T21:10:25.441Z
+- File Bytes: 25
+- Generated At: 2026-12-07T05:04:58.210Z
 
 ## Authored
 ### Purpose

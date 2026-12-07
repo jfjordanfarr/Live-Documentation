@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/summary.ts`
-- Generated At: 2026-11-22T07:12:53.223Z
+- File Bytes: 14728
+- Generated At: 2026-12-07T05:04:52.012Z
 
 ## Authored
 ### Purpose

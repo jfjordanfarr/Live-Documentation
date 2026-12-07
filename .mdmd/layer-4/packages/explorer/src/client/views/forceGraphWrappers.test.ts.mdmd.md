@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphWrappers.test.ts`
-- Generated At: 2026-12-06T05:59:59.426Z
+- File Bytes: 19677
+- Generated At: 2026-12-07T05:04:53.926Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/blazor-telemetry/workspace/appsettings.json`
-- Generated At: 2026-11-19T21:10:24.795Z
+- File Bytes: 142
+- Generated At: 2026-12-07T05:04:57.922Z
 
 ## Authored
 ### Purpose

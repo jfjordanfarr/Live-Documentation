@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/appleseed.procedures.json`
-- Generated At: 2026-12-03T12:14:46.112Z
+- File Bytes: 67668
+- Generated At: 2026-12-07T05:04:56.315Z
 
 ## Authored
 ### Purpose

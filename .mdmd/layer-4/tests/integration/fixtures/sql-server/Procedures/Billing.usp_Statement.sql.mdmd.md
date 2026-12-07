@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-server/Procedures/Billing.usp_Statement.sql`
 - Entry: opening [`Billing.usp_Statement`](#symbol-billingusp_statement)
-- Generated At: 2026-11-21T02:15:35.138Z
+- File Bytes: 1631
+- Generated At: 2026-12-07T05:04:58.270Z
 
 ## Authored
 ### Purpose

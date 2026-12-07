@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
-- Generated At: 2026-12-04T15:54:38.850Z
+- File Bytes: 11926
+- Generated At: 2026-12-07T05:04:55.196Z
 
 ## Authored
 ### Purpose
@@ -52,7 +53,7 @@ How many steps {@link explorerGraphSteps} takes for each file: one in each of it
 
 #### `documentedReferences` {#symbol-documentedreferences}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L229)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L230)
 
 ##### `documentedReferences` — Summary
 How many documented references the links carry between two files of the
@@ -77,8 +78,3 @@ places in the Explorer give the number differently (2026-10-30).
 - [`types.ExplorerPublicSymbol`](./types.ts.mdmd.md#symbol-explorerpublicsymbol) (type-only)
 - [`types.ExplorerTypeReference`](./types.ts.mdmd.md#symbol-explorertypereference) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

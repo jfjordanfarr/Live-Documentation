@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/wire-reach.ts`
-- Generated At: 2026-11-22T19:55:40.423Z
+- File Bytes: 3211
+- Generated At: 2026-12-07T05:04:54.899Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/PlSqlEmitter.java`
 - Entry: program [`main`](#symbol-main)
-- Generated At: 2026-11-21T02:15:32.512Z
+- File Bytes: 10884
+- Generated At: 2026-12-07T05:04:56.091Z
 
 ## Authored
 ### Purpose

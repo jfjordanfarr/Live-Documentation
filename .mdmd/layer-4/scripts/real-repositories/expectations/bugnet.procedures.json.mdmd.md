@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/bugnet.procedures.json`
-- Generated At: 2026-12-03T19:04:13.686Z
+- File Bytes: 71112
+- Generated At: 2026-12-07T05:04:56.329Z
 
 ## Authored
 ### Purpose

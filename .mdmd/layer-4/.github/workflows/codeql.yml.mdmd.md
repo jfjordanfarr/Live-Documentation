@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `.github/workflows/codeql.yml`
-- Generated At: 2026-12-04T15:54:18.814Z
+- File Bytes: 764
+- Generated At: 2026-12-07T05:04:50.406Z
 
 ## Authored
 ### Purpose

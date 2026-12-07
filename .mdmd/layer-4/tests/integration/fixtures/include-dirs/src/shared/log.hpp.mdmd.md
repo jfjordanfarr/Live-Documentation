@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/include-dirs/src/shared/log.hpp`
-- Generated At: 2026-11-19T21:10:25.103Z
+- File Bytes: 160
+- Generated At: 2026-12-07T05:04:58.023Z
 
 ## Authored
 ### Purpose

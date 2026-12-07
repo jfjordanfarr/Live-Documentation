@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/render/canvas.ts`
-- Generated At: 2026-11-19T21:10:28.818Z
+- File Bytes: 1011
+- Generated At: 2026-12-07T05:05:00.034Z
 
 ## Authored
 ### Purpose

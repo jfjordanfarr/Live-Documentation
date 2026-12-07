@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/containedSphere.test.ts`
-- Generated At: 2026-11-19T21:10:14.636Z
+- File Bytes: 4422
+- Generated At: 2026-12-07T05:04:53.308Z
 
 ## Authored
 ### Purpose

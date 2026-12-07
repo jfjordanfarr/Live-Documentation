@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphWrappers.ts`
-- Generated At: 2026-12-06T17:48:54.406Z
+- File Bytes: 22655
+- Generated At: 2026-12-07T05:04:53.937Z
 
 ## Authored
 ### Purpose
@@ -198,8 +199,3 @@ How long a wrapper takes to burst open, and how much it grows as it does.
 - `three` - `Vector3`
 - `three/addons/math/ConvexHull.js` - `ConvexHull`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

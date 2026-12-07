@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-routing.ts`
-- Generated At: 2026-11-19T21:10:16.004Z
+- File Bytes: 5417
+- Generated At: 2026-12-07T05:04:54.126Z
 
 ## Authored
 ### Purpose
@@ -116,8 +117,3 @@ which a bundle's shared run reads by index.
 ### Dependencies
 - [`types.BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

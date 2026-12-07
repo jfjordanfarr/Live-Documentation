@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-context-lost.spec.ts`
-- Generated At: 2026-12-04T15:49:04.987Z
+- File Bytes: 8647
+- Generated At: 2026-12-07T05:04:56.817Z
 
 ## Authored
 ### Purpose

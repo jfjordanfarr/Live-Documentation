@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-ast.ps1`
 - Entry: program
-- Generated At: 2026-11-21T07:29:12.332Z
+- File Bytes: 61693
+- Generated At: 2026-12-07T05:04:56.170Z
 
 ## Authored
 ### Purpose

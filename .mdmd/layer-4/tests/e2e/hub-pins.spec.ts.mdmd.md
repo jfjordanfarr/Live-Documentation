@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/hub-pins.spec.ts`
-- Generated At: 2026-12-04T11:21:13.043Z
+- File Bytes: 20899
+- Generated At: 2026-12-07T05:04:57.118Z
 
 ## Authored
 ### Purpose

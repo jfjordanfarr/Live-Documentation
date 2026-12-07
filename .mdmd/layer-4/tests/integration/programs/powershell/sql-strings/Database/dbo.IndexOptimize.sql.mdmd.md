@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.IndexOptimize.sql`
 - Entry: opening [`dbo.IndexOptimize`](#symbol-dboindexoptimize)
-- Generated At: 2026-12-03T23:39:42.014Z
+- File Bytes: 66
+- Generated At: 2026-12-07T05:04:59.572Z
 
 ## Authored
 ### Purpose

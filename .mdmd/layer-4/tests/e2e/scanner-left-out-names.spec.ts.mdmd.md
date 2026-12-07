@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-left-out-names.spec.ts`
-- Generated At: 2026-12-03T19:37:12.960Z
+- File Bytes: 10258
+- Generated At: 2026-12-07T05:04:57.532Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/motion-sheet/browser.test.ts`
-- Generated At: 2026-11-30T16:59:35.727Z
+- File Bytes: 2748
+- Generated At: 2026-12-07T05:04:56.011Z
 
 ## Authored
 ### Purpose

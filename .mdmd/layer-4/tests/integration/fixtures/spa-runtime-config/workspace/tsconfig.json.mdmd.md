@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/spa-runtime-config/workspace/tsconfig.json`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:25.532Z
+- File Bytes: 263
+- Generated At: 2026-12-07T05:04:58.241Z
 
 ## Authored
 ### Purpose

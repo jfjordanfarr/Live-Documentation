@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/expected/compiler-edges.json`
-- Generated At: 2026-11-21T19:30:06.838Z
+- File Bytes: 6115
+- Generated At: 2026-12-07T05:04:58.149Z
 
 ## Authored
 ### Purpose

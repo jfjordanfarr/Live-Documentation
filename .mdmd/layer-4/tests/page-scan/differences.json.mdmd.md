@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/page-scan/differences.json`
-- Generated At: 2026-11-22T02:30:00.425Z
+- File Bytes: 50
+- Generated At: 2026-12-07T05:05:00.096Z
 
 ## Authored
 ### Purpose

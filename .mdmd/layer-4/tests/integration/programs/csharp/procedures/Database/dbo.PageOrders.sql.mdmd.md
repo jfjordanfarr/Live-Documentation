@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.PageOrders.sql`
 - Entry: opening [`dbo.PageOrders`](#symbol-dbopageorders)
-- Generated At: 2026-12-04T05:22:11.741Z
+- File Bytes: 150
+- Generated At: 2026-12-07T05:04:59.302Z
 
 ## Authored
 ### Purpose

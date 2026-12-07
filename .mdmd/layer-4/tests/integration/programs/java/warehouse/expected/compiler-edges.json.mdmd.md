@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/java/warehouse/expected/compiler-edges.json`
-- Generated At: 2026-11-19T21:10:27.605Z
+- File Bytes: 11019
+- Generated At: 2026-12-07T05:04:59.490Z
 
 ## Authored
 ### Purpose

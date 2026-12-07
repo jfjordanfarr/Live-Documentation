@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/build.sh`
-- Generated At: 2026-12-04T15:54:18.992Z
+- File Bytes: 3365
+- Generated At: 2026-12-07T05:04:50.456Z
 
 ## Authored
 ### Purpose

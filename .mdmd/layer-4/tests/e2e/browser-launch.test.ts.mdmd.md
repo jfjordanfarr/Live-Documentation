@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/browser-launch.test.ts`
-- Generated At: 2026-12-03T23:21:58.470Z
+- File Bytes: 3019
+- Generated At: 2026-12-07T05:04:56.565Z
 
 ## Authored
 ### Purpose

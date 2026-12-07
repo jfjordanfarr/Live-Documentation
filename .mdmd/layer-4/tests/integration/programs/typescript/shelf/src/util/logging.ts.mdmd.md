@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/util/logging.ts`
-- Generated At: 2026-12-04T14:17:28.899Z
+- File Bytes: 290
+- Generated At: 2026-12-07T05:04:59.973Z
 
 ## Authored
 ### Purpose

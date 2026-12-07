@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-workers.test.ts`
-- Generated At: 2026-11-22T07:12:59.857Z
+- File Bytes: 46791
+- Generated At: 2026-12-07T05:04:58.418Z
 
 ## Authored
 ### Purpose

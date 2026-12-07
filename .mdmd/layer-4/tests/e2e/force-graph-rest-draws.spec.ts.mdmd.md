@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-rest-draws.spec.ts`
-- Generated At: 2026-12-04T20:17:20.171Z
+- File Bytes: 9826
+- Generated At: 2026-12-07T05:04:56.950Z
 
 ## Authored
 ### Purpose

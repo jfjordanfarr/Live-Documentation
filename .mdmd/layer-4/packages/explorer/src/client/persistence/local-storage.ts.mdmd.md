@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/local-storage.ts`
-- Generated At: 2026-12-06T23:57:51.473Z
+- File Bytes: 28239
+- Generated At: 2026-12-07T05:04:53.072Z
 
 ## Authored
 ### Purpose
@@ -227,6 +228,7 @@ Inspecting a different file never replaces the remembered subject.
 - [`types.DIRECTORY_LAYOUTS`](../types.ts.mdmd.md#symbol-directory_layouts)
 - [`types.DiscoveryTarget`](../types.ts.mdmd.md#symbol-discoverytarget) (type-only)
 - [`types.ExplorerFilters`](../types.ts.mdmd.md#symbol-explorerfilters) (type-only)
+- [`types.FLOW_POLARITIES`](../types.ts.mdmd.md#symbol-flow_polarities)
 - [`types.FRAME_CHOICES`](../types.ts.mdmd.md#symbol-frame_choices)
 - [`types.FRAMINGS`](../types.ts.mdmd.md#symbol-framings)
 - [`types.HISTORY_GRANULARITIES`](../types.ts.mdmd.md#symbol-history_granularities)
@@ -248,9 +250,3 @@ Inspecting a different file never replaces the remembered subject.
 - [`camera-intent.ARRIVAL_REST_S`](../views/localView/camera-intent.ts.mdmd.md#symbol-arrival_rest_s)
 - [`cycle-order.DEFAULT_RETURN_COST`](../views/localView/cycle-order.ts.mdmd.md#symbol-default_return_cost)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

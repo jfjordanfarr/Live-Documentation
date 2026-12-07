@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/manifests/workspace/rust/stock/src/lib.rs`
 - Entry: module of [`tests/integration/fixtures/manifests/workspace/rust/stock/Cargo.toml`](../Cargo.toml.mdmd.md)
-- Generated At: 2026-11-19T21:10:25.232Z
+- File Bytes: 132
+- Generated At: 2026-12-07T05:04:58.068Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/cli/main.ts`
 - Entry: command `shelf` of [`tests/integration/programs/typescript/shelf/package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T14:17:28.672Z
+- File Bytes: 485
+- Generated At: 2026-12-07T05:04:59.861Z
 
 ## Authored
 ### Purpose

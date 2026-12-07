@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/project.ts`
-- Generated At: 2026-12-04T15:51:30.649Z
+- File Bytes: 8709
+- Generated At: 2026-12-07T05:04:51.223Z
 
 ## Authored
 ### Purpose
@@ -82,5 +83,4 @@ The name the referenced project publishes, from the index when it is there, else
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-- [`.mdmd/layer-3/polyglot-adapters.mdmd.md`](../../../../../../layer-3/polyglot-adapters.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/markdown.ts`
-- Generated At: 2026-12-04T13:34:42.244Z
+- File Bytes: 14447
+- Generated At: 2026-12-07T05:04:52.843Z
 
 ## Authored
 ### Purpose
@@ -86,5 +87,4 @@ How many tokens the renderer has walked since it was loaded, for the test that h
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

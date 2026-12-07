@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/expected/designer-edges.json`
-- Generated At: 2026-12-04T08:31:04.364Z
+- File Bytes: 7668
+- Generated At: 2026-12-07T05:04:58.851Z
 
 ## Authored
 ### Purpose

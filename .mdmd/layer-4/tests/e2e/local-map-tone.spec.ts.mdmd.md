@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-tone.spec.ts`
-- Generated At: 2026-11-22T02:10:45.901Z
+- File Bytes: 17162
+- Generated At: 2026-12-07T05:04:57.378Z
 
 ## Authored
 ### Purpose

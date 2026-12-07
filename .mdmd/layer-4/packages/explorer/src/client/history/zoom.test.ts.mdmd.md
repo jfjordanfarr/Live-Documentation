@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/history/zoom.test.ts`
-- Generated At: 2026-11-19T21:10:13.427Z
+- File Bytes: 4257
+- Generated At: 2026-12-07T05:04:52.741Z
 
 ## Authored
 ### Purpose

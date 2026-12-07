@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/fixture.ts`
-- Generated At: 2026-11-27T17:35:21.761Z
+- File Bytes: 1905
+- Generated At: 2026-12-07T05:04:56.151Z
 
 ## Authored
 ### Purpose

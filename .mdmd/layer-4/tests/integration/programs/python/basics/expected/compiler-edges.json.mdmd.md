@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/basics/expected/compiler-edges.json`
-- Generated At: 2026-11-19T21:10:27.809Z
+- File Bytes: 571
+- Generated At: 2026-12-07T05:04:59.608Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/type-only-names.test.ts`
-- Generated At: 2026-11-22T07:13:00.073Z
+- File Bytes: 9626
+- Generated At: 2026-12-07T05:04:58.620Z
 
 ## Authored
 ### Purpose

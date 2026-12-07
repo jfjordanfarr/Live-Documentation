@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/Run.ps1`
 - Entry: program
-- Generated At: 2026-12-03T23:39:42.047Z
+- File Bytes: 728
+- Generated At: 2026-12-07T05:04:59.605Z
 
 ## Authored
 ### Purpose

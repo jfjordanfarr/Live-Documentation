@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs`
 - Entry: opening [`{http://estate.example/payments/service}IPaymentService`](#symbol-paymentservice)
-- Generated At: 2026-12-06T05:37:19.742Z
+- File Bytes: 1322
+- Generated At: 2026-12-07T05:04:58.910Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/layout-grid.test.ts`
-- Generated At: 2026-11-30T16:25:46.912Z
+- File Bytes: 1011
+- Generated At: 2026-12-07T05:04:54.696Z
 
 ## Authored
 ### Purpose

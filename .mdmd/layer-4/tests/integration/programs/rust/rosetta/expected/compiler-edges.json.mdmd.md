@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/rosetta/expected/compiler-edges.json`
-- Generated At: 2026-11-19T21:10:28.287Z
+- File Bytes: 5149
+- Generated At: 2026-12-07T05:04:59.761Z
 
 ## Authored
 ### Purpose

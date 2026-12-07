@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/history/rows.test.ts`
-- Generated At: 2026-11-22T07:12:53.147Z
+- File Bytes: 13672
+- Generated At: 2026-12-07T05:04:51.938Z
 
 ## Authored
 ### Purpose

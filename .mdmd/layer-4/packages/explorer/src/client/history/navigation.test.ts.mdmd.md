@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/history/navigation.test.ts`
-- Generated At: 2026-11-19T21:10:13.199Z
+- File Bytes: 3593
+- Generated At: 2026-12-07T05:04:52.668Z
 
 ## Authored
 ### Purpose

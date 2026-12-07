@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/browser.ts`
-- Generated At: 2026-12-06T06:00:01.314Z
+- File Bytes: 7938
+- Generated At: 2026-12-07T05:04:56.017Z
 
 ## Authored
 ### Purpose

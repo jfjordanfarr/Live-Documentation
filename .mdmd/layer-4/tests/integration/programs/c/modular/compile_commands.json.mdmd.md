@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/modular/compile_commands.json`
-- Generated At: 2026-11-19T21:10:25.992Z
+- File Bytes: 697
+- Generated At: 2026-12-07T05:04:58.636Z
 
 ## Authored
 ### Purpose

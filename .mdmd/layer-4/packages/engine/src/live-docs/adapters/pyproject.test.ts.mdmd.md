@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/pyproject.test.ts`
-- Generated At: 2026-11-19T21:10:10.345Z
+- File Bytes: 8977
+- Generated At: 2026-12-07T05:04:51.229Z
 
 ## Authored
 ### Purpose

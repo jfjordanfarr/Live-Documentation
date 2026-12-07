@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/layout-presets.test.ts`
-- Generated At: 2026-11-23T16:13:09.322Z
+- File Bytes: 20016
+- Generated At: 2026-12-07T05:04:52.825Z
 
 ## Authored
 ### Purpose

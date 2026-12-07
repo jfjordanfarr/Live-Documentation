@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/include-dirs/src/app/util.cpp`
-- Generated At: 2026-11-19T21:10:25.071Z
+- File Bytes: 54
+- Generated At: 2026-12-07T05:04:58.015Z
 
 ## Authored
 ### Purpose

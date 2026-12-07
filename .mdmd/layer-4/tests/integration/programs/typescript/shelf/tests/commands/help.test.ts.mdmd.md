@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/typescript/shelf/tests/commands/help.test.ts`
-- Generated At: 2026-12-04T14:17:28.910Z
+- File Bytes: 273
+- Generated At: 2026-12-07T05:04:59.976Z
 
 ## Authored
 ### Purpose

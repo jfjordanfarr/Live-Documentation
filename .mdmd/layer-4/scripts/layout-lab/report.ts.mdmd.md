@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/report.ts`
-- Generated At: 2026-11-22T07:12:57.577Z
+- File Bytes: 7355
+- Generated At: 2026-12-07T05:04:55.776Z
 
 ## Authored
 ### Purpose

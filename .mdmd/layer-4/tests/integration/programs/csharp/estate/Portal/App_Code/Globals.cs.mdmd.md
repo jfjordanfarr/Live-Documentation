@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Portal/App_Code/Globals.cs`
-- Generated At: 2026-11-19T21:10:26.701Z
+- File Bytes: 656
+- Generated At: 2026-12-07T05:04:58.916Z
 
 ## Authored
 ### Purpose

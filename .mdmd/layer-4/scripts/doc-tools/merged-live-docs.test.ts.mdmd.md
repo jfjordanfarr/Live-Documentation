@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/doc-tools/merged-live-docs.test.ts`
-- Generated At: 2026-11-22T13:57:47.156Z
+- File Bytes: 3791
+- Generated At: 2026-12-07T05:04:55.620Z
 
 ## Authored
 ### Purpose

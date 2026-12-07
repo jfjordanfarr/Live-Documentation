@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/run-all.ts`
 - Entry: command `livedocs` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-19T19:18:28.000Z
+- File Bytes: 5374
+- Generated At: 2026-12-07T05:04:55.990Z
 
 ## Authored
 ### Purpose

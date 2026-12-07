@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/OrderReader.cs`
-- Generated At: 2026-12-04T13:37:10.843Z
+- File Bytes: 3227
+- Generated At: 2026-12-07T05:04:59.266Z
 
 ## Authored
 ### Purpose

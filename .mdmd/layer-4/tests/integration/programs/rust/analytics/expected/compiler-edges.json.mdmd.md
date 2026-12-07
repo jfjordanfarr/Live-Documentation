@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/analytics/expected/compiler-edges.json`
-- Generated At: 2026-11-19T21:10:28.217Z
+- File Bytes: 2527
+- Generated At: 2026-12-07T05:04:59.733Z
 
 ## Authored
 ### Purpose

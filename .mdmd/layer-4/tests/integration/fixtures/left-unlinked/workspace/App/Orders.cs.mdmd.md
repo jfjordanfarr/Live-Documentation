@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/left-unlinked/workspace/App/Orders.cs`
-- Generated At: 2026-12-04T17:59:21.380Z
+- File Bytes: 570
+- Generated At: 2026-12-07T05:04:58.034Z
 
 ## Authored
 ### Purpose

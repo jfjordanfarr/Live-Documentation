@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/archive.ListOrders.sql`
 - Entry: opening [`archive.ListOrders`](#symbol-archivelistorders)
-- Generated At: 2026-11-21T05:00:41.268Z
+- File Bytes: 220
+- Generated At: 2026-12-07T05:04:58.245Z
 
 ## Authored
 ### Purpose

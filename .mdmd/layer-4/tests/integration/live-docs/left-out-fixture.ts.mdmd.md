@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/left-out-fixture.ts`
-- Generated At: 2026-12-04T13:35:01.194Z
+- File Bytes: 8865
+- Generated At: 2026-12-07T05:04:58.474Z
 
 ## Authored
 ### Purpose

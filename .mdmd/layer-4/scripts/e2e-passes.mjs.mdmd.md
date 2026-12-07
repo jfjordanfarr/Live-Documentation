@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/e2e-passes.mjs`
 - Entry: command `test:e2e` of [`package.json`](../package.json.mdmd.md)
-- Generated At: 2026-11-19T21:10:18.314Z
+- File Bytes: 2473
+- Generated At: 2026-12-07T05:04:55.636Z
 
 ## Authored
 ### Purpose

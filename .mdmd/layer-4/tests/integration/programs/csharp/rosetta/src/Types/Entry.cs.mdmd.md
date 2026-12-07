@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/rosetta/src/Types/Entry.cs`
-- Generated At: 2026-12-03T15:28:15.987Z
+- File Bytes: 376
+- Generated At: 2026-12-07T05:04:59.356Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/graph.test.ts`
-- Generated At: 2026-11-22T07:12:52.923Z
+- File Bytes: 22932
+- Generated At: 2026-12-07T05:04:51.756Z
 
 ## Authored
 ### Purpose

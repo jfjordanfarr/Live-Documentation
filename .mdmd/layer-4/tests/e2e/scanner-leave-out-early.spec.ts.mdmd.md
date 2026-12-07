@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-leave-out-early.spec.ts`
-- Generated At: 2026-12-04T04:49:12.644Z
+- File Bytes: 7536
+- Generated At: 2026-12-07T05:04:57.525Z
 
 ## Authored
 ### Purpose

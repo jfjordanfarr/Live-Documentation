@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/razor-appsettings/workspace/Pages/Index.cshtml`
-- Generated At: 2026-12-04T17:59:21.511Z
+- File Bytes: 435
+- Generated At: 2026-12-07T05:04:58.190Z
 
 ## Authored
 ### Purpose

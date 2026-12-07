@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-server/Schema/Billing.Customer.sql`
 - Entry: opening [`Billing.Customer`](#symbol-billingcustomer)
-- Generated At: 2026-11-21T02:15:35.141Z
+- File Bytes: 304
+- Generated At: 2026-12-07T05:04:58.272Z
 
 ## Authored
 ### Purpose

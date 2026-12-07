@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/package.json`
 - Entry: tooling
-- Generated At: 2026-11-25T06:34:13.525Z
+- File Bytes: 1092
+- Generated At: 2026-12-07T05:04:52.526Z
 
 ## Authored
 ### Purpose

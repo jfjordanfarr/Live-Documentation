@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/bootstrap/index.ts`
-- Generated At: 2026-11-19T21:10:12.824Z
+- File Bytes: 167
+- Generated At: 2026-12-07T05:04:52.540Z
 
 ## Authored
 ### Purpose
@@ -26,8 +27,3 @@ Barrel for the entry heuristics that choose which file to focus when neither the
 ### Dependencies
 - [`entry-heuristics.inferDefaultEntryNodeId`](./entry-heuristics.ts.mdmd.md#symbol-inferdefaultentrynodeid) (re-export)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

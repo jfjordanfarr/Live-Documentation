@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/rosettaParity.test.ts`
-- Generated At: 2026-11-19T21:10:25.887Z
+- File Bytes: 26789
+- Generated At: 2026-12-07T05:04:58.579Z
 
 ## Authored
 ### Purpose

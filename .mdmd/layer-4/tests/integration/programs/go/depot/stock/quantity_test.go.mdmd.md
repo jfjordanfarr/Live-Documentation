@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/go/depot/stock/quantity_test.go`
-- Generated At: 2026-11-19T21:10:27.181Z
+- File Bytes: 432
+- Generated At: 2026-12-07T05:04:59.400Z
 
 ## Authored
 ### Purpose

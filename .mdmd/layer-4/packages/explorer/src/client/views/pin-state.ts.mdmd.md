@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/pin-state.ts`
-- Generated At: 2026-12-04T13:34:49.134Z
+- File Bytes: 9932
+- Generated At: 2026-12-07T05:04:54.972Z
 
 ## Authored
 ### Purpose
@@ -180,5 +181,4 @@ Deserialize pin set from URL state.
 <!-- LIVE-DOC:BEGIN Cited By -->
 ### Cited By
 - [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
 <!-- LIVE-DOC:END Cited By -->

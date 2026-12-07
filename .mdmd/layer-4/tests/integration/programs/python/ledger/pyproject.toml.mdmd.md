@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/ledger/pyproject.toml`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:27.926Z
+- File Bytes: 170
+- Generated At: 2026-12-07T05:04:59.640Z
 
 ## Authored
 ### Purpose

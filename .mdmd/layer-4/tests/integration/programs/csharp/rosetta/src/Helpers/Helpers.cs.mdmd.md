@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/rosetta/src/Helpers/Helpers.cs`
-- Generated At: 2026-11-19T21:10:26.898Z
+- File Bytes: 1297
+- Generated At: 2026-12-07T05:04:59.338Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Tools/Public/Get-Tool.ps1`
-- Generated At: 2026-11-21T02:25:26.153Z
+- File Bytes: 113
+- Generated At: 2026-12-07T05:04:58.141Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/names/App/Other.cs`
-- Generated At: 2026-11-21T07:28:52.336Z
+- File Bytes: 82
+- Generated At: 2026-12-07T05:04:58.972Z
 
 ## Authored
 ### Purpose

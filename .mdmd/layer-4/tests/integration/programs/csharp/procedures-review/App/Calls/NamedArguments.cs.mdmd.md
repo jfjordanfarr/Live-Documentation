@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/NamedArguments.cs`
-- Generated At: 2026-12-04T05:22:11.602Z
+- File Bytes: 1767
+- Generated At: 2026-12-07T05:04:59.148Z
 
 ## Authored
 ### Purpose

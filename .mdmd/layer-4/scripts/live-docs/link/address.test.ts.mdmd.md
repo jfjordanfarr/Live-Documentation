@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/live-docs/link/address.test.ts`
-- Generated At: 2026-11-29T23:30:52.483Z
+- File Bytes: 19465
+- Generated At: 2026-12-07T05:04:55.969Z
 
 ## Authored
 ### Purpose

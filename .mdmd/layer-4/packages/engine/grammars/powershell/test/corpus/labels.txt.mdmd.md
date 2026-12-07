@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/test/corpus/labels.txt`
-- Generated At: 2026-12-04T15:54:19.058Z
+- File Bytes: 1554
+- Generated At: 2026-12-07T05:04:50.477Z
 
 ## Authored
 ### Purpose

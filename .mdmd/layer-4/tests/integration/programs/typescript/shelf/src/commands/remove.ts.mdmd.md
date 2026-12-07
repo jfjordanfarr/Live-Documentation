@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/remove.ts`
-- Generated At: 2026-12-04T14:17:28.788Z
+- File Bytes: 274
+- Generated At: 2026-12-07T05:04:59.942Z
 
 ## Authored
 ### Purpose

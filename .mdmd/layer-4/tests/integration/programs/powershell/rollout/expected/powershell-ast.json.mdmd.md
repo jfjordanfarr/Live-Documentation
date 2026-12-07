@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/rollout/expected/powershell-ast.json`
-- Generated At: 2026-11-21T07:51:41.983Z
+- File Bytes: 44280
+- Generated At: 2026-12-07T05:04:59.535Z
 
 ## Authored
 ### Purpose

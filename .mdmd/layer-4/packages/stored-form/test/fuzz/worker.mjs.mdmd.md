@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/fuzz/worker.mjs`
-- Generated At: 2026-11-22T02:13:56.297Z
+- File Bytes: 2850
+- Generated At: 2026-12-07T05:04:55.484Z
 
 ## Authored
 ### Purpose

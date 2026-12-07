@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/lib/Paths.ps1`
-- Generated At: 2026-11-21T02:25:26.182Z
+- File Bytes: 188
+- Generated At: 2026-12-07T05:04:58.171Z
 
 ## Authored
 ### Purpose

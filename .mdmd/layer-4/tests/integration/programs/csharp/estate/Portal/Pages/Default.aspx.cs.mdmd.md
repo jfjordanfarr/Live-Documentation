@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Portal/Pages/Default.aspx.cs`
-- Generated At: 2026-11-19T21:10:26.766Z
+- File Bytes: 564
+- Generated At: 2026-12-07T05:04:58.927Z
 
 ## Authored
 ### Purpose

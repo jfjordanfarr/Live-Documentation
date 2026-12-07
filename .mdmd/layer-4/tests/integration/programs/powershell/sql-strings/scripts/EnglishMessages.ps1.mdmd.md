@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/EnglishMessages.ps1`
 - Entry: program
-- Generated At: 2026-12-04T07:26:37.999Z
+- File Bytes: 580
+- Generated At: 2026-12-07T05:04:59.592Z
 
 ## Authored
 ### Purpose

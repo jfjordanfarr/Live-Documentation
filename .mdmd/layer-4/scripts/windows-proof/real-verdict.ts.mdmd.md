@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/real-verdict.ts`
 - Entry: command `proof:windows:real-verdict` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T05:03:02.370Z
+- File Bytes: 2880
+- Generated At: 2026-12-07T05:04:56.508Z
 
 ## Authored
 ### Purpose

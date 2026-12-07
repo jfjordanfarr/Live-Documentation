@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/adapter-fact-caches.test.ts`
-- Generated At: 2026-11-20T14:49:09.635Z
+- File Bytes: 4311
+- Generated At: 2026-12-07T05:04:58.297Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/java.ts`
-- Generated At: 2026-11-22T07:12:51.638Z
+- File Bytes: 1433
+- Generated At: 2026-12-07T05:04:50.543Z
 
 ## Authored
 ### Purpose

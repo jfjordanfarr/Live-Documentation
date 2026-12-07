@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/compareText.ts`
-- Generated At: 2026-11-19T21:10:12.711Z
+- File Bytes: 1361
+- Generated At: 2026-12-07T05:04:52.273Z
 
 ## Authored
 ### Purpose

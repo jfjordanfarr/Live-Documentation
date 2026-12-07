@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/nested-cell-bags.spec.ts`
-- Generated At: 2026-12-06T17:48:57.146Z
+- File Bytes: 5510
+- Generated At: 2026-12-07T05:04:57.396Z
 
 ## Authored
 ### Purpose

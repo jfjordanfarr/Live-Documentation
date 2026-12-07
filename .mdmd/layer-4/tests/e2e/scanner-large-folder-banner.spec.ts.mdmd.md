@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-large-folder-banner.spec.ts`
-- Generated At: 2026-12-05T03:56:45.102Z
+- File Bytes: 7333
+- Generated At: 2026-12-07T05:04:57.520Z
 
 ## Authored
 ### Purpose

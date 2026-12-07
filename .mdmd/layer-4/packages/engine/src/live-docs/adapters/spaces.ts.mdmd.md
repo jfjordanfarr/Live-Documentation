@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/spaces.ts`
-- Generated At: 2026-11-21T21:13:43.698Z
+- File Bytes: 836
+- Generated At: 2026-12-07T05:04:51.373Z
 
 ## Authored
 ### Purpose

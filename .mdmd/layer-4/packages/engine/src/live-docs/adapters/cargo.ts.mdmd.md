@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/cargo.ts`
-- Generated At: 2026-11-24T10:31:37.986Z
+- File Bytes: 8140
+- Generated At: 2026-12-07T05:04:50.620Z
 
 ## Authored
 ### Purpose

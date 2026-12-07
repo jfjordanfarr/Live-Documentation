@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.minimalApis.test.ts`
-- Generated At: 2026-12-06T05:37:05.223Z
+- File Bytes: 26376
+- Generated At: 2026-12-07T05:04:50.671Z
 
 ## Authored
 ### Purpose

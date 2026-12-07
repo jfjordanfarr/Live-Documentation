@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.ListParcels.sql`
 - Entry: opening [`dbo.ListParcels`](#symbol-dbolistparcels)
-- Generated At: 2026-12-03T12:17:23.548Z
+- File Bytes: 88
+- Generated At: 2026-12-07T05:04:59.297Z
 
 ## Authored
 ### Purpose

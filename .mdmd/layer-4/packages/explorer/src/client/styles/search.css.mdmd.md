@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/search.css`
-- Generated At: 2026-11-19T21:10:14.512Z
+- File Bytes: 13592
+- Generated At: 2026-12-07T05:04:53.260Z
 
 ## Authored
 ### Purpose

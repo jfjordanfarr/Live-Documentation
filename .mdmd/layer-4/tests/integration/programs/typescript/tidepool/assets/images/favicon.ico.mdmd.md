@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `tests/integration/programs/typescript/tidepool/assets/images/favicon.ico`
-- Generated At: 2026-11-19T21:10:28.641Z
+- File Bytes: 148
+- Generated At: 2026-12-07T05:04:59.987Z
 
 ## Authored
 ### Purpose

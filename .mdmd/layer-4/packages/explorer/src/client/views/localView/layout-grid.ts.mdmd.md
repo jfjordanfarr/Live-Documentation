@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/layout-grid.ts`
-- Generated At: 2026-11-30T16:25:46.914Z
+- File Bytes: 1868
+- Generated At: 2026-12-07T05:04:54.698Z
 
 ## Authored
 ### Purpose

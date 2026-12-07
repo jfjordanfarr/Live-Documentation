@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/ruby.ts`
-- Generated At: 2026-11-22T07:12:51.652Z
+- File Bytes: 2198
+- Generated At: 2026-12-07T05:04:50.552Z
 
 ## Authored
 ### Purpose

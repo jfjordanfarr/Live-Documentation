@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/depot/store/memory/memory.go`
-- Generated At: 2026-11-19T21:10:27.216Z
+- File Bytes: 1311
+- Generated At: 2026-12-07T05:04:59.406Z
 
 ## Authored
 ### Purpose

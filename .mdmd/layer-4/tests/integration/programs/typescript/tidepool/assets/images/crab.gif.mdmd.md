@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: asset
 - Code Path: `tests/integration/programs/typescript/tidepool/assets/images/crab.gif`
-- Generated At: 2026-11-19T21:10:28.637Z
+- File Bytes: 473
+- Generated At: 2026-12-07T05:04:59.985Z
 
 ## Authored
 ### Purpose

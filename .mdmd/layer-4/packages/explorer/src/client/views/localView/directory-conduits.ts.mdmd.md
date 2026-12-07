@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-conduits.ts`
-- Generated At: 2026-12-06T23:57:52.885Z
+- File Bytes: 24503
+- Generated At: 2026-12-07T05:04:54.558Z
 
 ## Authored
 ### Purpose

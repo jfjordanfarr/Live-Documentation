@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/rosetta/src/main.rs`
 - Entry: program [`main`](#symbol-main)
-- Generated At: 2026-11-19T21:10:28.308Z
+- File Bytes: 1022
+- Generated At: 2026-12-07T05:04:59.768Z
 
 ## Authored
 ### Purpose

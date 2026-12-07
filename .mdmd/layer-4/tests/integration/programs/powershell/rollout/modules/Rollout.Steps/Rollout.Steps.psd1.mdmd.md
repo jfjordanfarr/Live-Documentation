@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/rollout/modules/Rollout.Steps/Rollout.Steps.psd1`
 - Entry: tooling
-- Generated At: 2026-11-21T02:25:26.931Z
+- File Bytes: 609
+- Generated At: 2026-12-07T05:04:59.544Z
 
 ## Authored
 ### Purpose

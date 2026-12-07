@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/leaveOutModel.ts`
-- Generated At: 2026-12-04T13:34:40.817Z
+- File Bytes: 62717
+- Generated At: 2026-12-07T05:04:52.411Z
 
 ## Authored
 ### Purpose

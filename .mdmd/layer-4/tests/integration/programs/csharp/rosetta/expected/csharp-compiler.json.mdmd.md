@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/rosetta/expected/csharp-compiler.json`
-- Generated At: 2026-11-22T01:24:27.276Z
+- File Bytes: 7471
+- Generated At: 2026-12-07T05:04:59.331Z
 
 ## Authored
 ### Purpose

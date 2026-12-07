@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/search/graph-search.test.ts`
-- Generated At: 2026-11-22T07:12:54.365Z
+- File Bytes: 19232
+- Generated At: 2026-12-07T05:04:53.194Z
 
 ## Authored
 ### Purpose

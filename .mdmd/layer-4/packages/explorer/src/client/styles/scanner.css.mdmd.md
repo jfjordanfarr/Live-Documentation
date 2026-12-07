@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/scanner.css`
 - Entry: declared
-- Generated At: 2026-11-25T06:47:57.083Z
+- File Bytes: 25976
+- Generated At: 2026-12-07T05:04:53.258Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/fileConnections.test.ts`
-- Generated At: 2026-11-19T21:10:14.660Z
+- File Bytes: 1914
+- Generated At: 2026-12-07T05:04:53.318Z
 
 ## Authored
 ### Purpose

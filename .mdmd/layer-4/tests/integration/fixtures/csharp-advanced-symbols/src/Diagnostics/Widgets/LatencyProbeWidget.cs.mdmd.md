@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/Widgets/LatencyProbeWidget.cs`
-- Generated At: 2026-11-19T21:10:24.885Z
+- File Bytes: 756
+- Generated At: 2026-12-07T05:04:57.969Z
 
 ## Authored
 ### Purpose

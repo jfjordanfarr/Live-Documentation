@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/oracle/unreadLines.test.ts`
-- Generated At: 2026-12-04T08:40:24.925Z
+- File Bytes: 16377
+- Generated At: 2026-12-07T05:04:56.282Z
 
 ## Authored
 ### Purpose

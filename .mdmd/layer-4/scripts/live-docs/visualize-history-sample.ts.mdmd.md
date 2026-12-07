@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/visualize-history-sample.ts`
 - Entry: command `live-docs:visualize:history-sample` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T18:35:33.560Z
+- File Bytes: 7680
+- Generated At: 2026-12-07T05:04:55.997Z
 
 ## Authored
 ### Purpose
@@ -48,8 +49,3 @@ _No public symbols detected_
 - [`scripted-repository.buildRepository`](../../tests/integration/live-docs/scripted-repository.ts.mdmd.md#symbol-buildrepository)
 - [`scripted-repository.veilScript`](../../tests/integration/live-docs/scripted-repository.ts.mdmd.md#symbol-veilscript)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

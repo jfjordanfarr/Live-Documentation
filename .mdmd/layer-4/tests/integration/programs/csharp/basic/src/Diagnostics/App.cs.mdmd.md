@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/basic/src/Diagnostics/App.cs`
-- Generated At: 2026-11-19T21:10:26.392Z
+- File Bytes: 433
+- Generated At: 2026-12-07T05:04:58.808Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.blind.test.ts`
-- Generated At: 2026-11-22T07:12:57.250Z
+- File Bytes: 14811
+- Generated At: 2026-12-07T05:04:55.492Z
 
 ## Authored
 ### Purpose

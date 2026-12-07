@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/names/B/Thing.cs`
-- Generated At: 2026-11-21T05:35:21.929Z
+- File Bytes: 45
+- Generated At: 2026-12-07T05:04:58.985Z
 
 ## Authored
 ### Purpose

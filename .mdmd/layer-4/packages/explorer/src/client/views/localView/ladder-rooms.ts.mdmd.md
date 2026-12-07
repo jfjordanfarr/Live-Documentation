@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/ladder-rooms.ts`
-- Generated At: 2026-11-25T02:53:40.533Z
+- File Bytes: 19347
+- Generated At: 2026-12-07T05:04:54.679Z
 
 ## Authored
 ### Purpose
@@ -286,8 +287,3 @@ controls (`below`). The line is never drawn smaller to fit.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

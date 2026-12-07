@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/returning-connections.test.ts`
-- Generated At: 2026-12-05T04:01:24.196Z
+- File Bytes: 9094
+- Generated At: 2026-12-07T05:04:54.800Z
 
 ## Authored
 ### Purpose

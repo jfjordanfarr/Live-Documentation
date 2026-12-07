@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/visualize-static.ts`
 - Entry: command `live-docs:visualize` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-05T15:27:07.629Z
+- File Bytes: 14481
+- Generated At: 2026-12-07T05:04:56.009Z
 
 ## Authored
 ### Purpose

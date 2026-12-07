@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Comments/Commented.cs`
-- Generated At: 2026-12-03T12:53:33.314Z
+- File Bytes: 1634
+- Generated At: 2026-12-07T05:04:59.160Z
 
 ## Authored
 ### Purpose

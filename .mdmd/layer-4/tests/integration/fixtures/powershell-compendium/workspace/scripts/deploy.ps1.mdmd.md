@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-compendium/workspace/scripts/deploy.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.120Z
+- File Bytes: 600
+- Generated At: 2026-12-07T05:04:58.087Z
 
 ## Authored
 ### Purpose

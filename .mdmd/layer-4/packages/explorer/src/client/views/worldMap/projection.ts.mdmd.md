@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/projection.ts`
-- Generated At: 2026-11-19T21:10:17.718Z
+- File Bytes: 10821
+- Generated At: 2026-12-07T05:04:55.145Z
 
 ## Authored
 ### Purpose
@@ -285,8 +286,3 @@ A smooth step from 0 to 1.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

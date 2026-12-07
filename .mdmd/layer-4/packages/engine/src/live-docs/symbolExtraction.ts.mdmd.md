@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/symbolExtraction.ts`
-- Generated At: 2026-12-04T06:07:40.259Z
+- File Bytes: 29574
+- Generated At: 2026-12-07T05:04:52.242Z
 
 ## Authored
 ### Purpose

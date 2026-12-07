@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/stockroom/expected/compiler-edges.json`
-- Generated At: 2026-11-19T21:10:28.353Z
+- File Bytes: 7488
+- Generated At: 2026-12-07T05:04:59.782Z
 
 ## Authored
 ### Purpose

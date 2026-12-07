@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/blank-scanner-download.spec.ts`
-- Generated At: 2026-12-05T15:27:08.233Z
+- File Bytes: 13128
+- Generated At: 2026-12-07T05:04:56.562Z
 
 ## Authored
 ### Purpose

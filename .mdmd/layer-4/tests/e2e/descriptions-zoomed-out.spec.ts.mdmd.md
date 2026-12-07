@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/descriptions-zoomed-out.spec.ts`
-- Generated At: 2026-11-22T02:10:43.570Z
+- File Bytes: 10196
+- Generated At: 2026-12-07T05:04:56.704Z
 
 ## Authored
 ### Purpose

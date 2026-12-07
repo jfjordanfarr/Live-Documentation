@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/page-scan.spec.ts`
-- Generated At: 2026-11-22T07:12:59.112Z
+- File Bytes: 8863
+- Generated At: 2026-12-07T05:04:57.438Z
 
 ## Authored
 ### Purpose

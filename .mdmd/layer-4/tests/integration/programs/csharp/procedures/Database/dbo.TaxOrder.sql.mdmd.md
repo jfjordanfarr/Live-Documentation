@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.TaxOrder.sql`
 - Entry: opening [`dbo.TaxOrder`](#symbol-dbotaxorder)
-- Generated At: 2026-12-03T12:17:23.559Z
+- File Bytes: 123
+- Generated At: 2026-12-07T05:04:59.315Z
 
 ## Authored
 ### Purpose

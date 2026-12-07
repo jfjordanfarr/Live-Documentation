@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-structure-cells.spec.ts`
-- Generated At: 2026-12-06T17:48:56.800Z
+- File Bytes: 15482
+- Generated At: 2026-12-07T05:04:56.981Z
 
 ## Authored
 ### Purpose

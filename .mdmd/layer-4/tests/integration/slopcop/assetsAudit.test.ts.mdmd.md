@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/slopcop/assetsAudit.test.ts`
-- Generated At: 2026-11-19T21:10:29.004Z
+- File Bytes: 2805
+- Generated At: 2026-12-07T05:05:00.081Z
 
 ## Authored
 ### Purpose

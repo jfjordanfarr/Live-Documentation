@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/reading.ts`
-- Generated At: 2026-11-19T21:10:23.902Z
+- File Bytes: 6847
+- Generated At: 2026-12-07T05:04:57.612Z
 
 ## Authored
 ### Purpose

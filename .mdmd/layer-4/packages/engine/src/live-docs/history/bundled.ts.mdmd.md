@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/bundled.ts`
-- Generated At: 2026-11-19T22:40:10.501Z
+- File Bytes: 1934
+- Generated At: 2026-12-07T05:04:51.802Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/fixtures/include-dirs/tests/core/engine.hpp`
-- Generated At: 2026-11-19T21:10:25.111Z
+- File Bytes: 218
+- Generated At: 2026-12-07T05:04:58.025Z
 
 ## Authored
 ### Purpose

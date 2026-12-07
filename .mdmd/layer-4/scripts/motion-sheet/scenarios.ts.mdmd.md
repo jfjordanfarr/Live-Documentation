@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/scenarios.ts`
-- Generated At: 2026-11-30T15:36:18.451Z
+- File Bytes: 6074
+- Generated At: 2026-12-07T05:04:56.067Z
 
 ## Authored
 ### Purpose

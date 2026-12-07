@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-order.ts`
-- Generated At: 2026-12-04T14:16:53.500Z
+- File Bytes: 32554
+- Generated At: 2026-12-07T05:04:54.021Z
 
 ## Authored
 ### Purpose
@@ -119,8 +120,3 @@ The crossings among the wires between adjacent columns of an order, at the given
 - [`directory-bands.FlowNode`](./directory-bands.ts.mdmd.md#symbol-flownode) (type-only)
 - [`directory-bands.computeDirectoryBands`](./directory-bands.ts.mdmd.md#symbol-computedirectorybands)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

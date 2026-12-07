@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/SalesReader.cs`
-- Generated At: 2026-12-03T20:09:45.386Z
+- File Bytes: 528
+- Generated At: 2026-12-07T05:04:59.271Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Types/Library.cs`
-- Generated At: 2026-12-03T18:11:49.962Z
+- File Bytes: 271
+- Generated At: 2026-12-07T05:04:59.066Z
 
 ## Authored
 ### Purpose

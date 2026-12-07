@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/basics/src/math.rs`
-- Generated At: 2026-11-19T21:10:28.270Z
+- File Bytes: 317
+- Generated At: 2026-12-07T05:04:59.753Z
 
 ## Authored
 ### Purpose

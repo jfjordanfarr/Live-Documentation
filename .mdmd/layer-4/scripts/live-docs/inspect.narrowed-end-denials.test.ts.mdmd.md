@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/live-docs/inspect.narrowed-end-denials.test.ts`
-- Generated At: 2026-11-22T07:26:33.603Z
+- File Bytes: 3863
+- Generated At: 2026-12-07T05:04:55.895Z
 
 ## Authored
 ### Purpose

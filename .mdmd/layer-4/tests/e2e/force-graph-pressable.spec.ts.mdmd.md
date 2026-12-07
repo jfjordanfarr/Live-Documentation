@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-pressable.spec.ts`
-- Generated At: 2026-12-02T21:11:04.333Z
+- File Bytes: 7560
+- Generated At: 2026-12-07T05:04:56.945Z
 
 ## Authored
 ### Purpose

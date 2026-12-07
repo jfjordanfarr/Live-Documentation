@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Database/dbo.AuditedRun.sql`
 - Entry: opening [`dbo.AuditedRun`](#symbol-dboauditedrun)
-- Generated At: 2026-12-03T18:11:50.045Z
+- File Bytes: 69
+- Generated At: 2026-12-07T05:04:59.092Z
 
 ## Authored
 ### Purpose

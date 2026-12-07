@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/worker-block.ts`
-- Generated At: 2026-12-05T03:56:40.321Z
+- File Bytes: 5627
+- Generated At: 2026-12-07T05:04:55.169Z
 
 ## Authored
 ### Purpose

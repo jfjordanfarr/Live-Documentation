@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/closed-directory-looks.spec.ts`
-- Generated At: 2026-12-06T06:00:01.905Z
+- File Bytes: 23949
+- Generated At: 2026-12-07T05:04:56.660Z
 
 ## Authored
 ### Purpose

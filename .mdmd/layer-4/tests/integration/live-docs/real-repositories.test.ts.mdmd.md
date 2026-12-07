@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/real-repositories.test.ts`
-- Generated At: 2026-11-27T15:15:41.437Z
+- File Bytes: 4927
+- Generated At: 2026-12-07T05:04:58.566Z
 
 ## Authored
 ### Purpose

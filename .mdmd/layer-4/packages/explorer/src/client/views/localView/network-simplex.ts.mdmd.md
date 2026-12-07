@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/network-simplex.ts`
-- Generated At: 2026-12-03T20:11:52.246Z
+- File Bytes: 24844
+- Generated At: 2026-12-07T05:04:54.761Z
 
 ## Authored
 ### Purpose
@@ -83,8 +84,3 @@ same ones, in the same order, however the solve is cut, so a solve run to its en
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

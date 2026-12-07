@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.CommandExecute.sql`
 - Entry: opening [`dbo.CommandExecute`](#symbol-dbocommandexecute)
-- Generated At: 2026-12-03T23:39:42.006Z
+- File Bytes: 67
+- Generated At: 2026-12-07T05:04:59.566Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.PriceOrder.sql`
 - Entry: opening [`dbo.PriceOrder`](#symbol-dbopriceorder)
-- Generated At: 2026-12-03T12:17:23.552Z
+- File Bytes: 112
+- Generated At: 2026-12-07T05:04:59.305Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/Database/dbo.ShipOrder.sql`
 - Entry: opening [`dbo.ShipOrder`](#symbol-dboshiporder)
-- Generated At: 2026-12-03T12:17:23.557Z
+- File Bytes: 128
+- Generated At: 2026-12-07T05:04:59.313Z
 
 ## Authored
 ### Purpose

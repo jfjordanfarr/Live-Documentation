@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-shipped.json`
-- Generated At: 2026-11-21T05:16:10.417Z
+- File Bytes: 14777
+- Generated At: 2026-12-07T05:04:56.207Z
 
 ## Authored
 ### Purpose

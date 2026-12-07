@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/index.ts`
-- Generated At: 2026-12-06T07:25:58.290Z
+- File Bytes: 5011
+- Generated At: 2026-12-07T05:04:55.094Z
 
 ## Authored
 ### Purpose
@@ -87,8 +88,3 @@ Creates the World Map over the bundle's board, or a note saying the bundle has n
 - [`way-down.resolveDoorTarget`](./way-down.ts.mdmd.md#symbol-resolvedoortarget) (re-export)
 - [`way-down.resolveWorldThingEntry`](./way-down.ts.mdmd.md#symbol-resolveworldthingentry) (re-export)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../../layer-3/live-documentation-explorer.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

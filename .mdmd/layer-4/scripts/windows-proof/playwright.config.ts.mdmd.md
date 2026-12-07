@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/playwright.config.ts`
 - Entry: tooling
-- Generated At: 2026-12-04T14:05:48.404Z
+- File Bytes: 3116
+- Generated At: 2026-12-07T05:04:56.505Z
 
 ## Authored
 ### Purpose

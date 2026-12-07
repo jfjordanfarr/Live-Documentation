@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/Ops.SetVerbose.sql`
 - Entry: opening [`Ops.SetVerbose`](#symbol-opssetverbose)
-- Generated At: 2026-12-03T23:39:42.001Z
+- File Bytes: 63
+- Generated At: 2026-12-07T05:04:59.562Z
 
 ## Authored
 ### Purpose

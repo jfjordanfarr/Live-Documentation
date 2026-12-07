@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/go.module-probe.test.ts`
-- Generated At: 2026-11-22T05:38:26.412Z
+- File Bytes: 2792
+- Generated At: 2026-12-07T05:04:50.940Z
 
 ## Authored
 ### Purpose

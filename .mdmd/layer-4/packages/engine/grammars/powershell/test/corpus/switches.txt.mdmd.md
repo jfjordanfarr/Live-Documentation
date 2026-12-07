@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/test/corpus/switches.txt`
-- Generated At: 2026-12-04T15:54:19.086Z
+- File Bytes: 3249
+- Generated At: 2026-12-07T05:04:50.485Z
 
 ## Authored
 ### Purpose

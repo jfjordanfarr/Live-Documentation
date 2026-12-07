@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/languages/index.test.ts`
-- Generated At: 2026-11-19T21:10:08.810Z
+- File Bytes: 7526
+- Generated At: 2026-12-07T05:04:50.533Z
 
 ## Authored
 ### Purpose

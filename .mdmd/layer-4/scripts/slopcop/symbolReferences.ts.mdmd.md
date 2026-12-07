@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/slopcop/symbolReferences.ts`
-- Generated At: 2026-11-19T22:40:13.469Z
+- File Bytes: 16745
+- Generated At: 2026-12-07T05:04:56.476Z
 
 ## Authored
 ### Purpose

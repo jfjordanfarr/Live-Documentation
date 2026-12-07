@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/leaveOut.test.ts`
-- Generated At: 2026-11-21T18:33:55.108Z
+- File Bytes: 8482
+- Generated At: 2026-12-07T05:04:52.345Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.RvThroughLambda.sql`
 - Entry: opening [`dbo.RvThroughLambda`](#symbol-dborvthroughlambda)
-- Generated At: 2026-12-03T12:53:33.378Z
+- File Bytes: 54
+- Generated At: 2026-12-07T05:04:59.248Z
 
 ## Authored
 ### Purpose

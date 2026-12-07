@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/link-command.spec.ts`
-- Generated At: 2026-11-29T23:30:53.178Z
+- File Bytes: 14281
+- Generated At: 2026-12-07T05:04:57.177Z
 
 ## Authored
 ### Purpose

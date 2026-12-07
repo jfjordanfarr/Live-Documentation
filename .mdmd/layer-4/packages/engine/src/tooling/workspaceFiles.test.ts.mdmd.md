@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/workspaceFiles.test.ts`
-- Generated At: 2026-11-24T10:31:38.961Z
+- File Bytes: 8155
+- Generated At: 2026-12-07T05:04:52.492Z
 
 ## Authored
 ### Purpose

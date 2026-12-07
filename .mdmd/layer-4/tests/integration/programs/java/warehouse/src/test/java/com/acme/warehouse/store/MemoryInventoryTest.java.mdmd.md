@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/programs/java/warehouse/src/test/java/com/acme/warehouse/store/MemoryInventoryTest.java`
-- Generated At: 2026-11-19T21:10:27.687Z
+- File Bytes: 1143
+- Generated At: 2026-12-07T05:04:59.522Z
 
 ## Authored
 ### Purpose

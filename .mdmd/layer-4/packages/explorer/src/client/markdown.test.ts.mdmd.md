@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/markdown.test.ts`
-- Generated At: 2026-11-19T22:40:11.144Z
+- File Bytes: 12759
+- Generated At: 2026-12-07T05:04:52.837Z
 
 ## Authored
 ### Purpose

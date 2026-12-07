@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/__fixtures__/documentation-links/sample-tool.ts`
-- Generated At: 2026-11-19T21:10:18.226Z
+- File Bytes: 228
+- Generated At: 2026-12-07T05:04:55.595Z
 
 ## Authored
 ### Purpose

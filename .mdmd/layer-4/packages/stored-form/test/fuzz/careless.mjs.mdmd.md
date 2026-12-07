@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/fuzz/careless.mjs`
-- Generated At: 2026-11-22T02:13:56.280Z
+- File Bytes: 1687
+- Generated At: 2026-12-07T05:04:55.473Z
 
 ## Authored
 ### Purpose

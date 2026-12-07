@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/dbo.Secrets.sql`
 - Entry: opening [`dbo.Secrets`](#symbol-dbosecrets)
-- Generated At: 2026-12-03T23:39:42.019Z
+- File Bytes: 53
+- Generated At: 2026-12-07T05:04:59.577Z
 
 ## Authored
 ### Purpose

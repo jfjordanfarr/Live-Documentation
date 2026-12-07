@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/served-build.ts`
-- Generated At: 2026-12-04T13:34:58.825Z
+- File Bytes: 6946
+- Generated At: 2026-12-07T05:04:57.662Z
 
 ## Authored
 ### Purpose

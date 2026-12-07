@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/ruby/cli/lib/services/analyzer.rb`
-- Generated At: 2026-11-19T21:10:28.112Z
+- File Bytes: 1173
+- Generated At: 2026-12-07T05:04:59.695Z
 
 ## Authored
 ### Purpose

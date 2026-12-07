@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/link-targets/src/plan.ts`
-- Generated At: 2026-11-19T22:40:15.018Z
+- File Bytes: 184
+- Generated At: 2026-12-07T05:04:58.040Z
 
 ## Authored
 ### Purpose

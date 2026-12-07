@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/analytics/src/models.rs`
-- Generated At: 2026-11-19T21:10:28.244Z
+- File Bytes: 172
+- Generated At: 2026-12-07T05:04:59.744Z
 
 ## Authored
 ### Purpose

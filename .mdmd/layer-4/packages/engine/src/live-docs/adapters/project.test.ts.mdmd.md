@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/project.test.ts`
-- Generated At: 2026-11-19T21:10:10.310Z
+- File Bytes: 15174
+- Generated At: 2026-12-07T05:04:51.216Z
 
 ## Authored
 ### Purpose

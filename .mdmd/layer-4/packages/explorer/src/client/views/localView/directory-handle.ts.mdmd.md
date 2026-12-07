@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-handle.ts`
-- Generated At: 2026-12-04T07:34:32.959Z
+- File Bytes: 17628
+- Generated At: 2026-12-07T05:04:54.596Z
 
 ## Authored
 ### Purpose

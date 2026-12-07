@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/visualize-rosetta.ts`
 - Entry: command `live-docs:visualize:rosetta` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-19T21:10:19.282Z
+- File Bytes: 3317
+- Generated At: 2026-12-07T05:04:56.000Z
 
 ## Authored
 ### Purpose

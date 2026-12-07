@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/find-orphans.ts`
 - Entry: command `live-docs:orphans` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T02:17:41.551Z
+- File Bytes: 7006
+- Generated At: 2026-12-07T05:04:55.875Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-judged/extract.json`
-- Generated At: 2026-11-22T02:02:16.294Z
+- File Bytes: 135182
+- Generated At: 2026-12-07T05:04:58.098Z
 
 ## Authored
 ### Purpose

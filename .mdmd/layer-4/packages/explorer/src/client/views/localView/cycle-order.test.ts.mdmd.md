@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/cycle-order.test.ts`
-- Generated At: 2026-11-22T07:12:55.824Z
+- File Bytes: 6665
+- Generated At: 2026-12-07T05:04:54.501Z
 
 ## Authored
 ### Purpose

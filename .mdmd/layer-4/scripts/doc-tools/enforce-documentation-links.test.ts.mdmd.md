@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/doc-tools/enforce-documentation-links.test.ts`
-- Generated At: 2026-11-19T21:10:18.271Z
+- File Bytes: 3224
+- Generated At: 2026-12-07T05:04:55.611Z
 
 ## Authored
 ### Purpose

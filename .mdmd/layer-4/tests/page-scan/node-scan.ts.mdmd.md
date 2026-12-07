@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/page-scan/node-scan.ts`
-- Generated At: 2026-11-21T03:40:56.667Z
+- File Bytes: 1486
+- Generated At: 2026-12-07T05:05:00.113Z
 
 ## Authored
 ### Purpose

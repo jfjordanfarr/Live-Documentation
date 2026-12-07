@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Contracts/IPaymentHub.cs`
-- Generated At: 2026-12-06T05:37:19.650Z
+- File Bytes: 573
+- Generated At: 2026-12-07T05:04:58.855Z
 
 ## Authored
 ### Purpose

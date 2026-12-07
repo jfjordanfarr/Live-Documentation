@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/Database/Roles.CreateRole.sql`
 - Entry: opening [`Roles.CreateRole`](#symbol-rolescreaterole)
-- Generated At: 2026-12-04T05:22:11.936Z
+- File Bytes: 105
+- Generated At: 2026-12-07T05:04:59.565Z
 
 ## Authored
 ### Purpose

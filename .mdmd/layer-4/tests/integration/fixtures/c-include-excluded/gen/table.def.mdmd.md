@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: unsupported
 - Code Path: `tests/integration/fixtures/c-include-excluded/gen/table.def`
-- Generated At: 2026-12-04T15:54:51.078Z
+- File Bytes: 107
+- Generated At: 2026-12-07T05:04:57.927Z
 
 ## Authored
 ### Purpose
