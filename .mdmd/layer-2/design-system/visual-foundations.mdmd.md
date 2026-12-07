@@ -1,6 +1,6 @@
 # Visual Foundations
 
-_Current, authored. As of 2026-11-18. This is the visual half of the Explorer's design system: the standing rules for colour, type, shape, spacing and sizing, layering, icons, motion and the maps' data encodings. Interaction, accessibility, responsiveness and portability, and the words on screen are in [Interaction and Accessibility](interaction-and-accessibility.mdmd.md), next to this file. What it found that cannot yet be defended is in [the findings of 2026-11-18](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Probes/design-system/README.md), and this half's findings as first written, each with a checker's verdict, in [the visual findings](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Probes/design-system/visual.md). Every status below was checked against the code on 2026-11-18 by a reader who had not written it, and corrected where it was wrong._
+_Current, authored. As of 2026-12-07. This is the visual half of the Explorer's design system: the standing rules for colour, type, shape, spacing and sizing, layering, icons, motion, and the maps' data encodings. Interaction, accessibility, responsiveness, portability, and screen copy live in [Interaction and Accessibility](interaction-and-accessibility.mdmd.md). Dated audit findings from the initial 2026-11-18 pass live in [the findings of 2026-11-18](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Probes/design-system/README.md) and [visual.md](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Probes/design-system/visual.md)._
 
 ## Metadata
 
@@ -9,7 +9,7 @@ _Current, authored. As of 2026-11-18. This is the visual half of the Explorer's 
 
 ## How to read this document
 
-This document gives the product's visual rules in one place, so that a builder can apply them without working each one out again from the record. Writing them down is also how the indefensible ones were found. It describes what the product does and must keep doing. It is not a description of each view (see [the Explorer design](../../layer-3/live-documentation-explorer.mdmd.md)), a history of how each rule arose (see [the decisions log](../../layer-3/architectural-decisions.mdmd.md) and [the colour record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/history.md)), or a list of open questions (see [direction](../../../AI-Agent-Workspace/Memory/direction.md#open-with-the-owner)).
+This document gives the product's visual rules in one place, so that a builder can apply them without working each one out again from the record. Writing them down is also how the indefensible ones were found. It describes what the product does and must keep doing. It is not a description of each view (see [Explorer Shell](../../layer-3/explorer-shell.mdmd.md), [2D Local Map](../../layer-3/explorer-2d-local-map.mdmd.md), [3D Local Map](../../layer-3/explorer-3d-local-map.mdmd.md), and [World Map](../../layer-3/world-map.mdmd.md)), a history of how each rule arose (see [Architectural Decisions](../../layer-3/architectural-decisions.mdmd.md) and [the colour record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/history.md)), or a list of open questions (see [direction](../../../AI-Agent-Workspace/Memory/direction.md#open-with-the-owner)).
 
 Each rule carries six things:
 
@@ -57,7 +57,7 @@ Six principles stand over every foundation. Each foundation's rules apply one or
 
 - **Why.** Owner, 2025-12-03: "it's far better EQ practice to trim what you don't need versus boost what you like". Owner, 2025-12-07: "we definitely have an overall color excess problem". Both are in [owner.md](../../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste).
 - **The limits.** Fading is the default, not a ban. The owner has asked for a glow on a pinned thing and on a commit's changed files. Those two glows are meant to be the exceptions.
-- **Status of the limits.** *Broken*: more things glow than the two. A test-backed card's ring glows in the tests' colour (`.node-card.test-backed::before`, `styles/view-shared.css`, and its legend sample), the subject card wears a glow in the selection's colour (`.node-card.local-focus`, `view-shared.css`), and there are glows at `view-shared.css` (`0 0 6px currentColor`) and on the Internals pin, on the legend's samples and on the 3D button's cue. Under Tuning → 2D Layout → Backing Marks → Rings, a trial, a documented card's ring glows too, and a card with both kinds of backing wears one glow round its two rings. A documented card no longer glows under the default, Edge and Ring (2026-11-27): its mark is the card's own edge, with no halo, wash or glow. See [the glow rule](#glow-as-distinct-from-shadow).
+- **Status of the limits.** *Broken*: more things glow than the two. A test-backed card's ring glows in the tests' colour (`.node-card.test-backed::before`, `styles/view-shared.css`, and its legend sample), the subject card wears a glow in the selection's colour (`.node-card.local-focus`, `view-shared.css`), and there are glows at `view-shared.css` (`0 0 6px currentColor`), on the Internals pin, on the legend's samples, and on the 3D button's cue. A documented card does not glow (settled Edge and Ring design; the earlier Backing Marks → Rings lever was retired on 2026-12-06): its mark is the card's own edge, with no halo, wash, or glow. See [the glow rule](#glow-as-distinct-from-shadow).
 - **Where it shows.** Hovering a symbol in the 2D map fades the other wires to a tenth and leaves the hovered symbol's own wires at their resting strength (`styles/local.css:191–196`).
 - **What was asked about is never the irrelevant.** A fade that serves one question never fades the subject of another the person has already asked. The history's step dims what it did not change, and still leaves the pins, the subject and a drawn path's files at their ordinary look. Inside a wrapper, the dot, bubble or skin that stands for one of them keeps its alpha.
   - Why: owner, 2026-11-19, watching a pinned file through the history: "temporal scrubbing wouldn't highlight the pinned note (or wouldn't un-dim it), which made watching the changes as I scrubbed past points it touched difficult" ([Turn 24 of the November 18 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-24)).
@@ -135,7 +135,7 @@ Every palette passes all contrast, perceptual separation, and non-text floors me
 
 ### Grounds and lines (dark interior)
 
-From `palette.ts`, `TODAY.ground` and `TODAY.line`; the three palettes share them. The contrasts are WCAG ratios, measured 2026-11-18 against the page ground `#18181a`. The views do not stand on the page ground: `#main`, which holds every view and the 2D map, is `ground.surface` (`styles/shell.css:150`), so a ratio against the map is a little lower than the one given here (the figure-and-ground rule below gives both).
+From `palette.ts`, showing the dark-interior reference (`Legacy` / internal key `today`; Graphite Vivid, Moonlit Ink, Slate Structure, Aurora Night, and Rosewood Jade define their own matched dark grounds, and Paper defines warm light grounds). Contrasts below are WCAG ratios measured against `#18181a`. Views stand on `#main` (`ground.surface`, `styles/shell.css:150`), so ratios against the map canvas sit slightly lower (see the figure-and-ground rule below).
 
 | Token | Value | Meaning | Contrast to page |
 | --- | --- | --- | --- |
@@ -179,36 +179,32 @@ From `palette.ts`, `TODAY.ground` and `TODAY.line`; the three palettes share the
 
 ### Text tones
 
-From `palette.ts`, `text.*`. The ratios are against a card (`#232326`), measured 2026-11-18, and for the three quiet tones Today took from Proposed on 2026-11-19, measured that day. The use counts are `var(--…)` references in the stylesheets, and a few of them are not words: `history.css:43` paints a tick, `local.css:243` an icon, `shell.css:277` a background.
+From `palette.ts`, `text.*`. All seven palettes pass every text contrast floor (`>= 4.5:1` on `card`, `cardHover`, and `state.selected`; `shortfalls(p) === []` in `palette.test.ts`). Ratios below are against `Legacy`'s card (`#232326`) as a dark-interior baseline; Paper inverts the value scale to dark ink on warm paper.
 
-| Token | Today | Ratio | Proposed and Vivid | Uses | Meaning |
-| --- | --- | --- | --- | --- | --- |
-| `text.strong` | `#ffffff` | 15.67 | same | | Headings and strong names in panels |
-| `text.normal` | `#e4e4e4` | 12.33 | same | | Body text |
-| `text.secondary` | `#cccccc` | 9.76 | same | | Secondary text |
-| `text.cardFileName` | `#f2f2f2` | 14.00 | same | | A 2D card's file name |
-| `text.cardSymbolName` | `#ededed` | 13.39 | same | | A symbol's name on a card |
-| `text.cardProse` | `#b0b0b0` | 7.23 | same | | Purpose and descriptions on a card |
-| `text.cardUnconnected` | `#97979e` | 5.40 (`4.59` on hover) | palette-matched (`>= 4.54` on hover) | | Dimmed globally unconnected symbol rows on a card (2026-11-25; replaces WCAG-failing `opacity: 0.5`) |
-| `text.panelMuted` | `#9ca3bc` | 6.25 | same | 26 | Quiet panel text, and the search's Ctrl+P hint on its keycap |
-| `text.muted` | `#939393` | 5.10 | same | 31 | Paths, counts, metadata; the sidebar's section labels, the search's placeholder, "Nothing found" and the search clear's × (until 2026-11-19 `#888888`, 4.42) |
-| `text.subtle` | `#8a8a8a` | 4.54 | same | 2 | Quieter still (until 2026-11-19 `#777777`, 3.50) |
-| `text.panelSubtle` | `#828a9a` | 4.52 | same | 19 | The panels' quietest text (until 2026-11-19 `#6c7484`, 3.34) |
-| `text.disabled` | `#666666` | 2.73 | same | 0 | A disabled control, exempt from contrast. Until 2026-11-19 it drew five live words and signs; since then it draws nothing, and `palette.test.ts` ("the disabled tone") allows it only on a disabled control's selector |
-| `text.onSelected` | `#ffffff` | 3.23 on `#0091ff` | `#111318` on `#f2f2f2` | 3 | Words on a selected fill |
+| Token | Legacy (`today`) | Ratio (on card) | Uses | Meaning |
+| --- | --- | --- | --- | --- |
+| `text.strong` | `#ffffff` | 15.67 | | Headings and strong names in panels |
+| `text.normal` | `#e4e4e4` | 12.33 | | Body text |
+| `text.secondary` | `#cccccc` | 9.76 | | Secondary text |
+| `text.cardFileName` | `#f2f2f2` | 14.00 | | A 2D card's file name |
+| `text.cardSymbolName` | `#ededed` | 13.39 | | A symbol's name on a card |
+| `text.cardProse` | `#b0b0b0` | 7.23 | | Purpose and descriptions on a card |
+| `text.cardUnconnected` | `#97979e` | 5.40 (`>= 4.54` on hover) | | Dimmed globally unconnected symbol rows on a card (2026-11-25; replaces WCAG-failing `opacity: 0.5`) |
+| `text.panelMuted` | `#9ca3bc` | 6.25 | 26 | Quiet panel text, and the search's Ctrl+P hint on its keycap |
+| `text.muted` | `#939393` | 5.10 | 31 | Paths, counts, metadata; sidebar section labels, search placeholder, "Nothing found", search clear × |
+| `text.subtle` | `#8a8a8a` | 4.54 | 2 | Quieter still |
+| `text.panelSubtle` | `#828a9a` | 4.52 | 19 | The panels' quietest text |
+| `text.disabled` | `#666666` | 2.73 | 0 | Disabled controls only (exempt from contrast; enforced by `palette.test.ts`) |
+| `text.onSelected` | palette-matched | `>= 4.5:1` on `state.selected` | 3 | Words on a selected fill (`button.action-btn`, active pills) |
 
 **Rule: words stand at 4.5 to 1 or better (text contrast).**
 
-- **The rule.** Every word a person must read stands at 4.5 to 1 against what is behind it, or 3 to 1 if it is large. Large means at least 24 px, or at least 18.66 px and bold.
-- **Why.** Principle: WCAG 2.2 success criterion 1.4.3, Contrast (Minimum), level AA. A disabled control is exempt.
+- **The rule.** Every word a person must read stands at 4.5 to 1 against what is behind it, or 3 to 1 if it is large (at least 24 px, or 18.66 px bold).
+- **Why.** Principle: WCAG 2.2 SC 1.4.3 Contrast (Minimum), level AA. Disabled controls are exempt.
 - **Checked by.**
-  - Unit level: `palette.test.ts` ("a valid palette") holds every text tone at 4.5 to 1 on a card in every palette. Today's palette is excused exactly its nine identity distances and nothing else, so its words are held too (since 2026-11-19). "The disabled tone" allows `text.disabled` only on a selector of a disabled control (`:disabled`, `[disabled]`, `[aria-disabled="true"]`) and in no script.
-  - Page level: `local-map-tone.spec.ts`, `labels-and-controls.spec.ts` and `shell-accessibility.spec.ts` ("the words the sidebar and the search draw stand at 4.5 to 1, and the clear's glyph at 3 to 1"), using `tests/e2e/contrast.ts`.
-- **Status.** Holds for the text tones in every palette since 2026-11-19, when Today took Proposed's `muted`, `subtle` and `panelSubtle` (5.10, 4.54 and 4.52 on a card; they had stood at 4.42, 3.50 and 3.34). `text.muted` still falls under 4.5 on a card under the pointer (4.34) and on a control (4.11).
-
-  *Broken* in every palette: `button.action-btn` draws bold white words on `#0091ff` at 3.23 to 1 (`styles/view-shared.css:343–351`). Today's blue is the owner's choice of palette.
-
-  Mended on 2026-11-19: `text.disabled` had drawn five live words and signs that are not disabled controls, at 2.30 to 2.90. The sidebar's section labels, the search's placeholder, "Nothing found" and the clear's × now take `text.muted` (5.35 to 5.43 on their grounds), and the Ctrl+P hint takes `text.panelMuted` (5.27 on its keycap, where muted stands at 4.30). The clear no longer fades to 0.7, so its glyph clears WCAG 1.4.11's 3 to 1.
+  - Unit level: `palette.test.ts` ("a valid palette") holds every text tone at `>= 4.5:1` on a card and `text.onSelected` at `>= 4.5:1` on `state.selected` across **all seven palettes** (`shortfalls(p) === []`), and restricts `text.disabled` strictly to disabled-control selectors.
+  - Page level: `local-map-tone.spec.ts`, `labels-and-controls.spec.ts`, and `shell-accessibility.spec.ts` via `tests/e2e/contrast.ts`.
+- **Status.** Holds across all seven palettes since 2026-11-25 (`button.action-btn` and `Legacy` were upgraded so `text.onSelected` on `state.selected` clears `>= 4.5:1` everywhere; `text.muted` still dips slightly on hover/control fills at 4.34 / 4.11 in Legacy). Receding unsupported cards intentionally lower secondary text while keeping the filename at `>= 4.5:1` and restoring full contrast on hover/focus.
 
 **Rule: hierarchy by value on a card.** On a 2D card, rank is told by lightness because the sizes are fixed by the card's fits:
 
@@ -225,25 +221,27 @@ From `palette.ts`, `text.*`. The ratios are against a card (`#232326`), measured
 - **Checked by.** `local-map-tone.spec.ts`.
 - **Status.** Holds.
 
-### Identity colours: a connection's role and a file's kind
+### Identity colours: a connection's role, a file's kind, and doorway lighting
 
-From `palette.ts`. **Identity colours** are hues that tell one category from another.
+From `palette.ts`. **Identity colours** are hues that tell one category from another. `Proposed` and `Vivid kinds` were retired on 2026-11-25; all seven live palettes (`Graphite Vivid` default, `Moonlit Ink`, `Slate Structure`, `Legacy`, `Aurora Night`, `Rosewood Jade`, `Paper`) carry zero `secondValues` drift and pass every contrast and perceptual separation floor (`shortfalls(p) === []`).
 
-| Meaning | Token | Today | Proposed | Vivid kinds | Drawn as |
-| --- | --- | --- | --- | --- | --- |
-| What offers | `role.offers` | `#38bdf8` | `#23a1ef` | `#1bc3f3` | 2D wire's start, 2D pin, marble's blue vein, World door |
-| What uses | `role.uses` | `#34d399` | `#5ee7b5` | `#24fcba` | 2D wire's end, 2D pin, marble's green vein, World door |
-| Implementation | `kind.implementation` | `#0091ff` | `#a8b2c3` | `#0c84fa` | 3D sphere or marble glass, 2D cell, keys |
-| Test | `kind.test` | `#28a745` | `#8a5cff` | `#0a8e00` | the same |
-| Asset | `kind.asset` | `#e83e8c` | `#db547e` | `#db547e` | the same |
-| Document | `kind.document` | `#9966cc` | `#f1d96e` | `#f1d96e` | the same, and its 3D wires |
-| Directory | `kind.directory` | `#e9984d` | `#e9984d` | `#e9984d` | 3D hub and containment line |
-| Has tests (2D card) | `hasTests.mark` | `#46c320` | retired | retired | the ring outside the card, its line (`--has-tests-line`, 2 px at reading size and held at the look's control scale), wash and glow, and the chip; under Backing Marks → Rings also the card's border (Graphite Vivid `#80b83a`; corrected 2026-11-27, the table had kept the violet of 2026-11-18) |
-| Documented (2D card) | `hasDocs.mark` | `#b395d7` | retired | retired | the card's own edge, 2 px at reading size and held at the look's control scale, with no halo, wash or glow; under Backing Marks → Rings a ring, wash, border and glow (Graphite Vivid `#a95ec9`; row added 2026-11-27) |
-| Changed in this commit | `history.changed` | `#ffffff` | `#ffffff` | `#ffffff` | the changed sphere under Glow |
-| The 3D button's cue | `signal.cue` | `#e9b86d` | `#e9b86d` | `#e9b86d` | an amber rise on the 3D button; on the 2D map, what it counts: a returning connection's laces and route, a forward wire that doubles back |
+| Meaning | Token | Graphite Vivid (default) | Legacy (`today`) | Drawn as |
+| --- | --- | --- | --- | --- |
+| What offers | `role.offers` | `#38bdf8` | `#38bdf8` | 2D wire's start, 2D pin & closed-folder hip pin, marble's offering vein, World door |
+| What uses | `role.uses` | `#34d399` | `#34d399` | 2D wire's end, 2D pin & closed-folder hip pin, marble's using vein, World door |
+| Implementation | `kind.implementation` | `#0c84fa` | `#0091ff` | 3D sphere or marble glass, 2D cell, keys |
+| Test | `kind.test` | `#80b83a` | `#28a745` | 3D sphere or marble glass, 2D cell, keys |
+| Asset | `kind.asset` | `#db547e` | `#e83e8c` | 3D sphere or marble glass, 2D cell, keys |
+| Document | `kind.document` | `#a95ec9` | `#9966cc` | 3D sphere or marble glass, 2D card/cell, 3D doc wires |
+| Directory | `kind.directory` | `#e9984d` | `#e9984d` | 3D hub and containment line |
+| Unsupported | `kind.other` (hollow) | neutral outline | neutral outline | Receding 2D card, hollow 2D cell (`data-kind="unsupported"`), unlit hollow 3D sphere (`HOLLOW_SPHERE_FRAGMENT`) |
+| Has tests (2D & 3D) | `hasTests.mark` | `#80b83a` | `#46c320` | 2D outer ring + wash + glow + chip; 3D outer ring |
+| Documented (2D & 3D) | `hasDocs.mark` | `#a95ec9` | `#b395d7` | 2D card's own 2 px edge (no halo/glow); 3D silhouette rim |
+| Changed in this commit | `history.changed` | `#ffe638` (solar gold) | `#ffe638` (solar gold) | 3D Fresnel rim & 2D outer ring/glow (preserves kind colour and marble veins) |
+| The 3D button's cue | `signal.cue` | `#f5a06f` (coral-amber) | `#e9b86d` | Amber rise on 3D button; returning laces/route & settled doubling 2D wires |
+| Doorway sunlight / moonlight | `doorway.sun.*` / `doorway.moon.*` (`beam`, `wash`, `text`) | palette-matched | palette-matched | 2D doorway symbol row threshold beam, interior wash, and WCAG-AA route badge accent, switched by `html[data-world-sky="light"|"dark"]` synced to World Map theme (2026-12-06) |
 
-Today also draws a second value for some meanings in `secondValues`: the 2D pins `#0091ff` and `#00d3aa` beside the wires' colours, and the subject card's ring. Proposed and Vivid set every second value to its meaning. The light World's pressed tool cannot be its meaning, a fill under a dark icon, so it is drawn from it as the dark World draws its own: the light form's blue at 16% over the white board (`#d7e7f2`). Until 2026-11-19 `errorWash`, `pathFoundWash` and `worldLightPressed` kept Today's values against the palette's comment; `palette.test.ts` now holds all three in both palettes.
+The light World Map's pressed tool derives from the board's accent over the white board rather than using raw saturated fill behind a dark icon. Every palette defines its own `world.light` and `world.dark` forms (with dark mode rendering an analytical crescent moon and three distant pinpoints of starlight in `.world-sky` behind the board, 2026-12-05).
 
 **Rule: one colour offers, another uses, at every scale; the palette chooses the two.** What an interface offers wears the palette's offering colour and what uses it the using colour, in every view and at every zoom. A 2D wire runs from the offering colour at its offering end to the using colour at its using end. The default palette's two are blue and green. The key shows the two; no sentence on the page and no code names or assumes a hue. Error, caution and change keep their hue families in every palette.
 
@@ -271,18 +269,7 @@ Today also draws a second value for some meanings in `secondValues`: the 2D pins
 **Rule: one hue answers one question.** No two meanings that can stand in one view share a colour or sit near one. This is semantic colour in the strict sense.
 
 - **Why.** Principle: hue is the strongest channel for telling categories apart (Munzner's ranking of identity channels). It only works if each hue has one meaning to learn. This is also why the owner wants colours "colored by salient information that their eyes can learn and adjust to" ([the colour record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/history.md)).
-- **Status.** *Broken* under Today:
-  - `#0091ff` is the implementation kind, the offering pin, and the selected, active and focused state.
-  - Green is both the using pin and the test kind.
-  - The has-tests violet stands 8.7 from the document kind's violet.
-
-  *Broken* under Proposed, too:
-  - The has-tests mark and the test kind are one colour, `#8a5cff` (`palette.ts:250, 299`). The palette's comment says this is meant ("a test file takes the violet the 2D cards already use for having tests"): the two meanings are near kin. If the product means it, the rule as written is wrong for them and should say that kin meanings may share a hue; that is for the owner.
-  - The document kind's yellow stands 8.6 from the cue's amber.
-
-  *Broken in every palette*: the 3D button's cue, amber `#e9b86d`, stands 7.5 from the directory kind's orange `#e9984d`, and both are drawn on the 2D map (`styles/local.css:321, 536`).
-
-  Vivid kinds clears the distance floors below. The owner accepts a *mild* likeness between a kind's colour and a role's as the least bad option so far, not as the answer.
+- **Status.** Holds across all seven palettes (`shortfalls(p) === []` since 2026-11-25 / 2026-12-02), with two deliberate kin-meaning exceptions: `hasTests.mark` shares a hue family with `kind.test` and `hasDocs.mark` shares a hue family with `kind.document` (kin concepts), while every distinct identity pair clears the OKLab and CVD separation floors below. The owner accepts a *mild* likeness between a kind's colour and a role's as the least bad trade-off so far rather than adopting drab neutral spheres.
 
 **Rule: identity colours clear the distance floors.**
 
@@ -294,26 +281,25 @@ Today also draws a second value for some meanings in `secondValues`: the 2D pins
   - Measured: the floors are the colour pass's proposal ([how distances were measured](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/README.md#how-distances-were-measured)).
 - **Where.** `shortfalls()` in `palette.test.ts`.
 - **Checked by.** `palette.test.ts`, "a valid palette".
-- **Status.** Holds for all six palettes (`shortfalls(p) === []` for `GRAPHITE_VIVID`, `MOONLIT_INK`, `SLATE_STRUCTURE`, and `TODAY` since 2026-11-25, and for the trials `AURORA_NIGHT` and `ROSEWOOD_JADE` since 2026-12-02), including `signal.cue` vs `history.changed` (`>= 18` full, `>= 10` CVD), `signal.cue` vs `kind.directory` (`>= 15` full), `hasTests.mark` and `hasDocs.mark` vs roles and vs each other (`>= 15` full, `>= 8` CVD), `text.onSelected` on `state.selected` (`>= 4.5:1`), `text.cardUnconnected` on both `card` and `cardHover` (`>= 4.5:1`), and zero `secondValues` drift.
+- **Status.** Holds for all **seven** palettes (`shortfalls(p) === []` for `GRAPHITE_VIVID`, `MOONLIT_INK`, `SLATE_STRUCTURE`, `TODAY` / Legacy, `AURORA_NIGHT`, `ROSEWOOD_JADE`, and `PAPER`), including `signal.cue` vs `history.changed` (`>= 18` full, `>= 10` CVD), `signal.cue` vs `kind.directory` (`>= 15` full), `hasTests.mark` and `hasDocs.mark` vs roles and vs each other (`>= 15` full, `>= 8` CVD), `text.onSelected` on `state.selected` (`>= 4.5:1`), `text.cardUnconnected` on both `card` and `cardHover` (`>= 4.5:1`), `doorway.sun.text` / `doorway.moon.text` (`>= 4.5:1`), and zero `secondValues` drift.
 
 **Rule: the interface wears no data colour (neutral chrome).**
 
-- **The rule.** What is selected, active, pressed or focused is drawn in a neutral, so that every hue on the screen is information.
+- **The rule.** What is selected, active, pressed or focused is drawn in a neutral (or distinct non-data chrome accent), so that every data hue on the screen carries information.
 - **The term.** **Chrome** is the interface around the data.
 - **Why.** Principle: in a picture made of data, chrome in a data hue reads as data. Carbon's data-visualisation guidance and the colour pass both state it.
-- **Where.** `state.selected`: `#0091ff` in Today, `#f2f2f2` in Proposed and Vivid kinds.
+- **Where.** `state.selected` across the seven palettes.
 - **Checked by.** Nothing.
-- **Status.** *Proposed.* Broken under Today, where the chrome's blue is the product's most-used colour (94 readings of `var(--state-selected)` on 2026-11-18; the colour pass counted 90), and 17 focus rings are drawn in it.
+- **Status.** *Proposed* as a strict invariant (Graphite Vivid, Moonlit Ink, Slate Structure, Aurora Night, Rosewood Jade, and Paper separate selection chrome from data hues; `Legacy` preserves historical blue selection chrome).
 
 **Rule: solar gold is the event.**
 
-- **The rule.** The changed file of the history step shown wears lemon-solar gold (`history.changed`: `#ffe638`/`#ffe438`/`#ffe848`, `>= 18` OKLab from coral-amber `signal.cue`) as a crisp Fresnel rim in 3D and outer ring/glow in 2D (preserving underlying kind colours and marble veins since 2026-11-24).
+- **The rule.** The changed file of the history step shown wears lemon-solar gold (`history.changed`: `#ffe638`/`#ffe438`/`#ffe848`, dark gold in Paper, `>= 18` OKLab from coral-amber `signal.cue`) as a crisp Fresnel rim in 3D and outer ring/glow in 2D (preserving underlying kind colours and marble veins since 2026-11-24).
 - **Why.** Owner, 2026-10-31 and 2026-11-24: changed files must stand out immediately during history playback without erasing kind or marble identity, and must stay unambiguously distinct from amber backward-wire cues.
-- **Status.** Holds across all six palettes (`palette.test.ts` verifies `>= 18` full / `>= 10` CVD separation from `signal.cue`).
-- **At the innermost thing drawn, in both maps.** A change is shown on the smallest thing the picture draws for the changed file: its sphere, dot or card where one is drawn, else the bubble, skin or closed box that holds it. In 2D a changed card wears the history's white edge under Glow, and a closed directory holding a file the step changed or deleted wears it on its border or drawn outline (`styles/local.css`, the history block). The cells inside a closed box are not lit one by one; the box stands for them.
+- **Status.** Holds across all **seven** palettes (`palette.test.ts` verifies `>= 18` full / `>= 10` CVD separation from `signal.cue`).
+- **At the innermost thing drawn, in both maps.** A change is shown on the smallest thing the picture draws for the changed file: its sphere, dot, or card where one is drawn, else the bubble, skin, or closed box that holds it. In 2D a changed card wears the history's solar-gold ring/glow under Glow, and a closed directory holding a file the step changed or deleted wears it on its border or drawn outline (`styles/local.css`, the history block). The cells inside a closed box are not lit one by one; the box stands for them.
   - Why: owner, 2026-11-11, of the 3D bubbles: "I don't see any of the nodes deep inside the bubbles lighting up when they were affected by a commit" ([Turn 6 of the November 10 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/2026-11-10.1.record.md#turn-6)); carried into 2D when the history came to it ([Turn 34 of the November 18 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-34)).
   - Checked by: `tests/e2e/history-emphasis.spec.ts` (3D) and `tests/e2e/history-2d.spec.ts` (2D boxes).
-- **Where it is weak.** Every 3D reference wire is also white (`scene.wire`, `views/forceGraphView.ts:1895–1902`). Among marbles, under Glow, the white ball reads "unpainted" rather than lit ([the defaults round](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/defaults-round/README.md)). See the findings.
 
 **Rule: amber is the one warning hue the chrome keeps; availability wears a quiet neutral dot.**
 
@@ -335,7 +321,7 @@ Each value below is a meaning, not decoration. Values are read from the files na
 | 2D map | a closed directory's cells at rest | 0.5, whole under pointer or focus | `styles/local.css:420, 430, 435` (`--cells-quiet`) |
 | 3D map | a sphere outside the hovered file's reach | 0.2 | `views/forceGraphView.ts:1860` |
 | 3D map | a sphere at the frontier, beyond the hops | 0.4 (a wrapper 0.6) | `views/forceGraphView.ts:1854, 1860` |
-| 3D map | a document a Related Docs or Citing Docs switch shows, at any hop shown | 1: the switch asked for it, as a pop asks for what it releases (2026-11-27) | `views/forceGraphView.ts` (`atFrontier`) |
+| 3D map | a document shown by the unified `Show Docs` switch, at any hop shown | 1: the switch asked for it, as a pop asks for what it releases (2026-11-27; unified 2026-12-06) | `views/forceGraphView.ts` (`atFrontier`) |
 | 3D map | a reference wire: local, whole root, hovered, to the frontier, hidden, on a path | 0.3, 0.16, 0.5, 0.12, 0.025, 0.9 | `views/forceGraphView.ts:1895–1901` |
 | 3D map | containment and document wires: shown, dimmed, hidden | 0.35, 0.15, 0.08 and 0.4, 0.15, 0.04 | `views/forceGraphView.ts:1891–1892` |
 | 3D map | a reference wire in the Structure layout | 0.5 | `views/forceGraphView.ts:1896` |
@@ -359,7 +345,7 @@ Each value below is a meaning, not decoration. Values are read from the files na
 
 - **Why.** Principle: one visual variable, one job (Bertin). Here a glow is a meaning's halo, never a depth cue.
 - **Where.**
-  - Glows: `--offers-pin-glow` and `--uses-pin-glow` (`styles/theme.css:10–11`), `--has-tests-glow` (`theme.css`), `--has-docs-glow` (`theme.css`, drawn only under Backing Marks → Rings since 2026-11-27), and `--backward-glow` (`styles/local.css:321–324`).
+  - Glows: `--offers-pin-glow` and `--uses-pin-glow` (`styles/theme.css:10–11`), `--has-tests-glow` (`theme.css`), and `--backward-glow` (`styles/local.css:321–324`). (`hasDocs` uses the card's own edge with no halo or glow; the Backing Marks → Rings trial lever was retired on 2026-12-06.)
   - Shadows: see [Layering](#layering-and-elevation).
 - **Checked by.** Nothing.
 - **Status.** *Broken.*
@@ -760,7 +746,7 @@ Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and 
   - `styles/graph.css:121`, `styles/local.css:325`, `styles/shell.css:215, 451`, `styles/world.css:153`.
   - `styles/reading.css:637` adds motion only under `no-preference`.
 - **Checked by.** The interaction half's specs.
-- **Status.** Holds where counted. *Broken* on the World Map: its camera tweens (turning, top-down, fit and the walkthrough) travel regardless (`views/worldMap/controller.ts:1107–1124`; no `matchMedia` call anywhere under `views/worldMap`). Small hover lifts such as `.control-btn:hover`'s 2 px were not traced.
+- **Status.** Holds across 2D, 3D, and the World Map (World Map camera tweens, turning, top-down/up, and walkthroughs arrive immediately under `prefers-reduced-motion: reduce` since 2026-11-19, checked by `tests/e2e/world-map.spec.ts`; see [Interaction and Accessibility](interaction-and-accessibility.mdmd.md#63-reduced-motion)). Small hover lifts such as `.control-btn:hover`'s 2 px were not traced.
 
 **Proposed rule: four durations, named by what they carry.**
 
@@ -783,7 +769,7 @@ Each motion takes its band's one value, and one unit (ms).
 
 | Fact | Channel | Where | Why (source) |
 | --- | --- | --- | --- |
-| A connection's role, offers or uses | Hue: blue, green | 2D wires, pins and the key; 3D marble veins; World doors | Owner, 2025-12-03 and 2026-09-29 |
+| A connection's role, offers or uses | Palette-chosen role hue (`role.offers`, `role.uses` — blue and green in the default palette; no code assumes a hue) | 2D wires, pins, closed-folder hip pins, and the key; 3D marble veins & hover/path highlights; World doors and roads | Owner, 2025-12-03, 2026-09-29, and 2026-12-02 ("No code should assume a hue") |
 | A connection's direction in 2D | Position, in the way the picture reads: as laid out, uses enter on the left and offerings leave on the right; mirrored by the toolbar's button, uses enter on the right and offerings leave on the left. Never a mixture: one picture reads one way, and its key is drawn the same way round. Colour does not change with it | `views/localView/reading-direction.ts`; the stylesheet's `data-reads`; `judgments.ts`, `usesLeftOfferingsRight` and `routesForward`, which judge across the picture the way it reads; `tests/e2e/local-map-mirror.spec.ts` | Owner, 2026-09-28; checked by the scenario suite. Owner, 2026-11-22: "So long as we keep the color coding consistent, it should be okay to run in reverse"; "a mirroring button in the 2D local map will actually be very useful" |
 | A file's kind | Hue | 3D sphere and marble glass; 2D cells; both keys | Owner, 2026-11-17 |
 | How much a file offers and uses | The share of each vein on the marble, from `marbleAmount` (1 user is a third, 3 two thirds, 7 or more all) | `views/forceGraphAppearance.ts` | Owner, 2026-11-16: "Something that sends more is more blue. Something that receives more is more green"; drawn by default on 2026-11-18 and 19, and since then only with Marbles → On |
@@ -795,7 +781,10 @@ Each motion takes its band's one value, and one unit (ms).
 | Tests cover this file | A ring outside the 2D card, with its wash and glow, in the tests' colour (green in Graphite Vivid) | `hasTests.*`; `.node-card.test-backed::before` | No owner word found for the hue; it is the test kind's colour in every palette. The ring is the tests' alone: the owner, 2026-11-27, chose one mark for each fact (below) |
 | Hand-authored documentation cites or links to this file | The 2D card's own edge in the documentation's colour (purple in Graphite Vivid), 2 px at reading size | `hasDocs.*`; `.node-card.doc-backed::after` | Owner, 2026-11-27, choosing the root's form C over the split halo of 2026-11-25 (below) |
 | Attention, the frontier, beyond | Lightness and opacity | the table of strengths above | Principle 2 |
-| Changed in the commit shown | Lightness: the others dim (Dim, the default), or the changed glow white (Glow) | `views/forceGraphEmphasis.ts` | Owner, 2026-10-31, and the dimming they caught in playback on 2026-11-01 |
+| Changed in the commit shown | Lightness and solar-gold rim/ring: the others dim (Dim, the default), or the changed wear solar gold (`history.changed`) preserving kind colour and marble veins (Glow) | `views/forceGraphEmphasis.ts`, `styles/local.css` | Owner, 2026-10-31, 2026-11-01, and 2026-11-24 |
+| External doorway opening on a 2D symbol row | Threshold light beam, soft interior wash, and route badge (`doorway.sun.*` in light World sky, `doorway.moon.*` in dark World sky via `html[data-world-sky]`) | `palette.ts`, `styles/local.css`, `views/worldMap/controller.ts` | Third Way symbol-attached openings & sky-synced doorway lighting (2026-12-06) |
+| File unsupported by any reader | Receding 2D card (`Not supported yet`), hollow uncoloured 2D cell (`data-kind="unsupported"`), unlit hollow 3D sphere outline (`HOLLOW_SPHERE_FRAGMENT`) | `views/localView/card-factory.ts`, `views/containedSphere.ts`, `views/forceGraphBatches.ts` | Owner, 2026-12-03 ("Receding" + "Unsupported") and 2026-12-05 (hollow 3D twin) |
+| World Map dark sky | Analytical crescent moon and three starlight pinpoints behind the dark board (`.world-sky`) | `views/worldMap/controller.ts`, `styles/world.css` | Owner, 2026-12-05 (dark-mode sky atmosphere synced with `data-world-sky="dark"`) |
 | The flow from offers to uses on the World Map | Motion: dashes along the wire, as well as the wire's gradient (except under reduced motion, where the flow stops and the gradient alone is left) | `styles/world.css:143, 153` | Owner, 2026-09-28: "I absolutely adore the motion from outputs to inputs" |
 
 **Rule: a card's backing is two marks of two kinds.** Two yes-or-no facts about one 2D card, that tests use its file and that hand-authored documentation cites it, are each told by a mark of its own kind, so that either is read without the other. The ring outside the card is the tests' alone, with its wash and glow; its line is 2 px at reading size in `--has-tests-line`. The card's own edge is the documentation's alone: a line 2 px strong at reading size in `hasDocs.mark`, drawn over the card's border, with no halo, wash or glow. A card with both wears both, and there is no third look to learn. The two marks are equals at every look: lines of one width on screen and of one strength, the ring's line standing 3.8 to 1 against its wash as the edge stands 3.8 to 1 against the card under Graphite Vivid. The term is **separable channels**: two facts read fastest when each has its own visual variable (one visual variable, one job; Bertin).
@@ -824,16 +813,14 @@ Each motion takes its band's one value, and one unit (ms).
 - **Checked by.** `forceGraphScope.test.ts`, the closed-directory specs ("veil"), and the design audit.
 - **Status.** Holds.
 
-**Rule: what a 3D picture cannot afford to draw it veils, never the start's main body while anything else can go, and a veil says how many files it hides.** A *veil* is a body drawn as one milky ball with none of its files. A picture draws at most 2,048 files within its skins, and one body no more than that; past it the bodies farthest from what was asked about are veiled first and, among bodies as far, the largest first, which veils the fewest. One body is kept back to the last: the largest of the groups a picture with nothing asked about stands on, its main body. A veiled group's name ends with the count of its files, as a shell's does.
+**Rule: what a 3D picture cannot afford to draw it veils in frosted marble, never the start's main body while anything else can go, and a veil says how many files it hides.** A *veil* is a body drawn as a **frosted-marble veiled membrane** — a procedural frosted-glass atlas controlled by Tuning's **Membrane Frost** (`veilFrost`, default `0.65`, 2026-12-06, replacing the earlier flat milky ball) — showing the proportional kind mosaic of its hidden contents without drawing individual spheres. A picture allocates up to **`DRAWN_FILES = 4096`** drawn files across its skins using a scene-wide outside-in fair allocator (`allocatePictureUnits` in `views/forceGraphShells.ts`, upgraded from 2,048 on 2026-12-06). Past that budget, bodies farthest from what was asked about veil first (largest first among ties), while an unsplit start archipelago's main body is preserved in the top priority sub-tier. Every veiled group's name carries its file count.
 
 - **Why.**
-  - Owner, 2026-11-22, shown this repository opening with its largest group, 707 of its files, as the one blank ball of the picture, which the largest-first order of 2026-11-07 gave whenever nothing was asked: "Oh man I know that annoys the heck out of me." And of mending it: "Hey if we can remediate and make the picture even more truthful I am stoked!"
-  - Principle: *the map does not lie*; what is left out is said, here by the veil and its count.
-  - Measured, 2026-11-22, on this repository with nothing asked ([the matched pictures](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/veil-order/README.md)): at a budget of 1,024 the old order drew 446 files within skins behind one veil, the main body's; veiling the smallest groups first drew 1,024 behind thirty-two veils; drawing all 1,152 veiled nothing; and a frame while the camera turns took no longer for any of them, on the graphics card or with WebGL in software and the processor slowed four times (about four frames a second there, whichever). So root raised the budget to 2,048, where this repository veils nothing.
-  - Seen, the same day ([round a pin](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/veil-order-pinned/README.md)): the smallest first, built that morning, left a field of blank balls, thirty-two at the start and twenty-eight round a pin, where the largest first veils one. So the order is the largest first again, and the start's main body alone is kept back.
-- **Where.** `views/forceGraphShells.ts` (`DRAWN_FILES`, `pictureVeils`, `veiledUnits`); `views/forceGraphView.ts` (the bodies handed to `pictureVeils`, and a veiled group's name).
-- **Checked by.** `views/forceGraphShells.test.ts` ("keeps the start's main body to the last …", "veils the farthest bodies first …"); `tests/e2e/force-graph-wrappers.spec.ts` ("the skin shows within each wrapped group every file it holds …": on this repository nothing veiled and the main body's files drawn).
-- **Status.** Holds since 2026-11-22; 2,048 is an interim number. A body that alone holds more files than the budget is still veiled whole, and on a map of ten thousand files that body is the main body ([the DNN sample](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/budget-frames/README.md)): no order of veiling keeps it in sight, only a larger budget or a body drawn in part. Where a budget buys frames was to be measured on that sample and was not reached; it is open.
+  - Owner, 2026-11-22 ("Oh man I know that annoys the heck out of me", seeing the main body veiled blank) and 2026-12-06 (upgrading budget to 4,096 and adding frosted-marble surface encoding so even veiled large bodies communicate their internal kind composition honestly).
+  - Principle: *the map does not lie*; what is veiled carries both its count and its proportional kind texture.
+- **Where.** `views/forceGraphShells.ts` (`DRAWN_FILES = 4096`, `allocatePictureUnits`, `pictureVeils`, `veiledUnits`), `views/containedSphere.ts`, `views/forceGraphView.ts`, Tuning → 3D Layout → Appearance → `Membrane Frost` (`veilFrost`).
+- **Checked by.** `views/forceGraphShells.test.ts`, `tests/e2e/force-graph-wrappers.spec.ts`.
+- **Status.** Holds since 2026-12-06 (`DRAWN_FILES = 4096` + frosted-marble atlas + `Membrane Frost`). Bodies exceeding 4,096 files on their own (such as DNN Platform's main body at ~10k files) still veil whole as frosted marble showing their kind composition until drilled into.
 
 **Rule: never by colour alone (redundant encoding).**
 

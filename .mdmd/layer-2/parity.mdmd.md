@@ -1,6 +1,6 @@
 # Parity: the page, the command line and the pipeline
 
-_Current, authored. As of 2026-11-22, the Links row and its counts as of 2026-11-29. A proposal in its reading of parity; its rows are held to the commands by a test, as the last section says._
+_Current, authored. As of 2026-12-07. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers); the post-table summary tracks newer CLI parity additions awaiting ledger rows._
 
 ## Metadata
 
@@ -68,11 +68,22 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 ## The gaps by cause
 
 - **No command exists** (6): most used; symbols nothing references; a folder and how its files connect; the pinned set's references; search by words; the authors of a step. The seventh, an Explorer link for a view, was mended on 2026-11-29 by `link`, which prints the page's own share link with its pins, after links an agent handed the owner on 2026-11-27 opened with none (the owner that day: "Link loaded without the pin set though").
-- **A command exists and lacks part** (2): the totals of links and references; a path at a moment. Five were mended on 2026-11-22: the reverse question, which became the answer itself when the owner chose that a route is told as asked; a wire's files and a thing's files, which `board --files` lists; and a directory as a path's start and end and as the start of a reach, by the engine's `under`, the rule the Explorer's path ends read, checked in the built page (Knowledge Sources: "PaymentService reaches 8 of the other 30 files.", as `inspect --from PaymentService --reachable` counts 8).
+- **A command exists and lacks part** (2): the totals of links and references; a path at a moment. Five were mended on 2026-11-22: the reverse question, which became the answer itself when the owner chose that a route is told as asked; a wire's files and a thing's files, which `board --files` lists; and a directory as a path's start and end and as the start of a reach, by the engine's `under`, the rule the Explorer's path ends read, checked in the built page (Knowledge Center: "PaymentService reaches 8 of the other 30 files.", as `inspect --from PaymentService --reachable` counts 8).
 - **Output not of a stable or bounded shape:** none now. Two were mended on 2026-11-22: `lint` printed its warnings in another order each run, and now reports in the order of the docs' paths; `inspect --from <file>` without `--to` or `--reachable` printed every terminal path whole (ten paths of up to eleven files for one estate file, limit 200), and now lists the file's direct neighbours, counted, at most 200 a way.
 - **Asks a question mid-run or needs a network:** none found. Every command finished with its input closed, opened no network connection under `strace`, and gave the same exit in a namespace with no network.
 - **Only a script of this repository** (3): every command is an npm script of this checkout, so a stranger's agent gets no command on its path and its `--help` begins `npm run live-docs:inspect --`; `live-docs:orphans` read `.mdmd/layer-4` whatever the folder's configuration said (mended on 2026-11-22: it reads the configuration's); the audits and link enforcement (`slopcop:*`, `docs:links:enforce`) are this repository's own checks.
 - **The command line can do what the page cannot** (5): since 2026-11-22, an author's documentation reference, which the page does not draw yet and which the table lists as the command line's own; `generate --check`, which fails when the committed docs are stale; `lint`; `--between` any two commits, where the page steps; and `--json` of every answer.
+
+## Recent CLI additions (2026-11-25 to 2026-12-06, awaiting ledger rows)
+
+These user-facing CLI equivalents landed after the 2026-11-29 ledger pass and are documented in full in [CLI Reference](../layer-1/guides/cli-reference.mdmd.md); add ledger entries to `tests/integration/live-docs/parity-ledger.json` and regenerate the table with `parity-table.ts --write` when extending the test suite:
+
+| In the page | CLI / Pipeline equivalent | Status |
+| --- | --- | --- |
+| Scanning page one-list leave-out screen | `live-docs:leave-out` (`--use-gitignore`, `--propose`, `--explain`, `--write`, `--json`) and `generate --leave-out` | equivalent shipped (2026-11-25) |
+| Compact binary `.fpk` scan save/open | `generate --stored-form <file>` / `--stored-form-only`, `visualize --from-stored-form <file> --single-file <html >`, `live-docs:scanner --embed <file.fpk>` | equivalent shipped (2026-11-25) |
+| 3D Flow emergent Leiden communities | `inspect --communities` (`--json`) | equivalent shipped (2026-12-06) |
+| Popped 3D directory shells & all 5 Display toggles in share links | `link --pop <dir>`, `--code`, `--tests`, `--assets`, `--docs`, `--unsupported` | equivalent shipped (2026-12-01 to 2026-12-06) |
 
 **One question, one answer.** When a path runs both ways between two ends, both surfaces are to tell the one along what the first end uses, sought first (root's ruling, 2026-11-22); the command line does, and the page, which tells the one along what uses it, is a row of the table until it does.
 

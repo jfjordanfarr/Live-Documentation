@@ -1,38 +1,77 @@
 # Integration Testing
 
-_Current as of 2026-10-19._
+_Current as of 2026-12-07._
 
-Integration suites run the real generator and the real CLI over fixture workspaces. They live under `tests/integration/live-docs/` and run as the `integration` Vitest project (`npm run test:integration`). Nothing in them touches the VS Code API; the Electron harness that once hosted them was retired on 2026-09-27.
+Integration suites run the real generator, stored-form sink, page-scan bundle, and CLI over copied fixture workspaces without touching VS Code APIs (the Electron harness was retired on 2026-09-27). They live under `tests/integration/live-docs/` and `tests/page-scan/` and run as the `integration` Vitest project (`npm run test:integration`).
 
 ## Suites
 
-| Suite                       | What it proves                                                                                                                                                                      |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generation.test.ts`        | Regeneration is deterministic, preserves authored sections, and writes the graph index the docs derive to                                                                          |
-| `round-trip.test.ts`        | Every committed Live Doc, and every doc generated for the sample programs, parses and renders back to the same bytes                                                                |
-| `graph.test.ts`             | The graph of this repository: every link a committed doc writes lands on a file in the graph, and every edge is mirrored inbound                                                    |
-| `polyglot-fixtures.test.ts` | C#, Java and Python fixtures generate the expected symbols, XML-doc sections and resolved dependency links                                                                          |
-| `inspect-cli.test.ts`       | `live-docs:inspect`, spawned through `tsx`, finds paths across WebForms, Razor, Blazor, queue-worker, SPA, reflection and PowerShell fixtures, over docs the generator writes first, and prints the entry points' walk over the entry-points fixture |
-| `entries.test.ts`           | Over the entry-points fixture: the `Entry` lines a manifest's scripts, binary and main module, a tsconfig, a declared stylesheet and a test produce, the dynamic import recorded as an edge, and the walk from the entries                            |
-| `repository-entries.test.ts` | This repository as the oracle's subject: its own entry points read by hand into `expected/repository-entries.json` against the committed docs, every implementation file of its own code reached from them, the dynamic imports among the edges        |
-| `estate.test.ts`            | The estate scanned as seven things draws the one-scan build's wires; and its files that serve an opening, read from the sources, carry `opening` entries, its manifests and configurations `tooling`                                                   |
-| `rosettaParity.test.ts`     | The same program in nine languages yields the same topology; a canonical edge must be found in at least 6 of 9 languages; the main file carries the `program` entry in the seven languages whose main is one, and the two library-shaped variants carry none |
-| `oracle.test.ts`            | `oracle:compare` runs over every sample program that carries expectations and accounts for every expected edge as found or missing                                                  |
-| `include-dirs.test.ts`      | The C and C++ adapter's include rule against the compiler: over the include-directories fixture, every quoted include the docs resolve is the file scip-clang resolved under `-I include -I src -I .`, and no other       |
-| `powershell-oracle.test.ts` | The PowerShell adapter against PowerShell's own parser, without `pwsh`: over every fixture that carries `expected/powershell-ast.json`, the functions each file publishes (name, line, column, help), the classes and enums it defines, its dependencies and its program mark, and a `.psd1`'s manifest reading (its module, what it names, the root module it declares), agree with the parser's record, but for a register of measured misses that must match exactly; the register is empty |
-| `generator-identity.test.ts` | The history lens against real Git in isolated tool and host checkouts: committed, dirty, absent, untracked and ignored tool-lock changes invalidate reuse when appropriate, while unrelated files and an installed generator's host lock do not |
+### Core generation, graph, and contracts
 
-Rosetta parity is a smoke alarm for a regression in one adapter. It is not a measure of correctness; that is the job of the compiler-backed oracle described in [Architectural Decisions](architectural-decisions.mdmd.md) under "Accuracy Measurement".
+| Suite | What it proves |
+| --- | --- |
+| `generation.test.ts` | Deterministic regeneration, authored-section preservation, and derived graph output |
+| `pipeline.test.ts` | End-to-end pipeline stages (`FileHost`, leave-out, pruning, warnings) |
+| `round-trip.test.ts` | Every committed Live Doc and generated sample doc parses and renders back byte-for-byte |
+| `graph.test.ts` | Every committed Live Doc link lands in the graph and mirrors inbound |
+| `markdown-links-commonmark.test.ts` | Markdown link parsing against CommonMark rules |
+| `adapter-fact-caches.test.ts` | Per-run `fileIndex`-keyed adapter fact caching |
+| `entries.test.ts`, `repository-entries.test.ts` | Entry-point detection (`program`, `opening`, `tooling`, `test`, dynamic imports) and reachability of this repository's own implementation files |
+| `left-out-names.test.ts` | Pre-scan leave-out rules, `.gitignore`/`.tfignore` handling, and `Left Out` reporting |
+| `sample-metadata.test.ts`, `tidepool.test.ts` | `sampleRoots` archetype preservation and HTML/CSS Tidepool sample graph |
+
+### Language, compiler, and real-repository oracles
+
+| Suite | What it proves |
+| --- | --- |
+| `oracle.test.ts` | Runs `oracle:compare` over every sample program with expectations; **fails strictly** on any unlisted miss AND any silent fix (since 2026-11-21) |
+| `csharp-oracle.test.ts` | C# adapter against Roslyn compiler bindings (`csharp-compiler.json`, no `dotnet` needed) |
+| `powershell-oracle.test.ts`, `powershell-judged.test.ts` | PowerShell adapter against `pwsh` AST (`powershell-ast.json`, empty miss register) and hand-judged script-to-script wires |
+| `sql-generation.test.ts`, `sql-oracle.test.ts`, `sqlite-oracle.test.ts` | T-SQL, PL/SQL, PostgreSQL, and SQLite parsing/linking against independent SQL parser oracles |
+| `classic-scripts-oracle.test.ts`, `package-modules.oracle.test.ts` | Classic browser `<script>` chains and `package.json` module resolution against real oracles |
+| `include-dirs.test.ts` | C/C++ quoted `#include` resolution against `scip-clang` under `-I` flags |
+| `polyglot-fixtures.test.ts`, `rosettaParity.test.ts` | Multi-language symbol/doc/edge smoke tests and 9-language Rosetta topology parity (regression alarm, not correctness oracle) |
+| `designers.test.ts`, `manifests.test.ts`, `type-only-names.test.ts`, `prototype-names.test.ts`, `kept-name-kinds.test.ts`, `reading-depth.test.ts`, `jsdoc-depth-workers.test.ts` | `.xsd`/`.dbml`/`.edmx` designers, manifest readers, TypeScript type-only imports, JS prototypes, `Unread Lines` / `Left Unlinked`, and depth limits |
+| `real-repositories.test.ts` | Regression verification against cached real open-source repositories |
+
+### Stored procedures, openings, and boards
+
+| Suite | What it proves |
+| --- | --- |
+| `procedures.test.ts`, `procedures-review.test.ts`, `procedures-review-2.test.ts`, `powershell-sql.test.ts` | C# and PowerShell stored-procedure call rules and adversarial review regressions |
+| `board.test.ts`, `estate.test.ts` | Estate board remote wires, multi-scan `estateGraph.ts` parity against one-scan builds, and validation of `.mdmd/layer-3/board.mdmd.md` |
+
+### History (`live-docs-history/3`)
+
+| Suite | What it proves |
+| --- | --- |
+| `history.test.ts`, `history-reading.test.ts` | Scripted 7-commit repository held to per-commit indexes, `git diff -M50%`, `inspect --at`/`--between`, and windowed bundles |
+| `history-renames.test.ts` | Directory-rename rule against this repository's September 2026 package renames and merges |
+| `history-tree-equivalence.test.ts`, `history-tree-forward.test.ts` | Isolated commit-tree materialization (including empty excluded media) vs. full checkouts |
+| `history-lens-lock.test.ts`, `history-workers.test.ts`, `history-worker-warning.test.ts`, `generator-identity.test.ts` | Lens key invalidation, single-writer lock, worker pool sizing, and clean failure diagnostics |
+
+### Stored form, browser page-scan parity, and CLI parity
+
+| Suite | What it proves |
+| --- | --- |
+| `stored-form-same-bytes.test.ts` | `.fpk` stored-form byte/graph equivalence with Markdown Live Docs |
+| `tests/page-scan/` (`node-needs.test.ts`, `fixtures.test.ts`, `compare.test.ts`) | Host-neutral engine bundling (`esbuild` browser build with zero Node builtins) and browser-scan vs. Node-scan parity across fixtures |
+| `generate-cli.test.ts`, `inspect-cli.test.ts`, `link-cli.test.ts`, `cli-answers.test.ts`, `cli-twin.test.ts` | CLI entry points (`generate`, `inspect`, `link`), stored-form CLI reading, and Explorer↔CLI answer parity |
+| `parity.test.ts` | Enforces that `tests/integration/live-docs/parity-ledger.json` matches the generated table in [Parity](../layer-2/parity.mdmd.md) |
 
 ## Fixtures
 
-- `tests/integration/fixtures/`: hand-authored scenario workspaces (WebForms and Razor configuration chains, a queue worker, reflection, the PowerShell compendium with PowerShell's parser's expectations, the C# XML-doc stress workspace, the entry-points workspace, the include-directories workspace with its compiler expectations, and the SlopCop dogfood workspaces).
-- `tests/integration/programs/`: per-language sample programs, including the nine Rosetta implementations. Twenty-six of the twenty-nine carry an `expected/` directory written by the oracle, the C and C++ ones by scip-clang from a hand-written compilation database and the PowerShell one by PowerShell's own parser, both since 2026-10-16; Ruby's three have none. See [Sample Programs](sample-programs.mdmd.md).
+- `tests/integration/fixtures/`: hand-authored scenario workspaces (WebForms, Razor, Blazor, queue worker, reflection, PowerShell compendium and wires, C# XML-doc stress, entry points, include directories, Tidepool HTML/CSS, and SlopCop dogfood workspaces).
+- `tests/integration/programs/`: per-language sample programs including the nine Rosetta variants (26 of 29 carry compiler or parser `expected/` records). See [Sample Programs](sample-programs.mdmd.md).
 
-Each suite copies its fixture into a temporary directory before generating, so fixtures are never written to.
+Every suite copies its fixture into a temporary directory before running so committed fixtures are never mutated.
 
 ## How they run
 
-- `vitest.config.ts` defines two projects: `unit` (package sources, `scripts/`, the SlopCop suites) and `integration` (this directory). Both import TypeScript sources directly; no build step is required.
-- `tests/tsconfig.json` is a `noEmit` project used by the gate to type-check every executable unit, integration and browser test. Fixture and sample program sources are excluded; their tests are included.
-- The gate (`npm run verify`) runs lint, `tsc` for the packages, the test type-check, both Vitest projects and the documentation link check, in that order.
+- **`vitest.config.ts` defines three projects:**
+  1. `unit` — package unit tests (`engine`, `generator`, `explorer`, `stored-form`), `scripts/`, SlopCop unit suites, and helper tests under `tests/e2e/**/*.test.ts`.
+  2. `unit-serial` (`maxWorkers: 1`, `groupOrder: 1`) — seven compute-heavy unit/fuzz suites (`forceGraphPhysics.test.ts`, `sequence.test.ts`, `approximation.test.ts`, `generatorIdentity.test.ts`, `document.fuzz.test.ts`, `storedForm.test.ts`, `storedForm.fuzz.test.ts`) that run alone after parallel tests so CPU contention never trips their unchanged 5-second deadlines.
+  3. `integration` (`120 s` test / `180 s` hook timeout) — `tests/integration/live-docs/**/*.test.ts` and `tests/page-scan/**/*.test.ts`.
+- All three projects import TypeScript source directly via path aliases; no prior build step is needed for Vitest.
+- `tests/tsconfig.json` is a `noEmit` project checked by the gate to type-check every unit, integration, and Playwright test (excluding fixture source files).
+- `npm run verify` runs lint, package builds, test type-check, all three Vitest projects, and documentation link checks. Browser tests run separately via `npm run e2e:bundles` followed by `scripts/e2e-passes.mjs` through the browser lane (see [Internal Tooling](../layer-2/internal-tooling.mdmd.md)).

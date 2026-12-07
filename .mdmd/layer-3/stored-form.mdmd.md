@@ -1,8 +1,8 @@
 # The Stored Form of a Scan's Facts
 
-_A proposal of 2026-11-22. Built as one module, `packages/stored-form/src/storedForm.ts`, which nothing in the product uses yet. Every name, the file's leading bytes, its extension and the text form's first line are provisional: doors that close at a first release, and the owner's to settle._
+_Current specification as of 2026-12-07. Implemented in `packages/stored-form/src/storedForm.ts` and used in production by the single-file browser scanning page (`live-documentation-scanner.html`), `live-docs:generate --stored-form` / `--stored-form-only` (`storedFormSink.ts`), `live-docs:visualize --from-stored-form` / `--single-file`, `live-docs:scanner --embed`, and `proof:real-repositories`. Committed direction (2026-12-06 Turn 3): graduate `.fpk` to the base substrate (with a simpler file-number link-target redesign and Markdown exported on demand). Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
 
-_Written so that a second reader can be written from this text alone. **What was read blind, and when:** two blind readings ran on 2026-11-22 in Python and in Go: the first on the text of 02:56 UTC, and the second on the text of 04:40 UTC (which added documentation references, the first extension rule, and the first reading's mends). Both readings and their findings are in [their record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/README.md). Everything changed since 04:40 UTC on 2026-11-22 has not been read blind: the lazy-view reading model and bounded text export (sections 3.5 and 6), removing stored link targets and anchors in favour of the link rule (section 4.3.1), the 2026-11-25 tightening of paths, links, locations and Unicode bidirectional controls (sections 2.4, 4.1 and 9), and the 2026-11-25 clarifications answering the second blind reading's 35 questions. A third blind reading follows once the format rests. Where the module and this text disagree, this text is meant and the module is wrong. A sentence marked **Provenance** names the module's code, its tests or a platform, for the reader who has them. No rule rests on such a sentence. The research it rests on is [the stored-form research of 2026-11-21](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md); the module's measurements are in [its record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-module/README.md)._
+_Written so an independent reader can be implemented from this specification alone. **Blind readings and adversarial reviews:** two blind readings (Python and Go) ran on 2026-11-22 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/README.md)); a third blind reading (Python and Java, agreeing on `2,560 / 2,570` comparisons) and a second independent adversarial review ran on 2026-12-03 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md), with 10 failing cases held in `storedForm.review2.test.ts` triggering the stop-mending rule and motivating the simpler file-number target redesign in Section 12). Where the reference module and this text disagree, this text is authoritative. Sentences marked **Provenance** provide non-normative pointers to the reference implementation. Research benchmarks: [2026-11-21 stored-form research](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md) and [module measurements](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-module/README.md)._
 
 ## 1. What it is
 
@@ -20,6 +20,7 @@ A sentence marked **Provenance** names a reference implementation, its tests or 
 
 - **u8** is one byte. **u32** is four bytes, little-endian, unsigned.
 - **varint** is an unsigned number from 0 to 2^32 − 1, seven bits a byte, least significant group first, the high bit set on every byte but the last (LEB128). It is at most five bytes, and it is written in its shortest form: a last byte of 0 after any earlier byte is refused, as is a value above 2^32 − 1 and a sixth byte.
+- **varint53** is an unsigned whole number from 0 to 2^53 − 1, encoded as LEB128 like `varint` in at most eight bytes, in its shortest form: a last byte of 0 after any earlier byte is refused, as is an eighth byte above `0x0f` (values above 2^53 − 1) and a ninth byte.
 - A **count** is a varint that says how many items follow. Every item takes at least one byte, so a count larger than the bytes left in its section is refused before anything is made for it.
   - A reader may refuse sooner where it knows an item takes more: a left-out entry takes at least 3 bytes, and a path in the paths section at least 2.
   - A frame's `count` may likewise be refused from its header alone, before anything is inflated, when it exceeds what its section's raw length can hold:
@@ -198,6 +199,7 @@ record     = path:sid  layer:varint  fileMark
              [list(unreadRun)]                    fileMark bit 4
                                                   fileMark bit 5: the unread runs are the whole file (no bytes; only with bit 4)
              [list(leftUnlinked)]                 fileMark bit 6
+             [fileBytes:varint53]                 fileMark bit 7
 
 entry      = reason:varint (0 program, 1 command, 2 module, 3 opening, 4 tooling, 5 declared)  entryMark
              [symbolName:sid]  [symbolLink:sid]   entryMark bits 0, 1 (bit 1 only with bit 0)
@@ -205,10 +207,12 @@ entry      = reason:varint (0 program, 1 command, 2 module, 3 opening, 4 tooling
              [declarerLabel:sid declarerLink:sid] entryMark bit 3
 
 symbol     = name:sid  symbolMark  [slug:sid]  kind:sid  list(flag:sid)  [sourcePath:sid sourceLine:varint]
-             symbolMark bit 0 the slug, bit 1 the source
+             symbolMark bit 0 the slug, bit 1 the source, bit 2 attached openings (2026-12-06), bit 3 attached contracts (2026-12-06)
              list(reference)
              list(section)
              list(docReference)
+             [list(opening)]                      symbolMark bit 2 (name:sid kind:sid)
+             [list(opening)]                      symbolMark bit 3 (contracts: name:sid kind:sid)
 reference  = role:varint (0 Returns, 1 Extends, 2 Implements, 3 Constraints, 4 Parameters)
              role 4:  list(parameter)    where parameter = name:sid list(type)
              else:    list(type)
@@ -251,6 +255,7 @@ leftUnlinked = reason:sid  list(name:sid)
 - **A file's unread runs** (`unreadLines`) are the lines of the file its reader could not read, as its doc's `Unread Lines` line gives them: runs of line numbers counted from 1, in order and apart (a run begins at least two lines after the last one ends, or it would be part of it), none empty. The file's other facts hold for its other lines only. The mark is set only when there is a run; a writer refuses an empty list, and a reader refuses a mark with none. Added on 2026-12-04, when a C# file whose grammar could not read it showed as a file that declared and used nothing ([the census](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md)).
 - **A file unread whole** (`unreadWhole`, file mark bit 5) is one whose unread runs hold every line of it that holds anything: its reader reads its kind and read none of it, as its doc's `Unread Lines` line says after the runs, `1-128 (the whole file)`. It is a different fact from a kind no reader reads, which the archetype says (`unsupported`). The bit carries no bytes and is set only with bit 4; a reader refuses it alone. Added on 2026-12-04, in the same change as the archetype `unsupported`, which needed no change of the layout, the archetype being a string. A file without the bit is written in exactly the bytes it was before.
 - **What a file left unlinked** (`leftUnlinked`, file mark bit 6) is what its doc's `Left Unlinked` section says its reader read and drew no line for: each reason in the scanner's own words, once, with the names it holds, in the doc's order. A reason is words on one line, beginning and ending with neither a space nor a line break; it is a string of the table, so a reason said of many files is held once. The mark is set only when there is a reason; a writer refuses an empty list or a reason with no name, and a reader refuses a mark with none. Nothing in it is a link, and the graph draws no edge for it (section 5). Added on 2026-12-04, when the scanning page said nothing of what a scan declined to draw and only the command line's last lines did ([the record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/left-unlinked/README.md)).
+- **A file's byte size** (`fileBytes`, file mark bit 7) is the source file's on-disk length in bytes (`varint53`, 0 to 2^53 − 1), matching its doc's `File Bytes` line. The mark is set only when the byte size is known; a record without bit 7 is written in exactly the bytes it was before (a single-byte `fileMark`), while a record with bit 7 encodes `fileMark` as a two-byte varint. Bits 8 and above remain undefined and are refused. Added on 2026-12-07 so 3D sizing reflects large binaries and unsupported files without reading their contents ([the probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/node-sizing/README.md)).
 - **What a link names** is derived from the link, the file's document path and the location, by the link rule (section 4.3.1), and is stored nowhere. So a file cannot show a person one use and wire another: a link and what it names are one fact in one place. (Until 2026-11-22 the layout stored the scanner's reading, unchecked; measured on this repository's scan, the estate sample's and DNN's, every stored reading equalled the rule's, and storing none makes the file 1.7 to 5.1 % smaller.)
 
 #### 4.3.1 The link rule
@@ -459,6 +464,7 @@ then for each file, in path order:
 [path,"unread-lines",[[from,to],…]]                  present when the record's mark bit 4 says so
 [path,"unread-lines",[[from,to],…],"whole"]          in its place, when bit 5 says so too
 [path,"left-unlinked",[{"reason","names"},…]]        present when the record's mark bit 6 says so
+[path,"file-bytes",n]                                present when the record's mark bit 7 says so
 [null,"end",numberOfFiles]
 ```
 
@@ -480,6 +486,7 @@ then for each file, in path order:
    - at most one `re-exports` line, likewise for bit 3;
    - at most one `unread-lines` line, there when bit 4 is set, with a fourth value, `"whole"`, exactly when bit 5 is set;
    - at most one `left-unlinked` line, there when bit 6 is set;
+   - at most one `file-bytes` line, there when bit 7 is set, carrying a whole number from 0 to 2^53 − 1;
 6. last, the `end` line, whose number is the count of files.
 
 A line of any other kind, or a line after the end, is refused.
@@ -523,7 +530,7 @@ The enumerations are written as section 4.3's words.
 - strict path order with no path repeated;
 - the format name and version;
 - every enumeration's word;
-- numbers from 0 to 2^32 − 1;
+- numbers from 0 to 2^32 − 1, except `file-bytes` which is from 0 to 2^53 − 1;
 - the marks' constraints (an entry's symbol link only with its symbol; a file's unread-whole bit only with its unread runs);
 - an end count equal to the number of files;
 - every section the layout would set down for these facts within `MAX_SECTION`: the head, the strings first met in each group of 256 files, the group's records, the paths and the wires, each sized as section 4 lays it out. (The head was added on 2026-12-03: a head past 64 MiB, one long left-out detail, can be in no valid file; the Python reader's question 7 and the Java reader's question 11 of the third blind reading.) Their sizes depend on the facts alone, not on any compressor.
@@ -546,7 +553,7 @@ Only these forms are written, and no other is accepted.
 
 - **Arrays and objects:** `[` and `]`, `{` and `}`, members separated by `,` alone. An object's member is its name as a string, `:`, and its value. There is no whitespace between any two tokens.
 - **`null`** and **`true`** as those four letters. `false` is never written.
-- **A number** is a whole number from 0 to 2^32 − 1, written in decimal ASCII digits:
+- **A number** is a whole number from 0 to 2^32 − 1 (except `file-bytes`, which is from 0 to 2^53 − 1), written in decimal ASCII digits:
   - no sign;
   - no leading zero, except `0` itself;
   - no decimal point and no exponent.
@@ -597,18 +604,46 @@ Authored plans, a World Map's board, are kept as text beside the scans and joine
 - **A symbol**: its file's path and its slug, the anchor its document gives it (for example `src/b.ts#widget`), with its name as the words a person sees. A slug is as stable as the scanner makes it. Today's scanner makes it from the name, and from a suffix where two names would clash. A rescan keeps it while the name stays and the clash does not change, and a symbol renamed is a different name. A symbol with no slug can be joined only by its name.
 - **A scan**: the content's name (section 3.4) names one set of facts exactly, and changes with any fact. So it names a moment, not a folder. A plan that should outlive rescans joins to the folder the scan is of, which the board already names (`From`), and not to a content name.
 
-## 11. What was measured
+## 11. Empirical Benchmarks and Resume Proof
 
-The module's record measures, on this repository's graph, the estate sample and DNN Platform:
-- its size against today's `index.json` gzipped;
-- the time to a first answer and to the whole map;
-- peak memory;
-- the inflation ratio that section 3.5's bound rests on;
-- every round trip above.
+_Migrated from retired `Work/tool-arrives-on-windows.md` and [stored-form research](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md) (2026-12-07)._
 
-## 12. Open, for the owner
+### 7-format research comparison (2026-11-21, Chromium throttled 4× on 2 cores)
 
-- **The name, the extension, the signature's letters (`FPK`) and the text's first line.** All provisional.
-- **One form of compressed bytes, or one form of content.** A reader that checked the stored bytes would recompress every section and compare. That costs a write's time on every read, and it ties the format to one deflate implementation's exact output, which no standard fixes. This proposal makes the content canonical and names it by hash.
-- **The link rule** was an open question until 2026-11-22: the layout carried what each link names as the scanner read it, unchecked. It now derives it, by the rule of section 4.3.1, and stores nothing of it.
-- **What was left out**, beyond the head's list. The head carries a list; which reasons the scanner reports is the wiring's to decide.
+Measured on DNN Platform (`10,776` files) and 5× DNN (`53,880` files):
+
+| Format | Open DNN (first answer / whole) | Open 5× DNN (first / peak RAM) | Saved page (DNN) | Streaming write (5× DNN) | External tools |
+| --- | --- | --- | ---: | --- | --- |
+| Gzipped JSON (`index.json`) | `3.2 s` | `25.8 s`, `1.3 GB` | `3.65 MB` | cannot | yes (unzipped) |
+| **Compact binary (`.fpk`)** | **`0.15 s` / `2.2 s`** | **`1.0 s`, `351 MB`** | **`2.83 MB`** | **`46 s`, `305 MB`** | no (export text on demand) |
+| SQLite | `1.6 s` / `5.0 s` | `7.2 s`, `819 MB` | `6.19 MB` | `132 s` / `854 MB` (page); `28 s` / `92 MB` (Node) | yes |
+| Sorted JSONL (1 gzip) | `1.8 s` / `2.4 s` | `12.2 s`, `1.3 GB` | `3.74 MB` | `60 s`, `314 MB` | `grep` / `diff` |
+| Indexed gzip JSONL | `0.08 s` / `15.7 s` | `0.6 s`, `1.7 GB` (naive) / `537 MB` (tuned) | `3.98 MB` | — | `zcat`, `grep` |
+| Content-hashed parts | `0.17 s` / `27 s` | `0.9 s`, `166 s` whole | `6.50 MB` | — | partly |
+| HDF5 | `0.8 s` / `2.6 s` (+`6.7 s` `5.6 MB` wasm) | `1.5 s`, `395 MB` | `8.82 MB` | cannot (non-deterministic bytes) | HDF5 tools |
+
+**Finalist head-to-head (resumable binary vs. tuned indexed lines, 4× throttled 2 cores):**
+- **DNN (10,776 files):** binary `0.2 s / 2.0 s / 215 MB` vs. indexed lines `0.17 s / 7.0 s / 250 MB`.
+- **5× DNN (53,880 files):** binary `0.83 s / 11.0 s / 350 MB` vs. indexed lines `0.26 s / 27.6 s / 537 MB`; wire walk `13 ms` vs. `1.8 s`; saved self-contained HTML `~10 MB` vs. `~20 MB`.
+
+**IndexedDB resume & self-saving proof (2026-11-21):**
+- A `file://` page persisted each completed `.fpk` frame to IndexedDB (`<= 15%` time overhead, zero extra peak RAM). Closing the browser at 60% and reopening resumed `6,400` DNN files in `3.4 s` (`32,512` 5× DNN files in `4.1 s`) and produced **identical bytes** to an uninterrupted scan in Node or browser.
+- Packaging the self-contained HTML with `53,880` files (`9.98 MB` base64 data block) took `< 0.5 s` and reopened cleanly from `file://`.
+
+## 12. Open-Standard Security Requirements and Substrate Cutover
+
+### Ten forward-looking open-standard requirements (2026-11-21 Turn 10)
+1. **Zero internal or third-party imports** in `packages/stored-form` so it can be spun out as a standalone open-source package once a second consumer exists.
+2. **Lossless binary ↔ text round-trip** tested as an invariant, backed by this spec and independent blind readers.
+3. **Guaranteed bounded termination:** any byte stream returns facts or a refusal in bounded time and memory, tested by mutation fuzzing.
+4. **Pure canonical data:** zero expressions, plugins, or external references; one canonical content hash per fact set.
+5. **Every string untrusted:** viewers render text only, disk exporters guard against Windows reserved names / ADS / traversal, agents treat comments as data rather than instructions.
+6. **Non-executable HTML embedding:** portable saved pages embed `.fpk` as base64 inside a non-executable `<script type="application/octet-stream">` / data block so trusted viewers can import another page's data without running its code.
+7. **Text-based authored plans beside scans:** World Map boards stay plain text joined by stable file/symbol names (ghosting cleanly when a target vanishes on rescan).
+8. **Explicit scope and zero source leakage:** every scan declares what was kept and left out, stores zero source bodies or absolute paths, and audits config values for sensitive strings.
+9. **Pre-1.0 closing doors:** signature bytes (`FPK`), file extension (`.fpk`), sorting rules, hash choice, and vendor-neutral format name are provisional until 1.0.
+10. **Ecosystem alignment:** compare shape against SCIP and measure across diverse real repositories before freezing 1.0.
+
+### Second adversarial review & Dec 6 Turn 3 substrate graduation direction
+- **Second adversarial review (2026-12-03, `storedForm.review2.test.ts`):** broke two guarantees twice by distinct mechanisms — bounded reader cost per input byte, and single-map determinism across readers — leaving 10 expected-failure tests under the stop-mending rule.
+- **Committed redesign & cutover (2026-12-06 Turn 3):** replace relative-path Markdown link strings and the Section 4.3.1 link-derivation rule with direct integer **file-number link targets** (eliminating both the path-resolution attack surface and link-string bloat), inline authored file descriptions into top-level source docstrings where appropriate, and graduate `.fpk` to the base substrate with Markdown exported on demand (tracked in [direction.md](../../AI-Agent-Workspace/Memory/direction.md#next)).

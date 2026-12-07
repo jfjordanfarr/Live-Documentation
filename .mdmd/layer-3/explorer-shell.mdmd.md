@@ -1,0 +1,114 @@
+# Explorer Shell, State, Search, and Bundle
+
+_Current as of 2026-12-07. Canonical specification for the Explorer's application shell: bootstrap, URL and browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.mdmd.md), [3D Local Map](explorer-3d-local-map.mdmd.md), [World Map](world-map.mdmd.md), and [Change over Time](change-over-time.mdmd.md). Visual and interaction rules live in [the Design System](../layer-2/design-system/design-system.mdmd.md)._
+
+## 1. Views, Navigation, and Bootstrap
+
+The Explorer renders three peer views inside `#main` (`packages/explorer/src/shared/template.html`), switched from `<nav aria-label="Views">` in the left sidebar (or from the breadcrumb menu in the **Bare** frame trial):
+
+1. **Knowledge Center** (`view = "sources"`): repository inventory, entry points, reachability walk, unsupported/partly-read/not-read lists, disconnected groups, unreferenced symbols, related Markdown tree, and JSON/Markdown/ZIP exports.
+2. **World Map** (`view = "world"`): system-level isometric board when a board file is present (see [World Map](world-map.mdmd.md)).
+3. **Local Map** (`view = "map"`): file- and symbol-level exploration in **2D** or **3D**, with shared pins, subject, path, filters, and history.
+
+**Landing resolution (`client/bootstrap/landing.ts`, `entry-heuristics.ts`):**
+- An explicit URL state (`?s=` or legacy `?view=`) takes precedence over everything.
+- Otherwise a remembered browser place (`live-docs-explorer:nav:v1`) restores when its targets still exist in the bundle.
+- On a fresh visit with no saved place: bundles carrying a board open on **World Map**; others open on **Local Map** using the Live Docs' `Entry` declarations (`landing.ts`, ignoring `sampleRoots`), falling back to filename heuristics (`entry-heuristics.ts`) or the workspace root.
+
+**Sidebar vs. Bare frame (`panels/frame.ts`, `panels/frame-crumbs.ts`):**
+- **Sidebar** (default) keeps navigation, Display, Legend, Tuning, and the context footer docked on the left.
+- **Bare** (Tuning → Page → `Frame`, local preference never carried in links) relocates the exact same DOM elements without duplication into a top breadcrumb bar (`World > Root > Dir > File`), bottom **Key** popover (Display + Legend), and bottom **Tuning** sheet.
+
+## 2. Persistence, Shared Links (`?s=`), and Viewer Isolation
+
+### Viewer-local storage (`persistence/local-storage.ts`)
+Stored inside guarded `try/catch` blocks so blocked storage degrades cleanly to defaults:
+- `live-docs-explorer:ui:v2`: Display filters and Tuning levers that differ from shipped defaults, plus viewer-only preferences (`palette`, `marbles`, `frame`, 2D `reads` mirror preference).
+- `live-docs-explorer:nav:v1`: active view, 2D/3D perspective, 3D and 2D layout mode, subject, opened directories, evidence reader target, discovery target, and reading choices.
+- `live-docs.world.theme`: World Map sky (`"light"` or `"dark"`, synced to `html[data-world-sky]`).
+- `<board key>.positions`: manual piece coordinates on the World Map.
+
+### Compressed URL state (`persistence/compressed-url-state.ts`, schema `v: 3`)
+Everything needed to reproduce an exploration travels in a single `lz-string` compressed `?s=` query parameter (`CURRENT_VERSION = 3`). Omitted fields take defaults:
+
+| Key | Meaning |
+| --- | --- |
+| `v` | Schema version (`3`) |
+| `w` | View name (`"sources"`, `"world"`, `"map"`) |
+| `q` | Local Map perspective (`"2d"` or `"3d"`) |
+| `n` | Selected subject node ID |
+| `i` | Open evidence reader target (`{ n, s? }`, `{ m, a? }`, or `{ d }`, plus `{ r?: true }` for reading dialog) |
+| `g` | Last discovered file or directory (independent of reader open state) |
+| `p` | Pin entries (`{ n, s, h? }[]`) |
+| `d` | Opened directories in the Local Map |
+| `o` | Oldest-first interleaved retention order across pins and opened directories |
+| `y` | 3D layout (`"structure"` or `"flow"`; omitted means legacy `"flow"`, explicit `"structure"` written for Structure) |
+| `z` | 2D active layout (`"structure"` or `"flow"`; omitted on pre-Dec-6 links) |
+| `f` | 5-bit Display filter tuple `[showCode, showTests, showAssets, showDocs, showUnsupported]` (omitted when all five are `1` / `true`) |
+| `k` | Popped 3D Flow directory/community shells (settable via `live-docs:link --pop`) |
+| `m` | 2D closed folders explicitly unfolded via hub-folding pills |
+| `x` | Path destination (`{ n, s? }` or `{ d }`, starting from the newest pin) |
+| `a` | Knowledge Center `"Reachable from"` target |
+| `h`, `b` | Historical commit SHA (`h`) and author-display toggle (`b`) |
+| `u` | Deliberate card reading-disclosure choices (open/folded descriptions) |
+| `l` | Tuning layout settings overrides |
+
+**Viewer isolation (`persistence/own-settings.ts`):**
+Opening a shared link — or traversing Back/Forward into one — displays the link's filters and layout settings **without writing them into `localStorage`**. Subsequent clicks on a single control save only that viewer change into `own-settings`, keeping the recipient's personal defaults intact (verified by `tests/e2e/link-settings-not-saved.spec.ts`). Palette, Marbles, Frame, Mirror, and World Map theme/positions never travel in links.
+
+**Browser history (`persistence/place.ts`, `persistence/history.ts`):**
+Moves between places push a browser history entry; refinements within a place (pan, zoom, single-setting adjustments) replace the current entry in place. Releasing others (`Fold others away` / `Unpin others`) pushes a reversible step.
+
+## 3. Search Bar and Shared Path Report
+
+One top search bar (`search/search-bar.ts`, `search/search-field.ts`, `search/graph-search.ts`), focused from anywhere by `Ctrl+P` / `⌘+P`, serves every view:
+
+- **Subject search:** matches directories by name or trailing path segments (e.g., `live-docs/history`, `history/`), files by name (with or without extension) and path, and public symbols. Results group hierarchically (directory → file → matched symbols), keeping the top 12 files with explicit expandable fold rows counting omitted symbols, files, and directories. Choosing a result opens Local Map (if elsewhere) and makes it the newest pin.
+- **Path destination (`Path to…`):** appears once any file, symbol, or directory is pinned. Runs the engine's shared BFS walk (`packages/engine/src/live-docs/pathfind.ts`) in both directions from the newest pin, listing reachable targets with hop counts and folding unreachable matches behind an explicit count so no typed name vanishes silently.
+- **Shared path report (`#path-report`, `search/path-hops.ts`):** sits above both 2D and 3D maps, naming hops left-to-right from the asked start to the asked destination with explicit relation words (`uses` or `is used by`). When multiple hops share a basename (e.g. `App.config`), `disambiguateHopContexts` prints the shortest distinguishing trailing directory suffix beneath each colliding hop. Each hop is a keyboard button inspecting that file without clearing the path; **Clear** drops the path, preserves pins, and returns focus to the destination input.
+
+## 4. Evidence Reader and Knowledge Center
+
+- **Evidence reader (`detailPanel.ts`, `reader-links.ts`, `reader-sections.ts`, `markdown.ts`):** displays authored `Purpose`, public symbols (with signatures, openings, and descriptions), dependencies (including italic dashed `Left Unlinked` reasons), documentation references, authored `Notes`, and related/citing Markdown. Raw HTML in docs renders strictly as text; external URLs open only on user click; internal doc links navigate inside the reader with its own Back/Forward stack without moving the map. On narrow (`<= 760 px`) or short (`<= 480 px`) viewports, or when opened as the reading dialog, the reader runs as a modal dialog trapping Tab and setting the map `inert`. Footer provides `Download Markdown`.
+- **Knowledge Center (`panels/sources-facts.ts`, `panels/sources-view.ts`, `download.ts`):** computes all facts purely from the graph index (inventory counts, entry points by reason, entry reachability, unreachable files, **Unsupported** files with extension reasons, **Partly read** and **Not read** files, disconnected groups, unreferenced symbols, and related Markdown tree). Includes an interactive **Reachable from** query and local `blob:` downloads (JSON facts, flattened Markdown, or ZIP archive).
+
+## 5. Display Filters and Surviving Tuning Controls
+
+### Display (5 unified checkboxes — all `true` by default)
+Driven by one shared predicate (`fileAllowedByFilters`) across both 2D and 3D:
+1. **Show Code** (`#filter-toggle-code`) — working source code archetypes.
+2. **Show Tests** (`#filter-toggle-tests`) — test files (`test` / `testing`).
+3. **Show Assets** (`#filter-toggle-assets`) — binary assets (`asset`).
+4. **Show Docs** (`#filter-toggle-docs`) — unified on 2026-12-06 (replacing separate 3D-only Related Docs and Citing Docs toggles); projects hand-authored related and citing documents into both 2D cards and 3D spheres. Turning it off hides document nodes while leaving `Documented` backing marks on code files.
+5. **Show Unsupported Files** (`#filter-toggle-unsupported`) — files no reader handled (`archetype: unsupported`).
+
+Explicitly pinned, selected, or path-member files stay visible even if their kind is unticked.
+
+### Surviving Tuning Panel (`shared/template.html`, `panels/tuning.ts`)
+Changed settings are badged on the Tuning header (`panels/tuning-changes.ts`) and reversed via **Reset to defaults** with one-click undo (`panels/tuning-reset.ts`). `Export layout settings` downloads current values as JSON.
+
+The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, and **20 settled Bucket A controls** (`Wire Answers`, `Move Clock`, `Hold Still`, `Card Text`, `Zoom Looks`, `Closed Directory`, `Hidden Files`, `Mirror Turn`, `Unconnected`, `Backing Marks`, `Cut Counted`, `Closed Shape`, `Cells' Colour`, `Overview Files`, `Descriptions Zoomed Out`, `Hops Shown` in Tuning — moved to the 3D toolbar — `Beyond the Hops`, `Structure Members`, and related settled toggles) were removed on 2026-12-06. The surviving controls are:
+
+- **Colour:** `Palette` (7 palettes: `Graphite vivid` default, `Moonlit ink`, `Slate structure`, `Legacy`, `Aurora night`, `Rosewood jade`, `Paper`), `Marbles` (`Off` default / `On`).
+- **2D Wires:** `Stub Factor` (`0.8`), `Stub Min` (`8`), `Stub Max Offset` (`40`), `Vertical Offset` (`0`), `Direction Marks` (`None` default / `Along` / `Against`).
+- **2D Layout:** `Column Gap` (`100`), `Membrane Evenness` (`2`), `Card Gap` (`24`), `Directory Gap` (`28`), `Height Cost` (`5`), `Width Cost` (`5`), `Return Cost` (`1500`), `Membrane Simplicity` (`200`), `Row Levelness` (`2`), `Hover Dim (Symbols)` (`0.5`), `Hover Dim (Lines)` (`0.1`), `Lace Reach` (`18`), `Lace Curl` (`12`), `Lace Width` (`2.5`), `Lace Taper` (`0.5`), `Symbol Order` (`Layout` / `Alphabetical` / `Order of appearance`), `Move` (`450 ms`), `Way Down` (`Folder Alone` / `Carries The Question`), `Arrival` (`Reading, Then Neighbours, Look After` default + 4 modes), `Arrival Waits` (`While Pointed At Or Focused` default), `Arrival Rest` (`1.5 s`), `Framing` (`By Hand` default / `Follows Pins` / `Follows Pins, Out To Files`), `Step` (`With Its Lines` default / `Whole` / `Least Pan`), `Pin That Many Use` (`Folders` default / `Every connected file a card`), `Slot Lines` (`2`), `Text Resistance` (`1`), `Name Growth` (`1`), `Control Resistance` (`1`), `Starts Before The Picture` (`8`), `Search Starts` (`32`), `Search Patience` (`8`), `Least Gain` (`0.1`), `Churn Cost` (`100`).
+- **3D Layout:**
+  - *Discovery:* `Group Wrappers` (`Skin` default / `Off` / `Cloud` / `Cloud, rim on hover`), `Shell Depth` (`2`), `Reveal Frames` (`60`), `Scan Growth` (`Off` / `Path order` / `First-commit order`), `Scan Pace` (`As measured` / `Four times slower`).
+  - *Forces:* `Repulsion` (`160`), `Spring Strength` (`0.3`), `Gravity` (`0.015`), `Group Separation` (`0.2`), `Tether` (`0.02`), `Settle Hold` (`0.02`), `Citing Pull` (`1`), `Repulsion Reach` (`0`), `Update Energy` (`1`), `Approximation` (`0.3`).
+  - *Spacing:* `Link Gap` (`110`), `Coupling` (`1.6`), `Clearance` (`8`).
+  - *Appearance:* `Base Radius` (`4`), `Symbol Scaling` (`1`), `Wire Thickness` (`1.5`), `Node Zoom Resistance` (`0.3`), `Name At` (`12`), `Wire Zoom Resistance` (`0.9`), `Membrane Frost` (`0.65`), `Structure Lines` (`Hover + Path` default / `On Demand` / `None`), `While Moving` (`Full Size` / `Half When Slow` / `Two Thirds When Slow`).
+- **History:** `Axis` (`By date` default / `By step`), `Ticks` (`Automatic`), `Play Rate` (`2`), `Changed Files` (`Dim the rest` default / `Glow` / `Glow and dim the rest` / `No emphasis`).
+- **Page:** `Frame` (`Sidebar` default / `Bare`).
+
+## 6. Bundle Delivery and Content Security Policy
+
+- **Multi-file static site (`shared/staticBuilder.ts`, `shared/staticExplorerData.ts`):** `live-docs:visualize` writes `index.html`, `explorer-data.json`, `static/{index.js,styles.css}`, optional history payloads, and a blank `live-documentation-scanner.html`. Served over HTTP; opening `index.html` over `file://` triggers a clear one-sentence `role="alert"` refusal (`errors.ts`).
+- **Single-file scanner / portable HTML (`shared/scannerBuilder.ts`, `client/scanner-entry.ts`, `client/scanner-ui.ts`, `client/scan-worker.ts`):** embeds the Explorer, host-neutral `FileHost` engine, and nine tree-sitter grammars into one HTML file that runs directly from `file://` with zero server (see [Engine and Hosts](engine-and-hosts.mdmd.md)).
+- **Strict CSP (`shared/template.html`):** `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`. No inline event handlers; `?data=` and history URLs must be same-origin; enforced across every bundle by `tests/e2e/no-network.spec.ts`.
+
+## 7. Key Shell Modules
+
+- **Bootstrap & Core:** `client/index.ts`, `client/types.ts`, `client/dom.ts`, `client/errors.ts`, `client/announce.ts`, `client/palette.ts`, `client/layout-presets.ts`, `client/graph-helpers.ts`, `client/pathfind.ts`, `client/bootstrap/{index,landing,entry-heuristics}.ts`.
+- **Copy-paste (`Ctrl+C` without selecting):** `client/copy/{subject,keyboard,clipboard}.ts`.
+- **Search & Reader:** `client/search/{graph-search,search-field,search-bar,path-hops}.ts`, `client/detailPanel.ts`, `client/reader-links.ts`, `client/reader-sections.ts`, `client/markdown.ts`, `client/reading-state.ts`.
+- **Panels & Persistence:** `client/panels/{sources-facts,sources-view,tuning,tuning-changes,tuning-levers,tuning-reset,frame,frame-crumbs,pin-tray,item-menu,icon-button,spatial-legend,stats-line}.ts`, `client/persistence/{compressed-url-state,local-storage,own-settings,place,history,navigation,url-state}.ts`, `client/download.ts`.

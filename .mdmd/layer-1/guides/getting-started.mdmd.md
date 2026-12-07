@@ -1,26 +1,32 @@
 # Getting Started with Live Documentation
 
-_Current as of 2026-11-24._
+_Current as of 2026-12-07._
 
 ## Metadata
 
 - Layer: 1
 - Guide Type: getting-started
 
-Live Documentation turns a folder of source files into a map you can look at. This guide walks through a first session: install, generate the markdown mirror, build the Explorer, trace a dependency.
+Live Documentation turns a folder of source files into a map you can look at. There are two ways to start: open the self-contained **single-file browser scanner** with zero install, or run the **CLI** from this checkout to generate a committed Markdown mirror and static Explorer site.
 
 ---
 
-## Prerequisites
+## Quickest Start: Single-File Browser Scanner (Zero Server)
 
-- **Node.js 26** (see `.nvmrc`)
-- **Git**
+If you have `live-documentation-scanner.html` (downloaded from a hosted Explorer bundle or built locally with `npm run live-docs:scanner`):
+
+1. **Open `live-documentation-scanner.html` directly from disk (`file://`)** in Chrome or Edge. No server or install is needed, and nothing leaves your machine.
+2. **Pick or drop a folder.** Before reading file contents, the one-list leave-out screen shows what will be scanned and what is skipped (importing `.gitignore` / `.tfignore` rules or evidence-based build/package proposals).
+3. **Scan and explore.** The page maps the folder locally into the compact binary stored form (`.fpk`) and opens the Explorer directly.
+4. **Save a copy.** Use **Save Copy** to save either a portable self-contained HTML file carrying your scan or a fresh blank copy of the scanner.
 
 ---
 
-## Installation
+## CLI Installation (From Source)
 
-Live Documentation is not yet published to npm. Install from source:
+Live Documentation is not yet published to npm. To run the CLI and build static sites:
+
+- **Prerequisites:** **Node.js 26** (see `.nvmrc`) and **Git**
 
 ```bash
 git clone https://github.com/jfjordanfarr/Live-Documentation.git
@@ -31,37 +37,35 @@ npm run build
 
 ---
 
-## Your First Session
+## Your First CLI Session
 
 ### Step 1: Generate the documentation mirror
 
-Live Documentation writes one markdown file per source file. Each Live Doc has:
+Live Documentation writes one Markdown Live Doc per source file, each with:
 
 - **Authored sections** (`Purpose`, `Notes`), which you write and which survive regeneration
-- **Generated sections** (`Public Symbols`, `Dependencies`), which the tool maintains
+- **Generated sections** (`Public Symbols`, `Dependencies`, `Openings`), which the tool maintains
 
 ```bash
 # Preview what would be written
 npm run live-docs:generate -- --dry-run
 
-# Write the mirror
+# Write the mirror (and derived <root>/index.json)
 npm run live-docs:generate
 ```
 
-The mirror lands where the configuration says, mirroring the source tree: `.mdmd/layer-4/` in this repository, whose `.live-docs.config.json` says so, and `.live-documentation/source/` in a folder with no configuration.
+The mirror lands where `.live-docs.config.json` says (`.mdmd/layer-4/` in this repository, or `.live-documentation/source/` in a folder with no configuration). To write only the compact binary stored form without Markdown files, pass `--stored-form scan.fpk --stored-form-only` (see [CLI Reference](cli-reference.mdmd.md)).
 
 ### Step 2: Build and open the Explorer
-
-The Explorer is a static web page built from the mirror:
 
 ```bash
 npm run live-docs:visualize
 npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
-Then open `http://127.0.0.1:8766/`. The folder must be served: a page opened as a file cannot load its data, and says so. `http-server` comes with this checkout's `npm install`.
+Open `http://127.0.0.1:8766/`. A multi-file bundle must be served over HTTP because browsers block local `fetch()` over `file://`; `http-server` is included in `npm install`. `live-docs:visualize` also places a fresh blank `live-documentation-scanner.html` beside `index.html`.
 
-A fresh bundle opens on the **World Map** when it carries a board (the one the configuration names as `board`, or `--board <board.md>`), otherwise on the **Local Map** at its entry point or workspace root. A shared or remembered place takes precedence. The Local Map shows files, symbols and directories in 2D, or file connectivity and directory structure in 3D; switch explicitly with the **2D** and **3D** controls. Click an entity to inspect its evidence, use **Pin** to retain its connections, and **Centre** to navigate deliberately. **Knowledge Sources** reports the inventory, entry points and what they reach. See [Visualizing Your Codebase](visualizing-codebase.mdmd.md) for views, history, sharing and current limits.
+A fresh bundle opens on the **World Map** when it carries a board (configured via `board` or `--board <board.md>`), otherwise on the **Local Map** at its entry point or workspace root. Switch explicitly between **2D** and **3D** in the Local Map, toggle **Structure** or **Flow**, tap/click names to read descriptions or evidence, use **Pin** to retain connections, and **Centre** to move focus deliberately. **Knowledge Center** reports the inventory, entry points, reachability, unsupported files, and exports. See [Visualizing Your Codebase](visualizing-codebase.mdmd.md).
 
 ### Step 3: Trace a dependency path
 
@@ -69,7 +73,7 @@ A fresh bundle opens on the **World Map** when it carries a board (the one the c
 npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts
 ```
 
-In the Explorer, choose a subject through search, which makes it the newest pin, then use **Path to** to choose a destination from the newest pin. Both 2D and 3D show the shared path report above the map with clickable hops told in the direction you asked; 2D also highlights the symbol-level connections along the route. See [Tracing Impact](tracing-impact.mdmd.md).
+In the Explorer, select a file or symbol through the search bar (making it the newest pin), then use **Path to** to choose a destination. Both 2D and 3D show the clickable hop strip above the map told in the direction you asked. See [Tracing Impact](tracing-impact.mdmd.md).
 
 ### Step 4: Validate the mirror
 
@@ -77,13 +81,13 @@ In the Explorer, choose a subject through search, which makes it the newest pin,
 npm run live-docs:lint
 ```
 
-This checks that every Live Doc parses and that its links are relative, and warns about `Purpose` and `Notes` still to be written and about files with no dependencies and no dependents.
+Checks that every Live Doc parses under the grammar, verifies relative links, and warns about placeholder prose or isolated files.
 
 ---
 
 ## Mapping another folder
 
-Live Documentation is not yet published to npm, so another folder is mapped from this checkout. `<folder>` stands for that folder's path:
+Pass `--workspace <folder>` from this checkout (or run `npm --prefix <checkout> run live-docs:generate` from inside the target folder; on Windows PowerShell 5.1, use `npm.cmd`):
 
 ```bash
 npm run live-docs:generate -- --workspace <folder>
@@ -91,17 +95,15 @@ npm run live-docs:visualize -- --workspace <folder>
 npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
-The first command writes the folder's Live Docs inside it, under the folder's own `.live-docs.config.json` when it has one and under `.live-documentation/source/` when it has none. The second builds its Explorer into `dist/explorer/` here, with the World Map of the board the folder's configuration names, if it names one. The inspect and lint commands take the same `--workspace <folder>`.
+Without Git — or whenever you want explicit control over ignored build/package folders — preview and save a leave-out list first with `npm run live-docs:leave-out -- --workspace <folder> --propose --write .live-docs-leave-out` and pass `--leave-out .live-docs-leave-out` to `live-docs:generate`.
 
-A relative `<folder>`, like every path you type, is taken from the folder you run the command in. With no `--workspace`, a command works on the nearest folder, from there up, that holds a `.live-docs.config.json`, and on the folder itself when none does: from `scripts/` in this checkout, `npm run live-docs:generate` maps the whole checkout, and standing in the folder to map, `npm --prefix <path to this checkout> run live-docs:generate` maps it. The Explorer is still built into this checkout's `dist/explorer/`.
-
-A folder inside another that has Live Docs of its own, such as a sample inside this checkout, is documented with a warning: a scan never lies inside another, so a board that names both reads only the outer one.
+A nested folder that holds its own Live Docs is documented with a warning: scans do not nest inside one another.
 
 ---
 
 ## Configuration
 
-Put `.live-docs.config.json` at the root of the folder you document; every command reads it from there, and `--config <file>` names another file instead:
+Place `.live-docs.config.json` at the root of the folder you document (or pass `--config <file>`):
 
 ```json
 {
@@ -115,62 +117,46 @@ Put `.live-docs.config.json` at the root of the folder you document; every comma
 }
 ```
 
-| Setting                | Default               | Purpose                                                                            |
-| ---------------------- | --------------------- | ---------------------------------------------------------------------------------- |
-| `root`                 | `.live-documentation` | Where Live Docs are written                                                        |
-| `baseLayer`            | `source`              | Subfolder mirroring your source tree                                               |
-| `extension`            | `.md`                 | File extension for Live Docs                                                       |
-| `slugDialect`          | `github`              | Header anchor style (`github`, `azure-devops`, `gitlab`)                           |
-| `requireRelativeLinks` | `true`                | Enforce relative links so the mirror works as a repo-hosted wiki                   |
-| `glob`                 | `["**/*"]` (every file) | Which files receive Live Docs; by default every file, anywhere, except documents, lock files and what git ignores |
-| `archetypeOverrides`   | `{}`                  | Map of workspace-relative paths or globs to explicit archetypes (`implementation`, `test`, `asset`, `stub`, `component`, `interaction`, `data-model`, `workflow`, `integration`, `testing`) overriding path inference |
-| `exclude`              | `[]`                  | Paths or globs discovery skips: a folder that documents itself, a vendored tree     |
-| `bundleExclude`        | `[]`                  | Linked markdown the Explorer bundle must leave out (large archives, private notes) |
-| `citedBy`              | `true`                | Whether each doc lists, under `Cited By`, the documents whose links name its file; `false` keeps the related documents to what the docs' own words cite |
-| `sampleRoots`          | `[]`                  | Folders of sample programs inside the workspace: their files keep the roles they have in their own program instead of being taken for tests, and the Explorer does not open on their entry points |
-| `entryPoints`          | `[]`                  | Paths or globs of files something outside the code starts that no rule finds, such as a bundler's entry; each one's doc says `Entry: declared` |
-| `board`                | none                  | The board the Explorer draws its World Map from, as a path from the workspace root; `--board` takes its place, and with neither the Explorer opens on the Local Map |
-
-```bash
-npm run live-docs:generate -- --config .live-docs.config.json
-```
-
----
-
-## What Can You Do?
-
-| Task                         | How                                                                                          |
-| ---------------------------- | -------------------------------------------------------------------------------------------- |
-| See the shape of a codebase  | Build the Explorer: open systems in the World Map and explore files and directories in the Local Map |
-| Trace impact before a change | `npm run live-docs:inspect -- --from <file> --to <file>`, or pin the symbol in the Explorer   |
-| Understand why a file exists | Inspect its `Purpose`; follow related documents in the reader             |
-| Validate before merge        | `npm run live-docs:lint` in CI or a pre-commit hook                                          |
-| Consume as data              | The graph index at `<root>/index.json`, `npm run live-docs:inspect -- --reachable --json`, or the raw markdown |
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `root` | `.live-documentation` | Where Live Docs are written |
+| `baseLayer` | `source` | Subfolder mirroring your source tree |
+| `extension` | `.md` | File extension for Live Docs |
+| `slugDialect` | `github` | Header anchor style (`github`, `azure-devops`, `gitlab`) |
+| `requireRelativeLinks` | `true` | Enforce relative links so the mirror works as a repo-hosted wiki |
+| `glob` | `["**/*"]` | Which files receive Live Docs (everything except documents, lock files, and ignored paths) |
+| `archetypeOverrides` | `{}` | Map of workspace-relative paths or globs to explicit archetypes (`implementation`, `test`, `asset`, `unsupported`, `stub`, `component`, `interaction`, `data-model`, `workflow`, `integration`, `testing`) |
+| `exclude` | `[]` | Paths or globs discovery skips (vendored trees, self-documented subfolders) |
+| `bundleExclude` | `[]` | Linked Markdown omitted from Explorer bundles (large archives, private notes) |
+| `citedBy` | `true` | Record documents whose links cite each file under `Cited By` |
+| `sampleRoots` | `[]` | Folders of sample programs inside the workspace (keeps their real archetypes instead of `test` and excludes them from landing entry points) |
+| `entryPoints` | `[]` | Paths or globs of external entry points no rule infers (`Entry: declared`) |
+| `board` | none | Board file path relative to the workspace root for the World Map (`--board` overrides) |
 
 ---
 
 ## Daily Commands
 
-| Task                   | Command                                      |
-| ---------------------- | -------------------------------------------- |
-| Regenerate after edits | `npm run live-docs:generate -- --changed`    |
-| Trace dependencies     | `npm run live-docs:inspect -- --from <path>` |
-| Validate structure     | `npm run live-docs:lint`                     |
-| Rebuild the Explorer   | `npm run live-docs:visualize`                |
+| Task | Command |
+| --- | --- |
+| Build blank single-file scanner | `npm run live-docs:scanner` |
+| Preview leave-out rules | `npm run live-docs:leave-out -- --propose` |
+| Regenerate after edits | `npm run live-docs:generate -- --changed` |
+| Trace dependencies | `npm run live-docs:inspect -- --from <path>` |
+| Validate structure | `npm run live-docs:lint` |
+| Rebuild static Explorer | `npm run live-docs:visualize` |
 
 ---
 
 ## Troubleshooting
 
-### The Explorer says it cannot load its data when opened as a file
+### Multi-file Explorer refuses to load when opened as `file://`
 
-A browser lets a page opened as a file load nothing beside it. Serve the folder instead: `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`, then open `http://127.0.0.1:8766/`.
+Browsers restrict `fetch()` from `file://` origins. Serve `dist/explorer` with `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`, or use the single-file scanner (`live-documentation-scanner.html`) / `visualize --from-stored-form scan.fpk --single-file map.html` for direct `file://` viewing.
 
 ### Broken links in Live Docs
 
-```bash
-npm run live-docs:lint
-```
+Run `npm run live-docs:lint` to list malformed docs or broken relative paths, and `npm run live-docs:orphans` to find Live Docs whose source files were deleted.
 
 ---
 
@@ -179,11 +165,3 @@ npm run live-docs:lint
 - [Tracing Impact](tracing-impact.mdmd.md)
 - [Visualizing Your Codebase](visualizing-codebase.mdmd.md)
 - [CLI Reference](cli-reference.mdmd.md)
-
----
-
-## What's Next?
-
-1. **Author `Purpose` sections** — replace the `_Pending authored purpose_` placeholders with the sentence a new reader needs.
-2. **Regenerate in CI** — run `npm run live-docs:generate` in your pipeline so the mirror never drifts from the code.
-3. **Share the Explorer** — `dist/explorer/` is a self-contained static site.

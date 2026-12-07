@@ -1,125 +1,119 @@
 # Visualizing Your Codebase
 
-_Current as of 2026-11-24._
+_Current as of 2026-12-07._
 
 ## Metadata
 
 - Layer: 1
 - Guide Type: task-tutorial
 
-The Explorer is a static web page that renders your Live Doc graph. This guide covers its views, how to share an exploration, and how to publish the bundle.
+The Explorer is a self-contained static web page that renders your Live Doc graph. This guide covers its views, how to share an exploration, and how to publish or scan locally.
 
 ---
 
-## Building and opening the Explorer
+## Opening the Explorer
 
-```bash
-npm run live-docs:visualize
-npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
-```
-
-`live-docs:visualize` reads the mirror and writes a self-contained bundle to `dist/explorer/`; then open `http://127.0.0.1:8766/`. Any static server will do, but the folder must be served: a page opened as a file cannot load its data, and says so.
+- **Served static site:** run `npm run live-docs:visualize`, serve `dist/explorer/` (`npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`), and open `http://127.0.0.1:8766/`. Multi-file bundles must be served over HTTP because browsers block `fetch()` from `file://`.
+- **Single-file local scanner:** open `live-documentation-scanner.html` directly from disk (`file://`) in Chrome or Edge to scan a local folder in-browser or open a saved `.fpk` / filled HTML copy without any server.
 
 ---
 
 ## The Views
 
-A fresh page opens on the **World Map** when the bundle carries a board (the one the configuration names as `board`, or `--board <board.md>`), otherwise the **Local Map** at its entry point or workspace root. A shared or remembered place takes precedence. The sidebar has three views: World Map, Local Map and Knowledge Sources. **Back** and **Forward** retrace places; pins, pan and zoom change the current place without adding a step.
+A fresh page opens on the **World Map** when the bundle carries a board (configured as `board` or passed via `--board <board.md>`), otherwise on the **Local Map** at its entry point or workspace root. A shared link or remembered place takes precedence. The sidebar switches between three views: **World Map**, **Local Map**, and **Knowledge Center**. Browser **Back** and **Forward** retrace places; pan and zoom adjust the camera without adding history entries.
 
 ### World Map
 
-The outside of an estate: each system is a piece on a board, with a door in one colour where it offers an opening and in another where it uses one (blue and green in the default palette). Wires connect doors; regions group pieces; declared crossings describe connections between regions. What a piece stands on hangs beneath it. Imagined pieces are hollow and dashed.
+The outside of an estate: each system is a closed piece on an isometric orthographic board (cubes for services, tiles for libraries, drums for databases, hollow dashed forms for imagined systems). Doors wear the palette's offering and using colours (blue and green in the default palette); wires connect doors across the board; regions tint districts; declared crossings mark tunnels; dependency beards hang beneath each piece.
 
-Drag to pan, right-drag or Shift-drag to orbit, and scroll to zoom; drag a piece to move it. Hover peeks; click retains an evidence panel. Wheel in on a piece, double-click it, or use the link in its panel to open its folder in the **Local Map**, in the remembered 2D or 3D representation. **Save board** downloads board text with the positions written in. See [Boards](../../layer-3/boards.mdmd.md).
+- **Structure and Flow:** switch between manual/structural board placement (**Structure**) and connection-driven layout (**Flow**).
+- **Sky lighting:** light palettes illuminate the board with a sun; dark palettes use an analytical moon, and the sky state (`data-world-sky`) also styles doorway beams in the Local Map.
+- **Navigation:** drag to pan, right-drag or Shift-drag to orbit, scroll to zoom, and drag pieces to reposition them. Hover peeks; click retains the docked bottom-left evidence inspector. Zoom into a piece, double-click it, or follow its inspector link for **scale-consistent entry** into that system's **Local Map** in your remembered 2D or 3D representation.
+- **Save board** downloads updated board markdown with piece positions written in. See [World Map](../../layer-3/world-map.mdmd.md) and [Boards](../../layer-3/boards.mdmd.md).
 
 ### Local Map
 
-One view has two representations, chosen by the explicit **2D** and **3D** controls. The choice is remembered and travels in shared links. Scrolling zooms within the active representation; it does not switch between them.
+One view with two explicit representations, **2D** and **3D** (remembered locally and carried in share links). Scrolling zooms within the active representation and never switches perspectives automatically.
 
-In **2D**, files are cards with public symbols as rows and directories as bands behind them. Providers stand to the left of consumers: a wire leaves the offering file's pin and enters the using file's pin, each in its role's colour (blue and green in the default palette). **Mirror** (beside Fit in 2D) exchanges the left and right sides so consumers can lead on the left while keeping each role's colour. Resting the pointer on or clicking a wire shows **Wire Answers** — which file uses which and which symbols it carries. How an opened directory is arranged is the toolbar's choice of **Structure** (the default: its files in a grid by folder, with no line until a file is pinned) or **Flow** (provider-to-consumer columns with pair lines between files, holding unpinned columns steady when a file is pinned); while Structure leaves connections among the shown files undrawn, a small dot on Flow says how many. Pinned files and paths always stand in flow order. On whole-file cards, symbols with no references anywhere in the graph default to **Folded** behind a quiet `+N symbols` count; clicking it reveals every row and places a `−N symbols` control at the top of the list to refold. A card's framed count of connections outside the view, such as **+21 connections** beside the Pin icon, pins the file to draw them. The map arrives at reading size, rests briefly, then eases back to frame the neighbourhood in the connections look (waiting while the pointer or keyboard focus rests on the subject card; Tuning → Arrival also offers Reading Size and Neighbours). **Fit current scope**, the toolbar's first control, frames everything it shows, and **Return to reading size** (bottom left) frames the subject or newest pin at reading scale. When the 2D picture draws backward or cyclic connections, the **3D** button lights amber with the count in its tooltip without switching automatically.
+#### 2D Local Map
 
-Click a file, symbol or directory name to **inspect** its evidence. The separate **Pin** action retains its connections; **Centre** deliberately changes the map subject or frames the directory. **More** exposes contextual actions. Inspection, retention and navigation are separate, so reading another file need not move the map. Retaining several files shows their relevant neighbourhoods and references together. Hovering previews connections by fading irrelevant content.
+Files appear as cards with public symbol rows inside directory membranes. By default, providers stand on the left and consumers on the right, with pins and wires in the palette's offering and using colours.
 
-In **3D**, files are spheres and references are aggregated into counted lines between file pairs. The same two buttons, with the same icons, choose how the picture is arranged: **Structure** (the default since December 4, 2026), directory hubs joined by containment, or **Flow** (called Connections until then), the layout shaped by documented references. Each map remembers its own choice. In Structure, references are revealed for hover, retained files and paths. Drag to orbit and scroll to zoom. Search or Centre frames the subject with its immediate connections while preserving the viewing direction. **Fit current scope** recovers the current path, retained scope or subject neighbourhood after orbiting or zooming away, without changing pins or the question. File and directory names stay at reading size: the subject, pins and path endpoints have priority, with further names revealed where they fit. A file name toggles its pin, as its sphere does; More → Inspect opens evidence, and the tooltip gives the full path. In Structure, a bare directory hub toggles directory discovery, while a frontier directory skin opens that directory one level. The reader and pin tray provide ways to inspect and return.
+- **Structure and Flow:** **Structure** (the default) arranges opened directories — and pinned files too — in a calm folder grid without resting wires, while a small cue on **Flow** counts how many connections can be drawn. **Flow** places files into provider-to-consumer columns with bundled wires and Network Simplex placement.
+- **Mirror and route direction:** **Mirror** exchanges left and right sides while preserving offering/using colours. When you trace a path starting from a consuming file, 2D **transiently mirrors** so the route reads left-to-right from your chosen start without overwriting your saved Mirror setting.
+- **Reading cards and wires:** tap a file, symbol, or directory name to toggle its description or inspect evidence; **Pin** retains connections; **Centre** frames a subject deliberately; **More** opens contextual actions. Unreferenced symbols fold behind `+N symbols` (expandable and refoldable). Resting the pointer on or clicking a wire shows **Wire Answers** — which file uses which and which symbols cross it. High-degree hubs fold cleanly under the performance budget (`HUB_LIMIT = 48`) with `Show ● N` / `Fold ● N` pills and hip-level connector pins.
+- **Framing and arrival:** opening a subject arrives at reading scale, rests briefly (waiting while your pointer or keyboard focus remains on the card), and eases back to show its neighbourhood. **Fit current scope** frames everything shown; **Return to reading size** (bottom left) returns to reading scale. When backward or cyclic connections exist, the **3D** button lights amber with their count without switching automatically.
 
-Fresh 3D settings use **Skin** for Group Wrappers (November 8, 2026) and **0** for Hops shown (November 27, 2026; it was 1 from November 8). Skin shows the files inside a collapsed group or directory; Hops shown controls how far the explicit neighborhood grows. At 0, what you asked about stands as itself, a directory as one bubble of its files, and what is one step away stands around it as a bubble for each directory, or a lone file named beside it, one line to each; a click on a bubble opens it. Raise Hops shown to see the files around it as spheres of their own. With Group Wrappers Off there are no bubbles, and in Structure a file at 0 would stand alone with its folder, so in either the smallest picture is one hop (November 27, 2026): a 0 you chose is drawn at 1, the selector and Tuning read 1 and show 0 as unavailable, and your 0 is kept, so Flow with a wrapper on shows 0 again. With nothing asked about, the start is the same at any hop count: in Structure the root with its children, in Flow every group's seed. Choose Off or another hop count in Tuning; the hop selector also sits beside Structure/Flow. Saved settings and shared links keep their explicit choices.
+#### 3D Local Map
 
-The filters distinguish tests, binary assets and related markdown. Text manifests such as `package.json` are documented files, not binary assets. Related documents can enter through a Live Doc's authored links or the generated **Cited By** section; the controls distinguish these directions. Tuning holds layout settings and an export of their values.
+Files are kind-coloured spheres (hollow rings for unsupported files) with neutral resting wires aggregated per file pair.
 
-### Knowledge Sources
+- **Structure and Flow:** **Structure** (the default) shows the directory hierarchy as a tree of hubs surrounded by frosted-marble veiled membranes (`DRAWN_FILES = 4096`), revealing wires on hover, pins, or paths. **Flow** arranges spheres by documented connectivity and emergent Leiden communities.
+- **Progressive reveal (`0 hops` default):** at `0` hops with **Skin** wrappers on, what you asked about stands open while immediate neighbours appear as directory bubbles (or lone spheres) connected by one line each; clicking a bubble pops it open. Raise **Hops shown** beside the layout toggle to expand spheres directly. (With wrappers off, or in Structure on a single file, the minimum effective view is 1 hop.)
+- **Navigation and fallback:** drag to orbit, scroll to zoom, use **Fit current scope** to recover framing without changing pins. If a browser refuses WebGL or loses its WebGL context, the Explorer falls back cleanly to 2D on the same subject.
 
-The bundle's inventory, entry points, reachability, disconnected groups, unreferenced symbols, related documentation and exports. Entry points are declared by the docs; the engine's walk says what they reach, what only tests reach and what no entry reaches. **Not read** separates files no adapter understands from files the graph can judge unreachable. **Reachable from** asks the walk from a chosen file or directory. Counts and lists report the graph's knowledge, not a proof that an unreferenced file is dead code.
+#### Display Filters and Tuning
+
+The **Display** bar offers five switches — **Code**, **Tests**, **Assets**, **Docs**, and **Unsupported** — all **on by default**. **Show Docs** is unified across both 2D and 3D (displaying both authored related documents and generated `Cited By` documents; hiding them omits document nodes while leaving `Documented` backing marks on code cards). **Show Unsupported** toggles files no reader handled (`archetype: unsupported`). **Tuning** holds palette selection (seven palettes), remaining layout/physics controls, and settings export.
+
+### Knowledge Center
+
+Reports the bundle's inventory, declared entry points, reachability walk (reached, test-only, unreachable), **Unsupported** files (no reader), **Partly read** / **Not read** files, disconnected groups, unreferenced symbols, related documentation, and downloads. **Reachable from** runs the same walk from any chosen file or directory. Counts reflect what the static graph knows, not proof that an unreferenced file is dead code.
 
 ---
 
-## Search, paths and evidence
+## Search, Paths, and Evidence
 
-The search bar finds files, symbols and directories. Choosing a subject brings it into the Local Map and makes it the newest pin. With a pin present, **Path to** asks for a destination from the newest pin; it lists connected matches and discloses matches for which no path exists. Both Local Map representations show the answer and a row of named hops, from the end you asked from to the end you asked for. A path is answered whichever way it runs: the 2D drawing always sets what offers before what uses it, and the row says between the names which way it reads: "is used by" where your question runs as the drawing does, "uses" where it runs against it. A disconnected result says no path either way. Tab reaches Clear and the hop inspection buttons; long routes scroll to keep the focused hop visible. The 2D drawing also shows relevant symbol connections. See [Tracing Impact](tracing-impact.mdmd.md#paths-in-the-explorer).
+The search bar finds files, symbols, and directories (matching path segments as well as basenames). Selecting a result brings it into the Local Map as the newest pin. With a pin present, **Path to** lists reachable destinations with hop counts and discloses unreachable matches. Both 2D and 3D display the clickable hop strip above the map told from start to destination (`uses` or `is used by`); in 2D, consumer-origin routes transiently mirror so the drawing matches the reading order. See [Tracing Impact](tracing-impact.mdmd.md#paths-in-the-explorer).
 
-The reader shows authored Purpose and Notes, public symbols, dependencies and related documents. Its own navigation lets you read linked evidence while keeping the map's place. On narrow or short viewports it fills the screen and provides Close to return to the map.
-
-### Current limits
-
-- **2D vs 3D path detail:** Both representations share the path report and clickable hop strip; use **2D** for symbol-level connections along the route, as **3D** draws aggregated file-pair lines.
-- **2D History grain:** History works in both 2D and 3D, but past moments in 2D render at file level (symbol counts rather than historical symbol rows or descriptions).
-- **World Map labels and keyboard focus:** Wires and dotted built-on lines can still pass behind World Map text labels, and wires and doors are not yet keyboard stops.
-- **3D performance:** Settle time and frame rate depend on graph size and hardware; software WebGL renderers slow down on large repositories.
+The evidence reader shows authored `Purpose` and `Notes`, public symbols, dependencies, and related documents with its own link navigation that leaves your map place intact. On narrow or short screens it opens full-screen with a **Close** button.
 
 ---
 
 ## History
 
-When the bundle carries history, the **Local Map** offers **History** in both **2D** and **3D**. Its scrubber steps or plays the sequence (with track zoom and playback speed), and its collapsible step panel explains each commit. The default axis follows calendar time; Tuning also offers spacing by step and tick granularity. The address carries the selected commit, and switching between 2D and 3D holds the same historical moment continuously. In 2D, past moments render at file level: cards count their symbols then without showing today's authored prose, closed directories holding a change light up, and dragging the scrubber thumb holds cards in place with change emphasis until release. Retained pins that did not exist at the displayed commit are marked in the pin tray and search bar. Leaving the Local Map (for World Map or Knowledge Sources) returns to today's graph and closes the scrubber. A bundle without history names `npm run live-docs:history` in Knowledge Sources. See [Change over Time](../../layer-3/change-over-time.mdmd.md).
+When a bundle includes generated history (`npm run live-docs:history`), **History** is available in both 2D and 3D Local Map. The scrubber steps or plays through commits (with calendar-time or step spacing, track zoom, and speed control), and the collapsible step panel lists what changed. Switching between 2D and 3D preserves the selected commit; in 2D, past commits render at file level with symbol counts and change highlights (solar gold). Leaving the Local Map returns to today's graph. See [Change over Time](../../layer-3/change-over-time.mdmd.md).
 
 ---
 
-## Sharing what you see
+## Sharing and Exporting
 
-Copy the address bar to share the view, subject, pins, representation, path and inspection carried by its state. The recipient needs the same bundle and, for a historical moment, that moment in its history. A link restores the exploration; it does not promise identical physics coordinates or pixels on another viewport.
-
-### The graph as data
-
-The generator writes the graph index to `<root>/index.json` (`.mdmd/index.json` in this repository). It holds parsed Live Docs, resolved links and inbound and outbound neighbours. It is derived and never committed; regenerate it to refresh the data. CLI inspection reads the same graph. Knowledge Sources exports its facts as JSON.
+- **Share links:** copy the address bar (`/?s=…`) to share view, subject, pins, 2D/3D, layout, path, Display filters, and historical commit (palette and Mirror stay viewer-local). Or generate verified links from the CLI with `npm run live-docs:link`.
+- **Graph data and exports:** `<root>/index.json` holds the derived graph index; **Knowledge Center** exports the graph as JSON and downloads flattened Markdown or structured ZIP archives of Live Docs and related Markdown.
 
 ---
 
-## Publishing the bundle
+## Publishing the Bundle
 
-```bash
-npm run live-docs:visualize
-```
+`npm run live-docs:visualize` writes a static site to `dist/explorer/`:
 
 | Path | Contents |
 | --- | --- |
-| `index.html` | The viewer |
-| `explorer-data.json` | The graph index and admitted related markdown |
-| `static/` | Scripts and styles |
-| `explorer-history.json` | The selected history, when included |
-| `explorer-history-words/` | Authored and symbol text for historical steps, split by directory when history is included |
+| `index.html` | The served Explorer viewer |
+| `live-documentation-scanner.html` | Blank single-file browser scanner that runs directly from `file://` (omitted with `--no-scanner`) |
+| `explorer-data.json` | Graph index and admitted related Markdown |
+| `static/` | Scripts and stylesheets |
+| `explorer-history.json` | Selected commit history (when included) |
+| `explorer-history-words/` | Historical authored and symbol text, partitioned by directory (when included) |
 
-Copy `dist/explorer/` to a static host. This repository's own Explorer is published to GitHub Pages by `pages.yml`. Bundle size depends on graph, admitted documents and history. Use `bundleExclude` to leave out large or private markdown, and `--history none|all|since <date>|last <n>` to choose history coverage. See [configuration](getting-started.mdmd.md#configuration). The page reads only its own site; links do not grant permission to fetch arbitrary external content.
+Copy `dist/explorer/` to GitHub Pages or any static host. Control bundle size with `bundleExclude` in `.live-docs.config.json` and `--history none|all|since <date>|last <n>`. The page enforces a strict Content Security Policy and never makes external network requests.
 
 ---
 
-## Exporting documentation
+## Current Limits
 
-Knowledge Sources downloads a flattened markdown file or a ZIP preserving directory structure, for Live Docs, related markdown, or both. These exports preserve the underlying evidence even when the picture shows only part of it.
+- **2D vs 3D path detail:** 2D draws symbol-level connections along routes; 3D draws aggregated file-pair lines.
+- **2D History grain:** past commits in 2D display file-level cards and symbol counts rather than historical symbol rows.
+- **World Map labels and keyboard focus:** wires can still pass behind World Map text labels, and World Map wires/doors are not yet keyboard stops.
+- **Software WebGL performance:** 3D settle time and frame rate depend on graph size and GPU availability.
 
 ---
 
 ## Troubleshooting
 
-### The Explorer shows stale data
-
-The bundle is a snapshot. Regenerate Live Docs, then rebuild with `npm run live-docs:visualize`.
-
-### Files are missing
-
-Check discovery configuration and regenerate. In the page, check filters, directory disclosure and the historical moment as well: a documented file can be outside the current picture.
-
-### The 3D picture is difficult to read
-
-Use **Fit current scope** to recover the relevant scene, narrow **Hops shown** or switch between **Structure** and **Flow**, move closer to reveal more names, or switch to **2D** for file and symbol detail. The reader supplies full evidence. Performance depends on graph size and hardware; software WebGL renderers slow down on large repositories, and there is no fixed file-count threshold that establishes usability.
+- **Stale data:** bundles are snapshots — re-run `live-docs:generate` and `live-docs:visualize`.
+- **Missing files:** verify `.live-docs.config.json` / leave-out rules, Display filter checkboxes (`Code`, `Tests`, `Assets`, `Docs`, `Unsupported`), opened directories, and whether History is pinned to an older commit.
+- **Dense 3D scenes:** use **Fit current scope**, keep **Hops shown** at `0` or `1`, toggle **Structure** vs **Flow**, or switch to **2D** for exact symbol-level inspection.
 
 ---
 

@@ -1,266 +1,331 @@
 # CLI Reference
 
-_Current as of 2026-12-05._
+_Current as of 2026-12-07. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
 
 ## Metadata
 
 - Layer: 1
 - Guide Type: reference
 
-Complete catalog of Live Documentation CLI commands for external adopters. All commands are invoked via `npm run <script> [-- <options>]`, from the root of this checkout, or from any other folder as `npm --prefix <checkout> run <script> [-- <options>]`. In Windows PowerShell 5.1, write `npm.cmd` in place of `npm` (for example, `npm.cmd run live-docs:generate -- --workspace <folder>` or `npm.cmd --prefix <checkout> run live-docs:generate -- --dry-run`): calling `npm.cmd` bypasses `npm.ps1`, which can be blocked by Windows' default script execution policy or drop `--` before npm receives the options. A path you type is taken from the folder you run the command from, though npm runs the script itself in the checkout. With no `--workspace`, a command works on the nearest folder, from there up, that holds a `.live-docs.config.json`, as git finds a repository, and on the folder itself when none does: run from `scripts/` in this checkout, `npm run live-docs:generate` maps the whole checkout. Every command prints its options on `--help` (as `npm run live-docs:inspect -- --help`), refuses an option it does not know on one line, and exits 1 when it fails. A failure is said in a line; run the same command again with `--stack`, which every command takes, to see where it failed and what caused it. Each reads the configuration of the folder it works on, its `.live-docs.config.json`, unless `--config <file>` names another; without either it uses the defaults. In the examples, a word in angle brackets, such as `<folder>`, stands for your own value.
+All commands are invoked via `npm run <script> [-- <options>]` from the root of this checkout, or from any other folder via `npm --prefix <checkout> run <script> [-- <options>]`.
 
-> **Note**: This reference covers user-facing commands. Contributor tooling (test suites, fixture management, audits) is in the [Internal Tooling Reference](../../layer-2/internal-tooling.mdmd.md).
+- **Windows PowerShell 5.1:** write `npm.cmd` in place of `npm` (for example, `npm.cmd run live-docs:generate -- --workspace <folder>`) to bypass `npm.ps1`, which can be blocked by execution policy or strip `--`.
+- **Workspace resolution:** relative paths are taken from the directory you run the command from. Without `--workspace`, a command targets the nearest ancestor directory containing `.live-docs.config.json`, or the current directory if none exists.
+- **Conventions:** every command prints help on `-h` / `--help`, refuses unknown options in one line on `stderr`, and exits `1` on failure. Pass `--stack` on any command to print the underlying stack trace. Every command reads `<workspace>/.live-docs.config.json` unless `--config <file>` overrides it.
+
+> **Note:** Contributor tooling (test suites, oracle graders, layout lab, real-repository proof, SlopCop audits) is documented in [Internal Tooling](../../layer-2/internal-tooling.mdmd.md). Feature parity with the Explorer UI is tracked in [Parity](../../layer-2/parity.mdmd.md).
 
 ---
 
-## Live Documentation Suite
+## Command Summary
 
-### Generation & Materialization
+| Command | Purpose |
+| --- | --- |
+| `npm run live-docs:generate` | Scan a workspace, materialize Live Docs and `<root>/index.json`, and/or write a `.fpk` stored-form scan |
+| `npm run live-docs:leave-out` | Preview, compose, explain, and save a pre-scan one-list leave-out filter |
+| `npm run live-docs:scanner` | Build the single self-contained HTML scanning page (blank or pre-filled from a `.fpk` file) |
+| `npm run live-docs:lint` | Validate Live Doc grammar, relative links, and placeholder warnings |
+| `npm run live-docs:orphans` | List Live Docs whose source file no longer exists |
+| `npm run live-docs:inspect` | Query dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and history |
+| `npm run live-docs:history` | Compute and cache sampled mainline commit history (`history.json` + word stores) |
+| `npm run live-docs:board` | Validate a World Map board file and join it to the Live Docs |
+| `npm run live-docs:visualize` | Build a static Explorer site bundle (or single-file HTML from `.fpk`) |
+| `npm run live-docs:link` | Print a verified `?s=` Explorer URL with pins, layout, path, and Display switches |
+| `npm run livedocs` | Run `live-docs:generate` followed by `live-docs:lint` |
 
-| Command                      | Purpose                                |
-| ---------------------------- | -------------------------------------- |
-| `npm run live-docs:generate` | Regenerate Live Docs for selected source files |
+---
 
-#### `live-docs:generate`
+## Generation and Pre-Scan Leave-Out
 
-Scans your workspace, materializes the documentation mirror, and writes the graph index to `<root>/index.json`, which is derived from the docs and never committed.
+### `live-docs:generate`
+
+Scans a workspace, materializes the Markdown documentation mirror and derived `<root>/index.json`, and optionally writes the compact binary stored form (`.fpk`).
 
 ```bash
 # Preview changes without writing
 npm run live-docs:generate -- --dry-run
 
-# Check whether committed Live Docs match source, without writing
+# Check whether committed Live Docs match source (exits 1 on drift)
 npm run live-docs:generate -- --check
 
-# Regenerate all Live Docs
-npm run live-docs:generate
-
-# Regenerate only recently modified files
+# Regenerate only Git-modified files with full workspace resolution context
 npm run live-docs:generate -- --changed
 
-# Another folder, with a configuration file of your choosing
-npm run live-docs:generate -- --workspace <folder> --config <file>
+# Scan another folder into a binary stored form only, using an explicit leave-out list
+npm run live-docs:generate -- --workspace <folder> --leave-out .live-docs-leave-out --stored-form scan.fpk --stored-form-only
 ```
 
-**Options:**
 | Flag | Description |
-|------|-------------|
-| `--workspace <path>` | The folder to document (default: the nearest folder, from the current directory up, that holds a `.live-docs.config.json`; else the current directory) |
-| `--config <file>` | The configuration (default: the workspace's `.live-docs.config.json` when it has one) |
-| `--root <path>` | Override the configuration's `root` |
-| `--base-layer <name>` | Override the configuration's `baseLayer` |
-| `--extension <suffix>` | Override the configuration's `extension` (default `.md`) |
-| `--glob <pattern>` | Which files receive docs, overriding the configuration's `glob` (repeatable; positional `[glob ...]` arguments are treated the same) |
-| `--include <pattern>` | Render an explicit file or glob subset using workspace-wide resolution context; repeat to include several |
-| `--dry-run` | Preview without writing files |
-| `--check` | Exit 1 when a doc would be created, updated or deleted; leave docs and the derived index untouched |
-| `--changed` | Only process Git-modified source files, using the full workspace for link resolution |
-| `--verbose` | After each reader notice about what was left undrawn, list the affected subjects |
+| --- | --- |
+| `--workspace <path>` | Folder to document (default: nearest ancestor holding `.live-docs.config.json`, else current directory) |
+| `--config <file>` | Configuration file (default: `<workspace>/.live-docs.config.json` when present) |
+| `--root <path>` | Override configured `root` |
+| `--base-layer <name>` | Override configured `baseLayer` |
+| `--extension <suffix>` | Override configured `extension` (default `.md`) |
+| `--glob <pattern>` | Override configured `glob` (repeatable; bare positional arguments are treated the same) |
+| `--include <pattern>` | Render only matching files while keeping full workspace resolution context (repeatable) |
+| `--leave-out <file>` | Read a one-list leave-out file (`.gitignore` syntax), bypassing Git ignore discovery |
+| `--ignore-case` | Match `--leave-out` pattern names case-insensitively |
+| `--case-sensitive` | Match `--leave-out` pattern names case-sensitively (default) |
+| `--stored-form <file>` | Also write the compact binary stored form (`.fpk`) to `<file>` |
+| `--stored-form-only` | With `--stored-form <file>`, write only `.fpk` and skip writing Markdown docs and `index.json` |
+| `--dry-run` | Report differences without writing files (exits `0`) |
+| `--check` | Report differences without writing files and exit `1` on drift |
+| `--changed` | Regenerate only Git-modified source files using full workspace context (requires Git) |
+| `--verbose` | After each reader notice summary, list the affected subjects |
 | `-v, --version` | Print the generator's version |
 
-`--changed` requires Git status. If Git cannot report status, the command fails with the Git error; run full generation in a folder without Git. The file and symbol indexes still cover the full workspace, so a changed file can link to an unchanged provider. `--include` also uses full workspace context while rendering only its explicit subset. Generation exits 1 if any file fails to read or map, or when `--check` detects drift.
+**Ignore and discovery behaviour:**
 
-In a git repository, what git ignores is left out, by git's own word: git's listing of what it ignores (`git ls-files --others --ignored --exclude-standard --directory`) is read as it stands, so every `.gitignore` counts, one that sparse checkout keeps off the disk among them, and `.git/info/exclude` and the global excludes file, with a tracked file never left out and names matched in case as git matches them. A file inside a submodule or a nested repository is judged by that repository's own git, by its own `.gitignore` files and `.git/info/exclude`, and what it tracks is never left out; the outer repository decides only whether the nested repository's folder is left out whole. Whether a folder that holds a `.git` is another repository is git's own word, asked of the repository around it: one whose `.git` names no repository, or below which the outer repository tracks a file in whatever case, is the outer repository's own. Git judges no file reached through a link to a folder: such a file is left out when git ignores the link or a folder it lies in, judged by the linked repository when git, asked in the linked folder, says it is that repository's top, and otherwise (a plain folder, or one in the middle of a repository, whether it holds no `.git` or one git climbs past) only the folder's own `.gitignore` is read for it, and the run warns; so too for a file in a nested repository whose git refuses to answer, for an owner it does not trust, a configuration it cannot read or a work tree elsewhere, and in a folder holding a `.git` of which git says nothing. For such a file the warning says what it may cost: a file its repository ignores may get a doc, and a file its repository tracks may be left out by that `.gitignore`. When git cannot be asked at all, because it is not on the path, refuses a folder whose owner it does not trust, finds the folder outside its work tree, or its listing fails in any other way, before the walk or after it, the run warns and says why in git's own words, the whole folder is walked, and only the folder's own `.gitignore` is read, so that what the others hide, a .NET project's `bin/` and `obj/` among it, gets docs unless the configuration's `exclude` names it, and a file the repository tracks may be left out. Outside a repository, where no `.git` lies in the folder or above it and `GIT_DIR` names none, nothing is left unwalked, and the run says that only that `.gitignore` and `exclude` are read, but each folder in it that holds a `.git`, a folder of several clones scanned as one, is asked directly, as a link to a repository's top is, and judges its own files by its own git; a file outside every repository is judged by that `.gitignore`, with nothing to warn of. A stale `GIT_DIR`, a `GIT_CEILING_DIRECTORIES` that hides the repository, or a `.git` above that names no repository is warned of instead. A folder the walk cannot read (permission denied, too many open files) is passed over where its files would have been left out, because its own repository's git ignores it (a database's volume a clone's `.gitignore` names, say) or `exclude` names everything in it; any other stops the run, for the scan cannot tell that everything in it would be left out (git cannot read the folder either, so a `.gitignore` rule for its contents, `cache/*`, never names it), naming the folder and the system's reason and the three ways past it: make it readable, have git ignore the folder itself (`cache/`), or name `cache/**` in `exclude` (`cache`, `cache/` and `cache/*` there leave paths below it unnamed, and `**/cache/**` cannot match a top-level `cache`, since `**` stands for one or more characters). A folder gone before it is read, or a link that loops or passes through a file, holds nothing to document. In a folder of clones, a clone below a folder whose own `.git` git refuses is still asked of its own files; only the files outside every clone that answers are unjudged and warned of.
+- **With `--leave-out <file>`:** the explicit one-list file is the sole ignore source (alongside the tool's own output folder and `.git`), matching the browser scanning page's leave-out model.
+- **Inside a Git repository (without `--leave-out`):** Git's own ignore verdict (`git ls-files --others --ignored --exclude-standard --directory`) governs every file, including nested `.gitignore`, sparse-checkout excludes, `.git/info/exclude`, and global excludes; tracked files are never left out. Submodules and nested Git repositories are judged by their own Git instance. Symlinked directories and repositories whose Git refuses to answer fall back to that folder's own `.gitignore` with a warning.
+- **Outside a Git repository:** only the folder's root `.gitignore` and `exclude` apply, while nested folders containing `.git` are still asked directly.
+- **Unreadable folders:** skipped if ignored by Git or fully covered by `exclude`; otherwise the run stops and names the folder, OS error, and remediation options.
 
-Every run ends by naming the kinds of the unsupported files, those no reader read, with how many of each, as `Unsupported, so their docs hold no symbols or links: 87 .vb, 5 .sln`: each such file still gets a doc, whose archetype says `unsupported`, so the map does not show what those files use or offer. A file is unsupported when no reader reads its kind, or when the reader of its kind finds it is none of its files: an `.xsd` that holds no typed DataSet, a `.config` that is no .NET configuration (its root none of `<configuration>`, `<packages>` or a section the reader reads). Pictures, fonts and recordings are not counted, since they hold nothing to read. A file whose reader read none of it says so after its unread lines: `- Unread Lines: 1-128 (the whole file)`; the run's last lines name such files apart, as `Not read, so their docs say their reader read none of their lines: …`, and the files some of whose lines their reader could not read as `Partly read, …`.
+**End-of-run coverage report:**
 
-`--dry-run` reports differences but succeeds. `--check` uses the same non-writing comparison and exits unsuccessfully when the mirror is stale. `npm run livedocs` regenerates then lints locally; `npm run ci-check` requests `--check` explicitly before verification, so CI checks the committed mirror rather than repairing it.
+Every run ends by reporting files that could not be fully analyzed:
+- **Unsupported** (`archetype: unsupported`): files no reader handles, or files whose extension matches a reader that rejects their contents (such as a non-DataSet `.xsd` or non-.NET `.config`). Binary media (images, fonts, audio) are not counted.
+- **Not read:** files of a supported kind where the reader read zero lines (`- Unread Lines: 1-N (the whole file)`).
+- **Partly read:** files with specific unread line spans (`- Unread Lines: ...`).
 
 ---
 
-### Validation & Linting
+### `live-docs:leave-out`
 
-| Command                  | Purpose                               |
-| ------------------------ | ------------------------------------- |
-| `npm run live-docs:lint` | Validate Live Doc structure and links |
+CLI twin of the scanning page's one-list leave-out screen. Evaluates what a scan keeps and leaves out without reading source file bodies, explains individual path verdicts, and writes reusable pattern lists.
 
-#### `live-docs:lint`
+```bash
+# Propose evidence-based build/package exclusions for a folder
+npm run live-docs:leave-out -- --workspace ../my-project --propose
 
-Validates the structure of every generated doc and its links, and warns about what a person still has to write.
+# Seed from discovered .gitignore / .tfignore files and save the flattened list
+npm run live-docs:leave-out -- --workspace ../my-project --use-gitignore --write .live-docs-leave-out
+
+# Explain why a specific file is kept or left out as JSON
+npm run live-docs:leave-out -- --workspace ../my-project --leave-out .live-docs-leave-out --explain src/app.ts --json
+```
+
+| Flag | Description |
+| --- | --- |
+| `--workspace <path>` | Folder to inspect (default: nearest ancestor holding `.live-docs.config.json`, else current directory) |
+| `--leave-out <file>` | Read initial patterns (`.gitignore` syntax) from `<file>` |
+| `--use-gitignore`, `--use-found` | Seed the list by flattening discovered `.gitignore` and `.tfignore` files |
+| `--propose` | Append evidence-based starting lines for build output (`bin/`, `obj/`) and package folders (`packages/`, `node_modules/`) |
+| `--ignore-case` | Match pattern names case-insensitively |
+| `--case-sensitive` | Match pattern names case-sensitively (default on Linux) |
+| `--own-output <folder>` | Treat `<folder>` as the tool's own output, always left out (repeatable; defaults to configured `root`) |
+| `--explain <path>` | Explain why a workspace-relative path is kept or left out (and by which rule/line) |
+| `--write <file>` | Write the resulting pattern list text to `<file>` |
+| `--json` | Emit structured JSON instead of the plain-text summary |
+
+---
+
+## Validation and Housekeeping
+
+### `live-docs:lint`
+
+Validates every Live Doc against the grammar and checks relative-link and placeholder hygiene, reporting files in deterministic path order.
 
 ```bash
 npm run live-docs:lint
 npm run live-docs:lint -- --workspace <folder>
 ```
 
-**Options:**
 | Flag | Description |
-|------|-------------|
-| `--workspace <path>` | The folder whose docs to check (default: the nearest folder, from the current directory up, that holds a `.live-docs.config.json`; else the current directory) |
-| `--config <file>` | The configuration (default: the workspace's `.live-docs.config.json` when it has one) |
-| `--root <path>` | Override the configuration's `root` |
-| `--base-layer <name>` | Override the configuration's `baseLayer` |
-| `--extension <suffix>` | Override the configuration's `extension` |
+| --- | --- |
+| `--workspace <path>`, `--config <file>`, `--root <path>`, `--base-layer <name>`, `--extension <suffix>` | Locate the mirror (same defaults as `live-docs:generate`) |
 | `-v, --version` | Print the engine's version |
 
-**What's Enforced (exits 1 on failure):**
+- **Enforced (exits `1`):** every doc parses under the Live Doc grammar (errors name the line); all links are relative when `requireRelativeLinks` is true.
+- **Warned (exits `0`):** authored `Purpose` or `Notes` still holding placeholder text; isolated files with no dependencies or dependents.
 
-- Every doc parses under the Live Doc grammar; a refusal names the line
-- Relative links only (no absolute paths)
+### `live-docs:orphans`
 
-**What's Warned About (exits 0):**
-
-- Authored `Purpose` or `Notes` still holding the placeholder text
-- Files with no dependencies and no dependents, which usually means no adapter understood them
-
-Each doc is reported in the order of its path, so the same docs give the same report every run.
+Lists Live Docs whose source file no longer exists on disk and exits `1` when any orphan is found (the generator never deletes a doc carrying authored prose). Accepts `--workspace <path>`, `--config <file>`, `--root <path>` / `--docs-root <path>`, `--base-layer <name>`, `--extension <suffix>`, and `--quiet`.
 
 ---
 
-### Inspection & Pathfinding
+## Inspection, Pathfinding, and Communities
 
-| Command                     | Purpose                                      |
-| --------------------------- | -------------------------------------------- |
-| `npm run live-docs:inspect` | Query dependency paths and artifact metadata |
-| `npm run live-docs:orphans` | Find Live Docs without corresponding sources |
+### `live-docs:inspect`
 
-#### `live-docs:orphans`
-
-Lists the Live Docs whose source file no longer exists, reading the docs where the configuration puts them (accepts `--workspace <path>`, `--config <file>`, `--root <path>` / `--docs-root <path>`, `--base-layer <name>`, `--extension <suffix>`, and `--quiet` to print nothing when no orphan is found), and exits 1 when there is one. The generator never deletes a doc with authored content, so run it after deleting source files.
-
-#### `live-docs:inspect`
-
-The "Oracle of Bacon" for code. Traces dependency chains through the Live Doc graph.
-
-Every question starts from a file named by `--from`, except `--reachable` alone, `--groups` and `--between`. The examples name files of this repository.
+Traces dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and historical diffs over the Live Doc graph.
 
 ```bash
-# Find path between two files
+# Shortest path between two files (searches outbound, then inbound)
 npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts
 
-# Symbol-level pathfinding (a symbol needs --to)
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile
+# Symbol-level path (Windows-safe path:Symbol also accepted)
+npm run live-docs:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
 
-# The files that use this one directly, counted
+# Direct inbound consumers of a file
 npm run live-docs:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
 
-# The files this one uses directly, counted
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts --direction outbound
-
-# Bidirectional search between two files
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts --to packages/generator/src/generator.test.ts --direction both
-
-# Everything a path reaches from a file, nearest first, both ways
+# Everything reachable from a file, both ways
 npm run live-docs:inspect -- --from packages/generator/src/generator.ts --reachable --direction both
 
-# The entry points, what they reach, what nothing reaches, and what only a test reaches
+# Entry points, reachability, unreachable files, unsupported/unread files, and left-unlinked reasons
 npm run live-docs:inspect -- --reachable
 
-# Machine-readable output
-npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts --json
+# Disconnected components or emergent Leiden Flow communities of the main component
+npm run live-docs:inspect -- --groups
+npm run live-docs:inspect -- --communities --json
 ```
 
-**Options:**
 | Flag | Description |
-|------|-------------|
-| `--from <path[#symbol]>` | Starting artifact: a file, a directory standing for every file under it, or a symbol (`path#Symbol` or Windows-safe `path:Symbol`); a symbol needs `--to` |
-| `--to <path[#symbol]>` | Destination artifact: a file, a directory standing for every file under it, or a symbol (`path#Symbol` or `path:Symbol`) |
-| `--reachable` | List every file a path reaches from `--from`, nearest first, with its hops; without `--from`, the entry points the docs declare, what they reach, what nothing reaches and what only a test reaches, then the names the docs say were left unlinked, counted by reason (`leftUnlinked` in `--json`, each reason with its files and their names) |
-| `--groups` | List the disconnected groups of files in the graph. |
-| `--at <commit>` | Inspect the generated historical graph at a commit: with `--from`, the file's symbols, dependency lines and links that day; with `--from` and `--to`, the links between two files or two symbols (`path#Symbol`); with `--reachable`, the walk from that commit's entries. |
-| `--words` | With `--at` and `--from`, the file's words that day: its authored block and each symbol's description, or why they cannot be read. |
-| `--between <a> <b>` | Compare two recorded historical graphs. |
-| `--direction <outbound\|inbound\|both>` | Traversal direction (`outbound` default for `--from` alone and `--reachable`; with `--to`, omitting `--direction` searches `outbound` then `inbound`) |
-| `--max-depth <n>` | Maximum hops (default: 25) |
-| `--json` | Machine-readable output |
+| --- | --- |
+| `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol` or `path:Symbol`; requires `--to`) |
+| `--to <path[#symbol]>` | Destination artifact: file, directory, or symbol |
+| `--reachable` | List every file reachable from `--from` by hop count; without `--from`, report entry points, reached files, unreachable files, unsupported/unread files, test-only files, and `leftUnlinked` reasons |
+| `--groups` | Standalone: list all disconnected components of today's graph |
+| `--communities` | Standalone: partition the main connected component into emergent Leiden communities (the same computation 3D Flow uses) |
+| `--at <commit>` | Inspect a recorded historical commit (`--from`, `--from` + `--to`, or `--reachable`; takes no `--direction`) |
+| `--words` | With `--at` and `--from`, print the file's authored prose and symbol descriptions at that commit |
+| `--between <a> <b>` | Compare two recorded historical commits (standalone; takes no `--from`, `--to`, `--reachable`, or `--direction`) |
+| `--direction <outbound\|inbound\|both>` | Traversal direction (`outbound` default for `--from` alone and `--reachable`; with `--to`, omitting `--direction` checks `outbound` then `inbound`) |
+| `--max-depth <n>` | Maximum hops for `--to` and `--reachable` (default `25`) |
+| `--json` | Emit machine-readable JSON |
 | `--verbose` | Include full symbol lists in output (default: slim) |
-| `--workspace <path>` | The folder whose docs to read (default: the nearest folder, from the current directory up, that holds a `.live-docs.config.json`; else the current directory) |
-| `--config <file>` | The configuration (default: the workspace's `.live-docs.config.json` when it has one) |
-| `--root <path>` | Override the configuration's `root` |
-| `--base-layer <name>` | Override the configuration's `baseLayer` |
-| `--extension <suffix>` | Override the configuration's `extension` |
-| `-v, --version` | Print the engine's version |
+| `--workspace`, `--config`, `--root`, `--base-layer`, `--extension`, `-v`/`--version` | Locate the docs and print engine version |
 
-With `--from` alone, a file's direct neighbours each way asked are listed by path and counted, at most 200 a way with the number left out said (until 2026-11-22 it printed every terminal path whole). After them, under headings of their own, come the declarations the file's documentation names (`Derived (permission) in App/Derived.cs`, the element's word where there is one) and the files whose documentation names it, each counted and cut at 200 the same way, and in `--json` as `documentation.names` and `documentation.namedBy`, followed by related markdown (`Cites:` / `Cited by:`, `documents` in `--json`). That relation is the author's word and never a use: `--reachable`, a path and the unreachable list do not follow it. The Explorer does not draw it yet. Before the files whose documentation names it come the names the file's doc says its reader left unlinked, each reason in the run's own words with its names beneath it (`leftUnlinked` in `--json`, as the doc's `Left Unlinked` section holds them); a name left unlinked is no line either, and nothing walks it. When a path runs both ways between two ends, the one told is the one along what `--from` uses, sought first, since that is how a person tells a request. A directory as `--from` or `--to` (with or without its closing slash, in any case, and `.` or `./` for the scan root) stands for every file under it, as the Explorer's path ends do: the nearest file under it answers; when one end holds the other, the path runs between the inner end and the rest of the outer, and the first line ends by naming the ends as asked wherever they are not the files that answered (`; asked to PaymentService/`, `; asked from src/ without src/b.ts`); in `--json` every path, one way or both, carries `asked` (`from`, `to`, and `narrowed`: the end taken without the other, or `same`) beside the files that answered. With `--direction both`, a way that finds nothing says only what that walk tested: forward, that `--from` does not use `--to` directly or through other files; reverse, that `--to` does not use `--from` (`No file of Contracts/ uses a file of PaymentService/, directly or through other files.`); two ends that are the same, a file or a directory, are no path (`No path runs between src/ and src/: the two ends are the same.`), nor is a symbol to itself or to its own file; between nested ends every denial is worded from the ends the walk took (`No file of src/ outside src/lone/ uses a file of src/lone/`, `…, nor the other way; src/ taken without src/lone/.`); a directory named in another case is the one directory that answers, named back as it is spelled, and when two answer the command refuses and names both; and `--reachable` from a directory lists what any of its files reaches, its own files left out. A directory alone, with neither, is refused in one line. A route between two files is found whichever way the dependency runs and told as asked, from `--from` to `--to`, its first line saying which relation each step is: `Path from A to B, 11 hop(s): each file uses the next.`, or, where the dependency runs from `--to` back to `--from`, `… each file is used by the next.`, and each step after it in the same words (`1. A is used by C`). `--json` says the same as `direction` (`outbound` or `inbound`, the way the walk ran) and `each` (`uses` or `is used by`). A route is the shortest chain of dependencies, not the order in which code runs. With `--direction outbound` or `inbound` the search keeps to that way, and when no path runs so the answer is one line that gives the command for the way back (`No path runs from A to B (outbound); one runs the other way, 11 hop(s): npm run live-docs:inspect -- --from B --to A`). A route that runs neither way is one line too, `No path runs between A and B, either way.`; both exit 1, and `--json` keeps the walk's frontier.
+**Query semantics:**
 
-`--groups` describes today's entire graph and does not combine with path, reachability or history selectors. Historical inspection supports a file's rows and wires, the links between two files or symbols, a file's words, or entry reachability at one commit, and changes between commits; `--at` and `--between` do not accept `--direction`, and only `--at` takes `--to`. `--between` also takes no `--from` or `--reachable`. A doc that stood at a commit in a form today's reader finds no authored block in, as this repository's mirror before 2026-09-27, prints its words as not readable rather than as the generator's placeholder.
+- **Direct neighbours (`--from` alone):** lists outbound and/or inbound neighbours sorted by path, capped at 200 per direction with any remainder counted. Also prints `Left Unlinked` reasons (`leftUnlinked` in `--json`), author documentation references (`documentation.names` and `documentation.namedBy`, which `--reachable` and paths never traverse), and related Markdown (`Cites:` / `Cited by:`, `documents` in `--json`).
+- **Two-way paths (`--from` + `--to`):** without `--direction`, checks `outbound` first and then `inbound`, telling the shortest chain from `--from` to `--to` with `each file uses the next` or `each file is used by the next` (`direction` and `each` in `--json`). With an explicit single `--direction`, a missing forward route reports the reverse command if one exists; a fully disconnected pair exits `1`.
+- **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
+- **History inspection (`--at`, `--between`):** reads the derived history written by `live-docs:history`. Legacy docs whose authored block cannot be parsed report words as unreadable rather than showing placeholder text.
 
 ---
 
-### History
+## History
 
-`npm run live-docs:history -- [--workspace <path>] [--config <file>] [--every <n>] [--since <date>] [--step commit|day|week|tag] [--jobs <n>] [--keep-workers] [--keep-index] [--no-authors] [--remove-superseded] [--check-head] [--rederive] [--stop-after <minutes>] [--json]` regenerates sampled mainline commits under one lens into `<root>/history/history.json`, with a cache beside it and the words of every step in a `<root>/history/history-words-<hash>/` folder the sequence names. `--every` applies only to commit sampling; `--keep-index` keeps each commit's gzipped `index.json` in the cache, `--no-authors` omits author names from the sequence, and `--json` prints the sequence header followed by one JSON line per step. The cache is kept per lens, whose key holds the configuration, the code that makes a summary and, of this repository's `package-lock.json`, only the entries of the packages that code loads, so that a tool no summary loads, pinned or bumped (the browser tests' Playwright, a linter), usually keeps the cache (a bump that moves a package the engine shares to another place in `node_modules` still moves the key, which costs a rebuild and is never unsafe); an installation that differs from the lock in those entries, after a pull without `npm ci`, is kept under a key of its own; Node's own version is outside the key but for its version of Unicode, so an upgrade of the runtime alone keeps it too. A repeat run builds only the missing cache entries, and summarizes again a commit whose cached summary does not read where the run reads it, or that first named a text the store lacks or holds changed; every text is read at every run. When the line has only grown since the last run, and the lens, the code that reads summaries into the sequence, git's version and the configuration are the same, it goes on from the sequence the last run wrote, recorded beside it in `<root>/history/history-resume.json`, and writes the bytes a whole derivation would. The code is every file of the engine and the generator but a test, with the same entries of the lock, so any commit that touches either package derives every step once at the next run; a repository that only uses the tool goes on every time. A record that is not whole and sound is not believed, and a run that meets damage it cannot mend by summarizing again derives every step instead, once; either way it says so. That is a trade: such a run reads only the last written commit's summary and the new ones, so a damaged older summary is found and summarized again at the next whole derivation, not at once, while the sequence already written stays right, since it was made when those summaries read and the record holds it to its own hash. `--rederive` derives every step again, reading every summary. Without `--jobs` the pool is as many processes as half the memory the process may use holds at the peak one was measured to take on this repository, at most one fewer than the processors it may run on. Every run lists the cache folders of other lenses with their sizes; `--remove-superseded` removes them: while the current lens is being filled it keeps only the newest lens a whole history was written from, and removes that too once the current lens holds every sampled commit. The same code's lens under the other way of running workers (with `--keep-workers` or without) is never removed, since neither way supersedes the other; every run lists it as kept, with its size, in words of its own. `--check-head` holds the last commit's rows, words and links to the Live Docs committed there and fails where they differ, comparing no file the history did not read at the last commit (below: an entry its tree did not hold, or a file the generator could not map), which it names with why; without it the check applies only when this generator runs unmodified from the commit the history ends at, and the output says when it was skipped and why. `--stop-after` starts no commit after that many minutes; a run stopped so writes no history, keeps what it summarized for the next run, and exits with code 3. One run at a time writes under a history folder. An entry a commit's tree does not hold is not read at that commit: a symbolic link that leads to no file of the tree (a link to a file is read as a copy of it), a name this disk cannot hold or another name standing where it goes, or a name that is not UTF-8. The run prints each, and lists them all in `<root>/history/unwritten.txt`, a line each with the commit, the path and the reason. A file the generator could not map at a commit is named in that commit's summary with the reason, warned once with the number of commits that gave it, and listed in `<root>/history/unmapped.txt` in the same form; a doc committed for it never stands in for it. Every run says how many files at how many commits each list holds and where it is, a run that summarizes nothing new too (`1 files at 1 commits could not be mapped by the generator, each for the reason the list gives; …`). The sequence itself does not yet mark either kind: such a file reads in it, and in the Explorer's timeline, as removed at the commit where it was not read and added again where it is next read, as a file truly removed and restored would; the two lists are where to tell them apart. Commits are summarized by a pool of worker processes, each given one commit, writing its tree whole and ended after it, so that every summary is what a fresh process makes of its commit alone, nothing carried from another commit; the run says so once, at its start. One exception, as before the pool: a file nested close to the limit of the stack (a TypeScript table a thousand levels deep, say) may be read in one run and not in another, by which files of the same commit were read before it and by timing, since V8 compiles on threads of its own; the cache keeps whichever the first run got. `--keep-workers` instead starts each worker once and gives it runs of consecutive commits one at a time, keeping its commit's tree from one commit to the next and touching only what differs. That is faster, the more so the smaller the commits, since a process's start and warm-up then dominate: over 210 of this repository's largest commits, 19 at a time, 9.3 minutes against 17.0; over seven tiny commits at one worker, 1.9 s against 8.6, and 11.4 s against 63.3 on a loaded machine. It is not yet shown to make the summaries a fresh process makes: for a file nested hundreds of levels deep a summary may depend on the worker, so it is not for a history you mean to keep. Every run over such a cache says so on its closing line, a run that regenerates nothing included. Its summaries are kept under a lens of their own, in a cache folder of their own, never mixed with those made a commit a worker. With it, a commit whose tree was written whole instead says why on its line (`…, its tree written anew: no earlier tree stood to bring forward`, for a worker's first commit; others name what stood in the way, such as a name the disk takes for another's), and the run's last lines count the commits by reason (`trees written anew at 14 of the 42 changes regenerated: …`), so that a cause of the repository's own that writes every tree whole is seen. With it too, a commit holding a file nested deeper than the reading depth, a file the generator could not map, or one on which the parser's runtime faulted is decided by a fresh process, and that costs more than a process's start: the fresh worker writes the commit's tree anew rather than bringing one forward; where the commit was not its worker's first, that worker summarized it already and wrote nothing of it, so the first such commit in a lane is summarized twice; and since a worker is ended after such a commit, the next commit of its lane starts a fresh worker too, so that while the file stands every later commit pays the same, a fresh process and a tree written whole, though summarized once. The run says so for each such commit, and its last lines count them by what the worker that first took each was marked for (`3 of the 42 changes regenerated were decided by a fresh process: a file nested beyond the reading depth`), and give the files the generator could not map once each, with the number of commits at which any was. A failure of the machine's rather than the file's (too many open files, a full disk) is never written into a summary wherever it is met: in the generator's pass over each file, its reader of re-exports, a language's own reader of a file or its probe of one, discovery's index pass and its walk of the folders, and the reader of a TypeScript configuration. The commit is tried once more in a fresh process, counted among those a fresh process decided under that reason alone (not also as a file the generator could not map, unless another file of it could not be mapped), and the run stops, naming the commit, the file and the error, if it fails again. To give the workers a larger heap for a large repository, raise node's as usual, `NODE_OPTIONS=--max-old-space-size=8192 npm run live-docs:history`, which the history carries to those processes and no other option of `NODE_OPTIONS`. The output is derived and never committed; its directory ignores itself. Use the inspection flags above to ask about a recorded commit or compare two of them.
+### `live-docs:history`
 
-### Boards
+Computes a sampled timeline of Live Doc graphs across mainline Git history into `<root>/history/history.json`, caching per-commit summaries by lens and storing authored/symbol text in `<root>/history/history-words-<hash>/`.
 
-`npm run live-docs:board -- [<board.md>] [--workspace <path>] [--config <file>] [--files]` reads a board, validates it, joins it to the Live Docs, and prints its things, doors, wires and their bases. With `--files` it lists under each thing its files and under each wire the file-level edges behind it, as `A uses B (label)`, at most 20 of each with the number left out said. Without `<board.md>` it reads the board the configuration names as `board`; `npm run live-docs:board` reads this repository's own, `.mdmd/layer-3/board.mdmd.md`. A syntax or board-lint fault exits 1; missing scan docs or unserved declared doors are reported under `Wanting` and exit 0 because a board may name systems not beside it. The visualization command draws the same board as the World Map.
+```bash
+npm run live-docs:history -- --step day --since 2026-10-01
+npm run live-docs:history -- --every 5 --jobs 4 --remove-superseded
+NODE_OPTIONS=--max-old-space-size=8192 npm run live-docs:history
+```
 
-### Visualization
+| Flag | Description |
+| --- | --- |
+| `--workspace`, `--config`, `--root`, `--base-layer`, `--extension` | Target repository and doc layout |
+| `--step <commit\|day\|week\|tag>` | Mainline commit sampling cadence |
+| `--every <n>` | Sample every `n`-th commit (applies only with `--step commit`) |
+| `--since <date>` | Earliest commit date to include |
+| `--jobs <n>` | Worker process count (default: auto-sized from half available memory and CPU count − 1) |
+| `--keep-workers` | Reuse worker processes across consecutive commits (experimental speed-up; cached under a separate lens and marked non-canonical on exit) |
+| `--keep-index` | Retain each commit's gzipped `index.json` inside the cache |
+| `--no-authors` | Omit commit author names from `history.json` |
+| `--remove-superseded` | Prune cache folders from older lenses (never removes the companion `--keep-workers` / fresh-worker lens for the same code) |
+| `--check-head` | Assert that the final commit's rows, words, and links match committed Live Docs (default when running unmodified at HEAD) |
+| `--rederive` | Re-derive every step from cached summaries instead of resuming from `history-resume.json` |
+| `--stop-after <minutes>` | Stop starting new commits after `<minutes>`, keep cached summaries, write no `history.json`, and exit `3` |
+| `--json` | Emit sequence header followed by one JSON line per step |
 
-| Command                       | Purpose                      |
-| ----------------------------- | ---------------------------- |
-| `npm run live-docs:visualize` | Build static Explorer bundle |
+**Caching, workers, and failure handling:**
 
-#### `live-docs:visualize`
+- **Lens keying:** keyed by configuration, non-test engine/generator sources, lockfile entries for packages loaded by summarization, and the runtime's Unicode version (unrelated devDependencies and Node minor bumps preserve the cache).
+- **Incremental resume:** when mainline history only grows under an unchanged lens and intact `history-resume.json`, derivation continues from the last written commit; damaged records fall back to full re-derivation automatically.
+- **Fresh-worker isolation:** by default each commit runs in a fresh worker process so summaries carry no cross-commit state. Machine failures (disk full, `EMFILE`) are never written into a commit summary: the commit retries once in a fresh worker and aborts the run if it fails again.
+- **Unwritten & unmapped lists:** entries a commit tree cannot materialize (dangling symlinks, non-UTF-8 or invalid paths) are logged to `<root>/history/unwritten.txt`; files the generator could not map are logged to `<root>/history/unmapped.txt`.
+- **Memory & output:** `NODE_OPTIONS=--max-old-space-size=<MB>` is forwarded to worker processes. Only one history run writes to a history folder at a time. The history directory is derived, self-ignoring, and never committed. See [Change over Time](../../layer-3/change-over-time.mdmd.md).
 
-Builds a self-contained static Explorer bundle: the Local Map with explicit 2D and 3D representations, Knowledge Center, and the World Map when a board is given, plus a fresh blank single-file scanning page (`live-documentation-scanner.html`) alongside `index.html` unless `--no-scanner` is given. Deployable to GitHub Pages or any static host. The folder must be served, for example by `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`: a page opened as a file cannot load its data. See [Visualizing Your Codebase](visualizing-codebase.mdmd.md).
+---
 
-The World Map is drawn from the board the configuration names as `board`, this repository's `.mdmd/layer-3/board.mdmd.md`, unless `--board` names another; a folder whose configuration names none gets an Explorer without a World Map.
+## Boards, Explorer Bundles, Scanner, and Share Links
+
+### `live-docs:board`
+
+Validates a World Map board markdown file, joins it to the Live Docs, and prints its systems, doors, wires, and edge bases.
+
+```bash
+npm run live-docs:board
+npm run live-docs:board -- path/to/board.md --files
+```
+
+- Reads `[<board.md>]` or the configured `board` (`.mdmd/layer-3/board.mdmd.md` in this repo). Accepts `--workspace <path>`, `--config <file>`, and `--files` (lists up to 20 files per system and 20 file edges per wire).
+- Syntax or lint faults exit `1`; missing external scans or unserved declared doors print under `Wanting` and exit `0`. See [Boards](../../layer-3/boards.mdmd.md).
+
+### `live-docs:scanner`
+
+Builds the single self-contained HTML scanning page that runs directly from `file://` with zero server and nine inlined tree-sitter grammars.
+
+```bash
+# Build a blank scanning page (default: dist/scanner/live-documentation-scanner.html)
+npm run live-docs:scanner
+
+# Pre-fill the single-file page from a verified .fpk scan
+npm run live-docs:scanner -- --embed scan.fpk --name my-project --output dist/scanner/my-project.html
+```
+
+| Flag | Description |
+| --- | --- |
+| `-o, --output <file>` | Output HTML path (default: `dist/scanner/live-documentation-scanner.html`) |
+| `--embed <file.fpk>` | Verify and embed a stored-form scan so the file opens directly on the Explorer |
+| `--name <folderName>` | Display name for the embedded scan (defaults to the `.fpk` basename) |
+
+### `live-docs:visualize`
+
+Builds a self-contained static Explorer site bundle (served over HTTP), or a single-file HTML Explorer when combined with `--from-stored-form` and `--single-file`. By default, multi-file site builds also emit a blank `live-documentation-scanner.html` beside `index.html`.
 
 ```bash
 npm run live-docs:visualize -- --output ./public --pretty
 npm run live-docs:visualize -- --workspace <folder>
+npm run live-docs:visualize -- --from-stored-form scan.fpk --single-file dist/my-map.html
+npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
-**Options:**
 | Flag | Description |
-|------|-------------|
-| `--workspace <path>` | The folder whose docs to read (default: the nearest folder, from the current directory up, that holds a `.live-docs.config.json`; else the current directory) |
-| `-o, --output <dir>` | Output directory (default: `dist/explorer/` in this checkout, whichever folder is mapped) |
-| `--config <file>` | The configuration (default: the workspace's `.live-docs.config.json` when it has one) |
-| `--board <file>` | A board file (see `live-docs:board`) to draw the World Map from, in place of the configuration's `board`; the bundle then opens on it |
-| `--history none\|all\|since <date>\|last <n>` | Choose how much generated history is included in the Explorer bundle (default: `all` when `live-docs:history` has written one) |
-| `--no-scanner` | Omit the blank single-file scanner HTML (`live-documentation-scanner.html`) beside `index.html` (cannot be combined with `--single-file`) |
-| `-p, --pretty` | Pretty-print JSON for debugging |
-
-### Links into the Explorer
-
-| Command | Purpose |
 | --- | --- |
-| `npm run live-docs:link` | Print the Explorer's address for a Local Map view, its pins included |
+| `--workspace <path>` | Folder whose docs to read |
+| `--from-stored-form <file>` | Read the graph from a `.fpk` stored-form scan instead of Markdown docs |
+| `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; cannot be combined with `--no-scanner`) |
+| `-o, --output <dir>` | Output directory for multi-file site builds (default: `dist/explorer/`) |
+| `--config <file>` | Configuration override |
+| `--board <file>` | World Map board override (the bundle opens on World Map when set) |
+| `--history <none\|all\|since <date>\|last <n>>` | History slice to include (default: `all` when generated history exists) |
+| `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
+| `-p, --pretty` | Pretty-print exported JSON data |
 
-#### `live-docs:link`
+### `live-docs:link`
 
-Prints, on one line, the address of a Local Map view: the pins, the opened directories, the subject, 2D or 3D, the Structure or Flow layout, a path's destination and the Display switches, so that a person opens the same view on their own screen. The address is the share link the Explorer itself writes (`/?s=…`), made by the page's own code. Like an address the page writes, it names every Display switch and every layout setting of Tuning as a fresh page has them, so that it opens the same on every screen whatever the visitor saved; opening it changes nothing the visitor saved. The palette and the mirror are the viewer's own and are never in a link. Every name is checked against the Live Docs first, since the page drops a name it does not hold without a word: a file or directory the docs do not hold, a symbol its file does not expose, and options that contradict each other are each refused in one line on standard error, with exit 1. The same command line prints the same address. The examples name files of this repository, served as `live-docs:visualize` above says.
+Prints a verified Explorer share URL (`/?s=…`) using the Explorer's own state encoder. Refuses unknown files, directories, symbols, or conflicting options on `stderr` with exit `1`. Palette and Mirror state are viewer-local and never encoded in links.
 
 ```bash
-# A file pinned, for the Explorer served on port 8766 (-s keeps npm's own lines out of the output)
 npm run -s live-docs:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766
-
-# A symbol pinned beside a file, and a directory opened; the last given is the newest pin
 npm run live-docs:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
-
-# The 3D map in Structure layout, with docs hidden
 npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
-
-# A path from a pinned file, with the view it opens as data
 npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts --json
 ```
 
-**Options:**
 | Flag | Description |
-|------|-------------|
-| `--pin <path[#symbol]>` | Pin a file whole, or one symbol it exposes (`path#Symbol` or `path:Symbol`; a bare name answers for a symbol whose kind the doc adds, as `Widget` for `Widget (interface)`, when only one does). Repeat for more; the last given is the newest pin, where a path starts. A file and one of its own symbols cannot both be pinned |
-| `--open <directory>` | Open a directory, `.` for the scan root. The pin tray counts it among the pins; repeat for more, in order with `--pin` |
-| `--subject <path>` | The map's subject (default: the newest pinned file). A subject given alone is not pinned, as the page holds it |
-| `--to <path[#symbol]>` | The end of a path from the newest pin or opened directory: a file, a symbol or a directory; refused without a pin, or when it is the newest pin itself |
-| `--3d` | The 3D Local Map (default: 2D, as a fresh page opens) |
-| `--layout <structure\|flow>` | How the picture is arranged in both 2D and 3D: `structure`, by folder, or `flow`, by the connections among the files. Defaults to `structure` in 3D and when opening directories in 2D, or `flow` when pinning files in 2D without opening a directory. In 2D, `--layout structure` cannot be combined with `--to`. Until December 4, 2026 Flow was called `connections`; a link written before then still opens as it was |
-| `--pop <directory>` | With `--3d --layout flow`, pop a directory's bubble open (`.` for the scan root); repeat for more. Refused in Structure, where `--open` opens a folder |
-| `--code <shown\|hidden>`, `--tests <shown\|hidden>`, `--assets <shown\|hidden>` | Show Code, Show Tests, and Show Assets (all default: shown) |
-| `--docs <shown\|hidden>` | Show Docs (default: shown) in both 2D and 3D: when shown, related and citing hand-authored documents appear alongside code and open in the reader; when hidden, document nodes are omitted while `Documented` backing marks remain |
-| `--unsupported <shown\|hidden>` | Show Unsupported Files (default: shown) in both 2D and 3D: when hidden, unsupported files (those whose docs say no reader read them) are excluded cleanly from both maps, following the same rule as Show Code, Show Tests, Show Assets and Show Docs (unless a pin or subject holds one) |
-| `--base <address>` | The address the query follows: a web address (`http://localhost:8766`) or a path of the site (`/samples/estate/`), with no query or fragment of its own (default: none, so `/?s=…`) |
-| `--json` | Print `{ kind: "link", address, state }`, the state read back from the address by the page's own reader: `perspective`, `layout`, `subject`, `pins` (the pin tray's rows, oldest first, each `{ file, symbol? }` or `{ directory }`), `destination` and `display` |
-| `--workspace <path>`, `--config <file>`, `--root <path>`, `--base-layer <name>`, `--extension <suffix>` | Where the docs are, as for `live-docs:inspect` |
-| `-v, --version` | Print the engine's version |
+| --- | --- |
+| `--pin <path[#symbol]>` | Pin a file or exposed symbol (`path#Symbol` or `path:Symbol`; repeatable; last given is newest pin). Cannot pin both a file and its own symbol |
+| `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
+| `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |
+| `--to <path[#symbol]>` | Path destination from the newest pin or opened directory (requires a pin; cannot equal newest pin) |
+| `--3d` | Open in 3D Local Map (default: 2D) |
+| `--layout <structure\|flow>` | Layout mode (`structure` default in 3D and for opened 2D directories; `flow` default for pinned 2D files without an opened directory; `structure` cannot combine with `--to` in 2D; legacy `connections` links still decode) |
+| `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
+| `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
+| `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
+| `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |
+| `--docs <shown\|hidden>` | Show or hide related/citing Markdown documents in 2D and 3D (default: `shown`; `Documented` backing marks remain when hidden) |
+| `--unsupported <shown\|hidden>` | Show or hide unsupported files in 2D and 3D (default: `shown`; pins/subjects still show) |
+| `--base <address>` | Base URL or site path without query/fragment (default: none, outputting `/?s=…`) |
+| `--json` | Emit `{ kind: "link", address, state }` read back through the Explorer decoder |
+| `--workspace`, `--config`, `--root`, `--base-layer`, `--extension`, `-v`/`--version` | Locate the docs and print engine version |
 
-The plain address `/?view=local&node=<path>` opens a file as the map's subject with no pin, the pin tray reading "0 pins", and `/?view=local&dir=<path>` opens a directory, which the tray counts as one pin; to hand over a view with its subject pinned, print it with this command.
+Plain addresses (`/?view=local&node=<path>` or `/?view=local&dir=<path>`) open a subject without pinning a file; use `live-docs:link` whenever you want a view with explicit pins and layout state.
 
 ---
 
 ## Related Guides
 
-- [Getting Started](getting-started.mdmd.md) — Installation and first session
-- [Tracing Impact](tracing-impact.mdmd.md) — Dependency pathfinding in depth
-- [Visualizing Your Codebase](visualizing-codebase.mdmd.md) — Explorer features
+- [Getting Started](getting-started.mdmd.md) — First session via scanner HTML or CLI
+- [Tracing Impact](tracing-impact.mdmd.md) — Dependency pathfinding workflows
+- [Visualizing Your Codebase](visualizing-codebase.mdmd.md) — Explorer views and publishing

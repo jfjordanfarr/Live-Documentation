@@ -1,6 +1,6 @@
 # Internal Tooling Reference
 
-_Current as of 2026-12-05._
+_Current as of 2026-12-07._
 
 ## Metadata
 
@@ -82,14 +82,14 @@ node scripts/browser-lane.mjs --status    # who holds, who waits, for how long
 
 ### The engine in a page
 
-A standing check, since 2026-11-21 ([the record, Turn 2](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#turn-2)), that the engine and generator as they stand, bundled for a browser with stand-ins for Node's modules (`tests/page-scan/stand-ins/`), map a folder inside a real Chromium page to the same Live Docs and index that Node writes, over every sample program and fixture, and that says how far the engine is from needing no stand-ins. Until then nothing said when the engine stopped running in a page: the probe of 2026-11-19 had stopped building two days later. What it found on its first runs is [its evidence](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/page-check/README.md). A design in which the engine reads a folder through a small interface of its own, so that the stand-ins are deleted one by one with this check as the judge, is proposed, not built, in [One Engine, Two Hosts](../layer-3/engine-and-hosts.mdmd.md).
+A standing check, since 2026-11-21 ([the record, Turn 2](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#turn-2)), proving that the host-neutral `FileHost` engine and generator map every sample program and fixture inside a real Chromium page to the exact same Live Docs and graph index that Node writes. All 11 temporary Node stand-ins (`tests/page-scan/stand-ins/`) were deleted on 2026-11-24 once `FileHost`, `OutputSink`, `GrammarHost`, `GitHost`, and pure `enginePath.ts` shipped (`node-needs.json` is empty and `differences.json` is empty). See [One Engine, Two Hosts](../layer-3/engine-and-hosts.mdmd.md) for the shipped architecture and [the initial probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/page-check/README.md).
 
 | Command | What it does |
 | --- | --- |
-| `npm run test:integration` (`tests/page-scan/*.test.ts`) | Without a browser: the scanning bundle builds; what of Node the scan's path needs is the committed `tests/page-scan/node-needs.json`; each stand-in answers for exactly that; every reader the engine registers reads some fixture's files |
-| `node tests/page-scan/node-needs.mjs [--write]` | Prints what of Node the scan's path needs, read from esbuild's account of the bundle and each module's syntax tree; `--write` writes the committed list, for review |
-| `node tests/page-scan/build-page.mjs --out dist/page-scan` | Builds the scanning page; `npm run e2e:bundles` runs it |
-| `node scripts/browser-lane.mjs --label <who> -- npx playwright test --config tests/e2e/playwright.config.ts tests/e2e/page-scan.spec.ts` | In Chromium, each fixture scanned in the page opened from disk and under Node, every file compared whole and held to the ledger `tests/page-scan/differences.json`, which fails on a difference it does not list and on a listed one that no longer occurs. Each case's `page-scan.json` keeps the calls made of the stand-ins, the files read and how often, and both times. About 150 s for the 45 cases, and 250 s on a loaded machine, so one hold; `--grep "fixtures/"` and `--grep-invert "fixtures/"` halve it |
+| `npm run test:integration` (`tests/page-scan/*.test.ts`) | Without a browser: verifies the browser scanning bundle builds cleanly, asserts `tests/page-scan/node-needs.json` remains empty (zero Node module/global dependencies in the scan path), and checks that every registered language reader exercises at least one fixture |
+| `node tests/page-scan/node-needs.mjs [--write]` | Audits what of Node the scan path imports from esbuild's bundle graph and ASTs; `--write` refreshes `node-needs.json` for review |
+| `node tests/page-scan/build-page.mjs --out dist/page-scan` | Builds the browser test harness page (`npm run e2e:bundles` runs it) |
+| `node scripts/browser-lane.mjs --label <who> -- npx playwright test --config tests/e2e/playwright.config.ts tests/e2e/page-scan.spec.ts` | Scans every fixture (51 fixtures) in Chromium opened from disk and under Node, asserting byte-for-byte parity, zero multi-read files, and zero unlisted entries in `tests/page-scan/differences.json` |
 
 
 ---
@@ -142,13 +142,18 @@ What the comparison grades as a use of an object, and what it sets aside as no o
 
 ## Proven on real repositories
 
-`npm run proof:real-repositories` is the standing run over public code shaped like the owner's work, since 2026-11-27 ([the first table](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/real-repositories/README.md); [the work item](../../AI-Agent-Workspace/Work/proven-on-real-repositories.md)). For each corpus of the pinned list, `scripts/real-repositories/corpora.json` (a public address, a full commit, its licence and what it stands for), it:
+`npm run proof:real-repositories` is the standing run over public code shaped like real enterprise estates, since 2026-11-27 ([the first table](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/real-repositories/README.md)). For each corpus of the pinned list, `scripts/real-repositories/corpora.json` (a public address, a full commit, its licence and what it stands for), it:
 
-- makes an anonymous, shallow fetch of exactly that commit into `~/.cache/live-documentation/real-repositories` (`--cache` names another place), with none of this machine's git configuration, an empty home of its own (so that no `.netrc` is read) and the C locale (so that no language is named), so that a request carries no credential, name or language of this project or its owner;
-- scans it cold with this checkout's command line, as a stranger would, in a child process held to the owner's machine (8,192 MiB of resident memory, the 2,048 MiB of heap V8 gives itself there, and a ceiling of 1,800 s), writing nothing into it: the leave-out preview seeded from its own ignore files, then `live-docs:generate` writing only the stored form;
-- writes one table, `real-repositories.md` and `real-repositories.json`, into `dist/real-repositories` (`--output` names another place): whether each scan finished and how it ended, its wall time and peak memory, what was kept and left out, what could not be mapped with the tool's own reason, the kinds no reader reads, and counts by kind of file.
+- makes an anonymous, shallow fetch of exactly that commit into `~/.cache/live-documentation/real-repositories` (`--cache` names another place), with none of this machine's git configuration, an empty `HOME` of its own (so no `.netrc` can be read; verified by a decoy `.netrc` test after review caught leaked `HOME`) and the `C` locale (suppressing `Accept-Language`), so requests carry no credential, identity, or machine language;
+- scans it cold with this checkout's command line, as a stranger would, in a child process held to a constrained machine profile (8,192 MiB resident memory cap, 2,048 MiB V8 heap limit, 1,800 s timeout), writing nothing into the corpus folder: leave-out preview seeded from its own ignore files, then `live-docs:generate --stored-form ... --stored-form-only`;
+- writes one table, `real-repositories.md` and `real-repositories.json`, into `dist/real-repositories` (`--output` names another place): whether each scan finished and how it ended, wall time and peak memory, kept/left-out counts, unmapped files with reasons, unsupported kinds, and counts by kind of file.
 
-It never builds or runs a corpus's code, gives no score and holds no threshold; the table holds no line of any corpus's source. A corpus that cannot be fetched, or whose scan crashes, is a row, and the command exits 0 whenever it wrote the table; it exits 1 only when the run could not be made. `--only <name>` runs one corpus. Peak memory is measured on Linux only, and the table says so elsewhere.
+**Baseline measurements (2026-11-27, 7 corpora: dbatools, tSQLt, DNN Platform, mojoPortal, utPLSQL, AL-Go, AzureStack-Tools):** all 7 finished with zero unmapped files and zero writes into the scanned folders under the 2 GiB heap / 8 GiB resident cap. Largest corpus (DNN Platform, 10,750 files): **36.5 s**, peak **~1,370 MiB** (peaks vary ~25% run-to-run). Reader blind spots exposed by this table (utPLSQL `.pks`/`.pkb`/`.tps`/`.tpb`, DNN `.SqlDataProvider` & `.vb`, mojoPortal `.config` SQL scripts, PowerShell ~300 MiB init cost) are catalogued in [Polyglot Adapters](../layer-3/polyglot-adapters.mdmd.md#known-blind-spots-and-open-reader-work).
+
+> [!WARNING]
+> **Read-back verification hazard (`--stored-form-only`, identified 2026-11-27):** `proof:real-repositories` scans with `--stored-form-only`, which skips Markdown Live Doc rendering and read-back parsing. Because Markdown read-back verification was what caught malformed generated docs on 2026-11-19, `proof:real-repositories` as currently wired can pass over Markdown-format generation regressions unless paired with a read-back check.
+
+It never builds or runs a corpus's code, gives no score and holds no threshold; the table holds no line of any corpus's source. A corpus that cannot be fetched, or whose scan crashes, is a row, and the command exits 0 whenever it wrote the table; it exits 1 only when the run could not be made. `--only <name>` runs one corpus. Peak memory is measured on Linux only, and the table says so elsewhere. Open follow-ups: adding a parser-agreement column per corpus, turning any real-corpus failure into a minimal regression test, and surfacing an end-of-scan plain-language summary report containing counts/reasons without source text.
 
 Run it before a landing of reader code and on a schedule, never on every push: a full run fetches from the network and takes minutes (about 95 seconds for the seven corpora here, once fetched).
 
@@ -171,19 +176,22 @@ The checkout is the clone without the record's pictures ([the workspace guide](.
 
 **Found on its first run here, on Linux, before any Windows run:** the page records what it left out differently by the two roads when a folder holds the page's own output folder (`.live-documentation`): chosen, the browser has listed its files and the record counts them; dropped, the folder is not looked inside and the record says so. Every fact of the files is the same. The page's rule is the same saved scan "whatever the person did on the way", so this is the page's to mend; until then `ROAD_LEDGER` in the spec lists it, and fails when it no longer occurs.
 
+**Why Windows MSBuild evaluation still needs a Windows host (measured 2026-11-21):** Linux .NET SDK MSBuild evaluates only **50 of DNN's 84 `.csproj` files** and **21 of mojoPortal's 25 `.csproj` files**; every failure is a classic Web Application project importing Visual Studio's `Microsoft.WebApplication.targets` (absent on Linux) or a case-insensitive import path. Only a Windows runner with classic WebApplication targets (or full MSBuild) can grade C# project references on those projects directly. Remaining Windows proof items: three Windows-specific unit tests, Edge 158 dropped-folder scans, Windows MSBuild evaluation on classic `.csproj` files, and an Edge `--app` local-shortcut probe.
+
 ---
 
 ## SlopCop audits
 
-Markdown and asset hygiene for every `.md` in the repository. The chat archive, notes and scripts under `AI-Agent-Workspace/` are excluded; its README and `Memory/` are audited. See `slopcop.config.json`.
+Markdown, asset, and Live Doc symbol hygiene across the repository, configured in `slopcop.config.json` and run automatically as stage 3 of `npm run safe:commit`. (Replaces the retired Nov-2025 specification `.mdmd/layer-3/slopcop.mdmd.md`.) The chat archive under `AI-Agent-Workspace/AgentSessionHistory/` (outside `Probes/`, `Research/`, and `Screenshots/`), legacy `Notes/`, and `scripts/` are excluded by default; `AI-Agent-Workspace/README.md`, `Memory/`, and `.mdmd/` are audited.
 
-| Command                    | Checks                                                                    |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `npm run slopcop:markdown` | Relative links resolve; heading anchors match the configured slug dialect |
-| `npm run slopcop:assets`   | HTML and CSS asset references resolve                                     |
-| `npm run slopcop:symbols`  | Live Doc symbol anchors are well-formed                                   |
+| Command | Script | Checks | Exit codes |
+| --- | --- | --- | --- |
+| `npm run slopcop:markdown` | `scripts/slopcop/check-markdown-links.ts` | Parses markdown with CommonMark (`readMarkdownLinks`, skipping code spans/fences); asserts every local relative link/image target exists on disk and every reference label resolves | `0` clean, `3` broken links, `4` error |
+| `npm run slopcop:assets` | `scripts/slopcop/check-asset-paths.ts` | HTML and CSS static asset references resolve on disk | `0` clean, non-zero on missing assets |
+| `npm run slopcop:symbols` | `scripts/slopcop/check-symbols.ts` | Live Doc symbol references and heading anchors match well-formed targets | `0` clean, non-zero on broken symbols |
+| `npm run docs:links:enforce` | `scripts/doc-tools/enforce-documentation-links.ts` | Verifies authored documentation links and cross-layer link discipline | `0` clean, non-zero on violation |
 
-All accept `--json`.
+All three `slopcop:*` scripts accept `--json`, `--workspace <dir>`, and `--config <file>`.
 
 ---
 
@@ -204,17 +212,17 @@ Fixture workspaces live under `tests/integration/fixtures/` (hand-authored scena
 | `npm run lint`                            | Type-aware ESLint over the configured source and tests. |
 | `npm run live-docs:visualize:estate`      | Build the estate sample's Explorer, from a copy of it, into `dist/explorer/samples/estate/`; `e2e:bundles` runs it before the suite                  |
 | `npm run live-docs:visualize:tidepool`    | Build the tidepool sample's Explorer, a small TypeScript game whose directories mix implementation, tests, binary assets and documents, into `dist/explorer/samples/tidepool/`; `e2e:bundles` builds it with the suite |
-| `npm run live-docs:visualize:shelf`       | Build the shelf sample's Explorer, a small TypeScript command-line tool whose registry is joined to 32 files, so that its picture is folded by Pin That Many Use, into `dist/explorer/samples/shelf/`; `e2e:bundles` builds it with the suite, and the folded picture's browser cases stand on it |
+| `npm run live-docs:visualize:shelf`       | Build the shelf sample's Explorer, a small TypeScript command-line tool whose registry is joined to 32 files (used to test 2D hub folding at `HUB_LIMIT` and folded-folder conduits), into `dist/explorer/samples/shelf/`; `e2e:bundles` builds it with the suite |
 | `npm run live-docs:visualize:powershell`  | Build the PowerShell rollout sample's Explorer, from a copy of it (excluding `expected/`), into `dist/explorer/samples/powershell/`; `e2e:bundles` builds it with the suite |
 | `npm run live-docs:visualize:history-sample` | Build the scripted repository's Explorer with its complete history, a last-four-commit window and a symbol-identity collision sample under `dist/explorer/samples/history/`, `history-window/` and `history-collision/`. |
 
 ### Local Map layout lab
 
-`npm run layout:lab -- <capture|sweep|restarts|verify> <bundle/scope>` captures a deck scope's cards from the built page (the deck's scopes with every connected file a card; `shelf/folded` as the page draws it by default, folded by Pin That Many Use, its closed folders held at the page's measure of them), sweeps the pure layout's levers headlessly, compares ordering starts with the page's costs, or verifies a configuration in the page with the deck's instrument. Run reports go to the open dev day's `Probes/layout-lab/` under `AI-Agent-Workspace/AgentSessionHistory/<year>/<month>/<day>/`, the newest day directory that holds a session's record. Page captures are disposable and rebuilt on demand, not committed.
+`npm run layout:lab -- <capture|sweep|restarts|verify> <bundle/scope>` captures a deck scope's cards from the built page (the deck's scopes with every connected file a card; `shelf/folded` with performance-budget hub folding active, `HUB_LIMIT = 48`, its closed folders held at the page's measure of them), sweeps the pure layout's levers headlessly, compares ordering starts with the page's costs, or verifies a configuration in the page with the deck's instrument. Run reports go to the open dev day's `Probes/layout-lab/` under `AI-Agent-Workspace/AgentSessionHistory/<year>/<month>/<day>/`, the newest day directory that holds a session's record. Page captures are disposable and rebuilt on demand, not committed.
 
 ### Contact sheet
 
-`npm run contact:sheet -- --bundle <built bundle> --preset <repository|estate|tidepool> --out <dir>` draws one built Explorer at 1,440 by 900 in a fixed list of views (the 2D map with a directory open at three zooms, a pinned file, both keys, the 3D map at its start, pinned and in Structure with assets and documents, the history's Dim and Glow, the World Map light and dark, the reader and Knowledge Sources; those the bundle cannot show are left out) and writes each picture and `sheet.png`, one image of labelled tiles. `--hook <module>` names a module whose default export runs on each fresh browser context before its page loads, for a saved setting such as a palette; `--label` names the sheet; `--dir` and `--pin` replace a preset's directory and file; `--only` draws named views. Written for the colour pass of 2026-11-16, so that palettes are compared over the same views; its pictures go to scratch or the day's probe folder.
+`npm run contact:sheet -- --bundle <built bundle> --preset <repository|estate|tidepool> --out <dir>` draws one built Explorer at 1,440 by 900 in a fixed list of views (the 2D map with a directory open at three zooms, a pinned file, both keys, the 3D map at its start, pinned and in Structure with assets and documents, the history's Dim and Glow, the World Map light and dark, the reader and Knowledge Center; those the bundle cannot show are left out) and writes each picture and `sheet.png`, one image of labelled tiles. `--hook <module>` names a module whose default export runs on each fresh browser context before its page loads, for a saved setting such as a palette; `--label` names the sheet; `--dir` and `--pin` replace a preset's directory and file; `--only` draws named views. Written for the colour pass of 2026-11-16, so that palettes are compared over the same views; its pictures go to scratch or the day's probe folder.
 
 ### Motion sheet
 
@@ -283,7 +291,7 @@ The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 | `--only <names>` | Only these scenarios: `landing`, `open-directory`, `pin-member`, `close-directory`, `arrival`, `open-directory-estate` |
 | `--clock stepped\|real\|both` | Which clock; both by default |
 | `--cpu-throttle <n>` | Slows the page's processor `n` times through the DevTools protocol, for the look of a weak machine |
-| `--move-clock on-time\|every-frame` | The 2D map's Move Clock, a trial of 2026-11-30: written into the page's stored settings before it loads, and named in the sheet's file names and heading. Without it the page keeps its default, on time |
+| `--move-clock on-time\|every-frame` | Historical flag from the 2026-11-30 Move Clock trial (the UI lever retired on 2026-12-06; the Explorer always runs moves on time) |
 | `--order-starts <0 to 16>`, `--least-gain <per cent>` | The 2D map's Starts Before The Picture and Least Gain: written into the page's stored settings before it loads, and named in the sheet's file names (`starts2`, `gain0`) and heading. Without them the page keeps its defaults, 8 and 0.1 since the owner's decision of 2026-11-30 (2 and 0 while the two were that evening's trials), so `--order-starts 2 --least-gain 0` draws the search as it was before |
 | `--search on\|off` | The 2D map's continuing search, off by default as the suite has it. With it on, the picture may rearrange once more after it arrives, as on a person's page |
 | `--step`, `--before`, `--fold` | The real clock's grid: cells every 50 ms from 100 ms before the act; runs of more than 4 held cells folded |

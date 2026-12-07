@@ -5,69 +5,68 @@
 - Layer: 3
 - Audience: Contributors
 
-_Current as of 2026-10-10; where a workspace's board is named, as of 2026-11-12._
+_Current as of 2026-12-07. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.mdmd.md)._
 
 ## Authored
 
 ### Purpose
 
-Describe the board text: what a person declares about an estate, in one small markdown file in the Live Doc family, and how it joins the docs to give the World Map its things, doors and wires. This landed on 2026-09-28 as the last of the five growths the vision's step 3 lists, the same evening the owner set its shape: two nouns, kinds as free labels drawn through a legend, floors as an arrangement the tool forgets, and where a board lives deferred to the host that opens it. The proposal it was built from, with the owner's words, is the probe record's [board-text.md](../../AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Probes/board-text.md); what is traded around and who writes positions is weighed in [board-file.md](../../AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Probes/board-file.md).
+Describe the board text: what a person declares about an estate in one small markdown file in the Live Doc family, and how it joins scanned Live Docs to give the World Map its pieces, doors, and wires. Landed on 2026-09-28 from the probe record's [board-text.md](../../AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Probes/board-text.md); traded-file and position-ownership tradeoffs live in [board-file.md](../../AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Probes/board-file.md).
 
 ### The model
 
-- **A board is a markdown file** with a title, a Metadata block whose `Layer` is one above a file's doc, an Authored block, and strict sections that `board.ts` renders and parses with the same round-trip property the Live Doc grammar has. A person writes the strict sections, so they carry no `LIVE-DOC` markers and lint checks their shape instead of refusing edits.
-- **Two nouns.** A thing is anything on the board: a system with a folder of docs, a database, a person, a region that holds other things, or something imagined and not yet built. A connection is a wire a person declares between two things. The distinctions the picture draws come from three fields: `Holds`, the things inside this one, which is drawn around them; `Serves`, the doors a thing promises whether or not a scan finds them; and `From`, the folder its docs come from, absent on an imagined thing.
-- **Every name is an identity.** Things are named once, in backticks, and every other line refers to them by name, so moving a folder changes one `From` line and nothing else.
-- **A kind is any word**, drawn through the Legend: a shape for a thing that holds nothing, `cube`, `tile`, `drum`, `figure`, `sheet` or `cloud`, and a tint for a thing that holds things, `blue`, `orange`, `green`, `grey`, `violet` or `rose`. The tool knows defaults for the kinds manifests publish, `web`, `service` and `program` as a cube and `library` as a tile, and for `database`, `person`, `cloud` and `on-prem`; a legend line overrides or adds, and the help control shows the legend.
-- **Layout is positions only**, two numbers per thing in board units, written by a person or by the tool on save. A thing that holds things needs none; its region is drawn around what it holds. Stacking regions as floors is an arrangement the tool applies and then forgets, writing only the moved positions.
-- **An imagined thing is drawn hollow** (2026-10-10): its edges dashed, its faces all but unfilled, its kind under its name and no word for its state, so that a promise and a fact are not the same solid; it fills in when a `From` arrives. A door it declares that nothing on the board uses is drawn dashed with a stub into the air, the mirror of a ghost, since a promise is never hidden; a door the docs publish is drawn where a wire lands. What the join found wanting is counted beside the board's title and listed in the help, as `live-docs:board` prints it, so that the viewer never knows less than the command.
+- **A board is a markdown file** with a title, a Metadata block (`Layer: 3`), an Authored block, and strict sections that `board.ts` renders and parses with round-trip fidelity. Because people edit the strict sections directly, they carry no `LIVE-DOC` markers and lint validates their structure instead of refusing hand edits.
+- **Two nouns.** A piece (`Thing`) is a system with a folder of docs, a database, a region holding other pieces, or an imagined system not yet built. A connection is a wire declared between two pieces. Three optional fields carry the structural distinctions: `Holds` (region containment), `Serves` (promised doors whether or not a scan finds them), and `From` (source folder, absent on imagined pieces).
+- **Every name is an identity.** Pieces are named once in backticks, and every other line refers to them by name, so moving a folder edits one `From` line.
+- **A kind is any word**, mapped through the Legend to a solid shape for leaf pieces (`cube`, `tile`, `drum`, `figure`, `sheet`, or `cloud`) or a tint for regions (`blue`, `orange`, `green`, `grey`, `violet`, or `rose`). Built-in defaults cover manifest kinds (`web`, `service`, `program` → `cube`; `library` → `tile`) plus `database`, `person`, `cloud`, and `on-prem`; Legend lines override or add mappings, and the World Map's key displays the active legend.
+- **Layout is positions only**, two decimal numbers per piece in board units, written by hand or exported via "Save board". Regions need no coordinates; they wrap what they hold.
+- **Imagined pieces and promised doors.** A piece without `From` draws hollow with dashed edges and its kind underneath, filling in once a `From` folder arrives. A declared door that nothing calls draws dashed with an outward stub, mirroring a ghost. Join diagnostics are counted beside the board title and listed in the board's info panel, matching `live-docs:board`.
 
 ### The grammar
 
-| Section     | Line                                                                                | Meaning                                                                                                                                                                   |
-| ----------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Metadata    | `- Layer: 3`                                                                        | One above a file's doc.                                                                                                                                                   |
-| Authored    | `### Purpose`, `### Notes`, prose                                                   | What the board is for and what a reader must know, as in a file's doc.                                                                                                    |
-| Things      | `` #### `name` `` then `- Kind:`, `- From:`, `- Serves:`, `- Holds:`, in that order | A name of letters, digits, `_` and `-`; a kind of the same characters; a plain path in backticks; doors as `` `name` (kind) ``; held names in backticks. Every line is optional. |
-| Connections | `` - `a` to `b` ``, `` - `a` to `b.door` ``, either with `` over `technology` ``     | A connection with `declared` as its basis. The door is an opening the target serves or declares. The thing's name holds no dot, so the first dot splits thing from door.   |
-| Legend      | `` - `kind` as word ``                                                              | A shape or a tint the tool ships. The section is absent when empty.                                                                                                       |
-| Layout      | `` - `name` at x, y ``                                                              | Two numbers, decimals allowed, in canonical form. The section is absent when empty.                                                                                       |
+| Section | Line | Meaning |
+| --- | --- | --- |
+| Metadata | `- Layer: 3` | One layer above a file's Live Doc. |
+| Authored | `### Purpose`, `### Notes`, prose | What the board is for and what a reader must know. |
+| Things | `` #### `name` `` then `- Kind:`, `- From:`, `- Serves:`, `- Holds:` in order | Name of letters, digits, `_`, `-`; kind of the same characters; path in backticks; doors as `` `name` (kind) ``; held names in backticks. Every field is optional. |
+| Connections | `` - `a` to `b` `` or `` - `a` to `b.door` ``, optionally `` over `technology` `` | Declared wire (`basis: "declared"`). The first dot splits piece name from door name. |
+| Legend | `` - `kind` as word `` | Built-in shape or tint name. Omitted when empty. |
+| Layout | `` - `name` at x, y `` | Two board-unit coordinates. Omitted when empty. |
 
-An empty Things or Connections section says so, `_No things declared_` or `_No connections declared_`, as a Live Doc says `_No public symbols detected_`.
+Empty `Things` or `Connections` sections read `_No things declared_` or `_No connections declared_`.
 
 ### What lint checks
 
-Names are unique. Every name a `Holds`, a connection or a layout line uses is declared. A thing is held by at most one other, and holds nothing that leads back to it. A door's kind is an opening kind. A legend word is a shape or a tint. The layout names each thing once. A connection does not join a thing to itself. What needs the docs is checked where the board meets the graph, and reported rather than refused: a `From` that resolves to no docs, a `From` outside the workspace, a declared door nothing serves.
+`lintBoard` checks syntactic and structural invariants: unique names; every name referenced by `Holds`, `Connections`, or `Layout` is declared; a piece is held by at most one region with no cycles; door kinds are valid opening kinds; legend words are built-in shapes or tints; layout names each piece at most once; no self-connections. Graph-dependent checks run during the join and report issues without refusing the board: a `From` with no docs, a `From` outside the workspace, or a declared connection targeting a door the target neither serves nor declares.
 
 ### Where a board meets the graph
 
-A workspace's board is the one its `.live-docs.config.json` names as `board`, a path from the workspace root, unless a command is handed another: `live-docs:visualize -- --board <file>` or `live-docs:board <file>`. Since 2026-11-12, when `live-docs:visualize -- --workspace <folder>` had to find a board it was not handed; before, this repository's npm script passed its board on every build.
+A workspace's board comes from `board` in `.live-docs.config.json` unless overridden on the CLI (`live-docs:visualize -- --board <file>` or `live-docs:board <file>`).
 
 `boardGraph.ts` joins a parsed board to the graph derived from the workspace's docs:
 
-- **Files.** A doc belongs to the thing whose folder contains it, the deepest folder winning, so a thing nested inside another keeps its own files. `From` paths resolve against the board's folder.
-- **Doors.** A thing serves the public symbols of its files whose kind is an opening kind, `route`, `address`, `procedure`, `table`, `view` or `sql-function`, and then the doors its `Serves` line promises, without repeats.
-- **Wires.** An edge from a file of one thing to a file of another is a wire between the two, grouped by the door it lands on and the basis it was observed with, and counted. This is what Structurizr calls an implied relationship. A declared connection is a wire of its own with `declared` as its basis and the technology it names.
-- **Standing on and ghosts.** What a thing stands on is what its manifests name and no doc answers to, read from the manifests' edges. A ghost is what a thing's files name under a basis that nothing on the board serves, a route, an address or a database object, one per name and basis with the files that name it: the owner's word (2026-10-09) for a call whose other half is not on the board, a line without a link on the doc that the estate's graph matches when another scan serves it.
-- **Kinds.** A kind is the person's label. The manifest's kind is only the default when none is given, so kinds do not drift.
+- **Files.** A doc belongs to the piece whose `From` folder contains it, deepest folder winning. `From` paths resolve relative to the board's directory.
+- **Doors (`symbolDoors`).** A piece serves every opening exposed by its files — both standalone opening symbols (`route`, `address`, `service-contract`, `procedure`, `table`, `view`, `sql-function`) and real code symbols carrying Third Way `- Opening:` annotations (`symbolDoors` in `board.ts`, landed 2026-12-06; see [Openings](openings.mdmd.md)) — followed by any extra doors promised in `Serves`, without duplicates.
+- **Wires.** File-to-file edges crossing between pieces group by target door and observation basis, with edge counts and backing file pairs preserved for `way-down.ts` entry. Declared connections become wires with `basis: "declared"` and their `over` label.
+- **Standing on and ghosts.** External packages named by manifests with no matching piece appear under what a piece stands on. Calls with an opening basis whose target nothing on the board serves become ghosts (one per name and basis, carrying calling files).
+- **Kinds.** A board's explicit `Kind` always wins; manifest kinds only fill in when `Kind` is omitted.
 
 ### Several scans, one graph
 
-Since 2026-10-09 a thing may come from a folder scanned alone, with docs of its own under the configured root ([the World Map's first ticket](world-map.mdmd.md#open-questions)). `readEstateGraph` in `graphFiles.ts` reads the scans a board names, the workspace root when it has docs and the folder of every thing whose `From` has them, and `estateGraph.ts` merges them into one graph keyed by each file's path from the workspace root. What a scan left unlinked because the other side was out of its sight is then matched across scans by what the docs carry: a route call to a route door by the openings module's own matching, an address to an address door exactly, a database object to its declaration by schema and name, a project reference kept by name to the project another scan publishes. A route call a scan linked at home, a server's client calling a route its own project also serves, gains the servers other scans publish; a browser script's call stays at home. A scan never lies inside another scan: a folder with docs inside another scan is reported and not read, the outer scan standing for it, and the generator warns when a run would nest. One scan at the root is the single graph of before, so a board over one workspace reads as it did. The join is unchanged by all this; it reads one graph and one board. [The probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-09/Probes/two-scans.md) that settled the shape scanned the estate sample's seven things alone and compared the wires with the one-scan build's; `tests/integration/live-docs/estate.test.ts` keeps that comparison, with its one stated cost: a type reference to a class outside the scan resolves to nothing, so the wires to a shared library carry the project reference alone where one scan carries every use. Scan the solution root and carve it on the board, and nothing is lost.
+`readEstateGraph` (`graphFiles.ts`) reads the scans named by a board (the workspace root if scanned, plus each piece's `From` folder when scanned alone), and `estateGraph.ts` merges them into one workspace-keyed graph. Cross-scan calls left unlinked inside a single scan match across pieces by opening rules: route calls against route doors, exact address matches, SQL schema/name declarations, and project references by name. Browser-script calls stay inside their own scan; server-side clients also match routes hosted by other scans. Nested scans are refused with a warning (the outer scan stands for them). A single root scan behaves identically to before.
 
 ### Measured against
 
-The estate sample's board, `tests/integration/programs/csharp/estate/board.md`: nine things, two of them regions, and one declared tunnel. The integration test generates the docs over a copy of the fixture, joins the board to them and checks that every remote hand-verified edge appears as a wire between the two things that hold its files. All six do, as five pairs of things with their doors, two routes, two addresses, a procedure and two tables, and their bases. The board reads eleven wires in all: those seven, three to the shared contracts library from source, and the tunnel. This repository's own board, `.mdmd/layer-3/board.mdmd.md`, is read by the same test against the committed docs and by `npm run live-docs:board`. Since 2026-10-10 it draws the delivery shape the owner chose from [the T2 probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-10/Probes/delivery-shape.md), the package first: seventeen things, two of them regions and eight imagined, the sample programs and fixtures carved from the tests so that their doors are not read as the repository's, and nineteen wires, ten from source and nine declared.
+- **Estate sample (`tests/integration/programs/csharp/estate/board.md`):** nine pieces (two regions) and one declared IPsec tunnel. `tests/integration/live-docs/board.test.ts` verifies that all hand-verified remote edges resolve to observed wires between the right pieces across routes, addresses, stored procedures, and tables, alongside shared-library code edges and the declared tunnel.
+- **This repository (`.mdmd/layer-3/board.mdmd.md`):** checked on every integration run by `board.test.ts` and printable via `npm run live-docs:board`.
 
 ### Not covered
 
-- Snapshots, and a `From` outside the workspace, which is reported; a thing's docs come from a scan at or below the workspace root, read with the one configuration given, so a thing with a configuration of its own is not read yet (T11 of the World Map's plan).
-- Wires between regions implied from their members, and what a closed region shows on its boundary. [A survey](../../AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Research/groups-and-nested-boards.md) of how canvases and diagram tools collapse groups was gathered for it: every one derives a closed box's wires from its children and stores nothing, and none closes a group because the camera moved.
-- The Explorer writes Layout only by download: a moved thing is kept in the browser's storage, and "save board" hands back the text with its Layout rewritten. The Legend is not written yet, nor the single self-saving file that carries a board with its docs and provenance, nor the import that brings a returned file home with the difference shown. The proposal is the probe record's board-file.md.
-- A board as a thing on another board, which the owner called a stretch goal.
-- Whether a person is ever a thing. The owner's rule of 2026-10-10 is that a thing on the board is a directory of interconnected files, or one that will be: "A colleague is not a pseudo-directory to one day be populated with interconnected files." The `person` kind and the `figure` shape stay in the grammar until a scenario needs them or retires them.
-- How a board is found when no host names it: a path the CLI takes, the file VS Code opens, the text inside a bundle, until a feature needs more.
-- The vision's picture still says piece, district, tunnel and wire; thing, region, crossing and wire would match the text, to be changed when the World Map is built.
+- Snapshots and `From` paths outside the workspace (reported; per-piece config is open under World Map T11).
+- Implied region-to-region wires when collapsing regions (World Map T5; survey in `2026-09-28/Research/groups-and-nested-boards.md`).
+- In-page editing of Legend, Things, or Connections beyond downloading an updated Layout (`save board`); self-saving traded files and merge diffs (World Map T6/T7).
+- A board embedded as a piece on another board (World Map T9).
+- Whether `person` / `figure` stays in the grammar long-term given the 2026-10-10 rule that pieces represent real or future code directories.
 
 ## System References
 
@@ -81,11 +80,11 @@ The estate sample's board, `tests/integration/programs/csharp/estate/board.md`: 
 
 ### Related
 
-- [Openings](openings.mdmd.md), whose kinds are the door kinds
-- [Architectural Decisions](architectural-decisions.mdmd.md), under "The Board Text"
-- [The vision](../layer-1/vision.mdmd.md), under "The picture" and step 3
+- [Openings](openings.mdmd.md) — opening kinds and Third Way `symbolDoors`
+- [World Map](world-map.mdmd.md) — UI view, scale-consistent entry, and open multi-repository work
 - [This repository's board](board.mdmd.md)
-- [The World Map's plan](world-map.mdmd.md), the design in progress that this grammar serves
+- [Architectural Decisions](architectural-decisions.mdmd.md)
+- [The vision](../layer-1/vision.mdmd.md)
 
 ## Evidence
 
