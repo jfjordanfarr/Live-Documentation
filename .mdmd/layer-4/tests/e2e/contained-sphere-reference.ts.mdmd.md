@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/contained-sphere-reference.ts`
-- File Bytes: 22610
-- Generated At: 2026-12-07T05:04:56.673Z
+- File Bytes: 25053
+- Generated At: 2026-12-07T06:55:09.159Z
 
 ## Authored
 ### Purpose
@@ -29,7 +29,7 @@ Native Three geometry and the actual Lambert renderer independently grade the su
 
 #### `clippedContainedMark` {#symbol-clippedcontainedmark}
 - Type: function
-- Source: [source](../../../../tests/e2e/contained-sphere-reference.ts#L127)
+- Source: [source](../../../../tests/e2e/contained-sphere-reference.ts#L144)
 - Parameters: `page`: `Page`
 
 ##### `clippedContainedMark` — Summary

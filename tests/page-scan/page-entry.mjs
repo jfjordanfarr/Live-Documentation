@@ -142,6 +142,11 @@ const PAGE_GRAMMARS = {
 const PAGE_HOST = {
   read: async (target) => tree.read(target),
   head: async (target, bytes) => tree.read(target).subarray(0, bytes),
+  size: async (target) => {
+    const raw = tree.bytes(target);
+    if (raw === undefined) throw Object.assign(new Error(`ENOENT: ${target}`), { code: "ENOENT" });
+    return raw.byteLength;
+  },
   entries: async (folder) => tree.entries(folder),
   grammars: PAGE_GRAMMARS
 };

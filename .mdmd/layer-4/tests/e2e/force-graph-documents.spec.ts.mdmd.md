@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-documents.spec.ts`
-- File Bytes: 10642
-- Generated At: 2026-12-07T05:04:56.854Z
+- File Bytes: 10985
+- Generated At: 2026-12-07T06:40:05.225Z
 
 ## Authored
 ### Purpose
@@ -28,6 +28,8 @@ _No public symbols detected_
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`local-storage.getDefaultTuning`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
+- [`forceGraphNodeScale.nodeScaleReferenceOf`](../../packages/explorer/src/client/views/forceGraphNodeScale.ts.mdmd.md#symbol-nodescalereferenceof)
+- [`forceGraphNodeScale.nodeScaleValue`](../../packages/explorer/src/client/views/forceGraphNodeScale.ts.mdmd.md#symbol-nodescalevalue)
 - [`graph.explorerGraphOf`](../../packages/explorer/src/shared/graph.ts.mdmd.md#symbol-explorergraphof)
 - [`StaticExplorerData`](../../packages/explorer/src/shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - [`force-graph-observation.cameToRest`](./force-graph-observation.ts.mdmd.md#symbol-cametorest)

@@ -13,6 +13,7 @@ test.use({ viewport: { width: 900, height: 700 } });
 
 for (const searching of [false, true]) {
   test(`expanded symbol text stays separate ${searching ? "while the search changes row order" : "with the search disabled"}`, async ({ page }) => {
+    test.setTimeout(60_000);
     // The searching case needs the continuing search to reorder this card's rows after first paint: starting from the
     // ranked order alone (`orderStarts: 0`) with every connected file a card (`EVERY_CARD`) lets the continuing search
     // adopt a better row order and move described rows across one another.

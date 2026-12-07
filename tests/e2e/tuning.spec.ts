@@ -65,7 +65,8 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // While Moving joined the 3D appearance the same day (the 3D drawing buffer drawn smaller while slow, a trial).
   // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls, and Membrane Frost
   // joined 3D Layout -> Appearance so veiled-membrane frostedness can be tuned independently (72 controls).
-  await expect(controls).toHaveCount(72);
+  // Flow Polarity joined 3D Layout -> Forces on 2026-12-07 to compare Hyphae, Gentle, Outward, and Off polarity regimes (73 controls).
+  await expect(controls).toHaveCount(73);
   // Palette display label renamed from "Today" to "Legacy" while keeping value="today" backwards-compatible.
   await expect(page.locator('#tuning-palette option[value="today"]')).toHaveText("Legacy");
   const facts = await controls.evaluateAll(elements => elements.map(element => {

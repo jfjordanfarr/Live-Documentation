@@ -1152,7 +1152,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     camera.updateMatrixWorld();
     const obstacles: LabelBox[] = [];
     const targetIsShell = !!actionTargetId && nodeCache.get(actionTargetId)?.shellFiles !== undefined;
-    for (const element of document.querySelectorAll<HTMLElement>(".perspective-controls, .pin-tray, .pin-tray-toggle, #detail-panel.visible, .history-scrubber, .history-step-panel, .force-graph-actions, .spatial-wire-tooltip")) {
+    for (const element of document.querySelectorAll<HTMLElement>(".perspective-controls, .pin-tray, .pin-tray-toggle, #detail-panel.visible, .history-scrubber, .history-step-panel, .force-graph-actions, .spatial-wire-tooltip, .scan-progress")) {
       // A shell's action strip anchors beside its own placed label pill, so it must not push that label away on the next frame.
       if (targetIsShell && element === actionStrip) continue;
       const box = element.getBoundingClientRect();

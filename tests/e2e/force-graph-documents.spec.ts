@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { buildDocCoverageMap } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
+import { nodeScaleReferenceOf, nodeScaleValue } from "../../packages/explorer/src/client/views/forceGraphNodeScale";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { cameToRest, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
@@ -50,9 +51,12 @@ async function pressDocs(page: Page, on: boolean, label: string): Promise<void> 
 async function bundleFacts(page: Page) {
   const bundle = await (await page.request.get("/explorer-data.json")).json() as StaticExplorerData;
   const coverage = buildDocCoverageMap(bundle.relatedDocLinks);
-  const symbols = new Map(explorerGraphOf(bundle.graph).nodes.map(node => [node.id, node.publicSymbols.length]));
+  const graph = explorerGraphOf(bundle.graph);
+  const scaleRef = nodeScaleReferenceOf(graph.nodes);
+  const nodes = new Map(graph.nodes.map(node => [node.id, node]));
   return {
-    symbols,
+    scaleRef,
+    nodes,
     documents: (file: string, switches: Switches): Array<{ id: string; kind: "related-doc" | "cited-by" }> => switches.showDocs
       ? (coverage.get(file) ?? []).map(entry => ({ id: `related:${entry.path}`, kind: entry.direction === "cited-by" ? "cited-by" as const : "related-doc" as const }))
       : []
@@ -78,8 +82,10 @@ async function holdDocuments(page: Page, asked: readonly string[], switches: Swi
       const [source, target] = document.kind === "related-doc" ? [file, document.id] : [document.id, file];
       expect.soft(wires.some(wire => wire.kind === document.kind && wire.source === source && wire.target === target && wire.visible),
         `${label}: the ${document.kind} wire from ${source} to ${target} is drawn`).toBe(true);
-      // Sizes stand in one ratio wherever the camera is: a file's volume is one more than its symbols (scale 1).
-      const ratio = Math.cbrt(DOCUMENT_VOLUME / (1 + (facts.symbols.get(file) ?? 0)));
+      // Sizes stand in one ratio wherever the camera is: a document keeps the folders' constant volume against the file's canonical volume.
+      const fileNode = facts.nodes.get(file);
+      const fileVolume = fileNode ? nodeScaleValue(fileNode, getDefaultTuning().forceGraph, facts.scaleRef) : 1;
+      const ratio = Math.cbrt(DOCUMENT_VOLUME / fileVolume);
       expect.soft(drawn.radius / sphere!.radius, `${label}: ${document.id} is drawn at the folders' size, against ${file}'s`).toBeCloseTo(ratio, 2);
       expect.soft(drawn.opacity, `${label}: ${document.id} is as strong as ${file}, asked about`).toBeGreaterThanOrEqual(sphere!.opacity - 0.01);
     }

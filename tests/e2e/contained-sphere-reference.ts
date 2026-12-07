@@ -44,7 +44,11 @@ export async function compareContainedRendering(page: Page, native: boolean) {
       if ("isInstancedBufferAttribute" in attribute) reference.setAttribute(name, attribute);
     }
     const original = { geometry: files.geometry, material: files.material, count: files.count, camera: camera.clone(),
-      matrices: files.instanceMatrix.array.slice(), colors: files.instanceColor!.array.slice(), opacity: files.geometry.getAttribute("spatialOpacity").array.slice() };
+      matrices: files.instanceMatrix.array.slice(), colors: files.instanceColor!.array.slice(),
+      opacity: files.geometry.getAttribute("spatialOpacity").array.slice(),
+      doorway: files.geometry.getAttribute("spatialDoorway")?.array.slice(),
+      hollow: files.geometry.getAttribute("spatialHollow")?.array.slice(),
+      changed: files.geometry.getAttribute("spatialChanged")?.array.slice() };
     const meshes: Array<{ object: Mesh; visible: boolean; position: Vector3 }> = [];
     scene.traverse(object => { if ((object as Mesh).isMesh) meshes.push({ object: object as Mesh, visible: object.visible, position: object.position.clone() }); });
     const matrix = camera.matrixWorld.clone(); files.getMatrixAt(slot, matrix);
@@ -55,7 +59,13 @@ export async function compareContainedRendering(page: Page, native: boolean) {
       gl.readPixels(0, 0, renderer.domElement.width, renderer.domElement.height, gl.RGBA, gl.UNSIGNED_BYTE, data);
       return data;
     };
-    const dirty = () => { files.instanceMatrix.needsUpdate = true; files.instanceColor!.needsUpdate = true; original.geometry.getAttribute("spatialOpacity").needsUpdate = true; };
+    const dirty = () => {
+      files.instanceMatrix.needsUpdate = true; files.instanceColor!.needsUpdate = true;
+      original.geometry.getAttribute("spatialOpacity").needsUpdate = true;
+      const d = original.geometry.getAttribute("spatialDoorway"); if (d) d.needsUpdate = true;
+      const h = original.geometry.getAttribute("spatialHollow"); if (h) h.needsUpdate = true;
+      const c = original.geometry.getAttribute("spatialChanged"); if (c) c.needsUpdate = true;
+    };
     const maskOf = (data: Uint8Array, background: Uint8Array) => {
       const mask = new Uint8Array(data.length / 4);
       for (let p = 0; p < mask.length; p++) { const i = p * 4; mask[p] = Number(Math.max(Math.abs(data[i] - background[i]), Math.abs(data[i + 1] - background[i + 1]), Math.abs(data[i + 2] - background[i + 2])) > 3); }
@@ -81,6 +91,9 @@ export async function compareContainedRendering(page: Page, native: boolean) {
           files.setMatrixAt(index, transform);
           files.instanceColor!.setXYZ(index, original.colors[3 * slot], original.colors[3 * slot + 1], original.colors[3 * slot + 2]);
           original.geometry.getAttribute("spatialOpacity").setX(index, original.opacity[slot]);
+          if (original.doorway) original.geometry.getAttribute("spatialDoorway").setX(index, original.doorway[slot]);
+          if (original.hollow) original.geometry.getAttribute("spatialHollow").setX(index, original.hollow[slot]);
+          if (original.changed) original.geometry.getAttribute("spatialChanged").setXY(index, original.changed[2 * slot], original.changed[2 * slot + 1]);
         }
         dirty();
         const count = files.count; files.count = 0; const background = read(); files.count = count;
@@ -116,7 +129,11 @@ export async function compareContainedRendering(page: Page, native: boolean) {
       return { material: original.material.type, vertices: original.geometry.getAttribute("position").count, samples: renderer.getContext().getParameter(renderer.getContext().SAMPLES), results };
     } finally {
       files.geometry = original.geometry; files.material = original.material; files.count = original.count;
-      files.instanceMatrix.array.set(original.matrices); files.instanceColor!.array.set(original.colors); original.geometry.getAttribute("spatialOpacity").array.set(original.opacity); dirty();
+      files.instanceMatrix.array.set(original.matrices); files.instanceColor!.array.set(original.colors); original.geometry.getAttribute("spatialOpacity").array.set(original.opacity);
+      if (original.doorway) original.geometry.getAttribute("spatialDoorway").array.set(original.doorway);
+      if (original.hollow) original.geometry.getAttribute("spatialHollow").array.set(original.hollow);
+      if (original.changed) original.geometry.getAttribute("spatialChanged").array.set(original.changed);
+      dirty();
       camera.copy(original.camera); camera.updateMatrixWorld(); for (const { object, visible, position } of meshes) { object.visible = visible; object.position.copy(position); }
       reference.dispose(); renderer.render(scene, camera);
     }
@@ -130,8 +147,8 @@ export async function clippedContainedMark(page: Page, setNear = true) {
     const files = scene.getObjectByName("Spatial shell files") as InstancedMesh<BufferGeometry, Material>;
     const skin = scene.getObjectByName("Spatial wrappers") as Mesh<BufferGeometry, Material>;
     const records = files.userData.spatialUnits as Array<{ seed: string; id: string }>;
-    const slot = records.findIndex(record => record.id === "Portal/Models/PaymentRequestModel.cs");
-    if (slot < 0) throw new Error("The Models mark is not submitted");
+    const slot = records.findIndex(record => record.id === "Portal/Pages/Default.aspx");
+    if (slot < 0) throw new Error("The Pages mark is not submitted");
     const record = records[slot], matrix = camera.matrixWorld.clone(); files.getMatrixAt(slot, matrix);
     const world = matrix.clone().premultiply(files.matrixWorld), center = camera.position.clone().setFromMatrixPosition(world), view = center.clone().applyMatrix4(camera.matrixWorldInverse);
     const radius = Math.hypot(world.elements[0], world.elements[1], world.elements[2]);
@@ -140,12 +157,28 @@ export async function clippedContainedMark(page: Page, setNear = true) {
     const read = () => { renderer.render(scene, camera); const gl = renderer.getContext(), data = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data); return data; };
     const meshes: Array<{ object: Mesh; visible: boolean }> = [];
     scene.traverse(object => { if ((object as Mesh).isMesh) meshes.push({ object: object as Mesh, visible: object.visible }); });
-    const original = { count: files.count, matrices: files.instanceMatrix.array.slice(), colors: files.instanceColor!.array.slice(), opacity: files.geometry.getAttribute("spatialOpacity").array.slice(), drawStart: skin.geometry.drawRange.start, drawCount: skin.geometry.drawRange.count, skinMaterial: skin.material };
-    const dirty = () => { files.instanceMatrix.needsUpdate = true; files.instanceColor!.needsUpdate = true; files.geometry.getAttribute("spatialOpacity").needsUpdate = true; };
+    const original = { count: files.count, matrices: files.instanceMatrix.array.slice(), colors: files.instanceColor!.array.slice(),
+      opacity: files.geometry.getAttribute("spatialOpacity").array.slice(),
+      doorway: files.geometry.getAttribute("spatialDoorway")?.array.slice(),
+      hollow: files.geometry.getAttribute("spatialHollow")?.array.slice(),
+      changed: files.geometry.getAttribute("spatialChanged")?.array.slice(),
+      drawStart: skin.geometry.drawRange.start, drawCount: skin.geometry.drawRange.count, skinMaterial: skin.material };
+    const dirty = () => {
+      files.instanceMatrix.needsUpdate = true; files.instanceColor!.needsUpdate = true;
+      files.geometry.getAttribute("spatialOpacity").needsUpdate = true;
+      const d = files.geometry.getAttribute("spatialDoorway"); if (d) d.needsUpdate = true;
+      const h = files.geometry.getAttribute("spatialHollow"); if (h) h.needsUpdate = true;
+      const c = files.geometry.getAttribute("spatialChanged"); if (c) c.needsUpdate = true;
+    };
     try {
       for (const { object } of meshes) object.visible = object === files;
       files.count = 0; const background = read(); files.count = 1;
-      files.setMatrixAt(0, matrix); files.instanceColor!.setXYZ(0, original.colors[3 * slot], original.colors[3 * slot + 1], original.colors[3 * slot + 2]); files.geometry.getAttribute("spatialOpacity").setX(0, original.opacity[slot]); dirty();
+      files.setMatrixAt(0, matrix); files.instanceColor!.setXYZ(0, original.colors[3 * slot], original.colors[3 * slot + 1], original.colors[3 * slot + 2]);
+      files.geometry.getAttribute("spatialOpacity").setX(0, original.opacity[slot]);
+      if (original.doorway) files.geometry.getAttribute("spatialDoorway").setX(0, original.doorway[slot]);
+      if (original.hollow) files.geometry.getAttribute("spatialHollow").setX(0, original.hollow[slot]);
+      if (original.changed) files.geometry.getAttribute("spatialChanged").setXY(0, original.changed[2 * slot], original.changed[2 * slot + 1]);
+      dirty();
       const pixels = read(), mask = new Uint8Array(width * height);
       for (let p = 0; p < mask.length; p++) { const i = 4 * p; mask[p] = Number(Math.max(Math.abs(pixels[i] - background[i]), Math.abs(pixels[i + 1] - background[i + 1]), Math.abs(pixels[i + 2] - background[i + 2])) > 1); }
       const covered = Array.from(mask.keys()).filter(index => mask[index]);
@@ -232,7 +265,11 @@ export async function clippedContainedMark(page: Page, setNear = true) {
       return { id: record.id, seed: record.seed, sidesInside, visibleSkinBottom, geometricSkinBottom: bottom, holeOffsetFromProjectedCenter: { x: cx + .5 - centerPixel.x, y: height - .5 - cy - centerPixel.y }, hole, holePoint: screen(cx, cy), rimPoints: rims.map(rim => screen(rim % width, Math.floor(rim / width))), enclosed, color: [original.colors[3 * slot], original.colors[3 * slot + 1], original.colors[3 * slot + 2]],
         body: { x: frame.left + (bodyCenter.x + 1) * frame.width / 2, labelY: frame.top + (bottom + .5) * frame.height / height + 10 }, near: camera.near, material: files.material.type };
     } finally {
-      files.count = original.count; files.instanceMatrix.array.set(original.matrices); files.instanceColor!.array.set(original.colors); files.geometry.getAttribute("spatialOpacity").array.set(original.opacity); dirty();
+      files.count = original.count; files.instanceMatrix.array.set(original.matrices); files.instanceColor!.array.set(original.colors); files.geometry.getAttribute("spatialOpacity").array.set(original.opacity);
+      if (original.doorway) files.geometry.getAttribute("spatialDoorway").array.set(original.doorway);
+      if (original.hollow) files.geometry.getAttribute("spatialHollow").array.set(original.hollow);
+      if (original.changed) files.geometry.getAttribute("spatialChanged").array.set(original.changed);
+      dirty();
       skin.material = original.skinMaterial; skin.geometry.setDrawRange(original.drawStart, original.drawCount); for (const { object, visible } of meshes) object.visible = visible; renderer.render(scene, camera);
     }
   }, setNear);

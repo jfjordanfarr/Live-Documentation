@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- File Bytes: 239324
-- Generated At: 2026-12-07T05:04:53.910Z
+- File Bytes: 239340
+- Generated At: 2026-12-07T06:40:02.667Z
 
 ## Authored
 ### Purpose

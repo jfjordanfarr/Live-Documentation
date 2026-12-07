@@ -213,8 +213,9 @@ test("a card's connections outside the view are a framed control with the Pin gl
   await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
   await page.locator(".local-placed").waitFor();
   await expectConnectionsControls(page, 5);
-  // The keyboard's focus thickens the frame in the accent colour. detailPanel.ts stands in the frame.
-  const control = page.locator('.node-card[data-id="packages/explorer/src/client/detailPanel.ts"]').getByRole("button", { name: /outside this view$/u });
+  // The keyboard's focus thickens the frame in the accent colour. Pick a card whose control stands clear of edge overlays.
+  const cardId = "packages/explorer/src/client/reader-links.ts";
+  const control = page.locator(`.node-card[data-id="${cardId}"]`).getByRole("button", { name: /outside this view$/u });
   await control.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
@@ -223,7 +224,7 @@ test("a card's connections outside the view are a framed control with the Pin gl
   expect(await control.evaluate(button => { const frame = getComputedStyle(button, "::before"); return [frame.borderTopWidth, frame.borderTopColor]; })).toEqual(["2px", expectedSelected]);
   // A press pins the file, which reveals its connections.
   await control.click();
-  const card = page.locator('.node-card[data-id="packages/explorer/src/client/detailPanel.ts"]');
+  const card = page.locator(`.node-card[data-id="${cardId}"]`);
   await expect(card.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
   await expect(card.getByRole("button", { name: /outside this view$/u })).toHaveCount(0);
 });
