@@ -84,6 +84,7 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
       codePath: "src/a.ts",
       layer: 4,
       archetype: "implementation",
+      fileBytes: 1234,
       entries: [
         { reason: "program", symbol: { name: "main", link: "#main" } },
         { reason: "command", command: "build", declarer: { label: "package.json", link: "../package.json.md" } },
@@ -164,6 +165,7 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
 
     const storedA = liveDocToStoredFile(docA, ".live-documentation/source/src/a.ts.md", LOCATION);
     expect(storedA.codePath).toBe("src/a.ts");
+    expect(storedA.fileBytes).toBe(1234);
     expect(storedA.symbols[0].documentation).toEqual([
       { name: "Widget", link: "b.ts.md#widget" },
       { name: "BadArg", element: "exception", link: "b.ts.md#badarg" },
@@ -210,6 +212,8 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     // What the doc says its file left unlinked goes through as it is, and is no line (2026-12-04).
     expect(graph.files["src/a.ts"].leftUnlinked).toEqual(docA.leftUnlinked);
     expect(graph.files["src/b.ts"].leftUnlinked).toBeUndefined();
+    expect(graph.files["src/a.ts"].fileBytes).toBe(1234);
+    expect(graph.files["src/b.ts"].fileBytes).toBeUndefined();
     expect(graph.files["src/b.ts"].documentedBy).toEqual(["src/a.ts"]);
     expect(graph.files["src/a.ts"].documentation).toEqual([
       { label: "Widget", link: "b.ts.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" },
@@ -309,6 +313,7 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
     const hostWithoutOutput: FileHost = {
       read: NODE_FILE_HOST.read,
       head: NODE_FILE_HOST.head,
+      size: NODE_FILE_HOST.size,
       entries: NODE_FILE_HOST.entries,
       grammars: NODE_GRAMMAR_HOST
     };
@@ -405,6 +410,9 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
       expect(sf.citedBy, key).toEqual(mf.citedBy);
       expect(sf.reExports, key).toEqual(mf.reExports);
       expect(sf.leftUnlinked, key).toEqual(mf.leftUnlinked);
+      expect(sf.fileBytes, key).toBe(mf.fileBytes);
+      expect(typeof sf.fileBytes, key).toBe("number");
+      expect(sf.fileBytes!, key).toBeGreaterThanOrEqual(0);
     }
   }, 60_000);
 });

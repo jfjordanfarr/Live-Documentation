@@ -124,13 +124,15 @@ export interface ScannerController {
 // Narrow DOM interfaces for File System Access & webkitGetAsEntry
 // ============================================================================
 
-interface FileHandleLike {
+/** Narrow interface matching `FileSystemFileHandle` for browser folder adapters. */
+export interface FileHandleLike {
   readonly kind: "file";
   readonly name: string;
   getFile(): Promise<File>;
 }
 
-interface DirectoryHandleLike {
+/** Narrow interface matching `FileSystemDirectoryHandle` for browser folder adapters. */
+export interface DirectoryHandleLike {
   readonly kind: "directory";
   readonly name: string;
   entries(): AsyncIterableIterator<[string, FileHandleLike | DirectoryHandleLike]>;
@@ -142,22 +144,26 @@ interface DataTransferItemWithHandle extends DataTransferItem {
   getAsFileSystemHandle?: () => Promise<FileHandleLike | DirectoryHandleLike | null>;
 }
 
-interface WebkitEntryLike {
+/** Narrow interface matching `FileSystemEntry` from `webkitGetAsEntry()`. */
+export interface WebkitEntryLike {
   readonly isFile: boolean;
   readonly isDirectory: boolean;
   readonly name: string;
 }
 
-interface WebkitFileEntryLike extends WebkitEntryLike {
+/** Narrow interface matching `FileSystemFileEntry` from `webkitGetAsEntry()`. */
+export interface WebkitFileEntryLike extends WebkitEntryLike {
   readonly isFile: true;
   file(success: (file: File) => void, error?: (err: unknown) => void): void;
 }
 
-interface WebkitDirectoryReaderLike {
+/** Narrow interface matching `FileSystemDirectoryReader` from `webkitGetAsEntry()`. */
+export interface WebkitDirectoryReaderLike {
   readEntries(success: (entries: WebkitEntryLike[]) => void, error?: (err: unknown) => void): void;
 }
 
-interface WebkitDirectoryEntryLike extends WebkitEntryLike {
+/** Narrow interface matching `FileSystemDirectoryEntry` from `webkitGetAsEntry()`. */
+export interface WebkitDirectoryEntryLike extends WebkitEntryLike {
   readonly isDirectory: true;
   createReader(): WebkitDirectoryReaderLike;
 }
@@ -550,7 +556,8 @@ export function createPageGrammars(doc: Document = document): GrammarHost {
   };
 }
 
-interface FolderAdapter {
+/** Browser folder adapter pairing a leave-out source with a {@link FileHost}. */
+export interface FolderAdapter {
   label: string;
   source: LeaveOutSource;
   host: FileHost;
@@ -588,7 +595,7 @@ function pageTurns(everyMs = TURN_MS): () => Promise<void> {
   };
 }
 
-/** Gives a `FileHost` the page's turns before each listing and read. */
+/** Gives a `FileHost` the page's turns before each listing, read, and stat. */
 function withPageTurns(host: FileHost): FileHost {
   const turn = pageTurns();
   return {
@@ -604,7 +611,15 @@ function withPageTurns(host: FileHost): FileHost {
     async head(target: string, bytes: number): Promise<Uint8Array> {
       await turn();
       return host.head(target, bytes);
-    }
+    },
+    ...(host.size
+      ? {
+          async size(target: string): Promise<number> {
+            await turn();
+            return host.size!(target);
+          }
+        }
+      : {})
   };
 }
 
@@ -631,7 +646,7 @@ const LISTING_AT_ONCE = 8;
  * (103,534 and 64,504 of them, 2026-12-03). The count of
  * files listed so far is what "Listing Files... (n)" says.
  */
-function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: GrammarHost): FolderAdapter {
+export function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: GrammarHost): FolderAdapter {
   // A folder's handle is kept only until the folder is listed: after that a file in it is found from the top, folder by
   // folder, the last few folders so found kept for the next file. Each handle held costs the browser a few kilobytes
   // in its own process and in the tab (measured 2026-12-03 at the leave-out screen of 103,534 files and 64,504
@@ -794,6 +809,13 @@ function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: Gramm
       const blob = await handle.getFile();
       return new Uint8Array(await blob.slice(0, bytes).arrayBuffer());
     },
+    async size(absPath: string): Promise<number> {
+      const rel = toWorkspaceRelative(absPath, "stat");
+      if (!rel) throw fsFailure("EISDIR", "stat", absPath);
+      const handle = await resolveFile(rel, absPath);
+      const blob = await handle.getFile();
+      return blob.size;
+    },
     grammars
   });
 
@@ -804,7 +826,7 @@ function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: Gramm
  * Lazy `webkitGetAsEntry()` directory adapter (fallback for drag-and-drop when `getAsFileSystemHandle` is absent).
  * Loops `reader.readEntries` until an empty batch so Chromium directories with >100 entries are never truncated.
  */
-function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, grammars: GrammarHost): FolderAdapter {
+export function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, grammars: GrammarHost): FolderAdapter {
   const dirs = new Map<string, WebkitDirectoryEntryLike>([["", rootEntry]]);
   const files = new Map<string, WebkitFileEntryLike>();
   const listings = new Map<string, Promise<FolderEntries>>();
@@ -937,6 +959,13 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
       const blob = await readEntryFile(entry);
       return new Uint8Array(await blob.slice(0, bytes).arrayBuffer());
     },
+    async size(absPath: string): Promise<number> {
+      const rel = toWorkspaceRelative(absPath, "stat");
+      if (!rel) throw fsFailure("EISDIR", "stat", absPath);
+      const entry = await resolveFileEntry(rel, absPath);
+      const blob = await readEntryFile(entry);
+      return blob.size;
+    },
     grammars
   });
 
@@ -948,7 +977,7 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
  * loading file bytes into memory; reads bytes lazily on `host.read()` / `host.head()` and reads `.gitignore`/`.tfignore`
  * lazily on `source.text()`.
  */
-async function createFileListAdapter(
+export async function createFileListAdapter(
   fileList: FileList | readonly File[],
   grammars: GrammarHost,
   onListed?: (listed: number) => void
@@ -1041,6 +1070,13 @@ async function createFileListAdapter(
       const file = fileMap.get(rel);
       if (!file) throw fsFailure("ENOENT", "open", absPath);
       return new Uint8Array(await file.slice(0, bytes).arrayBuffer());
+    },
+    async size(absPath: string): Promise<number> {
+      const rel = toWorkspaceRelative(absPath, "stat");
+      if (!rel || children.has(rel)) throw fsFailure("EISDIR", "stat", absPath);
+      const file = fileMap.get(rel);
+      if (!file) throw fsFailure("ENOENT", "stat", absPath);
+      return Promise.resolve(file.size);
     },
     grammars
   });

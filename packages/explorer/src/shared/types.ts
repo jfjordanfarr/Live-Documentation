@@ -139,6 +139,8 @@ export interface ExplorerNodePayload {
      * symbols and wires say holds for its other lines only (2026-12-04).
      */
     unreadLines?: string;
+    /** Size of the source file in bytes, carried from its Live Doc; absent when unknown. */
+    fileBytes?: number;
 }
 
 /**

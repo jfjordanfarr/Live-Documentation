@@ -757,3 +757,75 @@ describe("what a file's reader left unlinked (2026-12-04)", () => {
     expect(file.leftUnlinked).toEqual([{ reason: SEVERAL, names: ["dbo.usp_Purge"] }]);
   });
 });
+
+describe("file byte sizes (2026-12-07)", () => {
+  const withSizes = (sizes: Array<number | undefined>): Scan => {
+    const scan = everyFact();
+    scan.files = scan.files.map((file, i) => (sizes[i] !== undefined ? { ...file, fileBytes: sizes[i] } : file));
+    return scan;
+  };
+
+  it("round-trips fileBytes through binary, text form, and graphOf including 0, >4 GiB, and 2^53 - 1, leaving scans without it byte-identical", async () => {
+    const plain = await writeScan(everyFact());
+    const none = await writeScan(withSizes([undefined, undefined, undefined]));
+    if (!plain.ok || !none.ok) throw new Error("not written");
+    expect(Buffer.from(none.value).equals(Buffer.from(plain.value))).toBe(true);
+
+    const scan = withSizes([0, 5_368_709_120, Number.MAX_SAFE_INTEGER]);
+    const written = await writeScan(scan);
+    if (!written.ok) throw new Error(written.reason);
+    const read = await readScan(written.value);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.value.files.map((f) => f.fileBytes)).toEqual([0, 5_368_709_120, Number.MAX_SAFE_INTEGER]);
+
+    const text = await textOf(written.value);
+    if (!text.ok) throw new Error(text.reason);
+    expect(text.value).toBe(textOfScan(scan));
+    expect(text.value).toContain('["src/a.ts","file-bytes",0]\n');
+    expect(text.value).toContain('["src/b.ts","file-bytes",5368709120]\n');
+    expect(text.value).toContain(`["src/c.ts","file-bytes",${Number.MAX_SAFE_INTEGER}]\n`);
+
+    const backBytes = await bytesOfText(text.value);
+    expect(backBytes.ok && Buffer.from(backBytes.value)).toEqual(Buffer.from(written.value));
+
+    const graph = graphOf(read.value);
+    expect(graph.files["src/a.ts"].fileBytes).toBe(0);
+    expect(graph.files["src/b.ts"].fileBytes).toBe(5_368_709_120);
+    expect(graph.files["src/c.ts"].fileBytes).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it("refuses invalid fileBytes in writer, text form, and crafted binary varint53 encodings", async () => {
+    for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+      expect((await writeScan(withSizes([bad]))).ok, String(bad)).toBe(false);
+    }
+
+    const goodText = textOfScan(withSizes([4096]));
+    expect(scanOfText(goodText).ok).toBe(true);
+    for (const variant of [
+      goodText.replace('["src/a.ts","file-bytes",4096]', '["src/a.ts","file-bytes",4096.0]'),
+      goodText.replace('["src/a.ts","file-bytes",4096]', '["src/a.ts","file-bytes",4096]\n["src/a.ts","file-bytes",4096]'),
+      goodText.replace('["src/a.ts","file-bytes",4096]', '["src/a.ts","file-bytes",null]'),
+      goodText.replace('["src/a.ts","file-bytes",4096]', '["src/a.ts","file-bytes",-1]'),
+      goodText.replace('["src/a.ts","file-bytes",4096]', '["src/a.ts","file-bytes",9007199254740992]')
+    ]) {
+      expect(scanOfText(variant).ok, variant).toBe(false);
+    }
+
+    // Crafted binary varint53 refusals: > 2^53 - 1 (0x10 in 8th byte), 9-byte varint, and overlong 8-byte varint.
+    const validOne = await bytesOf({
+      head: everyFact().head,
+      files: [{ codePath: "a", layer: 4, entries: [], authored: "", symbols: [], dependencies: [], fileBytes: 0 }]
+    });
+    const baseFrames = framesOf(validOne);
+    const recordsIdx = baseFrames.findIndex((f) => f.kind === 3);
+    // Record layout: path(0), layer(4), presence(0x80, 0x01), entries(0), authored(1), symbols(0), deps(0), fileBytes(last byte)
+    const rawPrefix = baseFrames[recordsIdx].raw.subarray(0, baseFrames[recordsIdx].raw.length - 1);
+    const replaceSize = (bytes: number[]) =>
+      framed(baseFrames.map((f, i) => (i === recordsIdx ? { ...f, raw: Buffer.concat([rawPrefix, Buffer.from(bytes)]) } : f)));
+
+    expect(await refusal(await replaceSize([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x10]))).toMatch(/past 2\^53 - 1/u);
+    expect(await refusal(await replaceSize([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01]))).toMatch(/longer than eight bytes/u);
+    expect(await refusal(await replaceSize([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00]))).toMatch(/longer than it needs/u);
+    expect(await refusal(await replaceSize([0x80, 0x00]))).toMatch(/longer than it needs/u);
+  });
+});

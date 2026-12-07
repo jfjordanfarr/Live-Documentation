@@ -36,6 +36,12 @@ export async function readFileHead(absolutePath: string, bytes: number): Promise
   }
 }
 
+/** A file's size in bytes, from `fs.stat`, without reading its contents. */
+export async function readFileSize(absolutePath: string): Promise<number> {
+  const stats = await fs.stat(absolutePath);
+  return stats.size;
+}
+
 /**
  * A folder's immediate files and subfolders on the disk, sorted by name. Symbolic links are inspected with `stat`: a
  * link to a file joins `files`, a link to a folder joins `linkedFolders`, a link whose target is absent, loops or
@@ -131,7 +137,7 @@ export function childrenOnDisk(absoluteFolder: string): FolderChildren | undefin
 }
 
 /** The disk, as Node reads it. */
-export const NODE_FILE_HOST: FileHost = { read: readFileBytes, head: readFileHead, entries: listFolderEntries };
+export const NODE_FILE_HOST: FileHost = { read: readFileBytes, head: readFileHead, size: readFileSize, entries: listFolderEntries };
 
 /** Node's standalone disk fallback for readers called outside a run (Step 9 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`). */
 export const NODE_DISK_FALLBACK: DiskFallback = {

@@ -183,7 +183,8 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
             missingDependencies,
             publicSymbols: file.symbols.map(symbol => symbol.name),
             publicSymbolsExtended: publicSymbolsExtendedOf(file),
-            ...(file.unreadLines !== undefined && file.unreadLines.length > 0 ? { unreadLines: unreadLinesWords(file.unreadLines, file.unreadWhole) } : {})
+            ...(file.unreadLines !== undefined && file.unreadLines.length > 0 ? { unreadLines: unreadLinesWords(file.unreadLines, file.unreadWhole) } : {}),
+            ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {})
         });
         yield;
     }

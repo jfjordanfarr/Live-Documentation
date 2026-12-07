@@ -21,6 +21,12 @@ function countingHost(files: Record<string, Uint8Array>, failing = new Set<strin
       if (!(file in files)) throw absent(file);
       return files[file].subarray(0, bytes);
     },
+    async size(file) {
+      asked.push(`size ${file}`);
+      if (failing.delete(file)) throw Object.assign(new Error(`EMFILE: too many open files, stat '${file}'`), { code: "EMFILE", syscall: "stat", errno: -24 });
+      if (!(file in files)) throw absent(file);
+      return files[file].byteLength;
+    },
     async entries(folder) {
       asked.push(`entries ${folder}`);
       const prefix = folder.endsWith("/") ? folder : `${folder}/`;
@@ -96,6 +102,37 @@ describe("a run's reads of its files", () => {
     const reads = workspaceReads(countingHost({ "/ws/blob.dat": Uint8Array.from([0x41, 0, 0x42]) }), TEST);
     expect((await reads.readingOf("/ws/blob.dat")).encoding).toBe("unread");
     expect(await readSourceText("/ws/blob.dat", reads)).toBe("");
+  });
+
+  it("answer sizeOf from a whole read with zero extra I/O, or via host.size once for unread binaries, and omit when host has no size", async () => {
+    const host = countingHost({
+      "/ws/a.cs": utf8("class A {}"),
+      "/ws/big.dll": new Uint8Array(4096),
+      "/ws/empty.bin": new Uint8Array(0)
+    });
+    const reads = workspaceReads(host, TEST);
+    await reads.readingOf("/ws/a.cs");
+    expect(await reads.sizeOf?.("/ws/a.cs")).toBe(10);
+    expect(await reads.sizeOf?.("/ws/big.dll")).toBe(4096);
+    expect(await reads.sizeOf?.("/ws/big.dll")).toBe(4096);
+    expect(await reads.sizeOf?.("/ws/empty.bin")).toBe(0);
+    expect(host.asked).toEqual(["read /ws/a.cs", "size /ws/big.dll", "size /ws/empty.bin"]);
+
+    // Transient size failure is not cached.
+    const flaky = countingHost({ "/ws/flaky.bin": new Uint8Array(123) }, new Set(["/ws/flaky.bin"]));
+    const flakyReads = workspaceReads(flaky, TEST);
+    await expect(flakyReads.sizeOf?.("/ws/flaky.bin")).rejects.toMatchObject({ code: "EMFILE" });
+    expect(await flakyReads.sizeOf?.("/ws/flaky.bin")).toBe(123);
+    expect(flaky.asked).toEqual(["size /ws/flaky.bin", "size /ws/flaky.bin"]);
+
+    // Minimal host without `size`: unread files return undefined; read-whole files still report bytes.length.
+    const minimal = workspaceReads({
+      read: async () => utf8("hello"),
+      head: async () => utf8("hello")
+    }, TEST);
+    expect(await minimal.sizeOf?.("/ws/unread.bin")).toBeUndefined();
+    await minimal.readingOf("/ws/read.ts");
+    expect(await minimal.sizeOf?.("/ws/read.ts")).toBe(5);
   });
 });
 

@@ -179,6 +179,8 @@ export interface FileHost {
   read(absolutePath: string): Promise<Uint8Array>;
   /** A file's first `bytes` bytes, fewer when it is shorter. A host may answer it by reading the whole file. */
   head(absolutePath: string, bytes: number): Promise<Uint8Array>;
+  /** A file's size in bytes, without reading its contents. Optional so minimal hosts may omit it. */
+  size?(absolutePath: string): Promise<number>;
   /** A folder's immediate files and subfolders, sorted by name. A failure is thrown as the host met it. */
   entries(absoluteFolder: string): Promise<FolderEntries>;
   /** Optional provider of tree-sitter runtime and grammar bytes. */
@@ -197,6 +199,8 @@ export interface WorkspaceReads {
   readingOf(absolutePath: string): Promise<SourceTextReading>;
   /** Whether a file is binary, by the run's test of its first bytes: from its whole read when it was read whole. */
   isBinary(absolutePath: string): Promise<boolean>;
+  /** A file's size in bytes: from its whole read when already read whole (zero extra I/O), else from `host.size`. */
+  sizeOf?(absolutePath: string): Promise<number | undefined>;
 }
 
 /** The run's one test of whether a file is binary, over its first `bytes` bytes (`isBinaryContent` in `archetype.ts`). */
@@ -211,10 +215,11 @@ export interface ReadsWatch {
   onFirstRead?: (absolutePath: string) => void;
 }
 
-/** What one whole read of a file kept: its reading, and whether its first bytes are binary. */
+/** What one whole read of a file kept: its reading, whether its first bytes are binary, and its byte length. */
 interface Kept {
   reading: SourceTextReading;
   binary: boolean;
+  size: number;
 }
 
 /**
@@ -228,14 +233,15 @@ interface Kept {
  * the head of, for the one question the generator asks of them: 56 MB of 243 live at the end of a scan of 8,230 files of
  * WebsitePanel (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`).
  */
-export function workspaceReads(host: Pick<FileHost, "read" | "head">, test: BinaryTest, watch: ReadsWatch = {}): WorkspaceReads {
+export function workspaceReads(host: Pick<FileHost, "read" | "head" | "size">, test: BinaryTest, watch: ReadsWatch = {}): WorkspaceReads {
   const whole = new Map<string, Promise<Kept>>();
   const tested = new Map<string, Promise<boolean>>();
+  const sized = new Map<string, Promise<number>>();
   const readWhole = (absolutePath: string): Promise<Kept> => {
     let kept = whole.get(absolutePath);
     if (kept === undefined) {
       watch.onFirstRead?.(absolutePath);
-      kept = host.read(absolutePath).then((bytes) => ({ reading: decodeSourceText(bytes), binary: test.isBinary(bytes.subarray(0, test.bytes)) }));
+      kept = host.read(absolutePath).then((bytes) => ({ reading: decodeSourceText(bytes), binary: test.isBinary(bytes.subarray(0, test.bytes)), size: bytes.byteLength }));
       const reading = kept;
       whole.set(absolutePath, reading);
       // A failure is the asker's alone; the next to ask reads again.
@@ -259,6 +265,20 @@ export function workspaceReads(host: Pick<FileHost, "read" | "head">, test: Bina
         });
       }
       return answer;
+    },
+    sizeOf: async (absolutePath) => {
+      if (whole.has(absolutePath)) return (await readWhole(absolutePath)).size;
+      if (!host.size) return undefined;
+      let known = sized.get(absolutePath);
+      if (known === undefined) {
+        known = host.size(absolutePath);
+        const asked = known;
+        sized.set(absolutePath, asked);
+        asked.then(undefined, () => {
+          if (sized.get(absolutePath) === asked) sized.delete(absolutePath);
+        });
+      }
+      return known;
     }
   };
 }

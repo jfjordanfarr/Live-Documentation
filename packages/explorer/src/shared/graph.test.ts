@@ -188,4 +188,18 @@ describe("the stats' reference total", () => {
       }
     ]);
   });
+
+  it("threads fileBytes onto ExplorerNodePayload and omits the property when unknown", () => {
+    const graph = deriveLiveDocGraph([
+      doc("bin/native.dll", { archetype: "unsupported", fileBytes: 4_194_304 }),
+      doc("src/empty.ts", { fileBytes: 0 }),
+      doc("src/legacy.ts", {})
+    ], location);
+
+    const projected = explorerGraphOf(graph);
+    expect(projected.nodes.find(node => node.id === "bin/native.dll")?.fileBytes).toBe(4_194_304);
+    expect(projected.nodes.find(node => node.id === "src/empty.ts")?.fileBytes).toBe(0);
+    const legacy = projected.nodes.find(node => node.id === "src/legacy.ts")!;
+    expect("fileBytes" in legacy).toBe(false);
+  });
 });

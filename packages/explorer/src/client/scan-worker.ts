@@ -39,6 +39,7 @@ export interface ScanRequest {
 export type HostQuestion =
   | { kind: "ask"; id: number; op: "read"; path: string }
   | { kind: "ask"; id: number; op: "head"; path: string; bytes: number }
+  | { kind: "ask"; id: number; op: "size"; path: string }
   | { kind: "ask"; id: number; op: "entries"; path: string }
   | { kind: "ask"; id: number; op: "runtime" }
   | { kind: "ask"; id: number; op: "grammar"; name: string };
@@ -55,7 +56,7 @@ export interface CarriedFailure {
 
 /** The page's answer to a {@link HostQuestion}. */
 export type HostAnswer =
-  | { kind: "answer"; id: number; ok: true; value: Uint8Array | FolderEntries }
+  | { kind: "answer"; id: number; ok: true; value: Uint8Array | FolderEntries | number }
   | { kind: "answer"; id: number; ok: false; failure: CarriedFailure };
 
 /** What the worker tells the page. */
@@ -90,15 +91,21 @@ export async function answerFrom(host: FileHost, question: HostQuestion): Promis
     const value =
       question.op === "read" ? await host.read(question.path)
         : question.op === "head" ? await host.head(question.path, question.bytes)
-          : question.op === "entries" ? await host.entries(question.path)
-            : question.op === "runtime" ? await requireGrammars(host).runtime()
-              : await requireGrammars(host).grammar(question.name);
+          : question.op === "size" ? await readHostSize(host, question.path)
+            : question.op === "entries" ? await host.entries(question.path)
+              : question.op === "runtime" ? await requireGrammars(host).runtime()
+                : await requireGrammars(host).grammar(question.name);
     return { kind: "answer", id: question.id, ok: true, value };
   } catch (error) {
     // Integrity refusals must abort the whole scan on the page side rather than being treated as per-file failures.
     if (error instanceof BlockRefusedError) throw error;
     return { kind: "answer", id: question.id, ok: false, failure: carriedFailure(error) };
   }
+}
+
+function readHostSize(host: FileHost, absPath: string): Promise<number> {
+  if (!host.size) throw new Error("The scanning page offers no file size metadata.");
+  return host.size(absPath);
 }
 
 function requireGrammars(host: FileHost): NonNullable<FileHost["grammars"]> {
@@ -113,10 +120,11 @@ function requireGrammars(host: FileHost): NonNullable<FileHost["grammars"]> {
  */
 export function serveScan(scope: WorkerScope, run: typeof runLiveDocs): void {
   let nextId = 0;
-  const waiting = new Map<number, { resolve: (value: Uint8Array | FolderEntries) => void; reject: (error: Error) => void }>();
+  const waiting = new Map<number, { resolve: (value: Uint8Array | FolderEntries | number) => void; reject: (error: Error) => void }>();
   function ask(question: { op: "read"; path: string } | { op: "head"; path: string; bytes: number } | { op: "runtime" } | { op: "grammar"; name: string }): Promise<Uint8Array>;
+  function ask(question: { op: "size"; path: string }): Promise<number>;
   function ask(question: { op: "entries"; path: string }): Promise<FolderEntries>;
-  function ask(question: Omit<HostQuestion, "kind" | "id">): Promise<Uint8Array | FolderEntries> {
+  function ask(question: Omit<HostQuestion, "kind" | "id">): Promise<Uint8Array | FolderEntries | number> {
     return new Promise((resolve, reject) => {
       const id = nextId++;
       waiting.set(id, { resolve, reject });
@@ -126,6 +134,7 @@ export function serveScan(scope: WorkerScope, run: typeof runLiveDocs): void {
   const host: FileHost = {
     read: (path) => ask({ op: "read", path }),
     head: (path, bytes) => ask({ op: "head", path, bytes }),
+    size: (path) => ask({ op: "size", path }),
     entries: (path) => ask({ op: "entries", path }),
     grammars: { runtime: () => ask({ op: "runtime" }), grammar: (name) => ask({ op: "grammar", name }) }
   };

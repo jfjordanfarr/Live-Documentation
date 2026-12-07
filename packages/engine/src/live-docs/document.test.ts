@@ -528,6 +528,33 @@ describe("the Live Doc grammar", () => {
     expect(authoredBlockOf(undefined)).toBe(DEFAULT_AUTHORED_BLOCK);
     expect(authoredBlockOf("## Authored\n\n\n## Generated\n")).toBe(DEFAULT_AUTHORED_BLOCK);
   });
+
+  it("writes and reads File Bytes in Metadata as an exact inverse, including 0 and sizes above 4 GiB, and refuses malformed lines", () => {
+    for (const fileBytes of [0, 1, 4096, 5_368_709_120, Number.MAX_SAFE_INTEGER]) {
+      const doc: LiveDoc = { ...FULL, unreadLines: [{ from: 1, to: 10 }], fileBytes };
+      const text = renderLiveDoc(doc);
+      expect(text).toContain(`- Unread Lines: 1-10\n- File Bytes: ${fileBytes}\n- Generated At: `);
+      expect(parseLiveDoc(text)).toEqual(doc);
+      expect(renderLiveDoc(parseLiveDoc(text))).toBe(text);
+    }
+
+    // Older docs without File Bytes parse with fileBytes absent.
+    const withoutBytes = renderLiveDoc(EMPTY);
+    expect(withoutBytes).not.toContain("File Bytes");
+    const parsedWithout = parseLiveDoc(withoutBytes);
+    expect("fileBytes" in parsedWithout).toBe(false);
+
+    // Non-negative safe integers only when rendering.
+    expect(renderLiveDoc({ ...EMPTY, fileBytes: -1 })).toBe(withoutBytes);
+    expect(renderLiveDoc({ ...EMPTY, fileBytes: 1.5 })).toBe(withoutBytes);
+    expect(renderLiveDoc({ ...EMPTY, fileBytes: Number.NaN })).toBe(withoutBytes);
+
+    // Malformed File Bytes lines are refused so parse/render stays an exact inverse.
+    const valid = renderLiveDoc({ ...EMPTY, fileBytes: 42 });
+    for (const bad of ["-1", "01", "00", "42.0", "1e3", "42 bytes", " 42", "9007199254740992"]) {
+      expect(() => parseLiveDoc(valid.replace("- File Bytes: 42", `- File Bytes: ${bad}`)), bad).toThrow(LiveDocSyntaxError);
+    }
+  });
 });
 
 describe("a documentation reference's line", () => {

@@ -3,6 +3,7 @@ import type { ExplorerGraphPayload, ExplorerLinkKind, ExplorerNodePayload } from
 import { projectRelatedDocuments } from "../graph-helpers";
 import type { SpatialLayout } from "../types";
 import { fileConnections, type FileConnection } from "./fileConnections";
+import { nodeScaleReferenceOf, type NodeScaleReference } from "./forceGraphNodeScale";
 import { parentDirectory } from "./localView/directory-bands";
 
 /** A source file, a related document or, in the structure layout, a directory hub derived from their paths. */
@@ -14,6 +15,8 @@ export interface SpatialGraphNode extends ExplorerNodePayload {
   shellFiles?: number;
   /** A directory shell's radius, its files' true size (2026-11-06). */
   shellBody?: number;
+  /** Corpus-level positive medians computed once from unfiltered scan files so sizes never jump on pin/hop/filter (2026-12-07). */
+  scaleRef?: NodeScaleReference;
 }
 
 /**
@@ -43,7 +46,8 @@ export interface SpatialGraphData {
  */
 export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: ExplorerNodePayload) => boolean,
   relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "flow"): SpatialGraphData {
-  const nodes: SpatialGraphNode[] = graph.nodes.filter(include).map(node => ({ ...node }));
+  const scaleRef = nodeScaleReferenceOf(graph.nodes);
+  const nodes: SpatialGraphNode[] = graph.nodes.filter(include).map(node => ({ ...node, scaleRef }));
   const allowed = new Set(nodes.map(node => node.id));
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
   const links = graph.links.filter(link => allowed.has(id(link.source)) && allowed.has(id(link.target)))

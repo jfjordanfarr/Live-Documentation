@@ -428,6 +428,7 @@ export async function runLiveDocs(
       // is, and nothing of the reading is drawn or said.
       const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true);
       const analysis: SourceAnalysisResult = reading.unsupported === true ? { symbols: [], dependencies: [] } : reading;
+      const fileBytes = await reads.sizeOf?.(absoluteSourcePath);
       const docPaths = resolveLiveDocPaths(
         workspaceRoot,
         normalizedConfig,
@@ -460,6 +461,7 @@ export async function runLiveDocs(
         codePath: normalizedSourcePath,
         layer: 4,
         archetype,
+        ...(fileBytes !== undefined ? { fileBytes } : {}),
         ...(generatedAt !== undefined ? { generatedAt } : {}),
         authored: existing.authored,
         ...generated,

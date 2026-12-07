@@ -232,6 +232,10 @@ export function liveDocToStoredFile(
     file.leftUnlinked = doc.leftUnlinked.map((group) => ({ reason: group.reason, names: [...group.names] }));
   }
 
+  if (doc.fileBytes !== undefined) {
+    file.fileBytes = doc.fileBytes;
+  }
+
   return file;
 }
 

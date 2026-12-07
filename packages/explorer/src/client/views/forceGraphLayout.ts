@@ -1,6 +1,7 @@
 import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-3d";
 
 import type { ForceGraphTuning, SpatialLayout } from "../types";
+import { nodeScaleValue, type NodeScaleReference } from "./forceGraphNodeScale";
 import { diagonalOf, SpatialField, SpatialMotion, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
 import { characteristicFieldRadius, type FlowPolaritySettings, type SpatialNodePolarity } from "./forceGraphPolarity";
 import { nextRevealCount, REVEAL, revealLayers, type RevealAttention, type RevealSettings } from "./forceGraphReveal";
@@ -21,6 +22,10 @@ export interface SpatialNode extends SimulationNodeDatum {
   shellBody?: number;
   /** The file's kind; `related-doc` for a document a Related Docs or Citing Docs switch shows, which is sized as a folder is. */
   archetype?: string;
+  /** On-disk source file length in bytes when known (2026-12-07). */
+  fileBytes?: number;
+  /** Corpus-level positive medians computed once from unfiltered scan files (2026-12-07). */
+  scaleRef?: NodeScaleReference;
 }
 
 /** Whether a node is a hand-authored document, drawn because a document switch is on: it has no public symbols to be sized by. */
@@ -62,7 +67,7 @@ export interface SpatialLink<N extends SpatialNode = SpatialNode> {
  * symbols' scale at all, as a folder is not, so it takes the folders' size, which the key says of both.
  */
 export function spatialNodeValue(node: SpatialNode, tuning: ForceGraphTuning): number {
-  return node.directoryPath !== undefined || isDocumentNode(node) ? 4 : Math.pow(1 + symbolCountOf(node), tuning.symbolScale);
+  return nodeScaleValue(node, tuning, node.scaleRef);
 }
 
 /**

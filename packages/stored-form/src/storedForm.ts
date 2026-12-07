@@ -159,6 +159,8 @@ export interface StoredFile {
    * `Left Unlinked` section says it; present only when there is one, and no reason without a name (2026-12-04).
    */
   leftUnlinked?: { reason: string; names: string[] }[];
+  /** Size of the source file in bytes (unsigned 53-bit integer, 0 to 2^53 - 1); absent when unknown (2026-12-07). */
+  fileBytes?: number;
 }
 
 /** A whole scan: its head and its files in path order. */
@@ -282,6 +284,17 @@ class Out {
     this.buf[this.length++] = n;
   }
 
+  /** Unsigned 53-bit LEB128 varint (0 to 2^53 - 1, at most eight bytes) for file byte sizes. */
+  varint53(n: number): void {
+    if (!Number.isSafeInteger(n) || n < 0) refuse(`a size the layout cannot hold: ${n}`);
+    this.room(8);
+    while (n >= 0x80) {
+      this.buf[this.length++] = (n % 128) | 0x80;
+      n = Math.floor(n / 128);
+    }
+    this.buf[this.length++] = n;
+  }
+
   u32(n: number): void {
     this.room(4);
     new DataView(this.buf.buffer).setUint32(this.length, n, true);
@@ -344,6 +357,28 @@ class In {
       scale *= 128;
     }
     return refuse(`${this.what} holds a number longer than five bytes`);
+  }
+
+  /** A varint of at most eight bytes, at most 2^53 - 1, in its shortest form. */
+  varint53(): number {
+    let n = 0;
+    let scale = 1;
+    for (let i = 0; i < 8; i += 1) {
+      const b = this.byte();
+      if (i === 7) {
+        if (b >= 0x80) refuse(`${this.what} holds a size longer than eight bytes`);
+        if (b === 0) refuse(`${this.what} holds a number written longer than it needs`);
+        if (b > 0x0f) refuse(`${this.what} holds a size past 2^53 - 1`);
+        return n + b * scale;
+      }
+      n += (b & 0x7f) * scale;
+      if (b < 0x80) {
+        if (b === 0 && i > 0) refuse(`${this.what} holds a number written longer than it needs`);
+        return n;
+      }
+      scale *= 128;
+    }
+    return refuse(`${this.what} holds a size longer than eight bytes`);
   }
 
   /** A count of things each at least `each` bytes long, checked against what is left before anything is allocated. */
@@ -535,6 +570,11 @@ function checkCount(n: unknown, what: string): number {
   return n;
 }
 
+function checkSize(n: unknown, what: string): number {
+  if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) refuse(`${what} is not a whole number from 0 to 2^53 - 1`);
+  return n;
+}
+
 /**
  * The order paths are kept in: by their UTF-8 bytes, which is the order of their code points, and the order a reader in
  * any language gets by comparing bytes (as git orders a tree). Computed on UTF-16 units without encoding: at the first
@@ -570,6 +610,7 @@ interface Codec {
   /** A string that must be a link. */
   link(value: string | undefined, what: string): string;
   num(value: number | undefined, what: string): number;
+  size(value: number | undefined, what: string): number;
   bits(value: number | undefined, defined: number, what: string): number;
   list<T>(items: T[] | undefined, what: string, each: (item: T | undefined) => T): T[];
   /**
@@ -593,7 +634,7 @@ function walkFile(c: Codec, f: StoredFile | undefined): StoredFile {
 
 function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): StoredFile {
   const layer = c.num(f?.layer, `its layer`);
-  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4) | (+(f.unreadWhole === true) << 5) | (+(f.leftUnlinked !== undefined) << 6)), 0b1111111, `its marks`);
+  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4) | (+(f.unreadWhole === true) << 5) | (+(f.leftUnlinked !== undefined) << 6) | (+(f.fileBytes !== undefined) << 7)), 0b11111111, `its marks`);
   const file: StoredFile = { codePath, layer, entries: [], authored: "", symbols: [], dependencies: [] };
   if (presence & 1) file.archetype = c.str(f?.archetype, `its archetype`);
   file.entries = c.items(f?.entries, `its entries`, (cc, e) => walkEntry(cc, e));
@@ -635,6 +676,9 @@ function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): Store
       return { reason, names };
     });
     if (file.leftUnlinked.length === 0) refuse(`what it left unlinked is marked and there is nothing`);
+  }
+  if (presence & 128) {
+    file.fileBytes = c.size(f?.fileBytes, `its file size in bytes`);
   }
   return file;
 }
@@ -765,6 +809,12 @@ class Encoding implements Codec {
     return n;
   }
 
+  size(value: number | undefined, what: string): number {
+    const n = checkSize(value, what);
+    this.out.varint53(n);
+    return n;
+  }
+
   bits(value: number | undefined, _defined: number, what: string): number {
     const n = checkCount(value, what);
     this.out.varint(n);
@@ -811,6 +861,10 @@ class Measuring implements Codec {
   }
 
   num(value: number | undefined): number {
+    return value ?? 0;
+  }
+
+  size(value: number | undefined): number {
     return value ?? 0;
   }
 
@@ -882,6 +936,10 @@ class Decoding implements Codec {
 
   num(): number {
     return this.input.varint();
+  }
+
+  size(): number {
+    return this.input.varint53();
   }
 
   bits(_value: number | undefined, defined: number, what: string): number {
@@ -1767,6 +1825,7 @@ function* fileLineMakers(f: StoredFile): Generator<{ least: number; make: () => 
   if (unread) yield { least: pathBytes, make: () => line([p, "unread-lines", unread.map((r) => [r.from, r.to]), ...(f.unreadWhole ? [WHOLE] : [])]) };
   const unlinked = f.leftUnlinked;
   if (unlinked) yield { least: names((c) => unlinked.forEach((g) => [c.str(g.reason, ""), g.names.forEach((n) => c.str(n, ""))])), make: () => line([p, "left-unlinked", unlinked.map((g) => ({ reason: g.reason, names: g.names }))]) };
+  if (f.fileBytes !== undefined) yield { least: pathBytes, make: () => line([p, "file-bytes", f.fileBytes]) };
 }
 
 function fileLines(f: StoredFile): string[] {
@@ -1924,6 +1983,9 @@ function parseText(text: string): Scan {
     const unlinked = take("left-unlinked");
     if (unlinked.length > 1) refuse(`${JSON.stringify(path)} has two left-unlinked lines`);
     if (unlinked.length === 1) file.leftUnlinked = fromJson(unlinked[0]) as StoredFile["leftUnlinked"];
+    const fileBytesLines = take("file-bytes");
+    if (fileBytesLines.length > 1) refuse(`${JSON.stringify(path)} has two file-bytes lines`);
+    if (fileBytesLines.length === 1) file.fileBytes = fromJson(fileBytesLines[0]) as number;
     // The file's facts must be what the layout can hold, and its lines exactly those the text form writes for them.
     const held = walkFile(new Encoding(new Map(), []), file);
     expectSame(start, fileLines(held));
@@ -2021,6 +2083,7 @@ export interface GraphFile {
   layer: number;
   archetype?: string;
   entries: StoredEntry[];
+  fileBytes?: number;
   generatedAt?: string;
   authored: string;
   symbols: unknown[];
@@ -2202,6 +2265,7 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
     layer: f.layer,
     archetype: f.archetype,
     entries: f.entries,
+    ...(f.fileBytes !== undefined ? { fileBytes: f.fileBytes } : {}),
     generatedAt: f.generatedAt,
     authored: f.authored,
     symbols: f.symbols.map((s) => ({

@@ -62,6 +62,17 @@ describe("deriveLiveDocGraph", () => {
     expect("unreadLines" in partly.files["src/types.ts"]).toBe(false);
   });
 
+  it("carries a doc's fileBytes onto its file, including 0, and omits the property when unknown", () => {
+    const sized = deriveLiveDocGraph([
+      doc("src/Empty.bin", { archetype: "unsupported", fileBytes: 0 }),
+      doc("src/Native.dll", { archetype: "unsupported", fileBytes: 2_621_440 }),
+      types
+    ], location);
+    expect(sized.files["src/Empty.bin"].fileBytes).toBe(0);
+    expect(sized.files["src/Native.dll"].fileBytes).toBe(2_621_440);
+    expect("fileBytes" in sized.files["src/types.ts"]).toBe(false);
+  });
+
   it("keys the files by code path, in order, each carrying its parsed doc, Entry lines included", () => {
     expect(Object.keys(graph.files)).toEqual(["src/graph/walk.ts", "src/index.ts", "src/types.ts"]);
     expect(graph.files["src/types.ts"]).toMatchObject({ ...types.doc, docPath: types.docPath });

@@ -47,6 +47,8 @@ export interface LiveDoc {
    * Written after the runs, `- Unread Lines: 1-128 (the whole file)`; never without them (since 2026-12-04).
    */
   unreadWhole?: true;
+  /** Size of the source file in bytes, written as `- File Bytes: <n>`; absent when unknown. */
+  fileBytes?: number;
   /** When the generated sections last changed. */
   generatedAt?: string;
   /** The authored block, verbatim, with no leading or trailing blank lines. */
@@ -504,6 +506,9 @@ export function renderLiveDoc(doc: LiveDoc): string {
   if (doc.unreadLines && doc.unreadLines.length > 0) {
     lines.push(`${UNREAD_LINES}${unreadLinesWords(doc.unreadLines, doc.unreadWhole)}`);
   }
+  if (typeof doc.fileBytes === "number" && Number.isSafeInteger(doc.fileBytes) && doc.fileBytes >= 0) {
+    lines.push(`${FILE_BYTES}${doc.fileBytes}`);
+  }
   if (doc.generatedAt) {
     lines.push(`- Generated At: ${doc.generatedAt}`);
   }
@@ -530,6 +535,8 @@ export function renderLiveDoc(doc: LiveDoc): string {
 
 /** The `Unread Lines` line's head. */
 const UNREAD_LINES = "- Unread Lines: ";
+/** The `File Bytes` line's head. */
+const FILE_BYTES = "- File Bytes: ";
 
 /**
  * Runs of lines in words, as the `Unread Lines` line writes them and the command line says them: each run as its first
@@ -981,6 +988,18 @@ export function parseLiveDoc(text: string): LiveDoc {
   const unreadLine = reader.take(/^- Unread Lines: (.+)$/u)?.[1];
   const unreadWhole = unreadLine?.endsWith(WHOLE_FILE) === true;
   const unreadLines = unreadLine === undefined ? undefined : parseLineSpans(unreadWhole ? unreadLine.slice(0, -WHOLE_FILE.length) : unreadLine, reader.lineNumber() - 1);
+  const fileBytesLine = reader.take(/^- File Bytes: (.+)$/u)?.[1];
+  let fileBytes: number | undefined;
+  if (fileBytesLine !== undefined) {
+    if (!/^(?:0|[1-9]\d*)$/u.test(fileBytesLine)) {
+      reader.failBefore("unexpected File Bytes");
+    }
+    const parsedBytes = Number(fileBytesLine);
+    if (!Number.isSafeInteger(parsedBytes)) {
+      reader.failBefore("File Bytes exceeds safe integer range");
+    }
+    fileBytes = parsedBytes;
+  }
   const generatedAt = reader.take(/^- Generated At: (.+)$/u)?.[1];
   reader.expectBlank();
   reader.expectLine("## Authored");
@@ -1016,7 +1035,7 @@ export function parseLiveDoc(text: string): LiveDoc {
   if (!reader.atEnd()) {
     reader.fail("text after the last generated section");
   }
-  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), ...(unreadWhole ? { unreadWhole: true as const } : {}), generatedAt, authored: authored.join("\n"), symbols, dependencies, ...(leftUnlinked !== undefined ? { leftUnlinked } : {}), citedBy, reExports };
+  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), ...(unreadWhole ? { unreadWhole: true as const } : {}), ...(fileBytes !== undefined ? { fileBytes } : {}), generatedAt, authored: authored.join("\n"), symbols, dependencies, ...(leftUnlinked !== undefined ? { leftUnlinked } : {}), citedBy, reExports };
 }
 
 const CODE_PATH = "- Code Path: ";
