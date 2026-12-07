@@ -425,9 +425,13 @@ test("the far looks' standard for a name counts a shortened name apart, and stil
   expect(reading.length, "names drawn at reading size").toBeGreaterThan(5);
   expect(reading.filter(name => name.verdict !== "whole").map(name => `${name.name} ${name.fault ?? name.verdict}`)).toEqual([]);
   const read = reading[0];
+  const originalTitle = await page.evaluate(({ card, symbol }) => {
+    const found = document.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(card)}"] .symbol-row[data-symbol="${CSS.escape(symbol)}"]`);
+    return found?.querySelector<HTMLElement>(".symbol-label")?.getAttribute("title") ?? null;
+  }, { card: read.row.slice(0, read.row.lastIndexOf(":")), symbol: read.row.slice(read.row.lastIndexOf(":") + 1) });
   const cutAtReading = await judged(read.row, { title: read.name, style: "display: block; max-width: 24px; overflow: clip; white-space: nowrap; text-overflow: ellipsis;" });
   expect([cutAtReading.verdict, cutAtReading.fault]).toEqual(["fault", "is cut at reading size"]);
-  await judged(read.row, { title: null, style: "" });
+  await judged(read.row, { title: originalTitle, style: "" });
   // Three presses out, the connections look.
   for (let press = 0; press < 3; press += 1) {
     const before = await page.evaluate(() => document.querySelector<HTMLElement>("#map-viewport")!.style.transform);

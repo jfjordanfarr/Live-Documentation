@@ -91,6 +91,8 @@ export interface RankingOptions {
   anchors?: ReadonlyMap<string, number>;
   /** Where disconnected components align horizontally: "right" (default, chains end together) or "left" (used by Flow Ancestors "local"). */
   alignComponents?: "right" | "left";
+  /** Additional node IDs (such as document-only closed folders) placed alongside code columns without perturbing code DAG ranks. */
+  docNodeIds?: ReadonlySet<string>;
 }
 
 /** Where the order step begins and how long it looks. */
@@ -706,13 +708,21 @@ export function exploreBranches(
   const conduitRankEdges: LocalEdge[] = [];
   const rankedBoxIds = new Set<string>();
   const conduitJoinedFiles = new Set<string>();
+  const docOnlyBoxIds = new Set<string>();
   if (rankClosedFolders) {
-    const allConduits = computeDirectoryConduits(graph.links, [...closed.keys()], cards, {
-      includeNode: nodeId => {
-        const node = byId.get(nodeId);
-        return node ? include(node) : true;
-      }
-    });
+    const includeConduitNode = (nodeId: string): boolean => {
+      const node = byId.get(nodeId);
+      return node ? include(node) : true;
+    };
+    const closedKeys = [...closed.keys()];
+    const allConduits = computeDirectoryConduits(graph.links, closedKeys, cards, { includeNode: includeConduitNode });
+    const codeConduits = computeDirectoryConduits(
+      graph.links.filter(link => !isDocLink(link.kind)),
+      closedKeys,
+      cards,
+      { includeNode: includeConduitNode }
+    );
+    const codeConduitCounts = new Map(codeConduits.map(c => [conduitKey(c), c.count]));
     const restingConduitFiles = new Set<string>(options.hub ? pinnedFiles : []);
     flowConduits = visibleDirectoryConduits(
       allConduits,
@@ -726,23 +736,23 @@ export function exploreBranches(
       else conduitJoinedFiles.add(c.fromId);
       if (c.toKind === "dir") rankedBoxIds.add(c.toId);
       else conduitJoinedFiles.add(c.toId);
-      const synthetic: LocalEdge = {
-        sourceId: c.toId,
-        targetId: c.fromId,
-        sourceSymbol: NODE_HUB,
-        targetSymbol: NODE_HUB,
-        kind: "dependency",
-        direction: "inbound",
-        gathered: c.count
-      };
+      const synthetic = conduitRankEdgeOf(c, codeConduitCounts.get(conduitKey(c)));
       conduitEdgeKeyMap.set(edgeKey(synthetic), c);
       conduitRankEdges.push(synthetic);
+    }
+    for (const dirPath of rankedBoxIds) {
+      if (isDocOnlyDirectory(dirPath, index, byId)) docOnlyBoxIds.add(dirPath);
     }
   }
   const alignComponents = flow ? "left" as const : options.ranking?.alignComponents;
   const baseRankingOptions = alignComponents ? { ...options.ranking, alignComponents } : options.ranking;
   const anchors = flow && retained.size > 0 ? ownFlowAnchors(graph, opened, index, byId, include, baseRankingOptions, rankClosedFolders) : undefined;
-  const rankingOptions = anchors ? { ...baseRankingOptions, anchors } : baseRankingOptions;
+  const docNodeIds = docOnlyBoxIds.size
+    ? (options.ranking?.docNodeIds ? new Set([...options.ranking.docNodeIds, ...docOnlyBoxIds]) : docOnlyBoxIds)
+    : options.ranking?.docNodeIds;
+  const rankingOptions = anchors || docNodeIds
+    ? { ...baseRankingOptions, ...(anchors ? { anchors } : null), ...(docNodeIds ? { docNodeIds } : null) }
+    : baseRankingOptions;
   const rankedFileNodes = flow
     ? files.filter(node => retained.has(node.id) || joined.has(node.id) || conduitJoinedFiles.has(node.id))
     : party;
@@ -767,12 +777,27 @@ export function exploreBranches(
   if (internalIds) {
     // Only same-directory file-to-file links define an opened directory's internal span; closed-folder conduits
     // still Flow-rank closed boxes without pulling ancestor loose-file blocks sideways when a child opens.
+    // Document citations (`related-doc`/`cited-by`) inside mixed/code directories are excluded so root/ancestor
+    // documents that also cite opened child directories never stretch the ancestor's loose-file block.
+    const docOnlyDirCache = new Map<string, boolean>();
+    const hasOnlyDirectDocs = (directory: string): boolean => {
+      const cached = docOnlyDirCache.get(directory);
+      if (cached !== undefined) return cached;
+      const directFiles = index.get(directory)?.files ?? [];
+      const result = directFiles.length > 0 && directFiles.every(file => {
+        const node = byId.get(file);
+        return !!node && isDocumentNode(node);
+      });
+      docOnlyDirCache.set(directory, result);
+      return result;
+    };
     for (const edge of links) {
       if (edge.sourceId === edge.targetId) continue;
-      if (directoryOfNode(edge.sourceId) === directoryOfNode(edge.targetId)) {
-        internalIds.add(edge.sourceId);
-        internalIds.add(edge.targetId);
-      }
+      const dir = directoryOfNode(edge.sourceId);
+      if (dir !== directoryOfNode(edge.targetId)) continue;
+      if (isDocLink(edge.kind) && !hasOnlyDirectDocs(dir)) continue;
+      internalIds.add(edge.sourceId);
+      internalIds.add(edge.targetId);
     }
   }
   // The directories whose items the columns take: the opened ones, and under the hub trial each directory a closed box
@@ -979,28 +1004,30 @@ function ownFlowAnchors(
   const conduitEdges: LocalEdge[] = [];
   const rankedBoxes = new Set<string>();
   const conduitJoined = new Set<string>();
+  const docOnlyBoxIds = new Set<string>();
   if (includeClosedFolders && ownClosedDirs.length > 0) {
-    const allConduits = computeDirectoryConduits(graph.links, ownClosedDirs, ownIds, {
-      includeNode: nodeId => {
-        const node = byId.get(nodeId);
-        return node ? include(node) : true;
-      }
-    });
+    const includeConduitNode = (nodeId: string): boolean => {
+      const node = byId.get(nodeId);
+      return node ? include(node) : true;
+    };
+    const allConduits = computeDirectoryConduits(graph.links, ownClosedDirs, ownIds, { includeNode: includeConduitNode });
+    const codeConduits = computeDirectoryConduits(
+      graph.links.filter(link => !isDocLink(link.kind)),
+      ownClosedDirs,
+      ownIds,
+      { includeNode: includeConduitNode }
+    );
+    const codeConduitCounts = new Map(codeConduits.map(c => [conduitKey(c), c.count]));
     const shown = visibleDirectoryConduits(allConduits, "flow", null, new Set(), { includeOpenFileConduits: true }).shown;
     for (const c of shown) {
       if (c.fromKind === "dir") rankedBoxes.add(c.fromId);
       else conduitJoined.add(c.fromId);
       if (c.toKind === "dir") rankedBoxes.add(c.toId);
       else conduitJoined.add(c.toId);
-      conduitEdges.push({
-        sourceId: c.toId,
-        targetId: c.fromId,
-        sourceSymbol: NODE_HUB,
-        targetSymbol: NODE_HUB,
-        kind: "dependency",
-        direction: "inbound",
-        gathered: c.count
-      });
+      conduitEdges.push(conduitRankEdgeOf(c, codeConduitCounts.get(conduitKey(c))));
+    }
+    for (const dirPath of rankedBoxes) {
+      if (isDocOnlyDirectory(dirPath, index, byId)) docOnlyBoxIds.add(dirPath);
     }
   }
   if (!ownLines.length && !conduitEdges.length) return undefined;
@@ -1021,7 +1048,8 @@ function ownFlowAnchors(
       pull: ranking?.pull,
       tie: ranking?.tie,
       orders: ranking?.orders,
-      alignComponents: ranking?.alignComponents
+      alignComponents: ranking?.alignComponents,
+      ...(docOnlyBoxIds.size ? { docNodeIds: docOnlyBoxIds } : null)
     }
   );
   const anchors = new Map<string, number>();
@@ -1106,6 +1134,39 @@ const isDocumentNode = (node: ExplorerNodePayload): boolean => {
   return kind === "related-doc" || kind === "document";
 };
 
+const isDocLink = (kind: string | undefined): boolean => kind === "related-doc" || kind === "cited-by";
+
+/** True when every visible file under `directory` (at any depth) is a document node. */
+function isDocOnlyDirectory(
+  directory: string,
+  index: DirectoryIndex,
+  byId: ReadonlyMap<string, ExplorerNodePayload>
+): boolean {
+  let count = 0;
+  for (const [other, contents] of index) {
+    if (!under(other, directory)) continue;
+    for (const file of contents.files) {
+      const node = byId.get(file);
+      if (!node || !isDocumentNode(node)) return false;
+      count++;
+    }
+  }
+  return count > 0;
+}
+
+/** Synthetic Flow ranking edge for a closed-directory conduit: `"dependency"` when backed by code links, `"related-doc"` when citation-only. */
+function conduitRankEdgeOf(c: DirectoryConduit, codeCount: number | undefined): LocalEdge {
+  return {
+    sourceId: c.toId,
+    targetId: c.fromId,
+    sourceSymbol: NODE_HUB,
+    targetSymbol: NODE_HUB,
+    kind: codeCount !== undefined ? "dependency" : "related-doc",
+    direction: "inbound",
+    gathered: codeCount ?? c.count
+  };
+}
+
 /**
  * Rank providers before consumers so that the references cross the fewest
  * columns in all: every forward reference costs the columns it spans, and the
@@ -1123,16 +1184,18 @@ const isDocumentNode = (node: ExplorerNodePayload): boolean => {
  * 2026-11-16), not for the ranking.
  */
 export function rankBranches(nodes: ExplorerNodePayload[], links: LocalEdge[], options: RankingOptions = {}): BranchRanking {
-  const docNodes = nodes.filter(isDocumentNode);
-  if (docNodes.length === 0 || docNodes.length === nodes.length) {
+  const isDoc = (node: ExplorerNodePayload): boolean => isDocumentNode(node) || (options.docNodeIds?.has(node.id) ?? false);
+  const docNodes = nodes.filter(isDoc);
+  const hasDocLinks = links.some(edge => isDocLink(edge.kind));
+  if ((docNodes.length === 0 && !hasDocLinks) || docNodes.length === nodes.length) {
     return rankBranchesCore(nodes, links, options);
   }
   const docIds = new Set(docNodes.map(node => node.id));
   const codeNodes = nodes.filter(node => !docIds.has(node.id));
-  const codeLinks = links.filter(edge => !docIds.has(edge.sourceId) && !docIds.has(edge.targetId));
+  const codeLinks = links.filter(edge => !docIds.has(edge.sourceId) && !docIds.has(edge.targetId) && !isDocLink(edge.kind));
   // Rank code/non-document nodes strictly on code references so mutual document citations
-  // (`file <-> doc`) never merge unrelated code files into artificial cycles or displace
-  // anchored directory columns (mirrors 3D Flow's code-core community partitioning).
+  // (`file <-> doc` or closed doc-folder conduits) never merge unrelated code files into artificial
+  // cycles or displace anchored directory columns (mirrors 3D Flow's code-core community partitioning).
   const codeRanked = rankBranchesCore(codeNodes, codeLinks, options);
   const colOf = new Map<string, number>();
   codeRanked.columns.forEach((column, idx) => column.forEach(node => colOf.set(node.id, idx)));
@@ -1143,7 +1206,7 @@ export function rankBranches(nodes: ExplorerNodePayload[], links: LocalEdge[], o
     edge.sourceId !== edge.targetId
     && present.has(edge.sourceId)
     && present.has(edge.targetId)
-    && (docIds.has(edge.sourceId) || docIds.has(edge.targetId))
+    && (docIds.has(edge.sourceId) || docIds.has(edge.targetId) || isDocLink(edge.kind))
   );
 
   // Pair weights per doc edge: provider -> consumer (forward requires col[provider] < col[consumer]).

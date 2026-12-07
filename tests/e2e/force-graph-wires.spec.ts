@@ -134,13 +134,20 @@ for (const [base, subject] of [["/", "packages/generator/src/generator.ts"], ["/
     await page.goto(`${base}?view=local&mode=3d&node=${subject}`);
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
     await page.mouse.move(5, 5);
+    const isDocCitation = (link: { kind: string }): boolean => link.kind === "related-doc" || link.kind === "cited-by";
     const links = await renderedLinks(page);
+    const codeLinks = links.filter(link => !isDocCitation(link));
+    const docLinks = links.filter(isDocCitation);
+    if (base === "/") expect(docLinks.length, "default Show Docs draws document citation links on /").toBeGreaterThan(0);
     const byCount = new Map<number, number>();
-    for (const link of links) {
+    for (const link of codeLinks) {
       expect(link.width).toBeGreaterThanOrEqual(0.99);
       expect(link.width).toBeLessThanOrEqual(3.01);
       if (byCount.has(link.count)) expect(link.width).toBeCloseTo(byCount.get(link.count)!, 5);
       else byCount.set(link.count, link.width);
+    }
+    for (const link of docLinks) {
+      expect(link.width, `doc citation ${link.source} -> ${link.target} (${link.kind}) starts at 0.5`).toBeCloseTo(0.5, 5);
     }
     const counts = [...byCount.keys()].sort((a, b) => a - b);
     expect(counts.length).toBeGreaterThan(2);
@@ -157,11 +164,15 @@ for (const [base, subject] of [["/", "packages/generator/src/generator.ts"], ["/
     for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
     await expect(slider).toHaveValue("2");
     await expect(page.locator("#tuning-force-link-width-value")).toHaveText("2");
-    await expect.poll(async () => Math.min(...(await renderedLinks(page)).map(link => link.width))).toBeGreaterThan(1.99);
+    await expect.poll(async () => Math.min(...(await renderedLinks(page)).filter(link => !isDocCitation(link)).map(link => link.width))).toBeGreaterThan(1.99);
     const widths = new Map(links.map(link => [JSON.stringify([link.source, link.target, link.kind]), link.width]));
     for (const link of await renderedLinks(page)) {
-      // The native width accessor rounds to tenths before supplying the screen-space batch.
-      expect(Math.abs(link.width - 2 * widths.get(JSON.stringify([link.source, link.target, link.kind]))!)).toBeLessThan(0.101);
+      if (isDocCitation(link)) {
+        expect(link.width, `doc citation ${link.source} -> ${link.target} (${link.kind}) doubles to 1.0`).toBeCloseTo(1, 5);
+      } else {
+        // The native width accessor rounds to tenths before supplying the screen-space batch.
+        expect(Math.abs(link.width - 2 * widths.get(JSON.stringify([link.source, link.target, link.kind]))!)).toBeLessThan(0.101);
+      }
     }
     const after = await renderedNodes(page);
     expect(after.map(node => ({ id: node.id, world: node.world, x: node.x, y: node.y })))

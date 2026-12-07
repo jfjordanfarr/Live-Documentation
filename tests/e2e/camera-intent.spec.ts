@@ -954,6 +954,6 @@ test("default arrival on graph.ts holds the focused card inside the frame even w
   const leftmost = await page.evaluate(() => Math.min(...[...document.querySelectorAll<HTMLElement>("#map-container .node-card")].map(el => el.getBoundingClientRect().left)));
   expect(leftmost - frame.left, "no wide empty void left of the leftmost card while cards overflow on the right").toBeLessThan(90);
   // Handle cells switched from under-name to beside-name on arrival pull-back: the legend must keep their kinds.
-  await expect(page.locator("#local-legend-kinds .legend-word")).toHaveText(["Implementation", "Test"]);
+  await expect(page.locator("#local-legend-kinds .legend-word")).toHaveText(["Implementation", "Test", "Asset", "Document"]);
   await context.close();
 });

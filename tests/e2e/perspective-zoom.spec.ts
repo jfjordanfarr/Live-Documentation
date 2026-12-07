@@ -275,7 +275,7 @@ test("native symbol wires gather by file pair and directory shells reverse their
     // The sampler stands before the click and records every frame from the layer's first to its last: installed after
     // four round trips to a page busy drawing the transition, it could miss the fold window entirely (2026-11-05).
     const recording = page.evaluate(async () => {
-      const samples: Array<{ fold: number; root: number; children: number[] }> = [];
+      const samples: Array<{ fold: number; root: number; children: number[]; childDirs: string[] }> = [];
       let wires = 0, pairs = 0;
       await new Promise<void>(resolve => {
         let seen = false;
@@ -287,7 +287,12 @@ test("native symbol wires gather by file pair and directory shells reverse their
           pairs = Number(layer.dataset.filePairs);
           const root = layer.querySelector<HTMLElement>('[data-transition-directory=""]')!;
           const children = [...layer.querySelectorAll<HTMLElement>('[data-depth="1"]')];
-          samples.push({ fold: Number(layer.dataset.wireFold), root: Number(root.style.opacity), children: children.map(child => Number(child.style.opacity)) });
+          samples.push({
+            fold: Number(layer.dataset.wireFold),
+            root: Number(root.style.opacity),
+            children: children.map(child => Number(child.style.opacity)),
+            childDirs: children.map(child => child.dataset.transitionDirectory ?? "")
+          });
           requestAnimationFrame(sample);
         }; requestAnimationFrame(sample);
       });
@@ -300,7 +305,10 @@ test("native symbol wires gather by file pair and directory shells reverse their
     expect(pairs).toBeLessThan(nativeWires);
     expect(frames.length).toBeGreaterThan(5);
     expect(frames.some(frame => frame.fold > 0 && frame.fold < 1)).toBe(true);
-    expect(frames.every(frame => frame.children.length === 2 && frame.children.every(child => child >= frame.root))).toBe(true);
+    expect(frames.every(frame => frame.children.length >= 2
+      && frame.childDirs.includes("scripts/slopcop")
+      && frame.childDirs.includes("packages/engine/src/tooling")
+      && frame.children.every(child => child >= frame.root))).toBe(true);
     if (button === "2D") {
       expect(frames.some(frame => frame.root === 0 && frame.children.some(child => child > 0))).toBe(true);
     }

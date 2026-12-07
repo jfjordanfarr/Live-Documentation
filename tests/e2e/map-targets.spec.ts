@@ -113,11 +113,14 @@ async function census(page: Page): Promise<Census> {
       const l = walk(-1, 0), r = walk(1, 0), u = walk(0, -1), d = walk(0, 1);
       const across = l + r, down = u + d;
       // A press area larger than its box takes no drag that begins on another element's words (the owner copies text
-      // out of cards; a drag that began on a hit box laid over a name selected nothing, 2026-12-02).
+      // out of cards; a drag that began on a hit box laid over a name selected nothing, 2026-12-02). Allow 0.5 px for
+      // Chromium's integer-pixel hit-test snapping on subpixel-positioned boxes (e.g. an inline link starting at .283
+      // whose hit test rounds to the shared integer pixel without any expanded ::after press area), matching the 0.5 px
+      // tolerance used for target dimensions and containment below.
       const reached: Array<[number, number]> = [];
       for (let y = Math.ceil(cy - u); y <= cy + d; y++) {
         for (let x = Math.ceil(cx - l); x <= cx + r; x++) {
-          if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) continue;
+          if (x >= rect.left - 0.5 && x <= rect.right + 0.5 && y >= rect.top - 0.5 && y <= rect.bottom + 0.5) continue;
           if (owner(x, y) === element) reached.push([x, y]);
         }
       }
