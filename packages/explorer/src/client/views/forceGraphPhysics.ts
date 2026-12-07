@@ -74,15 +74,18 @@ export interface FieldLift {
  * Per-sphere apical/basal vertical polarity and outward radial X-Z reverse-gravity for 3D Flow (2026-12-07).
  *
  * All three terms are strictly conservative scalar potentials centered per connected component:
- * - Internal Y-gravity scaling (`gravityYScale` in `(0, 1]`) relaxes vertical compression inside connected
- *   components while keeping inter-component translation gravity isotropic (preserving spherical Kuiper belts).
- * - Weighted harmonic layer potential: `U_vert = 0.5 * sum_c sum_{i in c} k_i * ((y_i - yBar_c) - verticalSpan * vertical[i])^2`
- *   with `k_i = verticalStiffness * w_i * |vertical[i]|`. Neutral spheres (`vertical[i] = 0`) feel zero direct layer pull,
- *   inverted seeds feel strong corrective torque, forces self-regulate to zero at the target layer height `±verticalSpan`,
- *   and net vertical force per component is identically zero.
- * - Outward radial X-Z pull (`alpha_i * R^4 / (2 * (R^2 + r_i^2))` relative to each component's X-Z centroid)
- *   pushes exterior doorway nodes outward onto a bounded shell at `~R`, smooth at `r = 0` and decaying as `1/r^3`
- *   outside `R` with exact zero net force per component.
+ * - Internal Y-gravity scaling (`gravityYScale` / per-component `gravityYScales` in `(0, 1]`) relaxes vertical
+ *   compression inside multi-layer connected components while keeping tiny satellites and inter-component translation
+ *   gravity isotropic (preserving spherical Kuiper belts and preventing 1D vertical collapse on small pairs).
+ * - Weighted harmonic layer potential over polarized nodes `P_c = { i in c : vertical[i] != 0 }`:
+ *   `U_vert = 0.5 * sum_c sum_{i in P_c} k_i * ((y_i - yBar_{P_c}) - H_i * vertical[i])^2`
+ *   with `k_i = verticalStiffness * w_i * s_i * |vertical[i]|`. Neutral spheres (`vertical[i] = 0`, such as unit tests,
+ *   docs, and assets) sit outside `P_c` and feel identically zero vertical polarity force (zero artificial downward
+ *   drift from zero-net-force conservation), inverted seeds feel corrective torque, forces self-regulate to zero at
+ *   each component's target layer height `±H_c`, and net vertical force over `P_c` is identically zero.
+ * - Outward radial X-Z pull (`alpha_i * R_i^4 / (2 * (R_i^2 + r_i^2))` relative to each component's X-Z centroid)
+ *   pushes exterior doorway nodes outward onto each component's own bounded shell at `~R_c`, smooth at `r = 0` and
+ *   decaying as `1/r^3` outside `R_c` with exact zero net horizontal force per component.
  */
 export interface FieldPolarity {
   /** Signed vertical polarity in `[-1, +1]`, one per sphere. */
@@ -91,14 +94,24 @@ export interface FieldPolarity {
   outward: Float64Array;
   /** Harmonic vertical layer stiffness per unit `|vertical|` and gravity weight; zero disables vertical polarity. */
   verticalStiffness: number;
-  /** Target apical/basal half-height `H >= 0` in layout units relative to the component's vertical centroid. */
+  /** Target apical/basal half-height `H >= 0` in layout units (fallback when `verticalSpans` is absent). */
   verticalSpan: number;
-  /** Internal component Y-axis gravity multiplier in `(0, 1]`; `1` is isotropic gravity. */
+  /** Optional per-sphere component target half-height `H_c >= 0`, one per sphere. */
+  verticalSpans?: Float64Array;
+  /** Optional per-sphere vertical stiffness multiplier `>= 0` (e.g. incident spring weight), one per sphere; defaults to `1`. */
+  verticalWeights?: Float64Array;
+  /** Internal component Y-axis gravity multiplier in `(0, 1]` (fallback when `gravityYScales` is absent). */
   gravityYScale: number;
+  /** Optional per-sphere component Y-axis gravity multiplier in `(0, 1]` (constant per connected component). */
+  gravityYScales?: Float64Array;
   /** Base core outward X-Z reverse-gravity coefficient per unit gravity weight; zero disables outward pull. */
   outwardCoeff: number;
-  /** Characteristic outer X-Z envelope radius `R > 0` where outward pull smoothly rolls off. */
+  /** Characteristic outer X-Z envelope radius `R > 0` (fallback when `outwardRadii` is absent). */
   outwardRadius: number;
+  /** Optional per-sphere component outer X-Z envelope radius `R_c > 0`, one per sphere. */
+  outwardRadii?: Float64Array;
+  /** Optional per-sphere outward stiffness multiplier `>= 0`, one per sphere; defaults to `1`. */
+  outwardWeights?: Float64Array;
 }
 
 /** The field's constants, read from the tuning. */
@@ -245,6 +258,21 @@ export class SpatialField {
         && Number.isFinite(polarity.outwardRadius) && polarity.outwardRadius > 0
         && Number.isFinite(polarity.gravityYScale) && polarity.gravityYScale > 0 && polarity.gravityYScale <= 1)) {
         throw new Error("Polarity field constants must be finite, nonnegative, with positive outward radius and gravityYScale in (0, 1].");
+      }
+      if (polarity.verticalSpans && (polarity.verticalSpans.length !== radii.length || !polarity.verticalSpans.every(value => Number.isFinite(value) && value >= 0))) {
+        throw new Error("Per-sphere vertical polarity spans must be finite and nonnegative, one per sphere.");
+      }
+      if (polarity.verticalWeights && (polarity.verticalWeights.length !== radii.length || !polarity.verticalWeights.every(value => Number.isFinite(value) && value >= 0))) {
+        throw new Error("Per-sphere vertical polarity weights must be finite and nonnegative, one per sphere.");
+      }
+      if (polarity.gravityYScales && (polarity.gravityYScales.length !== radii.length || !polarity.gravityYScales.every(value => Number.isFinite(value) && value > 0 && value <= 1))) {
+        throw new Error("Per-sphere vertical gravity scales must be finite in (0, 1], one per sphere.");
+      }
+      if (polarity.outwardRadii && (polarity.outwardRadii.length !== radii.length || !polarity.outwardRadii.every(value => Number.isFinite(value) && value > 0))) {
+        throw new Error("Per-sphere outward polarity radii must be finite and positive, one per sphere.");
+      }
+      if (polarity.outwardWeights && (polarity.outwardWeights.length !== radii.length || !polarity.outwardWeights.every(value => Number.isFinite(value) && value >= 0))) {
+        throw new Error("Per-sphere outward polarity weights must be finite and nonnegative, one per sphere.");
       }
     }
     for (const value of [settings.charge, settings.gravity, settings.collisionGap, settings.collisionStiffness, settings.tether, settings.approximation]) {
@@ -584,7 +612,7 @@ export class SpatialField {
           if (gi > gravityStiffness) gravityStiffness = gi;
         }
       }
-      if (separation === 0 && gravityYScale === 1) {
+      if (separation === 0 && gravityYScale === 1 && !polarity?.gravityYScales) {
         if (gWeight) {
           for (let i = 0; i < this.count; i++) {
             const g = gravity * gWeight[i], a = 3 * i;
@@ -601,13 +629,15 @@ export class SpatialField {
         }
       } else {
         const commonCoeff = gravity * (1 - separation);
+        const yScales = polarity?.gravityYScales;
         for (const group of this.groups()) {
           let weightSum = 0;
           if (gWeight) for (const i of group) weightSum += gWeight[i];
           else weightSum = group.length;
           if (!(weightSum > 0)) continue;
+          const groupYScale = yScales ? yScales[group[0]] : gravityYScale;
           for (let axis = 0; axis < 3; axis++) {
-            const localScale = axis === 1 ? gravityYScale : 1;
+            const localScale = axis === 1 ? groupYScale : 1;
             let mean = 0;
             for (const i of group) mean += (gWeight ? gWeight[i] : 1) * x[3 * i + axis];
             mean /= weightSum;
@@ -627,33 +657,54 @@ export class SpatialField {
       const gWeight = this.gravityWeight;
       const vStiff = polarity.verticalStiffness;
       const vSpan = polarity.verticalSpan;
+      const vSpans = polarity.verticalSpans;
+      const vWeights = polarity.verticalWeights;
       const oCoeff = polarity.outwardCoeff;
-      const r2 = polarity.outwardRadius * polarity.outwardRadius;
-      const r4 = r2 * r2;
+      const oRadius = polarity.outwardRadius;
+      const oRadii = polarity.outwardRadii;
+      const oWeights = polarity.outwardWeights;
       for (const group of this.groups()) {
         if (group.length < 2) continue;
         const invN = 1 / group.length;
         if (vStiff > 0) {
+          let polarizedCount = 0;
           let meanY = 0;
-          for (const i of group) meanY += x[3 * i + 1];
-          meanY *= invN;
-          let sumFy = 0;
           for (const i of group) {
-            const pi = polarity.vertical[i];
-            if (pi === 0) continue;
-            const w = gWeight ? gWeight[i] : 1;
-            const ki = vStiff * w * Math.abs(pi);
-            const err = (x[3 * i + 1] - meanY) - vSpan * pi;
-            if (measureEnergy) energy += 0.5 * ki * err * err;
-            const fy = -ki * err;
-            out[3 * i + 1] += fy;
-            sumFy += fy;
-            const perMass = ki / (this.mass ? this.mass[i] : 1);
-            if (perMass > polarityStiffness) polarityStiffness = perMass;
+            if (polarity.vertical[i] !== 0) {
+              meanY += x[3 * i + 1];
+              polarizedCount++;
+            }
           }
-          if (sumFy !== 0) {
-            const meanFy = sumFy * invN;
-            for (const i of group) out[3 * i + 1] -= meanFy;
+          if (polarizedCount >= 2) {
+            meanY /= polarizedCount;
+            let sumFy = 0;
+            let maxPerMass = 0;
+            let sumK = 0;
+            for (const i of group) {
+              const pi = polarity.vertical[i];
+              if (pi === 0) continue;
+              const w = gWeight ? gWeight[i] : 1;
+              const sw = vWeights ? vWeights[i] : 1;
+              const ki = vStiff * w * sw * Math.abs(pi);
+              if (!(ki > 0)) continue;
+              const span = vSpans ? vSpans[i] : vSpan;
+              const err = (x[3 * i + 1] - meanY) - span * pi;
+              if (measureEnergy) energy += 0.5 * ki * err * err;
+              const fy = -ki * err;
+              out[3 * i + 1] += fy;
+              sumFy += fy;
+              sumK += ki;
+              const perMass = ki / (this.mass ? this.mass[i] : 1);
+              if (perMass > maxPerMass) maxPerMass = perMass;
+            }
+            if (sumFy !== 0) {
+              const meanFy = sumFy / polarizedCount;
+              for (const i of group) {
+                if (polarity.vertical[i] !== 0) out[3 * i + 1] -= meanFy;
+              }
+            }
+            const compStiff = this.mass ? maxPerMass + sumK / polarizedCount : maxPerMass;
+            if (compStiff > polarityStiffness) polarityStiffness = compStiff;
           }
         }
         if (oCoeff > 0) {
@@ -661,11 +712,17 @@ export class SpatialField {
           for (const i of group) { cx += x[3 * i]; cz += x[3 * i + 2]; }
           cx *= invN; cz *= invN;
           let sumPx = 0, sumPz = 0;
+          let maxAlphaPerMass = 0;
+          let sumAlpha = 0;
           for (const i of group) {
             const oi = polarity.outward[i];
             if (!(oi > 0)) continue;
             const w = gWeight ? gWeight[i] : 1;
-            const alpha = oCoeff * w * oi;
+            const sw = oWeights ? oWeights[i] : 1;
+            const alpha = oCoeff * w * sw * oi;
+            if (!(alpha > 0)) continue;
+            const r = oRadii ? oRadii[i] : oRadius;
+            const r2 = r * r, r4 = r2 * r2;
             const dx = x[3 * i] - cx, dz = x[3 * i + 2] - cz;
             const denom = r2 + dx * dx + dz * dz;
             if (measureEnergy) energy += (alpha * r4) / (2 * denom);
@@ -675,8 +732,9 @@ export class SpatialField {
             out[3 * i + 2] += pz;
             sumPx += px;
             sumPz += pz;
+            sumAlpha += alpha;
             const perMass = alpha / (this.mass ? this.mass[i] : 1);
-            if (perMass > polarityStiffness) polarityStiffness = perMass;
+            if (perMass > maxAlphaPerMass) maxAlphaPerMass = perMass;
           }
           if (sumPx !== 0 || sumPz !== 0) {
             const meanPx = sumPx * invN, meanPz = sumPz * invN;
@@ -685,6 +743,8 @@ export class SpatialField {
               out[3 * i + 2] -= meanPz;
             }
           }
+          const outStiff = this.mass ? maxAlphaPerMass + sumAlpha * invN : maxAlphaPerMass;
+          if (outStiff > polarityStiffness) polarityStiffness = outStiff;
         }
       }
     }

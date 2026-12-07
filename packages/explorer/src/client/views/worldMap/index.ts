@@ -9,6 +9,7 @@ import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/documen
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import { WorldMapController, type WorldLayout, type WorldMapApi, type WorldMapOptions } from "./controller";
+import type { Shape } from "./layout";
 import { buildWorldModel } from "./model";
 
 export type { OpenedDoor, OpenedThing, WorldLayout } from "./controller";
@@ -37,8 +38,8 @@ export interface WorldMapViewOptions {
 export interface WorldMapView {
   render: () => void;
   dispose: () => void;
-  /** The board's things that have a folder, by their board names: what a path asked on the board can run between. */
-  things: ReadonlyArray<{ name: string; folder: string }>;
+  /** The board's things that have a folder, by their board names and World Map primitive shape. */
+  things: ReadonlyArray<{ name: string; folder: string; shape: Shape }>;
   /** The board's active layout (`"structure"` or `"flow"`). */
   layout: () => WorldLayout;
   /** Draws the pinned panel again, for a setting that changes what it offers. */
@@ -83,7 +84,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       controller = null;
       rendered = false;
     },
-    things: model.pieces.flatMap((piece) => (piece.folder ? [{ name: piece.name, folder: piece.folder }] : [])),
+    things: model.pieces.flatMap((piece) => (piece.folder ? [{ name: piece.name, folder: piece.folder, shape: piece.shape }] : [])),
     layout: () => controller?.currentLayout() ?? "flow",
     refresh: () => controller?.redrawPanel(),
     get api() {

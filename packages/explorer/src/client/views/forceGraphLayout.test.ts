@@ -1407,4 +1407,65 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
     const yBase = (byId.get("baseA.cs")!.y! + byId.get("baseB.cs")!.y!) / 2;
     expect(yDoors - yBase).toBeGreaterThan(100);
   });
+
+  it("scales polarity per connected component so tiny satellites stay calm beside large graphs and neutral tests never drift downward", () => {
+    // Large 25-node main component + tiny 2-node satellite + neutral tests wired to apical doors.
+    const mainNodes: SpatialNode[] = [
+      node("trunk.ts", 20),
+      ...Array.from({ length: 12 }, (_, i) => node(`mid-${i}.ts`, 3)),
+      ...Array.from({ length: 8 }, (_, i) => node(`door-${i}.ts`, 2)),
+      ...Array.from({ length: 4 }, (_, i) => ({ ...node(`door-${i}.test.ts`, 0), archetype: "test" }))
+    ];
+    const satNodes: SpatialNode[] = [node("sat-top.ts", 2), node("sat-base.ts", 2)];
+    const allNodes = [...mainNodes, ...satNodes];
+    const allLinks: SpatialLink[] = [
+      ...Array.from({ length: 12 }, (_, i) => ({ source: `mid-${i}.ts`, target: "trunk.ts", count: 2 })),
+      ...Array.from({ length: 8 }, (_, i) => ({ source: `door-${i}.ts`, target: `mid-${i % 12}.ts`, count: 2 })),
+      ...Array.from({ length: 8 }, (_, i) => ({ source: `door-${i}.ts`, target: "trunk.ts", count: 1 })),
+      ...Array.from({ length: 4 }, (_, i) => ({ source: `door-${i}.test.ts`, target: `door-${i}.ts`, count: 2 })),
+      { source: "sat-top.ts", target: "sat-base.ts", count: 1 }
+    ];
+    const polMap = new Map<string, SpatialNodePolarity>([
+      ["trunk.ts", { vertical: -0.95, outward: 0, door: 0 }],
+      ...Array.from({ length: 12 }, (_, i): [string, SpatialNodePolarity] => [`mid-${i}.ts`, { vertical: 0.1, outward: 0, door: 0 }]),
+      ...Array.from({ length: 8 }, (_, i): [string, SpatialNodePolarity] => [`door-${i}.ts`, { vertical: 0.9, outward: 0.85, door: 0.85 }]),
+      ["sat-top.ts", { vertical: 0.6, outward: 0.3, door: 0 }],
+      ["sat-base.ts", { vertical: -0.6, outward: 0, door: 0 }]
+    ]);
+
+    const field = spatialFieldOf(allNodes, allLinks, tuning, "flow", undefined, [], undefined, {
+      of: n => polMap.get(n.id),
+      settings: FLOW_POLARITY_PRESETS.hyphae
+    });
+    const fp = field.polarity!;
+    const trunkIdx = 0;
+    const satIdx = allNodes.length - 2;
+    // Per-component scale: 2-node satellite gets a dramatically smaller verticalSpan and isotropic Y gravity (1.0).
+    expect(fp.verticalSpans![satIdx]).toBeLessThan(fp.verticalSpans![trunkIdx] * 0.4);
+    expect(fp.gravityYScales![satIdx]).toBe(1);
+    expect(fp.gravityYScales![trunkIdx]).toBeLessThan(1);
+    // High-fan-in trunk receives higher vertical structural weight than a 1-edge satellite leaf.
+    expect(fp.verticalWeights![trunkIdx]).toBeGreaterThan(fp.verticalWeights![satIdx] * 3);
+
+    const settled = easeSpatialLayout(allNodes, allLinks, tuning, "flow", {
+      reveal: { asked: new Set(allNodes.map(n => n.id)) },
+      polarity: { of: n => polMap.get(n.id), settings: FLOW_POLARITY_PRESETS.hyphae }
+    });
+    expect(settled.still).toBe(true);
+    const byId = new Map(settled.nodes.map(n => [n.id, n]));
+    // 2-node satellite stays calm (total Y span under 200 units, never stretched into a giant skewer).
+    const satDY = Math.abs(byId.get("sat-top.ts")!.y! - byId.get("sat-base.ts")!.y!);
+    expect(satDY).toBeLessThan(200);
+    // Neutral tests stay near their tested apical doors (never shoved straight down toward the basal trunk).
+    const trunkY = byId.get("trunk.ts")!.y!;
+    let meanTestY = 0;
+    let meanDoorY = 0;
+    for (let i = 0; i < 4; i++) {
+      meanTestY += byId.get(`door-${i}.test.ts`)!.y! / 4;
+      meanDoorY += byId.get(`door-${i}.ts`)!.y! / 4;
+    }
+    expect(meanDoorY).toBeGreaterThan(trunkY + 120);
+    expect(Math.abs(meanTestY - meanDoorY)).toBeLessThan(120);
+    expect(meanTestY).toBeGreaterThan(trunkY + 80);
+  });
 });

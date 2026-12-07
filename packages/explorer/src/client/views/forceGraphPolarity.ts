@@ -28,7 +28,7 @@ import {
   SQL_OBJECT_KINDS
 } from "@live-documentation/engine/live-docs/openings";
 
-import type { ExplorerPublicSymbol } from "../../shared/types";
+import type { ExplorerEntryPoint, ExplorerPublicSymbol } from "../../shared/types";
 import { isCodeArchetype } from "../types";
 
 /** Per-node apical/basal and outward radial polarity profile for 3D Flow. */
@@ -37,7 +37,7 @@ export interface SpatialNodePolarity {
   vertical: number;
   /** Outward radial `X-Z` weight in `[0, 1]`: strongest on World Map doorways and top entry consumers. */
   outward: number;
-  /** Direct exterior World Map doorway weight in `[0, 1]` (`1` route/service-contract, `0.65` address, `0` none). */
+  /** Direct exterior doorway weight in `[0, 1]` (`1` route/service-contract, `0.85` command/program/declared entry, `0.65` address, `0.55` module entry, `0` none). */
   door: number;
 }
 
@@ -61,9 +61,9 @@ export interface FlowPolaritySettings {
 /** Concrete parameter presets for baseline (`off`) and the three explored 3D Flow polarity regimes. */
 export const FLOW_POLARITY_PRESETS: Readonly<Record<FlowPolarityPreset, FlowPolaritySettings>> = {
   off: { verticalStrength: 0, verticalSpan: 0, gravityYScale: 1, outwardStrength: 0, outwardRadiusScale: 1 },
-  gentle: { verticalStrength: 3.0, verticalSpan: 1.35, gravityYScale: 0.78, outwardStrength: 5.5, outwardRadiusScale: 1.2 },
-  hyphae: { verticalStrength: 5.0, verticalSpan: 1.95, gravityYScale: 0.55, outwardStrength: 8.0, outwardRadiusScale: 1.35 },
-  outward: { verticalStrength: 2.0, verticalSpan: 1.2, gravityYScale: 0.85, outwardStrength: 12.0, outwardRadiusScale: 1.5 }
+  gentle: { verticalStrength: 3.0, verticalSpan: 0.92, gravityYScale: 0.84, outwardStrength: 2.4, outwardRadiusScale: 1.15 },
+  hyphae: { verticalStrength: 5.2, verticalSpan: 1.32, gravityYScale: 0.68, outwardStrength: 4.4, outwardRadiusScale: 1.28 },
+  outward: { verticalStrength: 2.4, verticalSpan: 0.72, gravityYScale: 0.88, outwardStrength: 6.2, outwardRadiusScale: 1.4 }
 };
 
 /** Neutral zero-polarity profile shared by directory hubs, isolates, tests, docs, and Structure mode. */
@@ -76,6 +76,7 @@ export interface PolarityNodeInput {
   directoryPath?: string;
   shellFiles?: number;
   publicSymbolsExtended?: readonly ExplorerPublicSymbol[];
+  entries?: readonly ExplorerEntryPoint[];
 }
 
 /** Minimal directed or bidirectional link shape read by {@link computeFilePolarities} and {@link aggregateShellPolarities}. */
@@ -100,10 +101,11 @@ export interface PolarityShellInput {
 }
 
 const PRIMARY_EXTERIOR_DOOR_KINDS: ReadonlySet<string> = new Set([ROUTE_KIND, SERVICE_CONTRACT_KIND]);
+const PRIMARY_ENTRY_REASONS: ReadonlySet<string> = new Set(["command", "program", "declared"]);
 const SPRING_RANK_LAMBDA = 0.25;
 const SPRING_RANK_ITERATIONS = 40;
 const MIN_RMS_SCALE = 0.75;
-const MIN_FIELD_RADIUS = 160;
+const MIN_FIELD_RADIUS = 40;
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 const endpointId = (end: string | { id: string }): string => (typeof end === "string" ? end : end.id);
@@ -112,24 +114,41 @@ const isReferenceEdge = (kind: string | undefined): boolean =>
   kind !== "containment" && kind !== "related-doc" && kind !== "cited-by";
 
 /**
- * Exterior World Map doorway weight for a file's documented symbols (`0`, `0.65`, or `1`).
+ * Exterior doorway weight for a file's documented symbols and canonical non-tooling entry points (`0`..`1`).
  *
- * Counts served external openings (`route`, hosted `service-contract`, or other non-SQL `openings`) at `1.0`
- * and hosted `address` endpoint bindings at `0.65`. Database objects (`SQL_OBJECT_KINDS`: tables, views,
- * procedures, functions, sequences, SQL types) and unhosted shared-library `contracts` return `0` because
- * databases sit beneath services as basal foundations and shared contracts do not host an entry door.
+ * - True non-SQL served external openings (`route`, hosted `service-contract`, or other non-SQL `openings`): `1.0`
+ * - Canonical non-tooling user/app entry doors (`command`, `program`, `declared`): `0.85`
+ * - Hosted `address` endpoint bindings: `0.65`
+ * - Canonical package library `module` entry surfaces: `0.55`
+ * - Database objects (`SQL_OBJECT_KINDS`: tables, views, procedures, functions, sequences, SQL types) and
+ *   unhosted shared-library `contracts`: `0` (basal foundations).
  */
-export function exteriorDoorWeight(symbols: readonly ExplorerPublicSymbol[] | undefined): number {
-  if (!symbols?.length) return 0;
+export function exteriorDoorWeight(
+  symbols: readonly ExplorerPublicSymbol[] | undefined,
+  entries?: readonly ExplorerEntryPoint[]
+): number {
   let weight = 0;
-  for (const symbol of symbols) {
-    for (const opening of symbol.openings ?? []) {
-      if (SQL_OBJECT_KINDS.has(opening.kind)) continue;
-      weight = Math.max(weight, opening.kind === ADDRESS_KIND ? 0.65 : 1);
+  let hasSqlSymbol = false;
+  if (symbols?.length) {
+    for (const symbol of symbols) {
+      for (const opening of symbol.openings ?? []) {
+        if (SQL_OBJECT_KINDS.has(opening.kind)) {
+          hasSqlSymbol = true;
+          continue;
+        }
+        weight = Math.max(weight, opening.kind === ADDRESS_KIND ? 0.65 : 1);
+      }
+      if (symbol.kind) {
+        if (SQL_OBJECT_KINDS.has(symbol.kind)) hasSqlSymbol = true;
+        else if (PRIMARY_EXTERIOR_DOOR_KINDS.has(symbol.kind)) weight = Math.max(weight, 1);
+        else if (symbol.kind === ADDRESS_KIND) weight = Math.max(weight, 0.65);
+      }
     }
-    if (symbol.kind) {
-      if (PRIMARY_EXTERIOR_DOOR_KINDS.has(symbol.kind)) weight = Math.max(weight, 1);
-      else if (symbol.kind === ADDRESS_KIND) weight = Math.max(weight, 0.65);
+  }
+  if (entries?.length && !(weight === 0 && hasSqlSymbol)) {
+    for (const entry of entries) {
+      if (PRIMARY_ENTRY_REASONS.has(entry.reason)) weight = Math.max(weight, 0.85);
+      else if (entry.reason === "module") weight = Math.max(weight, 0.55);
     }
   }
   return weight;
@@ -238,7 +257,7 @@ export function computeFilePolarities(
   const result = new Map<string, SpatialNodePolarity>();
   for (let u = 0; u < n; u++) {
     const node = codeNodes[u];
-    const door = exteriorDoorWeight(node.publicSymbolsExtended);
+    const door = exteriorDoorWeight(node.publicSymbolsExtended, node.entries);
     const totalDeg = inDeg[u] + outDeg[u];
     if (totalDeg === 0 && door === 0) continue;
 
@@ -254,9 +273,11 @@ export function computeFilePolarities(
       : rankNorm * 0.82;
     const topoVertical = clamp(rawTopo, -1, 1);
 
-    const vertical = door > 0
+    const vertical = door >= 0.65
       ? clamp(Math.max(topoVertical, 0.55 * door + 0.45 * Math.max(0, rankNorm)) + 0.15 * door, -1, 1)
-      : topoVertical;
+      : door > 0
+        ? clamp(topoVertical + 0.55 * door, -1, 1)
+        : topoVertical;
 
     let outward: number;
     if (door > 0) {
@@ -371,7 +392,10 @@ export function aggregateShellPolarities(
     const meanOut = polarizedFiles > 0 ? sumOut / polarizedFiles : 0;
     const doorShare = polarizedFiles > 0 ? doorFiles / polarizedFiles : 0;
     const macroRank = macroDeg[i] > 0 ? Math.tanh(macroHeight[i] / (1.35 * macroRms)) : 0;
-    const doorBoost = maxDoor > 0 ? 0.3 * maxDoor * Math.min(1, 0.5 + 4 * doorShare) : 0;
+    // Gate shell doorway lift/outwardness by doorway concentration so a single stray script inside a
+    // 150-file foundation community does not falsely turn the basal core into an exterior doorway shell.
+    const effectiveDoor = maxDoor * Math.min(1, doorShare * 10);
+    const doorBoost = effectiveDoor > 0 ? 0.3 * effectiveDoor : 0;
 
     const vertical = hasMacroEdges && macroDeg[i] > 0
       ? clamp(0.55 * macroRank + 0.45 * meanV + doorBoost, -1, 1)
@@ -379,7 +403,7 @@ export function aggregateShellPolarities(
 
     const outward = clamp(
       Math.max(
-        0.75 * maxDoor,
+        0.75 * effectiveDoor,
         meanOut,
         hasMacroEdges && macroRank > 0.25 ? (macroRank - 0.25) * 0.65 : 0
       ),
@@ -387,8 +411,8 @@ export function aggregateShellPolarities(
       1
     );
 
-    if (Math.abs(vertical) > 1e-6 || outward > 1e-6 || maxDoor > 0) {
-      result.set(shell.id, { vertical, outward, door: maxDoor });
+    if (Math.abs(vertical) > 1e-6 || outward > 1e-6 || effectiveDoor > 0) {
+      result.set(shell.id, { vertical, outward, door: effectiveDoor });
     }
   }
   return result;

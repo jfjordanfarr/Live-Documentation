@@ -98,6 +98,18 @@ export interface ExplorerPublicSymbol {
 }
 
 /**
+ * Canonical non-tooling entry point carried from a file's Live Doc (`Entry:` lines).
+ *
+ * Keeps external entry doors that are not already represented as symbol openings (`declared`, `module`,
+ * `command`, `program`), while excluding `tooling` (manifests and compiler/runner configs) and `opening`
+ * (which already travels on {@link ExplorerNodePayload.publicSymbolsExtended}).
+ */
+export interface ExplorerEntryPoint {
+    reason: "declared" | "module" | "command" | "program";
+    command?: string;
+}
+
+/**
  * The full payload for a single node in the explorer graph.
  *
  * Serialised to JSON by the explorer HTTP server and consumed by the client
@@ -141,6 +153,8 @@ export interface ExplorerNodePayload {
     unreadLines?: string;
     /** Size of the source file in bytes, carried from its Live Doc; absent when unknown. */
     fileBytes?: number;
+    /** Canonical non-tooling entry points carried from the file's Live Doc; absent when empty. */
+    entries?: readonly ExplorerEntryPoint[];
 }
 
 /**

@@ -43,7 +43,33 @@ describe("3D Flow apical/basal polarity model (forceGraphPolarity.ts)", () => {
     for (const kind of ["table", "view", "procedure", "sql-function", "sequence", "sql-type"]) {
       expect(exteriorDoorWeight([{ name: "dbo.Payment", kind }]), kind).toBe(0);
       expect(exteriorDoorWeight([{ name: "dbo.Payment", kind: "class", openings: [{ name: "dbo.Payment", kind }] }]), `opening:${kind}`).toBe(0);
+      // Even if tagged with an entry, pure SQL object scripts stay basal (0)
+      expect(exteriorDoorWeight([{ name: "dbo.Payment", kind }], [{ reason: "declared" }]), `sql+entry:${kind}`).toBe(0);
     }
+    // Canonical non-tooling entry points: command / program / declared -> 0.85, module -> 0.55
+    expect(exteriorDoorWeight(undefined, [{ reason: "command", command: "live-docs:generate" }])).toBe(0.85);
+    expect(exteriorDoorWeight([], [{ reason: "program" }])).toBe(0.85);
+    expect(exteriorDoorWeight([], [{ reason: "declared" }])).toBe(0.85);
+    expect(exteriorDoorWeight([], [{ reason: "module" }])).toBe(0.55);
+    // Precedence: route (1.0) > command (0.85) > address (0.65) > module (0.55)
+    expect(
+      exteriorDoorWeight(
+        [{ name: "Post", kind: "method", openings: [{ name: "POST api/pay", kind: "route" }] }],
+        [{ reason: "command", command: "serve" }]
+      )
+    ).toBe(1);
+    expect(
+      exteriorDoorWeight(
+        [{ name: "net.tcp://hub", kind: "address" }],
+        [{ reason: "command", command: "host" }]
+      )
+    ).toBe(0.85);
+    expect(
+      exteriorDoorWeight(
+        [{ name: "net.tcp://hub", kind: "address" }],
+        [{ reason: "module" }]
+      )
+    ).toBe(0.65);
   });
 
   it("stratifies a layered chain monotonically from apical doors down to basal foundations and keeps directory hubs/tests/docs/isolates neutral", () => {
@@ -138,11 +164,71 @@ describe("3D Flow apical/basal polarity model (forceGraphPolarity.ts)", () => {
     );
     expect(cycle.size).toBe(0);
 
-    // Characteristic radius grows monotonically with node count and sphere radii
+    // Characteristic radius reflects true component packing without inflating tiny components
     const small = characteristicFieldRadius([4, 4, 4], 110);
     const large = characteristicFieldRadius(new Array(200).fill(8), 110);
-    expect(small).toBeGreaterThanOrEqual(160);
-    expect(large).toBeGreaterThan(small * 1.5);
+    expect(small).toBeGreaterThanOrEqual(40);
+    expect(small).toBeLessThan(120);
+    expect(large).toBeGreaterThan(small * 3);
+  });
+
+  it("lifts CLI command and declared app entries to apical doorway weight while keeping foundational module exports ordered", () => {
+    const nodes: PolarityNodeInput[] = [
+      file("scripts/live-docs/generate.ts", { entries: [{ reason: "command", command: "live-docs:generate" }] }),
+      file("packages/explorer/src/client/index.ts", { entries: [{ reason: "declared" }] }),
+      file("packages/stored-form/src/storedForm.ts", { entries: [{ reason: "module" }] }),
+      file("packages/engine/src/live-docs/coreTypes.ts"),
+      file("packages/explorer/src/client/stored-scan.ts")
+    ];
+    const links: PolarityLinkInput[] = [
+      { source: "scripts/live-docs/generate.ts", target: "packages/engine/src/live-docs/coreTypes.ts", forward: 2, backward: 0 },
+      { source: "packages/explorer/src/client/index.ts", target: "packages/explorer/src/client/stored-scan.ts", forward: 3, backward: 0 },
+      { source: "packages/explorer/src/client/stored-scan.ts", target: "packages/stored-form/src/storedForm.ts", forward: 4, backward: 0 },
+      { source: "packages/explorer/src/client/stored-scan.ts", target: "packages/engine/src/live-docs/coreTypes.ts", forward: 2, backward: 0 }
+    ];
+    const pol = computeFilePolarities(nodes, links);
+    const gen = pol.get("scripts/live-docs/generate.ts")!;
+    const idx = pol.get("packages/explorer/src/client/index.ts")!;
+    const mod = pol.get("packages/stored-form/src/storedForm.ts")!;
+    const core = pol.get("packages/engine/src/live-docs/coreTypes.ts")!;
+
+    expect(gen.door).toBe(0.85);
+    expect(idx.door).toBe(0.85);
+    expect(mod.door).toBe(0.55);
+    expect(core.door).toBe(0);
+    expect(gen.vertical).toBeGreaterThan(0.65);
+    expect(idx.vertical).toBeGreaterThan(0.75);
+    expect(gen.outward).toBeGreaterThan(0.65);
+    expect(idx.outward).toBeGreaterThan(0.65);
+    expect(core.vertical).toBeLessThan(-0.5);
+    // Pure library module entry stays clearly below app/CLI entry doors
+    expect(mod.vertical).toBeLessThan(idx.vertical - 0.3);
+  });
+
+  it("gates shell doorway boost by doorway concentration so one stray script in a large foundation community does not invert the core", () => {
+    const coreFiles = Array.from({ length: 40 }, (_, i) => file(`core/m${i}.ts`));
+    const strayScript = file("scripts/one-off.ts", { entries: [{ reason: "command", command: "one-off" }] });
+    const appFiles = [
+      file("app/index.ts", { entries: [{ reason: "declared" }] }),
+      file("app/cli.ts", { entries: [{ reason: "command", command: "cli" }] }),
+      file("app/view.ts")
+    ];
+    const links: PolarityLinkInput[] = [
+      ...coreFiles.map((c, i) => ({ source: appFiles[i % appFiles.length].id, target: c.id, forward: 2, backward: 0 })),
+      { source: "scripts/one-off.ts", target: "core/m0.ts", forward: 1, backward: 0 }
+    ];
+    const filePol = computeFilePolarities([...coreFiles, strayScript, ...appFiles], links);
+    const shells = [
+      { id: "comm:app", files: appFiles.map(f => f.id) },
+      { id: "comm:core", files: [...coreFiles.map(f => f.id), strayScript.id] }
+    ];
+    const macroLinks: PolarityLinkInput[] = [{ source: "comm:app", target: "comm:core", forward: 9, backward: 0 }];
+    const agg = aggregateShellPolarities(shells, filePol, macroLinks);
+    expect(agg.get("comm:app")!.door).toBeCloseTo(0.85, 6);
+    expect(agg.get("comm:core")!.door).toBeLessThan(0.25);
+    expect(agg.get("comm:app")!.vertical).toBeGreaterThan(0.5);
+    expect(agg.get("comm:core")!.vertical).toBeLessThan(-0.2);
+    expect(agg.get("comm:app")!.outward).toBeGreaterThan(agg.get("comm:core")!.outward + 0.3);
   });
 
   it("aggregates community macro-shell polarities from constituent files and inter-community directed flow", () => {

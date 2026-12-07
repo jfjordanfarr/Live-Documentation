@@ -202,4 +202,52 @@ describe("the stats' reference total", () => {
     const legacy = projected.nodes.find(node => node.id === "src/legacy.ts")!;
     expect("fileBytes" in legacy).toBe(false);
   });
+
+  it("threads canonical non-tooling entry points onto ExplorerNodePayload and omits tooling, opening, and empty entries", () => {
+    const graph = deriveLiveDocGraph([
+      doc("scripts/generate.ts", {
+        entries: [
+          { reason: "command", command: "live-docs:generate", declarer: { label: "package.json", link: "../package.json.md" } },
+          { reason: "command", command: "livedocs", declarer: { label: "package.json", link: "../package.json.md" } }
+        ]
+      }),
+      doc("src/client/index.ts", {
+        entries: [{ reason: "declared" }]
+      }),
+      doc("src/main.go", {
+        entries: [{ reason: "program", symbol: { name: "main", link: "#symbol-main" } }]
+      }),
+      doc("src/lib.ts", {
+        entries: [
+          { reason: "module", declarer: { label: "package.json", link: "../package.json.md" } },
+          { reason: "opening", symbol: { name: "GET api/ping", link: "#symbol-ping" } }
+        ]
+      }),
+      doc("tsconfig.json", {
+        entries: [{ reason: "tooling" }]
+      }),
+      doc("Gateway/Controller.cs", {
+        entries: [{ reason: "opening", symbol: { name: "POST api/pay", link: "#symbol-post" } }]
+      }),
+      doc("src/helper.ts", {
+        entries: []
+      })
+    ], location);
+
+    const projected = explorerGraphOf(graph);
+    const byId = new Map(projected.nodes.map(node => [node.id, node]));
+
+    expect(byId.get("scripts/generate.ts")?.entries).toEqual([
+      { reason: "command", command: "live-docs:generate" },
+      { reason: "command", command: "livedocs" }
+    ]);
+    expect(byId.get("src/client/index.ts")?.entries).toEqual([{ reason: "declared" }]);
+    expect(byId.get("src/main.go")?.entries).toEqual([{ reason: "program" }]);
+    expect(byId.get("src/lib.ts")?.entries).toEqual([{ reason: "module" }]);
+
+    // Tooling, opening-only, and empty entries omit the field cleanly.
+    expect("entries" in byId.get("tsconfig.json")!).toBe(false);
+    expect("entries" in byId.get("Gateway/Controller.cs")!).toBe(false);
+    expect("entries" in byId.get("src/helper.ts")!).toBe(false);
+  });
 });

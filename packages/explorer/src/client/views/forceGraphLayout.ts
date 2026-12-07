@@ -590,28 +590,82 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
         if (p.vertical !== 0 || p.outward > 0) anySignal = true;
       }
       if (anySignal) {
-        const hasSpring = new Uint8Array(nodes.length);
+        // Compute per-component characteristic radii and incident spring loads so tiny satellite fixtures
+        // never inherit a giant main component's span, while high-fan-in trunks and high-fan-out doors keep
+        // balanced authority against their incident springs.
+        const n = nodes.length;
+        const parent = Uint32Array.from({ length: n }, (_, i) => i);
+        const root = (idx: number): number => {
+          while (parent[idx] !== idx) { parent[idx] = parent[parent[idx]]; idx = parent[idx]; }
+          return idx;
+        };
+        const springLoad = new Float64Array(n);
         for (const s of springs) {
-          if (s.strength > 0) { hasSpring[s.a] = 1; hasSpring[s.b] = 1; }
+          if (s.strength > 0) {
+            parent[root(s.b)] = root(s.a);
+            springLoad[s.a] += s.strength;
+            springLoad[s.b] += s.strength;
+          }
         }
-        const connectedIndices: number[] = [];
-        for (let i = 0; i < nodes.length; i++) if (hasSpring[i]) connectedIndices.push(i);
-        const naturalRadius = characteristicFieldRadius(radii, tuning.linkGap, {
-          charge: tuning.charge,
-          chargeRange: tuning.chargeRange,
-          gravity: tuning.gravity,
-          chargeWeight,
-          gravityWeight,
-          connectedIndices
-        });
+        const comps = new Map<number, number[]>();
+        for (let i = 0; i < n; i++) {
+          const r = root(i);
+          const list = comps.get(r);
+          if (list) list.push(i); else comps.set(r, [i]);
+        }
+        const verticalSpans = new Float64Array(n);
+        const verticalWeights = new Float64Array(n).fill(1);
+        const gravityYScales = new Float64Array(n).fill(1);
+        const outwardRadii = new Float64Array(n).fill(40);
+        const outwardWeights = new Float64Array(n).fill(1);
+        let largestFiles = 0;
+        let primaryVerticalSpan = 0;
+        let primaryOutwardRadius = 40;
+        for (const group of comps.values()) {
+          if (group.length < 2) continue;
+          let effectiveFiles = 0;
+          for (const i of group) effectiveFiles += filesOf(nodes[i], i) ?? 1;
+          const rComp = characteristicFieldRadius(radii, tuning.linkGap, {
+            charge: tuning.charge,
+            chargeRange: tuning.chargeRange,
+            gravity: tuning.gravity,
+            chargeWeight,
+            gravityWeight,
+            connectedIndices: group
+          });
+          // Small 2–10 file satellites receive proportionally calmer vertical headroom and isotropic Y gravity
+          // so pairs and short chains tilt naturally instead of collapsing onto a 1D vertical line.
+          const spanRamp = Math.min(1, 0.55 + 0.45 * Math.min(1, Math.max(0, (effectiveFiles - 2) / 8)));
+          const yRelaxRamp = Math.min(1, Math.max(0, (effectiveFiles - 4) / 12));
+          const compSpan = ps.verticalSpan * rComp * spanRamp;
+          const compYScale = 1 - (1 - ps.gravityYScale) * yRelaxRamp;
+          const compOutRadius = Math.max(40, ps.outwardRadiusScale * rComp);
+          for (const i of group) {
+            verticalSpans[i] = compSpan;
+            gravityYScales[i] = compYScale;
+            outwardRadii[i] = compOutRadius;
+            verticalWeights[i] = 1 + 2.0 * springLoad[i];
+            outwardWeights[i] = 1 + 0.85 * springLoad[i];
+          }
+          if (effectiveFiles >= largestFiles) {
+            largestFiles = effectiveFiles;
+            primaryVerticalSpan = compSpan;
+            primaryOutwardRadius = compOutRadius;
+          }
+        }
         fieldPolarity = {
           vertical,
           outward,
           verticalStiffness: ps.verticalStrength * tuning.gravity,
-          verticalSpan: ps.verticalSpan * naturalRadius,
+          verticalSpan: primaryVerticalSpan,
+          verticalSpans,
+          verticalWeights,
           gravityYScale: ps.gravityYScale,
+          gravityYScales,
           outwardCoeff: ps.outwardStrength * tuning.gravity,
-          outwardRadius: Math.max(80, ps.outwardRadiusScale * naturalRadius)
+          outwardRadius: primaryOutwardRadius,
+          outwardRadii,
+          outwardWeights
         };
       }
     }

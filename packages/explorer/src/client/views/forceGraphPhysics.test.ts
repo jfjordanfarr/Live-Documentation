@@ -1122,6 +1122,68 @@ describe("3D Flow apical/basal polarity and outward radial X-Z pull (2026-12-07)
     expect(meanRxz([0, 1])).toBeLessThan(500);
   });
 
+  it("isolates neutral spheres from vertical polarity reaction forces and stays strictly conservative with per-component spans, weights, and gravityYScales", () => {
+    // Component 0: [0, 1, 2, 3, 4] -> 3 strongly apical doors (0, 1, 2), 1 basal foundation (3), 1 neutral test (4)
+    // Component 1: [5, 6, 7]       -> 1 apical (5), 1 basal (6), 1 neutral test (7) with distinct smaller per-component scale
+    // Isolate:     [8]
+    const { x, radii } = cube(9, 107, 240);
+    const springs: FieldSpring[] = [
+      { a: 0, b: 3, rest: 50, strength: 0.35 },
+      { a: 1, b: 3, rest: 50, strength: 0.35 },
+      { a: 2, b: 3, rest: 50, strength: 0.35 },
+      { a: 4, b: 3, rest: 40, strength: 0.35 },
+      { a: 5, b: 6, rest: 45, strength: 0.3 },
+      { a: 7, b: 6, rest: 45, strength: 0.3 }
+    ];
+    const polarity: FieldPolarity = {
+      vertical: Float64Array.from([0.95, 0.9, 0.85, -0.5, 0, 0.7, -0.6, 0, 0.8]),
+      outward: Float64Array.from([0.9, 0.85, 0.8, 0, 0, 0.5, 0, 0, 0.9]),
+      verticalStiffness: 0.08,
+      verticalSpan: 300,
+      verticalSpans: Float64Array.from([320, 320, 320, 320, 320, 55, 55, 55, 0]),
+      verticalWeights: Float64Array.from([2.5, 2.0, 1.8, 4.0, 1.0, 1.3, 1.6, 1.0, 1.0]),
+      gravityYScale: 0.68,
+      gravityYScales: Float64Array.from([0.68, 0.68, 0.68, 0.68, 0.68, 1.0, 1.0, 1.0, 1.0]),
+      outwardCoeff: 0.07,
+      outwardRadius: 300,
+      outwardRadii: Float64Array.from([340, 340, 340, 340, 340, 75, 75, 75, 40]),
+      outwardWeights: Float64Array.from([2.0, 1.8, 1.5, 1.0, 1.0, 1.2, 1.0, 1.0, 1.0])
+    };
+    const base = new SpatialField(radii, springs, { ...SETTINGS, approximation: 0, charge: 90, gravity: 0.02, componentSeparation: 0.2 }, PARTING);
+    // Keep gravityYScale = 1 in isolation check so we isolate pure vertical polarity force on neutral spheres (4 and 7).
+    const isoPolarity: FieldPolarity = { ...polarity, gravityYScale: 1, gravityYScales: new Float64Array(9).fill(1), outwardCoeff: 0 };
+    const polarizedYOnly = new SpatialField(radii, springs, { ...SETTINGS, approximation: 0, charge: 90, gravity: 0.02, componentSeparation: 0.2 }, PARTING, undefined, undefined, undefined, undefined, undefined, isoPolarity);
+    const fBase = new Float64Array(x.length), fIso = new Float64Array(x.length);
+    base.forces(x, fBase);
+    polarizedYOnly.forces(x, fIso);
+
+    // Neutral tests (4 and 7) feel IDENTICALLY ZERO vertical polarity force despite strong apical/basal imbalance!
+    expect(fIso[3 * 4 + 1] - fBase[3 * 4 + 1]).toBe(0);
+    expect(fIso[3 * 7 + 1] - fBase[3 * 7 + 1]).toBe(0);
+    // Polarized nodes still conserve exact zero net vertical force per component.
+    for (const comp of [[0, 1, 2, 3, 4], [5, 6, 7]]) {
+      let sumY = 0;
+      for (const i of comp) sumY += fIso[3 * i + 1] - fBase[3 * i + 1];
+      expect(Math.abs(sumY)).toBeLessThan(1e-11);
+    }
+
+    // Exact finite-difference energy gradient check with ALL per-component arrays + weights + mass active.
+    const mass = Float64Array.from([2, 1, 1, 3, 1, 1, 2, 1, 1]);
+    const gWeight = Float64Array.from([1.5, 1.2, 1.1, 2.0, 1.0, 1.3, 1.4, 1.0, 0.3]);
+    const fullField = new SpatialField(radii, springs, { ...SETTINGS, approximation: 0, charge: 90, gravity: 0.02, componentSeparation: 0.25, tether: 0.01 }, PARTING, undefined, mass, undefined, undefined, gWeight, polarity);
+    const anchor = x.map((v, k) => v + 3 * Math.cos(k + 1));
+    const force = new Float64Array(x.length);
+    fullField.forces(x, force, anchor);
+    const eps = 1e-5;
+    for (let k = 0; k < x.length; k++) {
+      const plus = Float64Array.from(x), minus = Float64Array.from(x);
+      plus[k] += eps; minus[k] -= eps;
+      const ePlus = fullField.forces(plus, new Float64Array(x.length), anchor).energy;
+      const eMinus = fullField.forces(minus, new Float64Array(x.length), anchor).energy;
+      expect(force[k], `coord=${k}`).toBeCloseTo(-(ePlus - eMinus) / (2 * eps), 4);
+    }
+  });
+
   it("rejects invalid FieldPolarity arrays and constants", () => {
     const radii = Float64Array.from([4, 4]);
     const valid: FieldPolarity = { vertical: Float64Array.from([0.5, -0.5]), outward: Float64Array.from([0.5, 0]), verticalStiffness: 0.05, verticalSpan: 120, gravityYScale: 0.75, outwardCoeff: 0.04, outwardRadius: 100 };
@@ -1129,5 +1191,10 @@ describe("3D Flow apical/basal polarity and outward radial X-Z pull (2026-12-07)
     expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outward: Float64Array.from([-0.1, 0]) })).toThrow("outward polarity");
     expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outwardRadius: 0 })).toThrow("Polarity field constants");
     expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, gravityYScale: 0 })).toThrow("Polarity field constants");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, verticalSpans: Float64Array.from([-1, 10]) })).toThrow("vertical polarity spans");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, verticalWeights: Float64Array.from([-0.5, 1]) })).toThrow("vertical polarity weights");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, gravityYScales: Float64Array.from([0, 1]) })).toThrow("vertical gravity scales");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outwardRadii: Float64Array.from([0, 50]) })).toThrow("outward polarity radii");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outwardWeights: Float64Array.from([-1, 1]) })).toThrow("outward polarity weights");
   });
 });

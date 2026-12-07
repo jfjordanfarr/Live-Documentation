@@ -13,6 +13,7 @@ import { fileAt, type GraphEdge, type GraphFile, type LiveDocGraph } from "@live
 
 import type {
     ExplorerDependencyReference,
+    ExplorerEntryPoint,
     ExplorerGraphPayload,
     ExplorerLinkPayload,
     ExplorerNodePayload,
@@ -34,6 +35,8 @@ const ROLE_OF_LINE = {
     Implements: "implements",
     Constraints: "constraint"
 } as const;
+
+const EXPLORER_ENTRY_REASONS: ReadonlySet<string> = new Set(["declared", "module", "command", "program"]);
 
 const isReference = (edge: GraphEdge): boolean => edge.kind !== "import" && edge.kind !== "re-export";
 
@@ -170,6 +173,7 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
             }
         }
 
+        const entries = entriesOf(file);
         nodes.push({
             id: file.codePath,
             name: file.codePath.slice(file.codePath.lastIndexOf("/") + 1),
@@ -184,7 +188,8 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
             publicSymbols: file.symbols.map(symbol => symbol.name),
             publicSymbolsExtended: publicSymbolsExtendedOf(file),
             ...(file.unreadLines !== undefined && file.unreadLines.length > 0 ? { unreadLines: unreadLinesWords(file.unreadLines, file.unreadWhole) } : {}),
-            ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {})
+            ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {}),
+            ...(entries.length > 0 ? { entries } : {})
         });
         yield;
     }
@@ -272,4 +277,22 @@ function publicSymbolsExtendedOf(file: GraphFile): ExplorerPublicSymbol[] {
             ...(typeReferences.length ? { typeReferences } : {})
         };
     });
+}
+
+/**
+ * Canonical non-tooling entry points carried from a file's Live Doc (`declared`, `module`, `command`, `program`).
+ * Omits `tooling` (manifests/configs) and `opening` (already threaded on `publicSymbolsExtended`).
+ */
+function entriesOf(file: GraphFile): ExplorerEntryPoint[] {
+    const entries: ExplorerEntryPoint[] = [];
+    for (const entry of file.entries ?? []) {
+        if (!EXPLORER_ENTRY_REASONS.has(entry.reason)) {
+            continue;
+        }
+        entries.push({
+            reason: entry.reason as ExplorerEntryPoint["reason"],
+            ...(entry.command !== undefined ? { command: entry.command } : {})
+        });
+    }
+    return entries;
 }
