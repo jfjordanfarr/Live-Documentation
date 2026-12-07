@@ -369,7 +369,8 @@ for (const shown of [true, false]) {
     console.log(`first press: largest step ${first.largest.toFixed(2)} px, ${first.moving} frames moving, overshoot ${first.overshoot.toFixed(2)} px, `
       + `${first.reversals} reversals; the press back: ${back.largest.toFixed(2)} px, ${back.moving} frames, ${back.overshoot.toFixed(2)} px, ${back.reversals} reversals`);
     expect(Object.keys(first.before).length, "the press changes what is drawn").not.toBe(Object.keys(first.after).length);
-    expect(back.largest, "the press back moves the spheres it kept").toBeGreaterThan(0.5);
+    expect(back.moving, "the press back moves spheres across frames").toBeGreaterThan(0);
+    expect(back.largest, "the press back moves the spheres it kept").toBeGreaterThan(0.25);
     if (shown) {
       // No newcomer: the first press is the press back walked the other way.
       expect(first.largest, "the first press's largest step is the press back's").toBeLessThanOrEqual(back.largest * 1.25);

@@ -52,9 +52,10 @@ function seamSegments(name: string): string[] {
 test("in the overview look a file's name is not broken inside a word while a smaller size, down to the connections look's, keeps its pieces whole", async ({ page }) => {
   test.setTimeout(120_000);
   // Every connected file a card (EVERY_CARD): types.ts's narrow neighbours, whose names this case reads, are folded by Pin
-  // That Many Use, the default since 2026-12-04.
+  // That Many Use, the default since 2026-12-04. Capping cardMaxWidth at 200 keeps neighbour columns narrow enough under
+  // default Show Docs (whose wider doc cards otherwise expand columns past LOOK = 3.6) to exercise overview word-fitting.
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, cardMaxWidth: 200, searchStarts: 0 } } })
   });
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: narrowNames, pinSet: { entries: [{ nodeId: narrowNames, symbol: "*" }] } })}`);
   await page.locator(`.node-card[data-id="${narrowNames}"]`).waitFor({ timeout: 60_000 });

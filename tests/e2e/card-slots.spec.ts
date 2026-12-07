@@ -479,9 +479,10 @@ test("unannotated slot cards omit the empty Purpose block and redundant director
 
 test("zero-footer cards ending in Internals hold Internals at full connections-look scale inside the card box", async ({ page }) => {
   // pathfind.ts's neighbours as cards: the picture with every connected file a card, which Pin That Many Use folds since
-  // its N became sixteen (2026-12-04), its test files then among their folder's cells.
+  // its N became sixteen (2026-12-04), its test files then among their folder's cells. Show Docs is off here because
+  // pathfind.overlapping-ends.test.ts is cited by a doc and otherwise carries a "+1 connection" footer.
   await askEveryCard(page);
-  await page.goto(url({ selectedNodeId: pathfind }));
+  await page.goto(url({ selectedNodeId: pathfind, filters: { ...DEFAULT_SNAPSHOT.filters, showDocs: false } }));
   const subject = card(page, pathfind);
   await subject.waitFor();
   await still(page);

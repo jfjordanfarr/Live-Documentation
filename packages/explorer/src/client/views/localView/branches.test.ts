@@ -984,6 +984,69 @@ describe("filter honesty on closed directories (2026-12-01)", () => {
       }
     }
   });
+
+  it("keeps ancestor root columns and loose blocks anchored when closed doc folders and root docs cite an opened child directory (2026-12-06)", () => {
+    const baseFiles = [
+      node("tsconfig.base.json", "asset"),
+      node("tsconfig.json", "asset"),
+      node("slopcop.config.json", "asset"),
+      node(".nvmrc", "unsupported"),
+      node("packages/stored/index.ts", "implementation"),
+      node("packages/engine/core.ts", "implementation"),
+      node("packages/explorer/src/client/c0.ts", "implementation"),
+      node("packages/explorer/src/client/c1.ts", "implementation"),
+      node("packages/explorer/src/client/c2.ts", "implementation"),
+      node("packages/explorer/src/client/c3.ts", "implementation"),
+      node("packages/explorer/src/client/tsconfig.json", "asset"),
+      node(".devcontainer/dev.json", "asset")
+    ];
+    const base: ExplorerGraphPayload = {
+      nodes: baseFiles,
+      links: [
+        // Root internal config chain and sibling package dependency (stored -> tsconfig.base -> tsconfig, engine, client/tsconfig).
+        { source: "tsconfig.base.json", target: "packages/stored/index.ts", kind: "dependency" },
+        { source: "tsconfig.json", target: "tsconfig.base.json", kind: "dependency" },
+        { source: "packages/engine/core.ts", target: "tsconfig.base.json", kind: "dependency" },
+        { source: "packages/explorer/src/client/tsconfig.json", target: "tsconfig.base.json", kind: "dependency" },
+        // Deep opened child chain (c0 -> c1 -> c2 -> c3).
+        { source: "packages/explorer/src/client/c1.ts", target: "packages/explorer/src/client/c0.ts", kind: "dependency" },
+        { source: "packages/explorer/src/client/c2.ts", target: "packages/explorer/src/client/c1.ts", kind: "dependency" },
+        { source: "packages/explorer/src/client/c3.ts", target: "packages/explorer/src/client/c2.ts", kind: "dependency" }
+      ],
+      stats: { nodes: baseFiles.length, links: 7, references: 7, dependenciesOutsideScan: 0 }
+    };
+    // Closed doc-only folder (.mdmd) and root doc (AGENTS.md) mutually cite both root configs and deep client files,
+    // plus a doc inside mixed closed folder .devcontainer cites tsconfig.base.json.
+    const withDocs = withRelatedDocuments(base, [
+      { sourceId: "tsconfig.base.json", targetPath: ".mdmd/adr.md", direction: "cites" },
+      { sourceId: "packages/explorer/src/client/c2.ts", targetPath: ".mdmd/adr.md", direction: "cited-by" },
+      { sourceId: "packages/explorer/src/client/c3.ts", targetPath: ".mdmd/adr.md", direction: "cited-by" },
+      { sourceId: "packages/engine/core.ts", targetPath: ".mdmd/adr.md", direction: "cited-by" },
+      { sourceId: ".nvmrc", targetPath: "AGENTS.md", direction: "cited-by" },
+      { sourceId: "packages/explorer/src/client/c3.ts", targetPath: "AGENTS.md", direction: "cited-by" },
+      { sourceId: "tsconfig.base.json", targetPath: ".devcontainer/README.md", direction: "cites" }
+    ]);
+    const allOn = (item: ExplorerNodePayload): boolean =>
+      fileAllowedByFilters(item.archetype, { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true });
+    const colOf = (res: ReturnType<typeof exploreBranches>): Map<string, number> =>
+      new Map(res.ranking.columns.flatMap((col, i) => col.map(item => [item.id, i] as const)));
+
+    const ancestors = ["", "packages", "packages/explorer", "packages/explorer/src"];
+    const before = exploreBranches(null, withDocs, EMPTY_PIN_SET, allOn, { openDirectories: new Set(ancestors), directoryFlow: true });
+    const after = exploreBranches(null, withDocs, EMPTY_PIN_SET, allOn, { openDirectories: new Set([...ancestors, "packages/explorer/src/client"]), directoryFlow: true });
+    const colsBefore = colOf(before);
+    const colsAfter = colOf(after);
+
+    // Root's config chain and loose file stay anchored locally rather than getting dragged past client by .mdmd or AGENTS.md.
+    expect(colsAfter.get("tsconfig.base.json")).toBe(colsBefore.get("tsconfig.base.json"));
+    expect(colsAfter.get("tsconfig.json")).toBe(colsBefore.get("tsconfig.json"));
+    expect(colsAfter.get("slopcop.config.json")!).toBeLessThanOrEqual(colsBefore.get("slopcop.config.json")!);
+    // Root's real code conduit into packages/engine stays strictly forward (never flipped into a false back-edge by .mdmd).
+    expect(colsAfter.get("tsconfig.base.json")!).toBeLessThan(colsAfter.get("packages/engine")!);
+    // Deep client chain keeps its strict left-to-right order and root's loose file stays before client's tail.
+    expect(colsAfter.get("packages/explorer/src/client/c0.ts")!).toBeLessThan(colsAfter.get("packages/explorer/src/client/c3.ts")!);
+    expect(colsAfter.get("slopcop.config.json")!).toBeLessThanOrEqual(colsAfter.get("packages/explorer/src/client/c3.ts")!);
+  });
 });
 
 describe("unified Show Assets and Show Unsupported Files filter logic in 2D (2026-12-06)", () => {
