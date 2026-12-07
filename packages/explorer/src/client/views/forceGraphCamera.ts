@@ -1,7 +1,28 @@
 import { Vector3, type Camera, type PerspectiveCamera } from "three";
 
+import { MIN_ELEVATION, REST_ELEVATION } from "./worldMap/projection";
+
 /** A position in the Force Graph's world coordinate system. */
 export interface CameraPoint { x: number; y: number; z: number }
+
+/** Highest camera tilt allowed in 3D Local Map (`~TOP_DOWN` straight down from `+Y`). */
+export const SPATIAL_MIN_POLAR_ANGLE = 0.01;
+/** Lowest camera tilt allowed in 3D Local Map: matches World Map's `MIN_ELEVATION` (8° above the floor, 82° polar from `+Y`). */
+export const SPATIAL_MAX_POLAR_ANGLE = Math.PI / 2 - MIN_ELEVATION;
+/** Resting elevation above the floor: matches World Map's `REST_ELEVATION` (30° above floor, 60° polar from `+Y`). */
+export const SPATIAL_REST_ELEVATION = REST_ELEVATION;
+/** Resting azimuth (35° off `+Z`) so fresh 3D scenes open into a crisp World-Map-matched two-wall + floor architectural corner. */
+export const SPATIAL_REST_AZIMUTH = (35 * Math.PI) / 180;
+
+/** Initial upright camera position matching the World Map's resting elevation and corner-showing azimuth. */
+export function spatialRestCameraPosition(distance = 1000, target: CameraPoint = { x: 0, y: 0, z: 0 }): CameraPoint {
+  const cosElev = Math.cos(SPATIAL_REST_ELEVATION);
+  return {
+    x: target.x + distance * cosElev * Math.sin(SPATIAL_REST_AZIMUTH),
+    y: target.y + distance * Math.sin(SPATIAL_REST_ELEVATION),
+    z: target.z + distance * cosElev * Math.cos(SPATIAL_REST_AZIMUTH)
+  };
+}
 
 /** A visible body whose full extent must fit when a file or scope receives focus. */
 export interface CameraSphere {

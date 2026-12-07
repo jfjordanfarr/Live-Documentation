@@ -450,6 +450,15 @@ export type FlowPolarity = "hyphae" | "gentle" | "outward" | "off";
 export const FLOW_POLARITIES: readonly FlowPolarity[] = ["hyphae", "gentle", "outward", "off"];
 
 /**
+ * Architectural 3D room cutaway style matching the World Map's shape primitive (2026-12-07): `"terrarium"` (default,
+ * collimated World Map sky shafts + shadow floor), `"drafting"`, `"plinth"`, `"open-horizon"`, or `"off"`.
+ */
+export type ChamberStyleChoice = "terrarium" | "drafting" | "plinth" | "open-horizon" | "off";
+
+/** Every Chamber style choice, the default first, in the order the control offers them. */
+export const CHAMBER_STYLE_CHOICES: readonly ChamberStyleChoice[] = ["terrarium", "drafting", "plinth", "open-horizon", "off"];
+
+/**
  * How the 2D camera meets a fresh subject: at reading size, at reading size and then on the neighbours, or on the
  * neighbours. The pull-back to the neighbours has two more forms beside it, trials of 2026-11-21 for the owner's eye on
  * its motion: "then-neighbours-after" holds the cards' look through the ease and changes it once at rest at the end;
@@ -643,6 +652,8 @@ export interface ForceGraphTuning {
   veilFrost: number;
   /** 3D Flow apical/basal polarity & outward doorway pull regime (defaults to `FLOW_POLARITIES[0]` = `"hyphae"`, 2026-12-07). */
   flowPolarity: FlowPolarity;
+  /** Architectural 3D World-Primitive chamber variation (defaults to `CHAMBER_STYLE_CHOICES[0]` = `"terrarium"`, 2026-12-07). */
+  chamberStyle: ChamberStyleChoice;
 }
 
 /** The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14). */

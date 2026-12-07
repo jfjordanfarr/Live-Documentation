@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- File Bytes: 36109
-- Generated At: 2026-12-07T05:04:55.233Z
+- File Bytes: 36594
+- Generated At: 2026-12-07T19:31:21.485Z
 
 ## Authored
 ### Purpose
@@ -260,6 +260,9 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-force-approximation-value` {#symbol-tuning-force-approximation-value}
+- Type: variable
+
+#### `tuning-force-chamber-style` {#symbol-tuning-force-chamber-style}
 - Type: variable
 
 #### `tuning-force-charge` {#symbol-tuning-force-charge}

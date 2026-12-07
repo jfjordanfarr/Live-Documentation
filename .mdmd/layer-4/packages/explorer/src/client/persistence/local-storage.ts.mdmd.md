@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/local-storage.ts`
-- File Bytes: 28239
-- Generated At: 2026-12-07T05:04:53.072Z
+- File Bytes: 28302
+- Generated At: 2026-12-07T19:31:19.800Z
 
 ## Authored
 ### Purpose
@@ -222,6 +222,7 @@ Inspecting a different file never replaces the remembered subject.
 - [`reading-state.readReadingChoices`](../reading-state.ts.mdmd.md#symbol-readreadingchoices)
 - [`types.ARRIVALS`](../types.ts.mdmd.md#symbol-arrivals)
 - [`types.ARRIVAL_WAITS`](../types.ts.mdmd.md#symbol-arrival_waits)
+- [`types.CHAMBER_STYLE_CHOICES`](../types.ts.mdmd.md#symbol-chamber_style_choices)
 - [`types.CHANGE_EMPHASES`](../types.ts.mdmd.md#symbol-change_emphases)
 - [`types.ChangeEmphasis`](../types.ts.mdmd.md#symbol-changeemphasis) (type-only)
 - [`types.DIRECTION_MARKS`](../types.ts.mdmd.md#symbol-direction_marks)

@@ -24,19 +24,36 @@ describe("3D spatial perspective lighting (2026-12-07)", () => {
     expect(worldSkyFromDataset("")).toBe("sun");
   });
 
-  it("identifies external World Map doorways matching 2D's opening rule without flagging bare shared contracts", () => {
+  it("identifies non-SQL openings and canonical entries as doorways, keeps SQL basal outside drums, and lights SQL inside drums", () => {
     expect(hasExternalDoorway(undefined)).toBe(false);
     expect(hasExternalDoorway({})).toBe(false);
     expect(hasExternalDoorway({ publicSymbolsExtended: [] })).toBe(false);
     // Shared-library interface with no openings is NOT a doorway.
     expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "interface", openings: [] }] })).toBe(false);
     expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "method" }, { kind: "class" }] })).toBe(false);
-    // HTTP route, hosted SOAP contract, and SQL procedure/table ARE doorways.
+    // Non-SQL openings (HTTP route, hosted SOAP contract, service address) ARE doorways in every room shape.
     expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] }] })).toBe(true);
     expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "class", openings: [{ name: "{urn:hub}IPaymentHub", kind: "service-contract" }] }] })).toBe(true);
-    expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "procedure" }] })).toBe(true);
-    expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "table" }] })).toBe(true);
     expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "route" }] })).toBe(true);
+    expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "address" }] })).toBe(true);
+    // SQL objects sit on the basal floor and are NOT sunlit doorways in default/cube/tile rooms...
+    for (const kind of ["table", "view", "procedure", "sql-function", "sequence", "sql-type"]) {
+      expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind }] }), `${kind} default`).toBe(false);
+      expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind }] }, { roomShape: "cube" }), `${kind} cube`).toBe(false);
+      expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind }] }, { roomShape: "tile" }), `${kind} tile`).toBe(false);
+      // ...EXCEPT inside a database "drum", where SQL objects ARE that drum's openings.
+      expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind }] }, { roomShape: "drum" }), `${kind} drum`).toBe(true);
+    }
+    // Attached SQL openings also respect roomShape.
+    expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "class", openings: [{ name: "dbo.Payments", kind: "table" }] }] })).toBe(false);
+    expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "class", openings: [{ name: "dbo.Payments", kind: "table" }] }] }, { roomShape: "drum" })).toBe(true);
+    // Canonical non-tooling entries light up as doorways; tooling/test entries do not.
+    for (const reason of ["command", "declared", "module", "program"]) {
+      expect(hasExternalDoorway({ entries: [{ reason, command: "live-docs" }] }), `entry ${reason}`).toBe(true);
+    }
+    for (const reason of ["tooling", "test", "config", ""]) {
+      expect(hasExternalDoorway({ entries: [{ reason }] }), `non-door entry ${reason}`).toBe(false);
+    }
   });
 
   it("derives valid, distinct sun and moon light rigs from every palette without assuming hues", () => {

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/index.ts`
-- File Bytes: 5011
-- Generated At: 2026-12-07T05:04:55.094Z
+- File Bytes: 5066
+- Generated At: 2026-12-07T19:31:21.380Z
 
 ## Authored
 ### Purpose
@@ -19,49 +19,49 @@ The World Map view's door: reads the bundle's board text, refuses it with a note
 ### Public Symbols
 #### `OpenedDoor` {#symbol-openeddoor}
 - Type: type (type-only)
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L14)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
 
 #### `OpenedThing` {#symbol-openedthing}
 - Type: type (type-only)
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L14)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
 
 #### `WorldLayout` {#symbol-worldlayout}
 - Type: type (type-only)
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L14)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
 
 #### `heldFiles` {#symbol-heldfiles}
 - Type: unknown
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L16)
 
 #### `resolveDoorSymbol` {#symbol-resolvedoorsymbol}
 - Type: unknown
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L16)
 
 #### `resolveDoorTarget` {#symbol-resolvedoortarget}
 - Type: unknown
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L16)
 
 #### `resolveWorldThingEntry` {#symbol-resolveworldthingentry}
 - Type: unknown
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L15)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L16)
 
 #### `WorldMapViewOptions` {#symbol-worldmapviewoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L18)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L19)
 
 ##### `WorldMapViewOptions` — Summary
 What the World Map view is given: where to draw, the graph, the bundle's board when it carries one, and the doors into the other views.
 
 #### `WorldMapView` {#symbol-worldmapview}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L37)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L38)
 
 ##### `WorldMapView` — Summary
 The World Map view as the client holds it: drawn, disposed, and driven by tests through its handle.
 
 #### `createWorldMapView` {#symbol-createworldmapview}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L51)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L52)
 - Returns: [`WorldMapView`](#symbol-worldmapview)
 - Parameters: `options`: [`WorldMapViewOptions`](#symbol-worldmapviewoptions)
 
@@ -82,6 +82,7 @@ Creates the World Map over the bundle's board, or a note saying the bundle has n
 - [`controller.WorldMapApi`](./controller.ts.mdmd.md#symbol-worldmapapi) (type-only)
 - [`controller.WorldMapController`](./controller.ts.mdmd.md#symbol-worldmapcontroller)
 - [`controller.WorldMapOptions`](./controller.ts.mdmd.md#symbol-worldmapoptions) (type-only)
+- [`layout.Shape`](./layout.ts.mdmd.md#symbol-shape) (type-only)
 - [`model.buildWorldModel`](./model.ts.mdmd.md#symbol-buildworldmodel)
 - [`way-down.heldFiles`](./way-down.ts.mdmd.md#symbol-heldfiles) (re-export)
 - [`way-down.resolveDoorSymbol`](./way-down.ts.mdmd.md#symbol-resolvedoorsymbol) (re-export)

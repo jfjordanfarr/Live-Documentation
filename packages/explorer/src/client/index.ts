@@ -49,6 +49,7 @@ import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import type { DirectoryLayout, DiscoveryTarget, ExplorerState, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "./types";
+import type { ChamberShape } from "./views/forceGraphLighting";
 import { createForceGraphView } from "./views/forceGraphView";
 import { createLocalView } from "./views/localView";
 import { closeDirectory as closeOpenedDirectory, openDirectory as addOpenedDirectory, under, type OpenDirectories } from "./views/localView/directory-state";
@@ -492,8 +493,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const initialLocalLayout = resolveSharedLocalLayout(initialExploration, savedDirectoryLayout);
   if (initialLocalLayout) localView.setEffectiveLayout(initialLocalLayout);
 
+  let worldShapeLookup: (directory: string) => ChamberShape | undefined = () => undefined;
+
   const forceGraphView = createForceGraphView({
     getPath: () => localView.getActivePath()?.nodeIds,
+    worldShapeOfDirectory: directory => worldShapeLookup(directory),
     state,
     graphData,
     nodesById,
@@ -741,6 +745,34 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   /** The thing a path asked in the bar starts from: the board's pinned thing, while the World Map is shown and the question is carried. */
   const boardQuestion = (): { name: string; folder: string } | null => state.view === "world" && carriesQuestion() ? boardThing : null;
   const thingOfFolder = (folder: string): string | undefined => worldMapView.things.find(thing => thing.folder === folder)?.name;
+  worldShapeLookup = (directory: string): ChamberShape | undefined => {
+    const normalized = directory.replace(/^\/+|\/+$/gu, "");
+    if (!normalized) return undefined;
+    const toChamberShape = (shape: string): ChamberShape =>
+      shape === "drum" ? "drum" : shape === "tile" || shape === "sheet" ? "tile" : "cube";
+    let best: { folder: string; shape: ChamberShape } | undefined;
+    for (const thing of worldMapView.things) {
+      const folder = thing.folder.replace(/^\/+|\/+$/gu, "");
+      if (!folder) continue;
+      if (normalized === folder || normalized.startsWith(`${folder}/`)) {
+        if (!best || folder.length > best.folder.length) {
+          best = { folder, shape: toChamberShape(thing.shape) };
+        }
+      }
+    }
+    if (best) return best.shape;
+    // A parent directory holding exclusively one World Map primitive shape (e.g. `Database` holding
+    // `Database/SqlServer` and `Database/Oracle` drums) inherits that unified room shape.
+    let descendantShape: ChamberShape | undefined;
+    for (const thing of worldMapView.things) {
+      const folder = thing.folder.replace(/^\/+|\/+$/gu, "");
+      if (!folder || !folder.startsWith(`${normalized}/`)) continue;
+      const shape = toChamberShape(thing.shape);
+      if (descendantShape === undefined) descendantShape = shape;
+      else if (descendantShape !== shape) return undefined;
+    }
+    return descendantShape;
+  };
   // Ctrl+C with nothing selected copies the thing attended to (2026-12-02, the owner: "The best softwares are the ones
   // which are just copypaste heaven"): a drawn id copies its file's path in the picture shown, a board thing its folder.
   installCopyByKeyboard({

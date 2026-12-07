@@ -6,8 +6,9 @@ import { activePalette, groundKey, marblesDrawn, mix, rgba, unitChannels, type P
 import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial, HOLLOW_SPHERE_FRAGMENT } from "./containedSphere";
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, spatialKindStyleIn, type Marble } from "./forceGraphAppearance";
 import { BACKING_GAP_LINES, BACKING_GLOW_LINES, backingLine, backingRingCode, backingStrength, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
+import type { ChamberBody, ChamberDoorwayPoint, ChamberSceneInput } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
-import { applySpatialLightingUniforms, computeClusterLights, createSpatialLightingUniforms, hasExternalDoorway, SPATIAL_LIGHTING_FRAGMENT, SPATIAL_LIGHTING_FRAGMENT_PARS, SPATIAL_LIGHTING_VERTEX, SPATIAL_LIGHTING_VERTEX_PARS, uploadClusterLights, type ClusterBounceLight, type ClusterLightBody, type WorldSky } from "./forceGraphLighting";
+import { applySpatialLightingUniforms, computeClusterLights, createSpatialLightingUniforms, hasExternalDoorway, SPATIAL_LIGHTING_FRAGMENT, SPATIAL_LIGHTING_FRAGMENT_PARS, SPATIAL_LIGHTING_VERTEX, SPATIAL_LIGHTING_VERTEX_PARS, uploadClusterLights, type ChamberShape, type ClusterBounceLight, type ClusterLightBody, type DoorwayCandidateNode, type WorldSky } from "./forceGraphLighting";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
@@ -189,6 +190,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   // Paper stage-bounce sheen, World Map sky doorway apical catchlight, and dark-ground cluster bounce emitters.
   const lightingUniforms = createSpatialLightingUniforms();
   let worldSky: WorldSky = "sun";
+  let roomShape: ChamberShape = "cube";
   let explicitClusterLights: readonly ClusterBounceLight[] | null = null;
   let computedClusterLights: ClusterBounceLight[] = [];
   let lightRevision = 0;
@@ -196,6 +198,9 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let lastLightComputeAt = -Infinity;
   let clusterLightsPending = false;
   let lastLightGround = false;
+  let lastChamberSignature = "";
+  let lastUnitDoorways: ChamberDoorwayPoint[] = [];
+  let lastWrapperBodies: Array<ChamberBody & { seed: string }> = [];
   const paintSpheres = (): void => {
     const palette = activePalette();
     const { role, history, scene: scenePalette, hasTests, hasDocs } = palette;
@@ -297,15 +302,14 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     allocate(batch, 1);
     return batch;
   };
-  // The wires are drawn first and write their depth; the spheres and arrows come after and blend over them. A sphere in
-  // front of a wire covers it by its own alpha, so a faded sphere lets the wire show through instead of cutting a hole
-  // in it, and a sphere behind a wire stays behind it (2026-10-30; before, the spheres were drawn first and every
-  // sphere, faded or not, cut the wires behind it).
-  const nodes = make<N>("nodes", new SphereGeometry(1, 12, 12), alphaMaterial(true, true, true), 10, true, true);
-  const lineSource = new MeshLambertMaterial({ transparent: true, depthWrite: true });
-  const lines = make<L>("links", new BufferGeometry().copy(new LineSegmentsGeometry()), screenWireMaterial(lineSource, fogUniforms), 0, false, true);
+  // Solid spheres, shell files, and arrows draw first (writing depth); semi-transparent wires draw next with
+  // `depthTest: true, depthWrite: false` so solid spheres cleanly occlude wires behind them, wires in front blend over
+  // spheres, and dense crossing wire clusters never z-fight (2026-12-07).
+  const nodes = make<N>("nodes", new SphereGeometry(1, 12, 12), alphaMaterial(true, true, true), 8, true, true);
+  const lineSource = new MeshLambertMaterial({ transparent: true, depthWrite: false, depthTest: true });
+  const lines = make<L>("links", new BufferGeometry().copy(new LineSegmentsGeometry()), screenWireMaterial(lineSource, fogUniforms), 9, false, true);
   lineSource.dispose();
-  const arrows = make<L>("arrows", new ConeGeometry(.25, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), alphaMaterial(), 10);
+  const arrows = make<L>("arrows", new ConeGeometry(.25, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), alphaMaterial(), 8);
   // A ring around a sphere that has more behind it (the owner's choice of 2026-11-02): flat, turned to the camera, unlit
   // so that it reads the same from every side, drawn after the spheres and writing no depth, so that it cuts no wire.
   // One entry per sphere, enabled while the style gives it a colour, so that the set of rings follows the appearance.
@@ -358,7 +362,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   };
   const containedFile = containedSpherePrimitive(renderer);
   if (containedFile.material) Object.assign(containedFile.material.uniforms, sphereColours, lightingUniforms);
-  const unitFiles = unitMesh("Spatial shell files", containedFile.geometry, containedFile.material ?? alphaMaterial(true, true), 10);
+  const unitFiles = unitMesh("Spatial shell files", containedFile.geometry, containedFile.material ?? alphaMaterial(true, true), 8);
   marbleAttributes(unitFiles.geometry, 1);
   unitFiles.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(2), 2).setUsage(DynamicDrawUsage));
   unitFiles.geometry.setAttribute("spatialHollow", new InstancedBufferAttribute(new Float32Array(1), 1).setUsage(DynamicDrawUsage));
@@ -445,7 +449,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       nodeRims[i] = style.changed?.(node) ? 1 : marks.rim ? 2 : 0;
       ringCodes[i] = backingRingCode(marks.rings);
       hollow[i] = style.hollow?.(node) ? 1 : 0;
-      doorway[i] = (style.doorway ? style.doorway(node) : hasExternalDoorway(node as { publicSymbolsExtended?: readonly { kind?: string; openings?: readonly unknown[] }[] })) ? 1 : 0;
+      doorway[i] = (style.doorway ? style.doorway(node) : hasExternalDoorway(node as DoorwayCandidateNode, { roomShape })) ? 1 : 0;
       fogExempt[i] = style.fogExempt?.(node) ? 1 : 0;
       const marble = style.marble?.(node) ?? null, at = MARBLE_VALUES * i;
       if (!marble) { marbles.fill(0, at, at + MARBLE_VALUES); continue; }
@@ -698,6 +702,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     const material = lines.mesh.material as LineMaterial;
     material.resolution.copy(viewport); material.uniforms.spatialWidthScale.value = wireScale;
     updateWrappers(camera);
+    lastChamberSignature = `${lightRevision}|${roomShape}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastWrapperBodies.length}|${lastUnitDoorways.length}|${Math.fround(lastUnitPosHash)}`;
     syncClusterLights(nodePosHash);
   };
   /** Recompute up to 6 prominent cluster bounce light sources ONLY when settled positions or appearance change (never per camera orbit frame). */
@@ -742,6 +747,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     // Off, with nothing drawn, is the picture as it was before wrappers: nothing is written.
     if (wrapperLook === "off" && !wrappers.visible && !unitFiles.visible && !unitBalloons.visible) {
       lastUnitLightBodies = [];
+      lastUnitDoorways = [];
+      lastWrapperBodies = [];
       lastUnitPosHash = 0;
       return;
     }
@@ -926,17 +933,35 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         ...(level === undefined ? {} : { depth: level }), ...(parent === undefined ? {} : { parent }) }));
     };
     write(unitFiles, files); write(unitBalloons, balloons);
-    // Collect luminous interior units (open shell files + veiled community bags) for dark-ground cluster bounce.
+    // Collect luminous interior units (open shell files + veiled community bags) for dark-ground cluster bounce,
+    // plus wrapper bodies and contained doorway positions for the architectural chamber.
     const unitBodies: ClusterLightBody[] = [];
+    const unitDoors: ChamberDoorwayPoint[] = [];
+    const wrapperBodies: Array<ChamberBody & { seed: string }> = [];
     let uHash = 0;
+    for (let i = 0; i < wrapperDrawn.ranges.length; i++) {
+      const r = wrapperDrawn.ranges[i];
+      if (wrapperStyle.popping.has(r.seed)) continue;
+      const alpha = wrapperStyle.alpha(r.seed) * skinOf(r.seed).alpha;
+      const radius = r.radius * wrapperStyle.scale(r.seed);
+      uHash += Math.fround(r.centre.x) * 1.13 + Math.fround(r.centre.y) * 2.37 + Math.fround(r.centre.z) * 3.71;
+      wrapperBodies.push({ seed: r.seed, x: r.centre.x, y: r.centre.y, z: r.centre.z, radius, opacity: alpha });
+    }
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
+      if (f.doorway > 0 && f.alpha > 0.01) {
+        unitDoors.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, opacity: f.alpha });
+      }
       if (f.hollow || f.alpha <= 0.35) continue;
       uHash += Math.fround(f.x) * 1.13 + Math.fround(f.y) * 2.37 + Math.fround(f.z) * 3.71;
       unitBodies.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, r: f.color.r, g: f.color.g, b: f.color.b, opacity: f.alpha });
     }
     for (let i = 0; i < balloons.length; i++) {
       const b = balloons[i];
+      if (b.kind === "body" && b.alpha > 0.05) {
+        uHash += Math.fround(b.x) * 1.13 + Math.fround(b.y) * 2.37 + Math.fround(b.z) * 3.71;
+        wrapperBodies.push({ seed: b.seed, x: b.x, y: b.y, z: b.z, radius: b.radius, opacity: b.alpha });
+      }
       if (!b.veil || b.alpha <= 0.35) continue;
       uHash += Math.fround(b.x) * 1.13 + Math.fround(b.y) * 2.37 + Math.fround(b.z) * 3.71;
       unitBodies.push({
@@ -946,6 +971,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       });
     }
     lastUnitLightBodies = unitBodies;
+    lastUnitDoorways = unitDoors;
+    lastWrapperBodies = wrapperBodies;
     lastUnitPosHash = uHash;
   };
   /** The wrapper the ray meets first in the last picture uploaded, leaving out those bursting open (2026-11-05); `pickedAt` weighs it against the spheres. */
@@ -1044,6 +1071,50 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     worldSky = sky;
     applySpatialLightingUniforms(lightingUniforms, activePalette(), worldSky);
   };
+  const setRoomShape = (shape: ChamberShape): void => {
+    if (shape === roomShape) return;
+    roomShape = shape;
+    appearanceDirty = true;
+    lightRevision++;
+    lastLightComputeAt = -Infinity;
+  };
+  const chamberSignature = (): string => lastChamberSignature;
+  const collectChamberScene = (): ChamberSceneInput => {
+    const wrappedSet = new Set<string>();
+    const bodies: ChamberBody[] = [];
+    let activeCount = 0;
+    let dimmedCount = 0;
+    for (let i = 0; i < lastWrapperBodies.length; i++) {
+      const wb = lastWrapperBodies[i];
+      wrappedSet.add(wb.seed);
+      bodies.push(wb);
+      if (wb.opacity > 0.35) activeCount++; else dimmedCount++;
+    }
+    const doorways: ChamberDoorwayPoint[] = lastUnitDoorways.slice();
+    const doorwayFlags = nodes.doorway!;
+    for (let i = 0; i < nodes.entries.length; i++) {
+      const entry = nodes.entries[i];
+      const p = i * 3;
+      const at = i * 5;
+      const opacity = nodes.appearance[at + 3];
+      const radius = nodes.appearance[at + 4];
+      const isDoor = doorwayFlags[i] > 0;
+      if (nodes.enabled[i]) {
+        if (isDoor && opacity > 0.01) {
+          doorways.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius, opacity });
+        }
+        if (!wrappedSet.has(entry.data.id)) {
+          bodies.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius, opacity, doorway: isDoor });
+          if (opacity > 0.35) activeCount++; else dimmedCount++;
+        }
+      }
+    }
+    return {
+      bodies,
+      doorways,
+      dimmingActive: dimmedCount > 0 && dimmedCount >= activeCount
+    };
+  };
   const setClusterLights = (lights: readonly ClusterBounceLight[] | null): void => {
     explicitClusterLights = lights ? lights.slice() : null;
     if (explicitClusterLights !== null) {
@@ -1054,7 +1125,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       uploadClusterLights(lightingUniforms, computedClusterLights, lastLightGround);
     }
   };
-  return { nodes, lines, arrows, rings, backing, wrappers, lightingUniforms, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, setVeilFrost, setWorldSky, setClusterLights, invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; },
+  return { nodes, lines, arrows, rings, backing, wrappers, lightingUniforms, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, setVeilFrost, setWorldSky, setRoomShape, chamberSignature, collectChamberScene, setClusterLights, invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; },
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
       paintSpheres(); compileMarbles();
@@ -1626,13 +1697,13 @@ function screenWireMaterial(
     // A wire keeps its one colour whole and fades smoothly into scene ground across cluster depth unless exempt.
     // On Paper's light ground, soften fog washout and gently lift quiet structural wires (while leaving hover-dimmed
     // wires <= 0.07 ultra-quiet) so ink lines remain legible without jagged glare (2026-12-07).
-    // A faded wire writes no depth of its own, so that it never cuts a hole in a bright foreground wire behind it.
+    // Semi-transparent wires run with `depthWrite: false` and `depthTest: true` after solid spheres, so crossing wire
+    // clusters blend smoothly with zero GPU z-fighting while spheres cleanly occlude wires behind them.
     .replace("gl_FragColor = vec4( diffuseColor.rgb, alpha );", `
       float wireFog = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * mix(0.76, 0.54, uGroundLight);
       vec3 wireColor = mix(diffuseColor.rgb * vSpatialColor, uSceneGround, wireFog);
       float wireOpacity = uGroundLight > 0.5 && vSpatialOpacity > 0.07 ? mix(vSpatialOpacity, min(0.92, pow(vSpatialOpacity, 0.80) * 1.18), 0.72) : vSpatialOpacity;
       float outAlpha = alpha * wireOpacity * (1.0 - mix(0.70, 0.46, uGroundLight) * wireFog);
-      gl_FragDepthEXT = outAlpha < 0.1 ? 1.0 : gl_FragCoord.z;
       gl_FragColor = vec4( wireColor, outAlpha );`);
   return material;
 }

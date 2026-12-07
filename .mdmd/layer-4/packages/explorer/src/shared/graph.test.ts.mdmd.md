@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/shared/graph.test.ts`
-- File Bytes: 9342
-- Generated At: 2026-12-07T05:04:55.191Z
+- File Bytes: 11422
+- Generated At: 2026-12-07T19:31:21.451Z
 
 ## Authored
 ### Purpose

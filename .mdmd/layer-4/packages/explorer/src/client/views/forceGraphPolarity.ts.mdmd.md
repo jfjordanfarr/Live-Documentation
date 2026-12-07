@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPolarity.ts`
-- File Bytes: 19160
-- Generated At: 2026-12-07T05:04:53.677Z
+- File Bytes: 20289
+- Generated At: 2026-12-07T19:31:20.304Z
 
 ## Authored
 ### Purpose
@@ -61,33 +61,35 @@ Minimal node shape read by {@link computeFilePolarities}.
 
 #### `PolarityLinkInput` {#symbol-polaritylinkinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L82)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L83)
 
 ##### `PolarityLinkInput` — Summary
 Minimal directed or bidirectional link shape read by {@link computeFilePolarities} and {@link aggregateShellPolarities}.
 
 #### `PolarityShellInput` {#symbol-polarityshellinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L97)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L98)
 
 ##### `PolarityShellInput` — Summary
 One macro or directory shell aggregating constituent file polarities.
 
 #### `exteriorDoorWeight` {#symbol-exteriordoorweight}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L122)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L126)
 
 ##### `exteriorDoorWeight` — Summary
-Exterior World Map doorway weight for a file's documented symbols (`0`, `0.65`, or `1`).
+Exterior doorway weight for a file's documented symbols and canonical non-tooling entry points (`0`..`1`).
 
-Counts served external openings (`route`, hosted `service-contract`, or other non-SQL `openings`) at `1.0`
-and hosted `address` endpoint bindings at `0.65`. Database objects (`SQL_OBJECT_KINDS`: tables, views,
-procedures, functions, sequences, SQL types) and unhosted shared-library `contracts` return `0` because
-databases sit beneath services as basal foundations and shared contracts do not host an entry door.
+- True non-SQL served external openings (`route`, hosted `service-contract`, or other non-SQL `openings`): `1.0`
+- Canonical non-tooling user/app entry doors (`command`, `program`, `declared`): `0.85`
+- Hosted `address` endpoint bindings: `0.65`
+- Canonical package library `module` entry surfaces: `0.55`
+- Database objects (`SQL_OBJECT_KINDS`: tables, views, procedures, functions, sequences, SQL types) and
+  unhosted shared-library `contracts`: `0` (basal foundations).
 
 #### `computeFilePolarities` {#symbol-computefilepolarities}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L184)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L203)
 
 ##### `computeFilePolarities` — Summary
 Compute deterministic apical/basal and outward polarity for every code file in a graph.
@@ -99,7 +101,7 @@ Compute deterministic apical/basal and outward polarity for every code file in a
 
 #### `aggregateShellPolarities` {#symbol-aggregateshellpolarities}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L287)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L308)
 - Parameters: `filePolarities`: `ReadonlyMap`
 
 ##### `aggregateShellPolarities` — Summary
@@ -112,7 +114,7 @@ outward while shared core/data-model communities anchor basally.
 
 #### `characteristicFieldRadius` {#symbol-characteristicfieldradius}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L405)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L429)
 - Parameters: `radii`: `ArrayLike`
 
 ##### `characteristicFieldRadius` — Summary
@@ -131,5 +133,6 @@ outer isolates never distort the main component's vertical span or doorway shell
 - [`openings.SERVICE_CONTRACT_KIND`](../../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-service_contract_kind)
 - [`openings.SQL_OBJECT_KINDS`](../../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-sql_object_kinds)
 - [`types.isCodeArchetype`](../types.ts.mdmd.md#symbol-iscodearchetype)
+- [`types.ExplorerEntryPoint`](../../shared/types.ts.mdmd.md#symbol-explorerentrypoint) (type-only)
 - [`types.ExplorerPublicSymbol`](../../shared/types.ts.mdmd.md#symbol-explorerpublicsymbol) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

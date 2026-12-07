@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- File Bytes: 239340
-- Generated At: 2026-12-07T06:40:02.667Z
+- File Bytes: 241666
+- Generated At: 2026-12-07T20:55:16.904Z
 
 ## Authored
 ### Purpose
@@ -131,14 +131,14 @@ Options passed to the Force Graph view factory.
 
 #### `ForceGraphViewApi` {#symbol-forcegraphviewapi}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L216)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L218)
 
 ##### `ForceGraphViewApi` — Summary
 Public API surface of the Force Graph view.
 
 #### `createForceGraphView` {#symbol-createforcegraphview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L264)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L266)
 - Returns: [`ForceGraphViewApi`](#symbol-forcegraphviewapi)
 - Parameters: `options`: [`ForceGraphViewOptions`](#symbol-forcegraphviewoptions)
 
@@ -170,6 +170,8 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`icon-button.PIN_ICON`](../panels/icon-button.ts.mdmd.md#symbol-pin_icon)
 - [`icon-button.iconButton`](../panels/icon-button.ts.mdmd.md#symbol-iconbutton)
 - [`spatial-legend.renderSpatialLegend`](../panels/spatial-legend.ts.mdmd.md#symbol-renderspatiallegend)
+- [`types.CHAMBER_STYLE_CHOICES`](../types.ts.mdmd.md#symbol-chamber_style_choices)
+- [`types.ChamberStyleChoice`](../types.ts.mdmd.md#symbol-chamberstylechoice) (type-only)
 - [`types.DocCoverageMap`](../types.ts.mdmd.md#symbol-doccoveragemap) (type-only)
 - [`types.ExplorerState`](../types.ts.mdmd.md#symbol-explorerstate) (type-only)
 - [`types.FLOW_POLARITIES`](../types.ts.mdmd.md#symbol-flow_polarities)
@@ -237,6 +239,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphLayout.placeNewSpheres`](./forceGraphLayout.ts.mdmd.md#symbol-placenewspheres)
 - [`forceGraphLayout.spatialNodeRadius`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnoderadius)
 - [`forceGraphLayout.symbolCountOf`](./forceGraphLayout.ts.mdmd.md#symbol-symbolcountof)
+- [`forceGraphLighting.ChamberShape`](./forceGraphLighting.ts.mdmd.md#symbol-chambershape) (type-only)
 - [`forceGraphLighting.hasExternalDoorway`](./forceGraphLighting.ts.mdmd.md#symbol-hasexternaldoorway)
 - [`forceGraphPolarity.FLOW_POLARITY_PRESETS`](./forceGraphPolarity.ts.mdmd.md#symbol-flow_polarity_presets)
 - [`forceGraphPolarity.SpatialNodePolarity`](./forceGraphPolarity.ts.mdmd.md#symbol-spatialnodepolarity) (type-only)

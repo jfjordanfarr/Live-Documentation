@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphPolarity.test.ts`
-- File Bytes: 9433
-- Generated At: 2026-12-07T05:04:53.667Z
+- File Bytes: 14316
+- Generated At: 2026-12-07T19:31:20.295Z
 
 ## Authored
 ### Purpose

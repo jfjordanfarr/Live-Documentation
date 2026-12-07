@@ -8,7 +8,7 @@
 import { applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, FRAME_CHOICES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, STRUCTURE_LINES, WAY_DOWNS, WHILE_MOVING, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, FRAME_CHOICES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, STRUCTURE_LINES, WAY_DOWNS, WHILE_MOVING, type ExplorerState, type FrameChoice } from "../types";
 import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
 
@@ -111,6 +111,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const scanPaceSelect = document.getElementById("tuning-force-scan-pace") as HTMLSelectElement | null;
   const structureLinesSelect = document.getElementById("tuning-force-structure-lines") as HTMLSelectElement | null;
   const flowPolaritySelect = document.getElementById("tuning-force-flow-polarity") as HTMLSelectElement | null;
+  const chamberStyleSelect = document.getElementById("tuning-force-chamber-style") as HTMLSelectElement | null;
 
   const wireSlider = (input: HTMLInputElement | null, outputId: string, setter: (v: number) => void): void => {
     if (!input) return;
@@ -228,6 +229,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     if (scanPaceSelect) scanPaceSelect.value = state.tuning.forceGraph.scanPace;
     if (structureLinesSelect) structureLinesSelect.value = state.tuning.forceGraph.structureLines;
     if (flowPolaritySelect) flowPolaritySelect.value = state.tuning.forceGraph.flowPolarity;
+    if (chamberStyleSelect) chamberStyleSelect.value = state.tuning.forceGraph.chamberStyle;
 
     // Set CSS custom properties on document root so they cascade to both views
     document.documentElement.style.setProperty("--local-column-gap", `${state.tuning.localMap.columnGap}px`);
@@ -459,6 +461,14 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   if (flowPolaritySelect) {
     flowPolaritySelect.addEventListener("change", () => {
       state.tuning.forceGraph.flowPolarity = FLOW_POLARITIES.find(choice => choice === flowPolaritySelect.value) ?? FLOW_POLARITIES[0];
+      onTuningChange();
+      if (state.view === "map" && state.perspective === "3d") onRender();
+    });
+  }
+  // Architectural World-Primitive 3D cutaway chamber style (2026-12-07): appearance-only switch, no physics reheat.
+  if (chamberStyleSelect) {
+    chamberStyleSelect.addEventListener("change", () => {
+      state.tuning.forceGraph.chamberStyle = CHAMBER_STYLE_CHOICES.find(choice => choice === chamberStyleSelect.value) ?? CHAMBER_STYLE_CHOICES[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "3d") onRender();
     });

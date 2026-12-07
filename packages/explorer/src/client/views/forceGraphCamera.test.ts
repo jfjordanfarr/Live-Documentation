@@ -1,7 +1,19 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { cornerPanelInsets, focusedCameraPosition, frameCameraSpheres, screenAnchorTranslation, wheelZoomCamera } from "./forceGraphCamera";
+import {
+  cornerPanelInsets,
+  focusedCameraPosition,
+  frameCameraSpheres,
+  screenAnchorTranslation,
+  SPATIAL_MAX_POLAR_ANGLE,
+  SPATIAL_MIN_POLAR_ANGLE,
+  SPATIAL_REST_AZIMUTH,
+  SPATIAL_REST_ELEVATION,
+  spatialRestCameraPosition,
+  wheelZoomCamera
+} from "./forceGraphCamera";
+import { MIN_ELEVATION, REST_ELEVATION } from "./worldMap/projection";
 
 describe("Force Graph focus camera", () => {
   it.each([
@@ -178,5 +190,32 @@ describe("perspective screen anchors", () => {
     expect((projected.x + 1) / 2).toBeCloseTo(anchor.x, 10);
     expect((1 - projected.y) / 2).toBeCloseTo(anchor.y, 10);
     expect(camera.getWorldDirection(new Vector3()).distanceTo(bearing)).toBeLessThan(1e-12);
+  });
+});
+
+describe("World-Map-matched upright 3D camera limits and resting pose (2026-12-07)", () => {
+  it("matches World Map elevation limits and rests at 30 deg above floor showing a two-wall corner", () => {
+    expect(SPATIAL_MIN_POLAR_ANGLE).toBeCloseTo(0.01, 6);
+    expect(SPATIAL_MAX_POLAR_ANGLE).toBeCloseTo(Math.PI / 2 - MIN_ELEVATION, 10);
+    expect(SPATIAL_REST_ELEVATION).toBe(REST_ELEVATION);
+    expect(SPATIAL_REST_AZIMUTH).toBeCloseTo((35 * Math.PI) / 180, 10);
+
+    const rest = spatialRestCameraPosition(1000);
+    const dist = Math.hypot(rest.x, rest.y, rest.z);
+    expect(dist).toBeCloseTo(1000, 6);
+    const elevation = Math.asin(rest.y / dist);
+    const polar = Math.acos(rest.y / dist);
+    const azimuth = Math.atan2(rest.x, rest.z);
+    expect(elevation).toBeCloseTo(REST_ELEVATION, 10);
+    expect(polar).toBeGreaterThan(SPATIAL_MIN_POLAR_ANGLE);
+    expect(polar).toBeLessThan(SPATIAL_MAX_POLAR_ANGLE);
+    expect(azimuth).toBeCloseTo(SPATIAL_REST_AZIMUTH, 10);
+    expect(rest.x).toBeGreaterThan(480);
+    expect(rest.y).toBeCloseTo(500, 6);
+    expect(rest.z).toBeGreaterThan(700);
+
+    const offset = spatialRestCameraPosition(500, { x: 100, y: -40, z: 200 });
+    expect(Math.hypot(offset.x - 100, offset.y + 40, offset.z - 200)).toBeCloseTo(500, 6);
+    expect(offset.y).toBeCloseTo(-40 + 250, 6);
   });
 });

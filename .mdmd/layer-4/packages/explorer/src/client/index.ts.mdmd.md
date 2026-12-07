@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- File Bytes: 143818
-- Generated At: 2026-12-07T05:04:52.797Z
+- File Bytes: 145461
+- Generated At: 2026-12-07T19:31:19.588Z
 
 ## Authored
 ### Purpose
@@ -64,14 +64,14 @@ Since 2026-11-29 ([Turn 5 of that day's record](../../../../../../AI-Agent-Works
 ### Public Symbols
 #### `MountExplorerOptions` {#symbol-mountexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L72)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L73)
 
 ##### `MountExplorerOptions` — Summary
 Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
 
 #### `mountExplorerBundle` {#symbol-mountexplorerbundle}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L88)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L89)
 - Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
 
 ##### `mountExplorerBundle` — Summary
@@ -188,6 +188,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`types.PathDestination`](./types.ts.mdmd.md#symbol-pathdestination) (type-only)
 - [`types.SpatialLayout`](./types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`types.ViewName`](./types.ts.mdmd.md#symbol-viewname) (type-only)
+- [`forceGraphLighting.ChamberShape`](./views/forceGraphLighting.ts.mdmd.md#symbol-chambershape) (type-only)
 - [`forceGraphView.createForceGraphView`](./views/forceGraphView.ts.mdmd.md#symbol-createforcegraphview)
 - [`directory-state.OpenDirectories`](./views/localView/directory-state.ts.mdmd.md#symbol-opendirectories) (type-only)
 - [`directory-state.closeDirectory`](./views/localView/directory-state.ts.mdmd.md#symbol-closedirectory)

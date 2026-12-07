@@ -66,7 +66,7 @@ import { layoutSettingsOf } from "../layout-presets";
 import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { renderSpatialLegend } from "../panels/spatial-legend";
-import { fileAllowedByFilters, FLOW_POLARITIES, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
+import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
@@ -77,7 +77,7 @@ import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
 import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, spatialLabelAttention, type ProjectedHitCandidate, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
-import { hasExternalDoorway } from "./forceGraphLighting";
+import { hasExternalDoorway, type ChamberShape } from "./forceGraphLighting";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
@@ -190,6 +190,8 @@ export interface ForceGraphViewOptions {
   onCloseDirectory: (directory: string) => void;
   /** The drawn path's files as the picture shown names them: a moment's names while a moment is shown, asked over its wires (2026-10-30). */
   getPath?: () => readonly string[] | undefined;
+  /** World Map primitive shape (`cube`, `tile`, `drum`) owning a directory, when the bundle carries a board (2026-12-07). */
+  worldShapeOfDirectory?: (directory: string) => ChamberShape | undefined;
   /** How many files (or documents, in docs-only mode) the picture shows of those the filters allow, and when all file groups are shown, the groups of two or more files and the lone files (2026-11-02, scoped 2026-12-01, docs-only 2026-12-05). */
   onShown?: (shown: number, total: number, groups?: number, alone?: number, kind?: "files" | "documents") => void;
   /** How many file-to-file reference links among currently shown files are not drawn as opaque wires in 3D Structure (2026-11-24). */
@@ -341,6 +343,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let previousFocusedId: string | null = null;
   let wireWidth: number | undefined;
   let shownVeilFrost = -1;
+  let shownChamberStyle: ChamberStyleChoice | null = null;
+  let shownChamberShape: ChamberShape = "cube";
   let reportedUnshown = -1;
   let pictureRevision = 0;
   let motionRevision = 0;
@@ -455,6 +459,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let flowNodeWeights = new Map<string, SpatialNodeWeights>();
   /** Cached per-file apical/basal polarity and external doorway ids derived once per source graph snapshot (2026-12-07). */
   let polaritySource: ExplorerGraphPayload | null = null;
+  let doorwayShape: ChamberShape = "cube";
   let baseFilePolarities = new Map<string, SpatialNodePolarity>();
   let doorwayFileIds = new Set<string>();
   /** Active per-node polarities (files + macro/directory/island shells) for the current 3D Flow render. */
@@ -1120,7 +1125,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const k = 1 - Math.pow(1 - t, 3);
         const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
         instance.cameraPosition(mix(motion.camera, framing.camera), mix(motion.target, framing.target));
-        if (t === 1 && !simulationRunning) following = false;
+        if (t === 1 && !simulationRunning && reveal.shown >= reveal.order.length && !packing.size) following = false;
       } else if (!spheres.length) following = false;
     }
     const node = focusedId ? nodeCache.get(focusedId) : undefined;
@@ -1904,14 +1909,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // The marbles' counts are the scan's: a moment of the history has its own, and the files within the skins take them.
     const counts = marbleCounts(source);
     if (counts !== scanCounts) { scanCounts = counts; fileLooks = new Map(); shownUnits = new WeakMap(); allocatedShown = new WeakMap(); }
-    if (polaritySource !== source) {
-      polaritySource = source;
-      baseFilePolarities = computeFilePolarities(source.nodes, source.links);
-      doorwayFileIds = new Set();
-      for (const n of source.nodes) if (hasExternalDoorway(n)) doorwayFileIds.add(n.id);
-      shownUnits = new WeakMap();
-      allocatedShown = new WeakMap();
-    }
     const todayPins = state.pins ?? EMPTY_PIN_SET;
     const pins: PinSet = moment
       ? { entries: todayPins.entries.flatMap(pin => { const at = fileAt(pin.nodeId); return at ? [{ ...pin, nodeId: at }] : []; }) }
@@ -1921,6 +1918,41 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const selectedAt = state.selectedNode ? fileAt(state.selectedNode.id) ?? null : null;
     const path = options.getPath?.();
     const directories = [...(state.openDirectories ?? [])].map(directoryAt).sort();
+    const resolveChamberShape = (): ChamberShape => {
+      if (!options.worldShapeOfDirectory) return "cube";
+      const candidates: string[] = [];
+      if (directories.length > 0) {
+        for (const dir of directories) if (dir) candidates.push(dir);
+      } else {
+        if (subjectAt) candidates.push(parentDirectory(subjectAt));
+        for (const pin of pins.entries) candidates.push(parentDirectory(pin.nodeId));
+      }
+      if (candidates.length === 0) return "cube";
+      let unified: ChamberShape | undefined;
+      for (const dir of candidates) {
+        const shape = options.worldShapeOfDirectory(dir);
+        if (!shape) return "cube";
+        if (unified === undefined) unified = shape;
+        else if (unified !== shape) return "cube";
+      }
+      return unified ?? "cube";
+    };
+    const activeChamberShape = resolveChamberShape();
+    if (polaritySource !== source) {
+      polaritySource = source;
+      baseFilePolarities = computeFilePolarities(source.nodes, source.links);
+      doorwayShape = activeChamberShape;
+      doorwayFileIds = new Set();
+      for (const n of source.nodes) if (hasExternalDoorway(n, { roomShape: activeChamberShape })) doorwayFileIds.add(n.id);
+      shownUnits = new WeakMap();
+      allocatedShown = new WeakMap();
+    } else if (doorwayShape !== activeChamberShape) {
+      doorwayShape = activeChamberShape;
+      doorwayFileIds = new Set();
+      for (const n of source.nodes) if (hasExternalDoorway(n, { roomShape: activeChamberShape })) doorwayFileIds.add(n.id);
+      shownUnits = new WeakMap();
+      allocatedShown = new WeakMap();
+    }
     const discovery = state.discovery === undefined ? state.inspection : state.discovery;
     const discoveredFile = discovery?.kind === "file" ? fileAt(discovery.nodeId) : undefined;
     const directoryScope = directories.length && !state.selectedNode && !path?.length ? JSON.stringify(directories) : "";
@@ -2535,7 +2567,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     /** Build the field again when the forces' settings changed; unfold at full strength for a change of the forces alone, since a membership change is fed at the update energy instead. */
     const updateForces = (reheat: boolean): void => {
       const instance = forceGraphInstance!;
-      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, veilFrost, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, ...forces } = state.tuning.forceGraph;
+      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, veilFrost, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, chamberStyle, ...forces } = state.tuning.forceGraph;
       // The energy feeds the next membership change and the Settle Hold the next settle; neither changes a force.
       void updateEnergy; void settleHold;
       // The scan trial feeds the picture what it shows; it changes no force.
@@ -2548,6 +2580,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pointerPickNeeded = true;
       // The layout settings as a shared link carries them, the wrappers' look among them (2026-11-06).
       container.dataset.layoutSettings = JSON.stringify(layoutSettingsOf(state.tuning).forceGraph);
+      const nextChamberStyle = chamberStyle ?? CHAMBER_STYLE_CHOICES[0];
+      if (shownChamberStyle !== nextChamberStyle) {
+        shownChamberStyle = nextChamberStyle;
+        instance.setChamberStyle(nextChamberStyle);
+        pictureChanged();
+      }
+      if (shownChamberShape !== activeChamberShape) {
+        shownChamberShape = activeChamberShape;
+        instance.setChamberShape(activeChamberShape);
+        pictureChanged();
+      }
       if (shownVeilFrost !== veilFrost) {
         shownVeilFrost = veilFrost;
         instance.veilFrost(veilFrost);
@@ -3212,6 +3255,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     updateAttention();
     forceGraphInstance.veilFrost(state.tuning.forceGraph.veilFrost);
     shownVeilFrost = state.tuning.forceGraph.veilFrost;
+    shownChamberStyle = state.tuning.forceGraph.chamberStyle ?? CHAMBER_STYLE_CHOICES[0];
+    shownChamberShape = activeChamberShape;
+    forceGraphInstance.setChamberStyle(shownChamberStyle);
+    forceGraphInstance.setChamberShape(shownChamberShape);
     updateForces(true);
     setPiece(firstPiece);
     refreshWrappers();

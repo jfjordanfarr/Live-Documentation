@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-picking.spec.ts`
-- File Bytes: 9372
-- Generated At: 2026-12-07T05:04:56.933Z
+- File Bytes: 9914
+- Generated At: 2026-12-07T20:55:19.055Z
 
 ## Authored
 ### Purpose

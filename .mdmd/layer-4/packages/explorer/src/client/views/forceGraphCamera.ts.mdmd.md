@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphCamera.ts`
-- File Bytes: 7222
-- Generated At: 2026-12-07T05:04:53.431Z
+- File Bytes: 8499
+- Generated At: 2026-12-07T19:31:20.077Z
 
 ## Authored
 ### Purpose
@@ -25,21 +25,58 @@ Wheel zoom scales the camera and its target together around the inspected point,
 ### Public Symbols
 #### `CameraPoint` {#symbol-camerapoint}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L4)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L6)
 
 ##### `CameraPoint` — Summary
 A position in the Force Graph's world coordinate system.
 
+#### `SPATIAL_MIN_POLAR_ANGLE` {#symbol-spatial_min_polar_angle}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L9)
+
+##### `SPATIAL_MIN_POLAR_ANGLE` — Summary
+Highest camera tilt allowed in 3D Local Map (`~TOP_DOWN` straight down from `+Y`).
+
+#### `SPATIAL_MAX_POLAR_ANGLE` {#symbol-spatial_max_polar_angle}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L11)
+
+##### `SPATIAL_MAX_POLAR_ANGLE` — Summary
+Lowest camera tilt allowed in 3D Local Map: matches World Map's `MIN_ELEVATION` (8° above the floor, 82° polar from `+Y`).
+
+#### `SPATIAL_REST_ELEVATION` {#symbol-spatial_rest_elevation}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L13)
+
+##### `SPATIAL_REST_ELEVATION` — Summary
+Resting elevation above the floor: matches World Map's `REST_ELEVATION` (30° above floor, 60° polar from `+Y`).
+
+#### `SPATIAL_REST_AZIMUTH` {#symbol-spatial_rest_azimuth}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L15)
+
+##### `SPATIAL_REST_AZIMUTH` — Summary
+Resting azimuth (35° off `+Z`) so fresh 3D scenes open into a crisp World-Map-matched two-wall + floor architectural corner.
+
+#### `spatialRestCameraPosition` {#symbol-spatialrestcameraposition}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L18)
+- Returns: [`CameraPoint`](#symbol-camerapoint)
+- Parameters: `target`: [`CameraPoint`](#symbol-camerapoint)
+
+##### `spatialRestCameraPosition` — Summary
+Initial upright camera position matching the World Map's resting elevation and corner-showing azimuth.
+
 #### `CameraSphere` {#symbol-camerasphere}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L7)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L28)
 
 ##### `CameraSphere` — Summary
 A visible body whose full extent must fit when a file or scope receives focus.
 
 #### `frameCameraSpheres` {#symbol-framecameraspheres}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L13)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L34)
 - Parameters: `camera`: `PerspectiveCamera`; `subject`: [`CameraPoint`](#symbol-camerapoint)
 
 ##### `frameCameraSpheres` — Summary
@@ -47,7 +84,7 @@ Frame a group about its own center or an explicit subject, preserving the camera
 
 #### `cornerPanelInsets` {#symbol-cornerpanelinsets}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L73)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L94)
 
 ##### `cornerPanelInsets` — Summary
 What a panel standing in the picture's top left corner takes from the camera's room (2026-11-11): the room beside it,
@@ -61,7 +98,7 @@ picture's room before the panel, `panel` the panel's right and bottom edges with
 
 #### `focusedCameraPosition` {#symbol-focusedcameraposition}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L79)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L100)
 - Returns: [`CameraPoint`](#symbol-camerapoint)
 - Parameters: `camera`: [`CameraPoint`](#symbol-camerapoint); `lookingAt`: [`CameraPoint`](#symbol-camerapoint); `node`: [`CameraPoint`](#symbol-camerapoint)
 
@@ -70,7 +107,7 @@ Move toward a file without changing the direction from which the person is looki
 
 #### `wheelZoomCamera` {#symbol-wheelzoomcamera}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L98)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L119)
 - Parameters: `camera`: [`CameraPoint`](#symbol-camerapoint); `target`: [`CameraPoint`](#symbol-camerapoint); `point`: [`CameraPoint`](#symbol-camerapoint)
 
 ##### `wheelZoomCamera` — Summary
@@ -78,7 +115,7 @@ Zoom around the inspected point, keeping its screen position and never reversing
 
 #### `screenAnchorTranslation` {#symbol-screenanchortranslation}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L115)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L136)
 - Returns: `Vector3`
 - Parameters: `camera`: `Camera`; `point`: [`CameraPoint`](#symbol-camerapoint)
 
@@ -88,5 +125,7 @@ Translate a camera and its target together to place a world point at a normalize
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`projection.MIN_ELEVATION`](./worldMap/projection.ts.mdmd.md#symbol-min_elevation)
+- [`projection.REST_ELEVATION`](./worldMap/projection.ts.mdmd.md#symbol-rest_elevation)
 - `three` - `Camera`, `PerspectiveCamera`, `Vector3`
 <!-- LIVE-DOC:END Dependencies -->

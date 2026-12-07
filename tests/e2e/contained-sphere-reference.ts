@@ -18,7 +18,7 @@ export async function compareContainedRendering(page: Page, native: boolean) {
     { name: "eye-plane crossing wholly off axis", center: [4, 3, -.4], near: .1, far: 500, visible: false },
     { name: "behind eye", center: [0, 0, 3], near: .1, far: 500, visible: false },
     { name: "eye inside", center: [0, 0, -.4], near: .1, far: 500, visible: false },
-    { name: "front completely clipped", center: [0, 0, -3], near: 2.8, far: 500, visible: false },
+    { name: "front completely clipped", center: [0, 0, -3], near: 2.95, far: 500, visible: false },
     { name: "beyond far plane", center: [0, 0, -5], near: .1, far: 2, visible: false },
     { name: "before near plane", center: [0, 0, -.05], near: .1, far: 500, radius: .02, visible: false },
     { name: "interleaved translucent overlap under skin", center: [0, 0, -5], near: .1, far: 500, overlap: true, visible: true }

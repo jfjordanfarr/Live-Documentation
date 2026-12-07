@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { ScanGrowth, ScanPace } from "../../packages/explorer/src/client/types";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { observeGraph, renderedBodyCarriers, renderedNodes } from "./force-graph-observation";
 
 /**
  * The scan trial of the 3D Local Map (Tuning's Scan Growth, off by default; the owner's wish of 2026-11-21, to explore
@@ -139,6 +139,7 @@ test("a press made while this repository's map fills pins the sphere pressed, an
     const target = spheres.find((_, index) => open[index])!;
     expect(target, "a sphere stands over the bare canvas while the map fills").toBeDefined();
     for (const sphere of spheres) stood.add(sphere.id);
+    for (const body of await renderedBodyCarriers(page)) for (const file of body.files) stood.add(file.id);
     await page.mouse.move(target.x, target.y);
     await page.mouse.down(); await page.mouse.up();
     presses++;

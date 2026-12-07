@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
-- File Bytes: 11926
-- Generated At: 2026-12-07T05:04:55.196Z
+- File Bytes: 12828
+- Generated At: 2026-12-07T19:31:21.456Z
 
 ## Authored
 ### Purpose
@@ -25,7 +25,7 @@ Signature facts remain available as dependency metadata but are emitted as links
 ### Public Symbols
 #### `explorerGraphOf` {#symbol-explorergraphof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L44)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L47)
 - Returns: [`ExplorerGraphPayload`](./types.ts.mdmd.md#symbol-explorergraphpayload)
 - Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -35,7 +35,7 @@ Projects the graph into the Explorer's node-and-link payload. A payload made for
 
 #### `explorerGraphInTurns` {#symbol-explorergraphinturns}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L69)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L72)
 - Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `explorerGraphInTurns` — Summary
@@ -46,14 +46,14 @@ for the next {@link explorerGraphOf} of the same graph.
 
 #### `STEPS_A_FILE` {#symbol-steps_a_file}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L89)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L92)
 
 ##### `STEPS_A_FILE` — Summary
 How many steps {@link explorerGraphSteps} takes for each file: one in each of its three passes.
 
 #### `documentedReferences` {#symbol-documentedreferences}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L230)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L235)
 
 ##### `documentedReferences` — Summary
 How many documented references the links carry between two files of the
@@ -72,6 +72,7 @@ places in the Explorer give the number differently (2026-10-30).
 - [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graph.fileAt`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-fileat)
 - [`types.ExplorerDependencyReference`](./types.ts.mdmd.md#symbol-explorerdependencyreference) (type-only)
+- [`types.ExplorerEntryPoint`](./types.ts.mdmd.md#symbol-explorerentrypoint) (type-only)
 - [`types.ExplorerGraphPayload`](./types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`types.ExplorerLinkPayload`](./types.ts.mdmd.md#symbol-explorerlinkpayload) (type-only)
 - [`types.ExplorerNodePayload`](./types.ts.mdmd.md#symbol-explorernodepayload) (type-only)

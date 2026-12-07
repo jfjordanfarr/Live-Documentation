@@ -1,11 +1,12 @@
 import { AmbientLight, DirectionalLight, HemisphereLight, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
-import { TrackballControls } from "three/addons/controls/TrackballControls.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import { activePalette } from "../palette";
 import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
-import type { CameraPoint } from "./forceGraphCamera";
+import { SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
+import { createSpatialChamber, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type WorldSky } from "./forceGraphLighting";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
@@ -33,8 +34,12 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private readonly world = new Scene();
   private readonly eye = new PerspectiveCamera(50, 1, .1, 125000);
   private readonly gpu = new WebGLRenderer({ antialias: true, alpha: true });
-  private readonly orbit: TrackballControls;
+  private readonly orbit: OrbitControls;
   private readonly buffers: ReturnType<typeof createSpatialBuffers<N, L>>;
+  private readonly chamber: SpatialChamber;
+  private lastChamberSig = "";
+  private lastChamberSyncAt = -Infinity;
+  private chamberSyncPending = false;
   private data: { nodes: N[]; links: L[] } = { nodes: [], links: [] };
   private readonly byId = new Map<string, N>();
   private readonly wrapper: HTMLDivElement;
@@ -54,6 +59,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private viewWidth = 1;
   private viewHeight = 1;
   private drag: { node: N; pointerId: number; x: number; y: number; plane: Plane; offset: Vector3; fixed: [number | null | undefined, number | null | undefined, number | null | undefined]; moved: boolean } | null = null;
+  private middleDollyPointerId: number | null = null;
+  private readonly releaseInputListeners: () => void;
 
   constructor(container: HTMLElement, private readonly options: SpatialRendererOptions<N, L>) {
     this.wrapper = document.createElement("div"); this.wrapper.className = "scene-container";
@@ -61,9 +68,12 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     container.replaceChildren(this.wrapper);
     this.gpu.setPixelRatio(Math.min(2, window.devicePixelRatio));
     this.wrapper.append(this.gpu.domElement);
-    this.eye.position.z = 1000;
+    const rest = spatialRestCameraPosition(1000);
+    this.eye.position.set(rest.x, rest.y, rest.z);
+    this.eye.lookAt(0, 0, 0);
     this.world.add(this.ambient, this.hemisphere, this.directional);
     this.buffers = createSpatialBuffers(this.world, options.style, this.gpu);
+    this.chamber = createSpatialChamber(this.world);
     this.sky = typeof document !== "undefined" ? worldSkyFromDataset(document.documentElement.dataset.worldSky) : "sun";
     this.paintGround();
     if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
@@ -75,10 +85,16 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     // What a press at a point of the page would take, by the picker a press uses, for whoever observes the scene as the
     // browser cases do; it changes nothing (2026-11-20, so that a case need not compute the pick a second time).
     this.world.userData.spatialPick = (clientX: number, clientY: number): string | null => this.nodeAt(clientX, clientY)?.id ?? null;
+    this.world.userData.spatialChamber = {
+      setStyle: (style: ChamberStyle): void => { this.setChamberStyle(style); },
+      setShape: (shape: ChamberShape): void => { this.setChamberShape(shape); },
+      getState: (): SpatialChamberState => this.chamber.getState()
+    };
     this.paint = { render: (): void => {
       const resistance = this.options.resistance();
       if (this.pendingData) { this.buffers.setData(this.data); this.pendingData = false; }
       this.buffers.update(this.eye, this.viewWidth, this.viewHeight, resistance.nodes, resistance.wires, this.orbit.target);
+      this.syncChamber();
       this.gpu.render(this.world, this.eye);
     } };
     // The buffer's share of the canvas each way, while moving and slow (the While Moving trial): set before each frame's
@@ -94,15 +110,36 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     };
     drawSpatialGraphOnChange(this.eye, this.gpu, this.paint, () => {
       const resistance = this.options.resistance();
-      return [this.revision, this.appearance, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
+      const pendingChamber = this.chamberSyncPending && (typeof performance === "undefined" || performance.now() - this.lastChamberSyncAt >= 90) ? 1 : 0;
+      return [this.revision, this.appearance, pendingChamber, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
-    this.orbit = new TrackballControls(this.eye, this.gpu.domElement);
-    this.orbit.minDistance = .1; this.orbit.maxDistance = 50000;
+    this.orbit = new OrbitControls(this.eye, this.gpu.domElement);
+    // OrbitControls.connect() writes inline `cursor: auto`, which would override CSS `cursor: pointer` on pressable
+    // spheres and `cursor: progress` while building (`styles/graph.css`).
+    this.gpu.domElement.style.cursor = "";
+    this.orbit.minPolarAngle = SPATIAL_MIN_POLAR_ANGLE;
+    this.orbit.maxPolarAngle = SPATIAL_MAX_POLAR_ANGLE;
+    this.orbit.screenSpacePanning = true;
+    // Wheel zoom is intercepted in capture phase by `forceGraphView.ts` (`wheelZoomCamera`), so keeping
+    // `enableZoom = true` preserves middle-button mouse dolly and two-finger touch pinch without double-zooming wheel.
+    this.orbit.enableZoom = true;
+    this.orbit.enableDamping = true;
+    this.orbit.dampingFactor = 0.12;
+    this.orbit.minDistance = .1;
+    this.orbit.maxDistance = 50000;
+    this.orbit.update();
     this.tooltip = document.createElement("div"); this.tooltip.className = "spatial-wire-tooltip"; this.tooltip.hidden = true;
     this.tooltip.setAttribute("role", "tooltip"); this.wrapper.append(this.tooltip);
     this.width(container.clientWidth); this.height(container.clientHeight);
     this.gpu.domElement.addEventListener("pointerdown", event => {
       if (this.drag) { this.endDrag(); return; }
+      if (event.pointerType !== "touch" && event.button === 1) {
+        // OrbitControls scales mouse dolly by wheel-sized deltas (`0.95^(zoomSpeed * delta * 0.01)`), so lift mouse
+        // middle-drag speed while held without altering touch pinch (`zoomSpeed = 1`).
+        this.middleDollyPointerId = event.pointerId;
+        this.orbit.zoomSpeed = 14;
+        return;
+      }
       const node = this.nodeAt(event.clientX, event.clientY);
       if (!node || this.options.grabs?.() === false) return;
       const plane = new Plane().setFromNormalAndCoplanarPoint(this.eye.getWorldDirection(new Vector3()), new Vector3(node.x, node.y, node.z));
@@ -125,11 +162,28 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       drag.node.fx = drag.node.x = this.point.x; drag.node.fy = drag.node.y = this.point.y; drag.node.fz = drag.node.z = this.point.z;
       drag.moved = true; this.options.onDrag(drag.node);
     });
-    const end = (event: PointerEvent): void => { if (this.drag?.pointerId === event.pointerId) this.endDrag(); };
+    const end = (event: PointerEvent): void => {
+      if (this.middleDollyPointerId === event.pointerId) this.endMiddleDolly();
+      if (this.drag?.pointerId === event.pointerId) this.endDrag();
+    };
+    const onBlur = (): void => { this.endMiddleDolly(); this.endDrag(); };
     this.gpu.domElement.addEventListener("pointerup", end);
     this.gpu.domElement.addEventListener("pointercancel", end);
     this.gpu.domElement.addEventListener("lostpointercapture", end);
-    window.addEventListener("blur", () => this.endDrag());
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("blur", onBlur);
+    this.releaseInputListeners = (): void => {
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("blur", onBlur);
+    };
+  }
+
+  private endMiddleDolly(): void {
+    if (this.middleDollyPointerId === null) return;
+    this.middleDollyPointerId = null;
+    this.orbit.zoomSpeed = 1;
   }
 
   private endDrag(): void {
@@ -144,8 +198,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** The camera shared by drawing, projection and framing. */
   camera(): PerspectiveCamera { return this.eye; }
-  /** The existing trackball gesture and damping controls. */
-  controls(): TrackballControls { return this.orbit; }
+  /** The upright World-Map-matched orbit and pan controls. */
+  controls(): OrbitControls { return this.orbit; }
   /** The GPU renderer used for drawing and exporting the picture. */
   renderer(): WebGLRenderer { return this.gpu; }
   /** The requested graph; its membership is uploaded at the next draw. */
@@ -155,7 +209,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** Hidden views release captured nodes and suspend camera input until the view is shown again. */
   setActive(active: boolean): void {
-    if (!active) { this.endDrag(); this.hideWire(); }
+    if (!active) { this.endMiddleDolly(); this.endDrag(); this.hideWire(); }
     this.orbit.enabled = active && !this.drag;
   }
 
@@ -186,13 +240,51 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.appearance++;
     return this;
   }
+  /** Active architectural chamber visual style (`"drafting"`, `"plinth"`, `"open-horizon"`, `"terrarium"`, or `"off"`). */
+  chamberStyle(): ChamberStyle { return this.chamber.style(); }
+  /** Switch the architectural chamber visual style live without rebuilding graph buffers. */
+  setChamberStyle(style: ChamberStyle): this {
+    if (!this.chamber.setStyle(style)) return this;
+    this.lastChamberSyncAt = -Infinity;
+    this.appearance++;
+    return this;
+  }
+  /** Active World Map room shape primitive (`"cube"`, `"tile"`, or `"drum"`). */
+  chamberShape(): ChamberShape { return this.chamber.shape(); }
+  /** Switch the World Map room shape primitive live, updating SQL doorway eligibility inside `"drum"` rooms. */
+  setChamberShape(shape: ChamberShape): this {
+    if (!this.chamber.setShape(shape)) return this;
+    this.buffers.setRoomShape(shape);
+    this.lastChamberSig = "";
+    this.lastChamberSyncAt = -Infinity;
+    this.appearance++;
+    return this;
+  }
+  /** Sync chamber bounds, shadows, and doorway shafts ONLY when graph positions, appearance, or shape change (zero orbit cost). */
+  private syncChamber(): void {
+    const sig = this.buffers.chamberSignature();
+    const now = typeof performance !== "undefined" ? performance.now() : 0;
+    if (sig === this.lastChamberSig) {
+      if (!this.chamberSyncPending) return;
+    } else {
+      this.lastChamberSig = sig;
+      if (now - this.lastChamberSyncAt < 90) {
+        this.chamberSyncPending = true;
+        return;
+      }
+    }
+    this.chamberSyncPending = false;
+    this.lastChamberSyncAt = now;
+    this.chamber.sync(this.buffers.collectChamberScene());
+  }
   /** Re-read visual accessors on the next draw without advancing layout. */
   invalidateAppearance(): void { this.buffers.invalidateAppearance(); this.appearance++; }
   /** Draws the scene again in the palette in force: its ground, its lights, the skins' colours and every accessor, nothing moved. */
   repaint(): void { this.paintGround(); this.buffers.recolour(); this.invalidateAppearance(); }
   /** The palette's ground and three-part light rig (ambient, hemisphere sky/ground bounce, and overhead directional key). */
   private paintGround(): void {
-    const rig = spatialLightRig(activePalette(), this.sky);
+    const palette = activePalette();
+    const rig = spatialLightRig(palette, this.sky);
     this.gpu.setClearColor(rig.clearColor, 1);
     this.ambient.color.set(rig.ambientColor);
     this.ambient.intensity = rig.ambientIntensity;
@@ -203,6 +295,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.directional.intensity = rig.directionalIntensity;
     this.directional.position.set(rig.directionalPosition[0], rig.directionalPosition[1], rig.directionalPosition[2]);
     this.buffers.setWorldSky(this.sky);
+    this.chamber.setPalette(palette, this.sky);
   }
   /** Read or replace the node colour accessor without changing layout. */
   nodeColor(): (node: N) => string;
@@ -278,7 +371,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private resize(): void {
     this.gpu.setSize(this.viewWidth, this.viewHeight);
     this.wrapper.style.width = `${this.viewWidth}px`; this.wrapper.style.height = `${this.viewHeight}px`;
-    this.eye.aspect = this.viewWidth / this.viewHeight; this.eye.updateProjectionMatrix(); this.orbit.handleResize();
+    this.eye.aspect = this.viewWidth / this.viewHeight; this.eye.updateProjectionMatrix();
   }
 
   /** Read the camera position, or place the camera and its target together. */
@@ -342,7 +435,10 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   hideWire(): void { this.tooltip.hidden = true; }
   /** Disconnect observers and release GPU buffers owned by this renderer. */
   dispose(): void {
+    this.releaseInputListeners();
     this.skyObserver?.disconnect();
+    this.orbit.dispose();
+    this.chamber.dispose();
     this.buffers.dispose();
   }
 }

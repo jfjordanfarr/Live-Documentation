@@ -241,7 +241,7 @@ describe("direct spatial buffers", () => {
     buffers.dispose();
   });
 
-  it("uploads each wire's one colour whole and draws the wires before the spheres, writing depth", () => {
+  it("uploads each wire's one colour whole and draws semi-transparent wires after solid spheres with depthWrite disabled to prevent z-fighting", () => {
     const { buffers, draw } = setup(), a = node("a", -100, 0, 0), b = node("b", 100, 0, 0), c = node("c", 0, 100, 0);
     const ab = link(a, b), bc = link(b, c), ca = link(c, a);
     ca.color = "rgba(233, 152, 77, 0.35)";
@@ -255,9 +255,11 @@ describe("direct spatial buffers", () => {
     rgb(buffers.lines.entries[2].slot).forEach((value, i) => expect(value).toBeCloseTo([orange.r, orange.g, orange.b][i], 5));
     expect(buffers.lines.mesh.geometry.getAttribute("spatialFlow")).toBeUndefined();
     expect((buffers.lines.mesh.material as unknown as { uniforms: Record<string, unknown> }).uniforms.spatialOffers).toBeUndefined();
-    expect(buffers.lines.mesh.renderOrder).toBeLessThan(buffers.nodes.mesh.renderOrder);
-    expect(buffers.lines.mesh.renderOrder).toBeLessThan(buffers.arrows.mesh.renderOrder);
-    expect(buffers.lines.mesh.material.depthWrite).toBe(true);
+    expect(buffers.lines.mesh.renderOrder).toBeGreaterThan(buffers.nodes.mesh.renderOrder);
+    expect(buffers.lines.mesh.renderOrder).toBeGreaterThan(buffers.arrows.mesh.renderOrder);
+    expect(buffers.lines.mesh.renderOrder).toBeLessThan(buffers.wrappers.renderOrder);
+    expect(buffers.lines.mesh.material.depthWrite).toBe(false);
+    expect(buffers.lines.mesh.material.depthTest).toBe(true);
     buffers.dispose();
   });
 
@@ -863,6 +865,21 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
     expect(buffers.lightingUniforms.uGroundLight.value).toBe(0);
     expect(buffers.lightingUniforms.uClusterCount.value).toBe(2);
+
+    // Switching roomShape to "drum" activates SQL objects as doorways and exposes them in collectChamberScene().
+    const sqlNode: DoorwayNode = {
+      ...node("db/Payments.sql", 0, -180, 0, 9),
+      color: "#008dfe",
+      publicSymbolsExtended: [{ name: "dbo.Payments", kind: "table" }]
+    };
+    buffers.setData({ nodes: [controller, sqlNode], links: [] });
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    expect(buffers.nodes.mesh.geometry.getAttribute("spatialDoorway").getX(buffers.nodes.entries[1].slot)).toBe(0);
+    expect(buffers.collectChamberScene().doorways).toHaveLength(1);
+    buffers.setRoomShape("drum");
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    expect(buffers.nodes.mesh.geometry.getAttribute("spatialDoorway").getX(buffers.nodes.entries[1].slot)).toBe(1);
+    expect(buffers.collectChamberScene().doorways).toHaveLength(2);
     buffers.dispose();
   });
 });

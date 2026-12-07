@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scan-growth.spec.ts`
-- File Bytes: 12730
-- Generated At: 2026-12-07T05:04:57.500Z
+- File Bytes: 12860
+- Generated At: 2026-12-07T19:31:23.248Z
 
 ## Authored
 ### Purpose
@@ -37,5 +37,6 @@ _No public symbols detected_
 - [`design-audit.textBoxes`](./design-audit.ts.mdmd.md#symbol-textboxes)
 - [`design-audit.truncations`](./design-audit.ts.mdmd.md#symbol-truncations)
 - [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)
+- [`force-graph-observation.renderedBodyCarriers`](./force-graph-observation.ts.mdmd.md#symbol-renderedbodycarriers)
 - [`force-graph-observation.renderedNodes`](./force-graph-observation.ts.mdmd.md#symbol-renderednodes)
 <!-- LIVE-DOC:END Dependencies -->

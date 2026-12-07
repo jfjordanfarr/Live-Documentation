@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/contained-sphere-reference.ts`
-- File Bytes: 25053
-- Generated At: 2026-12-07T06:55:09.159Z
+- File Bytes: 25054
+- Generated At: 2026-12-07T19:31:22.553Z
 
 ## Authored
 ### Purpose

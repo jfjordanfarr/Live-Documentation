@@ -13,7 +13,10 @@ import { currentSnapshot } from "./search-bar";
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const ESTATE = "/samples/estate/";
-const SUBJECT = "PaymentService/PaymentService.cs";
+// Basal contract interface whose neighbouring service shells (`Hub`, `PaymentService`) stand above it under apical/basal
+// Flow polarity, so an upright OrbitControls camera above the floor (`polar <= 82°`) looks through the shell's skin onto
+// the subject sphere.
+const SUBJECT = "Contracts/IPaymentService.cs";
 
 /**
  * Open the estate's 3D map on its subject, let the picture come to rest, and place the camera on the line from the
@@ -30,7 +33,12 @@ async function subjectBehindShell(page: Page): Promise<string> {
       camera: { position: { x: number; y: number; z: number; set(x: number, y: number, z: number): void } } } }).renderedGraph;
     const shells = observed.scene.getObjectByName("Spatial wrappers")!.userData.spatialWrappers.ranges.filter(range => range.seed.startsWith("shell:"));
     if (!shells.length) return null;
-    const chosen = shells.reduce((a, b) => (b.radius > a.radius ? b : a));
+    const aboveFloor = shells.filter(range => {
+      const apart = Math.hypot(range.x - at.x, range.y - at.y, range.z - at.z);
+      return apart > 1e-3 && (range.y - at.y) / apart >= Math.sin(8 * Math.PI / 180);
+    });
+    const pool = aboveFloor.length ? aboveFloor : shells;
+    const chosen = pool.reduce((a, b) => (b.radius > a.radius ? b : a));
     const dx = chosen.x - at.x, dy = chosen.y - at.y, dz = chosen.z - at.z, apart = Math.hypot(dx, dy, dz);
     const eye = observed.camera.position, now = Math.hypot(eye.x - at.x, eye.y - at.y, eye.z - at.z);
     const reach = Math.max(now, apart + 1.5 * chosen.radius);

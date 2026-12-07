@@ -237,7 +237,7 @@ vec3 containedViewPosition;
 ${SPATIAL_LIGHTING_FRAGMENT_PARS}
 ${MARBLE_FRAGMENT_PARS}
 // A marble's pattern stands in the sphere's own directions: the hit's, turned from the camera's axes to the scene's.
-#define MARBLE_LOCAL (normalize(containedHit - vSphereCenter) * mat3(viewMatrix))`)
+#define MARBLE_LOCAL (normalize(containedShadeHit - vSphereCenter) * mat3(viewMatrix))`)
       .replace("#include <lights_lambert_pars_fragment>", ShaderChunk.lights_lambert_pars_fragment.replace("varying vec3 vViewPosition;", ""))
       .replace("void main() {", `void main() {
 vec3 sphereRay = normalize(interpolateAtSample(vSphereRay, gl_SampleID));
@@ -252,11 +252,27 @@ vec3 containedHit = sphereRay * sphereDistance;
 vec4 containedClip = projectionMatrix * vec4(containedHit, 1.0);
 if (containedClip.w <= 0.0 || containedClip.z < -containedClip.w || containedClip.z > containedClip.w) discard;
 gl_FragDepth = (containedClip.z / containedClip.w + 1.0) * 0.5;
-containedViewPosition = -containedHit;
+// Native MSAA evaluates coverage and depth per sample while shading at pixel center (falling back to the sample hit at edges/clips).
+vec3 containedShadeHit = containedHit;
+vec3 centerRay = normalize(vSphereRay);
+float centerAlong = dot(centerRay, vSphereCenter);
+vec3 centerSep = vSphereCenter - centerRay * centerAlong;
+float centerDisc = vSphereRadius * vSphereRadius - dot(centerSep, centerSep);
+if (centerDisc >= 0.0) {
+  float centerDist = centerAlong - sqrt(centerDisc);
+  if (centerDist > 0.0) {
+    vec3 centerHit = centerRay * centerDist;
+    vec4 centerClip = projectionMatrix * vec4(centerHit, 1.0);
+    if (centerClip.w > 0.0 && centerClip.z >= -centerClip.w && centerClip.z <= centerClip.w) {
+      containedShadeHit = centerHit;
+    }
+  }
+}
+containedViewPosition = -containedShadeHit;
 `)
       .replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= vSpatialOpacity;${MARBLE_COLOUR}`)
       .replace("#include <normal_fragment_begin>", `float faceDirection = 1.0;
-vec3 normal = normalize(containedHit - vSphereCenter);
+vec3 normal = normalize(containedShadeHit - vSphereCenter);
 vec3 nonPerturbedNormal = normal;`)
       .replace("#include <opaque_fragment>", `${SPATIAL_LIGHTING_FRAGMENT}${MARBLE_SHINE}${HOLLOW_SPHERE_FRAGMENT}${CHANGED_RIM_FRAGMENT}\n#include <opaque_fragment>`);
     const uniforms = UniformsUtils.clone(ShaderLib.lambert.uniforms);
@@ -309,7 +325,7 @@ ${ShaderChunk.colorspace_pars_fragment}
 vec4 linearToOutputTexel(vec4 value) { return containedOutputSRGB ? sRGBTransferOETF(value) : value; }
 ` + shader.fragmentShader
     });
-    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v8";
+    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v9";
     this.onBeforeCompile = (_shader, renderer) => {
       if (!supportsContainedSphereSamples(renderer)) throw new Error("Per-sample sphere material requires sample variables/interpolation and the supported output pipeline; use native sphere geometry on this context.");
     };

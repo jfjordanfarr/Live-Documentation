@@ -230,7 +230,7 @@ test("hovering a peripheral wrapper names its group; a click pops it open into i
   const seed = peripheralCandidates
     .map(id => visibleNodes.find(node => node.id === id))
     .find((node): node is NonNullable<typeof node> => Boolean(node) && visibleNodes.every(other =>
-      other.id === node!.id || Math.hypot(other.x - node!.x, other.y - node!.y) > Math.max(other.radius, 8) + 6
+      other.id === node!.id || Math.hypot(other.x - node!.x, other.y - node!.y) > Math.max(other.screenRadius, 8) + Math.max(node!.screenRadius, 8) + 6
     )) ?? seeds.find(node => node.id === peripheralCandidates[0])!;
   await page.mouse.move(seed.x, seed.y);
   const named = page.locator(".force-graph-label[data-priority=\"1\"]:not([hidden])");
