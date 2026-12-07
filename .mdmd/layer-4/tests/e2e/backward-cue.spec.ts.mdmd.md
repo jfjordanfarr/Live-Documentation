@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/backward-cue.spec.ts`
-- Generated At: 2026-12-04T07:34:39.108Z
+- Generated At: 2026-12-06T23:57:54.598Z
 
 ## Authored
 ### Purpose
@@ -44,4 +44,5 @@ _No public symbols detected_
 - [`still-picture.EVERY_CARD`](./still-picture.ts.mdmd.md#symbol-every_card)
 - [`still-picture.askEveryCard`](./still-picture.ts.mdmd.md#symbol-askeverycard)
 - [`still-picture.localMapStill`](./still-picture.ts.mdmd.md#symbol-localmapstill)
+- [`still-picture.localRetainUrl`](./still-picture.ts.mdmd.md#symbol-localretainurl)
 <!-- LIVE-DOC:END Dependencies -->

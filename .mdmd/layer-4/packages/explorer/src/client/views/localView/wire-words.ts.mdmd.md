@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/wire-words.ts`
-- Generated At: 2026-11-21T09:00:48.061Z
+- Generated At: 2026-12-06T23:57:53.185Z
 
 ## Authored
 ### Purpose
@@ -67,7 +67,7 @@ gathered wire, whose members are given. Every member joins the same two files, t
 
 #### `runWords` {#symbol-runwords}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L79)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L80)
 - Returns: [`WireWords`](#symbol-wirewords-interface)
 
 ##### `runWords` — Summary
@@ -75,7 +75,7 @@ What a bundle's shared run says: the offering file, who uses it, and the symbols
 
 #### `listText` {#symbol-listtext}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L91)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L92)
 - Parameters: `list`: [`NameList`](#symbol-namelist-interface)
 
 ##### `listText` — Summary
@@ -83,14 +83,14 @@ A list as it reads: its names joined by commas, the rest counted after them.
 
 #### `referencesText` {#symbol-referencestext}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L96)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L97)
 
 ##### `referencesText` — Summary
 The count of references, in the one plural the product uses.
 
 #### `headText` {#symbol-headtext}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L101)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L102)
 - Parameters: `words`: [`WireWords`](#symbol-wirewords-interface)
 
 ##### `headText` — Summary
@@ -98,7 +98,7 @@ The sentence's head: "`PaymentService.cs` uses `PaymentsContext.cs`".
 
 #### `sentence` {#symbol-sentence}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L106)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L107)
 - Parameters: `words`: [`WireWords`](#symbol-wirewords-interface)
 
 ##### `sentence` — Summary

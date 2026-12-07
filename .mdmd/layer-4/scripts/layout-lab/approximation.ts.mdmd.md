@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/approximation.ts`
-- Generated At: 2026-12-04T13:34:51.596Z
+- Generated At: 2026-12-06T23:57:53.850Z
 
 ## Authored
 ### Purpose
@@ -40,7 +40,7 @@ over the defaults.
 
 #### `seatedPrefix` {#symbol-seatedprefix}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L63)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L62)
 - Parameters: `picture`: [`SavedPicture`](#symbol-savedpicture-interface)
 
 ##### `seatedPrefix` — Summary
@@ -48,14 +48,14 @@ The first `count` spheres of a picture with the links among them, where D3 seats
 
 #### `EvaluationTiming` {#symbol-evaluationtiming}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L73)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L72)
 
 ##### `EvaluationTiming` — Summary
 What one evaluation of the field took at one setting, the median of several after one to warm the engine.
 
 #### `timeEvaluations` {#symbol-timeevaluations}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L84)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L83)
 - Returns: [`EvaluationTiming`](#symbol-evaluationtiming)[]
 - Parameters: `picture`: [`SavedPicture`](#symbol-savedpicture-interface)
 
@@ -64,14 +64,14 @@ Time one evaluation of each setting's field over the same seated spheres.
 
 #### `FirstTick (interface)` {#symbol-firsttick-interface}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L108)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L107)
 
 ##### `FirstTick (interface)` — Summary
 One first tick as the page takes it: the field built, the motion begun from D3's seed, one tick, every evaluation counted.
 
 #### `firstTick (function)` {#symbol-firsttick-function}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L119)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L118)
 - Returns: [`FirstTick`](#symbol-firsttick-interface)
 - Parameters: `picture`: [`SavedPicture`](#symbol-savedpicture-interface)
 
@@ -81,14 +81,14 @@ counted by wrapping the field's one entry for the length of the tick, and the wr
 
 #### `ForceError` {#symbol-forceerror}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L135)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L134)
 
 ##### `ForceError` — Summary
 How far a setting's forces stand from the exact ones at some positions, measured against the exact repulsion's own.
 
 #### `forceErrors` {#symbol-forceerrors}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L152)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L151)
 - Returns: [`ForceError`](#symbol-forceerror)[]
 - Parameters: `tuning`: [`ForceGraphTuning`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-spatiallayout)
 
@@ -99,14 +99,14 @@ same field without charge: at a picture at rest the whole field's forces nearly 
 
 #### `RestPicture` {#symbol-restpicture}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L177)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L176)
 
 ##### `RestPicture` — Summary
 A picture eased to rest from D3's seed at one setting, beside the exact field's rest from the same seed.
 
 #### `RestResolution` {#symbol-restresolution}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L201)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L200)
 
 ##### `RestResolution` — Summary
 How exactly the motion settles the exact field's picture: the exact rest eased again, held where it stopped as the page
@@ -116,7 +116,7 @@ them within the motion's own resolution.
 
 #### `restPictures` {#symbol-restpictures}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L215)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L214)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `tuning`: [`ForceGraphTuning`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `restPictures` — Summary
@@ -126,14 +126,14 @@ the motion places a sphere. The exact rest's positions are returned too, for the
 
 #### `ApproximationReport` {#symbol-approximationreport}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L252)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L251)
 
 ##### `ApproximationReport` — Summary
 Everything one run measured, for the report and its JSON companion.
 
 #### `renderApproximationReport` {#symbol-renderapproximationreport}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L268)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L267)
 - Parameters: `report`: [`ApproximationReport`](#symbol-approximationreport)
 
 ##### `renderApproximationReport` — Summary
@@ -141,7 +141,7 @@ The tables a person reads, with the run's settings beside them.
 
 #### `restSubject` {#symbol-restsubject}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/approximation.ts#L292)
+- Source: [source](../../../../scripts/layout-lab/approximation.ts#L291)
 
 ##### `restSubject` — Summary
 The subject a scope's rows of error are reported under: its bundle's picture in a layout, at the exact field's rest.
@@ -157,6 +157,7 @@ The subject a scope's rows of error are reported under: its bundle's picture in 
 - [`local-storage.getDefaultTuning`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
 - [`types.ForceGraphTuning`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
 - [`types.SpatialLayout`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-spatiallayout) (type-only)
+- [`types.fileAllowedByFilters`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-fileallowedbyfilters)
 - [`forceGraphData.SpatialGraphNode`](../../packages/explorer/src/client/views/forceGraphData.ts.mdmd.md#symbol-spatialgraphnode) (type-only)
 - [`forceGraphData.spatialGraphOf`](../../packages/explorer/src/client/views/forceGraphData.ts.mdmd.md#symbol-spatialgraphof)
 - [`forceGraphLayout.SpatialLink`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)

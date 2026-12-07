@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-12-06T17:48:55.429Z
+- Generated At: 2026-12-06T23:57:53.480Z
 
 ## Authored
 ### Purpose
@@ -96,13 +96,10 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 #### `filter-toggle-assets` {#symbol-filter-toggle-assets}
 - Type: variable
 
-#### `filter-toggle-citing-docs` {#symbol-filter-toggle-citing-docs}
-- Type: variable
-
 #### `filter-toggle-code` {#symbol-filter-toggle-code}
 - Type: variable
 
-#### `filter-toggle-related-docs` {#symbol-filter-toggle-related-docs}
+#### `filter-toggle-docs` {#symbol-filter-toggle-docs}
 - Type: variable
 
 #### `filter-toggle-tests` {#symbol-filter-toggle-tests}

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/scopes.ts`
-- Generated At: 2026-12-04T16:44:40.254Z
+- Generated At: 2026-12-06T23:57:53.990Z
 
 ## Authored
 ### Purpose
@@ -22,14 +22,14 @@ The disk-serving helpers came from the [October 6 lab](../../../../AI-Agent-Work
 ### Public Symbols
 #### `ScopeRun` {#symbol-scoperun}
 - Type: type
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L19)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L20)
 
 ##### `ScopeRun` — Summary
 A retained scope over a built bundle: a named deck scope or another explicitly supplied set of files.
 
 #### `FOLDED_SCOPE` {#symbol-folded_scope}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L30)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L31)
 - Returns: [`ScopeRun`](#symbol-scoperun)
 
 ##### `FOLDED_SCOPE` — Summary
@@ -38,21 +38,21 @@ Use draws with its folders closed and counted, as a person first meets it; the d
 
 #### `DIST` {#symbol-dist}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L33)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L34)
 
 ##### `DIST` — Summary
 The built Explorer, which `npm run live-docs:visualize`, `:estate` and `:shelf` write.
 
 #### `ORIGIN` {#symbol-origin}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L36)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L37)
 
 ##### `ORIGIN` — Summary
 The origin the lab serves a bundle under; nothing listens there, the page's requests are answered from disk.
 
 #### `findScope` {#symbol-findscope}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L39)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L40)
 - Returns: [`ScopeRun`](#symbol-scoperun)
 
 ##### `findScope` — Summary
@@ -60,21 +60,21 @@ A scope by `bundle/scope`, as in `repository/five files`, `repository/five`, `es
 
 #### `retainedSubject` {#symbol-retainedsubject}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L49)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L50)
 
 ##### `retainedSubject` — Summary
 The subject of the scope's retained picture: its first file, as the deck's retained rows open it.
 
 #### `scopeSlug` {#symbol-scopeslug}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L52)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L53)
 
 ##### `scopeSlug` — Summary
 The scope's short key, for file names: `repository-five-files`.
 
 #### `serveBundle` {#symbol-servebundle}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L60)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L61)
 - Parameters: `page`: `Page`
 
 ##### `serveBundle` — Summary
@@ -82,7 +82,7 @@ Answers the page's requests under the lab's origin from the built bundle on disk
 
 #### `admitCompiledFunctions` {#symbol-admitcompiledfunctions}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L81)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L82)
 - Parameters: `page`: `Page`
 
 ##### `admitCompiledFunctions` — Summary
@@ -93,15 +93,15 @@ would fail on its first line; this defines the helper there as the identity.
 
 #### `loadBundleGraph` {#symbol-loadbundlegraph}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L86)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L87)
 - Parameters: `run`: [`ScopeRun`](#symbol-scoperun)
 
 ##### `loadBundleGraph` — Summary
-The scope's bundle as the client projects it, read from disk.
+The scope's bundle as the client projects it, read from disk (with related documents attached by default, matching 2D).
 
 #### `loadBundleData` {#symbol-loadbundledata}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L91)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L94)
 - Parameters: `run`: [`ScopeRun`](#symbol-scoperun)
 
 ##### `loadBundleData` — Summary
@@ -113,6 +113,7 @@ The complete static bundle, including the related-documentation links available 
 - `@playwright/test` - `Page` (type-only)
 - `node:fs/promises`
 - `node:path` - `path`
+- [`graph-helpers.withRelatedDocuments`](../../packages/explorer/src/client/graph-helpers.ts.mdmd.md#symbol-withrelateddocuments)
 - [`graph.explorerGraphOf`](../../packages/explorer/src/shared/graph.ts.mdmd.md#symbol-explorergraphof)
 - [`StaticExplorerData`](../../packages/explorer/src/shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - [`types.ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)

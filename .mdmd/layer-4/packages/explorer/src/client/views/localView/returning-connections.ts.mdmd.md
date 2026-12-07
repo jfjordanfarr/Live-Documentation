@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/returning-connections.ts`
-- Generated At: 2026-12-05T04:01:24.205Z
+- Generated At: 2026-12-06T23:57:53.093Z
 
 ## Authored
 ### Purpose
@@ -28,39 +28,40 @@ picture's number of them (2026-11-15). Both come from here, so that the cards an
 
 #### `returningConnections (function)` {#symbol-returningconnections-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L25)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L29)
 - Returns: [`ReturningConnections`](#symbol-returningconnections-interface)
 - Parameters: `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `returningConnections (function)` — Summary
-The returning references among `links`: each that runs between two different files, that `isBack` says the ranking
-reads backward, and that `drawn` says the picture draws. A file's references to itself, its laces within one card,
-join no two files and never count.
+The returning references among `links`: each code dependency that runs between two different files, that `isBack`
+says the ranking reads backward, and that `drawn` says the picture draws. A file's references to itself, its laces
+within one card, join no two files and never count; mutual documentation citations (`related-doc` / `cited-by`) are
+bidirectional cross-links rather than code dependency cycles and never trigger the 3D cycle cue.
 
 #### `connectionCount` {#symbol-connectioncount}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L37)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L41)
 
 ##### `connectionCount` — Summary
 How many connections the given references are, a pair line counted by the links it stands for.
 
 #### `BackwardStrength (type)` {#symbol-backwardstrength-type}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L42)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L46)
 
 ##### `BackwardStrength (type)` — Summary
 How strongly the 3D button calls: not at all, for some connections drawn against the order, or for many.
 
 #### `BACKWARD_STRENGTHS` {#symbol-backward_strengths}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L45)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L49)
 
 ##### `BACKWARD_STRENGTHS` — Summary
 The strengths, weakest first.
 
 #### `MANY_BACKWARD` {#symbol-many_backward}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L54)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L58)
 
 ##### `MANY_BACKWARD` — Summary
 The fewest connections drawn against the order for which the 3D button calls at its stronger strength. Set on
@@ -71,7 +72,7 @@ more. Five sets the stronger call on the few pictures that strain most, the owne
 
 #### `backwardStrength (function)` {#symbol-backwardstrength-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L57)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L61)
 - Returns: [`BackwardStrength`](#symbol-backwardstrength-type)
 
 ##### `backwardStrength (function)` — Summary
@@ -79,14 +80,14 @@ The 3D button's strength for a picture's number of connections drawn against its
 
 #### `FoldedCycleInput` {#symbol-foldedcycleinput}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L62)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L66)
 
 ##### `FoldedCycleInput` — Summary
 What {@link foldedCycleConnections} reads to detect genuine cycles hidden inside folded hub folders.
 
 #### `foldedCycleConnections` {#symbol-foldedcycleconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L80)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L85)
 - Parameters: `input`: [`FoldedCycleInput`](#symbol-foldedcycleinput)
 
 ##### `foldedCycleConnections` — Summary
@@ -94,25 +95,26 @@ Returning references hidden when hub folding folds a cyclic file's neighbors int
 Only a strongly connected component (cycle) inside the filtered 1-hop neighborhood that contains BOTH a folded-around
 file AND at least one undrawn (folded) neighbor counts: pure leaf/type hubs (e.g. `types.ts`, whose consumers may have
 cycles among themselves without involving the hub) return 0, and cycles whose members are already drawn as cards return 0.
+Mutual documentation citations (`related-doc` / `cited-by`) are excluded so documented leaf hubs never raise false alarms.
 Counts returning references with the provider-first weighted greedy order (`greedyOrder`).
 
 #### `LaidBox` {#symbol-laidbox}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L131)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L138)
 
 ##### `LaidBox` — Summary
 A box the map lays out, a card's or a closed directory's, in the wires' frame.
 
 #### `RETURN_CLEARANCE` {#symbol-return_clearance}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L139)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L146)
 
 ##### `RETURN_CLEARANCE` — Summary
 How far a returning connection's route keeps from the boxes it passes over, and how far it turns out from its pins.
 
 #### `returnRoute` {#symbol-returnroute}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L150)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L157)
 
 ##### `returnRoute` — Summary
 A returning connection's route while a hover keeps it (2026-11-19): from the offering file's pin, out to the right of

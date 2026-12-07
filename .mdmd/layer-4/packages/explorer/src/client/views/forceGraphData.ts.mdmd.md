@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphData.ts`
-- Generated At: 2026-12-05T22:18:46.060Z
+- Generated At: 2026-12-06T23:57:51.768Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,7 @@ Since 2026-11-05 a node may carry `shellFiles`, and since 2026-11-06 `shellBody`
 ### Public Symbols
 #### `SpatialGraphNode` {#symbol-spatialgraphnode}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L8)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L9)
 - Extends: [`ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload)
 
 ##### `SpatialGraphNode` — Summary
@@ -36,7 +36,7 @@ A source file, a related document or, in the structure layout, a directory hub d
 
 #### `SpatialLinkKind` {#symbol-spatiallinkkind}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L22)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L23)
 - Returns: [`ExplorerLinkKind`](../../shared/types.ts.mdmd.md#symbol-explorerlinkkind)
 
 ##### `SpatialLinkKind` — Summary
@@ -45,21 +45,21 @@ of a file (`cited-by`) is told from a file's citation of a document (`related-do
 
 #### `directoryNodeId` {#symbol-directorynodeid}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L25)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L26)
 
 ##### `directoryNodeId` — Summary
 Stable directory identity outside the source-file namespace.
 
 #### `SpatialGraphData` {#symbol-spatialgraphdata}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L28)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L29)
 
 ##### `SpatialGraphData` — Summary
 A filtered, counted spatial graph, before the simulation adds positions.
 
 #### `spatialGraphOf` {#symbol-spatialgraphof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L43)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L44)
 - Returns: [`SpatialGraphData`](#symbol-spatialgraphdata)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../shared/types.ts.mdmd.md#symbol-explorergraphpayload); `node`: [`ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
@@ -75,14 +75,14 @@ into it, as the 2D bands collapse such chains; the scan root stands whatever it 
 
 #### `LabelledNode` {#symbol-labellednode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L151)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L131)
 
 ##### `LabelledNode` — Summary
 What a sphere's label reads of its node: a hub's directory, a file's name and path.
 
 #### `labelNamesOf` {#symbol-labelnamesof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L159)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L139)
 
 ##### `labelNamesOf` — Summary
 The name each sphere's label shows, by node id: a directory hub its path, the scan root "Scan root"; a file its name,
@@ -93,6 +93,7 @@ files costs a tenth of a second where asking every file about every other cost s
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`graph-helpers.projectRelatedDocuments`](../graph-helpers.ts.mdmd.md#symbol-projectrelateddocuments)
 - [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`fileConnections.FileConnection`](./fileConnections.ts.mdmd.md#symbol-fileconnection) (type-only)
 - [`fileConnections`](./fileConnections.ts.mdmd.md#symbol-fileconnections)

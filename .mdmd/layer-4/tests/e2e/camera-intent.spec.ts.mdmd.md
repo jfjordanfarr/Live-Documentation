@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/camera-intent.spec.ts`
-- Generated At: 2026-12-06T06:00:01.836Z
+- Generated At: 2026-12-06T23:57:54.651Z
 
 ## Authored
 ### Purpose
@@ -40,4 +40,5 @@ _No public symbols detected_
 - [`still-picture.askEveryCard`](./still-picture.ts.mdmd.md#symbol-askeverycard)
 - [`still-picture.loadGraph`](./still-picture.ts.mdmd.md#symbol-loadgraph)
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
+- [`still-picture.panIntoView`](./still-picture.ts.mdmd.md#symbol-panintoview)
 <!-- LIVE-DOC:END Dependencies -->

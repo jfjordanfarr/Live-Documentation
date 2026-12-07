@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/evaluate.ts`
-- Generated At: 2026-12-06T17:48:55.829Z
+- Generated At: 2026-12-06T23:57:53.925Z
 
 ## Authored
 ### Purpose
@@ -91,7 +91,7 @@ version 1 payload without filters, which means both shown); a pinned or selected
 
 #### `Layout (type)` {#symbol-layout-type}
 - Type: type
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L141)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L140)
 
 ##### `Layout (type)` — Summary
 A configuration laid out as the page draws it first, with nothing scored: what {@link driftOf} holds to the page. The
@@ -100,7 +100,7 @@ an evaluation of a 131-card picture (11 to 12 s of 12, 2026-11-30); a check of t
 
 #### `layOut (function)` {#symbol-layout-function}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L144)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L143)
 - Returns: [`Layout`](#symbol-layout-type)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `config`: [`LabConfig`](#symbol-labconfig); `orders`: `ReadonlyMap`
 
@@ -109,7 +109,7 @@ Lays out one configuration of the levers over a capture as the page draws it fir
 
 #### `evaluate` {#symbol-evaluate}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L189)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L196)
 - Returns: [`Evaluation`](#symbol-evaluation)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `config`: [`LabConfig`](#symbol-labconfig); `orders`: `ReadonlyMap`
 
@@ -119,7 +119,7 @@ order or the orders given (the page's session memory), and beside it what the se
 
 #### `evaluateAlignment` {#symbol-evaluatealignment}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L232)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L239)
 - Returns: [`Evaluation`](#symbol-evaluation)
 - Parameters: `previous`: [`Evaluation`](#symbol-evaluation); `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun)
 
@@ -128,7 +128,7 @@ Re-solves a shown order with explicit alignment constraints, preserving its sour
 
 #### `driftOf` {#symbol-driftof}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L246)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L253)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture)
 
 ##### `driftOf` — Summary
@@ -141,8 +141,10 @@ Where the baseline layout differs from what the page showed at capture: nothing,
 - [`layout-presets.applyLayoutPreset`](../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-applylayoutpreset)
 - [`compressed-url-state.payloadToSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-payloadtosnapshot)
 - [`local-storage.getDefaultTuning`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
+- [`types.ExplorerFilters`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-explorerfilters) (type-only)
 - [`types.LocalMapTuning`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-localmaptuning) (type-only)
 - [`types.SymbolOrder`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-symbolorder) (type-only)
+- [`types.fileAllowedByFilters`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-fileallowedbyfilters)
 - [`branch-placement.BoundaryAlignment`](../../packages/explorer/src/client/views/localView/branch-placement.ts.mdmd.md#symbol-boundaryalignment) (type-only)
 - [`branch-restarts.StartSignals`](../../packages/explorer/src/client/views/localView/branch-restarts.ts.mdmd.md#symbol-startsignals) (type-only)
 - [`branch-restarts.candidateStarts`](../../packages/explorer/src/client/views/localView/branch-restarts.ts.mdmd.md#symbol-candidatestarts)

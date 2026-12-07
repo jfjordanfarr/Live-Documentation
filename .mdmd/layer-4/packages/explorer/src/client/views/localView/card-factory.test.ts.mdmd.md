@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.test.ts`
-- Generated At: 2026-12-06T07:26:37.851Z
+- Generated At: 2026-12-06T23:57:52.508Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`card-factory.createJoinedCounts`](./card-factory.ts.mdmd.md#symbol-createjoinedcounts)
 - [`card-factory.describeJoinedCounts`](./card-factory.ts.mdmd.md#symbol-describejoinedcounts)
 - [`card-factory.formatOpeningBadge`](./card-factory.ts.mdmd.md#symbol-formatopeningbadge)
 - [`card-factory.isSymbolDoorway`](./card-factory.ts.mdmd.md#symbol-issymboldoorway)

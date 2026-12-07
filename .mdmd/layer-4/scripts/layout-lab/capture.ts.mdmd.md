@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/capture.ts`
-- Generated At: 2026-12-06T17:48:55.786Z
+- Generated At: 2026-12-06T23:57:53.875Z
 
 ## Authored
 ### Purpose
@@ -81,14 +81,14 @@ One symbol row of a card: its name, its label's prepared text and the width of i
 
 #### `ChipCapture` {#symbol-chipcapture}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L75)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L77)
 
 ##### `ChipCapture` — Summary
 A test chip's, or the test label's, box as the page drew it.
 
 #### `SlotRoomsCapture` {#symbol-slotroomscapture}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L84)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L86)
 
 ##### `SlotRoomsCapture` — Summary
 Inputs a fixed-slot card's room model (`card-reading.ts` + `measureDisclosureGroups`) needs to recompute
@@ -96,28 +96,28 @@ Inputs a fixed-slot card's room model (`card-reading.ts` + `measureDisclosureGro
 
 #### `CardCapture` {#symbol-cardcapture}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L111)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L113)
 
 ##### `CardCapture` — Summary
 One card, as the page built it.
 
 #### `CardConstants` {#symbol-cardconstants}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L163)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L165)
 
 ##### `CardConstants` — Summary
 The page's constants the card model composes with, read from computed styles.
 
 #### `Capture` {#symbol-capture}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L194)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L196)
 
 ##### `Capture` — Summary
 A scope's capture: the fonts, the constants, every card, every label, the page's truth and the warnings.
 
 #### `captureScope` {#symbol-capturescope}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L227)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L229)
 - Parameters: `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `preset`: [`LayoutPreset`](../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layoutpreset)
 
 ##### `captureScope` — Summary
@@ -125,7 +125,7 @@ Opens the scope in a browser of the lab's own over the built bundle and reads th
 
 #### `captureFromPage` {#symbol-capturefrompage}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L250)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L252)
 - Parameters: `page`: `Page`; `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun)
 
 ##### `captureFromPage` — Summary
@@ -137,7 +137,7 @@ page's Content-Security-Policy runs no script written into it.
 
 #### `writeCapture` {#symbol-writecapture}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L854)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L863)
 - Parameters: `capture`: [`Capture`](#symbol-capture)
 
 ##### `writeCapture` — Summary
@@ -145,7 +145,7 @@ Writes a capture as compact JSON.
 
 #### `readCaptureFile` {#symbol-readcapturefile}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L860)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L869)
 
 ##### `readCaptureFile` — Summary
 Reads a capture written by `writeCapture`.

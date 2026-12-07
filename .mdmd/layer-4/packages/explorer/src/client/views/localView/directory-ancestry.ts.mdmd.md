@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-ancestry.ts`
-- Generated At: 2026-11-19T21:10:16.632Z
+- Generated At: 2026-12-06T23:57:52.855Z
 
 ## Authored
 ### Purpose
@@ -24,7 +24,7 @@ Introduced for the owner’s [October 14 pin-management request](../../../../../
 ### Public Symbols
 #### `ancestryButton` {#symbol-ancestrybutton}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-ancestry.ts#L7)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-ancestry.ts#L8)
 - Returns: `HTMLButtonElement`
 - Parameters: `controller`: [`LocalViewController`](./controller.ts.mdmd.md#symbol-localviewcontroller)
 
@@ -34,6 +34,7 @@ A compact entrance into a directory's ancestors; names unfold at viewport text s
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`graph-helpers.filePathOf`](../../graph-helpers.ts.mdmd.md#symbol-filepathof)
 - [`icon-button.iconButton`](../../panels/icon-button.ts.mdmd.md#symbol-iconbutton)
 - [`controller.LocalViewController`](./controller.ts.mdmd.md#symbol-localviewcontroller) (type-only)
 - [`directory-bands.parentDirectory`](./directory-bands.ts.mdmd.md#symbol-parentdirectory)

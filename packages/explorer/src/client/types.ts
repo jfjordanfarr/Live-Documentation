@@ -74,11 +74,11 @@ export function isCodeArchetype(archetype?: string): boolean {
  */
 export function fileAllowedByFilters(
   archetype: string | undefined,
-  filters: Pick<ExplorerFilters, "showCode" | "showTests" | "showAssets" | "showUnsupported"> & Partial<Pick<ExplorerFilters, "showDocs">>
+  filters: Partial<ExplorerFilters>
 ): boolean {
   const kind = (archetype ?? "").toLowerCase();
-  if (kind === "test") return filters.showTests;
-  if (kind === "asset") return filters.showAssets;
+  if (kind === "test") return filters.showTests !== false;
+  if (kind === "asset") return filters.showAssets !== false;
   if (kind === "related-doc" || kind === "document") return filters.showDocs !== false;
   if (kind === UNSUPPORTED_ARCHETYPE) return filters.showUnsupported !== false;
   if (isCodeArchetype(kind)) return filters.showCode !== false;

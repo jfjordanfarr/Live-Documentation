@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-row-motion.spec.ts`
-- Generated At: 2026-11-19T21:10:23.017Z
+- Generated At: 2026-12-06T23:57:55.385Z
 
 ## Authored
 ### Purpose
@@ -26,5 +26,6 @@ _No public symbols detected_
 - `@playwright/test` - `expect`, `test`
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
+- [`still-picture.EVERY_CARD`](./still-picture.ts.mdmd.md#symbol-every_card)
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 <!-- LIVE-DOC:END Dependencies -->

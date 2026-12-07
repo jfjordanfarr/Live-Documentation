@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/card-model.ts`
-- Generated At: 2026-12-06T17:48:55.804Z
+- Generated At: 2026-12-06T23:57:53.895Z
 
 ## Authored
 ### Purpose
@@ -143,7 +143,7 @@ the capture read them.
 
 #### `hubCentre` {#symbol-hubcentre}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L341)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L347)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `card`: [`CardCapture`](./capture.ts.mdmd.md#symbol-cardcapture)
 
 ##### `hubCentre` — Summary
@@ -156,7 +156,7 @@ fallback: both as the capture read them.
 
 #### `registerPins` {#symbol-registerpins}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L350)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L356)
 - Returns: [`CardMetrics`](#symbol-cardmetrics-interface)
 - Parameters: `centres`: `ReadonlyMap`
 
@@ -165,7 +165,7 @@ Registers row endpoints in construction order, retaining exact and normalized na
 
 #### `resolvePin` {#symbol-resolvepin}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L380)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L386)
 - Parameters: `metrics`: [`CardMetrics`](#symbol-cardmetrics-interface)
 
 ##### `resolvePin` — Summary
@@ -176,7 +176,7 @@ card's middle. A row the page collapses resolves to no offset at all.
 
 #### `pinOffset` {#symbol-pinoffset}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/card-model.ts#L398)
+- Source: [source](../../../../scripts/layout-lab/card-model.ts#L404)
 
 ##### `pinOffset` — Summary
 A pin's offset, or null where the page would place no wire.

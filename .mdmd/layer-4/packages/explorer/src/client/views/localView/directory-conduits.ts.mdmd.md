@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-conduits.ts`
-- Generated At: 2026-12-06T17:48:54.904Z
+- Generated At: 2026-12-06T23:57:52.885Z
 
 ## Authored
 ### Purpose
@@ -18,42 +18,42 @@ Added on 2026-11-25 ([Turn 2](../../../../../../../../AI-Agent-Workspace/AgentSe
 ### Public Symbols
 #### `ConduitEndpointKind` {#symbol-conduitendpointkind}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L22)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L23)
 
 ##### `ConduitEndpointKind` — Summary
 Whether one end of a macro conduit is a closed directory box or an open file card.
 
 #### `DirectoryConduit` {#symbol-directoryconduit}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L25)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L26)
 
 ##### `DirectoryConduit` — Summary
 One aggregated Offers → Uses macro conduit with at least one closed directory endpoint.
 
 #### `DirectoryConduitOptions` {#symbol-directoryconduitoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L41)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L42)
 
 ##### `DirectoryConduitOptions` — Summary
 Optional node visibility filter so conduits honor display filters (e.g. hidden tests/assets).
 
 #### `ConduitRect` {#symbol-conduitrect}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L46)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L47)
 
 ##### `ConduitRect` — Summary
 Axis-aligned rectangle of a rendered box or card in the overlay's layout coordinates.
 
 #### `conduitKey` {#symbol-conduitkey}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L58)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L59)
 
 ##### `conduitKey` — Summary
 Stable key identifying one directed macro conduit.
 
 #### `computeDirectoryConduits` {#symbol-computedirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L71)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L72)
 - Returns: [`DirectoryConduit`](#symbol-directoryconduit)[]
 - Parameters: `openFileIds`: `ReadonlySet`; `options`: [`DirectoryConduitOptions`](#symbol-directoryconduitoptions)
 
@@ -68,14 +68,14 @@ then `fromId` and `toId` ascending.
 
 #### `VisibleConduitOptions` {#symbol-visibleconduitoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L170)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L172)
 
 ##### `VisibleConduitOptions` — Summary
 Options controlling which conduits stand at rest in Flow mode.
 
 #### `visibleDirectoryConduits` {#symbol-visibledirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L187)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L189)
 - Parameters: `restingFiles`: `ReadonlySet`; `options`: [`VisibleConduitOptions`](#symbol-visibleconduitoptions)
 
 ##### `visibleDirectoryConduits` — Summary
@@ -89,14 +89,14 @@ Chooses which conduits are rendered and which are actively lit for the current l
 
 #### `conduitStrokeWidth` {#symbol-conduitstrokewidth}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L223)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L225)
 
 ##### `conduitStrokeWidth` — Summary
 Scales conduit stroke width logarithmically between `1.8 px` and `4.5 px`.
 
 #### `conduitDescription` {#symbol-conduitdescription}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L229)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L231)
 - Parameters: `conduit`: [`DirectoryConduit`](#symbol-directoryconduit); `kind`: [`ConduitEndpointKind`](#symbol-conduitendpointkind)
 
 ##### `conduitDescription` — Summary
@@ -104,21 +104,21 @@ Human-readable tooltip / accessible description for one macro conduit.
 
 #### `ConduitRouteOptions` {#symbol-conduitrouteoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L241)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L243)
 
 ##### `ConduitRouteOptions` — Summary
 Options for {@link conduitRoute}.
 
 #### `RoutedConduit` {#symbol-routedconduit}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L258)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L260)
 
 ##### `RoutedConduit` — Summary
 Result of {@link conduitRoute}.
 
 #### `conduitRoute` {#symbol-conduitroute}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L345)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L347)
 - Returns: [`RoutedConduit`](#symbol-routedconduit)
 - Parameters: `fromRect`: [`ConduitRect`](#symbol-conduitrect); `toRect`: [`ConduitRect`](#symbol-conduitrect); `tuning`: [`BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning); `options`: [`ConduitRouteOptions`](#symbol-conduitrouteoptions)
 
@@ -133,7 +133,7 @@ any reverse cycle or same-column fallback.
 
 #### `isSameSideViolation` {#symbol-issamesideviolation}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L472)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L474)
 - Parameters: `fromRect`: [`ConduitRect`](#symbol-conduitrect); `toRect`: [`ConduitRect`](#symbol-conduitrect)
 
 ##### `isSameSideViolation` — Summary
@@ -142,7 +142,7 @@ either departing from the provider's Uses (left) edge or arriving at the consume
 
 #### `sampleSvgPath` {#symbol-samplesvgpath}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L484)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L486)
 - Returns: [`RoutePoint`](./branch-routing.ts.mdmd.md#symbol-routepoint)[]
 
 ##### `sampleSvgPath` — Summary
@@ -150,7 +150,7 @@ Samples an SVG path string (`M`, `L`, `C`, `Q`) into a polyline for geometric cr
 
 #### `countConduitCrossings` {#symbol-countconduitcrossings}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L548)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L550)
 - Parameters: `routes`: `ReadonlyArray`
 
 ##### `countConduitCrossings` — Summary
@@ -160,6 +160,7 @@ Counts geometric polyline crossings across a set of routed conduits (skipping in
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`graph-helpers.filePathOf`](../../graph-helpers.ts.mdmd.md#symbol-filepathof)
 - [`types.BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning) (type-only)
 - [`branch-routing.Clearance`](./branch-routing.ts.mdmd.md#symbol-clearance) (type-only)
 - [`branch-routing.Passage`](./branch-routing.ts.mdmd.md#symbol-passage) (type-only)

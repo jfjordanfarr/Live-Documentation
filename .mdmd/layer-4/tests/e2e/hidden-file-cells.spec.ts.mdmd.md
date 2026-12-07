@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/hidden-file-cells.spec.ts`
-- Generated At: 2026-12-06T06:00:02.302Z
+- Generated At: 2026-12-06T23:57:55.079Z
 
 ## Authored
 ### Purpose
@@ -29,4 +29,5 @@ _No public symbols detected_
 - [`still-picture.SHELF`](./still-picture.ts.mdmd.md#symbol-shelf)
 - [`still-picture.SHELF_HUB`](./still-picture.ts.mdmd.md#symbol-shelf_hub)
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
+- [`still-picture.panIntoView`](./still-picture.ts.mdmd.md#symbol-panintoview)
 <!-- LIVE-DOC:END Dependencies -->

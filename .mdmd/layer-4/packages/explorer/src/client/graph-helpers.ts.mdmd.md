@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/graph-helpers.ts`
-- Generated At: 2026-12-04T13:34:41.456Z
+- Generated At: 2026-12-06T23:57:51.102Z
 
 ## Authored
 ### Purpose
@@ -46,9 +46,85 @@ Build a map of source file IDs to their linked hand-authored documentation entri
 Collects every unique `{ path, direction }` from `relatedDocLinks` (both `"cites"` and `"cited-by"`),
 symmetric with {@link buildTestCoverageMap} for the 2D documented card's mark.
 
-#### `resolveLinkEndpoint` {#symbol-resolvelinkendpoint}
+#### `RELATED_DOC_PREFIX` {#symbol-related_doc_prefix}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L107)
+
+##### `RELATED_DOC_PREFIX` — Summary
+Prefix distinguishing hand-authored documentation nodes from Live Doc source file IDs.
+
+#### `isRelatedDocId` {#symbol-isrelateddocid}
 - Type: const
 - Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L110)
+
+##### `isRelatedDocId` — Summary
+Whether a node ID identifies a projected hand-authored documentation node (`related:<path>`).
+
+#### `relatedDocNodeId` {#symbol-relateddocnodeid}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L113)
+
+##### `relatedDocNodeId` — Summary
+Stable node ID for a bundled hand-authored document path.
+
+#### `relatedDocPathOf` {#symbol-relateddocpathof}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L116)
+
+##### `relatedDocPathOf` — Summary
+Workspace-relative document path for a `related:<path>` node ID, or `null` for non-document IDs.
+
+#### `filePathOf` {#symbol-filepathof}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L120)
+
+##### `filePathOf` — Summary
+Workspace-relative path for any node or node ID, stripping the `related:` prefix on document nodes.
+
+#### `ProjectedDocLink` {#symbol-projecteddoclink}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L128)
+
+##### `ProjectedDocLink` — Summary
+Directed link emitted for a projected hand-authored documentation relationship.
+
+#### `RelatedDocumentProjection` {#symbol-relateddocumentprojection}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L136)
+
+##### `RelatedDocumentProjection` — Summary
+Result of projecting `relatedDocLinks` into Explorer nodes and counted directed links.
+
+#### `projectRelatedDocuments` {#symbol-projectrelateddocuments}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L153)
+- Returns: [`RelatedDocumentProjection`](#symbol-relateddocumentprojection)
+
+##### `projectRelatedDocuments` — Summary
+Shared single-source-of-truth projection of `relatedDocLinks` into `related:*` document nodes
+(`archetype: "related-doc"`, `publicSymbols: []`) and counted directed citation links
+(`cited-by`: `doc -> file`, `related-doc`: `file -> doc` or `doc -> doc`).
+
+Used identically by both the 2D Local Map and the 3D Spatial Map so Display's unified
+`Show Docs` switch draws the exact same document graph across both perspectives.
+
+When `options.allowedSources` is given, edges to source files outside that set are omitted;
+when `allowedSources` is empty (docs-only mode), valid document nodes linked to known source
+files still surface cleanly without dangling links to hidden source files.
+
+#### `withRelatedDocuments` {#symbol-withrelateddocuments}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L229)
+- Returns: [`ExplorerGraphPayload`](../shared/types.ts.mdmd.md#symbol-explorergraphpayload)
+- Parameters: `graph`: [`ExplorerGraphPayload`](../shared/types.ts.mdmd.md#symbol-explorergraphpayload)
+
+##### `withRelatedDocuments` — Summary
+Returns `graph` augmented with projected `related:*` document nodes and citation links.
+Preserves `graph.stats` unchanged and returns `graph` as-is when no documents are projected.
+
+#### `resolveLinkEndpoint` {#symbol-resolvelinkendpoint}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L248)
 
 ##### `resolveLinkEndpoint` — Summary
 Resolve a link endpoint to its node ID string.
@@ -56,7 +132,7 @@ Handles both string IDs and object references.
 
 #### `escapeHtml` {#symbol-escapehtml}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L126)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L264)
 
 ##### `escapeHtml` — Summary
 Escape HTML special characters for safe rendering.

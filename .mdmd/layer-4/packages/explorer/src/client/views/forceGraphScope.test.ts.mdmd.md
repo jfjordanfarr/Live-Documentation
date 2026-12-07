@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.test.ts`
-- Generated At: 2026-12-06T17:48:54.218Z
+- Generated At: 2026-12-06T23:57:51.950Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,7 @@ _No public symbols detected_
 - [`forceGraphScope.connectedNeighbours`](./forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
 - [`forceGraphScope.directoryHubOf`](./forceGraphScope.ts.mdmd.md#symbol-directoryhubof)
 - [`forceGraphScope.directoryMembersWithinHops`](./forceGraphScope.ts.mdmd.md#symbol-directorymemberswithinhops)
+- [`forceGraphScope.discoveredDirectoryMembers`](./forceGraphScope.ts.mdmd.md#symbol-discovereddirectorymembers)
 - [`forceGraphScope.emergentCommunities`](./forceGraphScope.ts.mdmd.md#symbol-emergentcommunities)
 - [`forceGraphScope.isCommunityShellId`](./forceGraphScope.ts.mdmd.md#symbol-iscommunityshellid)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)

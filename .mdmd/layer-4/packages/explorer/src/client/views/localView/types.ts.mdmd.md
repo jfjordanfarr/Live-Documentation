@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/types.ts`
-- Generated At: 2026-12-05T15:48:45.291Z
+- Generated At: 2026-12-06T23:57:53.135Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,7 @@ The [November 8 reading feedback](../../../../../../../../AI-Agent-Workspace/Age
 ### Public Symbols
 #### `LocalViewOptions` {#symbol-localviewoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L24)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L25)
 
 ##### `LocalViewOptions` — Summary
 Dependency-injection options for constructing a Local Map view.
@@ -44,21 +44,21 @@ click-to-navigate type references in the Local Map symbol cards.
 
 #### `ReadingControl` {#symbol-readingcontrol}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L68)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L71)
 
 ##### `ReadingControl` — Summary
 The control a person used to open or fold a description: the name it belongs to, or the book beside it.
 
 #### `LocalExplorationFrame` {#symbol-localexplorationframe}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L71)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L74)
 
 ##### `LocalExplorationFrame` — Summary
 The view's before/after presentation work around one application-owned exploration action.
 
 #### `LocalViewApi` {#symbol-localviewapi}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L82)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L85)
 
 ##### `LocalViewApi` — Summary
 Public contract the Local Map exposes to the parent Explorer application.
@@ -68,7 +68,7 @@ Independent exploration pins belong to the shared Explorer state.
 
 #### `LocalEdge` {#symbol-localedge}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L163)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L166)
 
 ##### `LocalEdge` — Summary
 A directed edge in the local subgraph, annotated with direction relative
@@ -84,7 +84,7 @@ Created 2025-12-04 during Local Map modularization.
 
 #### `LocalSubgraphLink` {#symbol-localsubgraphlink}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L187)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L190)
 - Returns: [`LocalEdge`](#symbol-localedge)
 
 ##### `LocalSubgraphLink` — Summary
@@ -92,7 +92,7 @@ Alias for LocalEdge - used in subgraph contexts.
 
 #### `LocalSubgraph` {#symbol-localsubgraph}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L194)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L197)
 
 ##### `LocalSubgraph` — Summary
 The graph disclosed by the current Local Map scope: its files and
@@ -101,7 +101,7 @@ by direction; the common scene determines their layout.
 
 #### `Bounds` {#symbol-bounds}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L207)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L210)
 
 ##### `Bounds` — Summary
 Axis-aligned bounding rectangle in pixel coordinates, used for DOM
@@ -109,7 +109,7 @@ measurement of cards, columns, and the overall layout container.
 
 #### `LayoutExtents` {#symbol-layoutextents}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L225)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L228)
 
 ##### `LayoutExtents` — Summary
 The measured bounding boxes of the Local Map layout, used by
@@ -122,7 +122,7 @@ node's card mounts).
 
 #### `MapTransform` {#symbol-maptransform}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L238)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L241)
 
 ##### `MapTransform` — Summary
 Pan/zoom state for the Local Map viewport.
@@ -134,7 +134,7 @@ and its SVG connection overlay.
 
 #### `ColumnRole` {#symbol-columnrole}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L253)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/types.ts#L256)
 
 ##### `ColumnRole` — Summary
 Column role for anchor registration disambiguation.
@@ -159,6 +159,7 @@ to future-proof for multi-hop graph expansion.
 - [`state.LocalMapState`](./state.ts.mdmd.md#symbol-localmapstate) (type-only)
 - [`state.PathResult`](./state.ts.mdmd.md#symbol-pathresult) (type-only)
 - [`state.StateStore`](./state.ts.mdmd.md#symbol-statestore) (type-only)
+- [`staticExplorerData.RelatedDocLink`](../../../shared/staticExplorerData.ts.mdmd.md#symbol-relateddoclink) (type-only)
 - [`types.ExplorerGraphPayload`](../../../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`types.ExplorerLinkKind`](../../../shared/types.ts.mdmd.md#symbol-explorerlinkkind) (type-only)
 - [`types.ExplorerLinkPayload`](../../../shared/types.ts.mdmd.md#symbol-explorerlinkpayload) (type-only)

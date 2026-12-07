@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/graph-helpers.test.ts`
-- Generated At: 2026-11-25T15:22:12.525Z
+- Generated At: 2026-12-06T23:57:51.096Z
 
 ## Authored
 ### Purpose
@@ -23,7 +23,13 @@ _No public symbols detected_
 ### Dependencies
 - [`graph-helpers.buildDocCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap)
 - [`graph-helpers.buildTestCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-buildtestcoveragemap)
+- [`graph-helpers.filePathOf`](./graph-helpers.ts.mdmd.md#symbol-filepathof)
+- [`graph-helpers.isRelatedDocId`](./graph-helpers.ts.mdmd.md#symbol-isrelateddocid)
+- [`graph-helpers.projectRelatedDocuments`](./graph-helpers.ts.mdmd.md#symbol-projectrelateddocuments)
+- [`graph-helpers.relatedDocNodeId`](./graph-helpers.ts.mdmd.md#symbol-relateddocnodeid)
+- [`graph-helpers.relatedDocPathOf`](./graph-helpers.ts.mdmd.md#symbol-relateddocpathof)
 - [`graph-helpers.resolveLinkEndpoint`](./graph-helpers.ts.mdmd.md#symbol-resolvelinkendpoint)
+- [`graph-helpers.withRelatedDocuments`](./graph-helpers.ts.mdmd.md#symbol-withrelateddocuments)
 - [`staticExplorerData.RelatedDocLink`](../shared/staticExplorerData.ts.mdmd.md#symbol-relateddoclink) (type-only)
 - [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 - `vitest` - `describe`, `expect`, `it`

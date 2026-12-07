@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- Generated At: 2026-12-04T17:59:13.998Z
+- Generated At: 2026-12-06T23:57:51.073Z
 
 ## Authored
 ### Purpose
@@ -65,7 +65,7 @@ and node metadata.
 
 #### `inspectedSymbolHtml` {#symbol-inspectedsymbolhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L448)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L449)
 - Parameters: `block`: [`SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock)
 
 ##### `inspectedSymbolHtml` — Summary
@@ -88,6 +88,7 @@ own, so that an unclosed fence in one section ends with that section.
 - [`dom.requireElement`](./dom.ts.mdmd.md#symbol-requireelement)
 - [`dom.syncDetailDrawerState`](./dom.ts.mdmd.md#symbol-syncdetaildrawerstate)
 - [`graph-helpers.escapeHtml`](./graph-helpers.ts.mdmd.md#symbol-escapehtml)
+- [`graph-helpers.filePathOf`](./graph-helpers.ts.mdmd.md#symbol-filepathof)
 - [`moment.HistoryMoment`](./history/moment.ts.mdmd.md#symbol-historymoment) (type-only)
 - [`markdown.renderMarkdown`](./markdown.ts.mdmd.md#symbol-rendermarkdown)
 - [`sources-facts.UNREAD_LINES_LABEL`](./panels/sources-facts.ts.mdmd.md#symbol-unread_lines_label)

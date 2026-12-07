@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/branches.test.ts`
-- Generated At: 2026-12-05T22:18:46.853Z
+- Generated At: 2026-12-06T23:57:52.416Z
 
 ## Authored
 ### Purpose
@@ -32,6 +32,7 @@ _No public symbols detected_
 - [`document.parseLiveDoc`](../../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-parselivedoc)
 - [`document.renderLiveDoc`](../../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
 - [`graph.deriveLiveDocGraph`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-derivelivedocgraph)
+- [`graph-helpers.withRelatedDocuments`](../../graph-helpers.ts.mdmd.md#symbol-withrelateddocuments)
 - [`types.fileAllowedByFilters`](../../types.ts.mdmd.md#symbol-fileallowedbyfilters)
 - [`branches.UNSUPPORTED_KIND`](./branches.ts.mdmd.md#symbol-unsupported_kind)
 - [`branches.arrangeExploration`](./branches.ts.mdmd.md#symbol-arrangeexploration)

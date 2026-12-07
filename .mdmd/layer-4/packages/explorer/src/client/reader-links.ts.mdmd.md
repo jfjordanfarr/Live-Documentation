@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/reader-links.ts`
-- Generated At: 2026-12-04T13:34:43.334Z
+- Generated At: 2026-12-06T23:57:51.498Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ Resolve a documentation link to an exact bundled file, symbol, directory or auth
 
 #### `readerLink` {#symbol-readerlink}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L88)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L89)
 - Parameters: `target`: [`InspectionTarget`](./types.ts.mdmd.md#symbol-inspectiontarget)
 
 ##### `readerLink` — Summary
@@ -52,7 +52,7 @@ An escaped, inert-until-activated link to known evidence within the bundle.
 
 #### `createReaderLinkHandler` {#symbol-createreaderlinkhandler}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L99)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L100)
 - Parameters: `context`: [`ReaderLinkContext`](#symbol-readerlinkcontext)
 
 ##### `createReaderLinkHandler` — Summary
@@ -66,6 +66,7 @@ Authored Live Doc prose and bundled Markdown use exactly the same navigation rul
 - [`graph.fileAt`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-fileat)
 - [`markdownLinks.linkPath`](../../../engine/src/tooling/markdownLinks.ts.mdmd.md#symbol-linkpath)
 - [`graph-helpers.escapeHtml`](./graph-helpers.ts.mdmd.md#symbol-escapehtml)
+- [`graph-helpers.filePathOf`](./graph-helpers.ts.mdmd.md#symbol-filepathof)
 - [`types.InspectionTarget`](./types.ts.mdmd.md#symbol-inspectiontarget) (type-only)
 - [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

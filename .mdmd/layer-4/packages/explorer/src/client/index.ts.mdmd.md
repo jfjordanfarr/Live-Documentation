@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-06T17:48:53.543Z
+- Generated At: 2026-12-06T23:57:51.254Z
 
 ## Authored
 ### Purpose
@@ -108,6 +108,8 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`graph-helpers.buildDocCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap)
 - [`graph-helpers.buildTestCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-buildtestcoveragemap)
 - [`graph-helpers.getInputById`](./graph-helpers.ts.mdmd.md#symbol-getinputbyid)
+- [`graph-helpers.projectRelatedDocuments`](./graph-helpers.ts.mdmd.md#symbol-projectrelateddocuments)
+- [`graph-helpers.relatedDocNodeId`](./graph-helpers.ts.mdmd.md#symbol-relateddocnodeid)
 - [`graph-helpers.resolveLinkEndpoint`](./graph-helpers.ts.mdmd.md#symbol-resolvelinkendpoint)
 - [`file-identity.historicalDirectories`](./history/file-identity.ts.mdmd.md#symbol-historicaldirectories)
 - [`file-identity.historicalNode`](./history/file-identity.ts.mdmd.md#symbol-historicalnode)
