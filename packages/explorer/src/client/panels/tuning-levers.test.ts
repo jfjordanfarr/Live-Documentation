@@ -43,8 +43,9 @@ describe("tuning help", () => {
     // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls;
     // Membrane Frost (3D Layout -> Appearance) joined the same day for independent frosted-marble tuning (72).
     // Flow Polarity (3D Layout -> Forces) joined on 2026-12-07 to compare Hyphae, Gentle, Outward, and Off polarity regimes (73).
-    // Chamber (3D Layout -> Appearance) joined on 2026-12-07 to compare World-Primitive cutaway enclosure variations live (74).
-    expect(ids.length).toBe(74);
+    // Chamber (3D Layout -> Appearance) joined on 2026-12-07 to toggle the settled World-Primitive Terrarium enclosure (74).
+    // Door Pull (3D Layout -> Forces) joined on 2026-12-07 to tune exterior doorway outward tug live (75).
+    expect(ids.length).toBe(75);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -101,7 +102,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(74);
+    expect(ids.length).toBe(75);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

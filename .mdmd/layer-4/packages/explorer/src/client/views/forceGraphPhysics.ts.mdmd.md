@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.ts`
-- File Bytes: 66108
-- Generated At: 2026-12-07T19:31:20.287Z
+- File Bytes: 66961
+- Generated At: 2026-12-07T22:16:46.085Z
 
 ## Authored
 ### Purpose
@@ -72,7 +72,7 @@ meant in front of the hub stays in front of it.
 
 #### `FieldPolarity` {#symbol-fieldpolarity}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L90)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L92)
 
 ##### `FieldPolarity` — Summary
 Per-sphere apical/basal vertical polarity and outward radial X-Z reverse-gravity for 3D Flow (2026-12-07).
@@ -87,34 +87,36 @@ All three terms are strictly conservative scalar potentials centered per connect
   docs, and assets) sit outside `P_c` and feel identically zero vertical polarity force (zero artificial downward
   drift from zero-net-force conservation), inverted seeds feel corrective torque, forces self-regulate to zero at
   each component's target layer height `±H_c`, and net vertical force over `P_c` is identically zero.
-- Outward radial X-Z pull (`alpha_i * R_i^4 / (2 * (R_i^2 + r_i^2))` relative to each component's X-Z centroid)
-  pushes exterior doorway nodes outward onto each component's own bounded shell at `~R_c`, smooth at `r = 0` and
-  decaying as `1/r^3` outside `R_c` with exact zero net horizontal force per component.
+- Outward radial X-Z perimeter-envelope door pull (`0.5 * alpha_i * max(0, R_i - rho_i)^2`, where
+  `rho_i = hypot(dx_i, dz_i, 0.12 * R_i)` relative to each component's X-Z centroid) pulls exterior doorway nodes
+  and their attached dependency arms steadily outward toward each component's perimeter `R_i`, strictly smooth at
+  the origin (`C^infinity` inside `R_i`), continuously vanishing at `rho_i >= R_i`, with bounded origin curvature
+  (`<= 7.33 * alpha_i`) and exact zero net horizontal force per component.
 
 #### `FieldSettings` {#symbol-fieldsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L118)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L120)
 
 ##### `FieldSettings` — Summary
 The field's constants, read from the tuning.
 
 #### `FieldReading` {#symbol-fieldreading}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L142)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L144)
 
 ##### `FieldReading` — Summary
 What one evaluation of the field found beside the forces.
 
 #### `PairDirection` {#symbol-pairdirection}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L153)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L155)
 
 ##### `PairDirection` — Summary
 A direction for two spheres that stand exactly together, the same on every machine (set by `forceGraphLayout.ts`).
 
 #### `FieldEvaluation` {#symbol-fieldevaluation}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L159)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L161)
 
 ##### `FieldEvaluation` — Summary
 One evaluation of the field in steps, so that its work can be spread across animation frames and the page never holds
@@ -122,7 +124,7 @@ the browser long enough to be offered its end (the owner, 2026-10-28). `forces` 
 
 #### `SpatialField` {#symbol-spatialfield}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L219)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L221)
 
 ##### `SpatialField` — Summary
 The field over spheres at fixed indices. Positions and forces are flat arrays, x, y, z per sphere. At `approximation`
@@ -135,14 +137,14 @@ spheres.
 
 #### `MotionSettings` {#symbol-motionsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L814)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L823)
 
 ##### `MotionSettings` — Summary
 The motion's constants: the step of time per tick and the drag per unit of time.
 
 #### `MotionTick` {#symbol-motiontick}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L821)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L830)
 - Extends: [`FieldReading`](#symbol-fieldreading)
 
 ##### `MotionTick` — Summary
@@ -150,7 +152,7 @@ How far one tick moved the spheres, beside the field's reading at the new positi
 
 #### `SpatialMotion` {#symbol-spatialmotion}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L853)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L862)
 
 ##### `SpatialMotion` — Summary
 Damped velocity Verlet through a field at a constant strength: half a kick, a drift, the forces at the new place, half a
@@ -170,7 +172,7 @@ are the same either way.
 
 #### `diagonalOf` {#symbol-diagonalof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L1100)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L1112)
 
 ##### `diagonalOf` — Summary
 The diagonal of the box around the spheres, the measure of the picture's size that stillness is judged against.

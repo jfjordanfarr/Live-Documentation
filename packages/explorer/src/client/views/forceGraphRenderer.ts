@@ -6,7 +6,7 @@ import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
-import { createSpatialChamber, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
+import { createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type WorldSky } from "./forceGraphLighting";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
@@ -37,6 +37,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private readonly orbit: OrbitControls;
   private readonly buffers: ReturnType<typeof createSpatialBuffers<N, L>>;
   private readonly chamber: SpatialChamber;
+  private chamberInteractive = false;
   private lastChamberSig = "";
   private lastChamberSyncAt = -Infinity;
   private chamberSyncPending = false;
@@ -86,9 +87,10 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     // browser cases do; it changes nothing (2026-11-20, so that a case need not compute the pick a second time).
     this.world.userData.spatialPick = (clientX: number, clientY: number): string | null => this.nodeAt(clientX, clientY)?.id ?? null;
     this.world.userData.spatialChamber = {
-      setStyle: (style: ChamberStyle): void => { this.setChamberStyle(style); },
+      setStyle: (style: string): void => { this.setChamberStyle(style); },
       setShape: (shape: ChamberShape): void => { this.setChamberShape(shape); },
-      getState: (): SpatialChamberState => this.chamber.getState()
+      getState: (): SpatialChamberState => this.chamber.getState(),
+      getApertures: (): readonly ChamberAperture[] => this.chamber.getApertures()
     };
     this.paint = { render: (): void => {
       const resistance = this.options.resistance();
@@ -209,7 +211,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** Hidden views release captured nodes and suspend camera input until the view is shown again. */
   setActive(active: boolean): void {
-    if (!active) { this.endMiddleDolly(); this.endDrag(); this.hideWire(); }
+    if (!active) { this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); }
     this.orbit.enabled = active && !this.drag;
   }
 
@@ -240,14 +242,33 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.appearance++;
     return this;
   }
-  /** Active architectural chamber visual style (`"drafting"`, `"plinth"`, `"open-horizon"`, `"terrarium"`, or `"off"`). */
+  /** Active architectural chamber visual style (`"terrarium"` or `"off"`). */
   chamberStyle(): ChamberStyle { return this.chamber.style(); }
   /** Switch the architectural chamber visual style live without rebuilding graph buffers. */
-  setChamberStyle(style: ChamberStyle): this {
+  setChamberStyle(style: string): this {
     if (!this.chamber.setStyle(style)) return this;
     this.lastChamberSyncAt = -Infinity;
     this.appearance++;
     return this;
+  }
+  /** Enable or disable interactive wall-door picking and architectural frame hints (true when a World Map board exists). */
+  setChamberInteractive(interactive: boolean): this {
+    const next = Boolean(interactive);
+    if (next === this.chamberInteractive) return this;
+    this.chamberInteractive = next;
+    this.chamber.setInteractive(next);
+    this.appearance++;
+    return this;
+  }
+  /** Highlight one wall doorway aperture and its light shaft on hover (`-1` clears hover); returns true when changed. */
+  setHoveredAperture(index: number): boolean {
+    if (!this.chamber.setHoveredAperture(index)) return false;
+    this.appearance++;
+    return true;
+  }
+  /** Current wall-anchored doorway apertures for screen projection, tooltips, and keyboard exit controls. */
+  chamberApertures(): readonly ChamberAperture[] {
+    return this.chamber.getApertures();
   }
   /** Active World Map room shape primitive (`"cube"`, `"tile"`, or `"drum"`). */
   chamberShape(): ChamberShape { return this.chamber.shape(); }
@@ -413,6 +434,15 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   nodeAt(clientX: number, clientY: number): N | undefined {
     this.setRay(clientX, clientY);
     return pickedAt(this.buffers.pickNodeHit(this.raycaster), this.buffers.pickWrapper(this.raycaster), seed => this.byId.get(seed));
+  }
+  /**
+   * The visible wall doorway aperture under the pointer, or `null` when a sphere/wrapper stands in front of it,
+   * the chamber is non-interactive/off, or the ray misses every inward-facing wall door.
+   */
+  apertureAt(clientX: number, clientY: number): ChamberPickedAperture | null {
+    if (this.nodeAt(clientX, clientY)) return null;
+    this.setRay(clientX, clientY);
+    return this.chamber.pickAperture(this.raycaster, this.eye);
   }
   /** The documented relationship under the pointer, picked by its projected stroke, without showing it. */
   wireAt(clientX: number, clientY: number): L | undefined {

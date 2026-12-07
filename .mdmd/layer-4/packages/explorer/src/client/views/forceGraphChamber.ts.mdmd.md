@@ -4,55 +4,55 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphChamber.ts`
-- File Bytes: 60515
-- Generated At: 2026-12-07T19:31:20.100Z
+- File Bytes: 57839
+- Generated At: 2026-12-07T22:16:45.881Z
 
 ## Authored
 ### Purpose
 Renders the 3D Local Map's optional World-Primitive architectural chamber (`<= 4` non-pickable Three.js draw calls, zero shadow maps, zero hardcoded hues): a back-face-culled (`THREE.BackSide`) open-top room matching the entered World Map piece's shape primitive (`cube`, `tile`, or `drum`), height-aware analytical floor contact shadows, and grouped exterior doorway apertures with volumetric sun/moon light shafts.
 
 ### Notes
-Introduced during the 2026-12-07 3D activation-energy pass ([record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/2026-12-07.1.record.md#turn-8), [probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-chamber-variations/README.md)) so the 3D Local Map shares spatial grounding and primitive geometry with the World Map while imposing minimal authorial voice. Supports four live-switchable variations (`terrarium` default, `drafting`, `plinth`, `open-horizon`, plus `off`), emits zero apertures or shafts when a graph carries no external doorways, and omits detached aperture frames for open-top `terrarium` skylights. All four meshes tag `userData.spatialBatch = { kind: "chamber", entries: [] }` so pixel-exact sphere and wire test oracles isolate cleanly.
+Introduced during the 2026-12-07 3D activation-energy pass ([Turn 8](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/2026-12-07.1.record.md#turn-8), [variations probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-chamber-variations/README.md)) and settled in [Turn 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/2026-12-07.1.record.md#turn-9) ([door-pull probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-door-pull/README.md)). Retires `drafting`, `plinth`, and `open-horizon` to settle on `terrarium` / `off`, blending Plinth-matte floor firmness (`0.90/0.92`), calm dark border contrast (`0.15`), smooth elevated contact shadows (`FrontSide`, culling cleanly during `125°` under-floor look-up), and wall-anchored clerestory doorways with hover highlighting and exact quad picking (`pickAperture`) to step back outside to the World Map. Emits zero apertures or shafts when a graph carries no external doorways, and tags all four meshes `userData.spatialBatch = { kind: "chamber", entries: [] }` so pixel-exact sphere and wire test oracles isolate cleanly.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ChamberShape` {#symbol-chambershape}
 - Type: type (type-only)
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L47)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L50)
 
 #### `ChamberStyle` {#symbol-chamberstyle}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L50)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L53)
 
 ##### `ChamberStyle` — Summary
-Visual variation for the 3D Local Map's architectural chamber.
+Visual state for the 3D Local Map's Terrarium architectural chamber.
 
 #### `CHAMBER_STYLES` {#symbol-chamber_styles}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L53)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L56)
 
 ##### `CHAMBER_STYLES` — Summary
-All supported chamber visual variations in comparison order.
+All supported chamber visual states.
 
 #### `CHAMBER_SHAPES` {#symbol-chamber_shapes}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L56)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L59)
 
 ##### `CHAMBER_SHAPES` — Summary
 All supported World Map room shape primitives.
 
 #### `DEFAULT_CHAMBER_STYLE` {#symbol-default_chamber_style}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L59)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L62)
 - Returns: [`ChamberStyle`](#symbol-chamberstyle)
 
 ##### `DEFAULT_CHAMBER_STYLE` — Summary
-Default chamber style (calm, physically collimated World Map optics; evaluated across Graphite Vivid & Paper).
+Default chamber style (Terrarium with calm matte floor and wall-anchored exterior doorways).
 
 #### `DEFAULT_CHAMBER_SHAPE` {#symbol-default_chamber_shape}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L62)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L65)
 - Returns: [`ChamberShape`](./forceGraphLighting.ts.mdmd.md#symbol-chambershape)
 
 ##### `DEFAULT_CHAMBER_SHAPE` — Summary
@@ -60,91 +60,106 @@ Default World Map room primitive when no board shape is active.
 
 #### `MAX_CHAMBER_SHADOWS` {#symbol-max_chamber_shadows}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L65)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L68)
 
 ##### `MAX_CHAMBER_SHADOWS` — Summary
 Maximum instanced analytical contact shadows drawn on the floor.
 
 #### `MAX_CHAMBER_APERTURES` {#symbol-max_chamber_apertures}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L68)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L71)
 
 ##### `MAX_CHAMBER_APERTURES` — Summary
 Maximum grouped doorway apertures and light shafts drawn per scene.
 
+#### `normalizeChamberStyle` {#symbol-normalizechamberstyle}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L74)
+- Returns: [`ChamberStyle`](#symbol-chamberstyle)
+
+##### `normalizeChamberStyle` — Summary
+Normalize any persisted or legacy chamber style string cleanly to `"terrarium"` or `"off"`.
+
 #### `ChamberBody` {#symbol-chamberbody}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L74)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L85)
 
 ##### `ChamberBody` — Summary
 One settled visible sphere or shell body contributing to chamber bounds and floor shadows.
 
 #### `ChamberDoorwayPoint` {#symbol-chamberdoorwaypoint}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L87)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L98)
 
 ##### `ChamberDoorwayPoint` — Summary
-One visible doorway point (free sphere or interior shell file) sourcing an exterior aperture & shaft.
+One visible doorway point (free sphere or interior shell file) sourcing an exterior wall aperture & shaft.
 
 #### `ChamberSceneInput` {#symbol-chambersceneinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L96)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L109)
 
 ##### `ChamberSceneInput` — Summary
 Settled scene geometry summary fed from `forceGraphBatches` when positions or membership change.
 
 #### `ChamberBounds` {#symbol-chamberbounds}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L104)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L117)
 
 ##### `ChamberBounds` — Summary
 Computed architectural room dimensions in world coordinates.
 
 #### `ChamberDoorwayCluster` {#symbol-chamberdoorwaycluster}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L120)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L133)
 
 ##### `ChamberDoorwayCluster` — Summary
-One spatially clustered doorway locus producing an exterior aperture and shaft.
+One spatially clustered doorway locus producing a wall-anchored aperture and light shaft.
 
 #### `ChamberAperture` {#symbol-chamberaperture}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L130)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L145)
 
 ##### `ChamberAperture` — Summary
-One computed architectural doorway aperture and its light-shaft target.
+One computed wall-anchored architectural doorway aperture and its light-shaft target.
+
+#### `ChamberPickedAperture` {#symbol-chamberpickedaperture}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L171)
+
+##### `ChamberPickedAperture` — Summary
+Closest visible wall aperture hit by a pointer raycast.
 
 #### `ChamberShadow` {#symbol-chambershadow}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L154)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L181)
 
 ##### `ChamberShadow` — Summary
 One analytical contact shadow instance on the chamber floor.
 
 #### `ChamberPaletteTokens (interface)` {#symbol-chamberpalettetokens-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L164)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L191)
 
 ##### `ChamberPaletteTokens (interface)` — Summary
 Palette-derived chamber colour tokens (zero hardcoded hues).
 
 #### `SpatialChamberState` {#symbol-spatialchamberstate}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L177)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L204)
 
 ##### `SpatialChamberState` — Summary
 Read-only diagnostic state exposed via `scene.userData.spatialChamber.getState()`.
 
 #### `SpatialChamber` {#symbol-spatialchamber}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L190)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L219)
 
 ##### `SpatialChamber` — Summary
 Controller returned by {@link createSpatialChamber} and owned by `SpatialRenderer`.
 
 #### `chamberPaletteTokens (function)` {#symbol-chamberpalettetokens-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L210)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L243)
 - Returns: [`ChamberPaletteTokens`](#symbol-chamberpalettetokens-interface)
 - Parameters: `palette`: [`Palette`](../palette.ts.mdmd.md#symbol-palette); `sky`: [`WorldSky`](./forceGraphLighting.ts.mdmd.md#symbol-worldsky)
 
@@ -153,7 +168,7 @@ Derive every chamber surface, hairline, shadow, aperture, and light-shaft colour
 
 #### `computeChamberBounds` {#symbol-computechamberbounds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L244)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L277)
 - Returns: [`ChamberBounds`](#symbol-chamberbounds)
 - Parameters: `shape`: [`ChamberShape`](./forceGraphLighting.ts.mdmd.md#symbol-chambershape)
 
@@ -163,43 +178,44 @@ World Map piece primitive (`"cube"`, `"tile"`, or `"drum"`).
 
 #### `clusterDoorwayLoci` {#symbol-clusterdoorwayloci}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L343)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L376)
 - Returns: [`ChamberDoorwayCluster`](#symbol-chamberdoorwaycluster)[]
 - Parameters: `bounds`: [`ChamberBounds`](#symbol-chamberbounds)
 
 ##### `clusterDoorwayLoci` — Summary
 Deterministically coalesce visible doorway nodes into at most `maxClusters` grouped architectural window loci so
-repositories with dozens of CLI scripts or routes produce clean, legible architectural openings rather than beam clutter.
+repositories with dozens of CLI scripts or routes produce clean, legible wall openings rather than beam clutter.
 
 #### `computeChamberApertures` {#symbol-computechamberapertures}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L568)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L559)
 - Returns: [`ChamberAperture`](#symbol-chamberaperture)[]
 - Parameters: `bounds`: [`ChamberBounds`](#symbol-chamberbounds); `style`: [`ChamberStyle`](#symbol-chamberstyle)
 
 ##### `computeChamberApertures` — Summary
-Compute exterior wall or skylight apertures and their volumetric shaft geometry for every grouped doorway cluster.
-Returns an empty list when `clusters` is empty or `style === "off"`.
+Compute wall-anchored Terrarium doorway apertures and their volumetric shaft geometry for every grouped doorway
+cluster. Rays that exit through the open ceiling are anchored flush on the nearest upper interior wall as crisp
+interactive clerestory apertures (zero floating ceiling ovals). Returns empty when `clusters` is empty or `"off"`.
 
 #### `computeContactShadows` {#symbol-computecontactshadows}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L690)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L654)
 - Returns: [`ChamberShadow`](#symbol-chambershadow)[]
 - Parameters: `bounds`: [`ChamberBounds`](#symbol-chamberbounds); `style`: [`ChamberStyle`](#symbol-chamberstyle)
 
 ##### `computeContactShadows` — Summary
-Compute up to `maxShadows` height-aware analytical contact shadows on the chamber floor (`y = bounds.floorY`).
-In `"terrarium"`, shadows project strictly opposite the World Map sky vector; other styles use a gentle contact bias.
+Compute up to `maxShadows` height-aware analytical contact shadows on the chamber floor (`y = bounds.floorY`),
+projected opposite the World Map sky vector with a soft minimum penumbra so small elevated spheres read smoothly.
 
 #### `createSpatialChamber` {#symbol-createspatialchamber}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L888)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphChamber.ts#L841)
 - Returns: [`SpatialChamber`](#symbol-spatialchamber)
-- Parameters: `scene`: `Scene`; `initialStyle`: [`ChamberStyle`](#symbol-chamberstyle); `initialShape`: [`ChamberShape`](./forceGraphLighting.ts.mdmd.md#symbol-chambershape)
+- Parameters: `scene`: `Scene`; `initialShape`: [`ChamberShape`](./forceGraphLighting.ts.mdmd.md#symbol-chambershape)
 
 ##### `createSpatialChamber` — Summary
-Create the 4-draw-call World-Primitive architectural chamber (`shell`, `shadows`, `apertures`, `shafts`) attached
-directly to `scene`.
+Create the 4-draw-call Terrarium architectural chamber (`shell`, `shadows`, `apertures`, `shafts`) attached directly
+to `scene`.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -211,5 +227,5 @@ directly to `scene`.
 - [`forceGraphLighting.ChamberShape`](./forceGraphLighting.ts.mdmd.md#symbol-chambershape) (type-only)
 - [`forceGraphLighting.WorldSky`](./forceGraphLighting.ts.mdmd.md#symbol-worldsky) (type-only)
 - [`forceGraphLighting.spatialLightRig`](./forceGraphLighting.ts.mdmd.md#symbol-spatiallightrig-function)
-- `three` - `BackSide`, `BufferAttribute`, `BufferGeometry`, `Color`, `CylinderGeometry`, `DoubleSide`, `DynamicDrawUsage`, `FrontSide`, `InstancedBufferAttribute`, `InstancedMesh`, `Matrix4`, `Mesh`, `PlaneGeometry`, `Quaternion`, `Scene`, `ShaderMaterial`, `Vector3`
+- `three` - `BackSide`, `BufferAttribute`, `BufferGeometry`, `Camera`, `Color`, `CylinderGeometry`, `DoubleSide`, `DynamicDrawUsage`, `FrontSide`, `InstancedBufferAttribute`, `InstancedMesh`, `Matrix4`, `Mesh`, `PlaneGeometry`, `Quaternion`, `Raycaster`, `Scene`, `ShaderMaterial`, `Vector3`
 <!-- LIVE-DOC:END Dependencies -->

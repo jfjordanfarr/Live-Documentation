@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphPolarity.test.ts`
-- File Bytes: 14316
-- Generated At: 2026-12-07T19:31:20.295Z
+- File Bytes: 17186
+- Generated At: 2026-12-07T22:16:46.093Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,9 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`forceGraphPolarity.DEFAULT_DOOR_PULL`](./forceGraphPolarity.ts.mdmd.md#symbol-default_door_pull)
+- [`forceGraphPolarity.FLOW_POLARITY_PRESETS`](./forceGraphPolarity.ts.mdmd.md#symbol-flow_polarity_presets)
+- [`forceGraphPolarity.MAX_DOOR_PULL`](./forceGraphPolarity.ts.mdmd.md#symbol-max_door_pull)
 - [`forceGraphPolarity.PolarityLinkInput`](./forceGraphPolarity.ts.mdmd.md#symbol-polaritylinkinput) (type-only)
 - [`forceGraphPolarity.PolarityNodeInput`](./forceGraphPolarity.ts.mdmd.md#symbol-polaritynodeinput) (type-only)
 - [`forceGraphPolarity.aggregateShellPolarities`](./forceGraphPolarity.ts.mdmd.md#symbol-aggregateshellpolarities)

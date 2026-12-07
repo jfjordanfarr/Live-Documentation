@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/index.ts`
-- File Bytes: 5066
-- Generated At: 2026-12-07T19:31:21.380Z
+- File Bytes: 6682
+- Generated At: 2026-12-07T22:16:47.207Z
 
 ## Authored
 ### Purpose
@@ -52,16 +52,23 @@ The World Map view's door: reads the bundle's board text, refuses it with a note
 ##### `WorldMapViewOptions` — Summary
 What the World Map view is given: where to draw, the graph, the bundle's board when it carries one, and the doors into the other views.
 
-#### `WorldMapView` {#symbol-worldmapview}
+#### `WorldDoorEntry` {#symbol-worlddoorentry}
 - Type: interface
 - Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L38)
+
+##### `WorldDoorEntry` — Summary
+One file-backed exterior door served by a board piece, keyed identically to `WorldMapController`'s drawn doors.
+
+#### `WorldMapView` {#symbol-worldmapview}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L50)
 
 ##### `WorldMapView` — Summary
 The World Map view as the client holds it: drawn, disposed, and driven by tests through its handle.
 
 #### `createWorldMapView` {#symbol-createworldmapview}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L52)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/index.ts#L68)
 - Returns: [`WorldMapView`](#symbol-worldmapview)
 - Parameters: `options`: [`WorldMapViewOptions`](#symbol-worldmapviewoptions)
 

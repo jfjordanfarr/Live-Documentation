@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphRenderer.ts`
-- File Bytes: 26768
-- Generated At: 2026-12-07T20:55:16.741Z
+- File Bytes: 28233
+- Generated At: 2026-12-07T22:16:46.113Z
 
 ## Authored
 ### Purpose
@@ -76,6 +76,8 @@ A direct Three renderer with a bounded number of scene objects, irrespective of 
 - [`forceGraphCamera.SPATIAL_MAX_POLAR_ANGLE`](./forceGraphCamera.ts.mdmd.md#symbol-spatial_max_polar_angle)
 - [`forceGraphCamera.SPATIAL_MIN_POLAR_ANGLE`](./forceGraphCamera.ts.mdmd.md#symbol-spatial_min_polar_angle)
 - [`forceGraphCamera.spatialRestCameraPosition`](./forceGraphCamera.ts.mdmd.md#symbol-spatialrestcameraposition)
+- [`forceGraphChamber.ChamberAperture`](./forceGraphChamber.ts.mdmd.md#symbol-chamberaperture) (type-only)
+- [`forceGraphChamber.ChamberPickedAperture`](./forceGraphChamber.ts.mdmd.md#symbol-chamberpickedaperture) (type-only)
 - [`forceGraphChamber.ChamberShape`](./forceGraphChamber.ts.mdmd.md#symbol-chambershape) (type-only)
 - [`forceGraphChamber.ChamberStyle`](./forceGraphChamber.ts.mdmd.md#symbol-chamberstyle) (type-only)
 - [`forceGraphChamber.SpatialChamber`](./forceGraphChamber.ts.mdmd.md#symbol-spatialchamber) (type-only)

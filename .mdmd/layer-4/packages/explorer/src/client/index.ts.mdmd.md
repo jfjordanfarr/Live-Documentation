@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- File Bytes: 145461
-- Generated At: 2026-12-07T19:31:19.588Z
+- File Bytes: 149710
+- Generated At: 2026-12-07T22:16:45.357Z
 
 ## Authored
 ### Purpose
@@ -189,6 +189,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`types.SpatialLayout`](./types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`types.ViewName`](./types.ts.mdmd.md#symbol-viewname) (type-only)
 - [`forceGraphLighting.ChamberShape`](./views/forceGraphLighting.ts.mdmd.md#symbol-chambershape) (type-only)
+- [`forceGraphView.WorldDoorExitTarget`](./views/forceGraphView.ts.mdmd.md#symbol-worlddoorexittarget) (type-only)
 - [`forceGraphView.createForceGraphView`](./views/forceGraphView.ts.mdmd.md#symbol-createforcegraphview)
 - [`directory-state.OpenDirectories`](./views/localView/directory-state.ts.mdmd.md#symbol-opendirectories) (type-only)
 - [`directory-state.closeDirectory`](./views/localView/directory-state.ts.mdmd.md#symbol-closedirectory)

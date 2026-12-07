@@ -876,10 +876,23 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
     expect(buffers.nodes.mesh.geometry.getAttribute("spatialDoorway").getX(buffers.nodes.entries[1].slot)).toBe(0);
     expect(buffers.collectChamberScene().doorways).toHaveLength(1);
+    expect(buffers.collectChamberScene().doorways[0].fileId).toBe("PaymentsController.cs");
     buffers.setRoomShape("drum");
     buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
     expect(buffers.nodes.mesh.geometry.getAttribute("spatialDoorway").getX(buffers.nodes.entries[1].slot)).toBe(1);
-    expect(buffers.collectChamberScene().doorways).toHaveLength(2);
+    expect(buffers.collectChamberScene().doorways.map(d => d.fileId).sort()).toEqual(["PaymentsController.cs", "db/Payments.sql"]);
+
+    // Contained doorway shell files also report their `fileId` in `collectChamberScene().doorways`.
+    const shell = node("shell:api", 120, 0, 0, 24);
+    const units: SpatialWrapperUnit[] = [
+      { id: "api/OrdersController.cs", kind: "file", x: 0, y: 0, z: 0, radius: 5, reach: 10, color: "#008dfe", doorway: true }
+    ];
+    const hull = wrapperHull({ seed: "shell:api", members: [{ id: "api/OrdersController.cs", x: 0, y: 0, z: 0, radius: 6 }] }, 6);
+    buffers.setData({ nodes: [controller, shell], links: [] });
+    buffers.setWrappers(["shell:api"], () => hull, "skin", undefined, () => units);
+    buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: null, popping: new Set() });
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    expect(buffers.collectChamberScene().doorways.map(d => d.fileId).sort()).toEqual(["PaymentsController.cs", "api/OrdersController.cs"]);
     buffers.dispose();
   });
 });

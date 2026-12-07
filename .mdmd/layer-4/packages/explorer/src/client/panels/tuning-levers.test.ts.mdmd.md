@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/tuning-levers.test.ts`
-- File Bytes: 8095
-- Generated At: 2026-12-07T19:31:19.721Z
+- File Bytes: 8200
+- Generated At: 2026-12-07T22:16:45.483Z
 
 ## Authored
 ### Purpose

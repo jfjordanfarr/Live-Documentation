@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/controller.ts`
-- File Bytes: 148518
-- Generated At: 2026-12-07T05:04:55.085Z
+- File Bytes: 149271
+- Generated At: 2026-12-07T22:16:47.199Z
 
 ## Authored
 ### Purpose
@@ -88,28 +88,28 @@ Draws a board and answers the pointer.
 
 #### `WorldMapApi` {#symbol-worldmapapi}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2851)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2869)
 
 ##### `WorldMapApi` — Summary
 The handle a test or a screenshot script drives, at `window.__worldMap`.
 
 #### `WORLD_THEME_STORAGE_KEY` {#symbol-world_theme_storage_key}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2937)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2955)
 
 ##### `WORLD_THEME_STORAGE_KEY` — Summary
 LocalStorage key persisting the World Map's light/dark sky board theme.
 
 #### `readStoredWorldTheme` {#symbol-readstoredworldtheme}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2940)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2958)
 
 ##### `readStoredWorldTheme` — Summary
 Reads the remembered World Map sky theme (`"light"` daytime default, or `"dark"` moonlit board).
 
 #### `syncWorldSky` {#symbol-syncworldsky}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2949)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2967)
 
 ##### `syncWorldSky` — Summary
 Synchronizes `html[data-world-sky]` so 2D doorway sunlight/moonlight tracks the World Map's sky across deep zoom.

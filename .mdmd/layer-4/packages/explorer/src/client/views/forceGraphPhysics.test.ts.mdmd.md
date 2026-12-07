@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.test.ts`
-- File Bytes: 73155
-- Generated At: 2026-12-07T19:31:20.267Z
+- File Bytes: 77144
+- Generated At: 2026-12-07T22:16:46.064Z
 
 ## Authored
 ### Purpose

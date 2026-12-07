@@ -4,7 +4,10 @@ import {
   aggregateShellPolarities,
   characteristicFieldRadius,
   computeFilePolarities,
+  DEFAULT_DOOR_PULL,
   exteriorDoorWeight,
+  FLOW_POLARITY_PRESETS,
+  MAX_DOOR_PULL,
   type PolarityLinkInput,
   type PolarityNodeInput
 } from "./forceGraphPolarity";
@@ -260,5 +263,49 @@ describe("3D Flow apical/basal polarity model (forceGraphPolarity.ts)", () => {
     expect(agg.get("community:core")!.vertical).toBeLessThan(-0.4);
     expect(agg.get("community:core")!.outward).toBe(0);
     expect(agg.has("community:tests")).toBe(false);
+  });
+
+  it("exports door pull bounds, preserves distinct preset profiles, and uses sqrt concentration for multi-door communities while gating single-entry cores", () => {
+    expect(DEFAULT_DOOR_PULL).toBe(1.5);
+    expect(MAX_DOOR_PULL).toBe(6);
+
+    // Presets are strictly ordered vertically (off < outward < gentle < hyphae) and radially (gentle < hyphae < outward).
+    expect(FLOW_POLARITY_PRESETS.off.verticalStrength).toBe(0);
+    expect(FLOW_POLARITY_PRESETS.outward.verticalSpan).toBeLessThan(FLOW_POLARITY_PRESETS.gentle.verticalSpan);
+    expect(FLOW_POLARITY_PRESETS.gentle.verticalSpan).toBeLessThan(FLOW_POLARITY_PRESETS.hyphae.verticalSpan);
+    expect(FLOW_POLARITY_PRESETS.gentle.outwardStrength).toBeLessThan(FLOW_POLARITY_PRESETS.hyphae.outwardStrength);
+    expect(FLOW_POLARITY_PRESETS.hyphae.outwardStrength).toBeLessThan(FLOW_POLARITY_PRESETS.outward.outwardStrength);
+
+    // 150-file CLI community with 10 real command doors vs 500-file core with 1 stray entry.
+    const cliDoors = Array.from({ length: 10 }, (_, i) =>
+      file(`cli/cmd${i}.ts`, { entries: [{ reason: "command", command: `cmd-${i}` }] })
+    );
+    const cliHelpers = Array.from({ length: 140 }, (_, i) => file(`cli/helper${i}.ts`));
+    const coreFiles = Array.from({ length: 499 }, (_, i) => file(`core/base${i}.ts`));
+    const strayEntry = file("core/stray.ts", { entries: [{ reason: "command", command: "stray" }] });
+    const links: PolarityLinkInput[] = [
+      ...cliHelpers.map((h, i) => ({ source: cliDoors[i % cliDoors.length].id, target: h.id, forward: 2, backward: 0 })),
+      ...coreFiles.map((c, i) => ({ source: cliHelpers[i % cliHelpers.length].id, target: c.id, forward: 1, backward: 0 })),
+      { source: strayEntry.id, target: coreFiles[0].id, forward: 1, backward: 0 }
+    ];
+    const filePol = computeFilePolarities([...cliDoors, ...cliHelpers, ...coreFiles, strayEntry], links);
+    const agg = aggregateShellPolarities(
+      [
+        { id: "comm:cli", files: [...cliDoors, ...cliHelpers].map(f => f.id) },
+        { id: "comm:core", files: [...coreFiles, strayEntry].map(f => f.id) }
+      ],
+      filePol,
+      [{ source: "comm:cli", target: "comm:core", forward: 25, backward: 0 }]
+    );
+
+    const cliShell = agg.get("comm:cli")!;
+    const coreShell = agg.get("comm:core")!;
+    // 10/150 doorShare -> sqrt(10/150) * 1.45 ≈ 0.374 -> effectiveDoor ≈ 0.85 * 0.374 ≈ 0.318 (not ~0.056!)
+    expect(cliShell.door).toBeCloseTo(0.85 * Math.sqrt(10 / 150) * 1.45, 3);
+    expect(cliShell.outward).toBeGreaterThan(0.25);
+    // Single stray entry in 500-file core stays tightly gated (doorShare * 8 = 0.016 -> door ≈ 0.0136)
+    expect(coreShell.door).toBeLessThan(0.02);
+    expect(coreShell.outward).toBeLessThan(0.02);
+    expect(coreShell.vertical).toBeLessThan(-0.2);
   });
 });

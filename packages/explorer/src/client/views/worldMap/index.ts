@@ -34,12 +34,28 @@ export interface WorldMapViewOptions {
   onPinnedThing?: WorldMapOptions["onPinnedThing"];
 }
 
+/** One file-backed exterior door served by a board piece, keyed identically to `WorldMapController`'s drawn doors. */
+export interface WorldDoorEntry {
+  pieceName: string;
+  pieceFolder: string;
+  doorKey: string;
+  doorName: string;
+  doorKind: string;
+  filePath: string;
+  /** True when a call wire lands on this door so the World Map draws a clickable wall port for it. */
+  drawn: boolean;
+}
+
 /** The World Map view as the client holds it: drawn, disposed, and driven by tests through its handle. */
 export interface WorldMapView {
   render: () => void;
   dispose: () => void;
   /** The board's things that have a folder, by their board names and World Map primitive shape. */
   things: ReadonlyArray<{ name: string; folder: string; shape: Shape }>;
+  /** Every file-backed exterior door served by the board's pieces, with its `offers:<piece>:<door>` board key. */
+  doors: ReadonlyArray<WorldDoorEntry>;
+  /** Ensures the board is rendered, fits cleanly, and pins the matching door (falling back to its piece). */
+  focusExternal: (target: { pieceName: string; doorKey?: string }) => void;
   /** The board's active layout (`"structure"` or `"flow"`). */
   layout: () => WorldLayout;
   /** Draws the pinned panel again, for a setting that changes what it offers. */
@@ -66,25 +82,55 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
     return noBoard(root, `The board at <code>${escape(board.path)}</code> has faults: ${faults.map((fault) => escape(fault.message)).join("; ")}`);
   }
   const model = buildWorldModel(parsed, deriveBoardGraph(parsed, graph, board.path), graph);
+  const drawnDoorKeys = new Set(
+    model.roads
+      .filter((road) => road.kind === "call" && road.door?.name)
+      .map((road) => `offers:${road.to}:${road.door!.name}`)
+  );
+  const doors: WorldDoorEntry[] = model.pieces.flatMap((piece) => {
+    const pieceFolder = piece.folder;
+    if (pieceFolder === undefined) {
+      return [];
+    }
+    return piece.doors.flatMap((door) => {
+      if (!door.file) return [];
+      const doorKey = `offers:${piece.name}:${door.name}`;
+      return [{
+        pieceName: piece.name,
+        pieceFolder,
+        doorKey,
+        doorName: door.name,
+        doorKind: door.kind,
+        filePath: door.file,
+        drawn: drawnDoorKeys.has(doorKey)
+      }];
+    });
+  });
   let controller: WorldMapController | null = null;
   let rendered = false;
+  const render = (): void => {
+    if (!controller) {
+      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, model, graph, onOpenFile, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing });
+      (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
+    }
+    if (!rendered) {
+      controller.render();
+      rendered = true;
+    }
+  };
   return {
-    render: () => {
-      if (!controller) {
-        controller = new WorldMapController({ root, board: parsed, boardPath: board.path, model, graph, onOpenFile, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing });
-        (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
-      }
-      if (!rendered) {
-        controller.render();
-        rendered = true;
-      }
-    },
+    render,
     dispose: () => {
       controller?.dispose();
       controller = null;
       rendered = false;
     },
     things: model.pieces.flatMap((piece) => (piece.folder ? [{ name: piece.name, folder: piece.folder, shape: piece.shape }] : [])),
+    doors,
+    focusExternal: (target) => {
+      render();
+      controller?.focusExternal(target);
+    },
     layout: () => controller?.currentLayout() ?? "flow",
     refresh: () => controller?.redrawPanel(),
     get api() {
@@ -95,7 +141,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], layout: () => "flow", refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], focusExternal: () => undefined, layout: () => "flow", refresh: () => undefined };
 }
 
 function escape(text: string): string {

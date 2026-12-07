@@ -59,7 +59,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       ["coupling", "coupling"], ["nodeSize", "node-size"], ["symbolScale", "symbol-scale"], ["linkWidth", "link-width"],
       ["nodeZoomResistance", "node-zoom-resistance"], ["wireZoomResistance", "wire-zoom-resistance"],
       ["gravity", "gravity"], ["componentSeparation", "component-separation"], ["chargeRange", "charge-range"], ["approximation", "approximation"], ["linkStrength", "link-strength"], ["updateEnergy", "update-energy"], ["tether", "tether"], ["settleHold", "settle-hold"],
-      ["citedByPull", "cited-by-pull"], ["shellDepth", "shell-depth"], ["revealFrames", "reveal-frames"], ["nameAt", "name-at"], ["veilFrost", "veil-frost"] ] as const).map(([key, name]) => ({
+      ["citedByPull", "cited-by-pull"], ["doorPull", "door-pull"], ["shellDepth", "shell-depth"], ["revealFrames", "reveal-frames"], ["nameAt", "name-at"], ["veilFrost", "veil-frost"] ] as const).map(([key, name]) => ({
       id: `tuning-force-${name}`, get: () => state.tuning.forceGraph[key], set: (value: number) => { state.tuning.forceGraph[key] = value; }
     }))
   ];

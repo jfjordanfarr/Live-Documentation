@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPolarity.ts`
-- File Bytes: 20289
-- Generated At: 2026-12-07T19:31:20.304Z
+- File Bytes: 21018
+- Generated At: 2026-12-07T22:16:46.101Z
 
 ## Authored
 ### Purpose
@@ -31,51 +31,65 @@ Per-node apical/basal and outward radial polarity profile for 3D Flow.
 ##### `FlowPolarityPreset` — Summary
 Named 3D Flow polarity profile presets compared during the 2026-12-07 polarity sweep.
 
+#### `DEFAULT_DOOR_PULL` {#symbol-default_door_pull}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L48)
+
+##### `DEFAULT_DOOR_PULL` — Summary
+Default continuous Door Pull multiplier for 3D Flow perimeter tug (`0` disables outward door pull).
+
+#### `MAX_DOOR_PULL` {#symbol-max_door_pull}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L51)
+
+##### `MAX_DOOR_PULL` — Summary
+Maximum continuous Door Pull multiplier exposed by the Explorer tuning control.
+
 #### `FlowPolaritySettings` {#symbol-flowpolaritysettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L48)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L54)
 
 ##### `FlowPolaritySettings` — Summary
 Dimensionless force parameters governing 3D Flow apical/basal stratification and outward doorway pull.
 
 #### `FLOW_POLARITY_PRESETS` {#symbol-flow_polarity_presets}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L62)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L70)
 
 ##### `FLOW_POLARITY_PRESETS` — Summary
 Concrete parameter presets for baseline (`off`) and the three explored 3D Flow polarity regimes.
 
 #### `NEUTRAL_POLARITY` {#symbol-neutral_polarity}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L70)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L78)
 
 ##### `NEUTRAL_POLARITY` — Summary
 Neutral zero-polarity profile shared by directory hubs, isolates, tests, docs, and Structure mode.
 
 #### `PolarityNodeInput` {#symbol-polaritynodeinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L73)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L81)
 
 ##### `PolarityNodeInput` — Summary
 Minimal node shape read by {@link computeFilePolarities}.
 
 #### `PolarityLinkInput` {#symbol-polaritylinkinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L83)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L91)
 
 ##### `PolarityLinkInput` — Summary
 Minimal directed or bidirectional link shape read by {@link computeFilePolarities} and {@link aggregateShellPolarities}.
 
 #### `PolarityShellInput` {#symbol-polarityshellinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L98)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L106)
 
 ##### `PolarityShellInput` — Summary
 One macro or directory shell aggregating constituent file polarities.
 
 #### `exteriorDoorWeight` {#symbol-exteriordoorweight}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L126)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L134)
 
 ##### `exteriorDoorWeight` — Summary
 Exterior doorway weight for a file's documented symbols and canonical non-tooling entry points (`0`..`1`).
@@ -89,7 +103,7 @@ Exterior doorway weight for a file's documented symbols and canonical non-toolin
 
 #### `computeFilePolarities` {#symbol-computefilepolarities}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L203)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L211)
 
 ##### `computeFilePolarities` — Summary
 Compute deterministic apical/basal and outward polarity for every code file in a graph.
@@ -101,7 +115,7 @@ Compute deterministic apical/basal and outward polarity for every code file in a
 
 #### `aggregateShellPolarities` {#symbol-aggregateshellpolarities}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L308)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L316)
 - Parameters: `filePolarities`: `ReadonlyMap`
 
 ##### `aggregateShellPolarities` — Summary
@@ -114,7 +128,7 @@ outward while shared core/data-model communities anchor basally.
 
 #### `characteristicFieldRadius` {#symbol-characteristicfieldradius}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L429)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L442)
 - Parameters: `radii`: `ArrayLike`
 
 ##### `characteristicFieldRadius` — Summary

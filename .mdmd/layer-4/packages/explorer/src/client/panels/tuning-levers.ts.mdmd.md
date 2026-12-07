@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-levers.ts`
-- File Bytes: 11674
-- Generated At: 2026-12-07T19:31:19.723Z
+- File Bytes: 11840
+- Generated At: 2026-12-07T22:16:45.485Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ One short sentence per tuning control, keyed by the control's element id.
 
 #### `tuningHelpId` {#symbol-tuninghelpid}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L108)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L109)
 
 ##### `tuningHelpId` — Summary
 The id of the visually hidden element that carries a control's sentence.

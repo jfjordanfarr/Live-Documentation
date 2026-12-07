@@ -13,7 +13,7 @@ import {
   spatialRestCameraPosition,
   wheelZoomCamera
 } from "./forceGraphCamera";
-import { MIN_ELEVATION, REST_ELEVATION } from "./worldMap/projection";
+import { REST_ELEVATION } from "./worldMap/projection";
 
 describe("Force Graph focus camera", () => {
   it.each([
@@ -194,9 +194,11 @@ describe("perspective screen anchors", () => {
 });
 
 describe("World-Map-matched upright 3D camera limits and resting pose (2026-12-07)", () => {
-  it("matches World Map elevation limits and rests at 30 deg above floor showing a two-wall corner", () => {
+  it("allows 35 deg upward look from underneath while preventing inversion and rests at 30 deg above floor showing a two-wall corner", () => {
     expect(SPATIAL_MIN_POLAR_ANGLE).toBeCloseTo(0.01, 6);
-    expect(SPATIAL_MAX_POLAR_ANGLE).toBeCloseTo(Math.PI / 2 - MIN_ELEVATION, 10);
+    expect(SPATIAL_MAX_POLAR_ANGLE).toBeCloseTo((125 * Math.PI) / 180, 10);
+    expect(SPATIAL_MAX_POLAR_ANGLE).toBeGreaterThan(Math.PI / 2);
+    expect(SPATIAL_MAX_POLAR_ANGLE).toBeLessThan(Math.PI);
     expect(SPATIAL_REST_ELEVATION).toBe(REST_ELEVATION);
     expect(SPATIAL_REST_AZIMUTH).toBeCloseTo((35 * Math.PI) / 180, 10);
 

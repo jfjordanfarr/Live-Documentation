@@ -66,8 +66,9 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // On 2026-12-06 20 settled logical-branching controls (Bucket A) were retired, leaving 71 controls, and Membrane Frost
   // joined 3D Layout -> Appearance so veiled-membrane frostedness can be tuned independently (72 controls).
   // Flow Polarity joined 3D Layout -> Forces on 2026-12-07 to compare Hyphae, Gentle, Outward, and Off polarity regimes (73 controls).
-  // Chamber joined 3D Layout -> Appearance on 2026-12-07 to compare World-Primitive cutaway chamber variations live (74 controls).
-  await expect(controls).toHaveCount(74);
+  // Chamber joined 3D Layout -> Appearance on 2026-12-07 to toggle the settled World-Primitive Terrarium enclosure (74 controls).
+  // Door Pull joined 3D Layout -> Forces on 2026-12-07 to tune exterior doorway outward tug live (75 controls).
+  await expect(controls).toHaveCount(75);
   // Palette display label renamed from "Today" to "Legacy" while keeping value="today" backwards-compatible.
   await expect(page.locator('#tuning-palette option[value="today"]')).toHaveText("Legacy");
   const facts = await controls.evaluateAll(elements => elements.map(element => {
@@ -101,7 +102,7 @@ test("every tuning control explains what changing it does, as its tooltip and it
 /** The 3D layout's four groups, each named by one word, with the levers in the order a person reaches for them; Discovery since 2026-10-31. */
 const SPATIAL_GROUPS = {
   Discovery: ["tuning-force-shell-depth", "tuning-force-reveal-frames"],
-  Forces: ["tuning-force-charge", "tuning-force-link-strength", "tuning-force-gravity", "tuning-force-component-separation", "tuning-force-tether", "tuning-force-settle-hold", "tuning-force-cited-by-pull",
+  Forces: ["tuning-force-charge", "tuning-force-link-strength", "tuning-force-door-pull", "tuning-force-gravity", "tuning-force-component-separation", "tuning-force-tether", "tuning-force-settle-hold", "tuning-force-cited-by-pull",
     "tuning-force-charge-range", "tuning-force-update-energy", "tuning-force-approximation"],
   Spacing: ["tuning-force-link-gap", "tuning-force-coupling", "tuning-force-collision-gap"],
   Appearance: ["tuning-force-node-size", "tuning-force-symbol-scale", "tuning-force-link-width", "tuning-force-node-zoom-resistance",

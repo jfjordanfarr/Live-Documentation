@@ -50,7 +50,7 @@ import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import type { DirectoryLayout, DiscoveryTarget, ExplorerState, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "./types";
 import type { ChamberShape } from "./views/forceGraphLighting";
-import { createForceGraphView } from "./views/forceGraphView";
+import { createForceGraphView, type WorldDoorExitTarget } from "./views/forceGraphView";
 import { createLocalView } from "./views/localView";
 import { closeDirectory as closeOpenedDirectory, openDirectory as addOpenedDirectory, under, type OpenDirectories } from "./views/localView/directory-state";
 import { effectiveReads, isMirrored } from "./views/localView/reading-direction";
@@ -494,10 +494,16 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   if (initialLocalLayout) localView.setEffectiveLayout(initialLocalLayout);
 
   let worldShapeLookup: (directory: string) => ChamberShape | undefined = () => undefined;
+  let hasWorldMapBoard: () => boolean = () => false;
+  let resolveWorldDoorExitFn: (fileIds: readonly string[], openDirs: readonly string[]) => WorldDoorExitTarget | null = () => null;
+  let exitToWorldMapFn: (target: WorldDoorExitTarget) => void = () => {};
 
   const forceGraphView = createForceGraphView({
     getPath: () => localView.getActivePath()?.nodeIds,
     worldShapeOfDirectory: directory => worldShapeLookup(directory),
+    hasWorldMap: () => hasWorldMapBoard(),
+    resolveWorldDoorExit: (fileIds, openDirs) => resolveWorldDoorExitFn(fileIds, openDirs),
+    onExitToWorldMap: target => exitToWorldMapFn(target),
     state,
     graphData,
     nodesById,
@@ -772,6 +778,85 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       else if (descendantShape !== shape) return undefined;
     }
     return descendantShape;
+  };
+  hasWorldMapBoard = (): boolean => worldMapView.things.length > 0 || worldMapView.doors.length > 0;
+  resolveWorldDoorExitFn = (fileIds: readonly string[], openDirs: readonly string[]): WorldDoorExitTarget | null => {
+    if (!hasWorldMapBoard()) return null;
+    const normalizedIds = new Set<string>();
+    for (const id of fileIds) {
+      normalizedIds.add(id);
+      const rel = nodesById.get(id)?.codeRelativePath;
+      if (rel) normalizedIds.add(rel);
+    }
+    // 1. Direct match against file-backed World Map exterior doors (`offers:<piece>:<door>`).
+    const matchedDoors = worldMapView.doors.filter(door => normalizedIds.has(door.filePath));
+    if (matchedDoors.length > 0) {
+      const byPiece = new Map<string, typeof matchedDoors>();
+      for (const door of matchedDoors) {
+        const list = byPiece.get(door.pieceName) ?? [];
+        list.push(door);
+        byPiece.set(door.pieceName, list);
+      }
+      const dominant = [...byPiece.entries()].sort((a, b) => {
+        const drawnDiff = b[1].filter(d => d.drawn).length - a[1].filter(d => d.drawn).length;
+        return drawnDiff || b[1].length - a[1].length || a[0].localeCompare(b[0]);
+      })[0];
+      const doorsOnPiece = dominant[1].slice().sort((a, b) => Number(b.drawn) - Number(a.drawn) || a.doorName.localeCompare(b.doorName));
+      const first = doorsOnPiece[0];
+      const shortDoor = first.doorName.replace(/^\{[^}]+\}/u, "");
+      const extra = matchedDoors.length - 1;
+      return {
+        pieceName: first.pieceName,
+        doorKey: first.doorKey,
+        label: extra > 0 ? `${first.pieceName} \u00b7 ${shortDoor} (+${extra})` : `${first.pieceName} \u00b7 ${shortDoor}`
+      };
+    }
+    // 2. Longest folder prefix match from doorway files against World Map pieces.
+    const matchPieceForPath = (rawPath: string): string | null => {
+      const clean = rawPath.replace(/^\/+|\/+$/gu, "");
+      if (!clean) return null;
+      let best: { folder: string; name: string } | undefined;
+      for (const thing of worldMapView.things) {
+        const folder = thing.folder.replace(/^\/+|\/+$/gu, "");
+        if (!folder) continue;
+        if (clean === folder || clean.startsWith(`${folder}/`)) {
+          if (!best || folder.length > best.folder.length) best = { folder, name: thing.name };
+        }
+      }
+      return best?.name ?? null;
+    };
+    const pieceVotes = new Map<string, number>();
+    for (const id of normalizedIds) {
+      const pieceName = matchPieceForPath(id);
+      if (pieceName) pieceVotes.set(pieceName, (pieceVotes.get(pieceName) ?? 0) + 1);
+    }
+    if (pieceVotes.size > 0) {
+      const winner = [...pieceVotes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+      return { pieceName: winner, label: winner };
+    }
+    // 3. Fallback to currently open directory scope against World Map pieces.
+    for (const dir of openDirs) {
+      const pieceName = matchPieceForPath(dir);
+      if (pieceName) return { pieceName, label: pieceName };
+      const cleanDir = dir.replace(/^\/+|\/+$/gu, "");
+      if (cleanDir) {
+        const descendants = worldMapView.things.filter(thing => {
+          const folder = thing.folder.replace(/^\/+|\/+$/gu, "");
+          return Boolean(folder && folder.startsWith(`${cleanDir}/`));
+        });
+        if (descendants.length === 1) return { pieceName: descendants[0].name, label: descendants[0].name };
+      }
+    }
+    return { pieceName: "", label: "World Map" };
+  };
+  exitToWorldMapFn = (target: WorldDoorExitTarget): void => {
+    if (!hasWorldMapBoard()) return;
+    historyControl.leave();
+    setActiveView("world", state.perspective);
+    state.view = "world";
+    renderCurrentView("show");
+    persistExploration();
+    worldMapView.focusExternal(target);
   };
   // Ctrl+C with nothing selected copies the thing attended to (2026-12-02, the owner: "The best softwares are the ones
   // which are just copypaste heaven"): a drawn id copies its file's path in the picture shown, a board thing its folder.

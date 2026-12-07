@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphChamber.test.ts`
-- File Bytes: 12310
-- Generated At: 2026-12-07T19:31:20.083Z
+- File Bytes: 17294
+- Generated At: 2026-12-07T22:16:45.860Z
 
 ## Authored
 ### Purpose
@@ -38,6 +38,7 @@ _No public symbols detected_
 - [`forceGraphChamber.computeChamberBounds`](./forceGraphChamber.ts.mdmd.md#symbol-computechamberbounds)
 - [`forceGraphChamber.computeContactShadows`](./forceGraphChamber.ts.mdmd.md#symbol-computecontactshadows)
 - [`forceGraphChamber.createSpatialChamber`](./forceGraphChamber.ts.mdmd.md#symbol-createspatialchamber)
-- `three` - `BackSide`, `Mesh`, `Raycaster`, `Scene`, `Vector3`
+- [`forceGraphChamber.normalizeChamberStyle`](./forceGraphChamber.ts.mdmd.md#symbol-normalizechamberstyle)
+- `three` - `BackSide`, `FrontSide`, `InstancedMesh`, `Mesh`, `PerspectiveCamera`, `Raycaster`, `Scene`, `ShaderMaterial`, `Vector2`, `Vector3`
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

@@ -3,7 +3,14 @@ import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-
 import type { ForceGraphTuning, SpatialLayout } from "../types";
 import { nodeScaleValue, type NodeScaleReference } from "./forceGraphNodeScale";
 import { diagonalOf, SpatialField, SpatialMotion, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
-import { characteristicFieldRadius, type FlowPolaritySettings, type SpatialNodePolarity } from "./forceGraphPolarity";
+import {
+  characteristicFieldRadius,
+  DEFAULT_DOOR_PULL,
+  FLOW_POLARITY_PRESETS,
+  MAX_DOOR_PULL,
+  type FlowPolaritySettings,
+  type SpatialNodePolarity
+} from "./forceGraphPolarity";
 import { nextRevealCount, REVEAL, revealLayers, type RevealAttention, type RevealSettings } from "./forceGraphReveal";
 import { defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
 import { under } from "./localView/directory-state";
@@ -577,7 +584,17 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
   let fieldPolarity: FieldPolarity | undefined;
   if (layout === "flow" && polarity && tuning.gravity > 0) {
     const ps = polarity.settings;
-    const active = ps.verticalStrength > 0 || ps.outwardStrength > 0 || ps.gravityYScale < 1;
+    const tuningDoorPull = (tuning as ForceGraphTuning & { doorPull?: number }).doorPull;
+    const rawDoorPull = ps.doorPull ?? tuningDoorPull;
+    const doorPull = rawDoorPull !== undefined
+      ? Math.max(0, Math.min(MAX_DOOR_PULL, Number.isFinite(rawDoorPull) ? rawDoorPull : DEFAULT_DOOR_PULL))
+      : (ps.outwardStrength > 0 ? DEFAULT_DOOR_PULL : 0);
+    // Allow Door Pull to operate independently even when Flow Polarity is "off" (zero vertical stratification):
+    // when doorPull === 0 outward tug is completely disabled; when doorPull > 0, `off` uses unit radial gain (1.0)
+    // while presets (`gentle`, `hyphae`, `outward`) modulate radial gain via `ps.outwardStrength`.
+    const presetOutwardMul = ps.outwardStrength > 0 ? ps.outwardStrength : 1;
+    const effectiveDoorPull = doorPull > 0 ? doorPull * presetOutwardMul : 0;
+    const active = ps.verticalStrength > 0 || effectiveDoorPull > 0 || ps.gravityYScale < 1;
     if (active) {
       const vertical = new Float64Array(nodes.length);
       const outward = new Float64Array(nodes.length);
@@ -592,7 +609,7 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
       if (anySignal) {
         // Compute per-component characteristic radii and incident spring loads so tiny satellite fixtures
         // never inherit a giant main component's span, while high-fan-in trunks and high-fan-out doors keep
-        // balanced authority against their incident springs.
+        // spring-competitive authority against their incident links.
         const n = nodes.length;
         const parent = Uint32Array.from({ length: n }, (_, i) => i);
         const root = (idx: number): number => {
@@ -613,6 +630,11 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
           const list = comps.get(r);
           if (list) list.push(i); else comps.set(r, [i]);
         }
+        const springScale = Math.max(0.05, tuning.linkStrength * Math.max(0.5, tuning.coupling));
+        const baseOutSpring = 0.28 * springScale;
+        const baseOutGravity = 3.0 * tuning.gravity;
+        const baseOutSum = baseOutSpring + baseOutGravity;
+        const outwardCoeff = effectiveDoorPull > 0 ? effectiveDoorPull * baseOutSum : 0;
         const verticalSpans = new Float64Array(n);
         const verticalWeights = new Float64Array(n).fill(1);
         const gravityYScales = new Float64Array(n).fill(1);
@@ -633,19 +655,38 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
             gravityWeight,
             connectedIndices: group
           });
-          // Small 2–10 file satellites receive proportionally calmer vertical headroom and isotropic Y gravity
-          // so pairs and short chains tilt naturally instead of collapsing onto a 1D vertical line.
-          const spanRamp = Math.min(1, 0.55 + 0.45 * Math.min(1, Math.max(0, (effectiveFiles - 2) / 8)));
+          // Small 2–14 file satellites receive proportionally calmer vertical headroom, isotropic Y gravity,
+          // and a smooth small-component door-pull guard so pairs and fixtures never stretch into skewers.
+          const spanRamp = Math.min(1, 0.35 + 0.65 * Math.min(1, Math.max(0, (effectiveFiles - 2) / 12)));
+          const vertStrengthRamp = Math.min(1, 0.4 + 0.6 * Math.min(1, Math.max(0, (effectiveFiles - 2) / 8)));
           const yRelaxRamp = Math.min(1, Math.max(0, (effectiveFiles - 4) / 12));
+          const satT = Math.min(1, Math.max(0, (effectiveFiles - 4) / 14));
+          const outStrengthRamp = 0.06 + 0.94 * satT * satT;
+          const outRadiusRamp = 0.12 + 0.88 * satT;
           const compSpan = ps.verticalSpan * rComp * spanRamp;
           const compYScale = 1 - (1 - ps.gravityYScale) * yRelaxRamp;
-          const compOutRadius = Math.max(40, ps.outwardRadiusScale * rComp);
+          const presetRadiusScale = 1 + (ps.outwardRadiusScale - 1) * outRadiusRamp;
+          const compOutRadius = Math.max(
+            40,
+            rComp * (1.20 + 0.32 * Math.min(doorPull, MAX_DOOR_PULL) * outRadiusRamp) * presetRadiusScale
+          );
           for (const i of group) {
             verticalSpans[i] = compSpan;
             gravityYScales[i] = compYScale;
             outwardRadii[i] = compOutRadius;
-            verticalWeights[i] = 1 + 2.0 * springLoad[i];
-            outwardWeights[i] = 1 + 0.85 * springLoad[i];
+            const gW = gravityWeight ? gravityWeight[i] : 1;
+            // Soft shells (SHELL_SOFTNESS = 1/6, contact stiffness 0.5) yield 6x more easily than hard file spheres
+            // (contact stiffness 3.0); tempering polarity weights on soft shells keeps shell-shell contacts clear while
+            // still spreading doorway communities strongly toward the perimeter.
+            const shellScale = (filesOf(nodes[i], i) ?? 1) >= 2 ? 0.35 : 1;
+            // Cancel gravityWeight on the spring term so SpatialField's `gW * weight` scales gravity competition
+            // by `gW` and spring competition directly by `springLoad[i]` without over-stiffening weighted macro shells.
+            verticalWeights[i] = gW > 0
+              ? shellScale * vertStrengthRamp * (1 + (2.0 * springLoad[i]) / gW)
+              : 0;
+            outwardWeights[i] = gW > 0
+              ? shellScale * outStrengthRamp * (baseOutGravity + (baseOutSpring / gW) * (1 + 1.0 * springLoad[i])) / baseOutSum
+              : 0;
           }
           if (effectiveFiles >= largestFiles) {
             largestFiles = effectiveFiles;
@@ -662,7 +703,7 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
           verticalWeights,
           gravityYScale: ps.gravityYScale,
           gravityYScales,
-          outwardCoeff: ps.outwardStrength * tuning.gravity,
+          outwardCoeff,
           outwardRadius: primaryOutwardRadius,
           outwardRadii,
           outwardWeights
@@ -870,8 +911,10 @@ export interface MotionSource<N extends SpatialNode> {
   weights?(node: N): SpatialNodeWeights | undefined;
   /** Optional per-node apical/basal and outward polarity profile (3D Flow only, 2026-12-07). */
   polarity?(node: N): SpatialNodePolarity | undefined;
-  /** Optional 3D Flow polarity settings; omit or zero to disable polarity forces. */
+  /** Optional 3D Flow polarity settings; omit or zero to disable vertical polarity forces. */
   polaritySettings?(): FlowPolaritySettings | undefined;
+  /** Optional continuous 3D Flow Door Pull multiplier (`0` disables outward door pull; overrides `tuning.doorPull` when provided). */
+  doorPull?(): number;
   /** The members of the structure layout's hands and plates held round their hubs (2026-12-02); none in a ball. */
   lifts?(): readonly MemberLift[];
 }
@@ -974,9 +1017,19 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   };
   const build = (): SpatialMotion => {
     keep();
+    const tuning = source.tuning();
     const polSettings = source.polaritySettings?.();
-    const field = spatialFieldOf(nodes, source.links(), source.tuning(), source.layout(), source.clearance ? node => source.clearance!(node) : undefined, source.lifts?.() ?? [], source.weights ? node => source.weights!(node) : undefined,
-      source.polarity && polSettings ? { of: node => source.polarity!(node), settings: polSettings } : undefined);
+    const tuningDoorPull = (tuning as ForceGraphTuning & { doorPull?: number }).doorPull;
+    const explicitDoorPull = source.doorPull?.() ?? tuningDoorPull;
+    const effectivePolSettings = polSettings
+      ? (polSettings.doorPull === undefined && explicitDoorPull !== undefined
+          ? { ...polSettings, doorPull: explicitDoorPull }
+          : polSettings)
+      : (explicitDoorPull !== undefined && explicitDoorPull > 0
+          ? { ...FLOW_POLARITY_PRESETS.off, doorPull: explicitDoorPull }
+          : undefined);
+    const field = spatialFieldOf(nodes, source.links(), tuning, source.layout(), source.clearance ? node => source.clearance!(node) : undefined, source.lifts?.() ?? [], source.weights ? node => source.weights!(node) : undefined,
+      source.polarity && effectivePolSettings ? { of: node => source.polarity!(node), settings: effectivePolSettings } : undefined);
     const places = nodes.map(node => [node.x ?? 0, node.y ?? 0, node.z ?? 0]);
     const positions = Float64Array.from(places.flat());
     const velocity = Float64Array.from(nodes.flatMap(node => kept.get(node.id)?.velocity ?? [0, 0, 0]));

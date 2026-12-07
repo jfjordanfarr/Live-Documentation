@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- File Bytes: 35375
-- Generated At: 2026-12-07T19:31:19.745Z
+- File Bytes: 35402
+- Generated At: 2026-12-07T22:16:45.507Z
 
 ## Authored
 ### Purpose

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- File Bytes: 241666
-- Generated At: 2026-12-07T20:55:16.904Z
+- File Bytes: 246726
+- Generated At: 2026-12-07T23:32:17.594Z
 
 ## Authored
 ### Purpose
@@ -122,23 +122,30 @@ A node in the Force Graph, extending the payload with optional archetype.
 ##### `ForceGraphData` — Summary
 Complete data structure for the Force Graph view.
 
-#### `ForceGraphViewOptions` {#symbol-forcegraphviewoptions}
+#### `WorldDoorExitTarget` {#symbol-worlddoorexittarget}
 - Type: interface
 - Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L167)
+
+##### `WorldDoorExitTarget` — Summary
+Exterior World Map destination resolved for a hovered or clicked Terrarium wall doorway.
+
+#### `ForceGraphViewOptions` {#symbol-forcegraphviewoptions}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L174)
 
 ##### `ForceGraphViewOptions` — Summary
 Options passed to the Force Graph view factory.
 
 #### `ForceGraphViewApi` {#symbol-forcegraphviewapi}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L218)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L231)
 
 ##### `ForceGraphViewApi` — Summary
 Public API surface of the Force Graph view.
 
 #### `createForceGraphView` {#symbol-createforcegraphview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L266)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L279)
 - Returns: [`ForceGraphViewApi`](#symbol-forcegraphviewapi)
 - Parameters: `options`: [`ForceGraphViewOptions`](#symbol-forcegraphviewoptions)
 

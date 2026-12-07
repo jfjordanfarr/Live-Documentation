@@ -71,6 +71,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-force-charge":              "How strongly spheres push one another apart.",
   "tuning-force-link-strength":       "How strongly connected spheres pull toward their preferred gap; zero turns the pull off.",
   "tuning-force-flow-polarity":       "In 3D Flow, lifts doorways and consumers upward while grounding shared foundations below, or turns polarity off.",
+  "tuning-force-door-pull":           "In 3D Flow, how strongly exterior doorways pull branches outward toward the walls; zero turns door pull off.",
   "tuning-force-gravity":             "How strongly spheres are drawn to the centre, so that clusters pushed apart come back.",
   "tuning-force-component-separation": "Let disconnected groups separate while keeping each group together; higher weakens their pull to the common centre.",
   "tuning-force-tether":              "How strongly spheres hold to where they stood when the picture began to move; more keeps your bearings.",
@@ -94,7 +95,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-force-wire-zoom-resistance": "Resist zoom at the centre of your view: 0 follows zoom, 1 holds width there; rotation keeps world proportions.",
   "tuning-force-veil-frost":          "How frosted veiled membranes appear: zero is clear glass, one is heavy frost.",
   "tuning-force-structure-lines":     "In 3D Structure, when file reference lines draw across the directory tree: on hover and path, on demand, or never.",
-  "tuning-force-chamber-style":       "Surrounds the 3D map with its World Map room shape, contact shadows, and sky doorway light shafts.",
+  "tuning-force-chamber-style":       "Surrounds the 3D map with its World Map room shape, floor shadows, and clickable wall doors back to the World Map.",
   "tuning-while-moving":              "When 3D frames are slow, draws the moving picture smaller, sharp again once still; Full Size is today's.",
 
   // History: the scrubber (history/tick-model.ts, history/history-control.ts).

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphCamera.ts`
-- File Bytes: 8499
-- Generated At: 2026-12-07T19:31:20.077Z
+- File Bytes: 8497
+- Generated At: 2026-12-07T22:16:45.852Z
 
 ## Authored
 ### Purpose
@@ -42,7 +42,7 @@ Highest camera tilt allowed in 3D Local Map (`~TOP_DOWN` straight down from `+Y`
 - Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphCamera.ts#L11)
 
 ##### `SPATIAL_MAX_POLAR_ANGLE` — Summary
-Lowest camera tilt allowed in 3D Local Map: matches World Map's `MIN_ELEVATION` (8° above the floor, 82° polar from `+Y`).
+Lowest camera tilt allowed in 3D Local Map: 125° polar from `+Y` (35° upward look from underneath, strictly `< 180°` so `+Y` stays upright).
 
 #### `SPATIAL_REST_ELEVATION` {#symbol-spatial_rest_elevation}
 - Type: const
@@ -125,7 +125,6 @@ Translate a camera and its target together to place a world point at a normalize
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`projection.MIN_ELEVATION`](./worldMap/projection.ts.mdmd.md#symbol-min_elevation)
 - [`projection.REST_ELEVATION`](./worldMap/projection.ts.mdmd.md#symbol-rest_elevation)
 - `three` - `Camera`, `PerspectiveCamera`, `Vector3`
 <!-- LIVE-DOC:END Dependencies -->

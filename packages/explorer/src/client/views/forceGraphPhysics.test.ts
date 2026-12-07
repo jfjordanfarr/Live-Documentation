@@ -1197,4 +1197,100 @@ describe("3D Flow apical/basal polarity and outward radial X-Z pull (2026-12-07)
     expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outwardRadii: Float64Array.from([0, 50]) })).toThrow("outward polarity radii");
     expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outwardWeights: Float64Array.from([-1, 1]) })).toThrow("outward polarity weights");
   });
+
+  it("enforces exact energy conservation (< 1e-5), smooth origin behavior, wall cutoff, and bounded curvature for perimeter-envelope door pull", () => {
+    // 5-node component spanning exact centroid (0), interior (1), near-wall (2), exterior past wall (3), and non-door anchor (4).
+    const radii = new Float64Array(5).fill(4);
+    const springs: FieldSpring[] = [
+      { a: 0, b: 4, rest: 40, strength: 0.25 },
+      { a: 1, b: 4, rest: 40, strength: 0.25 },
+      { a: 2, b: 4, rest: 40, strength: 0.25 },
+      { a: 3, b: 4, rest: 40, strength: 0.25 }
+    ];
+    // Choose coordinates whose exact X-Z centroid is (0, 0):
+    // node 0 at (0, 0, 0) [exact center!], node 1 at (45, 5, -30) [rho ≈ 57 < 120],
+    // node 2 at (-95, -5, 40) [rho ≈ 104 < 120], node 3 at (180, 10, -20) [rho ≈ 182 > 120 outside wall],
+    // node 4 at (-130, -10, 10) [balances sumX = 0, sumZ = 0].
+    const x = Float64Array.from([
+      0, 0, 0,
+      45, 5, -30,
+      -95, -5, 40,
+      180, 10, -20,
+      -130, -10, 10
+    ]);
+    const polarity: FieldPolarity = {
+      vertical: new Float64Array(5),
+      outward: Float64Array.from([1, 0.9, 0.8, 1, 0]),
+      verticalStiffness: 0,
+      verticalSpan: 0,
+      gravityYScale: 1,
+      outwardCoeff: 0.6,
+      outwardRadius: 120,
+      outwardWeights: Float64Array.from([1.5, 1.2, 1.0, 1.4, 1.0])
+    };
+    const field = new SpatialField(
+      radii,
+      springs,
+      { charge: 0, chargeRange: 0, approximation: 0, gravity: 0, collisionGap: 0, collisionStiffness: 0, tether: 0 },
+      PARTING,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      polarity
+    );
+    const force = new Float64Array(x.length);
+    const reading = field.forces(x, force);
+    expect(force.every(Number.isFinite)).toBe(true);
+    expect(reading.energy).toBeGreaterThan(0);
+
+    // Exact negative energy gradient to < 1e-5 across EVERY coordinate (center, interior, near-wall, exterior).
+    const h = 1e-5;
+    for (let k = 0; k < x.length; k++) {
+      const plus = Float64Array.from(x), minus = Float64Array.from(x);
+      plus[k] += h; minus[k] -= h;
+      const ePlus = field.forces(plus, new Float64Array(x.length)).energy;
+      const eMinus = field.forces(minus, new Float64Array(x.length)).energy;
+      const numerical = -(ePlus - eMinus) / (2 * h);
+      expect(Math.abs(force[k] - numerical), `coord=${k}`).toBeLessThan(1e-5);
+    }
+
+    // Exact zero net force on X, Y, Z across the component.
+    for (let axis = 0; axis < 3; axis++) {
+      let sum = 0;
+      for (let i = 0; i < 5; i++) sum += force[3 * i + axis];
+      expect(Math.abs(sum)).toBeLessThan(1e-11);
+    }
+
+    // Curvature bound at exact center (node 0 has alpha = 0.6 * 1.5 = 0.9, eps = 0.12 * 120 -> curv <= (1/0.12 - 1) * 0.9 = 6.6).
+    const plain = new SpatialField(
+      radii,
+      springs,
+      { charge: 0, chargeRange: 0, approximation: 0, gravity: 0, collisionGap: 0, collisionStiffness: 0, tether: 0 },
+      PARTING
+    );
+    const addedStiff = reading.stiffness - plain.forces(x, new Float64Array(x.length)).stiffness;
+    expect(addedStiff).toBeGreaterThan(0.9);
+    expect(addedStiff).toBeLessThanOrEqual(0.9 * (1 / 0.12) + 1e-9);
+
+    // Exterior node 3 (rho > wall) contributes zero energy and zero own outward force when all other nodes have outward=0.
+    const exteriorOnly = new SpatialField(
+      radii,
+      springs,
+      { charge: 0, chargeRange: 0, approximation: 0, gravity: 0, collisionGap: 0, collisionStiffness: 0, tether: 0 },
+      PARTING,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { ...polarity, outward: Float64Array.from([0, 0, 0, 1, 0]) }
+    );
+    const fExt = new Float64Array(x.length), fPlain = new Float64Array(x.length);
+    const rExt = exteriorOnly.forces(x, fExt);
+    const rPlain = plain.forces(x, fPlain);
+    expect(rExt.energy).toBeCloseTo(rPlain.energy, 12);
+    expect(Array.from(fExt)).toEqual(Array.from(fPlain));
+  });
 });

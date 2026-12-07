@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- File Bytes: 36594
-- Generated At: 2026-12-07T19:31:21.485Z
+- File Bytes: 36664
+- Generated At: 2026-12-07T22:16:47.319Z
 
 ## Authored
 ### Purpose
@@ -299,6 +299,12 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-force-coupling-value` {#symbol-tuning-force-coupling-value}
+- Type: variable
+
+#### `tuning-force-door-pull` {#symbol-tuning-force-door-pull}
+- Type: variable
+
+#### `tuning-force-door-pull-value` {#symbol-tuning-force-door-pull-value}
 - Type: variable
 
 #### `tuning-force-flow-polarity` {#symbol-tuning-force-flow-polarity}

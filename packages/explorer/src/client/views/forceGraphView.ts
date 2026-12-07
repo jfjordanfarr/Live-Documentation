@@ -163,6 +163,13 @@ export interface ForceGraphData {
 // Factory
 // ─────────────────────────────────────────────────────────────────────────
 
+/** Exterior World Map destination resolved for a hovered or clicked Terrarium wall doorway. */
+export interface WorldDoorExitTarget {
+  pieceName: string;
+  doorKey?: string;
+  label: string;
+}
+
 /** Options passed to the Force Graph view factory. */
 export interface ForceGraphViewOptions {
   state: ExplorerState;
@@ -192,6 +199,12 @@ export interface ForceGraphViewOptions {
   getPath?: () => readonly string[] | undefined;
   /** World Map primitive shape (`cube`, `tile`, `drum`) owning a directory, when the bundle carries a board (2026-12-07). */
   worldShapeOfDirectory?: (directory: string) => ChamberShape | undefined;
+  /** Whether the bundle carries a valid World Map board that Terrarium wall doors can step outside to (2026-12-07). */
+  hasWorldMap?: () => boolean;
+  /** Resolves an exterior World Map door or piece for a Terrarium wall aperture, or `null` when none applies (2026-12-07). */
+  resolveWorldDoorExit?: (fileIds: readonly string[], openDirs: readonly string[]) => WorldDoorExitTarget | null;
+  /** Steps back outside from a clicked Terrarium wall door to the World Map focused on that door or piece (2026-12-07). */
+  onExitToWorldMap?: (target: WorldDoorExitTarget) => void;
   /** How many files (or documents, in docs-only mode) the picture shows of those the filters allow, and when all file groups are shown, the groups of two or more files and the lone files (2026-11-02, scoped 2026-12-01, docs-only 2026-12-05). */
   onShown?: (shown: number, total: number, groups?: number, alone?: number, kind?: "files" | "documents") => void;
   /** How many file-to-file reference links among currently shown files are not drawn as opaque wires in 3D Structure (2026-11-24). */
@@ -358,6 +371,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let selectedId: string | null = null;
   let focusedDirectory: string | null = null;
   let explicitDirectoryFocus = false;
+  let explicitNodeFocus = false;
   let hoveredId: string | null = null;
   let updateAttention = (): void => {};
   let active = false;
@@ -621,6 +635,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     return hop !== undefined && hop > 0 && hop >= frontierHop && !shells.has(id) && !communityShells.has(id) && !released.has(id) && !cells.has(id) && !loneNames.has(id) && !isDocument(id);
   };
   let actionStrip: HTMLDivElement | null = null;
+  let doorTooltip: HTMLDivElement | null = null;
+  let hoveredApertureIndex = -1;
   let actionTargetId: string | null = null;
   /** Nodes currently lit by hover or active path attention, shared with label styling. */
   let attentionNodes: Set<string> | null = null;
@@ -795,10 +811,31 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * 2026-11-19: no "random text at me every which way as I scroll my mouse across the screen"); the rest is looked at
    * every frame, since it ripens with time alone.
    */
+  function clearApertureHover(): void {
+    if (doorTooltip) doorTooltip.hidden = true;
+    if (hoveredApertureIndex !== -1) {
+      hoveredApertureIndex = -1;
+      if (forceGraphInstance?.setHoveredAperture(-1)) pictureChanged();
+    }
+  }
+
+  function showDoorTooltip(label: string, clientX: number, clientY: number): void {
+    if (!doorTooltip) return;
+    const text = `Outside \u2192 ${label}`;
+    if (doorTooltip.textContent !== text) doorTooltip.textContent = text;
+    doorTooltip.hidden = false;
+    const container = requireElement("graph-svg");
+    const rect = container.getBoundingClientRect();
+    const left = Math.max(8, Math.min(container.clientWidth - doorTooltip.offsetWidth - 8, clientX - rect.left + 12));
+    const top = Math.max(8, Math.min(container.clientHeight - doorTooltip.offsetHeight - 8, clientY - rect.top + 12));
+    doorTooltip.style.left = `${left}px`;
+    doorTooltip.style.top = `${top}px`;
+  }
+
   function updatePointerHover(): void {
     if (!forceGraphInstance || !pointerPosition || draggingNode || draggingCamera) return;
     // While the map builds, and after it until the pointer moves, nothing under the pointer begins a hover.
-    if (!pointerMay().hover) { forceGraphInstance.hideWire(); return; }
+    if (!pointerMay().hover) { forceGraphInstance.hideWire(); clearApertureHover(); return; }
     pickPointer();
     rest = restAt(rest, pointerHoverId ?? (touchedWire && `wire:${touchedWire}`), pointerPosition, performance.now());
     settleRest();
@@ -829,12 +866,22 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       : pointed instanceof HTMLElement && pointed.matches(".force-graph-focus, .force-graph-label") ? pointed.dataset.nodeId ?? null : null;
     const wire = onCanvas && !id ? instance.wireAt(at.x, at.y) : undefined;
     touchedWire = wire ? linkKey(wire) : null;
+    const canExit = Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true));
+    const aperture = onCanvas && !id && !wire && canExit ? instance.apertureAt(at.x, at.y) : null;
+    const exitTarget = aperture ? options.resolveWorldDoorExit!(aperture.fileIds, [...(state.openDirectories ?? [])]) : null;
+    const nextApertureIndex = aperture && exitTarget ? aperture.index : -1;
+    if (nextApertureIndex !== hoveredApertureIndex) {
+      hoveredApertureIndex = nextApertureIndex;
+      if (instance.setHoveredAperture(nextApertureIndex)) pictureChanged();
+    }
+    if (exitTarget) showDoorTooltip(exitTarget.label, at.x, at.y);
+    else if (doorTooltip) doorTooltip.hidden = true;
     const container = requireElement("graph-svg");
     const hovered = String(!!id);
     if (container.dataset.hoveredNode !== hovered) container.dataset.hoveredNode = hovered;
     // The hand is a press's promise (2026-12-02): it is shown only on what a press acts on. A bubble of documents alone
     // (`.mdmd`, the workspace's notes) is no directory of the Live Docs, has nothing to open, and showed it, pressed to no end.
-    const pressable = String(!!id && isPressable(id));
+    const pressable = String((!!id && isPressable(id)) || Boolean(exitTarget));
     if (container.dataset.pressableNode !== pressable) container.dataset.pressableNode = pressable;
     markCanvas(onCanvas ? id : null);
     if (pointerHoverId === id) return;
@@ -893,6 +940,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   function releasePointerHover(): void {
     forceGraphInstance?.hideWire();
+    clearApertureHover();
     pointerPosition = null;
     const rim = pointerHoverId !== null && isWrapped(pointerHoverId);
     pointerHoverId = null;
@@ -970,6 +1018,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     focusMotion = null;
     framedPicture = "";
     fittingScope = false;
+    explicitNodeFocus = false;
     following = true;
     if (active) updateFocus(performance.now());
   }
@@ -1113,7 +1162,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           frameMargin = 62;
         }
       }
-      const centered = !fittingScope && focusedDirectory === null && subject && Number.isFinite(subject.x)
+      const hasOtherPins = !explicitNodeFocus && (state.pins ?? EMPTY_PIN_SET).entries.some(pin => {
+        const pinId = fileAt(pin.nodeId);
+        return Boolean(pinId && pinId !== focusedId);
+      });
+      const centered = !fittingScope && !hasOtherPins && focusedDirectory === null && subject && Number.isFinite(subject.x)
         ? { x: subject.x!, y: subject.y!, z: subject.z! } : undefined;
       const framing = camera instanceof PerspectiveCamera
         ? frameCameraSpheres(camera, spheres, { width: instance.width(), height: instance.height(), insets }, frameMargin, centered) : null;
@@ -1439,6 +1492,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     inspectedActionId = null;
     focusedDirectory = null;
     explicitDirectoryFocus = false;
+    explicitNodeFocus = false;
     focusedId = node ? fileAt(node.id) ?? null : null;
     zoomMotion = null;
 
@@ -1471,6 +1525,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     historyCameraIntent = "scope";
     focusedDirectory = directory;
     explicitDirectoryFocus = true;
+    explicitNodeFocus = false;
     focusedId = state.spatialLayout === "structure" ? directoryNodeId(directoryAt(directory)) : null;
     following = false;
     subjectAnchor = null;
@@ -1495,6 +1550,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     historyCameraIntent = "subject";
     focusedDirectory = null;
     explicitDirectoryFocus = false;
+    explicitNodeFocus = true;
     focusedId = id;
     fittingScope = false;
     following = true;
@@ -1792,6 +1848,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       under(node.directoryPath ?? node.codeRelativePath, directoryAt(focusedDirectory!))).map(node => node.id));
     if (focusedId) {
       const ids = new Set([focusedId]);
+      // Shared links or initial multi-pin views carry explicit pins beyond the focused subject: include them in the
+      // framed scope so Door Pull or polarity spread never strands an asked-about pinned sphere off-screen (2026-12-07).
+      if (!explicitNodeFocus) {
+        for (const pin of (state.pins ?? EMPTY_PIN_SET).entries) {
+          const pinId = fileAt(pin.nodeId);
+          if (pinId) ids.add(pinId);
+        }
+      }
       for (const link of data.links) {
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
         if (a === focusedId || b === focusedId) { ids.add(a); ids.add(b); }
@@ -1822,6 +1886,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   function fit(): void {
     historyCameraIntent = "scope";
     fittingScope = true;
+    explicitNodeFocus = false;
     following = true;
     focusMotion = null;
     subjectAnchor = null;
@@ -2532,7 +2597,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       arriving ? arriving.nodes.length : null,
       tf.nodeSize, tf.symbolScale, tf.linkGap, tf.charge, tf.collisionGap, tf.coupling,
       tf.gravity, tf.componentSeparation, tf.chargeRange, tf.approximation, tf.linkStrength, tf.tether, tf.citedByPull,
-      tf.flowPolarity ?? FLOW_POLARITIES[0]
+      tf.flowPolarity ?? FLOW_POLARITIES[0],
+      tf.doorPull
     ]);
     const pureFilterToggle = Boolean(
       forceGraphInstance
@@ -2591,6 +2657,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         instance.setChamberShape(activeChamberShape);
         pictureChanged();
       }
+      instance.setChamberInteractive(Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true)));
       if (shownVeilFrost !== veilFrost) {
         shownVeilFrost = veilFrost;
         instance.veilFrost(veilFrost);
@@ -2631,6 +2698,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           weights: node => flowNodeWeights.get(node.id),
           polarity: node => (state.spatialLayout === "flow" ? flowNodePolarities.get(node.id) : undefined),
           polaritySettings: () => (state.spatialLayout === "flow" ? FLOW_POLARITY_PRESETS[state.tuning.forceGraph.flowPolarity ?? FLOW_POLARITIES[0]] : undefined),
+          doorPull: () => (state.spatialLayout === "flow" ? state.tuning.forceGraph.doorPull : 0),
           // A picture still part way through its reveal is not still: the rest enters first.
           onStill: () => {
             if (reveal.shown === reveal.order.length) {
@@ -3183,7 +3251,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       return;
     }
 
-    let press: { x: number; y: number; id: string | undefined; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
+    let press: { x: number; y: number; id: string | undefined; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
     let holdTimer = 0;
     const activePointers = new Set<number>();
     const cancelPress = (): void => { window.clearTimeout(holdTimer); press = null; };
@@ -3259,6 +3327,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     shownChamberShape = activeChamberShape;
     forceGraphInstance.setChamberStyle(shownChamberStyle);
     forceGraphInstance.setChamberShape(shownChamberShape);
+    forceGraphInstance.setChamberInteractive(Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true)));
     updateForces(true);
     setPiece(firstPiece);
     refreshWrappers();
@@ -3327,6 +3396,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     actionStrip.addEventListener("focusout", () => { requestAnimationFrame(refreshActionStrip); deferHoverExit(); });
     container.append(actionStrip);
 
+    doorTooltip = document.createElement("div");
+    doorTooltip.className = "spatial-door-tooltip";
+    doorTooltip.setAttribute("role", "tooltip");
+    doorTooltip.hidden = true;
+    container.append(doorTooltip);
+
     container.addEventListener("pointerleave", releasePointerHover);
     // Seen before any name's or the actions' own pointer events, whatever the target.
     container.addEventListener("pointermove", notePointer, true);
@@ -3342,6 +3417,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       cancelPress();
       if (activePointers.size > 1) {
         draggingCamera = true;
+        clearApertureHover();
         interrupt();
         refreshActionStrip();
         return;
@@ -3350,7 +3426,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // Once built, a press is the pointer's own act, as a move is.
       const may = pointerMay().press;
       if (may) movedSinceBuilding = true;
-      press = { x: event.clientX, y: event.clientY, id: may ? nodeAt(event.clientX, event.clientY) : undefined,
+      const pressedId = may ? nodeAt(event.clientX, event.clientY) : undefined;
+      let apertureExit: WorldDoorExitTarget | null = null;
+      const canExit = Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true));
+      if (may && !pressedId && event.button === 0 && canExit) {
+        const wire = forceGraphInstance?.wireAt(event.clientX, event.clientY);
+        const ap = !wire ? forceGraphInstance?.apertureAt(event.clientX, event.clientY) : null;
+        if (ap) apertureExit = options.resolveWorldDoorExit!(ap.fileIds, [...(state.openDirectories ?? [])]);
+      }
+      press = { x: event.clientX, y: event.clientY, id: pressedId, apertureExit,
         pointerId: event.pointerId, button: event.button, held: false, dropped: !may };
       const started = press;
       if (started.button === 0 && started.id && currentAction(started.id)) {
@@ -3365,7 +3449,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pointerPosition = { x: event.clientX, y: event.clientY };
       pointerPickNeeded = true;
       if (press && event.pointerId === press.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > SPATIAL_DRAG_SLOP) {
-        interrupt(); cancelPress(); draggingCamera = true; refreshActionStrip();
+        interrupt(); cancelPress(); draggingCamera = true; clearApertureHover(); refreshActionStrip();
       }
       // The offer is kept while the pointer crosses the small gap above a sphere to its actions: `settleRest`.
     });
@@ -3384,7 +3468,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         return;
       }
       if (press.button !== 0) return;
-      if (!id) { inspectedActionId = null; refreshActionStrip(); return; }
+      if (!id) {
+        if (press.apertureExit && options.onExitToWorldMap) {
+          const exitTarget = press.apertureExit;
+          clearApertureHover();
+          options.onExitToWorldMap(exitTarget);
+          return;
+        }
+        inspectedActionId = null; refreshActionStrip(); return;
+      }
       activateNode(id);
     });
     const finishPointer = (event: PointerEvent): void => {

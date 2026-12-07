@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.test.ts`
-- File Bytes: 96472
-- Generated At: 2026-12-07T19:31:20.174Z
+- File Bytes: 102133
+- Generated At: 2026-12-07T22:16:45.965Z
 
 ## Authored
 ### Purpose
@@ -69,7 +69,9 @@ _No public symbols detected_
 - [`forceGraphLayout.symbolCountOf`](./forceGraphLayout.ts.mdmd.md#symbol-symbolcountof)
 - [`forceGraphPhysics.SpatialMotion`](./forceGraphPhysics.ts.mdmd.md#symbol-spatialmotion)
 - [`forceGraphPhysics.diagonalOf`](./forceGraphPhysics.ts.mdmd.md#symbol-diagonalof)
+- [`forceGraphPolarity.DEFAULT_DOOR_PULL`](./forceGraphPolarity.ts.mdmd.md#symbol-default_door_pull)
 - [`forceGraphPolarity.FLOW_POLARITY_PRESETS`](./forceGraphPolarity.ts.mdmd.md#symbol-flow_polarity_presets)
+- [`forceGraphPolarity.MAX_DOOR_PULL`](./forceGraphPolarity.ts.mdmd.md#symbol-max_door_pull)
 - [`forceGraphPolarity.SpatialNodePolarity`](./forceGraphPolarity.ts.mdmd.md#symbol-spatialnodepolarity) (type-only)
 - `vitest` - `describe`, `expect`, `it`, `vi`
 <!-- LIVE-DOC:END Dependencies -->

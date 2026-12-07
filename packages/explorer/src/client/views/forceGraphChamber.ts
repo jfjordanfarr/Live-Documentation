@@ -1,20 +1,21 @@
 /**
- * World-primitive architectural chamber for the 3D Local Map (2026-12-07).
+ * Terrarium architectural chamber for the 3D Local Map (2026-12-07).
  *
  * Grounds the 3D Local Map inside the same shape primitive chosen in the World Map (`"cube"`, `"tile"`, or `"drum"`),
- * with:
- * 1. **Back-face-culled walls + grounded floor (1 draw call):** `THREE.BackSide` open-top cuboid or 48-segment drum
- *    whose front walls automatically vanish as the camera orbits, with `fwidth`-antialiased architectural seams and
- *    optional subtle drafting grid.
- * 2. **Analytical height-aware contact shadows (1 draw call):** instanced Gaussian floor shadows under major spheres
- *    and shells, expanding and softening with elevation above `floorY` (and shifting along the World Map sky vector in
- *    `"terrarium"`), clipped cleanly to the primitive footprint. Zero shadow maps.
- * 3. **Motivated exterior doorway apertures (1 draw call, 0 when no doorways):** clustered exterior doorway openings
- *    punched on the primitive's walls (or upper skylight rim in `"terrarium"`), automatically hidden on vanished front
- *    walls so they never obstruct the foreground graph.
+ * with calm Plinth-matte surfaces and interactive wall-anchored exterior doorways:
+ * 1. **Back-face-culled walls + matte floor (1 draw call):** `THREE.BackSide` open-top cuboid or 48-segment drum whose
+ *    front walls automatically vanish as the camera orbits — and whose floor slab automatically culls away when looking
+ *    up from beneath `floorY` while the two back walls and floor base seam remain legible.
+ * 2. **Analytical height-aware contact shadows (1 draw call):** instanced Gaussian floor shadows under visible spheres
+ *    and shells, shifted opposite the World Map sky vector with a soft minimum penumbra so small elevated spheres read
+ *    as cohesive shadows rather than freckles, clipped to the floor footprint and rendered `FrontSide` so they vanish
+ *    cleanly when looking up from underneath. Zero shadow maps.
+ * 3. **Interactive wall-anchored exterior doorway apertures (1 draw call, 0 when no doorways):** clustered exterior
+ *    doorway openings anchored flush on the interior walls (with open-ceiling sky rays anchored as upper-wall
+ *    clerestory openings so zero floating ceiling ovals ever appear), automatically back-face culled on vanished front
+ *    walls, with hover highlighting and exact quad picking to step back out to the World Map.
  * 4. **Volumetric doorway light shafts (1 draw call, 0 when no doorways):** soft Fresnel-feathered volumetric beams
- *    linking wall apertures to sunlit/moonlit doorway clusters (short grazing spill in `"plinth"`, physically
- *    collimated parallel beams along the World Map sky vector in `"terrarium"`).
+ *    linking each wall aperture to its sunlit/moonlit doorway cluster, brightening gently when its door is hovered.
  *
  * Strictly `<= 4` draw calls, zero hardcoded hues (every colour derived from `activePalette()`), every renderable a
  * non-pickable `THREE.Mesh` tagged `userData.spatialBatch = { kind: "chamber", entries: [] }` so pixel-exact sphere
@@ -38,6 +39,8 @@ import {
   Quaternion,
   ShaderMaterial,
   Vector3,
+  type Camera,
+  type Raycaster,
   type Scene
 } from "three";
 
@@ -46,16 +49,16 @@ import { spatialLightRig, type ChamberShape, type WorldSky } from "./forceGraphL
 
 export type { ChamberShape } from "./forceGraphLighting";
 
-/** Visual variation for the 3D Local Map's architectural chamber. */
-export type ChamberStyle = "drafting" | "plinth" | "open-horizon" | "terrarium" | "off";
+/** Visual state for the 3D Local Map's Terrarium architectural chamber. */
+export type ChamberStyle = "terrarium" | "off";
 
-/** All supported chamber visual variations in comparison order. */
-export const CHAMBER_STYLES: readonly ChamberStyle[] = ["drafting", "plinth", "open-horizon", "terrarium", "off"];
+/** All supported chamber visual states. */
+export const CHAMBER_STYLES: readonly ChamberStyle[] = ["terrarium", "off"];
 
 /** All supported World Map room shape primitives. */
 export const CHAMBER_SHAPES: readonly ChamberShape[] = ["cube", "tile", "drum"];
 
-/** Default chamber style (calm, physically collimated World Map optics; evaluated across Graphite Vivid & Paper). */
+/** Default chamber style (Terrarium with calm matte floor and wall-anchored exterior doorways). */
 export const DEFAULT_CHAMBER_STYLE: ChamberStyle = "terrarium";
 
 /** Default World Map room primitive when no board shape is active. */
@@ -67,8 +70,16 @@ export const MAX_CHAMBER_SHADOWS = 256;
 /** Maximum grouped doorway apertures and light shafts drawn per scene. */
 export const MAX_CHAMBER_APERTURES = 12;
 
+/** Normalize any persisted or legacy chamber style string cleanly to `"terrarium"` or `"off"`. */
+export function normalizeChamberStyle(style: string | undefined | null): ChamberStyle {
+  return style === "off" ? "off" : "terrarium";
+}
+
 /** Minimum sphere/body opacity considered active (un-dimmed) when gauging hover dimming. */
 const ACTIVE_OPACITY_FLOOR = 0.35;
+
+/** Small inward inset placing each wall aperture quad flush in front of its interior wall to avoid coplanar z-fighting. */
+const APERTURE_WALL_INSET = 0.35;
 
 /** One settled visible sphere or shell body contributing to chamber bounds and floor shadows. */
 export interface ChamberBody {
@@ -83,13 +94,15 @@ export interface ChamberBody {
   doorway?: boolean;
 }
 
-/** One visible doorway point (free sphere or interior shell file) sourcing an exterior aperture & shaft. */
+/** One visible doorway point (free sphere or interior shell file) sourcing an exterior wall aperture & shaft. */
 export interface ChamberDoorwayPoint {
   x: number;
   y: number;
   z: number;
   radius: number;
   opacity: number;
+  /** Graph file identifier backing this doorway locus (used to map wall doors back to World Map doors). */
+  fileId?: string;
 }
 
 /** Settled scene geometry summary fed from `forceGraphBatches` when positions or membership change. */
@@ -116,7 +129,7 @@ export interface ChamberBounds {
   height: number;
 }
 
-/** One spatially clustered doorway locus producing an exterior aperture and shaft. */
+/** One spatially clustered doorway locus producing a wall-anchored aperture and light shaft. */
 export interface ChamberDoorwayCluster {
   x: number;
   y: number;
@@ -124,13 +137,15 @@ export interface ChamberDoorwayCluster {
   radius: number;
   count: number;
   opacity: number;
+  /** Unique sorted graph file ids contributing to this clustered doorway locus. */
+  fileIds: string[];
 }
 
-/** One computed architectural doorway aperture and its light-shaft target. */
+/** One computed wall-anchored architectural doorway aperture and its light-shaft target. */
 export interface ChamberAperture {
-  /** World-space point flush on the exterior wall or skylight rim. */
+  /** World-space point flush on an interior wall. */
   anchor: readonly [number, number, number];
-  /** Unit normal pointing inward into the room (or `+Y` for open-top skylights). */
+  /** Horizontal unit normal pointing inward into the room from the wall. */
   normal: readonly [number, number, number];
   /** World-space target endpoint of the volumetric light shaft. */
   target: readonly [number, number, number];
@@ -146,8 +161,20 @@ export interface ChamberAperture {
   count: number;
   /** Effective opacity scalar in `[0, 1]`. */
   opacity: number;
-  /** True when a collimated sky ray exits through the open top ceiling plane. */
-  isSkylight: boolean;
+  /** Unique sorted graph file ids served by this wall aperture. */
+  fileIds: string[];
+  /** True when the collimated sky ray exited the open ceiling and was anchored as an upper-wall clerestory. */
+  isClerestory: boolean;
+}
+
+/** Closest visible wall aperture hit by a pointer raycast. */
+export interface ChamberPickedAperture {
+  index: number;
+  anchor: readonly [number, number, number];
+  normal: readonly [number, number, number];
+  fileIds: readonly string[];
+  count: number;
+  distance: number;
 }
 
 /** One analytical contact shadow instance on the chamber floor. */
@@ -179,6 +206,8 @@ export interface SpatialChamberState {
   shape: ChamberShape;
   sky: WorldSky;
   visible: boolean;
+  interactive: boolean;
+  hoveredAperture: number;
   bounds: ChamberBounds | null;
   shadowCount: number;
   apertureCount: number;
@@ -189,11 +218,15 @@ export interface SpatialChamberState {
 /** Controller returned by {@link createSpatialChamber} and owned by `SpatialRenderer`. */
 export interface SpatialChamber {
   style(): ChamberStyle;
-  setStyle(style: ChamberStyle): boolean;
+  setStyle(style: string): boolean;
   shape(): ChamberShape;
   setShape(shape: ChamberShape): boolean;
   setPalette(palette: Palette, sky: WorldSky): void;
   sync(input: ChamberSceneInput): void;
+  setInteractive(interactive: boolean): void;
+  setHoveredAperture(index: number): boolean;
+  pickAperture(raycaster: Raycaster, camera: Camera): ChamberPickedAperture | null;
+  getApertures(): readonly ChamberAperture[];
   getState(): SpatialChamberState;
   dispose(): void;
 }
@@ -338,7 +371,7 @@ export function computeChamberBounds(bodies: readonly ChamberBody[], shape: Cham
 
 /**
  * Deterministically coalesce visible doorway nodes into at most `maxClusters` grouped architectural window loci so
- * repositories with dozens of CLI scripts or routes produce clean, legible architectural openings rather than beam clutter.
+ * repositories with dozens of CLI scripts or routes produce clean, legible wall openings rather than beam clutter.
  */
 export function clusterDoorwayLoci(
   doorways: readonly ChamberDoorwayPoint[],
@@ -358,7 +391,7 @@ export function clusterDoorwayLoci(
   if (valid.length === 0) return [];
 
   // Deterministic input ordering independent of map iteration order.
-  valid.sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z || b.radius - a.radius);
+  valid.sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z || b.radius - a.radius || (a.fileId ?? "").localeCompare(b.fileId ?? ""));
 
   const horizSpan = Math.max(bounds.halfW, bounds.halfD) * 2;
   const mergeDist = Math.max(42, horizSpan * 0.145);
@@ -372,6 +405,7 @@ export function clusterDoorwayLoci(
     maxRadius: number;
     maxOpacity: number;
     count: number;
+    fileIds: Set<string>;
   }
 
   const accs: Acc[] = [];
@@ -400,7 +434,10 @@ export function clusterDoorwayLoci(
       best.maxRadius = Math.max(best.maxRadius, r);
       best.maxOpacity = Math.max(best.maxOpacity, d.opacity);
       best.count += 1;
+      if (d.fileId) best.fileIds.add(d.fileId);
     } else {
+      const fileIds = new Set<string>();
+      if (d.fileId) fileIds.add(d.fileId);
       accs.push({
         sumX: d.x * w,
         sumY: d.y * w,
@@ -408,7 +445,8 @@ export function clusterDoorwayLoci(
         weight: w,
         maxRadius: r,
         maxOpacity: d.opacity,
-        count: 1
+        count: 1,
+        fileIds
       });
     }
   }
@@ -443,6 +481,7 @@ export function clusterDoorwayLoci(
     target.maxRadius = Math.max(target.maxRadius, source.maxRadius);
     target.maxOpacity = Math.max(target.maxOpacity, source.maxOpacity);
     target.count += source.count;
+    for (const fileId of source.fileIds) target.fileIds.add(fileId);
     accs.splice(pairB, 1);
   }
 
@@ -453,7 +492,8 @@ export function clusterDoorwayLoci(
       z: c.sumZ / c.weight,
       radius: c.maxRadius * (1 + 0.14 * Math.min(4, Math.log2(c.count))),
       count: c.count,
-      opacity: c.maxOpacity
+      opacity: c.maxOpacity,
+      fileIds: [...c.fileIds].sort()
     }))
     .sort((a, b) => b.count - a.count || a.x - b.x || a.z - b.z);
 }
@@ -465,69 +505,36 @@ function normalizeTuple(dir: readonly [number, number, number]): [number, number
   return [dir[0] / len, dir[1] / len, dir[2] / len];
 }
 
-/**
- * Intersect a ray starting at `(px, py, pz)` along normalized direction `(dx, dy, dz)` (`dy > 0`) with the interior of
- * the cuboid or drum chamber, returning the exact wall or ceiling-rim anchor point and inward normal.
- */
-function intersectChamberRay(
+/** Intersect a horizontal ray `(px, pz) + t*(dx, dz)` (`t >= 0`) with the chamber's interior wall perimeter. */
+function intersectChamberWall(
   px: number,
-  py: number,
   pz: number,
   dx: number,
-  dy: number,
   dz: number,
   bounds: ChamberBounds
-): { anchor: [number, number, number]; normal: [number, number, number]; isSkylight: boolean } {
-  const ty = dy > 1e-6 ? Math.max(0, (bounds.ceilingY - py) / dy) : Infinity;
-
+): { ax: number; az: number; nx: number; nz: number; t: number } | null {
   if (bounds.shape === "drum") {
     const rx = px - bounds.cx;
     const rz = pz - bounds.cz;
     const a = dx * dx + dz * dz;
-    let tWall = Infinity;
-    if (a > 1e-8) {
-      const b = 2 * (rx * dx + rz * dz);
-      const c = rx * rx + rz * rz - bounds.radius * bounds.radius;
-      const disc = b * b - 4 * a * c;
-      if (disc >= 0) {
-        const tPos = (-b + Math.sqrt(disc)) / (2 * a);
-        if (tPos > 0) tWall = tPos;
-      }
-    }
-    if (tWall <= ty && Number.isFinite(tWall)) {
-      const ax = px + dx * tWall;
-      const ay = Math.max(bounds.floorY + bounds.height * 0.12, Math.min(bounds.ceilingY - bounds.height * 0.08, py + dy * tWall));
-      const az = pz + dz * tWall;
-      const outX = ax - bounds.cx;
-      const outZ = az - bounds.cz;
-      const outLen = Math.hypot(outX, outZ) || 1;
-      return {
-        anchor: [ax, ay, az],
-        normal: [-outX / outLen, 0, -outZ / outLen],
-        isSkylight: false
-      };
-    }
-    const tUse = Number.isFinite(ty) ? ty : 0;
-    let ax = px + dx * tUse;
-    let az = pz + dz * tUse;
-    const radial = Math.hypot(ax - bounds.cx, az - bounds.cz);
-    const maxR = bounds.radius * 0.92;
-    if (radial > maxR && radial > 1e-6) {
-      ax = bounds.cx + ((ax - bounds.cx) / radial) * maxR;
-      az = bounds.cz + ((az - bounds.cz) / radial) * maxR;
-    }
-    return {
-      anchor: [ax, bounds.ceilingY, az],
-      normal: [0, 1, 0],
-      isSkylight: true
-    };
+    if (!(a > 1e-8)) return null;
+    const b = 2 * (rx * dx + rz * dz);
+    const c = rx * rx + rz * rz - bounds.radius * bounds.radius;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) return null;
+    const t = Math.max(0, (-b + Math.sqrt(disc)) / (2 * a));
+    const outX = px + dx * t - bounds.cx;
+    const outZ = pz + dz * t - bounds.cz;
+    const outLen = Math.hypot(outX, outZ) || 1;
+    const ux = outX / outLen;
+    const uz = outZ / outLen;
+    return { ax: bounds.cx + ux * bounds.radius, az: bounds.cz + uz * bounds.radius, nx: -ux, nz: -uz, t };
   }
 
   const minX = bounds.cx - bounds.halfW;
   const maxX = bounds.cx + bounds.halfW;
   const minZ = bounds.cz - bounds.halfD;
   const maxZ = bounds.cz + bounds.halfD;
-
   let tx = Infinity;
   let nx = 0;
   if (dx < -1e-6) { tx = Math.max(0, (minX - px) / dx); nx = 1; }
@@ -538,32 +545,16 @@ function intersectChamberRay(
   if (dz < -1e-6) { tz = Math.max(0, (minZ - pz) / dz); nz = 1; }
   else if (dz > 1e-6) { tz = Math.max(0, (maxZ - pz) / dz); nz = -1; }
 
-  const tMin = Math.min(tx, tz, ty);
-  if (!Number.isFinite(tMin)) {
-    return { anchor: [px, bounds.ceilingY, pz], normal: [0, 1, 0], isSkylight: true };
-  }
-
-  if (tMin === tx) {
-    const ax = nx > 0 ? minX : maxX;
-    const ay = Math.max(bounds.floorY + bounds.height * 0.14, Math.min(bounds.ceilingY - bounds.height * 0.08, py + dy * tx));
-    const az = Math.max(minZ + 12, Math.min(maxZ - 12, pz + dz * tx));
-    return { anchor: [ax, ay, az], normal: [nx, 0, 0], isSkylight: false };
-  }
-  if (tMin === tz) {
-    const ax = Math.max(minX + 12, Math.min(maxX - 12, px + dx * tz));
-    const ay = Math.max(bounds.floorY + bounds.height * 0.14, Math.min(bounds.ceilingY - bounds.height * 0.08, py + dy * tz));
-    const az = nz > 0 ? minZ : maxZ;
-    return { anchor: [ax, ay, az], normal: [0, 0, nz], isSkylight: false };
-  }
-
-  const ax = Math.max(minX + 14, Math.min(maxX - 14, px + dx * ty));
-  const az = Math.max(minZ + 14, Math.min(maxZ - 14, pz + dz * ty));
-  return { anchor: [ax, bounds.ceilingY, az], normal: [0, 1, 0], isSkylight: true };
+  const t = Math.min(tx, tz);
+  if (!Number.isFinite(t)) return null;
+  if (t === tx) return { ax: nx > 0 ? minX : maxX, az: pz + dz * tx, nx, nz: 0, t };
+  return { ax: px + dx * tz, az: nz > 0 ? minZ : maxZ, nx: 0, nz, t };
 }
 
 /**
- * Compute exterior wall or skylight apertures and their volumetric shaft geometry for every grouped doorway cluster.
- * Returns an empty list when `clusters` is empty or `style === "off"`.
+ * Compute wall-anchored Terrarium doorway apertures and their volumetric shaft geometry for every grouped doorway
+ * cluster. Rays that exit through the open ceiling are anchored flush on the nearest upper interior wall as crisp
+ * interactive clerestory apertures (zero floating ceiling ovals). Returns empty when `clusters` is empty or `"off"`.
  */
 export function computeChamberApertures(
   clusters: readonly ChamberDoorwayCluster[],
@@ -571,7 +562,7 @@ export function computeChamberApertures(
   style: ChamberStyle,
   skyDir: readonly [number, number, number]
 ): ChamberAperture[] {
-  if (style === "off" || clusters.length === 0) return [];
+  if (normalizeChamberStyle(style) === "off" || clusters.length === 0) return [];
   const [lx, ly, lz] = normalizeTuple(skyDir);
   const roomScale = Math.max(bounds.halfW, bounds.halfD) * 2;
   const baseWidth = Math.max(15, Math.min(48, roomScale * 0.054));
@@ -580,6 +571,24 @@ export function computeChamberApertures(
   const maxX = bounds.cx + bounds.halfW;
   const minZ = bounds.cz - bounds.halfD;
   const maxZ = bounds.cz + bounds.halfD;
+  const centerThreshold = Math.max(8, Math.min(bounds.halfW, bounds.halfD) * 0.08);
+  const skyHorizLen = Math.hypot(lx, lz);
+  const skyHorizX = skyHorizLen > 1e-6 ? lx / skyHorizLen : -1;
+  const skyHorizZ = skyHorizLen > 1e-6 ? lz / skyHorizLen : 0;
+
+  const clampY = (y: number, halfH: number): number => {
+    const lo = bounds.floorY + Math.max(bounds.height * 0.12, halfH * 1.1);
+    const hi = bounds.ceilingY - Math.max(bounds.height * 0.08, halfH * 1.1);
+    return lo <= hi ? Math.max(lo, Math.min(hi, y)) : (bounds.floorY + bounds.ceilingY) * 0.5;
+  };
+  const clampX = (x: number, halfW: number): number => {
+    const margin = Math.min(bounds.halfW * 0.85, Math.max(12, halfW * 1.15));
+    return Math.max(minX + margin, Math.min(maxX - margin, x));
+  };
+  const clampZ = (z: number, halfW: number): number => {
+    const margin = Math.min(bounds.halfD * 0.85, Math.max(12, halfW * 1.15));
+    return Math.max(minZ + margin, Math.min(maxZ - margin, z));
+  };
 
   const apertures: ChamberAperture[] = [];
   for (let i = 0; i < clusters.length; i++) {
@@ -587,105 +596,60 @@ export function computeChamberApertures(
     const countBoost = 1 + 0.16 * Math.min(3.5, Math.log2(cluster.count));
     const width = baseWidth * countBoost;
     const height = baseHeight * (0.92 + 0.08 * countBoost);
+    const halfW = width * 0.5;
+    const halfH = Math.min(height * 0.5, bounds.height * 0.42);
 
-    if (style === "terrarium") {
-      // Physically collimated parallel rays along the single World Map sky vector `skyDir`.
-      const hit = intersectChamberRay(cluster.x, cluster.y, cluster.z, lx, ly, lz, bounds);
-      const shaftStartRadius = Math.max(10, width * (hit.isSkylight ? 0.56 : 0.48));
-      const shaftEndRadius = Math.max(cluster.radius * 1.45, shaftStartRadius * 1.24);
-      apertures.push({
-        anchor: hit.anchor,
-        normal: hit.normal,
-        target: [cluster.x, cluster.y, cluster.z],
-        width: hit.isSkylight ? width * 1.15 : width,
-        height: hit.isSkylight ? width * 1.15 : height,
-        shaftStartRadius,
-        shaftEndRadius,
-        count: cluster.count,
-        opacity: cluster.opacity,
-        isSkylight: hit.isSkylight
-      });
-      continue;
-    }
+    const ty = ly > 1e-6 ? Math.max(0, (bounds.ceilingY - cluster.y) / ly) : Infinity;
+    const skyWall = intersectChamberWall(cluster.x, cluster.z, lx, lz, bounds);
+    const isClerestory = !skyWall || skyWall.t > ty;
+    let wall = skyWall;
+    let rawY: number;
 
-    // Nearest exterior wall point on the cuboid or cylinder perimeter.
-    let anchor: [number, number, number];
-    let normal: [number, number, number];
-    const wallY = Math.max(
-      bounds.floorY + bounds.height * 0.18,
-      Math.min(bounds.ceilingY - bounds.height * 0.15, cluster.y + bounds.height * 0.10)
-    );
-
-    if (bounds.shape === "drum") {
-      const rx = cluster.x - bounds.cx;
-      const rz = cluster.z - bounds.cz;
-      const radial = Math.hypot(rx, rz);
-      const ux = radial > 1e-5 ? rx / radial : lx;
-      const uz = radial > 1e-5 ? rz / radial : lz;
-      const uLen = Math.hypot(ux, uz) || 1;
-      const ox = ux / uLen;
-      const oz = uz / uLen;
-      anchor = [bounds.cx + ox * bounds.radius, wallY, bounds.cz + oz * bounds.radius];
-      normal = [-ox, 0, -oz];
+    if (!isClerestory && wall) {
+      rawY = cluster.y + ly * wall.t;
     } else {
-      const dLeft = Math.abs(cluster.x - minX);
-      const dRight = Math.abs(maxX - cluster.x);
-      const dBack = Math.abs(cluster.z - minZ);
-      const dFront = Math.abs(maxZ - cluster.z);
-      const nearest = Math.min(dLeft, dRight, dBack, dFront);
-      const clampedX = Math.max(minX + width * 0.7, Math.min(maxX - width * 0.7, cluster.x));
-      const clampedZ = Math.max(minZ + width * 0.7, Math.min(maxZ - width * 0.7, cluster.z));
-      if (nearest === dLeft) {
-        anchor = [minX, wallY, clampedZ];
-        normal = [1, 0, 0];
-      } else if (nearest === dRight) {
-        anchor = [maxX, wallY, clampedZ];
-        normal = [-1, 0, 0];
-      } else if (nearest === dBack) {
-        anchor = [clampedX, wallY, minZ];
-        normal = [0, 0, 1];
-      } else {
-        anchor = [clampedX, wallY, maxZ];
-        normal = [0, 0, -1];
-      }
+      // Anchor an upper-wall clerestory flush on the nearest wall along the cluster's outward horizontal bearing
+      // (or along `skyDir.xz` when near center).
+      const outX = cluster.x - bounds.cx;
+      const outZ = cluster.z - bounds.cz;
+      const outLen = Math.hypot(outX, outZ);
+      const dx = outLen >= centerThreshold ? outX / outLen : skyHorizX;
+      const dz = outLen >= centerThreshold ? outZ / outLen : skyHorizZ;
+      wall = intersectChamberWall(cluster.x, cluster.z, dx, dz, bounds)
+        ?? { ax: minX, az: bounds.cz, nx: 1, nz: 0, t: 0 };
+      rawY = bounds.ceilingY - bounds.height * 0.14;
     }
 
-    let target: [number, number, number] = [cluster.x, cluster.y, cluster.z];
-    let shaftStartRadius = Math.max(9, width * 0.44);
-    let shaftEndRadius = Math.max(cluster.radius * 1.45, shaftStartRadius * 1.48);
+    const ay = clampY(rawY, halfH);
+    const anchor: [number, number, number] = bounds.shape === "drum"
+      ? [wall.ax, ay, wall.az]
+      : Math.abs(wall.nx) > 0.5
+        ? [wall.ax, ay, clampZ(wall.az, halfW)]
+        : [clampX(wall.ax, halfW), ay, wall.az];
+    const normal: [number, number, number] = [wall.nx, 0, wall.nz];
 
-    if (style === "plinth") {
-      // Short grazing doorway light spill right at the aperture — zero long fog cones across the room.
-      const dx = cluster.x - anchor[0];
-      const dy = cluster.y - anchor[1];
-      const dz = cluster.z - anchor[2];
-      const dist = Math.hypot(dx, dy, dz);
-      const spillLength = Math.min(dist * 0.34, Math.max(48, roomScale * 0.14));
-      const t = dist > 1e-4 ? spillLength / dist : 0;
-      target = [anchor[0] + dx * t, anchor[1] + dy * t, anchor[2] + dz * t];
-      shaftStartRadius = Math.max(10, width * 0.46);
-      shaftEndRadius = shaftStartRadius * 1.55;
-    }
-
+    const shaftStartRadius = Math.max(10, width * 0.48);
+    const shaftEndRadius = Math.max(cluster.radius * 1.45, shaftStartRadius * 1.24);
     apertures.push({
       anchor,
       normal,
-      target,
+      target: [cluster.x, cluster.y, cluster.z],
       width,
       height,
       shaftStartRadius,
       shaftEndRadius,
       count: cluster.count,
       opacity: cluster.opacity,
-      isSkylight: false
+      fileIds: cluster.fileIds.slice(),
+      isClerestory
     });
   }
   return apertures;
 }
 
 /**
- * Compute up to `maxShadows` height-aware analytical contact shadows on the chamber floor (`y = bounds.floorY`).
- * In `"terrarium"`, shadows project strictly opposite the World Map sky vector; other styles use a gentle contact bias.
+ * Compute up to `maxShadows` height-aware analytical contact shadows on the chamber floor (`y = bounds.floorY`),
+ * projected opposite the World Map sky vector with a soft minimum penumbra so small elevated spheres read smoothly.
  */
 export function computeContactShadows(
   bodies: readonly ChamberBody[],
@@ -695,12 +659,12 @@ export function computeContactShadows(
   maxShadows: number = MAX_CHAMBER_SHADOWS
 ): ChamberShadow[] {
   const cap = Math.max(0, Math.min(MAX_CHAMBER_SHADOWS, Math.floor(maxShadows)));
-  if (style === "off" || cap === 0 || bodies.length === 0) return [];
+  if (normalizeChamberStyle(style) === "off" || cap === 0 || bodies.length === 0) return [];
 
   const [lx, ly, lz] = normalizeTuple(skyDir);
   const safeLy = Math.max(0.35, ly);
-  const shiftScale = style === "terrarium" ? 0.85 : style === "open-horizon" ? 0.10 : 0.18;
-  const styleOpacityBoost = style === "plinth" ? 1.18 : style === "terrarium" ? 1.05 : 0.96;
+  const shiftScale = 0.85;
+  const roomScale = Math.max(bounds.halfW, bounds.halfD);
 
   interface Ranked {
     x: number;
@@ -718,12 +682,12 @@ export function computeContactShadows(
     if (!(body.opacity > 0.05) || !(body.radius > 0)) continue;
     const h = Math.max(0, body.y - bounds.floorY);
     const normH = Math.min(1, h / Math.max(1, bounds.height));
-    const heightFade = 1 / (1 + Math.pow(normH * 2.05, 1.45));
-    const shadowRadius = Math.min(
-      Math.max(bounds.halfW, bounds.halfD) * 0.45,
-      body.radius * (1.85 + 2.35 * normH) + (6.0 + 16.0 * normH) * Math.sqrt(Math.max(4, body.radius) / 8)
-    );
-    const opacity = Math.min(0.95, body.opacity * heightFade * styleOpacityBoost);
+    const heightFade = 1 / (1 + Math.pow(normH * 2.15, 1.45));
+    // Soft minimum penumbra scales smoothly with elevation and room span so small floating spheres never speckle.
+    const minPenumbra = 10 + 24 * normH + roomScale * (0.025 + 0.055 * normH);
+    const bodyPenumbra = body.radius * (2.0 + 2.6 * normH) + (8.0 + 20.0 * normH) * Math.sqrt(Math.max(4, body.radius) / 8);
+    const shadowRadius = Math.min(roomScale * 0.48, Math.max(minPenumbra, bodyPenumbra));
+    const opacity = Math.min(0.92, body.opacity * heightFade);
     if (opacity < 0.03) continue;
 
     let sx = body.x - (lx / safeLy) * h * shiftScale;
@@ -786,7 +750,7 @@ function createOpenCuboidGeometry(): BufferGeometry {
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
 
-  // Floor (`y = 0`, outward normal `-Y`).
+  // Floor (`y = 0`, outward normal `-Y` so BackSide automatically culls out of the way when looking up from underneath).
   addQuad([-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [0, -1, 0], 0);
   // Four vertical exterior walls (outward normals `-Z`, `+Z`, `-X`, `+X`).
   addQuad([1, 0, -1], [-1, 0, -1], [-1, 1, -1], [1, 1, -1], [0, 0, -1], 1);
@@ -859,18 +823,7 @@ function createOpenDrumGeometry(segments = 48): BufferGeometry {
   return geometry;
 }
 
-/** Encode `ChamberStyle` into a numeric shader mode uniform. */
-function styleCode(style: ChamberStyle): number {
-  switch (style) {
-    case "drafting": return 0;
-    case "plinth": return 1;
-    case "open-horizon": return 2;
-    case "terrarium": return 3;
-    default: return -1;
-  }
-}
-
-/** Tag a chamber mesh so picking skips it and pixel-exact wire/sphere test oracles isolate it cleanly. */
+/** Tag a chamber mesh so Three's scene raycast skips it and pixel-exact wire/sphere test oracles isolate it cleanly. */
 function configureChamberMesh<T extends Mesh>(mesh: T, name: string, renderOrder: number): T {
   mesh.name = name;
   mesh.frustumCulled = false;
@@ -882,20 +835,23 @@ function configureChamberMesh<T extends Mesh>(mesh: T, name: string, renderOrder
 }
 
 /**
- * Create the 4-draw-call World-Primitive architectural chamber (`shell`, `shadows`, `apertures`, `shafts`) attached
- * directly to `scene`.
+ * Create the 4-draw-call Terrarium architectural chamber (`shell`, `shadows`, `apertures`, `shafts`) attached directly
+ * to `scene`.
  */
 export function createSpatialChamber(
   scene: Scene,
-  initialStyle: ChamberStyle = DEFAULT_CHAMBER_STYLE,
+  initialStyle: string = DEFAULT_CHAMBER_STYLE,
   initialShape: ChamberShape = DEFAULT_CHAMBER_SHAPE
 ): SpatialChamber {
-  let currentStyle: ChamberStyle = initialStyle;
+  let currentStyle: ChamberStyle = normalizeChamberStyle(initialStyle);
   let currentShape: ChamberShape = initialShape;
   let currentSky: WorldSky = "sun";
   let currentPalette: Palette = activePalette();
   let currentBounds: ChamberBounds | null = null;
+  let currentApertures: ChamberAperture[] = [];
   let lastInput: ChamberSceneInput = { bodies: [], doorways: [], dimmingActive: false };
+  let isInteractive = false;
+  let hoveredIndex = -1;
   let shadowCount = 0;
   let apertureCount = 0;
   let shaftCount = 0;
@@ -903,17 +859,15 @@ export function createSpatialChamber(
   const cuboidGeometry = createOpenCuboidGeometry();
   const drumGeometry = createOpenDrumGeometry(48);
 
-  // 1. Shell material: floor + BackSide primitive walls + anti-aliased seams + optional drafting grid.
+  // 1. Shell material: calm Plinth-matte floor + BackSide Terrarium cutaway walls + antialiased architectural seams.
   const shellUniforms = {
-    uStyle: { value: styleCode(currentStyle) },
     uIsDrum: { value: currentShape === "drum" ? 1 : 0 },
     uGroundLight: { value: 0 },
     uFloorColor: { value: new Color() },
     uWallColor: { value: new Color() },
     uWallLitColor: { value: new Color() },
     uSeamColor: { value: new Color() },
-    uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
-    uHalfSize: { value: new Vector3(120, 140, 120) }
+    uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() }
   };
   const shellMaterial = new ShaderMaterial({
     transparent: true,
@@ -933,7 +887,6 @@ export function createSpatialChamber(
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
-      uniform float uStyle;
       uniform float uIsDrum;
       uniform float uGroundLight;
       uniform vec3 uFloorColor;
@@ -941,7 +894,6 @@ export function createSpatialChamber(
       uniform vec3 uWallLitColor;
       uniform vec3 uSeamColor;
       uniform vec3 uKeyLightDir;
-      uniform vec3 uHalfSize;
       varying vec2 vUv;
       varying float vPart;
       varying vec3 vOutwardNormal;
@@ -952,126 +904,44 @@ export function createSpatialChamber(
       }
 
       void main() {
-        if (uStyle < -0.5) discard;
         // Because the mesh uses BackSide, inward-facing surface normal is the negation of outward geometry normal.
         vec3 inwardN = -normalize(vOutwardNormal);
 
         if (vPart < 0.5) {
-          // Floor slab.
+          // Calm Plinth-matte floor slab (automatically culled via BackSide when looking up from beneath floorY).
           float edgeDist;
-          float gridLine = 0.0;
-          float radialNorm;
           if (uIsDrum > 0.5) {
-            vec2 centered = (vUv - 0.5) * 2.0;
-            radialNorm = length(centered);
+            float radialNorm = length((vUv - 0.5) * 2.0);
             if (radialNorm > 1.0) discard;
             edgeDist = 1.0 - radialNorm;
-            if (uStyle < 0.5) {
-              // Drafting style: delicate concentric rings + 4 cardinal axes on drum floor.
-              float ringVal = fract(radialNorm * 4.0);
-              float ringDist = min(ringVal, 1.0 - ringVal);
-              float rings = hairline(ringDist, 1.05) * smoothstep(0.06, 0.20, radialNorm) * (1.0 - smoothstep(0.88, 0.99, radialNorm));
-              float axisX = hairline(abs(centered.x), 1.0);
-              float axisZ = hairline(abs(centered.y), 1.0);
-              float diag1 = hairline(abs(centered.x - centered.y) * 0.7071, 0.9);
-              float diag2 = hairline(abs(centered.x + centered.y) * 0.7071, 0.9);
-              float axes = max(max(axisX, axisZ), 0.55 * max(diag1, diag2)) * (1.0 - smoothstep(0.86, 0.99, radialNorm));
-              gridLine = max(rings, axes * 0.85);
-            }
           } else {
             vec2 centered = abs(vUv - 0.5) * 2.0;
-            radialNorm = max(centered.x, centered.y);
-            edgeDist = 1.0 - radialNorm;
-            if (uStyle < 0.5) {
-              // Drafting style: quiet architectural measurement grid fading smoothly toward the border.
-              vec2 g = vUv * 8.0;
-              vec2 d = min(fract(g), 1.0 - fract(g));
-              float gx = hairline(d.x, 1.0);
-              float gy = hairline(d.y, 1.0);
-              float innerMask = smoothstep(0.0, 0.08, edgeDist);
-              float centerWeight = 1.0 - 0.35 * smoothstep(0.55, 0.98, radialNorm);
-              gridLine = max(gx, gy) * innerMask * centerWeight;
-            }
+            edgeDist = 1.0 - max(centered.x, centered.y);
           }
 
-          float border = hairline(edgeDist, uStyle > 0.5 && uStyle < 1.5 ? 1.5 : 1.25);
-          // Subtle directional warmth across the floor from the World Map sky key light.
+          float border = hairline(edgeDist, 1.25);
           vec2 floorDir = (vUv - 0.5) * 2.0;
           float lightGrad = clamp(0.5 + 0.5 * dot(floorDir, normalize(uKeyLightDir.xz + vec2(0.0001))), 0.0, 1.0);
-          vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.18, 0.28, uGroundLight) * lightGrad);
-
-          float floorAlpha;
-          if (uStyle < 0.5) {
-            // drafting: quiet tonal measurement ground
-            floorAlpha = mix(0.72, 0.78, uGroundLight);
-          } else if (uStyle < 1.5) {
-            // plinth: firmer matte architectural slab
-            floorAlpha = mix(0.94, 0.94, uGroundLight);
-          } else if (uStyle < 2.5) {
-            // open-horizon: clean grounded footprint plate
-            floorAlpha = mix(0.80, 0.84, uGroundLight);
-          } else {
-            // terrarium: calm matte shadow-receiving floor
-            floorAlpha = mix(0.86, 0.88, uGroundLight);
-          }
-
-          float gridAlpha = gridLine * mix(0.14, 0.18, uGroundLight);
-          float borderAlpha = border * (uStyle > 1.5 && uStyle < 2.5 ? mix(0.36, 0.42, uGroundLight) : mix(0.24, 0.30, uGroundLight));
-          float inkAlpha = max(gridAlpha, borderAlpha);
-          vec3 outCol = mix(floorCol, uSeamColor, clamp(inkAlpha / max(floorAlpha, 0.25), 0.0, 0.72));
-          float outAlpha = clamp(max(floorAlpha, inkAlpha), 0.0, 0.96);
+          vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.16, 0.26, uGroundLight) * lightGrad);
+          float floorAlpha = mix(0.90, 0.92, uGroundLight);
+          float borderAlpha = border * mix(0.15, 0.26, uGroundLight);
+          vec3 outCol = mix(floorCol, uSeamColor, clamp(borderAlpha / max(floorAlpha, 0.25), 0.0, 0.72));
+          float outAlpha = clamp(max(floorAlpha, borderAlpha), 0.0, 0.96);
           gl_FragColor = vec4(outCol, outAlpha);
           #include <colorspace_fragment>
           return;
         }
 
-        // Vertical interior walls (rendered via BackSide so front walls vanish cleanly during orbit).
+        // Vertical interior walls (rendered via BackSide so front walls vanish cleanly during 360° orbit).
         float h = clamp(vUv.y, 0.0, 1.0);
         float wallLight = clamp(0.5 + 0.5 * dot(inwardN, uKeyLightDir), 0.0, 1.0);
         vec3 wallCol = mix(uWallColor, uWallLitColor, wallLight * mix(0.90, 0.95, uGroundLight));
-
-        float cornerDist;
-        if (uIsDrum > 0.5) {
-          float q = fract(vUv.x * 4.0);
-          cornerDist = min(q, 1.0 - q);
-        } else {
-          cornerDist = min(vUv.x, 1.0 - vUv.x);
-        }
-        float cornerSeam = hairline(cornerDist, 1.15);
+        float cornerSeam = uIsDrum > 0.5 ? 0.0 : hairline(min(vUv.x, 1.0 - vUv.x), 1.15);
         float baseSeam = hairline(h, 1.25);
-
-        if (uStyle > 1.5 && uStyle < 2.5) {
-          // open-horizon: ZERO filled wall panels — only whisper vertical corner/cardinal ticks rising near the floor.
-          float tickFade = 1.0 - smoothstep(0.06, 0.16, h);
-          float tick = cornerSeam * tickFade * mix(0.34, 0.40, uGroundLight);
-          if (tick < 0.005) discard;
-          gl_FragColor = vec4(uSeamColor, tick);
-          #include <colorspace_fragment>
-          return;
-        }
-
-        float topFade;
-        float baseFill;
-        float seamStrength;
-        if (uStyle < 0.5) {
-          // drafting: whisper cutaway walls fading gently toward open sky, crisp drafting seams.
-          topFade = 1.0 - smoothstep(0.68, 1.0, h);
-          baseFill = mix(0.58, 0.62, uGroundLight) * topFade;
-          seamStrength = mix(0.22, 0.26, uGroundLight) * (1.0 - smoothstep(0.74, 1.0, h));
-        } else if (uStyle < 1.5) {
-          // plinth: frosted architectural vitrine walls strongest near the plinth base, dissolving upward.
-          topFade = pow(1.0 - smoothstep(0.14, 0.90, h), 1.30);
-          baseFill = mix(0.76, 0.78, uGroundLight) * topFade;
-          seamStrength = mix(0.20, 0.26, uGroundLight) * (1.0 - smoothstep(0.45, 0.90, h));
-        } else {
-          // terrarium: quiet World-Map cutaway walls shaded cleanly by the single sky light, soft open upper rim.
-          topFade = 1.0 - smoothstep(0.74, 1.0, h);
-          baseFill = mix(0.68, 0.70, uGroundLight) * topFade;
-          seamStrength = mix(0.20, 0.26, uGroundLight) * (1.0 - smoothstep(0.76, 1.0, h));
-        }
-
-        // Smooth cylindrical drum has no corner creases on its curved wall, only its floor-wall base seam.
-        float seam = max(uIsDrum > 0.5 ? 0.0 : cornerSeam, baseSeam) * seamStrength;
+        float topFade = 1.0 - smoothstep(0.80, 1.0, h);
+        float baseFill = mix(0.70, 0.72, uGroundLight) * topFade;
+        float seamStrength = mix(0.16, 0.25, uGroundLight) * (1.0 - smoothstep(0.82, 1.0, h));
+        float seam = max(cornerSeam, baseSeam) * seamStrength;
         float outAlpha = clamp(max(baseFill, seam), 0.0, 0.90);
         if (outAlpha < 0.004) discard;
         vec3 outCol = mix(wallCol, uSeamColor, clamp(seam / max(outAlpha, 0.15), 0.0, 0.72));
@@ -1084,6 +954,7 @@ export function createSpatialChamber(
   scene.add(shellMesh);
 
   // 2. Contact shadows mesh: instanced soft analytical Gaussian shadows clipped cleanly to floor footprint.
+  // FrontSide normal `+Y` means shadows automatically vanish cleanly when looking up from beneath `floorY`.
   const shadowGeometry = new PlaneGeometry(2, 2);
   shadowGeometry.rotateX(-Math.PI / 2);
   shadowGeometry.setAttribute("aShadowInfo", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_SHADOWS * 2), 2).setUsage(DynamicDrawUsage));
@@ -1134,14 +1005,14 @@ export function createSpatialChamber(
         }
         float r2 = dot(vLocal, vLocal);
         if (r2 >= 1.0) discard;
-        // Tight grounded contact core near the floor; silky broad diffuse penumbra for higher bodies (zero freckles).
-        float coreWeight = mix(0.60, 0.16, smoothstep(0.05, 0.55, vSoftness));
-        float core = exp(-3.6 * r2);
-        float penumbra = exp(-1.55 * r2) * (1.0 - smoothstep(0.55, 1.0, sqrt(r2)));
-        float strength = mix(0.74, 0.34, uGroundLight);
+        // Firm grounded contact core near the floor; silky broad diffuse penumbra once elevated (zero freckles).
+        float coreWeight = mix(0.52, 0.08, smoothstep(0.03, 0.38, vSoftness));
+        float core = exp(-3.2 * r2);
+        float penumbra = exp(-1.35 * r2) * (1.0 - smoothstep(0.45, 1.0, sqrt(r2)));
+        float strength = mix(0.66, 0.31, uGroundLight);
         float a = (coreWeight * core + (1.0 - coreWeight) * penumbra) * vAlpha * strength;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(uShadowColor, clamp(a, 0.0, 0.76));
+        gl_FragColor = vec4(uShadowColor, clamp(a, 0.0, 0.72));
         #include <colorspace_fragment>
       }`
   });
@@ -1150,7 +1021,7 @@ export function createSpatialChamber(
   shadowMesh.instanceMatrix.setUsage(DynamicDrawUsage);
   scene.add(shadowMesh);
 
-  // 3. Exterior doorway apertures mesh: crisp recessed openings on visible interior walls (and open-top skylights).
+  // 3. Exterior wall doorway apertures mesh: crisp recessed openings on visible interior walls with interactive hover glow.
   const apertureGeometry = new PlaneGeometry(1, 1);
   apertureGeometry.setAttribute("aApertureInfo", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 2), 2).setUsage(DynamicDrawUsage));
   const apertureUniforms = {
@@ -1159,7 +1030,8 @@ export function createSpatialChamber(
     uSeamColor: { value: new Color() },
     uGroundLight: { value: 0 },
     uBeamDim: { value: 1 },
-    uStyle: { value: styleCode(currentStyle) }
+    uInteractive: { value: 0 },
+    uHoveredIndex: { value: -1 }
   };
   const apertureMaterial = new ShaderMaterial({
     transparent: true,
@@ -1171,11 +1043,11 @@ export function createSpatialChamber(
       attribute vec2 aApertureInfo;
       varying vec2 vUv;
       varying float vAlpha;
-      varying float vSkylight;
+      varying float vIndex;
       void main() {
         vUv = uv;
         vAlpha = aApertureInfo.x;
-        vSkylight = aApertureInfo.y;
+        vIndex = aApertureInfo.y;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
@@ -1184,10 +1056,11 @@ export function createSpatialChamber(
       uniform vec3 uSeamColor;
       uniform float uGroundLight;
       uniform float uBeamDim;
-      uniform float uStyle;
+      uniform float uInteractive;
+      uniform float uHoveredIndex;
       varying vec2 vUv;
       varying float vAlpha;
-      varying float vSkylight;
+      varying float vIndex;
 
       float sdRoundedBox(vec2 p, vec2 b, float r) {
         vec2 q = abs(p) - b + r;
@@ -1195,38 +1068,27 @@ export function createSpatialChamber(
       }
 
       void main() {
-        // Wall apertures cull automatically on vanished front walls; open-top skylights stay visible from above.
-        if (vSkylight < 0.5 && !gl_FrontFacing) discard;
+        // Wall apertures cull automatically on vanished front walls during 360° orbit.
+        if (!gl_FrontFacing) discard;
+        float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
         vec2 p = vUv * 2.0 - 1.0;
-        if (vSkylight > 0.5) {
-          float r = length(p);
-          if (r > 1.0) discard;
-          float ring = 1.0 - smoothstep(0.02, 0.08, abs(r - 0.58));
-          float inner = (1.0 - smoothstep(0.0, 0.62, r)) * 0.26;
-          float halo = (1.0 - smoothstep(0.42, 1.0, r)) * 0.14;
-          float a = (inner + halo + ring * 0.26) * vAlpha * uBeamDim * mix(0.55, 0.50, uGroundLight);
-          if (a < 0.004) discard;
-          vec3 col = mix(uWashColor, uCoreColor, clamp(inner * 2.2 + ring * 0.5, 0.0, 1.0));
-          gl_FragColor = vec4(col, clamp(a, 0.0, 0.52));
-          #include <colorspace_fragment>
-          return;
-        }
         float d = sdRoundedBox(p, vec2(0.46, 0.66), 0.10);
         float fw = max(fwidth(d), 0.015);
         float inside = 1.0 - smoothstep(-fw, fw, d);
-        float frame = 1.0 - smoothstep(0.0, fw * 2.0, abs(d));
-        float glow = (1.0 - smoothstep(0.0, 0.44, max(d, 0.0))) * 0.24;
+        float frameWidth = mix(2.0, 2.6, max(uInteractive * 0.45, hovered));
+        float frame = 1.0 - smoothstep(0.0, fw * frameWidth, abs(d));
+        float glow = (1.0 - smoothstep(0.0, mix(0.44, 0.58, hovered), max(d, 0.0))) * mix(0.24, 0.42, hovered);
         float verticalGrad = smoothstep(-0.70, 0.72, p.y);
-        vec3 openCol = mix(uWashColor, uCoreColor, 0.35 + 0.55 * verticalGrad);
-        bool openHorizon = (uStyle > 1.5 && uStyle < 2.5);
-        // Subtle architectural light reveal on solid walls; delicate hollow threshold frame in open-horizon.
-        float fillStrength = openHorizon ? mix(0.11, 0.13, uGroundLight) : mix(0.28, 0.28, uGroundLight);
-        float frameStrength = openHorizon ? mix(0.46, 0.52, uGroundLight) : mix(0.36, 0.44, uGroundLight);
+        vec3 openCol = mix(uWashColor, uCoreColor, clamp(0.35 + 0.55 * verticalGrad + 0.18 * hovered, 0.0, 1.0));
+        float fillStrength = mix(0.28, 0.32, uInteractive) + 0.18 * hovered;
+        float frameStrength = mix(mix(0.36, 0.44, uGroundLight), mix(0.50, 0.58, uGroundLight), uInteractive) + 0.30 * hovered;
+        vec3 frameCol = mix(uCoreColor, uSeamColor, mix(0.45, 0.18, max(uInteractive * 0.4, hovered)));
         vec3 col = mix(uWashColor, openCol, inside);
-        col = mix(col, mix(uCoreColor, uSeamColor, 0.45), frame * 0.65);
-        float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.34, uGroundLight) + frame * frameStrength) * vAlpha * uBeamDim;
+        col = mix(col, frameCol, frame * mix(0.65, 0.90, hovered));
+        float dim = mix(uBeamDim, 1.0, hovered);
+        float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.36, uGroundLight) + frame * frameStrength) * vAlpha * dim;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(col, clamp(a, 0.0, 0.56));
+        gl_FragColor = vec4(col, clamp(a, 0.0, mix(0.58, 0.84, hovered)));
         #include <colorspace_fragment>
       }`
   });
@@ -1245,7 +1107,7 @@ export function createSpatialChamber(
     uCoreColor: { value: new Color() },
     uGroundLight: { value: 0 },
     uBeamDim: { value: 1 },
-    uStyle: { value: styleCode(currentStyle) }
+    uHoveredIndex: { value: -1 }
   };
   const shaftMaterial = new ShaderMaterial({
     transparent: true,
@@ -1260,18 +1122,19 @@ export function createSpatialChamber(
       varying float vAlong;
       varying float vOpacity;
       varying float vViewDist;
+      varying float vIndex;
       void main() {
         float along = clamp(position.y, 0.0, 1.0);
         float rad = mix(aShaftParams.x, aShaftParams.y, along);
         vec3 localPos = vec3(position.x * rad, along, position.z * rad);
         vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(localPos, 1.0);
-        // Compute cone normal accounting for radial taper.
         vec3 localN = normalize(vec3(normal.x, 0.0, normal.z));
         vViewNormal = normalize(normalMatrix * mat3(instanceMatrix) * localN);
         vViewDir = normalize(-mvPos.xyz);
         vViewDist = -mvPos.z;
         vAlong = along;
         vOpacity = aShaftParams.z;
+        vIndex = aShaftParams.w;
         gl_Position = projectionMatrix * mvPos;
       }`,
     fragmentShader: `
@@ -1279,38 +1142,27 @@ export function createSpatialChamber(
       uniform vec3 uCoreColor;
       uniform float uGroundLight;
       uniform float uBeamDim;
-      uniform float uStyle;
+      uniform float uHoveredIndex;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vAlong;
       varying float vOpacity;
       varying float vViewDist;
+      varying float vIndex;
       void main() {
+        float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
         vec3 n = normalize(vViewNormal);
         vec3 v = normalize(vViewDir);
         float edge = pow(clamp(abs(dot(n, v)), 0.0, 1.0), 1.85);
         float startFade = smoothstep(0.0, 0.12, vAlong);
-        float endPower = (uStyle > 0.5 && uStyle < 1.5) ? 2.15 : 1.40;
-        float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), endPower);
+        float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), 1.40);
         float nearCam = smoothstep(18.0, 95.0, vViewDist);
-        float baseAlpha;
-        if (uStyle < 0.5) {
-          // drafting: ultra-subtle architectural ray
-          baseAlpha = mix(0.095, 0.12, uGroundLight);
-        } else if (uStyle < 1.5) {
-          // plinth: crisp short grazing light spill
-          baseAlpha = mix(0.14, 0.16, uGroundLight);
-        } else if (uStyle < 2.5) {
-          // open-horizon: delicate perimeter shaft
-          baseAlpha = mix(0.095, 0.12, uGroundLight);
-        } else {
-          // terrarium: clear collimated parallel sky shaft
-          baseAlpha = mix(0.115, 0.135, uGroundLight);
-        }
-        float a = edge * startFade * endFade * nearCam * vOpacity * uBeamDim * baseAlpha;
+        float baseAlpha = mix(0.115, 0.135, uGroundLight) * mix(1.0, 1.55, hovered);
+        float dim = mix(uBeamDim, 1.0, hovered);
+        float a = edge * startFade * endFade * nearCam * vOpacity * dim * baseAlpha;
         if (a < 0.002) discard;
-        vec3 col = mix(uShaftColor, uCoreColor, (1.0 - vAlong) * 0.52);
-        gl_FragColor = vec4(col, clamp(a, 0.0, 0.34));
+        vec3 col = mix(uShaftColor, uCoreColor, (1.0 - vAlong) * mix(0.52, 0.72, hovered));
+        gl_FragColor = vec4(col, clamp(a, 0.0, mix(0.34, 0.48, hovered)));
         #include <colorspace_fragment>
       }`
   });
@@ -1319,7 +1171,7 @@ export function createSpatialChamber(
   shaftMesh.instanceMatrix.setUsage(DynamicDrawUsage);
   scene.add(shaftMesh);
 
-  // Working scratch objects reused across syncs (zero per-sync GC churn).
+  // Working scratch objects reused across syncs and picking (zero per-sync GC churn).
   const tmpMatrix = new Matrix4();
   const tmpPos = new Vector3();
   const tmpScale = new Vector3();
@@ -1328,9 +1180,17 @@ export function createSpatialChamber(
   const tmpUp = new Vector3(0, 1, 0);
   const tmpAltUp = new Vector3(0, 0, 1);
   const tmpAxisX = new Vector3();
-  const tmpAxisZ = new Vector3();
+  const tmpAxisY = new Vector3();
   const tmpBasis = new Matrix4();
   let skyDir: readonly [number, number, number] = [-0.38, 0.86, 0.48];
+
+  /** Right-handed orthonormal basis `(axisX, axisY, dir)` matching `PlaneGeometry(1, 1)` facing inward along `normal`. */
+  const apertureBasis = (normal: readonly [number, number, number]): void => {
+    tmpDir.set(normal[0], normal[1], normal[2]).normalize();
+    const refUp = Math.abs(tmpDir.y) > 0.92 ? tmpAltUp : tmpUp;
+    tmpAxisX.crossVectors(refUp, tmpDir).normalize();
+    tmpAxisY.crossVectors(tmpDir, tmpAxisX).normalize();
+  };
 
   const applyPalette = (): void => {
     const rig = spatialLightRig(currentPalette, currentSky);
@@ -1358,28 +1218,24 @@ export function createSpatialChamber(
     shaftUniforms.uGroundLight.value = lightFlag;
   };
 
+  const clearHover = (): void => {
+    hoveredIndex = -1;
+    apertureUniforms.uHoveredIndex.value = -1;
+    shaftUniforms.uHoveredIndex.value = -1;
+  };
+
   const rebuild = (): void => {
-    const code = styleCode(currentStyle);
-    shellUniforms.uStyle.value = code;
     shellUniforms.uIsDrum.value = currentShape === "drum" ? 1 : 0;
     shadowUniforms.uIsDrum.value = currentShape === "drum" ? 1 : 0;
-    apertureUniforms.uStyle.value = code;
-    shaftUniforms.uStyle.value = code;
 
     const wantGeom = currentShape === "drum" ? drumGeometry : cuboidGeometry;
     if (shellMesh.geometry !== wantGeom) shellMesh.geometry = wantGeom;
 
-    if (currentStyle === "off") {
-      currentBounds = null;
-      shadowCount = apertureCount = shaftCount = 0;
-      shellMesh.visible = shadowMesh.visible = apertureMesh.visible = shaftMesh.visible = false;
-      shadowMesh.count = apertureMesh.count = shaftMesh.count = 0;
-      return;
-    }
-
-    const bounds = computeChamberBounds(lastInput.bodies, currentShape);
+    const bounds = currentStyle === "off" ? null : computeChamberBounds(lastInput.bodies, currentShape);
     currentBounds = bounds;
     if (!bounds) {
+      currentApertures = [];
+      clearHover();
       shadowCount = apertureCount = shaftCount = 0;
       shellMesh.visible = shadowMesh.visible = apertureMesh.visible = shaftMesh.visible = false;
       shadowMesh.count = apertureMesh.count = shaftMesh.count = 0;
@@ -1391,7 +1247,6 @@ export function createSpatialChamber(
     shellMesh.scale.set(bounds.halfW, bounds.height, bounds.halfD);
     shellMesh.updateMatrixWorld();
     shellMesh.visible = true;
-    shellUniforms.uHalfSize.value.set(bounds.halfW, bounds.height, bounds.halfD);
 
     // 2. Upload analytical contact shadows.
     const shadows = computeContactShadows(lastInput.bodies, bounds, currentStyle, skyDir, MAX_CHAMBER_SHADOWS);
@@ -1416,9 +1271,12 @@ export function createSpatialChamber(
       shadowInfoAttr.needsUpdate = true;
     }
 
-    // 3. Upload grouped doorway apertures and volumetric light shafts.
+    // 3. Upload grouped wall-anchored doorway apertures and volumetric light shafts.
     const clusters = clusterDoorwayLoci(lastInput.doorways, bounds, MAX_CHAMBER_APERTURES);
     const apertures = computeChamberApertures(clusters, bounds, currentStyle, skyDir);
+    currentApertures = apertures;
+    if (hoveredIndex >= apertures.length) clearHover();
+    apertureCount = apertures.length;
     shaftCount = apertures.length;
 
     // Gently calm light shafts when hover/selection dims the graph and no doorway is active.
@@ -1430,32 +1288,24 @@ export function createSpatialChamber(
     const apertureInfoAttr = apertureMesh.geometry.getAttribute("aApertureInfo") as InstancedBufferAttribute;
     const shaftParamsAttr = shaftMesh.geometry.getAttribute("aShaftParams") as InstancedBufferAttribute;
 
-    let drawnApertures = 0;
     for (let i = 0; i < apertures.length; i++) {
       const ap = apertures[i];
-      // Draw aperture frames strictly where a beam pierces an actual wall; open-top skylight shafts fade
-      // smoothly into the sky without hovering a detached oval quad in empty space.
-      if (!ap.isSkylight) {
-        const inset = 0.35;
-        tmpPos.set(
-          ap.anchor[0] + ap.normal[0] * inset,
-          ap.anchor[1] + ap.normal[1] * inset,
-          ap.anchor[2] + ap.normal[2] * inset
-        );
-        tmpDir.set(ap.normal[0], ap.normal[1], ap.normal[2]).normalize();
-        const refUp = Math.abs(tmpDir.y) > 0.92 ? tmpAltUp : tmpUp;
-        tmpAxisX.crossVectors(refUp, tmpDir).normalize();
-        tmpAxisZ.crossVectors(tmpDir, tmpAxisX).normalize();
-        tmpBasis.makeBasis(tmpAxisX, tmpAxisZ, tmpDir);
-        tmpQuat.setFromRotationMatrix(tmpBasis);
-        tmpScale.set(ap.width, ap.height, 1);
-        tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
-        apertureMesh.setMatrixAt(drawnApertures, tmpMatrix);
-        apertureInfoAttr.setXY(drawnApertures, Math.max(0.25, ap.opacity), 0);
-        drawnApertures++;
-      }
+      const alpha = Math.max(0.25, ap.opacity);
 
-      // Orient tapered light shaft along `+Y` from aperture anchor to target cluster.
+      tmpPos.set(
+        ap.anchor[0] + ap.normal[0] * APERTURE_WALL_INSET,
+        ap.anchor[1] + ap.normal[1] * APERTURE_WALL_INSET,
+        ap.anchor[2] + ap.normal[2] * APERTURE_WALL_INSET
+      );
+      apertureBasis(ap.normal);
+      tmpBasis.makeBasis(tmpAxisX, tmpAxisY, tmpDir);
+      tmpQuat.setFromRotationMatrix(tmpBasis);
+      tmpScale.set(ap.width, ap.height, 1);
+      tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
+      apertureMesh.setMatrixAt(i, tmpMatrix);
+      apertureInfoAttr.setXY(i, alpha, i);
+
+      // Orient tapered light shaft along `+Y` from wall aperture anchor to target doorway cluster.
       tmpPos.set(ap.anchor[0], ap.anchor[1], ap.anchor[2]);
       tmpDir.set(ap.target[0] - ap.anchor[0], ap.target[1] - ap.anchor[1], ap.target[2] - ap.anchor[2]);
       const length = tmpDir.length();
@@ -1469,10 +1319,9 @@ export function createSpatialChamber(
       }
       tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
       shaftMesh.setMatrixAt(i, tmpMatrix);
-      shaftParamsAttr.setXYZW(i, ap.shaftStartRadius, ap.shaftEndRadius, Math.max(0.25, ap.opacity), ap.isSkylight ? 1 : 0);
+      shaftParamsAttr.setXYZW(i, ap.shaftStartRadius, ap.shaftEndRadius, alpha, i);
     }
 
-    apertureCount = drawnApertures;
     apertureMesh.count = apertureCount;
     apertureMesh.visible = apertureCount > 0;
     shaftMesh.count = shaftCount;
@@ -1491,9 +1340,10 @@ export function createSpatialChamber(
 
   return {
     style: () => currentStyle,
-    setStyle(style: ChamberStyle): boolean {
-      if (style === currentStyle) return false;
-      currentStyle = style;
+    setStyle(style: string): boolean {
+      const normalized = normalizeChamberStyle(style);
+      if (normalized === currentStyle) return false;
+      currentStyle = normalized;
       rebuild();
       return true;
     },
@@ -1514,6 +1364,70 @@ export function createSpatialChamber(
       lastInput = input;
       rebuild();
     },
+    setInteractive(interactive: boolean): void {
+      isInteractive = Boolean(interactive);
+      apertureUniforms.uInteractive.value = isInteractive ? 1 : 0;
+      if (!isInteractive) clearHover();
+    },
+    setHoveredAperture(index: number): boolean {
+      const next = Number.isInteger(index) && index >= 0 && index < currentApertures.length ? index : -1;
+      if (next === hoveredIndex) return false;
+      hoveredIndex = next;
+      apertureUniforms.uHoveredIndex.value = next;
+      shaftUniforms.uHoveredIndex.value = next;
+      return true;
+    },
+    pickAperture(raycaster: Raycaster, camera: Camera): ChamberPickedAperture | null {
+      if (!isInteractive || currentStyle === "off" || currentApertures.length === 0) return null;
+      const origin = raycaster.ray.origin;
+      const rayDir = raycaster.ray.direction;
+      const camPos = camera.position;
+      let best: ChamberPickedAperture | null = null;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < currentApertures.length; i++) {
+        const ap = currentApertures[i];
+        const nx = ap.normal[0];
+        const ny = ap.normal[1];
+        const nz = ap.normal[2];
+        // Match fragment back-face culling (`if (!gl_FrontFacing) discard;`): vanished front-wall doors are never pickable.
+        const camDot = (camPos.x - ap.anchor[0]) * nx + (camPos.y - ap.anchor[1]) * ny + (camPos.z - ap.anchor[2]) * nz;
+        if (!(camDot > 0)) continue;
+
+        const denom = rayDir.x * nx + rayDir.y * ny + rayDir.z * nz;
+        if (!(denom < -1e-6)) continue;
+
+        const px = ap.anchor[0] + nx * APERTURE_WALL_INSET;
+        const py = ap.anchor[1] + ny * APERTURE_WALL_INSET;
+        const pz = ap.anchor[2] + nz * APERTURE_WALL_INSET;
+        const t = ((px - origin.x) * nx + (py - origin.y) * ny + (pz - origin.z) * nz) / denom;
+        if (!(t > 0) || t < raycaster.near || t > raycaster.far || t >= bestDist) continue;
+
+        const hx = origin.x + rayDir.x * t - px;
+        const hy = origin.y + rayDir.y * t - py;
+        const hz = origin.z + rayDir.z * t - pz;
+
+        apertureBasis(ap.normal);
+        const localX = hx * tmpAxisX.x + hy * tmpAxisX.y + hz * tmpAxisX.z;
+        const localY = hx * tmpAxisY.x + hy * tmpAxisY.y + hz * tmpAxisY.z;
+        const halfW = ap.width * 0.5;
+        const halfH = ap.height * 0.5;
+        if (!(halfW > 0) || !(halfH > 0)) continue;
+        if (Math.abs(localX) / halfW <= 0.85 && Math.abs(localY) / halfH <= 0.92) {
+          bestDist = t;
+          best = {
+            index: i,
+            anchor: ap.anchor,
+            normal: ap.normal,
+            fileIds: ap.fileIds,
+            count: ap.count,
+            distance: t
+          };
+        }
+      }
+      return best;
+    },
+    getApertures: () => currentApertures,
     getState(): SpatialChamberState {
       const drawCalls =
         (shellMesh.visible ? 1 : 0) +
@@ -1525,6 +1439,8 @@ export function createSpatialChamber(
         shape: currentShape,
         sky: currentSky,
         visible: shellMesh.visible,
+        interactive: isInteractive,
+        hoveredAperture: hoveredIndex,
         bounds: currentBounds ? { ...currentBounds } : null,
         shadowCount,
         apertureCount,

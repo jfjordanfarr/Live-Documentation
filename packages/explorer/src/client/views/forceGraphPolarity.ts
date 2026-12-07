@@ -44,6 +44,12 @@ export interface SpatialNodePolarity {
 /** Named 3D Flow polarity profile presets compared during the 2026-12-07 polarity sweep. */
 export type FlowPolarityPreset = "off" | "gentle" | "hyphae" | "outward";
 
+/** Default continuous Door Pull multiplier for 3D Flow perimeter tug (`0` disables outward door pull). */
+export const DEFAULT_DOOR_PULL = 1.5;
+
+/** Maximum continuous Door Pull multiplier exposed by the Explorer tuning control. */
+export const MAX_DOOR_PULL = 6;
+
 /** Dimensionless force parameters governing 3D Flow apical/basal stratification and outward doorway pull. */
 export interface FlowPolaritySettings {
   /** Harmonic vertical layer stiffness relative to `gravity`; zero disables vertical polarity. */
@@ -52,18 +58,20 @@ export interface FlowPolaritySettings {
   verticalSpan: number;
   /** Internal `Y`-axis gravity multiplier in `(0, 1]`; mildly below `1` opens vertical headroom without cigar buckling. */
   gravityYScale: number;
-  /** Outward `X-Z` reverse-gravity strength relative to `gravity` at the map's core; above `1` forms an exterior doorway shell. */
+  /** Outward `X-Z` doorway perimeter pull preset multiplier (`0` in `off` defers to `doorPull` when nonzero). */
   outwardStrength: number;
   /** Outer `X-Z` envelope radius multiplier relative to the graph's natural packing radius. */
   outwardRadiusScale: number;
+  /** Optional explicit continuous Door Pull override (`0` disables outward door pull, default {@link DEFAULT_DOOR_PULL}). */
+  doorPull?: number;
 }
 
 /** Concrete parameter presets for baseline (`off`) and the three explored 3D Flow polarity regimes. */
 export const FLOW_POLARITY_PRESETS: Readonly<Record<FlowPolarityPreset, FlowPolaritySettings>> = {
   off: { verticalStrength: 0, verticalSpan: 0, gravityYScale: 1, outwardStrength: 0, outwardRadiusScale: 1 },
-  gentle: { verticalStrength: 3.0, verticalSpan: 0.92, gravityYScale: 0.84, outwardStrength: 2.4, outwardRadiusScale: 1.15 },
-  hyphae: { verticalStrength: 5.2, verticalSpan: 1.32, gravityYScale: 0.68, outwardStrength: 4.4, outwardRadiusScale: 1.28 },
-  outward: { verticalStrength: 2.4, verticalSpan: 0.72, gravityYScale: 0.88, outwardStrength: 6.2, outwardRadiusScale: 1.4 }
+  gentle: { verticalStrength: 3.4, verticalSpan: 1.05, gravityYScale: 0.82, outwardStrength: 0.8, outwardRadiusScale: 1.0 },
+  hyphae: { verticalStrength: 7.5, verticalSpan: 1.55, gravityYScale: 0.6, outwardStrength: 1.0, outwardRadiusScale: 1.06 },
+  outward: { verticalStrength: 2.0, verticalSpan: 0.55, gravityYScale: 0.94, outwardStrength: 1.55, outwardRadiusScale: 1.25 }
 };
 
 /** Neutral zero-polarity profile shared by directory hubs, isolates, tests, docs, and Structure mode. */
@@ -392,9 +400,14 @@ export function aggregateShellPolarities(
     const meanOut = polarizedFiles > 0 ? sumOut / polarizedFiles : 0;
     const doorShare = polarizedFiles > 0 ? doorFiles / polarizedFiles : 0;
     const macroRank = macroDeg[i] > 0 ? Math.tanh(macroHeight[i] / (1.35 * macroRms)) : 0;
-    // Gate shell doorway lift/outwardness by doorway concentration so a single stray script inside a
-    // 150-file foundation community does not falsely turn the basal core into an exterior doorway shell.
-    const effectiveDoor = maxDoor * Math.min(1, doorShare * 10);
+    // Gate shell doorway lift/outwardness by doorway concentration: a single stray entry inside a large
+    // foundation community stays tightly gated (`doorShare * 8`), while a community hosting multiple real
+    // doors (`doorFiles >= 2`, e.g. 10 CLI commands in a 150-file subsystem) scales by `sqrt(doorShare) * 1.45`
+    // so multi-door entry communities retain meaningful outward pull instead of being crushed linearly.
+    const concentration = doorFiles >= 2
+      ? Math.min(1, Math.sqrt(doorShare) * 1.45)
+      : Math.min(1, doorShare * 8);
+    const effectiveDoor = maxDoor * concentration;
     const doorBoost = effectiveDoor > 0 ? 0.3 * effectiveDoor : 0;
 
     const vertical = hasMacroEdges && macroDeg[i] > 0
@@ -403,7 +416,7 @@ export function aggregateShellPolarities(
 
     const outward = clamp(
       Math.max(
-        0.75 * effectiveDoor,
+        0.85 * effectiveDoor,
         meanOut,
         hasMacroEdges && macroRank > 0.25 ? (macroRank - 0.25) * 0.65 : 0
       ),

@@ -83,9 +83,11 @@ export interface FieldLift {
  *   docs, and assets) sit outside `P_c` and feel identically zero vertical polarity force (zero artificial downward
  *   drift from zero-net-force conservation), inverted seeds feel corrective torque, forces self-regulate to zero at
  *   each component's target layer height `±H_c`, and net vertical force over `P_c` is identically zero.
- * - Outward radial X-Z pull (`alpha_i * R_i^4 / (2 * (R_i^2 + r_i^2))` relative to each component's X-Z centroid)
- *   pushes exterior doorway nodes outward onto each component's own bounded shell at `~R_c`, smooth at `r = 0` and
- *   decaying as `1/r^3` outside `R_c` with exact zero net horizontal force per component.
+ * - Outward radial X-Z perimeter-envelope door pull (`0.5 * alpha_i * max(0, R_i - rho_i)^2`, where
+ *   `rho_i = hypot(dx_i, dz_i, 0.12 * R_i)` relative to each component's X-Z centroid) pulls exterior doorway nodes
+ *   and their attached dependency arms steadily outward toward each component's perimeter `R_i`, strictly smooth at
+ *   the origin (`C^infinity` inside `R_i`), continuously vanishing at `rho_i >= R_i`, with bounded origin curvature
+ *   (`<= 7.33 * alpha_i`) and exact zero net horizontal force per component.
  */
 export interface FieldPolarity {
   /** Signed vertical polarity in `[-1, +1]`, one per sphere. */
@@ -712,8 +714,8 @@ export class SpatialField {
           for (const i of group) { cx += x[3 * i]; cz += x[3 * i + 2]; }
           cx *= invN; cz *= invN;
           let sumPx = 0, sumPz = 0;
-          let maxAlphaPerMass = 0;
-          let sumAlpha = 0;
+          let maxCurvPerMass = 0;
+          let sumCurv = 0;
           for (const i of group) {
             const oi = polarity.outward[i];
             if (!(oi > 0)) continue;
@@ -721,20 +723,27 @@ export class SpatialField {
             const sw = oWeights ? oWeights[i] : 1;
             const alpha = oCoeff * w * sw * oi;
             if (!(alpha > 0)) continue;
-            const r = oRadii ? oRadii[i] : oRadius;
-            const r2 = r * r, r4 = r2 * r2;
+            const wall = oRadii ? oRadii[i] : oRadius;
+            const eps = OUTWARD_SMOOTH_RATIO * wall;
             const dx = x[3 * i] - cx, dz = x[3 * i + 2] - cz;
-            const denom = r2 + dx * dx + dz * dz;
-            if (measureEnergy) energy += (alpha * r4) / (2 * denom);
-            const q = (alpha * r4) / (denom * denom);
-            const px = q * dx, pz = q * dz;
-            out[3 * i] += px;
-            out[3 * i + 2] += pz;
-            sumPx += px;
-            sumPz += pz;
-            sumAlpha += alpha;
-            const perMass = alpha / (this.mass ? this.mass[i] : 1);
-            if (perMass > maxAlphaPerMass) maxAlphaPerMass = perMass;
+            const rho = Math.hypot(dx, dz, eps);
+            if (rho < wall) {
+              const d = wall - rho;
+              if (measureEnergy) energy += 0.5 * alpha * d * d;
+              const q = (alpha * d) / rho;
+              const px = q * dx, pz = q * dz;
+              out[3 * i] += px;
+              out[3 * i + 2] += pz;
+              sumPx += px;
+              sumPz += pz;
+              // Exact tight spectral bound on the 2D Hessian of 0.5 * alpha * (wall - rho)^2 for rho < wall:
+              // |lambda_tan| = alpha * (wall / rho - 1) and |lambda_rad| <= alpha * max(1, wall / rho - 1).
+              // With eps = 0.12 * wall, origin curvature stays <= 7.33 * alpha and drops to alpha once rho >= 0.5 * wall.
+              const curv = alpha * Math.max(1, wall / rho - 1);
+              sumCurv += curv;
+              const perMass = curv / (this.mass ? this.mass[i] : 1);
+              if (perMass > maxCurvPerMass) maxCurvPerMass = perMass;
+            }
           }
           if (sumPx !== 0 || sumPz !== 0) {
             const meanPx = sumPx * invN, meanPz = sumPz * invN;
@@ -743,7 +752,7 @@ export class SpatialField {
               out[3 * i + 2] -= meanPz;
             }
           }
-          const outStiff = this.mass ? maxAlphaPerMass + sumAlpha * invN : maxAlphaPerMass;
+          const outStiff = this.mass ? maxCurvPerMass + sumCurv * invN : maxCurvPerMass;
           if (outStiff > polarityStiffness) polarityStiffness = outStiff;
         }
       }
@@ -773,7 +782,7 @@ export class SpatialField {
       }
     }
     // Component gravity has eigenvalues g internally and g * (1 - separation) in translation: g still bounds both, and
-    // per unit of a heavy sphere's mass they are less. Outward polarity adds at most alpha/4 radially (bounded by alpha/m).
+    // per unit of a heavy sphere's mass they are less. Polarity adds max(verticalStiff, outwardCurvature) per mass.
     const stiffness = greatestStiffness + gravityStiffness + polarityStiffness + tetherStiffness;
     if (!out.every(Number.isFinite) || !Number.isFinite(stiffness)) throw new Error("The spatial field produced non-finite forces or stiffness.");
     if (measureEnergy) return { energy, stiffness, overlaps, worstOverlap };
@@ -1095,6 +1104,9 @@ export class SpatialMotion {
 }
 
 const NO_FIXED: ReadonlySet<number> = new Set();
+
+/** Origin smoothing ratio `eps / R_wall` for the perimeter-envelope door pull (bounds center curvature at `<= 7.33 * alpha`). */
+const OUTWARD_SMOOTH_RATIO = 0.12;
 
 /** The diagonal of the box around the spheres, the measure of the picture's size that stillness is judged against. */
 export function diagonalOf(positions: Float64Array, radii?: Float64Array): number {

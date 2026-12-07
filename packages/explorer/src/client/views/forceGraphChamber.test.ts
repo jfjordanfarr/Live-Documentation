@@ -1,4 +1,4 @@
-import { BackSide, Mesh, Raycaster, Scene, Vector3 } from "three";
+import { BackSide, FrontSide, InstancedMesh, Mesh, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Vector2, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { GRAPHITE_VIVID, groundKey, PALETTES, PAPER } from "../palette";
@@ -13,19 +13,31 @@ import {
   createSpatialChamber,
   MAX_CHAMBER_APERTURES,
   MAX_CHAMBER_SHADOWS,
+  normalizeChamberStyle,
   type ChamberBody,
   type ChamberDoorwayPoint
 } from "./forceGraphChamber";
 
 const SKY_DIR: readonly [number, number, number] = [-0.38, 0.86, 0.48];
 
-describe("3D World-Primitive architectural chamber (2026-12-07)", () => {
+describe("3D Terrarium architectural chamber (2026-12-07)", () => {
   const sampleBodies: ChamberBody[] = [
     { x: -120, y: -60, z: -80, radius: 10, opacity: 0.94 },
     { x: 110, y: 90, z: 70, radius: 12, opacity: 0.94, doorway: true },
     { x: 0, y: 10, z: 0, radius: 18, opacity: 0.94 },
     { x: -50, y: -55, z: 95, radius: 8, opacity: 0.94 }
   ];
+
+  it("normalizes retired legacy style choices to terrarium and preserves off", () => {
+    expect(CHAMBER_STYLES).toEqual(["terrarium", "off"]);
+    expect(normalizeChamberStyle("terrarium")).toBe("terrarium");
+    expect(normalizeChamberStyle("drafting")).toBe("terrarium");
+    expect(normalizeChamberStyle("plinth")).toBe("terrarium");
+    expect(normalizeChamberStyle("open-horizon")).toBe("terrarium");
+    expect(normalizeChamberStyle(undefined)).toBe("terrarium");
+    expect(normalizeChamberStyle(null)).toBe("terrarium");
+    expect(normalizeChamberStyle("off")).toBe("off");
+  });
 
   it("computes generously margined room bounds matching World Map cube, tile, and drum primitives", () => {
     expect(computeChamberBounds([], "cube")).toBeNull();
@@ -55,22 +67,24 @@ describe("3D World-Primitive architectural chamber (2026-12-07)", () => {
     }
   });
 
-  it("coalesces many doorway nodes deterministically into <= MAX_CHAMBER_APERTURES windows and draws none when there are zero doorways", () => {
+  it("coalesces many doorway nodes deterministically into <= MAX_CHAMBER_APERTURES windows and carries sorted fileIds", () => {
     const bounds = computeChamberBounds(sampleBodies, "cube")!;
     expect(clusterDoorwayLoci([], bounds)).toEqual([]);
 
-    // Simulate 49 CLI entry scripts scattered across the upper graph.
     const manyDoors: ChamberDoorwayPoint[] = Array.from({ length: 49 }, (_, i) => ({
       x: ((i % 7) - 3) * 55,
       y: 65 + (i % 3) * 14,
       z: (Math.floor(i / 7) - 3) * 55,
       radius: 6 + (i % 4),
-      opacity: 0.94
+      opacity: 0.94,
+      fileId: `svc/route-${String(i).padStart(2, "0")}.ts`
     }));
     const clusters = clusterDoorwayLoci(manyDoors, bounds);
     expect(clusters.length).toBeGreaterThan(0);
     expect(clusters.length).toBeLessThanOrEqual(MAX_CHAMBER_APERTURES);
     expect(clusters.reduce((sum, c) => sum + c.count, 0)).toBe(49);
+    const allIds = clusters.flatMap(c => c.fileIds).sort();
+    expect(allIds).toEqual(manyDoors.map(d => d.fileId!).sort());
 
     // Deterministic under reversed input order.
     const reversed = clusterDoorwayLoci(manyDoors.slice().reverse(), bounds);
@@ -80,65 +94,93 @@ describe("3D World-Primitive architectural chamber (2026-12-07)", () => {
       expect(reversed[i].x).toBeCloseTo(clusters[i].x, 5);
       expect(reversed[i].y).toBeCloseTo(clusters[i].y, 5);
       expect(reversed[i].z).toBeCloseTo(clusters[i].z, 5);
+      expect(reversed[i].fileIds).toEqual(clusters[i].fileIds);
     }
   });
 
-  it("collimates terrarium light shafts strictly along the World Map sky vector and keeps plinth spills short", () => {
+  it("anchors every aperture flush on an interior wall (wall-piercing sky rays + upper-wall clerestories, zero floating ceiling ovals)", () => {
     const skyNorm = new Vector3(SKY_DIR[0], SKY_DIR[1], SKY_DIR[2]).normalize();
     for (const shape of CHAMBER_SHAPES) {
       const bounds = computeChamberBounds(sampleBodies, shape)!;
-      const clusters = clusterDoorwayLoci(
-        [
-          { x: -40, y: 75, z: -20, radius: 10, opacity: 0.94 },
-          { x: 95, y: 40, z: 60, radius: 10, opacity: 0.94 }
-        ],
-        bounds
-      );
-      const terrarium = computeChamberApertures(clusters, bounds, "terrarium", SKY_DIR);
-      const drafting = computeChamberApertures(clusters, bounds, "drafting", SKY_DIR);
-      const plinth = computeChamberApertures(clusters, bounds, "plinth", SKY_DIR);
+      const wallPiercingDoor: ChamberDoorwayPoint = {
+        x: bounds.cx - bounds.halfW + 14,
+        y: bounds.floorY + bounds.height * 0.22,
+        z: bounds.cz,
+        radius: 10,
+        opacity: 0.94,
+        fileId: "svc/WallPiercing.ts"
+      };
+      const highCeilingDoor: ChamberDoorwayPoint = {
+        x: bounds.cx + bounds.halfW * 0.45,
+        y: bounds.ceilingY - bounds.height * 0.16,
+        z: bounds.cz - bounds.halfD * 0.35,
+        radius: 10,
+        opacity: 0.94,
+        fileId: "svc/HighOutward.ts"
+      };
+      const centerCeilingDoor: ChamberDoorwayPoint = {
+        x: bounds.cx,
+        y: bounds.ceilingY - bounds.height * 0.18,
+        z: bounds.cz,
+        radius: 10,
+        opacity: 0.94,
+        fileId: "svc/CenterSky.ts"
+      };
 
-      expect(terrarium).toHaveLength(clusters.length);
-      for (const ap of terrarium) {
-        const ray = new Vector3(
-          ap.anchor[0] - ap.target[0],
-          ap.anchor[1] - ap.target[1],
-          ap.anchor[2] - ap.target[2]
-        ).normalize();
-        expect(ray.dot(skyNorm), `${shape} collimated ray aligns with sky vector`).toBeGreaterThan(0.999);
-        const nLen = Math.hypot(ap.normal[0], ap.normal[1], ap.normal[2]);
-        expect(nLen).toBeCloseTo(1, 5);
+      const clusters = clusterDoorwayLoci([wallPiercingDoor, highCeilingDoor, centerCeilingDoor], bounds);
+      const apertures = computeChamberApertures(clusters, bounds, "terrarium", SKY_DIR);
+      expect(apertures).toHaveLength(clusters.length);
+
+      for (const ap of apertures) {
+        // Strictly horizontal inward wall normal: zero floating ceiling ovals.
+        expect(ap.normal[1], `${shape} normal is horizontal`).toBe(0);
+        expect(Math.hypot(ap.normal[0], ap.normal[1], ap.normal[2])).toBeCloseTo(1, 5);
+        expect(ap.anchor[1]).toBeGreaterThan(bounds.floorY);
+        expect(ap.anchor[1]).toBeLessThan(bounds.ceilingY);
+        expect(ap.fileIds.length).toBeGreaterThan(0);
+
+        // Anchor lies flush on an actual wall perimeter.
+        if (shape === "drum") {
+          expect(Math.hypot(ap.anchor[0] - bounds.cx, ap.anchor[2] - bounds.cz)).toBeCloseTo(bounds.radius, 4);
+        } else {
+          const onXWall = Math.abs(Math.abs(ap.anchor[0] - bounds.cx) - bounds.halfW) < 1e-4;
+          const onZWall = Math.abs(Math.abs(ap.anchor[2] - bounds.cz) - bounds.halfD) < 1e-4;
+          expect(onXWall || onZWall, `${shape} anchor sits flush on cuboid wall`).toBe(true);
+        }
+
+        if (!ap.isClerestory) {
+          const ray = new Vector3(
+            ap.anchor[0] - ap.target[0],
+            ap.anchor[1] - ap.target[1],
+            ap.anchor[2] - ap.target[2]
+          ).normalize();
+          expect(ray.dot(skyNorm), `${shape} wall-piercing ray aligns with sky vector`).toBeGreaterThan(0.999);
+        }
       }
 
-      // Plinth grazing spill stays strictly shorter than full drafting shafts.
-      for (let i = 0; i < drafting.length; i++) {
-        const lenDraft = Math.hypot(
-          drafting[i].target[0] - drafting[i].anchor[0],
-          drafting[i].target[1] - drafting[i].anchor[1],
-          drafting[i].target[2] - drafting[i].anchor[2]
-        );
-        const lenPlinth = Math.hypot(
-          plinth[i].target[0] - plinth[i].anchor[0],
-          plinth[i].target[1] - plinth[i].anchor[1],
-          plinth[i].target[2] - plinth[i].anchor[2]
-        );
-        expect(lenPlinth, `${shape} plinth spill shorter than drafting beam`).toBeLessThan(lenDraft * 0.5);
-      }
+      const wallHit = apertures.find(a => a.fileIds.includes("svc/WallPiercing.ts"))!;
+      const clerestoryHit = apertures.find(a => a.fileIds.includes("svc/HighOutward.ts"))!;
+      expect(wallHit.isClerestory).toBe(false);
+      expect(clerestoryHit.isClerestory).toBe(true);
+      expect(clerestoryHit.anchor[1]).toBeGreaterThan(bounds.floorY + bounds.height * 0.65);
 
       expect(computeChamberApertures(clusters, bounds, "off", SKY_DIR)).toEqual([]);
       expect(computeChamberApertures([], bounds, "terrarium", SKY_DIR)).toEqual([]);
     }
   });
 
-  it("projects height-aware contact shadows shifted along the sky vector in terrarium and clipped inside the footprint", () => {
+  it("projects height-aware contact shadows shifted along the sky vector with soft penumbra for small elevated spheres", () => {
     const lowBody: ChamberBody = { x: 0, y: -40, z: 0, radius: 12, opacity: 0.94 };
     const highBody: ChamberBody = { x: 0, y: 120, z: 0, radius: 12, opacity: 0.94 };
-    const bounds = computeChamberBounds([lowBody, highBody], "cube")!;
-    const shadows = computeContactShadows([lowBody, highBody], bounds, "terrarium", SKY_DIR);
-    expect(shadows).toHaveLength(2);
+    const smallElevated: ChamberBody = { x: 40, y: 90, z: -20, radius: 4, opacity: 0.94 };
+    const bounds = computeChamberBounds([lowBody, highBody, smallElevated], "cube")!;
+    const shadows = computeContactShadows([lowBody, highBody, smallElevated], bounds, "terrarium", SKY_DIR);
+    expect(shadows).toHaveLength(3);
     // Lower sphere casts firmer, tighter shadow than high floating sphere.
     expect(shadows[0].opacity).toBeGreaterThan(shadows[1].opacity);
     expect(shadows[0].radius).toBeLessThan(shadows[1].radius);
+    // Small elevated sphere still receives a cohesive soft minimum penumbra (not a tiny dot).
+    expect(shadows[2].radius).toBeGreaterThan(24);
     // Sky light sits at (-0.38, +0.86, +0.48), so terrarium shadows shift toward (+X, -Z).
     expect(shadows[1].x).toBeGreaterThan(shadows[0].x);
     expect(shadows[1].z).toBeLessThan(shadows[0].z);
@@ -154,7 +196,8 @@ describe("3D World-Primitive architectural chamber (2026-12-07)", () => {
     const crowd: ChamberBody[] = Array.from({ length: 400 }, (_, i) => ({
       x: (i % 20) * 15, y: Math.floor(i / 20) * 10, z: (i % 7) * 15, radius: 5, opacity: 0.94
     }));
-    expect(computeContactShadows(crowd, computeChamberBounds(crowd, "cube")!, "drafting", SKY_DIR).length).toBeLessThanOrEqual(MAX_CHAMBER_SHADOWS);
+    expect(computeContactShadows(crowd, computeChamberBounds(crowd, "cube")!, "terrarium", SKY_DIR).length).toBeLessThanOrEqual(MAX_CHAMBER_SHADOWS);
+    expect(computeContactShadows(crowd, computeChamberBounds(crowd, "cube")!, "off", SKY_DIR)).toEqual([]);
   });
 
   it("derives all chamber colours strictly from active palettes across dark and light grounds with sun/moon distinction", () => {
@@ -178,7 +221,7 @@ describe("3D World-Primitive architectural chamber (2026-12-07)", () => {
     expect(chamberPaletteTokens(PAPER, "sun").shadowColor).toBe(PAPER.ground.shade);
   });
 
-  it("attaches strictly <= 4 non-pickable THREE.Mesh objects tagged for oracle isolation and respects zero-doorway honesty", () => {
+  it("attaches <= 4 oracle-isolated meshes (BackSide shell + FrontSide shadows for under-floor look-up) and picks visible back-wall doors only", () => {
     const scene = new Scene();
     const chamber = createSpatialChamber(scene, "terrarium", "cube");
 
@@ -188,10 +231,14 @@ describe("3D World-Primitive architectural chamber (2026-12-07)", () => {
       expect(child.userData.spatialBatch).toEqual({ kind: "chamber", entries: [] });
       const hits: unknown[] = [];
       child.raycast(new Raycaster(new Vector3(0, 0, 500), new Vector3(0, 0, -1)), hits as never);
-      expect(hits, `${child.name} is non-pickable`).toEqual([]);
+      expect(hits, `${child.name} is isolated from Three scene raycast`).toEqual([]);
     }
     const shell = scene.getObjectByName("Spatial chamber shell") as Mesh;
-    expect((shell.material as { side: number }).side).toBe(BackSide);
+    const shadows = scene.getObjectByName("Spatial chamber shadows") as InstancedMesh;
+    const apertureMesh = scene.getObjectByName("Spatial chamber apertures") as InstancedMesh;
+    const shaftMesh = scene.getObjectByName("Spatial chamber shafts") as InstancedMesh;
+    expect((shell.material as ShaderMaterial).side).toBe(BackSide);
+    expect((shadows.material as ShaderMaterial).side).toBe(FrontSide);
 
     // Sync with zero doorways: only shell + shadows draw (2 draw calls, 0 apertures, 0 shafts).
     chamber.sync({ bodies: sampleBodies, doorways: [], dimmingActive: false });
@@ -202,57 +249,94 @@ describe("3D World-Primitive architectural chamber (2026-12-07)", () => {
     expect(noDoorState.shadowCount).toBe(sampleBodies.length);
     expect(noDoorState.drawCalls).toBe(2);
 
-    // Sync with doorways: at most 4 draw calls total across every active variation and shape;
-    // wall-piercing rays draw an aperture frame, while open-top skylights emit only the shaft (no floating oval).
-    const doorway: ChamberDoorwayPoint = { x: 110, y: 90, z: 70, radius: 12, opacity: 0.94 };
+    // Sync with two doors: one on visible `-X` back wall, one on culled `+X` front wall (from `+X,+Y,+Z` camera).
+    const bounds = noDoorState.bounds!;
     chamber.sync({
       bodies: sampleBodies,
-      doorways: [doorway],
+      doorways: [
+        { x: bounds.cx - bounds.halfW + 14, y: bounds.floorY + 30, z: bounds.cz, radius: 10, opacity: 0.94, fileId: "svc/BackWall.ts" },
+        { x: bounds.cx + bounds.halfW - 14, y: bounds.ceilingY - 25, z: bounds.cz, radius: 10, opacity: 0.94, fileId: "svc/FrontWall.ts" }
+      ],
       dimmingActive: false
     });
-    for (const style of CHAMBER_STYLES) {
-      chamber.setStyle(style);
-      for (const shape of CHAMBER_SHAPES) {
-        chamber.setShape(shape);
-        const state = chamber.getState();
-        if (style === "off") {
-          expect(state.visible).toBe(false);
-          expect(state.drawCalls).toBe(0);
-        } else {
-          expect(state.visible).toBe(true);
-          expect(state.drawCalls).toBeLessThanOrEqual(4);
-          expect(state.shaftCount).toBe(1);
-          const expectedWallApertures = computeChamberApertures(
-            clusterDoorwayLoci([doorway], state.bounds!, MAX_CHAMBER_APERTURES),
-            state.bounds!,
-            style,
-            SKY_DIR
-          ).filter(a => !a.isSkylight).length;
-          expect(state.apertureCount, `${style}/${shape} wall apertures`).toBe(expectedWallApertures);
-        }
-      }
+    const state = chamber.getState();
+    expect(state.apertureCount).toBe(2);
+    expect(state.shaftCount).toBe(2);
+    expect(state.drawCalls).toBe(4);
+
+    const apertures = chamber.getApertures();
+    expect(apertures).toHaveLength(2);
+    const backIdx = apertures.findIndex(a => a.fileIds.includes("svc/BackWall.ts"));
+    const frontIdx = apertures.findIndex(a => a.fileIds.includes("svc/FrontWall.ts"));
+    expect(backIdx).toBeGreaterThanOrEqual(0);
+    expect(frontIdx).toBeGreaterThanOrEqual(0);
+    const backAp = apertures[backIdx];
+    const frontAp = apertures[frontIdx];
+    expect(backAp.normal[0]).toBe(1);
+    expect(frontAp.normal[0]).toBe(-1);
+
+    const camera = new PerspectiveCamera(50, 1, 0.1, 10000);
+    camera.position.set(bounds.cx + bounds.halfW + 300, bounds.floorY + bounds.height * 0.8, bounds.cz + bounds.halfD + 300);
+    camera.lookAt(bounds.cx, bounds.floorY + bounds.height * 0.4, bounds.cz);
+    camera.updateMatrixWorld();
+
+    const rayTo = (target: readonly [number, number, number]): Raycaster => {
+      const p = new Vector3(target[0], target[1], target[2]).project(camera);
+      const ray = new Raycaster();
+      ray.setFromCamera(new Vector2(p.x, p.y), camera);
+      return ray;
+    };
+
+    // Non-interactive chamber (no World Map board) is never pickable.
+    expect(chamber.pickAperture(rayTo(backAp.anchor), camera)).toBeNull();
+
+    // Interactive chamber picks visible back-wall door and rejects vanished front-wall door.
+    chamber.setInteractive(true);
+    expect((apertureMesh.material as ShaderMaterial).uniforms.uInteractive.value).toBe(1);
+    const picked = chamber.pickAperture(rayTo(backAp.anchor), camera);
+    expect(picked).not.toBeNull();
+    expect(picked!.index).toBe(backIdx);
+    expect(picked!.fileIds).toEqual(["svc/BackWall.ts"]);
+    expect(picked!.count).toBe(1);
+    expect(picked!.distance).toBeGreaterThan(0);
+
+    // Front wall door is back-face culled from this camera position -> NEVER pickable.
+    expect(chamber.pickAperture(rayTo(frontAp.anchor), camera)).toBeNull();
+
+    // Ray aimed far away from any aperture misses cleanly.
+    expect(chamber.pickAperture(rayTo([bounds.cx, bounds.floorY, bounds.cz]), camera)).toBeNull();
+
+    // Looking up from beneath `floorY` (~120° polar): back-wall door remains pickable, front-wall door remains culled.
+    camera.position.set(bounds.cx + bounds.halfW + 280, bounds.floorY - 180, bounds.cz + bounds.halfD + 280);
+    camera.lookAt(bounds.cx, bounds.floorY + bounds.height * 0.5, bounds.cz);
+    camera.updateMatrixWorld();
+    expect(chamber.pickAperture(rayTo(backAp.anchor), camera)?.index).toBe(backIdx);
+    expect(chamber.pickAperture(rayTo(frontAp.anchor), camera)).toBeNull();
+
+    // Hover feedback updates both aperture and shaft shader uniforms.
+    expect(chamber.setHoveredAperture(backIdx)).toBe(true);
+    expect(chamber.setHoveredAperture(backIdx)).toBe(false);
+    expect((apertureMesh.material as ShaderMaterial).uniforms.uHoveredIndex.value).toBe(backIdx);
+    expect((shaftMesh.material as ShaderMaterial).uniforms.uHoveredIndex.value).toBe(backIdx);
+    expect(chamber.getState().hoveredAperture).toBe(backIdx);
+
+    // Legacy style names normalize to terrarium; switching to off clears hover and hides all draw calls.
+    expect(chamber.setStyle("plinth")).toBe(false);
+    expect(chamber.setStyle("off")).toBe(true);
+    expect(chamber.getState().visible).toBe(false);
+    expect(chamber.getState().drawCalls).toBe(0);
+    expect(chamber.getState().hoveredAperture).toBe(-1);
+    expect(chamber.pickAperture(rayTo(backAp.anchor), camera)).toBeNull();
+
+    // Re-enabling across every shape keeps draw calls strictly <= 4.
+    expect(chamber.setStyle("terrarium")).toBe(true);
+    for (const shape of CHAMBER_SHAPES) {
+      chamber.setShape(shape);
+      const s = chamber.getState();
+      expect(s.visible).toBe(true);
+      expect(s.drawCalls).toBeLessThanOrEqual(4);
+      expect(s.apertureCount).toBe(s.shaftCount);
     }
-
-    // Open-top skylight doorway in `terrarium`: draws the collimated shaft without a floating oval quad in empty air.
-    chamber.setStyle("terrarium");
-    chamber.setShape("cube");
-    const skylightState = chamber.getState();
-    expect(skylightState.visible).toBe(true);
-    expect(skylightState.apertureCount).toBe(0);
-    expect(skylightState.shaftCount).toBe(1);
-    expect(skylightState.drawCalls).toBe(3);
-
-    // Wall-piercing doorway near the `-X` wall in `terrarium`: draws both the wall aperture frame and shaft.
-    const cubeBounds = skylightState.bounds!;
-    chamber.sync({
-      bodies: sampleBodies,
-      doorways: [{ x: cubeBounds.cx - cubeBounds.halfW + 12, y: cubeBounds.floorY + 20, z: cubeBounds.cz, radius: 10, opacity: 0.94 }],
-      dimmingActive: false
-    });
-    const wallState = chamber.getState();
-    expect(wallState.apertureCount).toBe(1);
-    expect(wallState.shaftCount).toBe(1);
-    expect(wallState.drawCalls).toBe(4);
 
     chamber.dispose();
     expect(scene.children).toHaveLength(0);

@@ -450,13 +450,14 @@ export type FlowPolarity = "hyphae" | "gentle" | "outward" | "off";
 export const FLOW_POLARITIES: readonly FlowPolarity[] = ["hyphae", "gentle", "outward", "off"];
 
 /**
- * Architectural 3D room cutaway style matching the World Map's shape primitive (2026-12-07): `"terrarium"` (default,
- * collimated World Map sky shafts + shadow floor), `"drafting"`, `"plinth"`, `"open-horizon"`, or `"off"`.
+ * Architectural 3D room cutaway mode matching the World Map's shape primitive (2026-12-07): `"terrarium"` (settled
+ * default: matte shadow floor, back-face-culled World Map walls, collimated sky light shafts, and clickable wall doors
+ * back outside to the World Map) or `"off"`.
  */
-export type ChamberStyleChoice = "terrarium" | "drafting" | "plinth" | "open-horizon" | "off";
+export type ChamberStyleChoice = "terrarium" | "off";
 
-/** Every Chamber style choice, the default first, in the order the control offers them. */
-export const CHAMBER_STYLE_CHOICES: readonly ChamberStyleChoice[] = ["terrarium", "drafting", "plinth", "open-horizon", "off"];
+/** Every Chamber choice, the default first, in the order the control offers them. */
+export const CHAMBER_STYLE_CHOICES: readonly ChamberStyleChoice[] = ["terrarium", "off"];
 
 /**
  * How the 2D camera meets a fresh subject: at reading size, at reading size and then on the neighbours, or on the
@@ -650,9 +651,11 @@ export interface ForceGraphTuning {
   structureLines: StructureLines;
   /** Independent frostedness of veiled directory and cluster membranes (`0` = clear glass, `0.65` = etched frost, `1` = heavy frost, 2026-12-06). */
   veilFrost: number;
-  /** 3D Flow apical/basal polarity & outward doorway pull regime (defaults to `FLOW_POLARITIES[0]` = `"hyphae"`, 2026-12-07). */
+  /** 3D Flow apical/basal polarity regime (defaults to `FLOW_POLARITIES[0]` = `"hyphae"`, 2026-12-07). */
   flowPolarity: FlowPolarity;
-  /** Architectural 3D World-Primitive chamber variation (defaults to `CHAMBER_STYLE_CHOICES[0]` = `"terrarium"`, 2026-12-07). */
+  /** How strongly exterior doorways pull their branches outward toward the chamber walls in 3D Flow (`0` = off, default `1.5`, 2026-12-07). */
+  doorPull: number;
+  /** Architectural 3D World-Primitive chamber mode (defaults to `CHAMBER_STYLE_CHOICES[0]` = `"terrarium"`, 2026-12-07). */
   chamberStyle: ChamberStyleChoice;
 }
 

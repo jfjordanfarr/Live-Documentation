@@ -6,7 +6,7 @@ import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
 import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
-import { FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
+import { DEFAULT_DOOR_PULL, FLOW_POLARITY_PRESETS, MAX_DOOR_PULL, type SpatialNodePolarity } from "./forceGraphPolarity";
 
 const node = (id: string, symbols: number): SpatialNode => ({ id, publicSymbols: Array.from({ length: symbols }, (_, index) => `symbol${index}`) });
 const separation = (nodes: SpatialNode[]): number => Math.hypot(nodes[0].x! - nodes[1].x!, nodes[0].y! - nodes[1].y!, nodes[0].z! - nodes[1].z!);
@@ -1365,9 +1365,40 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
 
     const offField = spatialFieldOf(tree.slice(1), [{ source: "door.cs", target: "base.cs", count: 2 }], tuning, "flow", undefined, [], undefined, {
       of: n => polMap.get(n.id),
-      settings: FLOW_POLARITY_PRESETS.off
+      settings: { ...FLOW_POLARITY_PRESETS.off, doorPull: 0 }
     });
     expect(offField.polarity).toBeUndefined();
+
+    // Door Pull works independently even when Flow Polarity is "off" (via settings.doorPull OR tuning.doorPull).
+    const offWithPull = spatialFieldOf(
+      tree.slice(1),
+      [{ source: "door.cs", target: "base.cs", count: 2 }],
+      { ...tuning, doorPull: DEFAULT_DOOR_PULL } as ForceGraphTuning,
+      "flow",
+      undefined,
+      [],
+      undefined,
+      { of: n => polMap.get(n.id), settings: FLOW_POLARITY_PRESETS.off }
+    );
+    expect(offWithPull.polarity).toBeDefined();
+    expect(offWithPull.polarity!.verticalStiffness).toBe(0);
+    expect(offWithPull.polarity!.gravityYScale).toBe(1);
+    expect(offWithPull.polarity!.outwardCoeff).toBeGreaterThan(0);
+
+    // doorPull === 0 completely disables outward door tug even under hyphae/outward presets.
+    const hyphaeNoDoorPull = spatialFieldOf(
+      tree.slice(1),
+      [{ source: "door.cs", target: "base.cs", count: 2 }],
+      { ...tuning, doorPull: 0 } as ForceGraphTuning,
+      "flow",
+      undefined,
+      [],
+      undefined,
+      { of: n => polMap.get(n.id), settings: FLOW_POLARITY_PRESETS.outward }
+    );
+    expect(hyphaeNoDoorPull.polarity).toBeDefined();
+    expect(hyphaeNoDoorPull.polarity!.verticalStiffness).toBeGreaterThan(0);
+    expect(hyphaeNoDoorPull.polarity!.outwardCoeff).toBe(0);
   });
 
   it("stratifies a Flow graph vertically and pushes doors outward while settling cleanly to still === true", () => {
@@ -1467,5 +1498,82 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
     expect(meanDoorY).toBeGreaterThan(trunkY + 120);
     expect(Math.abs(meanTestY - meanDoorY)).toBeLessThan(120);
     expect(meanTestY).toBeGreaterThan(trunkY + 80);
+  });
+
+  it("spreads doors and dependency arms monotonically as Door Pull rises from 0 to 6, works with Flow Polarity off, and supports motionForce doorPull callback", () => {
+    // 20-node multi-tier graph: 6 exterior doors -> 8 services -> 6 basal foundations.
+    const nodes: SpatialNode[] = [
+      ...Array.from({ length: 6 }, (_, i) => node(`door-${i}.ts`, 3)),
+      ...Array.from({ length: 8 }, (_, i) => node(`svc-${i}.ts`, 4)),
+      ...Array.from({ length: 6 }, (_, i) => node(`base-${i}.ts`, 6))
+    ];
+    const edges: SpatialLink[] = [
+      ...Array.from({ length: 6 }, (_, i) => ({ source: `door-${i}.ts`, target: `svc-${i % 8}.ts`, count: 2 })),
+      ...Array.from({ length: 6 }, (_, i) => ({ source: `door-${i}.ts`, target: `svc-${(i + 2) % 8}.ts`, count: 1 })),
+      ...Array.from({ length: 8 }, (_, i) => ({ source: `svc-${i}.ts`, target: `base-${i % 6}.ts`, count: 2 })),
+      ...Array.from({ length: 8 }, (_, i) => ({ source: `svc-${i}.ts`, target: `base-${(i + 1) % 6}.ts`, count: 2 }))
+    ];
+    const polMap = new Map<string, SpatialNodePolarity>([
+      ...Array.from({ length: 6 }, (_, i): [string, SpatialNodePolarity] => [`door-${i}.ts`, { vertical: 0.9, outward: 0.95, door: 1 }]),
+      ...Array.from({ length: 8 }, (_, i): [string, SpatialNodePolarity] => [`svc-${i}.ts`, { vertical: 0.05, outward: 0, door: 0 }]),
+      ...Array.from({ length: 6 }, (_, i): [string, SpatialNodePolarity] => [`base-${i}.ts`, { vertical: -0.9, outward: 0, door: 0 }])
+    ]);
+
+    const measure = (preset: keyof typeof FLOW_POLARITY_PRESETS, dp: number) => {
+      const settled = easeSpatialLayout(nodes, edges, tuning, "flow", {
+        reveal: { asked: new Set(nodes.map(n => n.id)) },
+        polarity: { of: n => polMap.get(n.id), settings: { ...FLOW_POLARITY_PRESETS[preset], doorPull: dp } }
+      });
+      expect(settled.still).toBe(true);
+      const cx = settled.nodes.reduce((s, n) => s + n.x!, 0) / settled.nodes.length;
+      const cz = settled.nodes.reduce((s, n) => s + n.z!, 0) / settled.nodes.length;
+      let diamXZ = 0;
+      for (let i = 0; i < settled.nodes.length; i++) {
+        for (let j = i + 1; j < settled.nodes.length; j++) {
+          diamXZ = Math.max(diamXZ, Math.hypot(settled.nodes[i].x! - settled.nodes[j].x!, settled.nodes[i].z! - settled.nodes[j].z!));
+        }
+      }
+      const rAll = settled.nodes.reduce((s, n) => s + Math.hypot(n.x! - cx, n.z! - cz), 0) / settled.nodes.length;
+      const rDoor = settled.nodes.slice(0, 6).reduce((s, n) => s + Math.hypot(n.x! - cx, n.z! - cz), 0) / 6;
+      return { diamXZ, rRatio: rDoor / rAll };
+    };
+
+    const hyphaeRuns = [0, DEFAULT_DOOR_PULL, 3, MAX_DOOR_PULL].map(dp => measure("hyphae", dp));
+    expect(hyphaeRuns[1].diamXZ).toBeGreaterThan(hyphaeRuns[0].diamXZ * 1.15);
+    expect(hyphaeRuns[2].diamXZ).toBeGreaterThan(hyphaeRuns[1].diamXZ * 1.15);
+    expect(hyphaeRuns[3].diamXZ).toBeGreaterThan(hyphaeRuns[2].diamXZ * 1.2);
+    expect(hyphaeRuns[1].rRatio).toBeGreaterThan(hyphaeRuns[0].rRatio + 0.15);
+    expect(hyphaeRuns[3].rRatio).toBeGreaterThan(hyphaeRuns[1].rRatio);
+
+    // Flow Polarity "off" still spreads strongly when doorPull > 0!
+    const offZero = measure("off", 0);
+    const offStrong = measure("off", 3);
+    expect(offStrong.diamXZ).toBeGreaterThan(offZero.diamXZ * 1.3);
+    expect(offStrong.rRatio).toBeGreaterThan(offZero.rRatio + 0.15);
+
+    // motionForce accepts doorPull callback independently even when polaritySettings returns "off".
+    const liveNodes = nodes.map(n => ({ ...n }));
+    const liveLinks = edges.map(l => ({ ...l }));
+    const sim = forceSimulation(liveNodes, 3).stop();
+    let livePull = 0;
+    const mf = motionForce<SpatialNode>({
+      tuning: () => tuning,
+      layout: () => "flow",
+      links: () => liveLinks,
+      strength: () => 1,
+      polarity: n => polMap.get(n.id),
+      polaritySettings: () => FLOW_POLARITY_PRESETS.off,
+      doorPull: () => livePull
+    });
+    sim.force("motion", mf);
+    mf.wake("unfold");
+    for (let t = 0; t < 1500 && !mf.still; t++) sim.tick();
+    const spanAtZero = sizeOf(liveNodes);
+    livePull = 4;
+    mf.invalidate();
+    mf.wake("unfold");
+    for (let t = 0; t < 1500 && !mf.still; t++) sim.tick();
+    expect(mf.still).toBe(true);
+    expect(sizeOf(liveNodes)).toBeGreaterThan(spanAtZero * 1.25);
   });
 });

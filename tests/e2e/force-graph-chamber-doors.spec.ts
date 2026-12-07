@@ -1,0 +1,294 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { PerspectiveCamera, Scene } from "three";
+
+import { observeGraph, renderedNodes } from "./force-graph-observation";
+
+/**
+ * Turn 9 (2026-12-07) Terrarium chamber, under-floor upward look, Door Pull slider,
+ * and interactive wall-door exit back outside to the World Map.
+ */
+test.use({ viewport: { width: 1280, height: 800 } });
+
+interface ChamberApertureSnapshot {
+  anchor: readonly [number, number, number];
+  normal: readonly [number, number, number];
+  width: number;
+  height: number;
+  fileIds: readonly string[];
+}
+
+interface ChamberStateSnapshot {
+  style: string;
+  shape: string;
+  visible: boolean;
+  interactive: boolean;
+  hoveredAperture: number;
+  apertureCount: number;
+}
+
+type ChamberSceneWindow = Window & {
+  renderedGraph?: {
+    scene: Scene & {
+      userData: {
+        spatialPick?: (x: number, y: number) => string | null;
+        spatialChamber?: {
+          getState: () => ChamberStateSnapshot;
+          getApertures: () => readonly ChamberApertureSnapshot[];
+        };
+      };
+    };
+    camera: PerspectiveCamera;
+  };
+};
+
+async function waitSpatialAtRest(page: Page): Promise<void> {
+  await page.waitForFunction(() => Boolean((window as unknown as ChamberSceneWindow).renderedGraph), undefined, { timeout: 45_000 });
+  await expect.poll(async () => page.evaluate(() => {
+    const map = document.getElementById("graph-svg");
+    return map?.getAttribute("aria-busy") === "false" && !map.dataset.building;
+  }), { timeout: 60_000, intervals: [150] }).toBe(true);
+  await page.mouse.move(4, 4);
+  await page.mouse.move(8, 8);
+}
+
+async function cameraPolar(page: Page): Promise<{ polarDeg: number; upY: number; camY: number }> {
+  return page.evaluate(() => {
+    const { camera, scene } = (window as unknown as ChamberSceneWindow).renderedGraph!;
+    // Derive orbit polar angle from the camera's forward look ray (`dot(-forward, +Y) = cos(polar)`).
+    const look = { x: -camera.matrixWorld.elements[8], y: -camera.matrixWorld.elements[9], z: -camera.matrixWorld.elements[10] };
+    const len = Math.hypot(look.x, look.y, look.z) || 1;
+    // Camera vector from target to eye is `-look`; its angle from `+Y` is `acos((-look.y)/len)`.
+    const cosPolar = Math.max(-1, Math.min(1, -look.y / len));
+    void scene;
+    return {
+      polarDeg: (Math.acos(cosPolar) * 180) / Math.PI,
+      upY: camera.up.y,
+      camY: camera.position.y
+    };
+  });
+}
+
+async function horizontalSpan(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const { scene } = (window as unknown as ChamberSceneWindow).renderedGraph!;
+    const points: Array<{ x: number; z: number }> = [];
+    const seen = new Set<string>();
+    scene.traverse((obj) => {
+      const batch = (obj as { userData?: { spatialBatch?: { kind: string; entries: Array<{ enabled: boolean; data: { id?: string; x?: number; z?: number } }> } } }).userData?.spatialBatch;
+      if (!batch || batch.kind !== "nodes") return;
+      for (const entry of batch.entries) {
+        if (!entry.data.id || seen.has(entry.data.id)) continue;
+        if (typeof entry.data.x === "number" && typeof entry.data.z === "number") {
+          seen.add(entry.data.id);
+          points.push({ x: entry.data.x, z: entry.data.z });
+        }
+      }
+    });
+    let maxDist = 0;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const d = Math.hypot(points[i].x - points[j].x, points[i].z - points[j].z);
+        if (d > maxDist) maxDist = d;
+      }
+    }
+    return maxDist;
+  });
+}
+
+async function findClickableAperturePoint(page: Page): Promise<{ x: number; y: number; index: number } | null> {
+  return page.evaluate(() => {
+    const win = window as unknown as ChamberSceneWindow;
+    const rg = win.renderedGraph;
+    const chamber = rg?.scene.userData.spatialChamber;
+    const pickNode = rg?.scene.userData.spatialPick;
+    const canvas = document.querySelector("#graph-svg canvas");
+    if (!rg || !chamber || !pickNode || !canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const { camera } = rg;
+    camera.updateMatrixWorld();
+    const camPos = camera.position;
+    const apertures = chamber.getApertures();
+
+    const project = (wx: number, wy: number, wz: number): { x: number; y: number; ndcZ: number } => {
+      const e = camera.matrixWorldInverse.elements;
+      const vx = e[0] * wx + e[4] * wy + e[8] * wz + e[12];
+      const vy = e[1] * wx + e[5] * wy + e[9] * wz + e[13];
+      const vz = e[2] * wx + e[6] * wy + e[10] * wz + e[14];
+      const p = camera.projectionMatrix.elements;
+      const cx = p[0] * vx + p[4] * vy + p[8] * vz + p[12];
+      const cy = p[1] * vx + p[5] * vy + p[9] * vz + p[13];
+      const cz = p[2] * vx + p[6] * vy + p[10] * vz + p[14];
+      const cw = p[3] * vx + p[7] * vy + p[11] * vz + p[15];
+      const invW = cw !== 0 ? 1 / cw : 1;
+      const ndcX = cx * invW;
+      const ndcY = cy * invW;
+      return {
+        x: rect.left + (ndcX + 1) * 0.5 * rect.width,
+        y: rect.top + (1 - ndcY) * 0.5 * rect.height,
+        ndcZ: cz * invW
+      };
+    };
+
+    const offsets: ReadonlyArray<readonly [number, number]> = [
+      [0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22], [0.25, 0.2], [-0.25, -0.2]
+    ];
+    for (let i = 0; i < apertures.length; i++) {
+      const ap = apertures[i];
+      const dx = camPos.x - ap.anchor[0];
+      const dy = camPos.y - ap.anchor[1];
+      const dz = camPos.z - ap.anchor[2];
+      if (ap.normal[0] * dx + ap.normal[1] * dy + ap.normal[2] * dz <= 0) continue;
+      // Local tangent axes on the vertical wall plane: right = (+Y) x normal.
+      const rx = ap.normal[2];
+      const rz = -ap.normal[0];
+      const rLen = Math.hypot(rx, rz) || 1;
+      const ux = rx / rLen;
+      const uz = rz / rLen;
+      for (const [ou, ov] of offsets) {
+        const wx = ap.anchor[0] + ux * (ou * ap.width);
+        const wy = ap.anchor[1] + ov * ap.height;
+        const wz = ap.anchor[2] + uz * (ou * ap.width);
+        const screen = project(wx, wy, wz);
+        if (screen.ndcZ < -1 || screen.ndcZ > 1) continue;
+        if (screen.x <= rect.left + 12 || screen.x >= rect.right - 12 || screen.y <= rect.top + 12 || screen.y >= rect.bottom - 12) continue;
+        if (document.elementFromPoint(screen.x, screen.y) !== canvas) continue;
+        if (pickNode(screen.x, screen.y) !== null) continue;
+        return { x: screen.x, y: screen.y, index: i };
+      }
+    }
+    return null;
+  });
+}
+
+test("under-floor orbit lets the reader look upward past the horizon up to 125 degrees while staying strictly upright", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(String(err)));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+
+  await observeGraph(page);
+  await page.goto("/samples/estate/?view=local&mode=3d&layout=flow");
+  await waitSpatialAtRest(page);
+
+  const before = await cameraPolar(page);
+  expect(before.polarDeg).toBeLessThan(88);
+  expect(before.upY).toBe(1);
+
+  const canvasBox = (await page.locator("#graph-svg canvas").boundingBox())!;
+  const startX = canvasBox.x + canvasBox.width * 0.5;
+  const startY = canvasBox.y + canvasBox.height * 0.78;
+  // Drag upward repeatedly in empty canvas space to dip the camera beneath floorY looking up.
+  for (let pass = 0; pass < 3; pass++) {
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX, canvasBox.y + canvasBox.height * 0.14, { steps: 14 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+  }
+  await page.waitForTimeout(400);
+
+  const after = await cameraPolar(page);
+  expect(after.polarDeg, "orbit dips below the 90-degree horizon to look upward from underneath").toBeGreaterThan(96);
+  expect(after.polarDeg, "polar angle clamps cleanly at 125 degrees without flipping").toBeLessThanOrEqual(126.5);
+  expect(after.upY, "camera up vector remains strictly upright +Y").toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("settled Terrarium chamber options and live Door Pull slider visibly spread 3D Flow layout", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(String(err)));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+
+  await observeGraph(page);
+  await page.goto("/samples/estate/?view=local&mode=3d&layout=flow");
+  await waitSpatialAtRest(page);
+
+  await page.getByRole("button", { name: /^Layout tuning/ }).click();
+  await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
+
+  const chamberSelect = page.locator("#tuning-force-chamber-style");
+  await expect(chamberSelect).toHaveValue("terrarium");
+  expect(await chamberSelect.locator("option").evaluateAll(opts => opts.map(o => (o as HTMLOptionElement).value))).toEqual(["terrarium", "off"]);
+
+  const doorPull = page.locator("#tuning-force-door-pull");
+  await expect(doorPull).toHaveValue("1.5");
+
+  await doorPull.evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = "0";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await waitSpatialAtRest(page);
+  const spanZero = await horizontalSpan(page);
+
+  await doorPull.evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = "5";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await waitSpatialAtRest(page);
+  const spanFive = await horizontalSpan(page);
+
+  expect((await renderedNodes(page)).length).toBeGreaterThan(2);
+  expect(spanFive, `Door Pull 5 (${spanFive.toFixed(1)}) should visibly spread the graph beyond Door Pull 0 (${spanZero.toFixed(1)})`).toBeGreaterThan(spanZero * 1.18);
+  expect(errors).toEqual([]);
+});
+
+test("Terrarium wall doors hover with an Outside tooltip and click straight back to the World Map, while non-boarded scans stay non-interactive", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(String(err)));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+
+  await observeGraph(page);
+  await page.goto("/samples/estate/?view=local&mode=3d&layout=flow");
+  await waitSpatialAtRest(page);
+
+  const state = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.scene.userData.spatialChamber!.getState());
+  expect(state.style).toBe("terrarium");
+  expect(state.interactive).toBe(true);
+  expect(state.apertureCount).toBeGreaterThan(0);
+
+  const hit = await findClickableAperturePoint(page);
+  expect(hit, "at least one inward-facing Terrarium wall door is visible and unobstructed").not.toBeNull();
+
+  // Hovering the wall door highlights it, shows the hand cursor, and names the outside World Map destination.
+  await page.mouse.move(hit!.x - 24, hit!.y - 18);
+  await page.mouse.move(hit!.x, hit!.y);
+  await page.waitForTimeout(250);
+
+  await expect(page.locator("#graph-svg")).toHaveAttribute("data-pressable-node", "true");
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector("#graph-svg canvas")!).cursor)).toBe("pointer");
+  const tooltip = page.locator(".spatial-door-tooltip");
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveText(/^Outside → .+/);
+  const hoveredIdx = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.scene.userData.spatialChamber!.getState().hoveredAperture);
+  expect(hoveredIdx).toBe(hit!.index);
+
+  // Dragging across a wall door orbits the camera without exiting to the World Map.
+  await page.mouse.down();
+  await page.mouse.move(hit!.x + 48, hit!.y, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  await expect(page.locator("#view-map")).toBeVisible();
+
+  // Re-locate an unobstructed visible wall door after the slight orbit and click cleanly to step outside.
+  const hitAfterDrag = await findClickableAperturePoint(page);
+  expect(hitAfterDrag, "an unobstructed wall door remains reachable after orbiting").not.toBeNull();
+  await page.mouse.move(hitAfterDrag!.x - 10, hitAfterDrag!.y - 10);
+  await page.mouse.move(hitAfterDrag!.x, hitAfterDrag!.y);
+  await page.waitForTimeout(200);
+  await page.mouse.click(hitAfterDrag!.x, hitAfterDrag!.y);
+
+  await expect(page.locator("#view-world")).toBeVisible({ timeout: 15_000 });
+  await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 15_000 });
+  await expect(page.locator("#view-world .world-evidence")).toHaveClass(/pinned/);
+
+  // A scan without a World Map board must NOT promise clickable wall doors.
+  await page.goto("/samples/tidepool/?view=local&mode=3d&layout=flow");
+  await waitSpatialAtRest(page);
+  const noBoardState = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.scene.userData.spatialChamber!.getState());
+  expect(noBoardState.interactive).toBe(false);
+  await expect(page.locator(".spatial-door-tooltip")).toBeHidden();
+  expect(errors).toEqual([]);
+});

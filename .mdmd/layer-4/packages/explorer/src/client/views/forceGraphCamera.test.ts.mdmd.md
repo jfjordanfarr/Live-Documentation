@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphCamera.test.ts`
-- File Bytes: 12030
-- Generated At: 2026-12-07T19:31:20.072Z
+- File Bytes: 12168
+- Generated At: 2026-12-07T22:16:45.846Z
 
 ## Authored
 ### Purpose
@@ -32,7 +32,6 @@ _No public symbols detected_
 - [`forceGraphCamera.screenAnchorTranslation`](./forceGraphCamera.ts.mdmd.md#symbol-screenanchortranslation)
 - [`forceGraphCamera.spatialRestCameraPosition`](./forceGraphCamera.ts.mdmd.md#symbol-spatialrestcameraposition)
 - [`forceGraphCamera.wheelZoomCamera`](./forceGraphCamera.ts.mdmd.md#symbol-wheelzoomcamera)
-- [`projection.MIN_ELEVATION`](./worldMap/projection.ts.mdmd.md#symbol-min_elevation)
 - [`projection.REST_ELEVATION`](./worldMap/projection.ts.mdmd.md#symbol-rest_elevation)
 - `three` - `PerspectiveCamera`, `Vector3`
 - `vitest` - `describe`, `expect`, `it`

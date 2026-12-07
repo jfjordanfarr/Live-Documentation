@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- File Bytes: 10650
-- Generated At: 2026-12-07T19:31:19.616Z
+- File Bytes: 10674
+- Generated At: 2026-12-07T22:16:45.384Z
 
 ## Authored
 ### Purpose

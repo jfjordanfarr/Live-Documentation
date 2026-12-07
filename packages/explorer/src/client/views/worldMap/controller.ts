@@ -1945,6 +1945,24 @@ export class WorldMapController {
     this.sayPinnedThing();
   }
 
+  /**
+   * Fits the board cleanly and pins a drawn exterior door (falling back to its piece when the door has no drawn wall
+   * port), opening its detail panel when stepping back outside from the 3D Local Map through a wall door.
+   */
+  focusExternal(target: { pieceName: string; doorKey?: string }): void {
+    this.hover = null;
+    this.fit();
+    const { width, height } = this.viewport();
+    this.lastPointer = [width * 0.55, height * 0.4];
+    if (target.doorKey && this.doors.some((door) => door.key === target.doorKey)) {
+      this.pin({ kind: "door", id: target.doorKey });
+      return;
+    }
+    if (this.model.pieces.some((piece) => piece.name === target.pieceName)) {
+      this.pin({ kind: "piece", id: target.pieceName });
+    }
+  }
+
   /** Draws the pinned panel again where a setting has changed what it offers (Tuning's Way Down). */
   redrawPanel(): void {
     this.evidence.dataset.pin = "";

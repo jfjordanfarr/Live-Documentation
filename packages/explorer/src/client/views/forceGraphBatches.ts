@@ -950,7 +950,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       if (f.doorway > 0 && f.alpha > 0.01) {
-        unitDoors.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, opacity: f.alpha });
+        unitDoors.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, opacity: f.alpha, fileId: f.id });
       }
       if (f.hollow || f.alpha <= 0.35) continue;
       uHash += Math.fround(f.x) * 1.13 + Math.fround(f.y) * 2.37 + Math.fround(f.z) * 3.71;
@@ -1101,7 +1101,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const isDoor = doorwayFlags[i] > 0;
       if (nodes.enabled[i]) {
         if (isDoor && opacity > 0.01) {
-          doorways.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius, opacity });
+          doorways.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius, opacity, fileId: entry.data.id });
         }
         if (!wrappedSet.has(entry.data.id)) {
           bodies.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius, opacity, doorway: isDoor });
