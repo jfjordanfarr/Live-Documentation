@@ -1,4 +1,4 @@
-import { AmbientLight, DirectionalLight, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+import { AmbientLight, DirectionalLight, HemisphereLight, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { TrackballControls } from "three/addons/controls/TrackballControls.js";
 
 import { activePalette } from "../palette";
@@ -7,6 +7,7 @@ import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import type { CameraPoint } from "./forceGraphCamera";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
+import { spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type WorldSky } from "./forceGraphLighting";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
@@ -44,8 +45,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private revision = 0;
   private readonly paint: { render(): void };
   private appearance = 0;
-  private readonly ambient = new AmbientLight(undefined, Math.PI);
-  private readonly directional = new DirectionalLight(undefined, .6 * Math.PI);
+  private readonly ambient = new AmbientLight(undefined, 0.58 * Math.PI);
+  private readonly hemisphere = new HemisphereLight(undefined, undefined, 0.4 * Math.PI);
+  private readonly directional = new DirectionalLight(undefined, 0.78 * Math.PI);
+  private sky: WorldSky = "sun";
+  private readonly skyObserver: MutationObserver | null = null;
   private pendingData = false;
   private viewWidth = 1;
   private viewHeight = 1;
@@ -58,9 +62,16 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.gpu.setPixelRatio(Math.min(2, window.devicePixelRatio));
     this.wrapper.append(this.gpu.domElement);
     this.eye.position.z = 1000;
-    this.world.add(this.ambient, this.directional);
-    this.paintGround();
+    this.world.add(this.ambient, this.hemisphere, this.directional);
     this.buffers = createSpatialBuffers(this.world, options.style, this.gpu);
+    this.sky = typeof document !== "undefined" ? worldSkyFromDataset(document.documentElement.dataset.worldSky) : "sun";
+    this.paintGround();
+    if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
+      this.skyObserver = new MutationObserver(() => {
+        this.setWorldSky(worldSkyFromDataset(document.documentElement.dataset.worldSky));
+      });
+      this.skyObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-sky"] });
+    }
     // What a press at a point of the page would take, by the picker a press uses, for whoever observes the scene as the
     // browser cases do; it changes nothing (2026-11-20, so that a case need not compute the pick a second time).
     this.world.userData.spatialPick = (clientX: number, clientY: number): string | null => this.nodeAt(clientX, clientY)?.id ?? null;
@@ -156,14 +167,42 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.pendingData = true; this.appearance++;
   }
 
+  /** Active World Map sky (`"sun"` or `"moon"`) driving overhead directional tint and doorway catchlight. */
+  worldSky(): WorldSky { return this.sky; }
+  /** Switch the World Map sky (`"sun"` or `"moon"`), repainting the 3D light rig and doorway shader uniforms. */
+  setWorldSky(sky: WorldSky): this {
+    if (sky === this.sky) return this;
+    this.sky = sky;
+    this.paintGround();
+    this.appearance++;
+    return this;
+  }
+  /**
+   * Override the dark-palette cluster-emitted bounce lights (e.g. from explicit Leiden communities),
+   * or pass `null` to return to automatic settled-position cluster light extraction.
+   */
+  setClusterLights(lights: readonly ClusterBounceLight[] | null): this {
+    this.buffers.setClusterLights(lights);
+    this.appearance++;
+    return this;
+  }
   /** Re-read visual accessors on the next draw without advancing layout. */
   invalidateAppearance(): void { this.buffers.invalidateAppearance(); this.appearance++; }
   /** Draws the scene again in the palette in force: its ground, its lights, the skins' colours and every accessor, nothing moved. */
   repaint(): void { this.paintGround(); this.buffers.recolour(); this.invalidateAppearance(); }
-  /** The palette's ground and lights. */
+  /** The palette's ground and three-part light rig (ambient, hemisphere sky/ground bounce, and overhead directional key). */
   private paintGround(): void {
-    const { scene } = activePalette();
-    this.gpu.setClearColor(scene.ground, 1); this.ambient.color.set(scene.ambientLight); this.directional.color.set(scene.directionalLight);
+    const rig = spatialLightRig(activePalette(), this.sky);
+    this.gpu.setClearColor(rig.clearColor, 1);
+    this.ambient.color.set(rig.ambientColor);
+    this.ambient.intensity = rig.ambientIntensity;
+    this.hemisphere.color.set(rig.hemisphereSkyColor);
+    this.hemisphere.groundColor.set(rig.hemisphereGroundColor);
+    this.hemisphere.intensity = rig.hemisphereIntensity;
+    this.directional.color.set(rig.directionalColor);
+    this.directional.intensity = rig.directionalIntensity;
+    this.directional.position.set(rig.directionalPosition[0], rig.directionalPosition[1], rig.directionalPosition[2]);
+    this.buffers.setWorldSky(this.sky);
   }
   /** Read or replace the node colour accessor without changing layout. */
   nodeColor(): (node: N) => string;
@@ -192,6 +231,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   nodeChanged(read: (node: N) => boolean): this { this.options.style.changed = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for whether a sphere draws as a hollow outline (unsupported files, 2026-12-05). */
   nodeHollow(read: (node: N) => boolean): this { this.options.style.hollow = read; this.invalidateAppearance(); return this; }
+  /** Replace the rule for whether a sphere wears World Map sky doorway illumination (2026-12-07). */
+  nodeDoorway(read: (node: N) => boolean): this { this.options.style.doorway = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for the marks of its backing a sphere wears, its rim and its rings (the trial of 2026-11-27). */
   nodeBacking(read: (node: N) => SphereBacking): this { this.options.style.backing = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for whether a sphere stays exempt from distant aerial-perspective depth fog (2026-11-25). */
@@ -299,4 +340,9 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   }
   /** Close the wire tooltip. */
   hideWire(): void { this.tooltip.hidden = true; }
+  /** Disconnect observers and release GPU buffers owned by this renderer. */
+  dispose(): void {
+    this.skyObserver?.disconnect();
+    this.buffers.dispose();
+  }
 }

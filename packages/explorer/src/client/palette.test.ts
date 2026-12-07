@@ -282,6 +282,12 @@ describe("a valid palette", () => {
       expect(palette.hasDocs.mark, `${name} hasDocs.mark matches kind.document`).toBe(palette.kind.document);
     }
   });
+
+  it("keeps Paper's 3D stage calmer than its page chrome and carries warm paper light tokens", () => {
+    expect(luminance(PAPER.scene.ground)).toBeLessThan(luminance(PAPER.ground.raised));
+    expect(PAPER.scene.ambientLight).not.toBe(TODAY.scene.ambientLight);
+    expect(PAPER.scene.directionalLight).not.toBe(TODAY.scene.directionalLight);
+  });
 });
 
 describe("changing the palette", () => {

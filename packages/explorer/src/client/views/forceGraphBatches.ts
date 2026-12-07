@@ -7,6 +7,7 @@ import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, spatialKindStyleIn, type Marble } from "./forceGraphAppearance";
 import { BACKING_GAP_LINES, BACKING_GLOW_LINES, backingLine, backingRingCode, backingStrength, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
+import { applySpatialLightingUniforms, computeClusterLights, createSpatialLightingUniforms, hasExternalDoorway, SPATIAL_LIGHTING_FRAGMENT, SPATIAL_LIGHTING_FRAGMENT_PARS, SPATIAL_LIGHTING_VERTEX, SPATIAL_LIGHTING_VERTEX_PARS, uploadClusterLights, type ClusterBounceLight, type ClusterLightBody, type WorldSky } from "./forceGraphLighting";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
@@ -65,6 +66,8 @@ export interface SpatialDrawBatch<T> {
   changed?: Float32Array;
   /** Whether each sphere draws as a hollow outline (unsupported files, 2026-12-05), in membership order. */
   hollow?: Uint8Array;
+  /** Whether each sphere carries an external World Map doorway (2026-12-07), in membership order. */
+  doorway?: Uint8Array;
   /** Whether each instance is exempt from distant aerial-perspective depth fog (2026-11-25), in membership order. */
   fogExempt?: Uint8Array;
 }
@@ -94,6 +97,8 @@ export interface SpatialDrawStyle<N, L> {
   changed?: (node: N) => boolean;
   /** Whether a sphere draws as a hollow outline rather than a solid ball (unsupported files, 2026-12-05). */
   hollow?: (node: N) => boolean;
+  /** Whether a sphere carries an external World Map doorway (defaults to reading `node.publicSymbolsExtended`, 2026-12-07). */
+  doorway?: (node: N) => boolean;
   /**
    * The marks of its backing a sphere wears (the trial of 2026-11-27, `forceGraphBackingMarks.ts`): the documentation's rim
    * on its silhouette, drawn unless it wears the history's, and its rings outside it, held in pixels on screen and drawn
@@ -162,6 +167,8 @@ export interface SpatialWrapperUnit {
   marble?: Marble;
   /** An unsupported file drawn as a hollow outline cell inside a shell (2026-12-05). */
   hollow?: boolean;
+  /** Whether a file inside a shell serves an external World Map doorway (2026-12-07). */
+  doorway?: boolean;
   /** Semantic `#rrggbb` tint for a veiled directory or cluster bag, derived from `activePalette().kind` (2026-12-06). */
   veilTint?: string;
   /** Hidden interior dot summary for CPU-baked frosted-marble texture atlas rendering (2026-12-06). */
@@ -175,11 +182,23 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const sphereColours = { uMarbleOffers: { value: new Color() }, uMarbleUses: { value: new Color() }, uChanged: { value: new Color() }, uDocumented: { value: new Color() } };
   // The backing rings' two colours (2026-11-27), as the skins' are: their own channels, which an unlit shader writes as they are.
   const backingColours = { uTests: { value: new Vector3() }, uDocs: { value: new Vector3() } };
-  // Aerial-perspective depth fog uniforms for free spheres (`nodes`, 2026-11-25): blends distant non-exempt spheres
-  // gently toward `scene.ground` so foreground subjects stand out from background clutter.
-  const fogUniforms = { uSceneGround: { value: new Color() }, uFogNear: { value: 900 }, uFogFar: { value: 2850 } };
+  // Aerial-perspective depth fog uniforms for free spheres and wires (`nodes`, `lines`, 2026-11-25): blends distant
+  // non-exempt geometry gently toward `scene.ground`, with light-ground wire clarity calibration (2026-12-07).
+  const fogUniforms = { uSceneGround: { value: new Color() }, uFogNear: { value: 900 }, uFogFar: { value: 2850 }, uGroundLight: { value: 0 } };
+  // Spatial perspective lighting uniforms shared by free spheres and contained shell files (2026-12-07):
+  // Paper stage-bounce sheen, World Map sky doorway apical catchlight, and dark-ground cluster bounce emitters.
+  const lightingUniforms = createSpatialLightingUniforms();
+  let worldSky: WorldSky = "sun";
+  let explicitClusterLights: readonly ClusterBounceLight[] | null = null;
+  let computedClusterLights: ClusterBounceLight[] = [];
+  let lightRevision = 0;
+  let lastLightSignature = "";
+  let lastLightComputeAt = -Infinity;
+  let clusterLightsPending = false;
+  let lastLightGround = false;
   const paintSpheres = (): void => {
-    const { role, history, scene: scenePalette, hasTests, hasDocs } = activePalette();
+    const palette = activePalette();
+    const { role, history, scene: scenePalette, hasTests, hasDocs } = palette;
     sphereColours.uMarbleOffers.value.set(role.offers);
     sphereColours.uMarbleUses.value.set(role.uses);
     sphereColours.uChanged.value.set(history.changed);
@@ -187,36 +206,42 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     backingColours.uTests.value.set(...unitChannels(hasTests.mark));
     backingColours.uDocs.value.set(...unitChannels(hasDocs.mark));
     fogUniforms.uSceneGround.value.set(scenePalette.ground);
+    const rig = applySpatialLightingUniforms(lightingUniforms, palette, worldSky);
+    fogUniforms.uGroundLight.value = rig.lightGround ? 1 : 0;
+    lastLightGround = rig.lightGround;
+    uploadClusterLights(lightingUniforms, explicitClusterLights ?? computedClusterLights, rig.lightGround);
   };
   paintSpheres();
   /**
    * A transparent instanced material whose alpha each instance carries; a lit one that `marbled` may draw its spheres as
-   * marbles (2026-11-17) and draws the history change rim in `uChanged` (2026-11-24), the marble pattern standing in the
-   * unit sphere the geometry's positions describe. When `fogged`, distant non-exempt spheres gently recede toward
-   * `uSceneGround` for aerial-perspective depth cues (2026-11-25).
+   * marbles (2026-11-17), draws the history change rim in `uChanged` (2026-11-24), and evaluates shared spatial
+   * perspective lighting (`SPATIAL_LIGHTING_FRAGMENT`, 2026-12-07). When `fogged`, distant non-exempt spheres gently
+   * recede toward `uSceneGround` for aerial-perspective depth cues (2026-11-25).
    */
   const alphaMaterial = (lit = true, marbled = false, fogged = false): MeshLambertMaterial | MeshBasicMaterial => {
     const material = lit ? new MeshLambertMaterial({ transparent: true }) : new MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const spatialLit = lit && marbled;
     material.onBeforeCompile = shader => {
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;${marbled ? `\nattribute vec2 spatialChanged;\nattribute float spatialHollow;\nvarying vec2 vChanged;\nvarying float vHollow;${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}${fogged ? "\nattribute float spatialFogExempt;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
-        .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;${marbled ? `\nvChanged = spatialChanged;\nvHollow = spatialHollow;${MARBLE_VERTEX}\n#ifdef MARBLES\nvMarbleLocal = position;\n#endif` : ""}${fogged ? "\nvFogExempt = spatialFogExempt;" : ""}`);
+        .replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;${marbled ? `\nattribute vec2 spatialChanged;\nattribute float spatialHollow;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_VERTEX_PARS : ""}${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}${fogged ? "\nattribute float spatialFogExempt;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
+        .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;${marbled ? `\nvChanged = spatialChanged;\nvHollow = spatialHollow;${spatialLit ? SPATIAL_LIGHTING_VERTEX : ""}${MARBLE_VERTEX}\n#ifdef MARBLES\nvMarbleLocal = position;\n#endif` : ""}${fogged ? "\nvFogExempt = spatialFogExempt;" : ""}`);
       if (fogged) {
         shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvViewDepth = -mvPosition.z;");
       }
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying vec2 vChanged;\nvarying float vHollow;${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
+        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_FRAGMENT_PARS : ""}${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
         .replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= vSpatialOpacity;${marbled ? MARBLE_COLOUR : ""}`);
       const fogFragment = fogged
         ? "\nfloat fogFactor = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * 0.52;\noutgoingLight = mix(outgoingLight, uSceneGround, fogFactor);"
         : "";
       if (marbled || fogged) {
-        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `${marbled ? `${MARBLE_SHINE}${HOLLOW_SPHERE_FRAGMENT}${CHANGED_RIM_FRAGMENT}` : ""}${fogFragment}\n#include <opaque_fragment>`);
+        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `${marbled ? `${spatialLit ? SPATIAL_LIGHTING_FRAGMENT : ""}${MARBLE_SHINE}${HOLLOW_SPHERE_FRAGMENT}${CHANGED_RIM_FRAGMENT}` : ""}${fogFragment}\n#include <opaque_fragment>`);
         if (marbled) Object.assign(shader.uniforms, sphereColours);
+        if (spatialLit) Object.assign(shader.uniforms, lightingUniforms);
         if (fogged) Object.assign(shader.uniforms, fogUniforms);
       }
     };
-    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims-hollow" : ""}${fogged ? "-fog" : ""}`;
+    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims-hollow" : ""}${spatialLit ? "-spatial-lit" : ""}${fogged ? "-fog" : ""}`;
     return material;
   };
   /** A marbled mesh's two instance attributes beside its colour: each marble's glass, and its veins (`MARBLE_VALUES`). */
@@ -249,6 +274,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     if (batch.marbles) { marbleAttributes(mesh.geometry, batch.capacity); batch.marbles = new Float64Array(MARBLE_VALUES * batch.capacity); }
     if (batch.changed) { mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(2 * batch.capacity), 2).setUsage(DynamicDrawUsage)); batch.changed = new Float32Array(2 * batch.capacity); }
     if (batch.hollow) { mesh.geometry.setAttribute("spatialHollow", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.hollow = new Uint8Array(batch.capacity); }
+    if (batch.doorway) { mesh.geometry.setAttribute("spatialDoorway", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.doorway = new Uint8Array(batch.capacity); }
     // A backing ring's code, its line's width, its sphere's radius on screen and its strength (2026-11-27).
     if (mesh.geometry.getAttribute("spatialBacking")) mesh.geometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(4 * batch.capacity), 4).setUsage(DynamicDrawUsage));
     if (batch.fogExempt) { mesh.geometry.setAttribute("spatialFogExempt", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.fogExempt = new Uint8Array(batch.capacity); }
@@ -260,7 +286,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     mesh.name = `Spatial ${kind}`; mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = renderOrder;
     const batch: SpatialDrawBatch<T> = { mesh, entries: [], ordered: [], visible: [], unseen: [], depths: new Float64Array(),
       serials: new Float64Array(), appearance: new Float64Array(), enabled: new Uint8Array(), capacity: 0,
-      ...(marbled ? { marbles: new Float64Array(), changed: new Float32Array(), hollow: new Uint8Array() } : null),
+      ...(marbled ? { marbles: new Float64Array(), changed: new Float32Array(), hollow: new Uint8Array(), doorway: new Uint8Array() } : null),
       ...(fogged ? { fogExempt: new Uint8Array() } : null) };
     mesh.userData.spatialBatch = { kind, entries: batch.entries };
     mesh.raycast = () => {};
@@ -331,11 +357,12 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     return mesh;
   };
   const containedFile = containedSpherePrimitive(renderer);
-  if (containedFile.material) Object.assign(containedFile.material.uniforms, sphereColours);
+  if (containedFile.material) Object.assign(containedFile.material.uniforms, sphereColours, lightingUniforms);
   const unitFiles = unitMesh("Spatial shell files", containedFile.geometry, containedFile.material ?? alphaMaterial(true, true), 10);
   marbleAttributes(unitFiles.geometry, 1);
   unitFiles.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(2), 2).setUsage(DynamicDrawUsage));
   unitFiles.geometry.setAttribute("spatialHollow", new InstancedBufferAttribute(new Float32Array(1), 1).setUsage(DynamicDrawUsage));
+  unitFiles.geometry.setAttribute("spatialDoorway", new InstancedBufferAttribute(new Float32Array(1), 1).setUsage(DynamicDrawUsage));
   /**
    * The two materials that may draw a marble compile its code in only while marbles are drawn (`MARBLES`, which every
    * chunk of the marble stands inside): with marbles off their programs are what they were before marbles, at no cost
@@ -411,13 +438,14 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     };
     read(nodes, style.nodeColor, style.radius, style.sphere ?? (() => true), .94);
     // A marble's glass and veins, in linear light as the instance colour is; a plain sphere's all zero.
-    const marbles = nodes.marbles!, hollow = nodes.hollow!, fogExempt = nodes.fogExempt!;
+    const marbles = nodes.marbles!, hollow = nodes.hollow!, doorway = nodes.doorway!, fogExempt = nodes.fogExempt!;
     for (let i = 0; i < nodes.entries.length; i++) {
       const node = nodes.entries[i].data, marks = style.backing?.(node) ?? NO_BACKING;
       // The history's rim wins the sphere's edge; the documentation's is drawn where the sphere is large enough (`update`).
       nodeRims[i] = style.changed?.(node) ? 1 : marks.rim ? 2 : 0;
       ringCodes[i] = backingRingCode(marks.rings);
       hollow[i] = style.hollow?.(node) ? 1 : 0;
+      doorway[i] = (style.doorway ? style.doorway(node) : hasExternalDoorway(node as { publicSymbolsExtended?: readonly { kind?: string; openings?: readonly unknown[] }[] })) ? 1 : 0;
       fogExempt[i] = style.fogExempt?.(node) ? 1 : 0;
       const marble = style.marble?.(node) ?? null, at = MARBLE_VALUES * i;
       if (!marble) { marbles.fill(0, at, at + MARBLE_VALUES); continue; }
@@ -482,6 +510,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     };
     bind(lines.entries, lineEnds); bind(arrows.entries, arrowEnds);
     appearanceDirty = true;
+    lightRevision++;
+    lastLightComputeAt = -Infinity;
   };
   const depthOf = (x: number, y: number, z: number): number => {
     const e = projection.elements;
@@ -497,10 +527,10 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     for (const index of unseen) ordered[i++] = index;
   };
   const upload = <T>(batch: SpatialDrawBatch<T>, write: (array: InstancedBufferAttribute["array"], offset: number, index: number) => void): void => {
-    const { mesh, ordered, appearance } = batch, opacity = mesh.geometry.getAttribute("spatialOpacity"), width = mesh.geometry.getAttribute("spatialWidth"), changedAttr = mesh.geometry.getAttribute("spatialChanged"), hollowAttr = mesh.geometry.getAttribute("spatialHollow"), fogExemptAttr = mesh.geometry.getAttribute("spatialFogExempt");
+    const { mesh, ordered, appearance } = batch, opacity = mesh.geometry.getAttribute("spatialOpacity"), width = mesh.geometry.getAttribute("spatialWidth"), changedAttr = mesh.geometry.getAttribute("spatialChanged"), hollowAttr = mesh.geometry.getAttribute("spatialHollow"), doorwayAttr = mesh.geometry.getAttribute("spatialDoorway"), fogExemptAttr = mesh.geometry.getAttribute("spatialFogExempt");
     if (!batch.entries.length) { mesh.count = 0; return; }
     const matrices = mesh.instanceMatrix.array, colors = mesh.instanceColor!.array, alphas = opacity.array, widths = width?.array, marbles = batch.marbles, changed = batch.changed, changedValues = changedAttr?.array;
-    const hollow = batch.hollow, hollowValues = hollowAttr?.array, fogExempt = batch.fogExempt, fogExemptValues = fogExemptAttr?.array;
+    const hollow = batch.hollow, hollowValues = hollowAttr?.array, doorway = batch.doorway, doorwayValues = doorwayAttr?.array, fogExempt = batch.fogExempt, fogExemptValues = fogExemptAttr?.array;
     for (let slot = 0; slot < ordered.length; slot++) {
       const index = ordered[slot], at = index * 5, c = slot * 3;
       batch.entries[index].slot = slot;
@@ -511,6 +541,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       if (marbles) writeMarble(mesh.geometry, slot, marbles, MARBLE_VALUES * index);
       if (changedValues && changed) { changedValues[2 * slot] = changed[2 * index]; changedValues[2 * slot + 1] = changed[2 * index + 1]; }
       if (hollowValues && hollow) hollowValues[slot] = hollow[index];
+      if (doorwayValues && doorway) doorwayValues[slot] = doorway[index];
       if (fogExemptValues && fogExempt) fogExemptValues[slot] = fogExempt[index];
     }
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true; opacity.needsUpdate = true;
@@ -518,6 +549,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     if (marbles) markMarbles(mesh.geometry);
     if (changedAttr) changedAttr.needsUpdate = true;
     if (hollowAttr) hollowAttr.needsUpdate = true;
+    if (doorwayAttr) doorwayAttr.needsUpdate = true;
     if (fogExemptAttr) fogExemptAttr.needsUpdate = true;
   };
   const update = (camera: Camera, width: number, height: number, nodeResistance: number, wireResistance: number, target: Vector3): void => {
@@ -531,11 +563,13 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     nodes.visible.length = nodes.unseen.length = lines.visible.length = lines.unseen.length = arrows.visible.length = arrows.unseen.length = rings.visible.length = rings.unseen.length = 0;
     backing.visible.length = backing.unseen.length = 0;
     const eye = camera.position, changed = nodes.changed!;
+    let nodePosHash = 0;
     // Read each mutable layout position once. The far larger wire pass uses only contiguous numeric inputs.
     for (let i = 0; i < nodes.entries.length; i++) {
       const node = nodes.entries[i].data, p = i * 3, c = i * 4;
       const x = positions[p] = node.x ?? 0, y = positions[p + 1] = node.y ?? 0, z = positions[p + 2] = node.z ?? 0;
       const r = drawnRadii[i] = nodes.appearance[i * 5 + 4] * (nodes.enabled[i] ? nodeScale : 1);
+      nodePosHash += Math.fround(x) * 1.13 + Math.fround(y) * 2.37 + Math.fround(z) * 3.71;
       endHulls[i] = wrapperLook === "off" ? undefined : wrapperHullOf(node.id);
       clipStart.set(x, y, z, 1).applyMatrix4(projection).toArray(clips, c);
       nodes.depths[i] = clipStart.z / clipStart.w;
@@ -664,11 +698,53 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     const material = lines.mesh.material as LineMaterial;
     material.resolution.copy(viewport); material.uniforms.spatialWidthScale.value = wireScale;
     updateWrappers(camera);
+    syncClusterLights(nodePosHash);
+  };
+  /** Recompute up to 6 prominent cluster bounce light sources ONLY when settled positions or appearance change (never per camera orbit frame). */
+  const srgbToLinear = (value: number): number => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  let lastUnitLightBodies: ClusterLightBody[] = [];
+  let lastUnitPosHash = 0;
+  const syncClusterLights = (nodePosHash: number): void => {
+    if (explicitClusterLights !== null || lastLightGround) return;
+    const signature = `${lightRevision}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastUnitLightBodies.length}|${Math.fround(lastUnitPosHash)}`;
+    const now = typeof performance !== "undefined" ? performance.now() : 0;
+    if (signature === lastLightSignature) {
+      if (!clusterLightsPending) return;
+    } else {
+      lastLightSignature = signature;
+      if (now - lastLightComputeAt < 110) {
+        clusterLightsPending = true;
+        return;
+      }
+    }
+    clusterLightsPending = false;
+    lastLightComputeAt = now;
+    const bodies: ClusterLightBody[] = [];
+    const hollow = nodes.hollow!;
+    for (let i = 0; i < nodes.entries.length; i++) {
+      if (!nodes.enabled[i] || hollow[i]) continue;
+      const at = i * 5, opacity = nodes.appearance[at + 3];
+      if (opacity <= 0.35) continue;
+      const p = i * 3;
+      bodies.push({
+        x: positions[p], y: positions[p + 1], z: positions[p + 2],
+        radius: nodes.appearance[at + 4],
+        r: nodes.appearance[at], g: nodes.appearance[at + 1], b: nodes.appearance[at + 2],
+        opacity
+      });
+    }
+    for (let i = 0; i < lastUnitLightBodies.length; i++) bodies.push(lastUnitLightBodies[i]);
+    computedClusterLights = computeClusterLights(bodies);
+    uploadClusterLights(lightingUniforms, computedClusterLights, false);
   };
   /** Write every wrapper at its seed's place this frame, the farthest first so that nearer veils blend over farther ones. */
   const updateWrappers = (camera: Camera): void => {
     // Off, with nothing drawn, is the picture as it was before wrappers: nothing is written.
-    if (wrapperLook === "off" && !wrappers.visible && !unitFiles.visible && !unitBalloons.visible) return;
+    if (wrapperLook === "off" && !wrappers.visible && !unitFiles.visible && !unitBalloons.visible) {
+      lastUnitLightBodies = [];
+      lastUnitPosHash = 0;
+      return;
+    }
     // A wrapper stands at its node's place this frame, or, for one bursting after its node left the picture, at the place given.
     const placeOf = (seed: string): Placed | undefined => {
       const index = nodeIndex.get(seed);
@@ -727,7 +803,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const updateUnits = (): void => {
     type Drawn = {
       seed: string; id: string; kind: FrozenBodyUnit["kind"]; x: number; y: number; z: number; radius: number;
-      color: Color; alpha: number; veil: number; lit: number; hollow: number; depth: number;
+      color: Color; alpha: number; veil: number; lit: number; hollow: number; doorway: number; depth: number;
       parent?: string; level?: number; marble?: Marble;
       tintR: number; tintG: number; tintB: number; veilContents?: VeiledBagContents;
     };
@@ -746,7 +822,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       // and carries the step of the history as its skin will.
       if (!range && index !== undefined && !nodes.enabled[index]) {
         const skin = skinOf(seed);
-        balloons.push({ seed, id: seed, kind: "body", ...centre, radius: nodes.appearance[5 * index + 4], color: white, alpha: alpha * skin.alpha, veil: 0, lit: skin.lit ? 1 : 0, hollow: 0,
+        balloons.push({ seed, id: seed, kind: "body", ...centre, radius: nodes.appearance[5 * index + 4], color: white, alpha: alpha * skin.alpha, veil: 0, lit: skin.lit ? 1 : 0, hollow: 0, doorway: 0,
           depth: depthOf(centre.x, centre.y, centre.z), tintR: defaultSkin[0], tintG: defaultSkin[1], tintB: defaultSkin[2] });
       }
       const units = wrapperLook === "skin" && !wrapperStyle.popping.has(seed) ? wrapperUnitsOf(seed) : undefined;
@@ -758,7 +834,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         const veilRgb = !file && unit.veiled && unit.veilTint ? unitChannels(unit.veilTint) : defaultSkin;
         (file ? files : balloons).push({ seed, id: unit.id, kind: unit.kind, x, y, z,
           radius: (file ? Math.min(unit.radius * sphereScale, unit.reach) : unit.radius) * scale, color: tint?.color ?? white,
-          alpha: (file ? .82 * (tint?.alpha ?? 1) : unit.alpha ?? 1) * alpha, veil: unit.veiled ? 1 : 0, lit: unit.lit ? 1 : 0, hollow: file && unit.hollow ? 1 : 0,
+          alpha: (file ? .82 * (tint?.alpha ?? 1) : unit.alpha ?? 1) * alpha, veil: unit.veiled ? 1 : 0, lit: unit.lit ? 1 : 0, hollow: file && unit.hollow ? 1 : 0, doorway: file && unit.doorway ? 1 : 0,
           depth: depthOf(x, y, z), parent: unit.parent, level: unit.depth, ...(file && unit.marble ? { marble: unit.marble } : null),
           tintR: veilRgb[0], tintG: veilRgb[1], tintB: veilRgb[2], ...(!file && unit.veiled && unit.veilContents ? { veilContents: unit.veilContents } : null) });
       }
@@ -789,6 +865,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
           marbleAttributes(mesh.geometry, capacity);
           mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(2 * capacity), 2).setUsage(DynamicDrawUsage));
           mesh.geometry.setAttribute("spatialHollow", new InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
+          mesh.geometry.setAttribute("spatialDoorway", new InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
         }
       }
       // The balloons' own values, veiled, lit, semantic tint, and marble atlas rect, each grown with the instances.
@@ -805,6 +882,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const matrices = mesh.instanceMatrix.array, colors = mesh.instanceColor!.array, opacity = mesh.geometry.getAttribute("spatialOpacity") as InstancedBufferAttribute;
       const fileChanged = mesh === unitFiles ? mesh.geometry.getAttribute("spatialChanged") as InstancedBufferAttribute : null;
       const fileHollow = mesh === unitFiles ? mesh.geometry.getAttribute("spatialHollow") as InstancedBufferAttribute : null;
+      const fileDoorway = mesh === unitFiles ? mesh.geometry.getAttribute("spatialDoorway") as InstancedBufferAttribute : null;
       drawn.forEach((unit, slot) => {
         const at = 16 * slot;
         matrices.fill(0, at, at + 16);
@@ -831,6 +909,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
           // A cell wears the history's rim alone; the documentation's is not drawn on cells.
           fileChanged!.array[2 * slot] = unit.lit; fileChanged!.array[2 * slot + 1] = 0;
           fileHollow!.array[slot] = unit.hollow;
+          fileDoorway!.array[slot] = unit.doorway;
         }
       });
       if (values && tintAttr && atlasAttr) {
@@ -838,7 +917,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         tintAttr.needsUpdate = true;
         atlasAttr.needsUpdate = true;
       }
-      if (mesh === unitFiles) { markMarbles(mesh.geometry); fileChanged!.needsUpdate = true; fileHollow!.needsUpdate = true; }
+      if (mesh === unitFiles) { markMarbles(mesh.geometry); fileChanged!.needsUpdate = true; fileHollow!.needsUpdate = true; fileDoorway!.needsUpdate = true; }
       mesh.count = drawn.length; mesh.visible = drawn.length > 0;
       unitBindings.set(mesh, drawn);
       mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true; opacity.needsUpdate = true;
@@ -847,6 +926,27 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         ...(level === undefined ? {} : { depth: level }), ...(parent === undefined ? {} : { parent }) }));
     };
     write(unitFiles, files); write(unitBalloons, balloons);
+    // Collect luminous interior units (open shell files + veiled community bags) for dark-ground cluster bounce.
+    const unitBodies: ClusterLightBody[] = [];
+    let uHash = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (f.hollow || f.alpha <= 0.35) continue;
+      uHash += Math.fround(f.x) * 1.13 + Math.fround(f.y) * 2.37 + Math.fround(f.z) * 3.71;
+      unitBodies.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, r: f.color.r, g: f.color.g, b: f.color.b, opacity: f.alpha });
+    }
+    for (let i = 0; i < balloons.length; i++) {
+      const b = balloons[i];
+      if (!b.veil || b.alpha <= 0.35) continue;
+      uHash += Math.fround(b.x) * 1.13 + Math.fround(b.y) * 2.37 + Math.fround(b.z) * 3.71;
+      unitBodies.push({
+        x: b.x, y: b.y, z: b.z, radius: b.radius,
+        r: srgbToLinear(b.tintR), g: srgbToLinear(b.tintG), b: srgbToLinear(b.tintB),
+        opacity: b.alpha, weight: 0.45
+      });
+    }
+    lastUnitLightBodies = unitBodies;
+    lastUnitPosHash = uHash;
   };
   /** The wrapper the ray meets first in the last picture uploaded, leaving out those bursting open (2026-11-05); `pickedAt` weighs it against the spheres. */
   const pickWrapper = (raycaster: Raycaster): { seed: string; distance: number } | null =>
@@ -931,14 +1031,30 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const setWrappers = (seeds: readonly string[], hullOf: (seed: string) => WrapperHull | undefined, look: GroupWrappers,
     placeOf: (seed: string) => Placed | undefined = () => undefined, unitsOf: (seed: string) => readonly SpatialWrapperUnit[] | undefined = () => undefined): void => {
     wrapperSeeds = seeds; wrapperHullOf = hullOf; wrapperLook = look; wrapperPlaceOf = placeOf; wrapperUnitsOf = unitsOf;
+    lightRevision++;
   };
-  const styleWrappers = (style: SpatialWrapperStyle): void => { wrapperStyle = style; };
+  const styleWrappers = (style: SpatialWrapperStyle): void => { wrapperStyle = style; lightRevision++; };
   const setVeilFrost = (frost: number): void => {
     if (!Number.isFinite(frost)) return;
     veilFrost = Math.max(0, Math.min(1, frost));
     applyVeilUniforms();
   };
-  return { nodes, lines, arrows, rings, backing, wrappers, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, setVeilFrost, invalidateAppearance: (): void => { appearanceDirty = true; },
+  const setWorldSky = (sky: WorldSky): void => {
+    if (sky === worldSky) return;
+    worldSky = sky;
+    applySpatialLightingUniforms(lightingUniforms, activePalette(), worldSky);
+  };
+  const setClusterLights = (lights: readonly ClusterBounceLight[] | null): void => {
+    explicitClusterLights = lights ? lights.slice() : null;
+    if (explicitClusterLights !== null) {
+      uploadClusterLights(lightingUniforms, explicitClusterLights, lastLightGround);
+    } else {
+      lastLightSignature = "";
+      lastLightComputeAt = -Infinity;
+      uploadClusterLights(lightingUniforms, computedClusterLights, lastLightGround);
+    }
+  };
+  return { nodes, lines, arrows, rings, backing, wrappers, lightingUniforms, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, setVeilFrost, setWorldSky, setClusterLights, invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; },
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
       paintSpheres(); compileMarbles();
@@ -946,6 +1062,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       for (const material of [wrapperMaterial, balloonMaterial]) for (const [name, uniform] of Object.entries(colours)) (material.uniforms[name].value as Vector3).copy(uniform.value);
       applyVeilUniforms();
       appearanceDirty = true;
+      lightRevision++;
+      lastLightComputeAt = -Infinity;
     },
     dispose(): void {
     for (const batch of [nodes, lines, arrows, rings, backing]) { batch.mesh.removeFromParent(); batch.mesh.dispose(); batch.mesh.geometry.dispose(); batch.mesh.material.dispose(); }
@@ -1456,7 +1574,7 @@ function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { val
  */
 function screenWireMaterial(
   source: MeshLambertMaterial,
-  fogUniforms: { uSceneGround: { value: Color }; uFogNear: { value: number }; uFogFar: { value: number } }
+  fogUniforms: { uSceneGround: { value: Color }; uFogNear: { value: number }; uFogFar: { value: number }; uGroundLight: { value: number } }
 ): LineMaterial {
   const material = new LineMaterial();
   material.uniforms.spatialWidthScale = { value: 1 };
@@ -1504,13 +1622,16 @@ function screenWireMaterial(
     .replace("vec4 mvPosition = ( position.y < 0.5 ) ? start : end; // this is an approximation", "vec4 mvPosition = ( position.y < 0.5 ) ? start : end;\nvViewDepth = -mvPosition.z;");
   material.fragmentShader = material.fragmentShader
     .replace("#include <color_fragment>", "")
-    .replace("uniform float opacity;", "uniform float opacity;\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;")
+    .replace("uniform float opacity;", "uniform float opacity;\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nuniform float uGroundLight;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;")
     // A wire keeps its one colour whole and fades smoothly into scene ground across cluster depth unless exempt.
+    // On Paper's light ground, soften fog washout and gently lift quiet structural wires (while leaving hover-dimmed
+    // wires <= 0.07 ultra-quiet) so ink lines remain legible without jagged glare (2026-12-07).
     // A faded wire writes no depth of its own, so that it never cuts a hole in a bright foreground wire behind it.
     .replace("gl_FragColor = vec4( diffuseColor.rgb, alpha );", `
-      float wireFog = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * 0.76;
+      float wireFog = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * mix(0.76, 0.54, uGroundLight);
       vec3 wireColor = mix(diffuseColor.rgb * vSpatialColor, uSceneGround, wireFog);
-      float outAlpha = alpha * vSpatialOpacity * (1.0 - 0.70 * wireFog);
+      float wireOpacity = uGroundLight > 0.5 && vSpatialOpacity > 0.07 ? mix(vSpatialOpacity, min(0.92, pow(vSpatialOpacity, 0.80) * 1.18), 0.72) : vSpatialOpacity;
+      float outAlpha = alpha * wireOpacity * (1.0 - mix(0.70, 0.46, uGroundLight) * wireFog);
       gl_FragDepthEXT = outAlpha < 0.1 ? 1.0 : gl_FragCoord.z;
       gl_FragColor = vec4( wireColor, outAlpha );`);
   return material;

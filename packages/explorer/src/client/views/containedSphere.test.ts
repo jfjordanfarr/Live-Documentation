@@ -63,6 +63,11 @@ describe("contained sphere compatibility", () => {
     for (const colorSpace of [SRGBColorSpace, LinearSRGBColorSpace]) {
       const selected = containedSpherePrimitive(renderer(both, colorSpace));
       expect(selected.material).toBeInstanceOf(ContainedSphereMaterial);
+      expect(selected.material!.uniforms.uStageBounce).toBeDefined();
+      expect(selected.material!.uniforms.uDoorwayBeam).toBeDefined();
+      expect(selected.material!.uniforms.uClusterCount).toBeDefined();
+      expect(selected.material!.vertexShader).toContain("spatialDoorway");
+      expect(selected.material!.fragmentShader).toContain("uClusterPosRad");
       expect(selected.geometry.boundingSphere!.radius).toBe(1);
       expect(selected.geometry.getAttribute("position").count).toBe(4);
       selected.geometry.dispose(); selected.material!.dispose();

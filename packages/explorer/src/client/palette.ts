@@ -645,8 +645,8 @@ export const PAPER: Palette = {
   },
   internals: { ground: "#efebe3", line: "#9a9385", text: "#2a2824", pin: "#b5ad9d", pinLine: "#8a8376" },
   scene: {
-    ground: "#f1eee7", ambientLight: "#cccccc", directionalLight: "#ffffff", wire: "#2a2824", citedBy: "#9c4a76",
-    unmatchedWire: "#8a857c", skin: "#c9c3b6", skinShine: "#8a8478", cloud: "#b9b3a6", hoverRim: "#1d1b18",
+    ground: "#ede9e0", ambientLight: "#ebe5d8", directionalLight: "#fffbf2", wire: "#2a2824", citedBy: "#9c4a76",
+    unmatchedWire: "#8a857c", skin: "#beb7a8", skinShine: "#7b7467", cloud: "#b9b3a6", hoverRim: "#1d1b18",
     keySample: "#8a857c", labelGround: "#fffefb", labelLine: "#b5ad9d", labelText: "#1d1b18", chipText: "#2a2824",
     chipLine: "#b5ad9d", directoryLabel: "#4e5866", directoryLabelLine: "#9aa3ad", travellingName: "#fffefb"
   },

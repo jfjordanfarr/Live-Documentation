@@ -36,6 +36,15 @@
     --glass: rgba(var(--ground-glass-rgb), 0.95);
 }
 
+:root,
+html[data-ground="dark"] {
+    color-scheme: dark;
+}
+
+html[data-ground="light"] {
+    color-scheme: light;
+}
+
 body {
     margin: 0;
     overflow: hidden;

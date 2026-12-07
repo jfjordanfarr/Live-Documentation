@@ -35,8 +35,11 @@ export function syncDetailDrawerState(): void {
 export function applyPalette(name: unknown): void {
   const palette = paletteNamed(name), root = document.documentElement;
   for (const [property, value] of customProperties(palette)) root.style.setProperty(property, value);
-  // Light or dark, for the stylesheets that draw a mark as ink on paper rather than as light on night (Paper, 2026-12-02).
-  root.dataset.ground = groundKey(palette);
+  // Light or dark, for the stylesheets that draw a mark as ink on paper rather than as light on night (Paper, 2026-12-02),
+  // and for native scrollbars and form controls (`color-scheme`, 2026-12-07).
+  const ground = groundKey(palette);
+  root.dataset.ground = ground;
+  root.style.colorScheme = ground;
   choosePalette(name);
 }
 

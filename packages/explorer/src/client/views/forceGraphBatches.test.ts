@@ -793,3 +793,76 @@ describe("frosted marble-atlas veiled membranes (2026-12-06)", () => {
     buffers.dispose();
   });
 });
+
+describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07)", () => {
+  interface DoorwayNode extends Node {
+    publicSymbolsExtended?: Array<{ name: string; kind?: string; openings?: Array<{ name: string; kind: string }> }>;
+  }
+
+  it("uploads spatialDoorway from publicSymbolsExtended, switches World Map sky live, computes dark-ground cluster bounce once when settled, and clears bounce on Paper", () => {
+    const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
+    camera.position.z = 1000; camera.updateMatrixWorld();
+    const buffers = createSpatialBuffers<DoorwayNode, Link>(scene, {
+      radius: n => n.radius, nodeColor: n => n.color, linkColor: l => l.color,
+      linkWidth: l => l.width, linkVisible: l => l.visible, arrowLength: l => l.arrow, ring: () => null
+    });
+    const controller: DoorwayNode = {
+      ...node("PaymentsController.cs", -220, 40, 0, 10),
+      color: "#008dfe",
+      publicSymbolsExtended: [{ name: "Post", kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] }]
+    };
+    const contract: DoorwayNode = {
+      ...node("IPaymentHub.cs", 220, -20, 0, 8),
+      color: "#a95ec9",
+      publicSymbolsExtended: [{ name: "IPaymentHub", kind: "interface", openings: [] }]
+    };
+    const dimmed: DoorwayNode = {
+      ...node("dimmed.ts", 0, -260, 0, 12),
+      color: "rgba(128, 184, 58, 0.14)",
+      publicSymbolsExtended: []
+    };
+
+    buffers.setData({ nodes: [controller, contract, dimmed], links: [] });
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+
+    // Doorway attribute marks controller (opening) = 1 and bare contract / dimmed = 0.
+    const doorwayAttr = buffers.nodes.mesh.geometry.getAttribute("spatialDoorway");
+    expect(doorwayAttr.getX(buffers.nodes.entries[0].slot)).toBe(1);
+    expect(doorwayAttr.getX(buffers.nodes.entries[1].slot)).toBe(0);
+    expect(doorwayAttr.getX(buffers.nodes.entries[2].slot)).toBe(0);
+
+    // Dark-ground cluster bounce populates 2 lights (controller & contract), excluding the dimmed node.
+    expect(buffers.lightingUniforms.uGroundLight.value).toBe(0);
+    expect(buffers.lightingUniforms.uClusterCount.value).toBe(2);
+    const sunBeamHex = buffers.lightingUniforms.uDoorwayBeam.value.getHex();
+
+    // Switching World Map sky to moon updates doorway beam/wash immediately without altering cluster bounce.
+    buffers.setWorldSky("moon");
+    expect(buffers.lightingUniforms.uDoorwayBeam.value.getHex()).not.toBe(sunBeamHex);
+
+    // Explicit cluster light override replaces automatic cluster lights cleanly; null restores automatic extraction.
+    buffers.setClusterLights([{ x: 10, y: 20, z: 30, radius: 50, r: 0.9, g: 0.4, b: 0.1, intensity: 0.85 }]);
+    expect(buffers.lightingUniforms.uClusterCount.value).toBe(1);
+    expect(buffers.lightingUniforms.uClusterPosRad.value[0].x).toBe(10);
+    buffers.setClusterLights(null);
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    expect(buffers.lightingUniforms.uClusterCount.value).toBe(2);
+
+    // Switching to Paper activates stage bounce, enables light-ground wire clarity, and disables dark cluster bounce.
+    choosePalette("paper");
+    buffers.recolour();
+    expect(buffers.lightingUniforms.uGroundLight.value).toBe(1);
+    expect(buffers.lightingUniforms.uStageBounce.value).toBeGreaterThan(0);
+    expect(buffers.lightingUniforms.uClusterCount.value).toBe(0);
+    const wireUniforms = (buffers.lines.mesh.material as unknown as { uniforms: Record<string, { value: number }> }).uniforms;
+    expect(wireUniforms.uGroundLight.value).toBe(1);
+
+    // Restore default palette cleanly.
+    choosePalette(DEFAULT_PALETTE);
+    buffers.recolour();
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    expect(buffers.lightingUniforms.uGroundLight.value).toBe(0);
+    expect(buffers.lightingUniforms.uClusterCount.value).toBe(2);
+    buffers.dispose();
+  });
+});

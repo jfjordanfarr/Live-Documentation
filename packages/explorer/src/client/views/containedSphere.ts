@@ -1,6 +1,7 @@
 import { Color, GLSL3, LinearSRGBColorSpace, Matrix4, NoToneMapping, PlaneGeometry, RawShaderMaterial, ShaderChunk, ShaderLib, Sphere, SphereGeometry, SRGBColorSpace, UniformsUtils, Vector3, type Camera, type WebGLRenderer } from "three";
 
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS } from "./forceGraphAppearance";
+import { createSpatialLightingUniforms, SPATIAL_LIGHTING_FRAGMENT, SPATIAL_LIGHTING_FRAGMENT_PARS, SPATIAL_LIGHTING_VERTEX, SPATIAL_LIGHTING_VERTEX_PARS } from "./forceGraphLighting";
 
 /** Four submitted corners bound a sphere; its material draws the actual curved surface, never the rectangle. */
 export function containedSphereGeometry(): PlaneGeometry {
@@ -171,7 +172,7 @@ export class ContainedSphereMaterial extends RawShaderMaterial {
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
 attribute float spatialOpacity;
 attribute vec2 spatialChanged;
-attribute float spatialHollow;
+attribute float spatialHollow;${SPATIAL_LIGHTING_VERTEX_PARS}
 varying float vSpatialOpacity;
 varying vec2 vChanged;
 varying float vHollow;${MARBLE_VERTEX_PARS}
@@ -193,7 +194,7 @@ bool containedSphereOutside(vec3 center, float radius) {
   }
   return false;
 }`)
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;\nvChanged = spatialChanged;\nvHollow = spatialHollow;${MARBLE_VERTEX}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;\nvChanged = spatialChanged;\nvHollow = spatialHollow;${SPATIAL_LIGHTING_VERTEX}${MARBLE_VERTEX}`)
       .replace("#include <project_vertex>", `
 mat4 sphereModelView = modelViewMatrix * instanceMatrix;
 vec3 sphereCenter = sphereModelView[3].xyz;
@@ -233,6 +234,7 @@ varying float vSphereRadius;
 varying vec3 vSphereRay;
 vec3 containedViewPosition;
 #define vViewPosition containedViewPosition
+${SPATIAL_LIGHTING_FRAGMENT_PARS}
 ${MARBLE_FRAGMENT_PARS}
 // A marble's pattern stands in the sphere's own directions: the hit's, turned from the camera's axes to the scene's.
 #define MARBLE_LOCAL (normalize(containedHit - vSphereCenter) * mat3(viewMatrix))`)
@@ -256,13 +258,14 @@ containedViewPosition = -containedHit;
       .replace("#include <normal_fragment_begin>", `float faceDirection = 1.0;
 vec3 normal = normalize(containedHit - vSphereCenter);
 vec3 nonPerturbedNormal = normal;`)
-      .replace("#include <opaque_fragment>", `${MARBLE_SHINE}${HOLLOW_SPHERE_FRAGMENT}${CHANGED_RIM_FRAGMENT}\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `${SPATIAL_LIGHTING_FRAGMENT}${MARBLE_SHINE}${HOLLOW_SPHERE_FRAGMENT}${CHANGED_RIM_FRAGMENT}\n#include <opaque_fragment>`);
     const uniforms = UniformsUtils.clone(ShaderLib.lambert.uniforms);
     uniforms.containedOutputSRGB = { value: true };
     uniforms.uMarbleOffers = { value: new Color() };
     uniforms.uMarbleUses = { value: new Color() };
     uniforms.uChanged = { value: new Color() };
     uniforms.uDocumented = { value: new Color() };
+    Object.assign(uniforms, createSpatialLightingUniforms());
     super({
       glslVersion: GLSL3, lights: true, transparent: true, uniforms,
       defines: { USE_INSTANCING: 1, USE_INSTANCING_COLOR: 1 },
@@ -306,7 +309,7 @@ ${ShaderChunk.colorspace_pars_fragment}
 vec4 linearToOutputTexel(vec4 value) { return containedOutputSRGB ? sRGBTransferOETF(value) : value; }
 ` + shader.fragmentShader
     });
-    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v7";
+    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v8";
     this.onBeforeCompile = (_shader, renderer) => {
       if (!supportsContainedSphereSamples(renderer)) throw new Error("Per-sample sphere material requires sample variables/interpolation and the supported output pipeline; use native sphere geometry on this context.");
     };
