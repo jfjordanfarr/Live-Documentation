@@ -13,6 +13,7 @@
 
 
 import {
+  DOCUMENT_ARCHETYPE,
   noReaderHandles,
   UNSUPPORTED_ARCHETYPE,
   type LiveDocumentationConfig,
@@ -175,6 +176,15 @@ function inTestProject(sourcePath: string, sampleRoot: string | undefined, tests
   }
 }
 
+/** True for a Markdown document by its extension, without regard to case. */
+function isMarkdownPath(sourcePath: string): boolean {
+  const name = sourcePath.slice(sourcePath.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  if (dot <= 0) return false;
+  const extension = name.slice(dot).toLowerCase();
+  return extension === ".md" || extension === ".markdown";
+}
+
 /**
  * Determines which Live Documentation archetype applies to a given source file.
  *
@@ -182,27 +192,29 @@ function inTestProject(sourcePath: string, sampleRoot: string | undefined, tests
  * Explicit `archetypeOverrides` from the configuration take precedence. Then a
  * binary file is an asset, wherever it lies (`binary` is the caller's reading of
  * the content, {@link isBinaryContent}); the asset extensions of discovery say
- * which files are found, and the content says what they are. Then a file no
- * reader read whole is unsupported ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no
- * reader handles ({@link noReaderHandles}), one its kind's reader found is
- * none of its files, or one whose reader hit parse errors (`unreadLines`) and
- * could not read some or all of its lines (`unsupported`, the caller's answer
- * from analysis), before the rules
- * of tests, so that a test folder's YAML or a test file with unread lines is
- * marked unsupported before it is a test (the cards' builder's proposal of
- * 2026-12-03, extended to partly-read and whole-file parse-failed files on
- * 2026-12-08: "the engine's `resolveArchetype` says it after the overrides and
- * the binary rule and before the test rules; the doc carries it"). An override still decides,
- * since it is a person's own word for the file. Then the rule of
- * tests of the file's own language decides ({@link TEST_RULES}), with the facts
- * the readers report (`tests`), and within a sample root it reads the path
- * inside the sample, so that a sample's own `tests/` folder is a test folder and
- * the harness around the sample is not. Everything else is implementation: a
- * sample's manifest, configuration, data or SQL file is as much its code as it
- * is anywhere else (the owner's rule of 2026-10-16, which retired the
- * fixtures-era rule that called every non-code file under a sample root an
- * asset). A folder named `fixtures` is a sample's only where the
- * configuration's `sampleRoots` name it.
+ * which files are found, and the content says what they are. Then a Markdown
+ * file (`.md` or `.markdown`, regardless of folder) is a prose document
+ * ({@link DOCUMENT_ARCHETYPE}), so a README inside `tests/` is never classified
+ * as a test. Then a file no reader read whole is unsupported
+ * ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no reader handles
+ * ({@link noReaderHandles}), one its kind's reader found is none of its files,
+ * or one whose reader hit parse errors (`unreadLines`) and could not read some
+ * or all of its lines (`unsupported`, the caller's answer from analysis),
+ * before the rules of tests, so that a test folder's YAML or a test file with
+ * unread lines is marked unsupported before it is a test (the cards' builder's
+ * proposal of 2026-12-03, extended to partly-read and whole-file parse-failed
+ * files on 2026-12-08: "the engine's `resolveArchetype` says it after the
+ * overrides and the binary rule and before the test rules; the doc carries
+ * it"). An override still decides, since it is a person's own word for the
+ * file. Then the rule of tests of the file's own language decides
+ * ({@link TEST_RULES}), with the facts the readers report (`tests`), and within
+ * a sample root it reads the path inside the sample, so that a sample's own
+ * `tests/` folder is a test folder and the harness around the sample is not.
+ * Everything else is implementation: a sample's manifest, configuration, data
+ * or SQL file is as much its code as it is anywhere else (the owner's rule of
+ * 2026-10-16, which retired the fixtures-era rule that called every non-code
+ * file under a sample root an asset). A folder named `fixtures` is a sample's
+ * only where the configuration's `sampleRoots` name it.
  *
  * @param sourcePath - Workspace-relative source path using forward slashes.
  * @param config - Live Documentation configuration containing archetype overrides.
@@ -234,6 +246,10 @@ export function resolveArchetype(
 
   if (binary) {
     return "asset";
+  }
+
+  if (isMarkdownPath(sourcePath)) {
+    return DOCUMENT_ARCHETYPE;
   }
 
   if (unsupported || noReaderHandles(sourcePath)) {

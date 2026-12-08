@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/boardGraph.test.ts`
-- File Bytes: 6464
-- Generated At: 2026-12-07T05:04:51.460Z
+- File Bytes: 7395
+- Generated At: 2026-12-08T21:32:46.947Z
 
 ## Authored
 ### Purpose

@@ -15,6 +15,7 @@
  * @module
  */
 
+import { isDocumentArchetype } from "../config/liveDocumentationConfig";
 import { doorLandedOn, symbolDoors, type Board, type BoardIssue, type Door, type Thing } from "./board";
 import type { EstateGraph } from "./estateGraph";
 import type { EdgeBasis, GraphFile, LiveDocGraph } from "./graph";
@@ -189,8 +190,11 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
   const wires = new Map<string, Wire>();
   for (const entry of things) {
     for (const codePath of entry.files) {
+      if (isDocumentArchetype(graph.files[codePath])) {
+        continue;
+      }
       for (const edge of graph.files[codePath].edges) {
-        if (edge.to === undefined) {
+        if (edge.to === undefined || isDocumentArchetype(graph.files[edge.to])) {
           continue;
         }
         const target = ownerOf.get(edge.to);

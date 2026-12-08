@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { SUPPORTED_SCRIPT_EXTENSIONS } from "../live-docs/coreConstants";
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+  DOCUMENT_ARCHETYPE,
   LIVE_DOCUMENTATION_ASSET_EXTENSIONS,
   LIVE_DOCUMENTATION_DEFAULT_GLOBS,
   LIVE_DOCUMENTATION_SOURCE_EXTENSIONS,
   hasReader,
+  isDocumentArchetype,
   isMediaAsset,
   normalizeLiveDocumentationConfig
 } from "./liveDocumentationConfig";
@@ -28,12 +30,21 @@ describe("what a reader reads", () => {
   });
 
   it("knows a file a reader handles by its extension, whatever its case, or a manifest by its exact name", () => {
-    for (const read of ["src/index.ts", "src/App.TSX", "a/b/Program.cs", "Estate.sln", "Cargo.toml", "crates/x/Cargo.toml", "go.mod", "pom.xml", "app/pyproject.toml"]) {
+    for (const read of ["src/index.ts", "src/App.TSX", "a/b/Program.cs", "Estate.sln", "README.md", "docs/GUIDE.MARKDOWN", "Cargo.toml", "crates/x/Cargo.toml", "go.mod", "pom.xml", "app/pyproject.toml"]) {
       expect(hasReader(read), read).toBe(true);
     }
     for (const unread of [".github/workflows/ci.yml", ".gitignore", ".nvmrc", "Makefile", "Estate.vcxproj", "grammar.patch", "data/rows.toml", "cargo.toml", "pom.xml.bak", "tree-sitter-powershell.wasm", "logo.png"]) {
       expect(hasReader(unread), unread).toBe(false);
     }
+  });
+
+  it("recognizes the document archetype by its canonical marker", () => {
+    expect(isDocumentArchetype({ archetype: DOCUMENT_ARCHETYPE })).toBe(true);
+    expect(isDocumentArchetype({ archetype: "document" })).toBe(true);
+    expect(isDocumentArchetype({ archetype: "implementation" })).toBe(false);
+    expect(isDocumentArchetype({ archetype: "unsupported" })).toBe(false);
+    expect(isDocumentArchetype({})).toBe(false);
+    expect(isDocumentArchetype(undefined)).toBe(false);
   });
 
   it("knows an image, a font or a recording by its extension, and nothing else as one", () => {

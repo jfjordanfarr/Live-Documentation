@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/config/liveDocumentationConfig.test.ts`
-- File Bytes: 6778
-- Generated At: 2026-12-07T05:04:50.502Z
+- File Bytes: 7348
+- Generated At: 2026-12-08T21:32:46.257Z
 
 ## Authored
 ### Purpose
@@ -23,10 +23,12 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`liveDocumentationConfig.DEFAULT_LIVE_DOCUMENTATION_CONFIG`](./liveDocumentationConfig.ts.mdmd.md#symbol-default_live_documentation_config)
+- [`liveDocumentationConfig.DOCUMENT_ARCHETYPE`](./liveDocumentationConfig.ts.mdmd.md#symbol-document_archetype)
 - [`liveDocumentationConfig.LIVE_DOCUMENTATION_ASSET_EXTENSIONS`](./liveDocumentationConfig.ts.mdmd.md#symbol-live_documentation_asset_extensions)
 - [`liveDocumentationConfig.LIVE_DOCUMENTATION_DEFAULT_GLOBS`](./liveDocumentationConfig.ts.mdmd.md#symbol-live_documentation_default_globs)
 - [`liveDocumentationConfig.LIVE_DOCUMENTATION_SOURCE_EXTENSIONS`](./liveDocumentationConfig.ts.mdmd.md#symbol-live_documentation_source_extensions)
 - [`liveDocumentationConfig.hasReader`](./liveDocumentationConfig.ts.mdmd.md#symbol-hasreader)
+- [`liveDocumentationConfig.isDocumentArchetype`](./liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`liveDocumentationConfig.isMediaAsset`](./liveDocumentationConfig.ts.mdmd.md#symbol-ismediaasset)
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](./liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
 - [`coreConstants.SUPPORTED_SCRIPT_EXTENSIONS`](../live-docs/coreConstants.ts.mdmd.md#symbol-supported_script_extensions)

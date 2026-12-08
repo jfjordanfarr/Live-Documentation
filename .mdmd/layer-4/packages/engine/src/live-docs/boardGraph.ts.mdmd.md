@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/boardGraph.ts`
-- File Bytes: 12655
-- Generated At: 2026-12-08T20:42:21.832Z
+- File Bytes: 12855
+- Generated At: 2026-12-08T21:32:46.954Z
 
 ## Authored
 ### Purpose
@@ -39,49 +39,49 @@ graph can draw the board wherever it runs.
 ### Public Symbols
 #### `WireBasis` {#symbol-wirebasis}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L28)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L29)
 
 ##### `WireBasis` — Summary
 How a wire is known: the basis of the edges it stands for, or `declared` for a connection a person wrote.
 
 #### `WireDoor` {#symbol-wiredoor}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L31)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L32)
 
 ##### `WireDoor` — Summary
 A door a wire lands on; the kind is absent when a declared connection names a door nothing serves.
 
 #### `WireLine` {#symbol-wireline}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L37)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L38)
 
 ##### `WireLine` — Summary
 One file-level edge behind a wire: the evidence a hover shows.
 
 #### `Wire` {#symbol-wire}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L45)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L46)
 
 ##### `Wire` — Summary
 One wire between two things.
 
 #### `StandsOn` {#symbol-standson}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L59)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L60)
 
 ##### `StandsOn` — Summary
 Something a thing stands on that lives outside it: what a manifest names and no doc answers to.
 
 #### `Ghost` {#symbol-ghost}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L67)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L68)
 
 ##### `Ghost` — Summary
 A ghost: what files of a thing name and nothing on the board serves, a route, an address or a database object, with the basis it was named under.
 
 #### `ServedDoor` {#symbol-serveddoor}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L81)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L82)
 - Extends: [`Door`](./board.ts.mdmd.md#symbol-door)
 
 ##### `ServedDoor` — Summary
@@ -89,21 +89,21 @@ A door a thing serves, with the file whose doc publishes it; no file when the bo
 
 #### `BoardThing` {#symbol-boardthing}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L86)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L87)
 
 ##### `BoardThing` — Summary
 A thing of the board with what the graph says about it.
 
 #### `BoardGraph` {#symbol-boardgraph}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L101)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L102)
 
 ##### `BoardGraph` — Summary
 A board joined to the graph.
 
 #### `deriveBoardGraph` {#symbol-deriveboardgraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L119)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L120)
 - Returns: [`BoardGraph`](#symbol-boardgraph)
 - Parameters: `board`: [`Board`](./board.ts.mdmd.md#symbol-board); `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -117,7 +117,7 @@ Joins a board to the graph of the workspace it sits in.
 
 #### `folderOf` {#symbol-folderof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L244)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L248)
 
 ##### `folderOf` — Summary
 The workspace-relative folder a `From` line names, resolved against the board's folder;
@@ -125,7 +125,7 @@ undefined when it leaves the workspace.
 
 #### `doorsOf` {#symbol-doorsof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L250)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L254)
 - Returns: [`Door`](./board.ts.mdmd.md#symbol-door)[]
 - Parameters: `file`: [`GraphFile`](./graph.ts.mdmd.md#symbol-graphfile)
 
@@ -135,6 +135,7 @@ The doors a file serves: each of its public symbols' ({@link symbolDoors}).
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`liveDocumentationConfig.isDocumentArchetype`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`Board`](./board.ts.mdmd.md#symbol-board) (type-only)
 - [`board.BoardIssue`](./board.ts.mdmd.md#symbol-boardissue) (type-only)
 - [`board.Door`](./board.ts.mdmd.md#symbol-door) (type-only)

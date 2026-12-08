@@ -15,6 +15,7 @@
  * @module
  */
 
+import { isDocumentArchetype } from "../config/liveDocumentationConfig";
 import type { LiveDocGraph } from "./graph";
 import { fileGroups } from "./pathfind";
 
@@ -1088,27 +1089,35 @@ export function graphCommunities(
   }
 
   const mainSet = new Set(mainGroup.members);
-  const pairCounts = new Map<string, { source: string; target: string; count: number }>();
-  for (const id of mainGroup.members) {
-    const file = graph.files[id];
-    if (!file) continue;
-    for (const edge of file.edges) {
-      if (!edge.to || edge.to === id || !mainSet.has(edge.to)) continue;
-      const u = id < edge.to ? id : edge.to;
-      const v = id < edge.to ? edge.to : id;
-      const key = `${u}\0${v}`;
-      const prev = pairCounts.get(key);
-      if (prev) prev.count += 1;
-      else pairCounts.set(key, { source: u, target: v, count: 1 });
+  const hasCodeMembers = mainGroup.members.some((id) => !isDocumentArchetype(graph.files[id]));
+  const collectEdges = (excludeDocuments: boolean): Array<{ source: string; target: string; count: number }> => {
+    const pairCounts = new Map<string, { source: string; target: string; count: number }>();
+    for (const id of mainGroup.members) {
+      const file = graph.files[id];
+      if (!file || (excludeDocuments && isDocumentArchetype(file))) continue;
+      for (const edge of file.edges) {
+        if (!edge.to || edge.to === id || !mainSet.has(edge.to)) continue;
+        if (excludeDocuments && isDocumentArchetype(graph.files[edge.to])) continue;
+        const u = id < edge.to ? id : edge.to;
+        const v = id < edge.to ? edge.to : id;
+        const key = `${u}\0${v}`;
+        const prev = pairCounts.get(key);
+        if (prev) prev.count += 1;
+        else pairCounts.set(key, { source: u, target: v, count: 1 });
+      }
     }
-  }
+    return [...pairCounts.values()];
+  };
 
-  const edges = [...pairCounts.values()];
+  let edges = collectEdges(hasCodeMembers);
+  if (hasCodeMembers && edges.length === 0) {
+    edges = collectEdges(false);
+  }
   const partition = partitionCommunities(mainGroup.members, edges, {
     ...options,
     nodeInfo: options.nodeInfo ?? (id => ({
       path: graph.files[id]?.codePath ?? id,
-      isSource: graph.files[id]?.archetype !== "related-doc"
+      isSource: !isDocumentArchetype(graph.files[id]) && graph.files[id]?.archetype !== "related-doc"
     }))
   });
 

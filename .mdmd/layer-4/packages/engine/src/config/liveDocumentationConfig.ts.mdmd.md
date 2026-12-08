@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/config/liveDocumentationConfig.ts`
-- File Bytes: 16745
-- Generated At: 2026-12-07T05:04:50.511Z
+- File Bytes: 17543
+- Generated At: 2026-12-08T21:32:46.273Z
 
 ## Authored
 ### Purpose
@@ -45,9 +45,28 @@ The archetype is recorded in each Live Doc's metadata. The generator infers
 it from path patterns, and consumers can force a value via
 {@link LiveDocumentationConfig.archetypeOverrides}.
 
+#### `DOCUMENT_ARCHETYPE` {#symbol-document_archetype}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L42)
+
+##### `DOCUMENT_ARCHETYPE` — Summary
+The archetype of a prose document that a language adapter reads for its
+structure and links (such as a Markdown file): its headings are public
+symbols and its links are dependencies, while code-only analyses
+(reachability, World Map wires, Leiden code communities) keep it apart from
+executable code. Every reader of the docs takes the fact from the doc's
+archetype ({@link isDocumentArchetype}), never from a path.
+
+#### `isDocumentArchetype` {#symbol-isdocumentarchetype}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L45)
+
+##### `isDocumentArchetype` — Summary
+True for a file whose doc says it is a prose document: its archetype is {@link DOCUMENT_ARCHETYPE}.
+
 #### `UNSUPPORTED_ARCHETYPE` {#symbol-unsupported_archetype}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L41)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L57)
 
 ##### `UNSUPPORTED_ARCHETYPE` — Summary
 The archetype of a file no reader reads: a kind no reader handles ({@link noReaderHandles}), or a file the reader of
@@ -59,14 +78,14 @@ Every reader of the docs takes the fact from the doc's archetype ({@link isUnsup
 
 #### `isUnsupported` {#symbol-isunsupported}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L44)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L60)
 
 ##### `isUnsupported` — Summary
 True for a file whose doc says no reader read it: its archetype is {@link UNSUPPORTED_ARCHETYPE}.
 
 #### `LiveDocumentationConfig` {#symbol-livedocumentationconfig}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L59)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L75)
 
 ##### `LiveDocumentationConfig` — Summary
 Complete, resolved configuration for the Live Documentation pipeline.
@@ -81,7 +100,7 @@ dialect to use.
 
 #### `LiveDocumentationConfigInput` {#symbol-livedocumentationconfiginput}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L126)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L142)
 
 ##### `LiveDocumentationConfigInput` — Summary
 Partial input shape accepted by {@link normalizeLiveDocumentationConfig}.
@@ -92,28 +111,28 @@ want to override; everything else falls back to
 
 #### `LIVE_DOCUMENTATION_DEFAULT_ROOT` {#symbol-live_documentation_default_root}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L133)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L149)
 
 ##### `LIVE_DOCUMENTATION_DEFAULT_ROOT` — Summary
 Default root directory for the Live Docs mirror (`".live-documentation"`).
 
 #### `LIVE_DOCUMENTATION_DEFAULT_BASE_LAYER` {#symbol-live_documentation_default_base_layer}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L135)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L151)
 
 ##### `LIVE_DOCUMENTATION_DEFAULT_BASE_LAYER` — Summary
 Default base-layer subdirectory within the root (`"source"`).
 
 #### `LIVE_DOCUMENTATION_FILE_EXTENSION` {#symbol-live_documentation_file_extension}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L137)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L153)
 
 ##### `LIVE_DOCUMENTATION_FILE_EXTENSION` — Summary
 Default file extension for generated Live Doc files (`".md"`).
 
 #### `LIVE_DOCUMENTATION_SOURCE_EXTENSIONS` {#symbol-live_documentation_source_extensions}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L145)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L161)
 
 ##### `LIVE_DOCUMENTATION_SOURCE_EXTENSIONS` — Summary
 The extensions of every file the generator can read: the scripts the
@@ -124,7 +143,7 @@ empty because nothing reads it ({@link hasReader}).
 
 #### `LIVE_DOCUMENTATION_SOURCE_FILE_NAMES` {#symbol-live_documentation_source_file_names}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L174)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L191)
 
 ##### `LIVE_DOCUMENTATION_SOURCE_FILE_NAMES` — Summary
 The names of the files an adapter reads by name rather than by extension:
@@ -134,7 +153,7 @@ registry's file names to this list.
 
 #### `LIVE_DOCUMENTATION_ASSET_EXTENSIONS` {#symbol-live_documentation_asset_extensions}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L186)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L203)
 
 ##### `LIVE_DOCUMENTATION_ASSET_EXTENSIONS` — Summary
 The extensions of the static assets, images, fonts and media: files with
@@ -143,7 +162,7 @@ of their docs are the whole truth and need no note saying otherwise.
 
 #### `hasReader` {#symbol-hasreader}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L201)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L218)
 
 ##### `hasReader` — Summary
 True when the TypeScript parser or a language adapter reads the file, by
@@ -157,14 +176,14 @@ sections are empty, unless it is an image, a font or a recording
 
 #### `isMediaAsset` {#symbol-ismediaasset}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L209)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L226)
 
 ##### `isMediaAsset` — Summary
 True for an image, a font or a recording, by its extension: a file with nothing for a reader to find.
 
 #### `noReaderHandles` {#symbol-noreaderhandles}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L226)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L243)
 
 ##### `noReaderHandles` — Summary
 True for a file no reader handles that could hold what a reader finds: not
@@ -180,7 +199,7 @@ says what a scan would read before it reads anything.
 
 #### `LIVE_DOCUMENTATION_DEFAULT_GLOBS` {#symbol-live_documentation_default_globs}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L242)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L259)
 
 ##### `LIVE_DOCUMENTATION_DEFAULT_GLOBS` — Summary
 The default glob: every file, anywhere in the workspace, hidden ones
@@ -196,7 +215,7 @@ that wants a narrower set names its own globs.
 
 #### `DEFAULT_LIVE_DOCUMENTATION_CONFIG` {#symbol-default_live_documentation_config}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L252)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L269)
 - Returns: [`LiveDocumentationConfig`](#symbol-livedocumentationconfig)
 
 ##### `DEFAULT_LIVE_DOCUMENTATION_CONFIG` — Summary
@@ -209,7 +228,7 @@ config file.
 
 #### `normalizeLiveDocumentationConfig` {#symbol-normalizelivedocumentationconfig}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L279)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L296)
 - Returns: [`LiveDocumentationConfig`](#symbol-livedocumentationconfig)
 - Parameters: `input`: [`LiveDocumentationConfigInput`](#symbol-livedocumentationconfiginput)
 
@@ -230,7 +249,7 @@ A complete, immutable configuration ready for pipeline consumption.
 
 #### `parseLiveDocumentationConfigBytes` {#symbol-parselivedocumentationconfigbytes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L336)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L353)
 - Returns: [`LiveDocumentationConfigInput`](#symbol-livedocumentationconfiginput)
 
 ##### `parseLiveDocumentationConfigBytes` — Summary

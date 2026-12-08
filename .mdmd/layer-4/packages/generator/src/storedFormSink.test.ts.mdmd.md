@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/storedFormSink.test.ts`
-- File Bytes: 22464
-- Generated At: 2026-12-08T20:42:24.937Z
+- File Bytes: 26888
+- Generated At: 2026-12-08T21:32:49.947Z
 
 ## Authored
 ### Purpose
@@ -23,11 +23,19 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@live-documentation/stored-form` - `ScanHead`, `comparePaths`, `graphOf`, `readScan`
+- `node:fs/promises`
+- `node:os`
 - `node:path` - `path`
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
+- [`index.WorkspaceFileIndex`](../../engine/src/live-docs/adapters/index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
+- [`compose.composeDependencies`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composedependencies)
+- [`compose.composeSymbolBlocks`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composesymbolblocks)
+- [`compose.computePublicSymbolHeadingInfo`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-computepublicsymbolheadinginfo)
+- [`discovery.buildWorkspaceIndexes`](../../engine/src/live-docs/discovery.ts.mdmd.md#symbol-buildworkspaceindexes)
 - [`document.LINKS_SECTION`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-links_section)
 - [`document.LiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedoc) (type-only)
 - [`graphFilesCore.readLiveDocGraphWithHost`](../../engine/src/live-docs/graphFilesCore.ts.mdmd.md#symbol-readlivedocgraphwithhost)
+- [`sourceAnalysis.analyzeSourceFile`](../../engine/src/live-docs/sourceAnalysis.ts.mdmd.md#symbol-analyzesourcefile)
 - [`enginePath`](../../engine/src/tooling/enginePath.ts.mdmd.md#symbol-enginepath)
 - [`nodeGrammars.NODE_GRAMMAR_HOST`](../../engine/src/tooling/nodeGrammars.ts.mdmd.md#symbol-node_grammar_host)
 - [`nodeHost.NODE_FILE_HOST`](../../engine/src/tooling/nodeHost.ts.mdmd.md#symbol-node_file_host)

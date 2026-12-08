@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- File Bytes: 43930
-- Generated At: 2026-12-08T20:45:17.683Z
+- File Bytes: 43977
+- Generated At: 2026-12-08T21:32:49.839Z
 
 ## Authored
 ### Purpose

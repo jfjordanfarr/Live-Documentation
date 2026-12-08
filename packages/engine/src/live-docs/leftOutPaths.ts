@@ -39,13 +39,17 @@ export const LEFT_OUT_QUALIFIER = "left out";
 /** The notice the command line counts such dependencies by, a line with its count, never with their paths. */
 export const LEFT_OUT_NOTICE = "connections to files the scan left out, counted and not named";
 
+/** Document extensions never appended by code readers to extensionless specifiers. */
+const DOCUMENT_EXTENSIONS: ReadonlySet<string> = new Set([".md", ".markdown"]);
+
 /**
- * The extensions a reader may add to a path written without one, or put in place of the one written: every reader's
- * own, and the assets'. Not a document's (`.md`): no reader adds one, and a document is never documented, so that every
- * broken reference given one would be taken for a path left out.
+ * The extensions a reader may add to a path written without one, or put in place of the one written: every code
+ * reader's own, and the assets'. Not a document's (`.md`, `.markdown`): no code reader adds one to an extensionless
+ * import, and while discovery leaves documents out a broken extensionless reference given `.md` would be falsely
+ * taken for a path left out. Explicit `.md` / `.markdown` specifiers still match via `base` itself.
  */
 const EXTENSIONS: readonly string[] = [...new Set([
-  ...LIVE_DOCUMENTATION_SOURCE_EXTENSIONS,
+  ...LIVE_DOCUMENTATION_SOURCE_EXTENSIONS.filter((extension) => !DOCUMENT_EXTENSIONS.has(extension)),
   ...LIVE_DOCUMENTATION_ASSET_EXTENSIONS,
   ".d.ts", ".vb", ".resx", ".xml", ".yml", ".yaml", ".toml"
 ])];

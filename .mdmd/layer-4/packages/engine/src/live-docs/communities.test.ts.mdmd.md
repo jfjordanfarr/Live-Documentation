@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/communities.test.ts`
-- File Bytes: 22742
-- Generated At: 2026-12-07T05:04:51.489Z
+- File Bytes: 24713
+- Generated At: 2026-12-08T21:32:46.969Z
 
 ## Authored
 ### Purpose

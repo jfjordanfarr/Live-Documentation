@@ -107,3 +107,32 @@ describe("binary files are assets, wherever they lie", () => {
     expect(isBinaryContent(late)).toBe(true);
   });
 });
+
+describe("markdown files are documents, wherever they lie", () => {
+  const config = normalizeLiveDocumentationConfig({ sampleRoots: ["tests/scenarios"] });
+
+  it("classifies .md and .markdown files as document even inside test folders and sample roots", () => {
+    expect(resolveArchetype("README.md", config)).toBe("document");
+    expect(resolveArchetype("docs/guide.markdown", config)).toBe("document");
+    expect(resolveArchetype("docs/GUIDE.MD", config)).toBe("document");
+    expect(resolveArchetype("tests/README.md", config)).toBe("document");
+    expect(resolveArchetype("tests/scenarios/docs/design.md", config)).toBe("document");
+  });
+
+  it("still calls a binary .md file an asset", () => {
+    expect(resolveArchetype("README.md", config, true)).toBe("asset");
+    expect(resolveArchetype("docs/guide.markdown", config, true)).toBe("asset");
+  });
+
+  it("lets explicit archetypeOverrides take precedence over document", () => {
+    const overridden = normalizeLiveDocumentationConfig({
+      archetypeOverrides: {
+        "prompts/**": "implementation",
+        "tests/README.md": "test"
+      }
+    });
+    expect(resolveArchetype("prompts/agent.md", overridden)).toBe("implementation");
+    expect(resolveArchetype("tests/README.md", overridden)).toBe("test");
+    expect(resolveArchetype("README.md", overridden)).toBe("document");
+  });
+});

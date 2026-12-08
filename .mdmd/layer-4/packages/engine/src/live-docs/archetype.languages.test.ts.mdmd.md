@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/archetype.languages.test.ts`
-- File Bytes: 24040
-- Generated At: 2026-12-07T05:04:51.423Z
+- File Bytes: 24353
+- Generated At: 2026-12-08T21:32:46.920Z
 
 ## Authored
 ### Purpose

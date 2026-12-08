@@ -311,7 +311,10 @@ export async function runLiveDocs(
   const keptPaths = allTargetFiles.map((absPath) => normalizeWorkspacePath(path.relative(workspaceRoot, absPath)));
   const fileIndex: WorkspaceFileIndex = Object.assign(
     new Set(keptPaths),
-    { archetypeOf: (file: string) => resolveArchetype(file, normalizedConfig, false, gathered.tests) },
+    {
+      archetypeOf: (file: string) => resolveArchetype(file, normalizedConfig, false, gathered.tests),
+      docLocation: normalizedConfig
+    },
     reads,
     workspaceListing(workspaceRoot, keptPaths)
   );

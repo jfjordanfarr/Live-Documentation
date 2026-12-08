@@ -476,4 +476,50 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
     const connectedComms = result.communities.filter(c => c.files.length >= 2);
     expect(connectedComms).toHaveLength(4);
   });
+
+  it("ignores document-archetype edges when partitioning code communities so a README citing two subsystems never glues them together", () => {
+    const makeFile = (codePath: string, targets: string[], archetype = "implementation"): GraphFile => ({
+      codePath,
+      docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
+      layer: 4,
+      archetype,
+      entries: [],
+      authored: "",
+      symbols: [],
+      dependencies: [],
+      edges: targets.map(to => ({ kind: "import", label: to, to })),
+      outbound: [...new Set(targets)].sort(),
+      inbound: []
+    });
+
+    const filesTable = graphFilesByPath();
+    const alpha = Array.from({ length: 6 }, (_, i) => `src/alpha/a${i}.ts`);
+    const beta = Array.from({ length: 6 }, (_, i) => `src/beta/b${i}.ts`);
+    for (const group of [alpha, beta]) {
+      for (let i = 0; i < group.length; i++) {
+        filesTable[group[i]] = makeFile(group[i], group.filter((_, j) => j !== i));
+      }
+    }
+    // Two heavily cross-linking documents cite every file in BOTH subsystems AND link to each other.
+    filesTable["README.md"] = makeFile("README.md", [...alpha, ...beta, "docs/guide.md"], "document");
+    filesTable["docs/guide.md"] = makeFile("docs/guide.md", [...alpha, ...beta, "README.md"], "document");
+
+    const graph: LiveDocGraph = {
+      root: ".mdmd",
+      baseLayer: "layer-4",
+      extension: ".mdmd.md",
+      files: filesTable
+    };
+
+    const summary = graphCommunities(graph);
+    expect(summary.mainComponent.partitioned).toBe(true);
+    expect(summary.mainComponent.communities).toHaveLength(2);
+    expect(summary.mainComponent.modularity).toBeCloseTo(0.5, 5);
+    const sets = summary.mainComponent.communities.map(c => [...c.files]).sort((a, b) => a[0].localeCompare(b[0]));
+    expect(sets).toEqual([alpha, beta]);
+    for (const comm of summary.mainComponent.communities) {
+      expect(comm.hub).not.toBe("README.md");
+      expect(comm.hub).not.toBe("docs/guide.md");
+    }
+  });
 });

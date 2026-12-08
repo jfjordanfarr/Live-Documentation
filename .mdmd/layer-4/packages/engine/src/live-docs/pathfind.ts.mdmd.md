@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/pathfind.ts`
-- File Bytes: 22876
-- Generated At: 2026-12-08T20:42:22.341Z
+- File Bytes: 22996
+- Generated At: 2026-12-08T21:32:47.442Z
 
 ## Authored
 ### Purpose
@@ -188,14 +188,14 @@ reads its wires, nor a C# file whose declarations the grammar could not read.
 
 #### `Component` {#symbol-component}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L275)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L276)
 
 ##### `Component` — Summary
 One connected component: files each joined to every other by some chain of links, whichever way each link runs.
 
 #### `components` {#symbol-components}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L291)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L292)
 - Returns: [`Component`](#symbol-component)[]
 - Parameters: `ids`: `Iterable`; `neighbours`: [`Neighbours`](#symbol-neighbours)
 
@@ -210,14 +210,14 @@ The components come largest first, then by seed; the seed is chosen by
 
 #### `FileGroups (interface)` {#symbol-filegroups-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L322)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L323)
 
 ##### `FileGroups (interface)` — Summary
 A graph's files as its disconnected groups: the groups of two or more, and the files joined to none.
 
 #### `fileGroups (function)` {#symbol-filegroups-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L334)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L335)
 - Returns: [`FileGroups`](#symbol-filegroups-interface)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -228,42 +228,42 @@ so that the two give one answer.
 
 #### `FrontierEntry` {#symbol-frontierentry}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L343)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L344)
 
 ##### `FrontierEntry` — Summary
 Entry in the search frontier, representing a node that couldn't be explored further.
 
 #### `PathSearchResult` {#symbol-pathsearchresult}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L351)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L352)
 
 ##### `PathSearchResult` — Summary
 Result of a file-level path search.
 
 #### `SymbolReference` {#symbol-symbolreference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L358)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L359)
 
 ##### `SymbolReference` — Summary
 A reference that may include a symbol (e.g., "file.ts#SymbolName").
 
 #### `SymbolHop` {#symbol-symbolhop}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L364)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L365)
 
 ##### `SymbolHop` — Summary
 A node in a symbol-aware path, tracking both file and symbol at each hop.
 
 #### `SymbolPathSearchResult` {#symbol-symbolpathsearchresult}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L370)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L371)
 
 ##### `SymbolPathSearchResult` — Summary
 Result of a symbol-aware path search.
 
 #### `searchGraph` {#symbol-searchgraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L391)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L392)
 - Returns: [`PathSearchResult`](#symbol-pathsearchresult)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `direction`: [`OneWay`](#symbol-oneway)
 
@@ -284,7 +284,7 @@ Search result with path (if found), visited nodes, and frontier
 
 #### `getNeighbors` {#symbol-getneighbors}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L443)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L444)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `direction`: [`OneWay`](#symbol-oneway)
 
 ##### `getNeighbors` — Summary
@@ -300,7 +300,7 @@ The neighbouring code paths
 
 #### `searchSymbolPath` {#symbol-searchsymbolpath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L470)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L471)
 - Returns: [`SymbolPathSearchResult`](#symbol-symbolpathsearchresult)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `from`: [`SymbolReference`](#symbol-symbolreference); `to`: [`SymbolReference`](#symbol-symbolreference); `direction`: [`OneWay`](#symbol-oneway)
 
@@ -324,7 +324,7 @@ Search result with path and found status
 
 #### `symbolMatchesAnchor` {#symbol-symbolmatchesanchor}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L569)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L570)
 
 ##### `symbolMatchesAnchor` — Summary
 Whether a symbol name or anchor matches an anchor slug: exactly, or by name
@@ -333,6 +333,7 @@ once the `symbol-` prefix is removed and case ignored.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`liveDocumentationConfig.isDocumentArchetype`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`liveDocumentationConfig.isUnsupported`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-isunsupported)
 - [`document.Entry`](./document.ts.mdmd.md#symbol-entry) (type-only)
 - [`graph.GraphFile`](./graph.ts.mdmd.md#symbol-graphfile) (type-only)

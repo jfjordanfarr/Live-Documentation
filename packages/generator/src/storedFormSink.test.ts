@@ -1,9 +1,15 @@
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import type { WorkspaceFileIndex } from "@live-documentation/engine/live-docs/adapters";
+import { composeDependencies, composeSymbolBlocks, computePublicSymbolHeadingInfo } from "@live-documentation/engine/live-docs/compose";
+import { buildWorkspaceIndexes } from "@live-documentation/engine/live-docs/discovery";
 import { LINKS_SECTION, type LiveDoc } from "@live-documentation/engine/live-docs/document";
 import { readLiveDocGraphWithHost } from "@live-documentation/engine/live-docs/graphFilesCore";
+import { analyzeSourceFile } from "@live-documentation/engine/live-docs/sourceAnalysis";
 import enginePath from "@live-documentation/engine/tooling/enginePath";
 import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
@@ -369,6 +375,97 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
       "src/\uFF00.ts",
       "src/😀.ts"
     ]);
+  });
+
+  it("preserves distinct toSymbol anchors for duplicate Markdown headings through liveDocToStoredFile and v2 stored form", async () => {
+    const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "stored-form-md-"));
+    try {
+      await fs.mkdir(path.join(tmpRoot, "docs"), { recursive: true });
+      const docAPath = path.join(tmpRoot, "docs", "a.md");
+      const docBPath = path.join(tmpRoot, "docs", "b.md");
+      await fs.writeFile(docAPath, "# Guide\n\n## Overview\nFirst.\n\n## Overview\nSecond.\n", "utf8");
+      await fs.writeFile(docBPath, "# Index\n\nLinks: [one](./a.md#overview) and [two](./a.md#overview-1).\n", "utf8");
+
+      const fileIndex: WorkspaceFileIndex = new Set(["docs/a.md", "docs/b.md"]);
+      const liveDocsRoot = `${LOCATION.root}/${LOCATION.baseLayer}`;
+      const { symbols: symbolIndex } = await buildWorkspaceIndexes({
+        targetFiles: [docAPath, docBPath],
+        workspaceRoot: tmpRoot,
+        liveDocsRoot,
+        docExtension: LOCATION.extension,
+        fileIndex
+      });
+
+      const analysisA = await analyzeSourceFile(docAPath, tmpRoot, fileIndex, symbolIndex);
+      const analysisB = await analyzeSourceFile(docBPath, tmpRoot, fileIndex, symbolIndex);
+      const headingsA = computePublicSymbolHeadingInfo(analysisA.symbols);
+      const headingsB = computePublicSymbolHeadingInfo(analysisB.symbols);
+      const liveDocsRootAbs = path.resolve(tmpRoot, liveDocsRoot);
+      const docDirB = path.dirname(path.resolve(liveDocsRootAbs, `docs/b.md${LOCATION.extension}`));
+
+      const docA: LiveDoc = {
+        codePath: "docs/a.md",
+        layer: 4,
+        archetype: "document",
+        entries: [],
+        authored: "### Purpose\nGuide.",
+        symbols: composeSymbolBlocks({
+          headings: headingsA,
+          docDir: path.dirname(path.resolve(liveDocsRootAbs, `docs/a.md${LOCATION.extension}`)),
+          sourceAbsolute: docAPath,
+          sourceRelativePath: "docs/a.md",
+          symbolIndex,
+          liveDocsRootAbsolute: liveDocsRootAbs
+        }),
+        dependencies: []
+      };
+      const docB: LiveDoc = {
+        codePath: "docs/b.md",
+        layer: 4,
+        archetype: "document",
+        entries: [],
+        authored: "### Purpose\nIndex.",
+        symbols: composeSymbolBlocks({
+          headings: headingsB,
+          docDir: docDirB,
+          sourceAbsolute: docBPath,
+          sourceRelativePath: "docs/b.md",
+          symbolIndex,
+          liveDocsRootAbsolute: liveDocsRootAbs
+        }),
+        dependencies: composeDependencies({
+          analysis: analysisB,
+          docDir: docDirB,
+          liveDocsRootAbsolute: liveDocsRootAbs,
+          docExtension: LOCATION.extension,
+          headings: headingsB,
+          symbolIndex
+        })
+      };
+
+      const storedB = liveDocToStoredFile(docB, `${liveDocsRoot}/docs/b.md${LOCATION.extension}`, LOCATION);
+      expect(storedB.archetype).toBe("document");
+      expect(storedB.dependencies.map((d) => ({ to: d.to, toSymbol: d.toSymbol }))).toEqual([
+        { to: "docs/a.md", toSymbol: headingsA[1].slug },
+        { to: "docs/a.md", toSymbol: headingsA[2].slug }
+      ]);
+      expect(headingsA[1].slug).not.toBe(headingsA[2].slug);
+
+      const collector = createStoredFormCollector({ location: LOCATION, scanner: "live-documentation 0.0.0", leftOut: [] });
+      await collector.add(docA);
+      await collector.add(docB);
+      const { bytes } = await collector.finish();
+      const decoded = await readScan(bytes);
+      expect(decoded.ok).toBe(true);
+      if (!decoded.ok) throw new Error(decoded.reason);
+      const graph = graphOf(decoded.value);
+      expect(graph.files["docs/b.md"].edges.map((e) => ({ to: e.to, toSymbol: e.toSymbol }))).toEqual([
+        { to: "docs/a.md", toSymbol: headingsA[1].slug },
+        { to: "docs/a.md", toSymbol: headingsA[2].slug }
+      ]);
+    } finally {
+      await fs.rm(tmpRoot, { recursive: true, force: true });
+    }
   });
 });
 

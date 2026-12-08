@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/leftOutPaths.ts`
-- File Bytes: 11337
-- Generated At: 2026-12-08T20:42:22.284Z
+- File Bytes: 11705
+- Generated At: 2026-12-08T21:32:47.385Z
 
 ## Authored
 ### Purpose
@@ -66,7 +66,7 @@ The notice the command line counts such dependencies by, a line with its count, 
 
 #### `mightNameLeftOut` {#symbol-mightnameleftout}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L66)
+- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L70)
 
 ##### `mightNameLeftOut` — Summary
 Whether `specifier`, written in the file at `sourcePath` (workspace-relative), might mean a path the scan's rules
@@ -74,7 +74,7 @@ leave out: true when any of the paths it might mean is left out by `isLeftOut`.
 
 #### `candidatePaths` {#symbol-candidatepaths}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L75)
+- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L79)
 
 ##### `candidatePaths` — Summary
 Every workspace-relative path `specifier` might mean, read from the file at `sourcePath`: as written and, for a
@@ -83,7 +83,7 @@ folder's index; any specifier also as a folder, by a path beneath it.
 
 #### `withholdLeftOutPaths` {#symbol-withholdleftoutpaths}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L136)
+- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L140)
 - Returns: [`SourceAnalysisResult`](./coreTypes.ts.mdmd.md#symbol-sourceanalysisresult)
 - Parameters: `analysis`: [`SourceAnalysisResult`](./coreTypes.ts.mdmd.md#symbol-sourceanalysisresult)
 
@@ -100,7 +100,7 @@ that named such a path taken away, the run counting those lines under {@link LEF
 
 #### `connectionsToLeftOut` {#symbol-connectionstoleftout}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L194)
+- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L198)
 
 ##### `connectionsToLeftOut` — Summary
 How many of a doc's dependency lines lead to files the scan left out: its lines marked {@link LEFT_OUT_QUALIFIER}

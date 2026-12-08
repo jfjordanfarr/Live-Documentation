@@ -21,6 +21,7 @@ export type LiveDocumentationArchetype =
   | "implementation"
   | "test"
   | "asset"
+  | typeof DOCUMENT_ARCHETYPE
   | typeof UNSUPPORTED_ARCHETYPE
   | "stub"
   | "component"
@@ -29,6 +30,21 @@ export type LiveDocumentationArchetype =
   | "workflow"
   | "integration"
   | "testing";
+
+/**
+ * The archetype of a prose document that a language adapter reads for its
+ * structure and links (such as a Markdown file): its headings are public
+ * symbols and its links are dependencies, while code-only analyses
+ * (reachability, World Map wires, Leiden code communities) keep it apart from
+ * executable code. Every reader of the docs takes the fact from the doc's
+ * archetype ({@link isDocumentArchetype}), never from a path.
+ */
+export const DOCUMENT_ARCHETYPE = "document";
+
+/** True for a file whose doc says it is a prose document: its archetype is {@link DOCUMENT_ARCHETYPE}. */
+export function isDocumentArchetype(file: { readonly archetype?: string } | undefined): boolean {
+  return file?.archetype === DOCUMENT_ARCHETYPE;
+}
 
 /**
  * The archetype of a file no reader reads: a kind no reader handles ({@link noReaderHandles}), or a file the reader of
@@ -158,6 +174,7 @@ export const LIVE_DOCUMENTATION_SOURCE_EXTENSIONS: readonly string[] = [
   ".html", ".htm",
   ".java",
   ".json",
+  ".md", ".markdown",
   ".ps1", ".psm1", ".psd1",
   ".py",
   ".rb",

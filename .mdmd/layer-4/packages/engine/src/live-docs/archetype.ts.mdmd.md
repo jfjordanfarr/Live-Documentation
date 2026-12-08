@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/archetype.ts`
-- File Bytes: 18145
-- Generated At: 2026-12-08T20:42:21.809Z
+- File Bytes: 18799
+- Generated At: 2026-12-08T21:32:46.931Z
 
 ## Authored
 ### Purpose
@@ -42,14 +42,14 @@ root as it would be outside one.
 ### Public Symbols
 #### `BINARY_SNIFF_BYTES` {#symbol-binary_sniff_bytes}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L36)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L37)
 
 ##### `BINARY_SNIFF_BYTES` — Summary
 How much of a file's head {@link isBinaryContent} reads: git's own window for the same question.
 
 #### `isBinaryContent` {#symbol-isbinarycontent}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L48)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L49)
 
 ##### `isBinaryContent` — Summary
 True when a file's content is binary: a NUL byte within its first
@@ -63,14 +63,14 @@ is not read today, since discovery admits no archive.
 
 #### `TEST_RULES` {#symbol-test_rules}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L116)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L117)
 
 ##### `TEST_RULES` — Summary
 Each language's rule of tests, from its runner's default and its layout; the runners' words are in the guard and the record.
 
 #### `resolveArchetype` {#symbol-resolvearchetype}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L221)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L233)
 - Returns: [`LiveDocumentationArchetype`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationarchetype)
 - Parameters: `config`: [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig); `tests`: [`WorkspaceTestIndex`](./coreTypes.ts.mdmd.md#symbol-workspacetestindex)
 
@@ -81,27 +81,29 @@ Determines which Live Documentation archetype applies to a given source file.
 Explicit `archetypeOverrides` from the configuration take precedence. Then a
 binary file is an asset, wherever it lies (`binary` is the caller's reading of
 the content, {@link isBinaryContent}); the asset extensions of discovery say
-which files are found, and the content says what they are. Then a file no
-reader read whole is unsupported ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no
-reader handles ({@link noReaderHandles}), one its kind's reader found is
-none of its files, or one whose reader hit parse errors (`unreadLines`) and
-could not read some or all of its lines (`unsupported`, the caller's answer
-from analysis), before the rules
-of tests, so that a test folder's YAML or a test file with unread lines is
-marked unsupported before it is a test (the cards' builder's proposal of
-2026-12-03, extended to partly-read and whole-file parse-failed files on
-2026-12-08: "the engine's `resolveArchetype` says it after the overrides and
-the binary rule and before the test rules; the doc carries it"). An override still decides,
-since it is a person's own word for the file. Then the rule of
-tests of the file's own language decides ({@link TEST_RULES}), with the facts
-the readers report (`tests`), and within a sample root it reads the path
-inside the sample, so that a sample's own `tests/` folder is a test folder and
-the harness around the sample is not. Everything else is implementation: a
-sample's manifest, configuration, data or SQL file is as much its code as it
-is anywhere else (the owner's rule of 2026-10-16, which retired the
-fixtures-era rule that called every non-code file under a sample root an
-asset). A folder named `fixtures` is a sample's only where the
-configuration's `sampleRoots` name it.
+which files are found, and the content says what they are. Then a Markdown
+file (`.md` or `.markdown`, regardless of folder) is a prose document
+({@link DOCUMENT_ARCHETYPE}), so a README inside `tests/` is never classified
+as a test. Then a file no reader read whole is unsupported
+({@link UNSUPPORTED_ARCHETYPE}): one of a kind no reader handles
+({@link noReaderHandles}), one its kind's reader found is none of its files,
+or one whose reader hit parse errors (`unreadLines`) and could not read some
+or all of its lines (`unsupported`, the caller's answer from analysis),
+before the rules of tests, so that a test folder's YAML or a test file with
+unread lines is marked unsupported before it is a test (the cards' builder's
+proposal of 2026-12-03, extended to partly-read and whole-file parse-failed
+files on 2026-12-08: "the engine's `resolveArchetype` says it after the
+overrides and the binary rule and before the test rules; the doc carries
+it"). An override still decides, since it is a person's own word for the
+file. Then the rule of tests of the file's own language decides
+({@link TEST_RULES}), with the facts the readers report (`tests`), and within
+a sample root it reads the path inside the sample, so that a sample's own
+`tests/` folder is a test folder and the harness around the sample is not.
+Everything else is implementation: a sample's manifest, configuration, data
+or SQL file is as much its code as it is anywhere else (the owner's rule of
+2026-10-16, which retired the fixtures-era rule that called every non-code
+file under a sample root an asset). A folder named `fixtures` is a sample's
+only where the configuration's `sampleRoots` name it.
 
 ##### `resolveArchetype` — Parameters
 - `binary`: Whether the file's content is binary; false when not known.
@@ -121,7 +123,7 @@ const archetype = resolveArchetype("packages/app/src/main.test.ts", config);
 
 #### `testOrImplementation` {#symbol-testorimplementation}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L253)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L269)
 - Parameters: `config`: [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig); `tests`: [`WorkspaceTestIndex`](./coreTypes.ts.mdmd.md#symbol-workspacetestindex)
 
 ##### `testOrImplementation` — Summary
@@ -133,7 +135,7 @@ the archetype says `unsupported` first.
 
 #### `hasMeaningfulAuthoredContent` {#symbol-hasmeaningfulauthoredcontent}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L288)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L304)
 
 ##### `hasMeaningfulAuthoredContent` — Summary
 Checks whether an authored markdown block carries information beyond the default placeholders and the note a doc of a file no reader handles starts with.
@@ -146,7 +148,7 @@ Checks whether an authored markdown block carries information beyond the default
 
 #### `matchesPathPattern` {#symbol-matchespathpattern}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L318)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L334)
 
 ##### `matchesPathPattern` — Summary
 True when a workspace-relative path matches a configuration pattern: a path
@@ -158,6 +160,7 @@ git ignores case in the repository (`ignoreCase`).
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`liveDocumentationConfig.DOCUMENT_ARCHETYPE`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-document_archetype)
 - [`liveDocumentationConfig.LiveDocumentationArchetype`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationarchetype) (type-only)
 - [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
 - [`liveDocumentationConfig.UNSUPPORTED_ARCHETYPE`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-unsupported_archetype)

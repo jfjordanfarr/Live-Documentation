@@ -32,6 +32,15 @@ describe("the paths a reference might mean", () => {
     expect(candidatePaths("@scope/pkg/dist/types", "web/src/a.tsx")).toContain("@scope/pkg/dist/types");
     // No reader puts another extension in place of `.psd1`: `dbatools.psd1` never means `dbatools.ps1`.
     expect(candidatePaths("./dbatools.psd1", "tests/run.ps1")).not.toContain("tests/dbatools.ps1");
+    // No code reader appends `.md` or `.markdown` to an extensionless import, while explicit Markdown paths still match.
+    const missing = candidatePaths("./missing", "src/entry.ts");
+    expect(missing).not.toContain("src/missing.md");
+    expect(missing).not.toContain("src/missing.markdown");
+    expect(mightNameLeftOut("./missing", "src/entry.ts", rules("*.md\n*.markdown\n"))).toBe(false);
+    expect(candidatePaths("./notes.md", "src/entry.ts")).toContain("src/notes.md");
+    expect(candidatePaths("../docs/guide.markdown", "src/entry.ts")).toContain("docs/guide.markdown");
+    expect(mightNameLeftOut("./notes.md", "src/entry.ts", rules("*.md\n"))).toBe(true);
+    expect(mightNameLeftOut("../docs/guide.markdown", "src/entry.ts", rules("*.markdown\n"))).toBe(true);
   });
 
   it("means no path of the scan by an address, a drive, or a path above the scan's top", () => {

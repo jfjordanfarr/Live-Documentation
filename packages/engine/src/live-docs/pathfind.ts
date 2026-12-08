@@ -12,7 +12,7 @@
  * @module
  */
 
-import { isUnsupported } from "../config/liveDocumentationConfig";
+import { isDocumentArchetype, isUnsupported } from "../config/liveDocumentationConfig";
 import type { Entry } from "./document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "./graph";
 
@@ -244,7 +244,8 @@ export function reachability(
   const files = Object.keys(graph.files).sort(compare);
   const startPaths = asked ? [...new Set(asked)].filter((id) => fileAt(graph.files, id)).sort(compare) : files.filter((id) => entry(graph.files[id]));
   const starts: Start[] = startPaths.map((codePath) => ({ codePath, entries: graph.files[codePath].entries, test: graph.files[codePath].archetype === "test" }));
-  const neighbours = (id: string): readonly string[] => getNeighbors(graph, id, "outbound");
+  const neighbours = (id: string): readonly string[] =>
+    !asked && isDocumentArchetype(graph.files[id]) ? [] : getNeighbors(graph, id, "outbound");
   const fromAll = reachFrom(startPaths, neighbours, maxDepth);
   const reached = [...fromAll].map(([codePath, hops]) => ({ codePath, hops })).sort((a, b) => a.hops - b.hops || compare(a.codePath, b.codePath));
   const startSet = new Set(startPaths);
@@ -254,7 +255,7 @@ export function reachability(
   const partlyRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole !== true);
   const unsupported = unreached.filter((id) => isUnsupported(graph.files[id]) && (graph.files[id].unreadLines?.length ?? 0) === 0);
   const apart = new Set([...unsupported, ...withUnreadLines]);
-  const unreachable = unreached.filter((id) => !apart.has(id));
+  const unreachable = unreached.filter((id) => !apart.has(id) && !isDocumentArchetype(graph.files[id]));
   let testsOnly: string[] = [];
   if (!asked) {
     const fromCode = reachFrom(starts.filter((start) => !start.test).map((start) => start.codePath), neighbours, maxDepth);

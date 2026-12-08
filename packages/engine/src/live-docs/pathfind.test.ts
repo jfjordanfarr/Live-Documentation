@@ -169,6 +169,37 @@ describe("reachability", () => {
     expect(reachability(entries, ["cli.ts"], 1).reached).toEqual([{ codePath: "core.ts", hops: 1 }]);
     expect(reachability(entries, ["cli.ts"], 1).unreachable).toContain("util.ts");
   });
+
+  it("never reports unreferenced documents as dead code and never lets document mentions make unreachable code reachable", () => {
+    // cli.ts (entry) links to core.ts and docs/guide.md; docs/guide.md mentions dead.ts; README.md mentions dead.ts and nothing links to README.md.
+    const documented = graphOf({
+      "cli.ts": ["core.ts", "docs/guide.md"],
+      "core.ts": [],
+      "docs/guide.md": ["dead.ts"],
+      "README.md": ["dead.ts"],
+      "dead.ts": []
+    });
+    documented.files["cli.ts"].entries = [{ reason: "program" }];
+    documented.files["docs/guide.md"].archetype = "document";
+    documented.files["README.md"].archetype = "document";
+
+    const fromEntries = reachability(documented);
+    expect(fromEntries.reached).toEqual([
+      { codePath: "core.ts", hops: 1 },
+      { codePath: "docs/guide.md", hops: 1 }
+    ]);
+    // dead.ts stays unreachable despite both docs linking to it; README.md is never flagged as unreachable or unsupported.
+    expect(fromEntries.unreachable).toEqual(["dead.ts"]);
+    expect(fromEntries.unsupported).toEqual([]);
+    expect(fromEntries.partlyRead).toEqual([]);
+    expect(fromEntries.notRead).toEqual([]);
+
+    // Explicit --from on a document still walks outbound normally.
+    const fromDoc = reachability(documented, ["docs/guide.md"]);
+    expect(fromDoc.from).toBe("asked");
+    expect(fromDoc.reached).toEqual([{ codePath: "dead.ts", hops: 1 }]);
+    expect(fromDoc.unreachable).toEqual(["cli.ts", "core.ts"]);
+  });
 });
 
 describe("components", () => {

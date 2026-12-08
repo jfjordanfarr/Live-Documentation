@@ -118,4 +118,34 @@ describe("deriveBoardGraph", () => {
     expect(deriveBoardGraph(board, estate, "board.md").issues.map((issue) => issue.message).at(-1))
       .toBe("a/Proxy.cs names {urn:a}SvcSoap (service-contract), which 2 files of other scans serve (b/Svc.asmx.cs, c/Svc.asmx.cs): joined to none");
   });
+
+  it("never derives World Map wires from or to document-archetype files", () => {
+    const withDocs = deriveLiveDocGraph(
+      [
+        doc("a/x.ts", {}),
+        doc("a/README.md", {
+          archetype: "document",
+          dependencies: [{ label: "y", link: "../b/y.ts.md", qualifiers: [] }]
+        }),
+        doc("b/y.ts", {
+          dependencies: [{ label: "README", link: "../a/README.md.md", qualifiers: [] }]
+        })
+      ],
+      location
+    );
+    const simpleBoard: Board = {
+      title: "Docs Isolation",
+      layer: 3,
+      authored: "### Purpose\nX.",
+      things: [
+        { name: "A", kind: "service", from: "a", serves: [], holds: [] },
+        { name: "B", kind: "web", from: "b", serves: [], holds: [] }
+      ],
+      connections: [],
+      legend: [],
+      layout: []
+    };
+    const result = deriveBoardGraph(simpleBoard, withDocs, "board.md");
+    expect(result.wires).toEqual([]);
+  });
 });

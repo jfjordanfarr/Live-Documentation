@@ -3,6 +3,7 @@ import path from "../../tooling/enginePath";
 import type { WorkspaceReads } from "../../tooling/workspaceFiles";
 import type { WorkspaceListing } from "../../tooling/workspaceListing";
 import type { SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
+import type { DocLocation } from "../graph";
 import { aspNetMarkupAdapter } from "./aspnet";
 import { cAdapter } from "./c";
 import { cargoAdapter } from "./cargo";
@@ -15,6 +16,7 @@ import { goModAdapter } from "./gomod";
 import { htmlAdapter } from "./html";
 import { javaAdapter } from "./java";
 import { jsonAdapter } from "./json";
+import { markdownAdapter } from "./markdown";
 import { pomAdapter } from "./pom";
 import { powershellAdapter } from "./powershell";
 import { projectAdapter } from "./project";
@@ -43,6 +45,8 @@ import { sqlAdapter } from "./sql";
  */
 export type WorkspaceFileIndex = Set<string> & {
   archetypeOf?: (path: string) => LiveDocumentationArchetype;
+  /** Where the Live Docs mirror sits, so readers that meet mirror links can resolve them back to source paths. */
+  docLocation?: DocLocation;
 } & Partial<WorkspaceReads> & Partial<WorkspaceListing>;
 
 /**
@@ -99,6 +103,7 @@ export const LANGUAGE_ADAPTERS: readonly LanguageAdapter[] = [
   javaAdapter,
   jsonAdapter,
   linqToSqlAdapter,
+  markdownAdapter,
   pomAdapter,
   powershellAdapter,
   projectAdapter,
