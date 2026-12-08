@@ -18,7 +18,7 @@ import type { HistoryMoment } from "./history/moment";
 import { renderMarkdown } from "./markdown";
 import { leftOutWords, parseErrorDetailText, UNREAD_LINES_LABEL, unsupportedReason } from "./panels/sources-facts";
 import { createReaderLinkHandler, fileInspection, readerLink, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
-import { authoredSections, isPlaceholderPurpose, readerOrder, type AuthoredSection } from "./reader-sections";
+import { authoredSections, isPlaceholderNotes, isPlaceholderPurpose, readerOrder, type AuthoredSection } from "./reader-sections";
 import type { InspectionTarget } from "./types";
 import { INTERNAL_SYMBOL } from "./views/pin-state";
 
@@ -425,12 +425,13 @@ export function renderDocumentation(
   const purposeSection = order.above.find(section => section.heading?.toLowerCase() === "purpose");
   const hasRealPurpose = purposeSection !== undefined && !isPlaceholderPurpose(purposeSection);
   const extractedDescription = file.description?.trim() ?? "";
-  if (!hasRealPurpose && extractedDescription !== "") {
-    const keptAbove = order.above.filter(section => section !== purposeSection);
-    const descriptionHtml = `<div data-reader-section="description">${renderMarkdown(`### Description\n${extractedDescription}`, { linkHandler, slugger })}</div>`;
-    parts.push(`<div class="doc-authored reader-prose">${keptAbove.map(section => rendered.get(section)).join("")}${descriptionHtml}</div>`);
-  } else if (order.above.length > 0) {
-    parts.push(`<div class="doc-authored reader-prose">${order.above.map(section => rendered.get(section)).join("")}</div>`);
+  const keptAbove = hasRealPurpose ? order.above : order.above.filter(section => section !== purposeSection);
+  const aboveHtml = keptAbove.map(section => rendered.get(section)).join("")
+    + (!hasRealPurpose && extractedDescription !== ""
+      ? `<div data-reader-section="description">${renderMarkdown(`### Description\n${extractedDescription}`, { linkHandler, slugger })}</div>`
+      : "");
+  if (aboveHtml !== "") {
+    parts.push(`<div class="doc-authored reader-prose">${aboveHtml}</div>`);
   }
 
   const leftUnlinked = file.leftUnlinked ?? [];
@@ -443,7 +444,8 @@ export function renderDocumentation(
     parts.push(`<div class="doc-generated">${sectionHtml("Cited By", `<div class="dep-list">${file.citedBy.map(entry => renderCitedByItem(entry, node.docPath, links)).join("")}</div>`, "cited-by")}</div>`);
   }
 
-  if (order.below.length > 0) parts.push(`<div class="doc-authored doc-authored--after reader-prose">${order.below.map(section => rendered.get(section)).join("")}</div>`);
+  const keptBelow = order.below.filter(section => !isPlaceholderNotes(section));
+  if (keptBelow.length > 0) parts.push(`<div class="doc-authored doc-authored--after reader-prose">${keptBelow.map(section => rendered.get(section)).join("")}</div>`);
 
   return `<nav class="reader-jumps" aria-label="Sections" hidden></nav>${parts.join("")}`;
 }

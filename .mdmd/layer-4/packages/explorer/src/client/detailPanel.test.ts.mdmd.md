@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/detailPanel.test.ts`
-- File Bytes: 7502
-- Generated At: 2026-12-08T20:42:22.620Z
+- File Bytes: 7558
+- Generated At: 2026-12-08T21:06:42.316Z
 
 ## Authored
 ### Purpose

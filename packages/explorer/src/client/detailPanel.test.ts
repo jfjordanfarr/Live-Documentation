@@ -138,6 +138,7 @@ describe("file-level description fallback in cards and detail panel", () => {
     expect(htmlPending).toContain('data-reader-section="description"');
     expect(htmlPending).toContain("Matches incoming HTTP paths to <strong>route</strong> handlers.");
     expect(htmlPending).not.toContain("Pending authored purpose");
+    expect(htmlPending).not.toContain("Pending notes");
 
     const htmlEmptyAuthored = renderDocumentation({ ...baseFile, authored: "" }, node, links);
     expect(htmlEmptyAuthored).toContain('data-reader-section="description"');

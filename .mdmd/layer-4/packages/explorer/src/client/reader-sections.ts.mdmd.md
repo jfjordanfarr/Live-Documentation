@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/reader-sections.ts`
-- File Bytes: 3292
-- Generated At: 2026-12-08T20:42:23.052Z
+- File Bytes: 3683
+- Generated At: 2026-12-08T21:06:42.705Z
 
 ## Authored
 ### Purpose
@@ -59,9 +59,17 @@ is dropped or moved: the sections' markdown, joined with newlines, is the block.
 ##### `isPlaceholderPurpose` — Summary
 True when an authored Purpose section holds only a generated pending placeholder or nothing.
 
-#### `readerOrder (function)` {#symbol-readerorder-function}
+#### `isPlaceholderNotes` {#symbol-isplaceholdernotes}
 - Type: function
 - Source: [source](../../../../../../packages/explorer/src/client/reader-sections.ts#L65)
+- Parameters: `section`: [`AuthoredSection`](#symbol-authoredsection)
+
+##### `isPlaceholderNotes` — Summary
+True when an authored Notes section holds only a generated pending placeholder or nothing.
+
+#### `readerOrder (function)` {#symbol-readerorder-function}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/reader-sections.ts#L72)
 - Returns: [`ReaderOrder`](#symbol-readerorder-interface)
 
 ##### `readerOrder (function)` — Summary

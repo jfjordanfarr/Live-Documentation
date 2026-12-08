@@ -61,6 +61,13 @@ export function isPlaceholderPurpose(section: AuthoredSection): boolean {
   return body === "" || /^_?Pending(?: authored purpose| purpose)?_?\.?$/iu.test(body);
 }
 
+/** True when an authored Notes section holds only a generated pending placeholder or nothing. */
+export function isPlaceholderNotes(section: AuthoredSection): boolean {
+  if (section.heading?.toLowerCase() !== "notes") return false;
+  const body = section.markdown.replace(/^###[^\n]*\n?/u, "").trim();
+  return body === "" || /^_?Pending(?: authored notes| notes)?_?\.?$/iu.test(body);
+}
+
 /** Purpose, and any words before the first heading, above the generated facts; every other section after them, in order. */
 export function readerOrder(sections: readonly AuthoredSection[]): ReaderOrder {
   return {
