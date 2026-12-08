@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/WidgetRegistry.cs`
 - File Bytes: 4936
-- Generated At: 2026-12-07T05:04:57.961Z
+- Generated At: 2026-12-08T22:05:40.744Z
 
 ## Authored
 ### Purpose
@@ -193,9 +193,3 @@ A UTC timestamp captured at registration time.
 ### Dependencies
 - [`BaseWidget`](./BaseWidget.cs.mdmd.md#symbol-basewidget-class)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/index.md`](../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/index.md)
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md`](../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md)
-<!-- LIVE-DOC:END Cited By -->

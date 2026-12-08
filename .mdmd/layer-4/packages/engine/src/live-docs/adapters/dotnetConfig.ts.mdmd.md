@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetConfig.ts`
 - File Bytes: 20778
-- Generated At: 2026-12-08T20:42:21.462Z
+- Generated At: 2026-12-08T22:05:35.275Z
 
 ## Authored
 ### Purpose
@@ -93,8 +93,3 @@ What this reader says it left unlinked of a connection string's model.
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -116,14 +116,17 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   const afterPortal = await layoutItems(page);
 
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+  const looseRootFiles = new Set(["Estate.sln", "README.md", "board.md"]);
   for (const [id, before] of beforePortal) {
-    if (id === "Portal" || id === "Estate.sln") continue;
+    if (id === "Portal" || looseRootFiles.has(id)) continue;
     const after = afterPortal.get(id);
     expect(after, `surviving root box ${id}`).toBeDefined();
     expect(after!.col, `${id} keeps its column in calm Structure`).toBe(before.col);
   }
-  // Portal vacated the last cell of row 1 (col 2), so Estate.sln slides into col 2 without collapsing the 3-col grid.
+  // Portal vacated the last cell of row 1 (col 2), so loose root files slide one cell earlier without collapsing the 3-col grid.
   expect(afterPortal.get("Estate.sln")?.col).toBe(2);
+  expect(afterPortal.get("README.md")?.col).toBe(0);
+  expect(afterPortal.get("board.md")?.col).toBe(1);
   expect(Math.max(...[...afterPortal.values()].map(v => v.col)) + 1, "3-column grid stays 3 columns").toBe(3);
   await expect(page.locator("#map-connections")).toHaveAttribute("data-unshown-connections", "1");
   await expect(flowBtn).toHaveClass(/has-unshown-connections/);

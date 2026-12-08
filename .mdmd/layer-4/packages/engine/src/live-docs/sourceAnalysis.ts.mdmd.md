@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sourceAnalysis.ts`
 - File Bytes: 7506
-- Generated At: 2026-12-08T20:42:22.360Z
+- Generated At: 2026-12-08T22:05:36.134Z
 
 ## Authored
 ### Purpose
@@ -89,8 +89,3 @@ if (analysis.symbols.length === 0) {
 - [`sourceText.readSourceText`](../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 - `typescript` - `ts`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

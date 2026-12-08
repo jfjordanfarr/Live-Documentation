@@ -5,19 +5,19 @@
  * Renders a file's Live Doc from the graph in the bundle: its metadata, its
  * authored block as markdown, and its generated sections as navigable lists.
  */
-import { renderLiveDoc, type LeftUnlinked, type SymbolBlock, type TypeRef } from "@live-documentation/engine/live-docs/document";
+import { renderLiveDoc, symbolName, type LeftUnlinked, type SymbolBlock, type TypeRef } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
-import { GitHubSlugger } from "@live-documentation/engine/tooling/githubSlugger";
+import { GitHubSlugger, slugText } from "@live-documentation/engine/tooling/githubSlugger";
 import { readMarkdownLinks } from "@live-documentation/engine/tooling/markdownLinks";
 
 import type { ExplorerNodePayload } from "../shared/types";
 import { requireElement, syncDetailDrawerState } from "./dom";
-import { escapeHtml, filePathOf } from "./graph-helpers";
+import { escapeHtml, filePathOf, isDocumentArchetypeLike } from "./graph-helpers";
 import type { HistoryMoment } from "./history/moment";
 import { renderMarkdown } from "./markdown";
 import { leftOutWords, parseErrorDetailText, UNREAD_LINES_LABEL, unsupportedReason } from "./panels/sources-facts";
-import { createReaderLinkHandler, fileInspection, readerLink, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
+import { createReaderLinkHandler, fileInspection, headingSlugsOf, readerLink, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
 import { authoredSections, isPlaceholderNotes, isPlaceholderPurpose, readerOrder, type AuthoredSection } from "./reader-sections";
 import type { InspectionTarget } from "./types";
 import { INTERNAL_SYMBOL } from "./views/pin-state";
@@ -242,12 +242,22 @@ export function createDetailPanel(
     evidenceMoment = evidence;
     currentTarget = { kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}) };
     markTitle({ file: node.codeRelativePath, ...(symbol ? { symbol } : {}) });
-    downloadButton.hidden = !file;
+
+    const bundledContent = file && node.archetype === "document"
+      && options.bundledMarkdown && Object.hasOwn(options.bundledMarkdown, node.codePath)
+      ? options.bundledMarkdown[node.codePath]
+      : undefined;
+    if (bundledContent !== undefined) {
+      currentBundledDoc = { path: node.codePath, content: bundledContent };
+    }
+    downloadButton.hidden = !file && bundledContent === undefined;
 
     try {
-      body.innerHTML = file
-        ? renderDocumentation(file, node, linkContext, symbol)
-        : moment ? renderHistoricalDetails(node, moment) : renderFallbackDetails(node, nodesById);
+      body.innerHTML = bundledContent !== undefined
+        ? renderBundledDocumentNode(node, file, bundledContent, linkContext)
+        : file
+          ? renderDocumentation(file, node, linkContext, symbol)
+          : moment ? renderHistoricalDetails(node, moment) : renderFallbackDetails(node, nodesById);
       attachReaderLinks();
       fillSectionJumps();
       body.scrollTop = scroll;
@@ -257,6 +267,12 @@ export function createDetailPanel(
         const target = currentTarget;
         requestAnimationFrame(() => {
           if (currentTarget !== target) return;
+          if (bundledContent !== undefined) {
+            if (symbol !== INTERNAL_SYMBOL) {
+              scrollReaderTo(findDocumentHeading(body, file, symbol));
+            }
+            return;
+          }
           scrollReaderTo(body.querySelector<HTMLElement>("[data-reader-symbol] > h4") ?? undefined);
         });
       }
@@ -435,19 +451,80 @@ export function renderDocumentation(
   }
 
   const leftUnlinked = file.leftUnlinked ?? [];
-  if (node.publicSymbols.length > 0 || node.dependencies.length > 0 || node.dependents.length > 0 || leftUnlinked.length > 0) {
-    const generatedHtml = renderGeneratedContent(node, links, inspectedSymbol, connectionsToLeftOut(file.dependencies), leftUnlinked);
-    parts.push(`<div class="doc-generated">${generatedHtml}</div>`);
+  const isDocNode = isDocumentArchetypeLike(node.archetype);
+  const shownDependents = isDocNode
+    ? node.dependents
+    : node.dependents.filter(depId => !isDocumentArchetypeLike(links.nodesById.get(depId)?.archetype));
+  const citingDocIds = isDocNode
+    ? []
+    : node.dependents.filter(depId => isDocumentArchetypeLike(links.nodesById.get(depId)?.archetype));
+
+  if (node.publicSymbols.length > 0 || node.dependencies.length > 0 || shownDependents.length > 0 || leftUnlinked.length > 0) {
+    const generatedHtml = renderGeneratedContent(node, links, inspectedSymbol, connectionsToLeftOut(file.dependencies), leftUnlinked, {
+      dependents: shownDependents
+    });
+    if (generatedHtml) {
+      parts.push(`<div class="doc-generated">${generatedHtml}</div>`);
+    }
   }
 
-  if (file.citedBy && file.citedBy.length > 0) {
-    parts.push(`<div class="doc-generated">${sectionHtml("Cited By", `<div class="dep-list">${file.citedBy.map(entry => renderCitedByItem(entry, node.docPath, links)).join("")}</div>`, "cited-by")}</div>`);
+  const citedByItems = renderCitedByList(citingDocIds, file.citedBy ?? [], node.docPath, links);
+  if (citedByItems.length > 0) {
+    parts.push(`<div class="doc-generated">${sectionHtml("Cited By", `<div class="dep-list">${citedByItems.join("")}</div>`, "cited-by")}</div>`);
   }
 
   const keptBelow = order.below.filter(section => !isPlaceholderNotes(section));
   if (keptBelow.length > 0) parts.push(`<div class="doc-authored doc-authored--after reader-prose">${keptBelow.map(section => rendered.get(section)).join("")}</div>`);
 
   return `<nav class="reader-jumps" aria-label="Sections" hidden></nav>${parts.join("")}`;
+}
+
+/**
+ * Renders a scanned Markdown `document` node with full rendered Markdown prose (relative links resolved against its
+ * workspace path) followed by its graph `Dependencies` and `Dependents`, keeping section jumps intact.
+ */
+export function renderBundledDocumentNode(
+  node: ExplorerNodePayload,
+  file: GraphFile | undefined,
+  content: string,
+  links: ReaderLinkContext
+): string {
+  const parts: string[] = [];
+  parts.push(renderNodeMetadata(node, file?.generatedAt));
+  const linkHandler = createReaderLinkHandler(node.codePath, links);
+  const renderedHtml = renderMarkdown(content, { linkHandler });
+  parts.push(`<div data-reader-section="document" class="doc-authored reader-prose"><div class="detail-label">Document</div>${renderedHtml}</div>`);
+
+  const leftOut = file ? connectionsToLeftOut(file.dependencies) : 0;
+  const leftUnlinked = file?.leftUnlinked ?? [];
+  const generatedHtml = renderGeneratedContent(node, links, undefined, leftOut, leftUnlinked, {
+    includePublicSymbols: false,
+    dependents: node.dependents
+  });
+  if (generatedHtml) {
+    parts.push(`<div class="doc-generated">${generatedHtml}</div>`);
+  }
+
+  return `<nav class="reader-jumps" aria-label="Sections" hidden></nav>${parts.join("")}`;
+}
+
+/** Finds the rendered heading element in a bundled Markdown document corresponding to an inspected heading symbol. */
+function findDocumentHeading(body: HTMLElement, file: GraphFile | undefined, symbol: string): HTMLElement | undefined {
+  const headings = [...body.querySelectorAll<HTMLElement>("[data-reader-section='document'] :is(h1, h2, h3, h4, h5, h6)")];
+  if (headings.length === 0) return undefined;
+  const slugs = file ? headingSlugsOf(file.symbols) : undefined;
+  const desiredSlug = slugs?.get(symbol) ?? new GitHubSlugger().slug(slugText(symbolName({ name: symbol })));
+  if (desiredSlug) {
+    const exactId = headings.find(element => element.id === desiredSlug);
+    if (exactId) return exactId;
+    const lowerSlug = desiredSlug.toLowerCase();
+    const foldedId = headings.find(element => element.id.toLowerCase() === lowerSlug);
+    if (foldedId) return foldedId;
+  }
+  const rawId = headings.find(element => element.id === symbol);
+  if (rawId) return rawId;
+  const plain = symbolName({ name: symbol }).trim().toLowerCase();
+  return headings.find(element => (element.textContent ?? "").trim().toLowerCase() === plain);
 }
 
 /** One authored section, marked so that the jump list can name it by its heading and scroll to it. */
@@ -487,29 +564,59 @@ function authoredSectionHtml(section: AuthoredSection, index: number, html: stri
 }
 
 /**
- * One document that cites the file, as its doc's `Cited By` section lists it: a link that opens the document in this
- * reader when the bundle carries it, else its path alone, since the Related Docs name only what the bundle carries.
+ * Combines first-class citing `document` nodes (from `file.inbound`) and any legacy `## Cited By` entries,
+ * deduplicated by path and sorted alphabetically.
  */
-function renderCitedByItem(entry: { label: string; link: string }, fromDocPath: string, links: ReaderLinkContext): string {
-  const target = resolveReaderTarget(entry.link, fromDocPath, links);
-  const text = `<code>${escapeHtml(entry.label)}</code>`;
-  return `<div class="dep-item">${target?.kind === "bundled-doc" ? readerLink(target, text) : text}</div>`;
+function renderCitedByList(
+  citingDocIds: readonly string[],
+  legacyEntries: readonly { label: string; link: string }[],
+  fromDocPath: string,
+  links: ReaderLinkContext
+): string[] {
+  const rows = new Map<string, string>();
+  for (const docId of citingDocIds) {
+    const docNode = links.nodesById.get(docId);
+    const displayPath = docNode?.codeRelativePath ?? docId;
+    const text = `<code>${escapeHtml(displayPath)}</code>`;
+    const html = docNode
+      ? `<div class="dep-item">${readerLink({ kind: "file", nodeId: docNode.id }, text)}</div>`
+      : `<div class="dep-item">${text}</div>`;
+    rows.set(displayPath, html);
+  }
+  for (const entry of legacyEntries) {
+    const target = resolveReaderTarget(entry.link, fromDocPath, links);
+    const key = target?.kind === "file"
+      ? (links.nodesById.get(target.nodeId)?.codeRelativePath ?? target.nodeId)
+      : target?.kind === "bundled-doc"
+        ? target.path
+        : entry.label;
+    if (rows.has(key)) continue;
+    const text = `<code>${escapeHtml(entry.label)}</code>`;
+    const linkable = target?.kind === "bundled-doc" || target?.kind === "file";
+    rows.set(key, `<div class="dep-item">${linkable ? readerLink(target, text) : text}</div>`);
+  }
+  return [...rows.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([, html]) => html);
 }
 
 /**
- * Render generated content (Public Symbols, Dependencies) with structured badge/list style.
+ * Render generated content (Public Symbols, Dependencies, Dependents) with structured badge/list style.
  */
 function renderGeneratedContent(
   node: ExplorerNodePayload,
   links: ReaderLinkContext,
   inspectedSymbol: string | undefined,
   leftOut: number,
-  leftUnlinked: readonly LeftUnlinked[]
+  leftUnlinked: readonly LeftUnlinked[],
+  options?: { includePublicSymbols?: boolean; dependents?: readonly string[] }
 ): string {
   const parts: string[] = [];
-  
+  const includePublicSymbols = options?.includePublicSymbols ?? true;
+  const dependents = options?.dependents ?? node.dependents;
+
   // Public Symbols - render as badge pills
-  if (node.publicSymbols.length > 0) {
+  if (includePublicSymbols && node.publicSymbols.length > 0) {
     const symbolBadges = node.publicSymbols
       .map(symbol => `<a href="#" class="node-link symbol-badge${symbol === inspectedSymbol ? " inspected-symbol" : ""}" data-node-id="${escapeHtml(node.id)}" data-symbol="${escapeHtml(symbol)}"${symbol === inspectedSymbol ? ' aria-current="true"' : ""}>${escapeHtml(symbol)}</a>`)
       .join("");
@@ -535,8 +642,8 @@ function renderGeneratedContent(
   }
 
   // Dependents - render as clickable list items
-  if (node.dependents.length > 0) {
-    const depItems = node.dependents
+  if (dependents.length > 0) {
+    const depItems = dependents
       .map(depId => renderDependentItem(depId, links.nodesById))
       .sort()
       .join("");

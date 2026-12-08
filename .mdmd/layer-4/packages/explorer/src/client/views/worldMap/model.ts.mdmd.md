@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/model.ts`
 - File Bytes: 10653
-- Generated At: 2026-12-08T20:42:24.673Z
+- Generated At: 2026-12-08T22:05:38.402Z
 
 ## Authored
 ### Purpose
@@ -150,8 +150,3 @@ the set's size is the exact count of hidden connections for the Flow button's cu
 - [`layout.Shape`](./layout.ts.mdmd.md#symbol-shape) (type-only)
 - [`projection.Point2`](./projection.ts.mdmd.md#symbol-point2) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

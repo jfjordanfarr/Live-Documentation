@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/no-network.spec.ts`
 - File Bytes: 15829
-- Generated At: 2026-12-07T05:04:57.408Z
+- Generated At: 2026-12-08T22:05:40.282Z
 
 ## Authored
 ### Purpose
@@ -36,8 +36,3 @@ _No public symbols detected_
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`types.InspectionTarget`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-inspectiontarget) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

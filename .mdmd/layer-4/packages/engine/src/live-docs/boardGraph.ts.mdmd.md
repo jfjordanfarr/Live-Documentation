@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/boardGraph.ts`
 - File Bytes: 12855
-- Generated At: 2026-12-08T21:32:46.954Z
+- Generated At: 2026-12-08T22:05:35.628Z
 
 ## Authored
 ### Purpose
@@ -148,10 +148,3 @@ The doors a file serves: each of its public symbols' ({@link symbolDoors}).
 - [`graph.LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`openings.MANIFEST_KINDS`](./openings.ts.mdmd.md#symbol-manifest_kinds)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/boards.mdmd.md`](../../../../../layer-3/boards.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

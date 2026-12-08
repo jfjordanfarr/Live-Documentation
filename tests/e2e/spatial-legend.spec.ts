@@ -108,7 +108,7 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   await page.getByRole("checkbox", { name: "Show Docs", exact: true }).uncheck();
   await expect(key(page, "Document")).toHaveCount(0);
   await expect(key(page, "Cites")).toHaveCount(0);
-  await expect.poll(async () => (await renderedNodes(page)).filter(node => node.id.startsWith("related:")).length).toBe(0);
+  await expect.poll(async () => (await renderedNodes(page)).filter(node => node.id.startsWith("related:") || /\.(?:md|markdown)$/iu.test(node.id)).length).toBe(0);
 });
 
 test("the Local Map shows the matching legend and lends neither key to another view", async ({ page }) => {
@@ -129,7 +129,7 @@ test("the Local Map shows the matching legend and lends neither key to another v
     select.value = "off";
     select.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await expect(page.locator("#spatial-legend .legend-row")).toHaveText(["Implementation", "Symbols", "References", "Beyond", "More connected"]);
+  await expect(page.locator("#spatial-legend .legend-row")).toHaveText(["ImplementationDocument", "Symbols", "References", "Beyond", "More connected"]);
   expectFewWords(await rowsOf(page, "#spatial-legend"), "the 3D key with the wrappers Off");
   await expect(key(page, "More connected").locator("xpath=..")).toHaveAccessibleDescription("A ring: more is connected to this file than the picture shows. Press the file to see it.");
   await expect(page.locator("#local-legend")).toBeHidden();

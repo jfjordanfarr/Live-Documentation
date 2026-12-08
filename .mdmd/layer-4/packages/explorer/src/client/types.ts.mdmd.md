@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/types.ts`
 - File Bytes: 41543
-- Generated At: 2026-12-07T22:16:45.731Z
+- Generated At: 2026-12-08T22:05:36.950Z
 
 ## Authored
 ### Purpose
@@ -564,8 +564,3 @@ Map from source file path → related/citing document entries.
 - [`pin-state.PinSet`](./views/pin-state.ts.mdmd.md#symbol-pinset) (type-only)
 - [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

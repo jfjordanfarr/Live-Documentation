@@ -86,13 +86,16 @@ const FILES = [
   "vendor/lib.ts"
 ];
 
-/** What the default discovers in that workspace: every file but the ones no configuration can have documented and the build git ignores. */
+/** What the default discovers in that workspace: every file (including Markdown documents and hand-authored notes beside the base layer) except generated outputs, lock files, non-Markdown documents, and what .gitignore ignores. */
 const DOCUMENTED = [
+  ".agents/skills/map/SKILL.md",
   ".config.json",
   ".devcontainer/devcontainer.json",
   ".github/workflows/ci.yml",
   ".gitignore",
+  ".live-documentation/notes.md",
   "Makefile",
+  "README.md",
   "docs/ld/index.json",
   "src/data.json",
   "src/index.ts",
@@ -142,15 +145,23 @@ describe("discoverTargetFiles", () => {
     return files.map((file) => path.relative(workspace, file).split(path.sep).join("/"));
   }
 
-  it("documents every file by default, hidden ones and ones no reader handles included, and never .git, node_modules, the docs root, lock files, documents or what .gitignore ignores", async () => {
+  it("documents every file by default including Markdown and hand-authored docs outside baseLayer/history, and never .git, node_modules, generated outputs, lock files, non-Markdown documents or what .gitignore ignores", async () => {
     expect(await discover()).toEqual(DOCUMENTED);
   });
 
   it("holds configured globs and an include set to the same rules, whatever they name", async () => {
-    expect(await discover({ glob: ["**/*.md", "**/*.json", "LICENSE", "CHANGELOG"] })).toEqual([".config.json", ".devcontainer/devcontainer.json", "docs/ld/index.json", "src/data.json"]);
+    expect(await discover({ glob: ["**/*.md", "**/*.json", "LICENSE", "CHANGELOG"] })).toEqual([
+      ".agents/skills/map/SKILL.md",
+      ".config.json",
+      ".devcontainer/devcontainer.json",
+      ".live-documentation/notes.md",
+      "README.md",
+      "docs/ld/index.json",
+      "src/data.json"
+    ]);
     expect(await discover({}, ["**/*"])).toEqual(DOCUMENTED);
     expect(await discover({}, ["README.md", ".agents/skills/map/SKILL.md", "LICENSE", "packages/app/LICENSE-APACHE-2.0", "COPYING.txt", "CHANGELOG", "docs/guide.rst", "package-lock.json", "src/index.ts"]))
-      .toEqual(["src/index.ts"]);
+      .toEqual([".agents/skills/map/SKILL.md", "README.md", "src/index.ts"]);
   });
 
   it("reads file symlinks but never mistakes directory or dangling symlinks for source or documents", async () => {
@@ -161,7 +172,7 @@ describe("discoverTargetFiles", () => {
     await fs.symlink("missing.ts", path.join(workspace, "dangling.ts"));
     await fs.symlink("missing.md", path.join(workspace, "dangling.md"));
 
-    expect(await discover()).toEqual([...DOCUMENTED, "entry.ts"].sort());
+    expect(await discover()).toEqual([...DOCUMENTED, "entry.ts", "guide.md"].sort());
     expect(await discover({}, ["skills", "directory.md", "dangling.ts", "entry.ts"]))
       .toEqual(["entry.ts"]);
     expect(await documents()).toContain("guide.md");
@@ -359,7 +370,7 @@ describe("the folders git ignores whole", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(result).toEqual({ files: [".gitignore", "a.ts", "mixed/kept.ts"], documents: ["README.md"] });
+    expect(result).toEqual({ files: [".gitignore", "README.md", "a.ts", "mixed/kept.ts"], documents: ["README.md"] });
     // Both walks, the files' and the documents', read the workspace and `mixed`, and nothing else.
     expect([...new Set(read)].sort()).toEqual(["", "mixed"]);
   });
@@ -381,7 +392,7 @@ describe("the folders git ignores whole", () => {
     await fs.appendFile(path.join(root, ".git", "info", "exclude"), "excluded/\n");
     git(root, "add", "-f", "mixed/kept.ts");
 
-    expect(await found(root)).toEqual({ files: [".gitignore", "a.ts", "mixed/kept.ts", "part/kept.ts", "sub/.gitignore", "sub/kept.ts"], documents: ["README.md"] });
+    expect(await found(root)).toEqual({ files: [".gitignore", "README.md", "a.ts", "mixed/kept.ts", "part/kept.ts", "sub/.gitignore", "sub/kept.ts"], documents: ["README.md"] });
     expect([...foldersGitIgnoresWhole(root)].sort()).toEqual(["build", "excluded", "global", "logs", "mixed/sub", "sub/local"]);
   });
 
@@ -605,7 +616,7 @@ describe("the folders git ignores whole", () => {
     const config = normalizeLiveDocumentationConfig({});
     await discoverTargetFiles({ workspaceRoot: root, config, include: new Set(), changedOnly: false, warn: (message) => warnings.push(message) });
     expect(await discoverDocuments({ workspaceRoot: root, config, warn: (message) => warnings.push(message) })).toEqual(["nest/README.md"]);
-    expect(warnings).toEqual([expect.stringContaining("of 1 file(s), such as nest/b.ts,"), expect.stringContaining("of 1 file(s), such as nest/README.md,")]);
+    expect(warnings).toEqual([expect.stringContaining("of 2 file(s), such as nest/README.md,"), expect.stringContaining("of 1 file(s), such as nest/README.md,")]);
   });
 
   it("is silent only where the workspace lies in no repository by its own structure, and otherwise warns with git's own line, in git's own language", async () => {
@@ -721,7 +732,7 @@ describe("the folders git ignores whole", () => {
     const documented = (await discoverTargetFiles({ workspaceRoot: root, config, include: new Set(), changedOnly: false, warn: (message) => warnings.push(message) })).map((file) => path.relative(root, file).split(path.sep).join("/"));
     // Until this round the workspace's `*.cfg` judged every file and `proj` was never asked: `proj/dist/bundle.js` was
     // documented and `proj/settings.cfg`, which `proj` tracks, left out, in silence.
-    expect(documented).toEqual([".gitignore", "a.ts", "proj/.gitignore", "proj/a.ts", "proj/settings.cfg"]);
+    expect(documented).toEqual([".gitignore", "a.ts", "proj/.gitignore", "proj/README.md", "proj/a.ts", "proj/settings.cfg"]);
     expect(await discoverDocuments({ workspaceRoot: root, config, warn: (message) => warnings.push(message) })).toEqual(["proj/README.md"]);
     expect(warnings).toEqual([]);
   });
@@ -1036,7 +1047,10 @@ describe("explicit leaveOut list over a host", () => {
   it("prunes left-out folders before listing them, answers isLeftOut accurately, and never touches the disk", async () => {
     const root = "/virtual/tfs-solution";
     const { host, listed } = virtualHost(root, {
-      "": { files: ["README.md", "app.ts", "package-lock.json"], folders: [".git", ".live-documentation", "docs", "node_modules", "packages", "src"] },
+      "": { files: ["README.md", "LICENSE", "app.ts", "package-lock.json"], folders: [".git", ".live-documentation", "docs", "node_modules", "packages", "src"] },
+      ".live-documentation": { files: ["index.json", "notes.md"], folders: ["source", "history"] },
+      ".live-documentation/source": { files: ["app.ts.md"], folders: [] },
+      ".live-documentation/history": { files: ["history.json"], folders: [] },
       "packages": { files: ["Newtonsoft.Json.dll"], folders: ["Newtonsoft.Json"] },
       "packages/Newtonsoft.Json": { files: ["lib.cs"], folders: [] },
       "src": { files: ["index.ts", "schema.gen.ts"], folders: ["bin"] },
@@ -1047,30 +1061,43 @@ describe("explicit leaveOut list over a host", () => {
     const leaveOut = { list: "packages/\n*.gen.ts\n", ignoreCase: true };
 
     const result = await discoverWorkspaceTargetFiles({ workspaceRoot: root, config, include: new Set(), changedOnly: false, host, leaveOut });
-    expect(result.files.map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual(["app.ts", "src/index.ts"]);
-    // None of the left-out, excluded, or never-documented folders were ever asked of `host.entries`.
-    expect(listed).toEqual(["", "docs", "src"]);
+    expect(result.files.map((file) => path.relative(root, file).split(path.sep).join("/"))).toEqual([
+      ".live-documentation/notes.md",
+      "README.md",
+      "app.ts",
+      "docs/guide.md",
+      "src/index.ts"
+    ]);
+    // None of the left-out, excluded, or generated output folders were ever asked of `host.entries`.
+    expect(listed).toEqual(["", ".live-documentation", "docs", "src"]);
     expect(listed).not.toContain("packages");
     expect(listed).not.toContain("src/bin");
     expect(listed).not.toContain(".git");
     expect(listed).not.toContain("node_modules");
-    expect(listed).not.toContain(".live-documentation");
+    expect(listed).not.toContain(".live-documentation/source");
+    expect(listed).not.toContain(".live-documentation/history");
 
     // `isLeftOut` distinguishes left-out/excluded/never-documented paths from genuinely missing ones.
     expect(result.isLeftOut("packages/Newtonsoft.Json/lib.cs")).toBe(true);
     expect(result.isLeftOut("PACKAGES/Any/file.ts")).toBe(true);
     expect(result.isLeftOut("src/schema.gen.ts")).toBe(true);
     expect(result.isLeftOut("src/bin/out.dll")).toBe(true);
-    expect(result.isLeftOut("README.md")).toBe(true);
+    expect(result.isLeftOut("LICENSE")).toBe(true);
+    expect(result.isLeftOut(".live-documentation/index.json")).toBe(true);
+    expect(result.isLeftOut(".live-documentation/source/app.ts.md")).toBe(true);
+    expect(result.isLeftOut(".live-documentation/history/history.json")).toBe(true);
+    expect(result.isLeftOut("README.md")).toBe(false);
     expect(result.isLeftOut("package-lock.json")).toBe(true);
     expect(result.isLeftOut("src/missing.ts")).toBe(false);
 
-    // Document discovery also prunes left-out folders without listing them.
+    // Document discovery also prunes left-out and generated output folders without listing them.
     listed.length = 0;
     const docs = await discoverDocuments({ workspaceRoot: root, config, host, leaveOut });
-    expect(docs).toEqual(["README.md", "docs/guide.md"]);
+    expect(docs).toEqual([".live-documentation/notes.md", "LICENSE", "README.md", "docs/guide.md"]);
     expect(listed).not.toContain("packages");
     expect(listed).not.toContain("src/bin");
+    expect(listed).not.toContain(".live-documentation/source");
+    expect(listed).not.toContain(".live-documentation/history");
   });
 
   it("stops on an unreadable kept folder naming the leave-out list, and passes over an unreadable left-out folder", async () => {

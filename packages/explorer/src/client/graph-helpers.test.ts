@@ -178,4 +178,55 @@ describe("shared related-document projection for 2D and 3D (Show Docs)", () => {
       { source: "related:README.md", target: "related:docs/guide.md", kind: "related-doc", referenceCount: 1 }
     ]);
   });
+
+  it("derives Documented backing marks directly from graph.links for first-class document nodes without relatedDocLinks", () => {
+    const impl = makeNode("src/app.ts", "implementation");
+    const readme = makeNode("README.md", "document");
+    const guide = makeNode("docs/guide.md", "document");
+    const nodesById = new Map([impl, readme, guide].map(n => [n.id, n]));
+
+    const coverage = buildDocCoverageMap(
+      {
+        links: [
+          { source: "README.md", target: "src/app.ts", kind: "cited-by", referenceCount: 1 },
+          { source: "src/app.ts", target: "docs/guide.md", kind: "related-doc", referenceCount: 1 },
+          { source: "README.md", target: "docs/guide.md", kind: "related-doc", referenceCount: 1 }
+        ]
+      },
+      resolveLinkEndpoint,
+      nodesById
+    );
+
+    expect(coverage.get("src/app.ts")).toEqual([
+      { path: "README.md", direction: "cited-by" },
+      { path: "docs/guide.md", direction: "cites" }
+    ]);
+    // Doc -> doc links do not mark documents as documented code files.
+    expect(coverage.has("README.md")).toBe(false);
+    expect(coverage.has("docs/guide.md")).toBe(false);
+  });
+
+  it("never synthesizes duplicate related: nodes when target documents already exist as first-class document nodes", () => {
+    const base = {
+      nodes: [makeNode("src/a.ts", "implementation"), makeNode("README.md", "document")],
+      links: [],
+      stats: { nodes: 2, links: 0, references: 0 }
+    };
+    const docLinks: RelatedDocLink[] = [
+      { sourceId: "src/a.ts", targetPath: "README.md", direction: "cites" },
+      { sourceId: "src/a.ts", targetPath: "archive/legacy.md", direction: "cites" }
+    ];
+
+    const projected = projectRelatedDocuments(base, docLinks);
+    expect(projected.nodes.map(n => n.id)).toEqual(["related:archive/legacy.md"]);
+    expect(projected.links).toEqual([
+      { source: "src/a.ts", target: "README.md", kind: "related-doc", referenceCount: 1 },
+      { source: "src/a.ts", target: "related:archive/legacy.md", kind: "related-doc", referenceCount: 1 }
+    ]);
+
+    // Docs-only mode where allowedSources contains only first-class document nodes still surfaces legacy related docs.
+    const docsOnly = projectRelatedDocuments(base, docLinks, { allowedSources: new Set(["README.md"]) });
+    expect(docsOnly.nodes.map(n => n.id)).toEqual(["related:archive/legacy.md"]);
+    expect(docsOnly.links).toEqual([]);
+  });
 });

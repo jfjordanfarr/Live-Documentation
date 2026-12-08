@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceWalk.ts`
 - File Bytes: 13068
-- Generated At: 2026-12-08T20:42:22.580Z
+- Generated At: 2026-12-08T22:05:36.344Z
 
 ## Authored
 ### Purpose
@@ -120,8 +120,3 @@ on a symlink target is rethrown immediately. Missing folders (`ENOENT`) and non-
 - [`workspaceFiles.FileHost`](./workspaceFiles.ts.mdmd.md#symbol-filehost) (type-only)
 - [`workspaceFiles.FolderEntries`](./workspaceFiles.ts.mdmd.md#symbol-folderentries) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

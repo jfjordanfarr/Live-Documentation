@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- File Bytes: 149952
-- Generated At: 2026-12-08T18:07:41.512Z
+- File Bytes: 150074
+- Generated At: 2026-12-08T22:05:36.584Z
 
 ## Authored
 ### Purpose
@@ -106,7 +106,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`errors.OPENED_AS_FILE`](./errors.ts.mdmd.md#symbol-opened_as_file)
 - [`errors.attachGlobalErrorHandler`](./errors.ts.mdmd.md#symbol-attachglobalerrorhandler)
 - [`errors.reportFatalExplorerError`](./errors.ts.mdmd.md#symbol-reportfatalexplorererror)
-- [`graph-helpers.buildDocCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap)
+- [`graph-helpers.buildDocCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap-function-overload-1)
 - [`graph-helpers.buildTestCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-buildtestcoveragemap)
 - [`graph-helpers.getInputById`](./graph-helpers.ts.mdmd.md#symbol-getinputbyid)
 - [`graph-helpers.projectRelatedDocuments`](./graph-helpers.ts.mdmd.md#symbol-projectrelateddocuments)
@@ -256,8 +256,3 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`types.ExplorerGraphPayload`](../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

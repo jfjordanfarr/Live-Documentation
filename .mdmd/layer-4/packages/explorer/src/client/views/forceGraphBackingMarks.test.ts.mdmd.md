@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphBackingMarks.test.ts`
 - File Bytes: 7870
-- Generated At: 2026-12-07T05:04:53.333Z
+- Generated At: 2026-12-08T22:05:36.990Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`graph-helpers.buildDocCoverageMap`](../graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap)
+- [`graph-helpers.buildDocCoverageMap`](../graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap-function-overload-1)
 - [`graph-helpers.buildTestCoverageMap`](../graph-helpers.ts.mdmd.md#symbol-buildtestcoveragemap)
 - [`graph-helpers.resolveLinkEndpoint`](../graph-helpers.ts.mdmd.md#symbol-resolvelinkendpoint)
 - [`forceGraphBackingMarks.BACKING_FULL_RADIUS`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backing_full_radius)

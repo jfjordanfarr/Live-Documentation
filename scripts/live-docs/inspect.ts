@@ -18,6 +18,7 @@ import process from "node:process";
 
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+  isDocumentArchetype,
   normalizeLiveDocumentationConfig,
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
@@ -35,7 +36,7 @@ import {
   type Direction,
   type OneWay
 } from "@live-documentation/engine/live-docs/pathfind";
-import { relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 
 import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
 import {
@@ -340,17 +341,44 @@ async function main(): Promise<void> {
     return;
   }
 
-  // A file alone: its direct neighbours each way asked, counted and bounded (until 2026-11-22, every terminal path whole)
+  // A file alone: its direct neighbours each way asked, counted and bounded (until 2026-11-22, every terminal path whole).
+  // For non-document files, document-archetype neighbours belong under `documents` rather than code dependencies
+  // ("a mention is not a dependency in what 'what depends on this' answers"). For documents, show all neighbours.
   const ways: OneWay[] = direction === "both" ? ["outbound", "inbound"] : [direction];
-  const neighbours = ways.map((way) => ({ direction: way, files: [...new Set(getNeighbors(graph, fromId, way))].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) }));
-  emitNeighbourResult(fromId, neighbours, graph, args.json, args.verbose, documentsOf(graph.files[fromId], configInput));
+  const fromFile = graph.files[fromId];
+  const fromIsDocument = isDocumentArchetype(fromFile);
+  const neighbours = ways.map((way) => ({
+    direction: way,
+    files: [...new Set(getNeighbors(graph, fromId, way))]
+      .filter((id) => fromIsDocument || !isDocumentArchetype(graph.files[id]))
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  }));
+  emitNeighbourResult(fromId, neighbours, graph, args.json, args.verbose, documentsOf(fromFile, graph, configInput));
 }
 
-/** A file's related documents, both ways: what its authored words cite, and what cites it by its doc's `Cited By` section. */
-function documentsOf(file: GraphFile, config: LiveDocumentationConfig): { cites: string[]; citedBy: string[] } {
+/** A file's related documents, both ways: documents it links to (first-class edges or authored words) and documents that cite it (first-class inbound document edges or legacy `Cited By`). */
+function documentsOf(file: GraphFile, graph: LiveDocGraph, config: LiveDocumentationConfig): { cites: string[]; citedBy: string[] } {
+  const cites = new Set<string>(relatedDocsOf(file, config, config.bundleExclude));
+  for (const targetId of file.outbound) {
+    const target = graph.files[targetId];
+    if (target && isDocumentArchetype(target) && !excluded(targetId, config.bundleExclude)) {
+      cites.add(targetId);
+    }
+  }
+  const citedBy = new Set<string>(
+    (file.citedBy ?? [])
+      .map((entry) => resolveDocLink(file.docPath, entry.link) ?? entry.label)
+      .filter((docPath) => !excluded(docPath, config.bundleExclude))
+  );
+  for (const sourceId of file.inbound) {
+    const source = graph.files[sourceId];
+    if (source && isDocumentArchetype(source) && !excluded(sourceId, config.bundleExclude)) {
+      citedBy.add(sourceId);
+    }
+  }
   return {
-    cites: relatedDocsOf(file, config, config.bundleExclude),
-    citedBy: (file.citedBy ?? []).map((entry) => resolveDocLink(file.docPath, entry.link) ?? entry.label)
+    cites: [...cites].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+    citedBy: [...citedBy].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
   };
 }
 

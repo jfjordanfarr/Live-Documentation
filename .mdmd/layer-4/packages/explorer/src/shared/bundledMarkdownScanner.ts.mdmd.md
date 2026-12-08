@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/bundledMarkdownScanner.ts`
-- File Bytes: 4647
-- Generated At: 2026-12-08T20:42:24.717Z
+- File Bytes: 4929
+- Generated At: 2026-12-08T22:05:38.442Z
 
 ## Authored
 ### Purpose
@@ -70,12 +70,12 @@ Options for bundling the documents the Live Docs link to.
 
 #### `bundleRelatedDocs` {#symbol-bundlerelateddocs}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L113)
+- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L115)
 - Parameters: `options`: [`BundleRelatedDocsOptions`](#symbol-bundlerelateddocsoptions)
 
 ##### `bundleRelatedDocs` — Summary
-Bundle every linked document once, single hop: a document's own links are not followed. A link to a document
-that cannot be read is dropped with it, so that the Related Docs name only what the bundle carries.
+Bundle every scanned and linked document once, single hop: a document's own links are not followed here. A link to a
+document that cannot be read is dropped with it, so that Related Docs name only what the bundle carries.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/spatial-legend.spec.ts`
-- File Bytes: 20659
-- Generated At: 2026-12-07T05:04:57.678Z
+- File Bytes: 20707
+- Generated At: 2026-12-08T22:32:20.059Z
 
 ## Authored
 ### Purpose

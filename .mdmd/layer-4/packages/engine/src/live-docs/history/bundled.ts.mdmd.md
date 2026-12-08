@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/bundled.ts`
-- File Bytes: 1934
-- Generated At: 2026-12-08T20:42:22.102Z
+- File Bytes: 2729
+- Generated At: 2026-12-08T22:05:35.879Z
 
 ## Authored
 ### Purpose
@@ -37,16 +37,17 @@ process's and is not in the key.
 ### Public Symbols
 #### `bundledSummary` {#symbol-bundledsummary}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/history/bundled.ts#L22)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/history/bundled.ts#L23)
 - Returns: [`CommitSummary`](./summary.ts.mdmd.md#symbol-commitsummary)
 - Parameters: `summary`: [`CommitSummary`](./summary.ts.mdmd.md#symbol-commitsummary)
 
 ##### `bundledSummary` — Summary
-The summary without the documents `bundleExclude` names, in its links and its files' `Cited By`; the summary itself is left as it was.
+The summary without the documents `bundleExclude` names, in its files, dependency links, document links and files' `Cited By`; the summary itself is left as it was.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`liveDocumentationConfig.isDocumentArchetype`](../../config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`summary.CommitSummary`](./summary.ts.mdmd.md#symbol-commitsummary) (type-only)
 - [`relatedDocs.excluded`](../relatedDocs.ts.mdmd.md#symbol-excluded)
 <!-- LIVE-DOC:END Dependencies -->

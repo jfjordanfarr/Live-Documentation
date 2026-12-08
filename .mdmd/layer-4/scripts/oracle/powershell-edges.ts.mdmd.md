@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-edges.ts`
 - File Bytes: 13743
-- Generated At: 2026-12-08T20:42:25.643Z
+- Generated At: 2026-12-08T22:05:39.277Z
 
 ## Authored
 ### Purpose
@@ -233,8 +233,3 @@ Moves every location of the record, the files' keys and every resolved path, fro
 - [`scip-edges.OracleEdges`](./scip-edges.ts.mdmd.md#symbol-oracleedges) (type-only)
 - [`scip-edges.OracleProject`](./scip-edges.ts.mdmd.md#symbol-oracleproject) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

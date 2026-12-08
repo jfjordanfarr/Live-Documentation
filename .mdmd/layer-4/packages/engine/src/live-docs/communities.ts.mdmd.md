@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/communities.ts`
-- File Bytes: 42316
-- Generated At: 2026-12-08T21:32:46.986Z
+- File Bytes: 42773
+- Generated At: 2026-12-08T22:52:35.243Z
 
 ## Authored
 ### Purpose
@@ -181,10 +181,7 @@ files.
 ### Dependencies
 - [`liveDocumentationConfig.isDocumentArchetype`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`graph.LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
+- [`pathfind.components`](./pathfind.ts.mdmd.md#symbol-components)
 - [`pathfind.fileGroups`](./pathfind.ts.mdmd.md#symbol-filegroups-function)
+- [`pathfind.getNeighbors`](./pathfind.ts.mdmd.md#symbol-getneighbors)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

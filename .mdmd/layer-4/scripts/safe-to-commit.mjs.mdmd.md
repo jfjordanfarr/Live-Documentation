@@ -7,7 +7,7 @@
 - Entry: command `ci-check` of [`package.json`](../package.json.mdmd.md)
 - Entry: command `safe:commit` of [`package.json`](../package.json.mdmd.md)
 - File Bytes: 3452
-- Generated At: 2026-12-07T05:04:56.405Z
+- Generated At: 2026-12-08T22:05:39.438Z
 
 ## Authored
 ### Purpose
@@ -31,8 +31,3 @@ _No public symbols detected_
 - `node:child_process` - `spawnSync`
 - [`steps.runNpmScript`](./steps.mjs.mdmd.md#symbol-runnpmscript)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/slopcop.mdmd.md`](../../layer-3/slopcop.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

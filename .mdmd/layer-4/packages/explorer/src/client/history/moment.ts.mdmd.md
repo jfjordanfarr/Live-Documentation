@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/moment.ts`
 - File Bytes: 2783
-- Generated At: 2026-12-08T20:42:22.698Z
+- Generated At: 2026-12-08T22:05:36.464Z
 
 ## Authored
 ### Purpose
@@ -51,8 +51,3 @@ The displayed commit's change facts, also usable over today's graph at the last 
 - [`staticExplorerData.RelatedDocLink`](../../shared/staticExplorerData.ts.mdmd.md#symbol-relateddoclink) (type-only)
 - [`types.ExplorerGraphPayload`](../../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

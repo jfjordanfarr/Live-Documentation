@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/codec.ts`
 - File Bytes: 19529
-- Generated At: 2026-12-08T20:42:22.111Z
+- Generated At: 2026-12-08T22:05:35.888Z
 
 ## Authored
 ### Purpose
@@ -180,8 +180,3 @@ The change of rows a step's delta describes, every list present.
 - [`summary.ReferenceRole`](./summary.ts.mdmd.md#symbol-referencerole) (type-only)
 - [`summary.RowReference`](./summary.ts.mdmd.md#symbol-rowreference) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

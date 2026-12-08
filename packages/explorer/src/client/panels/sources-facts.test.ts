@@ -215,6 +215,23 @@ describe("what nothing references", () => {
     expect(symbolsUnreferenced.map(entry => entry.path)).not.toContain("src/core.test.ts");
     expect(symbolsUnreferenced.map(entry => entry.path)).not.toContain("assets/data.json");
   });
+
+  it("excludes document headings from dead-symbol lists and prevents document citations from marking test-only symbols as production-used", () => {
+    const readme = file(
+      "README.md",
+      "document",
+      [
+        { to: "src/core.ts", toSymbol: "symbol-gamma" },
+        { to: "src/core.ts", toSymbol: "symbol-delta" }
+      ],
+      ["Overview"]
+    );
+    const withDoc = { ...SAMPLE, files: { ...SAMPLE.files, [readme.codePath]: readme } };
+    const { symbolsUnreferenced, symbolsTestsOnly } = sourcesFacts(withDoc);
+    expect(symbolsUnreferenced.map(entry => entry.path)).not.toContain("README.md");
+    expect(symbolsUnreferenced.find(entry => entry.path === "src/core.ts")?.symbols.map(s => s.name)).toEqual(["Delta"]);
+    expect(symbolsTestsOnly.find(entry => entry.path === "src/core.ts")?.symbols.map(s => s.name)).toEqual(["Gamma"]);
+  });
 });
 
 describe("a file its reader read none of", () => {

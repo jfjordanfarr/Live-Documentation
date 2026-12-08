@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/archetype.ts`
 - File Bytes: 18799
-- Generated At: 2026-12-08T21:32:46.931Z
+- Generated At: 2026-12-08T22:05:35.605Z
 
 ## Authored
 ### Purpose
@@ -179,8 +179,3 @@ git ignores case in the repository (`ignoreCase`).
 - [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)
 - [`sourceText.unmarkedUtf16`](../tooling/sourceText.ts.mdmd.md#symbol-unmarkedutf16)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

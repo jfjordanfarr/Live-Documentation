@@ -18,7 +18,7 @@
  * @module sources-facts
  */
 
-import { hasReader, isUnsupported } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { DOCUMENT_ARCHETYPE, hasReader, isUnsupported } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { entryWords, lineSpansWords, type Entry, type LineSpan } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
@@ -188,8 +188,10 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
   const files = Object.values(graph.files).sort((a, b) => a.codePath.localeCompare(b.codePath));
 
   // Which symbols of each file are named by edges from other files, and whether every such edge comes from a test.
+  // Skip `document` sources so a README linking to a test-only symbol does not mark it used by production code.
   const namedBy = new Map<string, Map<string, { fromTests: boolean }>>();
   for (const file of files) {
+    if (archetypeOf(file) === DOCUMENT_ARCHETYPE) continue;
     for (const edge of file.edges) {
       if (!edge.to || edge.to === file.codePath || !(edge.to in graph.files) || !edge.toSymbol) continue;
       let symbols = namedBy.get(edge.to);
@@ -231,7 +233,7 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
   const symbolsTestsOnly: SymbolsOfFile[] = [];
   for (const file of files) {
     const archetype = archetypeOf(file);
-    if (archetype === "test" || file.symbols.length === 0) continue;
+    if (archetype === "test" || archetype === DOCUMENT_ARCHETYPE || file.symbols.length === 0) continue;
     const named = namedBy.get(file.codePath);
     const unnamed = file.symbols.filter(symbol => !symbol.slug || !named?.has(symbol.slug));
     const onlyTests = file.symbols.filter(symbol => symbol.slug && named?.get(symbol.slug)?.fromTests);

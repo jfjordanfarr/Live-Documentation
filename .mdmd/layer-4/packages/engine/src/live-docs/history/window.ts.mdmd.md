@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/window.ts`
 - File Bytes: 2388
-- Generated At: 2026-12-08T20:42:22.262Z
+- Generated At: 2026-12-08T22:05:36.038Z
 
 ## Authored
 ### Purpose
@@ -61,8 +61,3 @@ The window of the sequence the selection names, re-based on its first change.
 - [`sequence.momentAt`](./sequence.ts.mdmd.md#symbol-momentat)
 - [`sequence.rowsChangeAt`](./sequence.ts.mdmd.md#symbol-rowschangeat)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/document.ts`
 - File Bytes: 71554
-- Generated At: 2026-12-08T20:42:22.017Z
+- Generated At: 2026-12-08T22:05:35.801Z
 
 ## Authored
 ### Purpose
@@ -397,10 +397,3 @@ PowerShell 5.1 writes whenever a file passes through it, is set aside. A Live Do
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.agents/skills/live-documentation/reference.md`](../../../../../../.agents/skills/live-documentation/reference.md)
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

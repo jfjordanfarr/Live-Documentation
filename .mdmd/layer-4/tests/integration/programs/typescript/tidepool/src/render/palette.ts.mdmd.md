@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/render/palette.ts`
 - File Bytes: 407
-- Generated At: 2026-12-07T05:05:00.040Z
+- Generated At: 2026-12-08T22:05:42.073Z
 
 ## Authored
 ### Purpose
@@ -40,8 +40,3 @@ Water colour for a tide level from 0 to 1, mixed from shallow to deep.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/design.md`](../../../../../../../../../tests/integration/programs/typescript/tidepool/docs/design.md)
-<!-- LIVE-DOC:END Cited By -->

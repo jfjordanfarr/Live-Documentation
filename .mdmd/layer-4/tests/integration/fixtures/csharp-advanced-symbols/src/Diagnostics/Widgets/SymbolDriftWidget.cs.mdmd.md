@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/Widgets/SymbolDriftWidget.cs`
 - File Bytes: 1195
-- Generated At: 2026-12-07T05:04:57.972Z
+- Generated At: 2026-12-08T22:05:40.752Z
 
 ## Authored
 ### Purpose
@@ -46,9 +46,3 @@ Maintain the merge semantics and dependency list—they emulate a real drift mon
 - [`BaseWidget`](../BaseWidget.cs.mdmd.md#symbol-basewidget-class)
 - [`RenderContext`](../RenderContext.cs.mdmd.md#symbol-rendercontext-class)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md`](../../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md)
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md`](../../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md)
-<!-- LIVE-DOC:END Cited By -->

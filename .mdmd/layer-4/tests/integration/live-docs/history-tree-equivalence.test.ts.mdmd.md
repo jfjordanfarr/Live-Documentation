@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-tree-equivalence.test.ts`
 - File Bytes: 6881
-- Generated At: 2026-12-08T20:42:27.440Z
+- Generated At: 2026-12-08T22:05:41.048Z
 
 ## Authored
 ### Purpose
@@ -47,8 +47,3 @@ _No public symbols detected_
 - [`scripted-repository.FIXTURE_GIT_ENV`](./scripted-repository.ts.mdmd.md#symbol-fixture_git_env)
 - `vitest` - `afterAll`, `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/slopcop-symbols/workspace/src/component.ts`
 - File Bytes: 94
-- Generated At: 2026-12-07T05:04:58.235Z
+- Generated At: 2026-12-08T22:05:40.931Z
 
 ## Authored
 ### Purpose
@@ -26,10 +26,3 @@ Provides the minimal implementation required for the SlopCop symbol-audit fixtur
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/slopcop-symbols/workspace/docs/index.md`](../../../../../../../../tests/integration/fixtures/slopcop-symbols/workspace/docs/index.md)
-- [`tests/integration/fixtures/slopcop-symbols/workspace/docs/overview.md`](../../../../../../../../tests/integration/fixtures/slopcop-symbols/workspace/docs/overview.md)
-- [`tests/integration/fixtures/slopcop-symbols/workspace/docs/symbol-map.md`](../../../../../../../../tests/integration/fixtures/slopcop-symbols/workspace/docs/symbol-map.md)
-<!-- LIVE-DOC:END Cited By -->

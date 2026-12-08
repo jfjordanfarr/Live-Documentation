@@ -6,7 +6,7 @@
 - Code Path: `scripts/slopcop/check-symbols.ts`
 - Entry: command `slopcop:symbols` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 7485
-- Generated At: 2026-12-07T05:04:56.447Z
+- Generated At: 2026-12-08T22:05:39.466Z
 
 ## Authored
 ### Purpose
@@ -40,8 +40,3 @@ _No public symbols detected_
 - [`symbolReferences.SymbolRuleSetting`](./symbolReferences.ts.mdmd.md#symbol-symbolrulesetting) (type-only)
 - [`symbolReferences.findSymbolReferenceAnomalies`](./symbolReferences.ts.mdmd.md#symbol-findsymbolreferenceanomalies)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/slopcop.mdmd.md`](../../../layer-3/slopcop.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

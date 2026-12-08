@@ -477,7 +477,7 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
     expect(connectedComms).toHaveLength(4);
   });
 
-  it("ignores document-archetype edges when partitioning code communities so a README citing two subsystems never glues them together", () => {
+  it("ignores document-archetype files and edges when partitioning code communities so a README never glues unrelated code groups into the main component", () => {
     const makeFile = (codePath: string, targets: string[], archetype = "implementation"): GraphFile => ({
       codePath,
       docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
@@ -497,12 +497,19 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
     const beta = Array.from({ length: 6 }, (_, i) => `src/beta/b${i}.ts`);
     for (const group of [alpha, beta]) {
       for (let i = 0; i < group.length; i++) {
-        filesTable[group[i]] = makeFile(group[i], group.filter((_, j) => j !== i));
+        const peers = group.filter((_, j) => j !== i);
+        // One real code dependency bridges the two subsystems into a single codebase.
+        if (group[i] === alpha[0]) peers.push(beta[0]);
+        filesTable[group[i]] = makeFile(group[i], peers);
       }
     }
-    // Two heavily cross-linking documents cite every file in BOTH subsystems AND link to each other.
-    filesTable["README.md"] = makeFile("README.md", [...alpha, ...beta, "docs/guide.md"], "document");
-    filesTable["docs/guide.md"] = makeFile("docs/guide.md", [...alpha, ...beta, "README.md"], "document");
+    // An unrelated 2-file helper script with zero code edges to alpha/beta, cited only by README.md.
+    filesTable["scripts/helper.ts"] = makeFile("scripts/helper.ts", []);
+    filesTable["scripts/helper.test.ts"] = makeFile("scripts/helper.test.ts", ["scripts/helper.ts"], "test");
+
+    // Two heavily cross-linking documents cite every file in BOTH subsystems AND the unrelated script.
+    filesTable["README.md"] = makeFile("README.md", [...alpha, ...beta, "scripts/helper.ts", "docs/guide.md"], "document");
+    filesTable["docs/guide.md"] = makeFile("docs/guide.md", [...alpha, ...beta, "scripts/helper.test.ts", "README.md"], "document");
 
     const graph: LiveDocGraph = {
       root: ".mdmd",
@@ -513,13 +520,54 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
 
     const summary = graphCommunities(graph);
     expect(summary.mainComponent.partitioned).toBe(true);
+    expect(summary.mainComponent.memberCount).toBe(12);
     expect(summary.mainComponent.communities).toHaveLength(2);
-    expect(summary.mainComponent.modularity).toBeCloseTo(0.5, 5);
+    expect(summary.mainComponent.modularity).toBeGreaterThan(0.45);
     const sets = summary.mainComponent.communities.map(c => [...c.files]).sort((a, b) => a[0].localeCompare(b[0]));
     expect(sets).toEqual([alpha, beta]);
     for (const comm of summary.mainComponent.communities) {
       expect(comm.hub).not.toBe("README.md");
       expect(comm.hub).not.toBe("docs/guide.md");
     }
+    // The unrelated helper script stays in otherGroups rather than getting glued into mainComponent by README.md.
+    expect(summary.otherGroups.map(g => g.members)).toContainEqual(["scripts/helper.test.ts", "scripts/helper.ts"]);
+  });
+
+  it("partitions a docs-only graph over its document cross-links when no code-to-code edges exist", () => {
+    const makeDoc = (codePath: string, targets: string[]): GraphFile => ({
+      codePath,
+      docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
+      layer: 4,
+      archetype: "document",
+      entries: [],
+      authored: "",
+      symbols: [],
+      dependencies: [],
+      edges: targets.map(to => ({ kind: "import", label: to, to })),
+      outbound: [...new Set(targets)].sort(),
+      inbound: []
+    });
+
+    const filesTable = graphFilesByPath();
+    const guides = Array.from({ length: 6 }, (_, i) => `docs/guides/g${i}.md`);
+    const specs = Array.from({ length: 6 }, (_, i) => `docs/specs/s${i}.md`);
+    for (const group of [guides, specs]) {
+      for (let i = 0; i < group.length; i++) {
+        const peers = group.filter((_, j) => j !== i);
+        if (group[i] === guides[0]) peers.push(specs[0]);
+        filesTable[group[i]] = makeDoc(group[i], peers);
+      }
+    }
+
+    const summary = graphCommunities({
+      root: ".mdmd",
+      baseLayer: "layer-4",
+      extension: ".mdmd.md",
+      files: filesTable
+    });
+    expect(summary.mainComponent.partitioned).toBe(true);
+    expect(summary.mainComponent.communities).toHaveLength(2);
+    const sets = summary.mainComponent.communities.map(c => [...c.files]).sort((a, b) => a[0].localeCompare(b[0]));
+    expect(sets).toEqual([guides, specs]);
   });
 });

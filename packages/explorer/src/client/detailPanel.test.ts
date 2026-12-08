@@ -4,9 +4,9 @@ import { renderSymbolBlocks, type SymbolBlock } from "@live-documentation/engine
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 
 import type { ExplorerNodePayload } from "../shared/types";
-import { inspectedSymbolHtml, renderDocumentation, unreadLinesRow } from "./detailPanel";
+import { inspectedSymbolHtml, renderBundledDocumentNode, renderDocumentation, unreadLinesRow } from "./detailPanel";
 import { renderMarkdown } from "./markdown";
-import type { ReaderLinkContext } from "./reader-links";
+import { fileInspection, headingSlugsOf, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
 import { purposeOf } from "./views/localView/card-reading";
 
 const link = (href: string, text: string): string => `<a data-href="${href}">${text}</a>`;
@@ -164,5 +164,128 @@ describe("file-level description fallback in cards and detail panel", () => {
     expect(purposeOf(plain)).toBe("");
     const html = renderDocumentation(plain, node, links);
     expect(html).not.toContain('data-reader-section="description"');
+  });
+});
+
+describe("first-class Markdown document rendering and anchor resolution", () => {
+  const codeNode: ExplorerNodePayload = {
+    id: "src/router.ts",
+    name: "router.ts",
+    codePath: "src/router.ts",
+    codeRelativePath: "src/router.ts",
+    docPath: ".mdmd/layer-4/src/router.ts.mdmd.md",
+    docRelativePath: ".mdmd/layer-4/src/router.ts.mdmd.md",
+    archetype: "implementation",
+    dependencies: [],
+    dependents: ["docs/guide.md", "src/app.ts"],
+    missingDependencies: [],
+    publicSymbols: ["matchRoute (function)"]
+  };
+  const appNode: ExplorerNodePayload = {
+    id: "src/app.ts",
+    name: "app.ts",
+    codePath: "src/app.ts",
+    codeRelativePath: "src/app.ts",
+    docPath: ".mdmd/layer-4/src/app.ts.mdmd.md",
+    docRelativePath: ".mdmd/layer-4/src/app.ts.mdmd.md",
+    archetype: "implementation",
+    dependencies: [],
+    dependents: [],
+    missingDependencies: [],
+    publicSymbols: []
+  };
+  const docNode: ExplorerNodePayload = {
+    id: "docs/guide.md",
+    name: "guide.md",
+    codePath: "docs/guide.md",
+    codeRelativePath: "docs/guide.md",
+    docPath: ".mdmd/layer-4/docs/guide.md.mdmd.md",
+    docRelativePath: ".mdmd/layer-4/docs/guide.md.mdmd.md",
+    archetype: "document",
+    dependencies: [{ targetId: "src/router.ts", label: "router", raw: "../src/router.ts", resolved: true, kind: "dependency" }],
+    dependents: [],
+    missingDependencies: [],
+    publicSymbols: ["Overview (heading)", "Error Handling (heading)", "Overview (heading #2)"]
+  };
+  const docFile: GraphFile = {
+    codePath: "docs/guide.md",
+    docPath: ".mdmd/layer-4/docs/guide.md.mdmd.md",
+    layer: 4,
+    archetype: "document",
+    entries: [],
+    authored: "",
+    description: "Walkthrough of the router.",
+    symbols: [
+      { name: "Overview (heading)", slug: "overview-heading", kind: "heading", flags: [], references: [], sections: [] },
+      { name: "Error Handling (heading)", slug: "error-handling-heading", kind: "heading", flags: [], references: [], sections: [] },
+      { name: "Overview (heading #2)", slug: "overview-heading-2", kind: "heading", flags: [], references: [], sections: [] }
+    ],
+    dependencies: [],
+    edges: [{ kind: "import", label: "router", to: "src/router.ts" }],
+    outbound: ["src/router.ts"],
+    inbound: []
+  };
+  const codeFile: GraphFile = {
+    codePath: "src/router.ts",
+    docPath: ".mdmd/layer-4/src/router.ts.mdmd.md",
+    layer: 4,
+    archetype: "implementation",
+    entries: [],
+    authored: "",
+    symbols: [],
+    dependencies: [],
+    edges: [],
+    outbound: [],
+    inbound: ["docs/guide.md", "src/app.ts"]
+  };
+  const context: ReaderLinkContext = {
+    nodesById: new Map([[codeNode.id, codeNode], [appNode.id, appNode], [docNode.id, docNode]]),
+    files: { [codeFile.codePath]: codeFile, [docFile.codePath]: docFile },
+    bundledMarkdown: {
+      "docs/guide.md": "# Overview\n\nSee [router](../src/router.ts).\n\n## Error Handling\n\nThrows clearly.\n\n## Overview\n\nSecond overview.\n"
+    }
+  };
+
+  it("resolves GitHub heading anchors including duplicate #overview-1 to exact document heading symbols", () => {
+    const slugs = headingSlugsOf(docFile.symbols);
+    expect(slugs.get("Overview (heading)")).toBe("overview");
+    expect(slugs.get("Error Handling (heading)")).toBe("error-handling");
+    expect(slugs.get("Overview (heading #2)")).toBe("overview-1");
+
+    expect(fileInspection(docNode, "error-handling", context)).toEqual({
+      kind: "file",
+      nodeId: "docs/guide.md",
+      symbol: "Error Handling (heading)"
+    });
+    expect(fileInspection(docNode, "overview-1", context)).toEqual({
+      kind: "file",
+      nodeId: "docs/guide.md",
+      symbol: "Overview (heading #2)"
+    });
+    expect(resolveReaderTarget("../docs/guide.md#error-handling", "src/router.ts", context)).toEqual({
+      kind: "file",
+      nodeId: "docs/guide.md",
+      symbol: "Error Handling (heading)"
+    });
+  });
+
+  it("renders full bundled Markdown prose with relative workspace links and graph Dependencies for document nodes", () => {
+    const html = renderBundledDocumentNode(docNode, docFile, context.bundledMarkdown!["docs/guide.md"], context);
+    expect(html).toContain('data-reader-section="document"');
+    expect(html).toContain('<h1 id="overview">Overview</h1>');
+    expect(html).toContain('<h2 id="error-handling">Error Handling</h2>');
+    expect(html).toContain('<h2 id="overview-1">Overview</h2>');
+    expect(html).toContain('data-node-id="src/router.ts"');
+    expect(html).toContain('data-reader-section="dependencies"');
+  });
+
+  it("separates citing document nodes into Cited By rather than Dependents on non-document files", () => {
+    const html = renderDocumentation(codeFile, codeNode, context);
+    const dependentsSection = html.split('data-reader-section="dependents"')[1]?.split('data-reader-section="cited-by"')[0] ?? "";
+    const citedBySection = html.split('data-reader-section="cited-by"')[1] ?? "";
+    expect(dependentsSection).toContain("src/app.ts");
+    expect(dependentsSection).not.toContain("docs/guide.md");
+    expect(citedBySection).toContain('data-node-id="docs/guide.md"');
+    expect(citedBySection).toContain("<code>docs/guide.md</code>");
   });
 });

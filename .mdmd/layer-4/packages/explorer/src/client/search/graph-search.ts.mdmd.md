@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/graph-search.ts`
 - File Bytes: 18399
-- Generated At: 2026-12-08T20:42:23.130Z
+- Generated At: 2026-12-08T22:05:36.888Z
 
 ## Authored
 ### Purpose
@@ -231,8 +231,3 @@ a fold.
 - [`pathfind.Reach`](../pathfind.ts.mdmd.md#symbol-reach) (type-only)
 - [`types.ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

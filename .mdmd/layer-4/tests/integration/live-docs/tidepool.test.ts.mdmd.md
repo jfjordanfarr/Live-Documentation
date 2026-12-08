@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/tidepool.test.ts`
-- File Bytes: 3310
-- Generated At: 2026-12-08T20:42:27.635Z
+- File Bytes: 3620
+- Generated At: 2026-12-08T22:32:20.763Z
 
 ## Authored
 ### Purpose

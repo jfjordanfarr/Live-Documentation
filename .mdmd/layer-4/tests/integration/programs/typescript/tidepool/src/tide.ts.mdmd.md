@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/tide.ts`
 - File Bytes: 676
-- Generated At: 2026-12-07T05:05:00.058Z
+- Generated At: 2026-12-08T22:05:42.085Z
 
 ## Authored
 ### Purpose
@@ -52,8 +52,3 @@ True when the water is low enough for the player to reach the pool's floor.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/tides.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/tides.md)
-<!-- LIVE-DOC:END Cited By -->

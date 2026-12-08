@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
 - File Bytes: 36660
-- Generated At: 2026-12-08T04:17:15.660Z
+- Generated At: 2026-12-08T22:05:38.489Z
 
 ## Authored
 ### Purpose
@@ -631,8 +631,3 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - `./static/index.js`
 - `./static/styles.css`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

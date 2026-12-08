@@ -288,9 +288,11 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       expect(keptPaths.some((filePath) => filePath.includes("/obj/"))).toBe(false);
       expect(keptPaths.some((filePath) => filePath.startsWith("expected/"))).toBe(false);
       expect(keptPaths).not.toContain("Database/Oracle/CENTRAL.ACCOUNT.sql");
-      // Markdown prose documents are never documented as Live Docs.
-      expect(keptPaths).not.toContain("README.md");
-      expect(keptPaths).not.toContain("board.md");
+      // Markdown prose documents are scanned as first-class `document` files.
+      expect(keptPaths).toContain("README.md");
+      expect(scanGraph.files["README.md"].archetype).toBe("document");
+      expect(keptPaths).toContain("board.md");
+      expect(scanGraph.files["board.md"].archetype).toBe("document");
 
       // Kept source files across the estate must be present.
       expect(keptPaths).toContain("Contracts/IPaymentHub.cs");

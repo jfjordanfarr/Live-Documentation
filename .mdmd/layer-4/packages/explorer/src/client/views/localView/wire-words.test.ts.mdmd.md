@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/wire-words.test.ts`
-- File Bytes: 4752
-- Generated At: 2026-12-07T05:04:54.903Z
+- File Bytes: 5669
+- Generated At: 2026-12-08T22:05:38.220Z
 
 ## Authored
 ### Purpose

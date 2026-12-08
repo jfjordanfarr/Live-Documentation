@@ -156,8 +156,11 @@ const LOCK_FILE_NAMES: ReadonlySet<string> = new Set([
   "go.sum"
 ]);
 
+/** Prose document suffixes not parsed as first-class Markdown files: reStructuredText and AsciiDoc. */
+const NON_MARKDOWN_DOCUMENT_SUFFIXES: ReadonlySet<string> = new Set([".rst", ".adoc", ".asciidoc"]);
+
 /** The suffixes of documents, prose written for people to read: markdown, reStructuredText and AsciiDoc. */
-const DOCUMENT_SUFFIXES: ReadonlySet<string> = new Set([".md", ".markdown", ".rst", ".adoc", ".asciidoc"]);
+const DOCUMENT_SUFFIXES: ReadonlySet<string> = new Set([".md", ".markdown", ...NON_MARKDOWN_DOCUMENT_SUFFIXES]);
 
 /**
  * The plain-text documents a repository conventionally holds, by name, with
@@ -166,6 +169,16 @@ const DOCUMENT_SUFFIXES: ReadonlySet<string> = new Set([".md", ".markdown", ".rs
  * with another extension (`license.ts`, `readme-generator.ts`) is not one of them.
  */
 const DOCUMENT_NAME = /^(?:readme|licen[cs]e|unlicense|copying|notice|changelog|authors|contributing)(?:[-_][a-z0-9-]+(?:\.[0-9]+)*)?(?:\.txt)?$/iu;
+
+/**
+ * True for a non-Markdown document: reStructuredText, AsciiDoc ({@link NON_MARKDOWN_DOCUMENT_SUFFIXES}),
+ * or a plain-text document by its conventional name ({@link DOCUMENT_NAME}). Markdown files (`.md`, `.markdown`)
+ * are first-class scanned files under the `document` archetype.
+ */
+function isNonMarkdownDocument(name: string): boolean {
+  const dot = name.lastIndexOf(".");
+  return (dot > 0 && NON_MARKDOWN_DOCUMENT_SUFFIXES.has(name.slice(dot).toLowerCase())) || DOCUMENT_NAME.test(name);
+}
 
 /**
  * True for a document: a file whose suffix says it is prose for people
@@ -177,6 +190,31 @@ function isDocument(name: string): boolean {
   return (dot > 0 && DOCUMENT_SUFFIXES.has(name.slice(dot).toLowerCase())) || DOCUMENT_NAME.test(name);
 }
 
+/** Generated output paths inside the configured docs root that discovery never scans. */
+interface GeneratedOutputs {
+  folders: string[];
+  files: string[];
+}
+
+/**
+ * The generated output folders (`<docsRoot>/<baseLayer>`, `<docsRoot>/history`) and index file
+ * (`<docsRoot>/index.json`) inside the workspace, excluding only generated outputs so hand-authored
+ * Markdown files in sibling layers (such as `.mdmd/layer-1..3/`) are discovered as first-class documents.
+ */
+function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConfig): GeneratedOutputs {
+  const docsRoot = docsRootWithin(workspaceRoot, config);
+  if (docsRoot === undefined) {
+    return { folders: [], files: [] };
+  }
+  const baseLayer = normalizeWorkspacePath(path.join(docsRoot, config.baseLayer));
+  const historyDir = normalizeWorkspacePath(path.join(docsRoot, "history"));
+  const indexFile = normalizeWorkspacePath(path.join(docsRoot, "index.json"));
+  return {
+    folders: [...new Set([baseLayer, historyDir])],
+    files: [indexFile]
+  };
+}
+
 /**
  * True for a file no configuration can have documented. These are product
  * rules, applied to every match whether a configured glob or an include named
@@ -184,31 +222,28 @@ function isDocument(name: string): boolean {
  *
  * - `.git` at any depth: the repository's own store.
  * - `node_modules` at any depth: installed packages, not the project's source.
- * - The configured docs root, where the generated docs and the graph index
- *   are written (`.live-documentation` by default): the generator never
- *   documents its own output.
+ * - Generated Live Documentation outputs inside the configured docs root: the base layer
+ *   (`<root>/<baseLayer>`), the history store (`<root>/history`), and the derived graph index
+ *   (`<root>/index.json`). Sibling hand-authored documentation under `<root>` is discovered normally.
  * - Lock files, by name: {@link LOCK_FILE_NAMES}.
- * - Documents ({@link isDocument}): a doc for a doc would only restate it.
- *   A document reaches the map as linked documentation instead, when a doc's
- *   authored words link to it. The owner: "I don't think we want to make a
- *   doc for a doc", and of licences, "they are docs and should be treated as
- *   such" (2026-10-22). Absolute for now, and expected to change as markdown
- *   becomes a program in its own right, an agent's `SKILL.md` or a prompt
- *   ("prompts as programs", the owner's words).
+ * - Non-Markdown prose documents ({@link isNonMarkdownDocument}): `.rst`, `.adoc`, `.asciidoc`, and
+ *   conventional plain-text documents (`LICENSE`, `COPYING`, `NOTICE`, `CHANGELOG`, `AUTHORS`,
+ *   `CONTRIBUTING`, extensionless `README`). Markdown files (`.md`, `.markdown`) are scanned as
+ *   first-class `document` files.
  *
  * @param relativePath - Workspace-relative path with forward slashes.
- * @param docsRoot - The configured docs root as a workspace-relative path, or `undefined` when it is not a folder within the workspace.
+ * @param outputs - Generated output folders and files inside the configured docs root.
  */
-function isNeverDocumented(relativePath: string, docsRoot: string | undefined): boolean {
+function isNeverDocumented(relativePath: string, outputs: GeneratedOutputs): boolean {
   const segments = relativePath.split("/");
   if (segments.includes(".git") || segments.includes("node_modules")) {
     return true;
   }
   const name = segments[segments.length - 1];
-  if (LOCK_FILE_NAMES.has(name) || isDocument(name)) {
+  if (LOCK_FILE_NAMES.has(name) || isNonMarkdownDocument(name)) {
     return true;
   }
-  return docsRoot !== undefined && (relativePath === docsRoot || relativePath.startsWith(`${docsRoot}/`));
+  return outputs.folders.some((folder) => withinFolder(relativePath, folder)) || outputs.files.includes(relativePath);
 }
 
 /**
@@ -232,13 +267,13 @@ export function docsRootWithin(workspaceRoot: string, config: LiveDocumentationC
  */
 export async function discoverWorkspaceTargetFilesWithHost(options: DiscoverWithHostOptions): Promise<DiscoveredTargets> {
   const patterns = options.include.size > 0 ? Array.from(options.include) : options.config.glob;
-  const docsRoot = docsRootWithin(options.workspaceRoot, options.config);
+  const outputs = generatedOutputsOf(options.workspaceRoot, options.config);
   const { kept, isLeftOut } = await walkedAndKept({
     workspaceRoot: options.workspaceRoot,
     patterns,
-    neverWalkedFolder: docsRoot,
-    considers: (entry) => !isNeverDocumented(entry.relative, docsRoot),
-    neverDocumented: (relative) => isNeverDocumented(relative, docsRoot),
+    neverWalkedFolders: outputs.folders,
+    considers: (entry) => !isNeverDocumented(entry.relative, outputs),
+    neverDocumented: (relative) => isNeverDocumented(relative, outputs),
     config: options.config,
     host: options.host,
     reads: options.reads,
@@ -276,12 +311,11 @@ export async function discoverTargetFilesWithHost(options: DiscoverWithHostOptio
 export async function discoverDocumentsWithHost(
   options: Pick<DiscoverWithHostOptions, "workspaceRoot" | "config" | "host" | "reads" | "leaveOut" | "warn">
 ): Promise<string[]> {
-  const docsRoot = docsRootWithin(options.workspaceRoot, options.config);
-  const baseLayer = docsRoot === undefined ? undefined : normalizeWorkspacePath(path.join(docsRoot, options.config.baseLayer));
+  const outputs = generatedOutputsOf(options.workspaceRoot, options.config);
   const { kept } = await walkedAndKept({
     workspaceRoot: options.workspaceRoot,
     patterns: ["**/*"],
-    neverWalkedFolder: baseLayer,
+    neverWalkedFolders: outputs.folders,
     considers: (entry) => {
       const segments = entry.relative.split("/");
       return !segments.includes(".git") && !segments.includes("node_modules") && isDocument(segments[segments.length - 1]);
@@ -308,7 +342,7 @@ function withinFolder(relative: string, folder: string | undefined): boolean {
 async function walkedAndKept(args: {
   workspaceRoot: string;
   patterns: readonly string[];
-  neverWalkedFolder: string | undefined;
+  neverWalkedFolders: readonly string[];
   considers: (entry: WalkedFile) => boolean;
   neverDocumented: (relative: string) => boolean;
   config: LiveDocumentationConfig;
@@ -318,7 +352,7 @@ async function walkedAndKept(args: {
   warn?: (message: string) => void;
   onListed?: (count: number) => void;
 }): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean }> {
-  const { workspaceRoot, patterns, neverWalkedFolder, considers, neverDocumented, config, host, reads, leaveOutInput, warn, onListed } = args;
+  const { workspaceRoot, patterns, neverWalkedFolders, considers, neverDocumented, config, host, reads, leaveOutInput, warn, onListed } = args;
 
   const hostWithListingProgress = (): FileHost => {
     if (!onListed) return host;
@@ -336,7 +370,7 @@ async function walkedAndKept(args: {
 
   // Explicit leave-out list path (the owner's one list): bypasses git completely and prunes folders before listing.
   if (leaveOutInput !== undefined) {
-    const ownOutput = [...(leaveOutInput.ownOutput ?? []), ...(neverWalkedFolder !== undefined ? [neverWalkedFolder] : [])];
+    const ownOutput = [...(leaveOutInput.ownOutput ?? []), ...neverWalkedFolders];
     const decider = leaveOut({ ...leaveOutInput, ownOutput });
     const ignoreCase = leaveOutInput.ignoreCase;
     const excluded = (relative: string): boolean => config.exclude.some((pattern) => matchesPathPattern(relative, pattern, ignoreCase));
@@ -350,7 +384,7 @@ async function walkedAndKept(args: {
         if (relative === "") return true;
         const name = relative.slice(relative.lastIndexOf("/") + 1);
         if (name === ".git" || name === "node_modules") return false;
-        if (withinFolder(relative, neverWalkedFolder)) return false;
+        if (neverWalkedFolders.some((folder) => withinFolder(relative, folder))) return false;
         if (decider.folder(relative).prunable) return false;
         if (excludedWhole(relative)) return false;
         return true;
@@ -382,7 +416,7 @@ async function walkedAndKept(args: {
       if (relative === "") return true;
       const name = relative.slice(relative.lastIndexOf("/") + 1);
       if (name === ".git" || name === "node_modules") return false;
-      if (withinFolder(relative, neverWalkedFolder)) return false;
+      if (neverWalkedFolders.some((folder) => withinFolder(relative, folder))) return false;
       if (excludedWhole(relative)) return false;
       return true;
     }

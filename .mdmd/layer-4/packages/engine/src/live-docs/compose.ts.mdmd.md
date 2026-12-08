@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/compose.ts`
 - File Bytes: 46390
-- Generated At: 2026-12-08T20:45:14.919Z
+- Generated At: 2026-12-08T22:05:35.681Z
 
 ## Authored
 ### Purpose
@@ -239,10 +239,3 @@ uses that provider's actual indexed heading when the workspace index is present.
 - [`markdownLinks.linkPath`](../tooling/markdownLinks.ts.mdmd.md#symbol-linkpath)
 - [`markdownLinks.readMarkdownLinks`](../tooling/markdownLinks.ts.mdmd.md#symbol-readmarkdownlinks)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

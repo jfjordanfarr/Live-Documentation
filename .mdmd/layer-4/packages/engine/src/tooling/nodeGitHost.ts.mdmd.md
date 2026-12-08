@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeGitHost.ts`
 - File Bytes: 1069
-- Generated At: 2026-12-08T20:42:22.519Z
+- Generated At: 2026-12-08T22:05:36.288Z
 
 ## Authored
 ### Purpose
@@ -47,8 +47,3 @@ Node's {@link GitHost}: runs git subprocesses against a workspace on disk.
 - [`gitIgnored.liesInNoRepository`](./gitIgnored.ts.mdmd.md#symbol-liesinnorepository)
 - [`workspaceFiles.GitHost`](./workspaceFiles.ts.mdmd.md#symbol-githost) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

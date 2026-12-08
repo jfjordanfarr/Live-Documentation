@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/audio/mixer.ts`
 - File Bytes: 347
-- Generated At: 2026-12-07T05:05:00.008Z
+- Generated At: 2026-12-08T22:05:42.052Z
 
 ## Authored
 ### Purpose
@@ -38,9 +38,3 @@ The gulls call louder while the water falls and the rocks come out.
 ### Dependencies
 - [`tide.TideState`](../tide.ts.mdmd.md#symbol-tidestate) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/tides.md`](../../../../../../../../../tests/integration/programs/typescript/tidepool/docs/tides.md)
-- [`tests/integration/programs/typescript/tidepool/src/audio/SOUNDS.md`](../../../../../../../../../tests/integration/programs/typescript/tidepool/src/audio/SOUNDS.md)
-<!-- LIVE-DOC:END Cited By -->

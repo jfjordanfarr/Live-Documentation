@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceListing.ts`
 - File Bytes: 4084
-- Generated At: 2026-12-08T20:42:22.569Z
+- Generated At: 2026-12-08T22:05:36.334Z
 
 ## Authored
 ### Purpose
@@ -70,8 +70,3 @@ The listing of the files a scan keeps, given as paths relative to the workspace 
 - [`workspaceFiles.FolderChildren`](./workspaceFiles.ts.mdmd.md#symbol-folderchildren) (type-only)
 - [`workspaceFiles.PathKind`](./workspaceFiles.ts.mdmd.md#symbol-pathkind) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

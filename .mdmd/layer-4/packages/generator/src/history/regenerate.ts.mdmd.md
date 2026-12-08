@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/regenerate.ts`
 - File Bytes: 25325
-- Generated At: 2026-12-08T20:42:24.896Z
+- Generated At: 2026-12-08T22:05:38.617Z
 
 ## Authored
 ### Purpose
@@ -183,8 +183,3 @@ node's default heap could not be made by any means.
 - [`summarizeChange.WorkerReport`](./summarizeChange.ts.mdmd.md#symbol-workerreport) (type-only)
 - [`summarizeChange.WorkerTask`](./summarizeChange.ts.mdmd.md#symbol-workertask) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

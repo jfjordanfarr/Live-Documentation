@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/audio/sounds.ts`
 - File Bytes: 751
-- Generated At: 2026-12-07T05:05:00.012Z
+- Generated At: 2026-12-08T22:05:42.055Z
 
 ## Authored
 ### Purpose
@@ -48,8 +48,3 @@ Sets the looping surf and gulls to suit the tide.
 - [`mixer.surfVolume`](./mixer.ts.mdmd.md#symbol-surfvolume)
 - [`tide.TideState`](../tide.ts.mdmd.md#symbol-tidestate) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/src/audio/SOUNDS.md`](../../../../../../../../../tests/integration/programs/typescript/tidepool/src/audio/SOUNDS.md)
-<!-- LIVE-DOC:END Cited By -->

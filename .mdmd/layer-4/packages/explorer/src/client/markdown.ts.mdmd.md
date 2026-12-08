@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/markdown.ts`
 - File Bytes: 14447
-- Generated At: 2026-12-08T20:42:22.843Z
+- Generated At: 2026-12-08T22:05:36.620Z
 
 ## Authored
 ### Purpose
@@ -104,8 +104,3 @@ How many tokens the renderer has walked since it was loaded, for the test that h
 - [`markdownLinks.readMarkdownLinks`](../../../engine/src/tooling/markdownLinks.ts.mdmd.md#symbol-readmarkdownlinks)
 - [`graph-helpers.escapeHtml`](./graph-helpers.ts.mdmd.md#symbol-escapehtml)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

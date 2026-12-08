@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/generate.ts`
 - Entry: command `live-docs:generate` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 19426
-- Generated At: 2026-12-08T16:03:33.588Z
+- Generated At: 2026-12-08T22:05:39.034Z
 
 ## Authored
 ### Purpose
@@ -57,9 +57,3 @@ _No public symbols detected_
 - [`cli.typedPath`](./cli.ts.mdmd.md#symbol-typedpath)
 - [`cli.workspaceFolder`](./cli.ts.mdmd.md#symbol-workspacefolder)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-pipeline.mdmd.md`](../../../layer-3/live-documentation-pipeline.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

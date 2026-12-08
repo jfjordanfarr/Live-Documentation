@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/game.ts`
 - File Bytes: 1113
-- Generated At: 2026-12-07T05:05:00.021Z
+- Generated At: 2026-12-08T22:05:42.062Z
 
 ## Authored
 ### Purpose
@@ -34,9 +34,3 @@ One game: a pool, the player's hand above it, and the clock.
 - [`score.scorePool`](./score.ts.mdmd.md#symbol-scorepool)
 - [`tide.isLowWater`](./tide.ts.mdmd.md#symbol-islowwater)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/design.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/design.md)
-- [`tests/integration/programs/typescript/tidepool/docs/tides.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/tides.md)
-<!-- LIVE-DOC:END Cited By -->

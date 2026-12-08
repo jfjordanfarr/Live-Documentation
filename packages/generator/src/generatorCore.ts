@@ -340,10 +340,10 @@ export async function runLiveDocs(
   gathered.tests = tests;
   logger.info(`Built symbol index with ${symbolIndex.size} unique symbol names and an entry index with ${entryIndex.size} declared files`);
 
-  // The documents that cite each file, for the `Cited By` sections, read from every markdown document discovery finds
-  // whatever subset this run renders, so that a section says the same whichever run wrote it.
+  // The documents that cite each file, for legacy `Cited By` sections when Markdown documents are outside `fileIndex`
+  // (e.g. narrowed globs). Scanned Markdown files already carry first-class edges in the graph and are never re-read.
   const citedByIndex = normalizedConfig.citedBy
-    ? citingDocuments(await readMarkdownDocuments(workspaceRoot, normalizedConfig, host, reads, options.leaveOut, (message) => logger.warn(message)), fileIndex, normalizedConfig, normalizedConfig.bundleExclude)
+    ? citingDocuments(await readMarkdownDocuments(workspaceRoot, normalizedConfig, host, reads, fileIndex, options.leaveOut, (message) => logger.warn(message)), fileIndex, normalizedConfig, normalizedConfig.bundleExclude)
     : new Map<string, string[]>();
   if (normalizedConfig.citedBy) {
     logger.info(`Read the documents' links: ${[...citedByIndex.values()].reduce((sum, documents) => sum + documents.length, 0)} citations of ${citedByIndex.size} files`);
@@ -669,16 +669,18 @@ async function removeDocOfUnmapped(docAbsolutePath: string, output: OutputSink):
 /** UTF-8 decoder keeping any leading byte-order mark intact, matching Node's `fs.readFile(..., "utf8")` byte-for-byte. */
 const utf8KeepingBom = new TextDecoder("utf-8", { ignoreBOM: true });
 
-/** The workspace's markdown documents with their text, as discovery finds them; another kind of document has no markdown links. */
+/** Unscanned workspace markdown documents with their text; documents already in `fileIndex` are skipped to avoid double-reading. */
 async function readMarkdownDocuments(
   workspaceRoot: string,
   config: LiveDocumentationConfig,
   host: FileHost,
   reads: WorkspaceReads,
+  fileIndex: ReadonlySet<string>,
   leaveOutInput: LeaveOutInput | undefined,
   warn: (message: string) => void
 ): Promise<DocumentText[]> {
-  const documents = (await discoverDocumentsWithHost({ workspaceRoot, config, host, reads, leaveOut: leaveOutInput, warn })).filter(isMarkdownDocument);
+  const documents = (await discoverDocumentsWithHost({ workspaceRoot, config, host, reads, leaveOut: leaveOutInput, warn }))
+    .filter((relative) => isMarkdownDocument(relative) && !fileIndex.has(relative));
   return Promise.all(documents.map(async (relative) => ({
     path: relative,
     text: utf8KeepingBom.decode(await host.read(path.join(workspaceRoot, relative)))

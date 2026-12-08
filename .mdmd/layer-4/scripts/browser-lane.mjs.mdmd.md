@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/browser-lane.mjs`
 - File Bytes: 24096
-- Generated At: 2026-12-08T20:42:25.068Z
+- Generated At: 2026-12-08T22:05:38.776Z
 
 ## Authored
 ### Purpose
@@ -183,8 +183,3 @@ line cannot be read.
 - `node:path` - `path`
 - `node:url` - `pathToFileURL`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-2/internal-tooling.mdmd.md`](../../layer-2/internal-tooling.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

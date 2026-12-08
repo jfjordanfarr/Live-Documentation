@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/WidgetSnapshot.cs`
 - File Bytes: 236
-- Generated At: 2026-12-07T05:04:57.965Z
+- Generated At: 2026-12-08T22:05:40.747Z
 
 ## Authored
 ### Purpose
@@ -27,8 +27,3 @@ Treat this fixture as read-only test data; adjust alongside the other advanced s
 ### Dependencies
 - [`WidgetMetadata`](./WidgetMetadata.cs.mdmd.md#symbol-widgetmetadata-struct)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md`](../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md)
-<!-- LIVE-DOC:END Cited By -->

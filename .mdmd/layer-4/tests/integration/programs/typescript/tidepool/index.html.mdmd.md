@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/index.html`
 - File Bytes: 1083
-- Generated At: 2026-12-07T05:04:59.998Z
+- Generated At: 2026-12-08T22:05:42.042Z
 
 ## Authored
 ### Purpose
@@ -52,9 +52,3 @@ The game's page: the canvas the pool is painted on, the score, the help list, th
 - [`sheet`](./src/render/sheet.png.mdmd.md)
 - [`main`](./styles/main.css.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/README.md`](../../../../../../../tests/integration/programs/typescript/tidepool/README.md)
-- [`tests/integration/programs/typescript/tidepool/docs/design.md`](../../../../../../../tests/integration/programs/typescript/tidepool/docs/design.md)
-<!-- LIVE-DOC:END Cited By -->

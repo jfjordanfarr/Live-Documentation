@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/graph-helpers.ts`
-- File Bytes: 9474
-- Generated At: 2026-12-08T20:42:22.657Z
+- File Bytes: 12682
+- Generated At: 2026-12-08T22:05:36.421Z
 
 ## Authored
 ### Purpose
@@ -44,69 +44,89 @@ Build a map of implementation node IDs to their covering test nodes.
 A test "covers" an implementation if there's a link from test → implementation.
 This allows showing test coverage badges on non-test nodes.
 
-#### `buildDocCoverageMap` {#symbol-builddoccoveragemap}
+#### `isDocumentArchetypeLike` {#symbol-isdocumentarchetypelike}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L76)
+
+##### `isDocumentArchetypeLike` — Summary
+Whether a node archetype represents documentation: a first-class scanned Markdown `document` or a legacy projected `related-doc`.
+
+#### `buildDocCoverageMap (function overload 1)` {#symbol-builddoccoveragemap-function-overload-1}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L81)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L88)
 - Returns: [`DocCoverageMap`](./types.ts.mdmd.md#symbol-doccoveragemap)
 
-##### `buildDocCoverageMap` — Summary
-Build a map of source file IDs to their linked hand-authored documentation entries.
+##### `buildDocCoverageMap (function overload 1)` — Summary
+Build a map of source file IDs to their linked documentation entries (`"cites"` and `"cited-by"`).
 
-Collects every unique `{ path, direction }` from `relatedDocLinks` (both `"cites"` and `"cited-by"`),
-symmetric with {@link buildTestCoverageMap} for the 2D documented card's mark.
+Derives `Documented` backing marks directly from `graphData.links` (where one endpoint is a document node and the
+other is a non-document file: `doc -> file` = `"cited-by"`, `file -> doc` = `"cites"`) merged with any legacy
+`relatedDocLinks`, or from `relatedDocLinks` alone when called with the legacy single-argument signature.
+
+#### `buildDocCoverageMap (function overload 2)` {#symbol-builddoccoveragemap-function-overload-2}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L91)
+- Returns: [`DocCoverageMap`](./types.ts.mdmd.md#symbol-doccoveragemap)
+- Parameters: `_unnamed_`: [`ExplorerLinkPayload`](../shared/types.ts.mdmd.md#symbol-explorerlinkpayload); `nodesById`: `ReadonlyMap`
+
+#### `buildDocCoverageMap (function overload 3)` {#symbol-builddoccoveragemap-function-overload-3}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L97)
+- Returns: [`DocCoverageMap`](./types.ts.mdmd.md#symbol-doccoveragemap)
+- Parameters: `_unnamed_`: [`ExplorerLinkPayload`](../shared/types.ts.mdmd.md#symbol-explorerlinkpayload); `nodesById`: `ReadonlyMap`
 
 #### `RELATED_DOC_PREFIX` {#symbol-related_doc_prefix}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L107)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L162)
 
 ##### `RELATED_DOC_PREFIX` — Summary
 Prefix distinguishing hand-authored documentation nodes from Live Doc source file IDs.
 
 #### `isRelatedDocId` {#symbol-isrelateddocid}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L110)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L165)
 
 ##### `isRelatedDocId` — Summary
 Whether a node ID identifies a projected hand-authored documentation node (`related:<path>`).
 
 #### `relatedDocNodeId` {#symbol-relateddocnodeid}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L113)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L168)
 
 ##### `relatedDocNodeId` — Summary
 Stable node ID for a bundled hand-authored document path.
 
 #### `relatedDocPathOf` {#symbol-relateddocpathof}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L116)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L171)
 
 ##### `relatedDocPathOf` — Summary
 Workspace-relative document path for a `related:<path>` node ID, or `null` for non-document IDs.
 
 #### `filePathOf` {#symbol-filepathof}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L120)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L175)
 
 ##### `filePathOf` — Summary
 Workspace-relative path for any node or node ID, stripping the `related:` prefix on document nodes.
 
 #### `ProjectedDocLink` {#symbol-projecteddoclink}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L128)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L183)
 
 ##### `ProjectedDocLink` — Summary
 Directed link emitted for a projected hand-authored documentation relationship.
 
 #### `RelatedDocumentProjection` {#symbol-relateddocumentprojection}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L136)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L191)
 
 ##### `RelatedDocumentProjection` — Summary
 Result of projecting `relatedDocLinks` into Explorer nodes and counted directed links.
 
 #### `projectRelatedDocuments` {#symbol-projectrelateddocuments}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L153)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L208)
 - Returns: [`RelatedDocumentProjection`](#symbol-relateddocumentprojection)
 
 ##### `projectRelatedDocuments` — Summary
@@ -123,7 +143,7 @@ files still surface cleanly without dangling links to hidden source files.
 
 #### `withRelatedDocuments` {#symbol-withrelateddocuments}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L229)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L301)
 - Returns: [`ExplorerGraphPayload`](../shared/types.ts.mdmd.md#symbol-explorergraphpayload)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../shared/types.ts.mdmd.md#symbol-explorergraphpayload)
 
@@ -133,7 +153,7 @@ Preserves `graph.stats` unchanged and returns `graph` as-is when no documents ar
 
 #### `resolveLinkEndpoint` {#symbol-resolvelinkendpoint}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L248)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L320)
 
 ##### `resolveLinkEndpoint` — Summary
 Resolve a link endpoint to its node ID string.
@@ -141,7 +161,7 @@ Handles both string IDs and object references.
 
 #### `escapeHtml` {#symbol-escapehtml}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L264)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L336)
 
 ##### `escapeHtml` — Summary
 Escape HTML special characters for safe rendering.

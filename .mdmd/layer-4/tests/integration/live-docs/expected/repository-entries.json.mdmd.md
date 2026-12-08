@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
 - File Bytes: 7691
-- Generated At: 2026-12-08T16:47:19.295Z
+- Generated At: 2026-12-08T22:05:41.010Z
 
 ## Authored
 ### Purpose
@@ -256,8 +256,3 @@ The hand's reading of this repository's own entry points, with the reasons as th
 ### Dependencies
 - [`staticBuilder`](../../../../packages/explorer/src/shared/staticBuilder.ts.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

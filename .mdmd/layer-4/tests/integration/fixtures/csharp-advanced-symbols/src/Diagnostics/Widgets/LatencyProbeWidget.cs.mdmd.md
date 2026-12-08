@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/Widgets/LatencyProbeWidget.cs`
 - File Bytes: 756
-- Generated At: 2026-12-07T05:04:57.969Z
+- Generated At: 2026-12-08T22:05:40.750Z
 
 ## Authored
 ### Purpose
@@ -41,9 +41,3 @@ Do not trim the metadata tag or `CollectDependencies` entries; they guarantee th
 - [`BaseWidget`](../BaseWidget.cs.mdmd.md#symbol-basewidget-class)
 - [`RenderContext`](../RenderContext.cs.mdmd.md#symbol-rendercontext-class)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/csharp-advanced-symbols/README.md`](../../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/README.md)
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md`](../../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md)
-<!-- LIVE-DOC:END Cited By -->

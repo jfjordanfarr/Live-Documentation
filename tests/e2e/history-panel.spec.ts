@@ -105,7 +105,7 @@ for (const viewport of [{ width: 1400, height: 900 }, { width: 1280, height: 420
     await page.setViewportSize(viewport);
     const sequence = await sequenceOf(page);
     const commits = [sequence.base.commit, ...sequence.steps.map(step => step.commit)];
-    // Step 5 resizes one file; step 3 says the most: a file created, one deleted, wires added and removed, a document linked.
+    // Step 5 resizes one file; step 3 says the most: a code file and doc created, one deleted, wires added and removed, a document linked.
     await page.goto(entry({ commit: commits[5].id }));
     await settled(page);
     await expect(panel(page).locator("h2")).toHaveText(commits[5].subject);
@@ -121,7 +121,7 @@ for (const viewport of [{ width: 1400, height: 900 }, { width: 1280, height: 420
     await settled(page);
     await expect(panel(page).locator("h2")).toHaveText(commits[3].subject);
     await expect(panel(page).locator(".history-step-counts")).toHaveText(expectedCounts(sequence.steps[2].delta));
-    await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 2 files, 2 wires, 1 document link");
+    await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 3 files, 2 wires, 1 document link");
     expect(await buttons(), "the panel's buttons stand where they stood").toEqual(placed);
     for (const box of [short, await panelBox(page)]) {
       expect(box.scroll, "nothing scrolls inside the compact panel").toBe(box.client);
@@ -364,7 +364,7 @@ test("the panel hides by its own button and comes back by the scrubber's toggle,
   await page.keyboard.press("Enter");
   await expect(panel(page)).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect(panel(page).locator(".history-step-note")).toHaveText("The beginning of what is known: 8 files and 8 wires.");
+  await expect(panel(page).locator(".history-step-note")).toHaveText("The beginning of what is known: 10 files and 8 wires.");
 
   // And hides it again; the panel's own button by the keyboard too.
   await page.keyboard.press("Space");

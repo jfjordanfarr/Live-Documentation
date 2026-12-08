@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/history.ts`
 - Entry: command `live-docs:history` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 12632
-- Generated At: 2026-12-08T20:42:25.359Z
+- Generated At: 2026-12-08T22:05:39.039Z
 
 ## Authored
 ### Purpose
@@ -54,9 +54,3 @@ _No public symbols detected_
 - [`cli.typedPath`](./cli.ts.mdmd.md#symbol-typedpath)
 - [`cli.workspaceFolder`](./cli.ts.mdmd.md#symbol-workspacefolder)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

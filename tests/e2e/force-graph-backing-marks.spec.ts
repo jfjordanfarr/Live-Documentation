@@ -48,7 +48,7 @@ type Facts = Map<string, { tested: boolean; documented: boolean; kind: string; s
 async function expectedFacts(page: Page, base = "/"): Promise<Facts> {
   const bundle = await (await page.request.get(`${base}explorer-data.json`)).json() as StaticExplorerData;
   const graph = explorerGraphOf(bundle.graph), nodesById = new Map(graph.nodes.map(node => [node.id, node]));
-  const tests = buildTestCoverageMap(graph, resolveLinkEndpoint, nodesById), docs = buildDocCoverageMap(bundle.relatedDocLinks);
+  const tests = buildTestCoverageMap(graph, resolveLinkEndpoint, nodesById), docs = buildDocCoverageMap(graph, resolveLinkEndpoint, nodesById, bundle.relatedDocLinks);
   return new Map(graph.nodes.map(node => {
     const kind = (node.archetype || "").toLowerCase();
     return [node.id, { tested: kind !== "test" && !!tests.get(node.id)?.length, documented: kind !== "related-doc" && kind !== "document" && !!docs.get(node.id)?.length,
@@ -158,7 +158,7 @@ test("with Show Tests off or Show Docs on/off, Documented and Test-backed marks 
       pinSet: { entries: [{ nodeId: tested, symbol: "*" }] } })}`);
     await settled(page, `tests ${filters.showTests}, docs ${filters.showDocs}`);
     const switchedOff = async (): Promise<string[]> => (await renderedNodes(page)).map(sphere => sphere.id)
-      .filter(id => (!filters.showDocs && id.startsWith("related:")) || (!filters.showTests && /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/.test(id)));
+      .filter(id => (!filters.showDocs && (id.startsWith("related:") || facts.get(id)?.kind === "document")) || (!filters.showTests && /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/.test(id)));
     expect(await switchedOff(), "no file of a switched-off kind before any press").toEqual([]);
     const drawn = await marked(page);
     holdMarks(drawn, facts, false);

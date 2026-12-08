@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/history-scrubber.spec.ts`
-- File Bytes: 59842
-- Generated At: 2026-12-07T05:04:57.108Z
+- File Bytes: 60008
+- Generated At: 2026-12-08T22:44:10.927Z
 
 ## Authored
 ### Purpose
@@ -58,9 +58,3 @@ _No public symbols detected_
 - [`force-graph-observation.renderedNodes`](./force-graph-observation.ts.mdmd.md#symbol-renderednodes)
 - [`search-bar.choose`](./search-bar.ts.mdmd.md#symbol-choose)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

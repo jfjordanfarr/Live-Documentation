@@ -18,18 +18,19 @@ import * as path from "path";
 
 import {
     DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+    isDocumentArchetype,
     normalizeLiveDocumentationConfig,
     type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
-import { resolveDocLink, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { fileAt, resolveDocLink, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readEstateGraph, readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import { HISTORY_DIRECTORY, HISTORY_FILE, HISTORY_FORMAT, type HistorySequence } from "@live-documentation/engine/live-docs/history/format";
 import { headOf } from "@live-documentation/engine/live-docs/history/sequence";
 import { windowOf, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
 import { wordsStore, type WordsPart } from "@live-documentation/engine/live-docs/history/words";
-import { relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 
 import { bundleRelatedDocs } from "./bundledMarkdownScanner";
 import type { StaticExplorerData } from "./staticExplorerData";
@@ -155,18 +156,31 @@ export async function buildStaticExplorer(
     const edgeCount = files.reduce((count, file) => count + file.outbound.length, 0);
     logger.log(`Graph: ${files.length} files, ${edgeCount} edges`);
 
-    // The documents the docs' authored words link to, by the one rule the history reads at every past commit, and the
-    // documents whose own links name each file, as the doc's `Cited By` section records them (2026-10-22).
+    // Bundle raw Markdown prose for every first-class scanned document in the graph (not excluded by `bundleExclude`)
+    // plus any remaining linked documents outside the graph (legacy `Cited By` or authored links to excluded docs).
     let bundledMarkdown: Record<string, string> = {};
     let bundledMarkdownTree: StaticExplorerData["bundledMarkdownTree"];
     let relatedDocLinks: NonNullable<StaticExplorerData["relatedDocLinks"]> = [];
     if (workspaceRoot) {
-        logger.log("Reading the documents the docs link to and the documents that cite them...");
+        logger.log("Reading workspace documents and linked documentation...");
+        const documentPaths = files
+            .filter(file => isDocumentArchetype(file) && !excluded(file.codePath, config.bundleExclude))
+            .map(file => file.codePath);
         const links = files.flatMap(file => [
-            ...relatedDocsOf(file, graph, config.bundleExclude).map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cites" as const })),
-            ...(file.citedBy ?? []).map(entry => ({ sourceId: file.codePath, targetPath: resolveDocLink(file.docPath, entry.link) ?? entry.label, direction: "cited-by" as const }))
+            ...(isDocumentArchetype(file)
+                ? []
+                : relatedDocsOf(file, graph, config.bundleExclude).map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cites" as const }))),
+            ...(file.citedBy ?? [])
+                .map(entry => resolveDocLink(file.docPath, entry.link) ?? entry.label)
+                .filter(targetPath => !fileAt(graph.files, targetPath) && !excluded(targetPath, config.bundleExclude))
+                .map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cited-by" as const }))
         ]);
-        ({ bundledMarkdown, bundledMarkdownTree, relatedDocLinks } = await bundleRelatedDocs({ links, workspaceRoot, logger }));
+        ({ bundledMarkdown, bundledMarkdownTree, relatedDocLinks } = await bundleRelatedDocs({
+            links,
+            documentPaths,
+            workspaceRoot,
+            logger
+        }));
     }
 
     const bundledMarkdownCount = Object.keys(bundledMarkdown).length;

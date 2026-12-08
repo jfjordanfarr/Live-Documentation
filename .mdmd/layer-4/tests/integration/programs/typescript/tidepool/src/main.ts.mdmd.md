@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/main.ts`
 - File Bytes: 851
-- Generated At: 2026-12-07T05:05:00.028Z
+- Generated At: 2026-12-08T22:05:42.066Z
 
 ## Authored
 ### Purpose
@@ -30,8 +30,3 @@ _No public symbols detected_
 - [`input.bindInput`](./input.ts.mdmd.md#symbol-bindinput)
 - [`canvas.drawPool`](./render/canvas.ts.mdmd.md#symbol-drawpool)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/design.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/design.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -1,5 +1,6 @@
 import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-3d";
 
+import { isDocumentArchetypeLike } from "../graph-helpers";
 import { isCodeArchetype, type ForceGraphTuning, type SpatialLayout } from "../types";
 import { nodeScaleValue, type NodeScaleReference } from "./forceGraphNodeScale";
 import { diagonalOf, SpatialField, SpatialMotion, type FieldDirectedEdge, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
@@ -35,8 +36,8 @@ export interface SpatialNode extends SimulationNodeDatum {
   scaleRef?: NodeScaleReference;
 }
 
-/** Whether a node is a hand-authored document, drawn because a document switch is on: it has no public symbols to be sized by. */
-export const isDocumentNode = (node: Pick<SpatialNode, "archetype">): boolean => node.archetype === "related-doc";
+/** Whether a node is a document (`document` or `related-doc`), drawn because a document switch is on. */
+export const isDocumentNode = (node: Pick<SpatialNode, "archetype">): boolean => isDocumentArchetypeLike(node.archetype);
 
 /**
  * How many public symbols a file exposes: the count it carries, or its names counted. A count that is not a number of

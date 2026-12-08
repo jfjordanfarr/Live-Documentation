@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/detailPanel.test.ts`
-- File Bytes: 7558
-- Generated At: 2026-12-08T21:06:42.316Z
+- File Bytes: 12842
+- Generated At: 2026-12-08T22:05:36.379Z
 
 ## Authored
 ### Purpose
@@ -26,10 +26,14 @@ _No public symbols detected_
 - [`document.renderSymbolBlocks`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-rendersymbolblocks)
 - [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`detailPanel.inspectedSymbolHtml`](./detailPanel.ts.mdmd.md#symbol-inspectedsymbolhtml)
+- [`detailPanel.renderBundledDocumentNode`](./detailPanel.ts.mdmd.md#symbol-renderbundleddocumentnode)
 - [`detailPanel.renderDocumentation`](./detailPanel.ts.mdmd.md#symbol-renderdocumentation)
 - [`detailPanel.unreadLinesRow`](./detailPanel.ts.mdmd.md#symbol-unreadlinesrow)
 - [`markdown.renderMarkdown`](./markdown.ts.mdmd.md#symbol-rendermarkdown)
 - [`reader-links.ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext) (type-only)
+- [`reader-links.fileInspection`](./reader-links.ts.mdmd.md#symbol-fileinspection)
+- [`reader-links.headingSlugsOf`](./reader-links.ts.mdmd.md#symbol-headingslugsof)
+- [`reader-links.resolveReaderTarget`](./reader-links.ts.mdmd.md#symbol-resolvereadertarget)
 - [`card-reading.purposeOf`](./views/localView/card-reading.ts.mdmd.md#symbol-purposeof)
 - [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 - `vitest` - `describe`, `expect`, `it`

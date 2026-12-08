@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.ts`
 - File Bytes: 9474
-- Generated At: 2026-12-08T20:42:22.097Z
+- Generated At: 2026-12-08T22:05:35.873Z
 
 ## Authored
 ### Purpose
@@ -71,8 +71,3 @@ Every route call in the script, in source order.
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - `typescript` - `ts`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

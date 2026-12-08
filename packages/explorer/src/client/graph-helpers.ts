@@ -72,31 +72,86 @@ export function buildTestCoverageMap(
   return coverage;
 }
 
+/** Whether a node archetype represents documentation: a first-class scanned Markdown `document` or a legacy projected `related-doc`. */
+export const isDocumentArchetypeLike = (archetype?: string): boolean => {
+  const lower = (archetype ?? "").toLowerCase();
+  return lower === "document" || lower === "related-doc";
+};
+
 /**
- * Build a map of source file IDs to their linked hand-authored documentation entries.
+ * Build a map of source file IDs to their linked documentation entries (`"cites"` and `"cited-by"`).
  *
- * Collects every unique `{ path, direction }` from `relatedDocLinks` (both `"cites"` and `"cited-by"`),
- * symmetric with {@link buildTestCoverageMap} for the 2D documented card's mark.
+ * Derives `Documented` backing marks directly from `graphData.links` (where one endpoint is a document node and the
+ * other is a non-document file: `doc -> file` = `"cited-by"`, `file -> doc` = `"cites"`) merged with any legacy
+ * `relatedDocLinks`, or from `relatedDocLinks` alone when called with the legacy single-argument signature.
  */
 export function buildDocCoverageMap(
   relatedDocLinks: readonly RelatedDocLink[] | undefined
+): DocCoverageMap;
+export function buildDocCoverageMap(
+  graphData: Pick<ExplorerGraphPayload, "links">,
+  resolveEndpoint: (endpoint: ExplorerLinkPayload["source"]) => string,
+  nodesById: ReadonlyMap<string, Pick<ExplorerNodePayload, "id" | "archetype" | "codeRelativePath">>,
+  relatedDocLinks?: readonly RelatedDocLink[]
+): DocCoverageMap;
+export function buildDocCoverageMap(
+  graphOrLinks: Pick<ExplorerGraphPayload, "links"> | readonly RelatedDocLink[] | undefined,
+  resolveEndpoint?: (endpoint: ExplorerLinkPayload["source"]) => string,
+  nodesById?: ReadonlyMap<string, Pick<ExplorerNodePayload, "id" | "archetype" | "codeRelativePath">>,
+  relatedDocLinksArg?: readonly RelatedDocLink[]
 ): DocCoverageMap {
   const coverage: DocCoverageMap = new Map();
-  if (!relatedDocLinks || relatedDocLinks.length === 0) {
-    return coverage;
-  }
-
-  for (const link of relatedDocLinks) {
-    if (!link.sourceId || !link.targetPath) {
-      continue;
+  const record = (codeId: string, docPath: string, direction: "cites" | "cited-by"): void => {
+    if (!codeId || !docPath) {
+      return;
     }
-    let bucket = coverage.get(link.sourceId);
+    let bucket = coverage.get(codeId);
     if (!bucket) {
       bucket = [];
-      coverage.set(link.sourceId, bucket);
+      coverage.set(codeId, bucket);
     }
-    if (!bucket.some(existing => existing.path === link.targetPath && existing.direction === link.direction)) {
-      bucket.push({ path: link.targetPath, direction: link.direction });
+    if (!bucket.some(existing => existing.path === docPath && existing.direction === direction)) {
+      bucket.push({ path: docPath, direction });
+    }
+  };
+
+  let legacyLinks: readonly RelatedDocLink[] | undefined;
+  if (graphOrLinks && !Array.isArray(graphOrLinks) && "links" in graphOrLinks && resolveEndpoint && nodesById) {
+    legacyLinks = relatedDocLinksArg;
+    for (const link of graphOrLinks.links) {
+      const sourceId = resolveEndpoint(link.source);
+      const targetId = resolveEndpoint(link.target);
+      if (!sourceId || !targetId) {
+        continue;
+      }
+      const sourceNode = nodesById.get(sourceId);
+      const targetNode = nodesById.get(targetId);
+      const sourceIsDoc = isDocumentArchetypeLike(sourceNode?.archetype) || isRelatedDocId(sourceId);
+      const targetIsDoc = isDocumentArchetypeLike(targetNode?.archetype) || isRelatedDocId(targetId);
+      if (sourceIsDoc === targetIsDoc) {
+        continue;
+      }
+      if (sourceIsDoc) {
+        const docPath = sourceNode ? filePathOf(sourceNode) : filePathOf(sourceId);
+        record(targetId, docPath, "cited-by");
+      } else {
+        const docPath = targetNode ? filePathOf(targetNode) : filePathOf(targetId);
+        record(sourceId, docPath, "cites");
+      }
+    }
+  } else {
+    legacyLinks = graphOrLinks as readonly RelatedDocLink[] | undefined;
+  }
+
+  if (legacyLinks) {
+    for (const link of legacyLinks) {
+      if (isRelatedDocId(link.sourceId)) {
+        continue;
+      }
+      if (nodesById && isDocumentArchetypeLike(nodesById.get(link.sourceId)?.archetype)) {
+        continue;
+      }
+      record(link.sourceId, link.targetPath, link.direction);
     }
   }
 
@@ -159,33 +214,50 @@ export function projectRelatedDocuments(
     return { nodes: [], links: [] };
   }
 
-  const knownFiles = new Set(graph.nodes.map(node => node.id));
+  const nodesById = new Map(graph.nodes.map(node => [node.id, node]));
+  const knownFiles = new Set(nodesById.keys());
   const allowedSources = options?.allowedSources ?? knownFiles;
-  const docsOnly = allowedSources.size === 0;
+  const docsOnly = allowedSources.size === 0
+    || [...allowedSources].every(id => isDocumentArchetypeLike(nodesById.get(id)?.archetype));
   const liveDocs = new Set(graph.nodes.map(node => node.docPath.replace(/\\/g, "/")));
 
-  const sources = new Set<string>();
-  const targets = new Set<string>();
+  const syntheticDocs = new Set<string>();
   const linkMap = new Map<string, ProjectedDocLink>();
 
   for (const link of relatedDocLinks) {
     if (!link.sourceId || !link.targetPath) continue;
     if (liveDocs.has(link.targetPath.replace(/\\/g, "/"))) continue;
 
+    const targetIsKnownNode = knownFiles.has(link.targetPath);
+    let sourceEndpoint = link.sourceId;
+
     if (isRelatedDocId(link.sourceId)) {
       const sourceDoc = link.sourceId.slice(RELATED_DOC_PREFIX.length);
       if (liveDocs.has(sourceDoc.replace(/\\/g, "/"))) continue;
-      sources.add(sourceDoc);
+      if (knownFiles.has(sourceDoc)) {
+        sourceEndpoint = sourceDoc;
+      } else {
+        syntheticDocs.add(sourceDoc);
+      }
     } else if (!allowedSources.has(link.sourceId)) {
-      if (docsOnly && knownFiles.has(link.sourceId)) targets.add(link.targetPath);
+      if (docsOnly && knownFiles.has(link.sourceId) && !targetIsKnownNode) {
+        syntheticDocs.add(link.targetPath);
+      }
       continue;
     }
 
-    targets.add(link.targetPath);
-    const docId = relatedDocNodeId(link.targetPath);
+    let targetEndpoint: string;
+    if (targetIsKnownNode) {
+      if (!allowedSources.has(link.targetPath)) continue;
+      targetEndpoint = link.targetPath;
+    } else {
+      syntheticDocs.add(link.targetPath);
+      targetEndpoint = relatedDocNodeId(link.targetPath);
+    }
+
     const pair = link.direction === "cited-by"
-      ? { source: docId, target: link.sourceId, kind: "cited-by" as const }
-      : { source: link.sourceId, target: docId, kind: "related-doc" as const };
+      ? { source: targetEndpoint, target: sourceEndpoint, kind: "cited-by" as const }
+      : { source: sourceEndpoint, target: targetEndpoint, kind: "related-doc" as const };
     const key = `${pair.kind}|${pair.source}|${pair.target}`;
     const existing = linkMap.get(key);
     if (existing) {
@@ -197,9 +269,9 @@ export function projectRelatedDocuments(
 
   const seenDocs = new Set<string>();
   const nodes: ExplorerNodePayload[] = [];
-  for (const docPath of [...sources, ...targets]) {
+  for (const docPath of syntheticDocs) {
     const nodeId = relatedDocNodeId(docPath);
-    if (seenDocs.has(nodeId) || knownFiles.has(nodeId)) continue;
+    if (seenDocs.has(nodeId) || knownFiles.has(docPath) || knownFiles.has(nodeId)) continue;
     seenDocs.add(nodeId);
     nodes.push({
       id: nodeId,

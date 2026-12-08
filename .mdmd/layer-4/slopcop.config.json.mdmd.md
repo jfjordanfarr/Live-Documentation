@@ -6,7 +6,7 @@
 - Code Path: `slopcop.config.json`
 - Entry: tooling
 - File Bytes: 1599
-- Generated At: 2026-12-07T05:04:56.531Z
+- Generated At: 2026-12-08T22:05:39.526Z
 
 ## Authored
 ### Purpose
@@ -67,5 +67,5 @@ What the three SlopCop audits check and leave alone: the markdown link audit, th
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`sample-tool.mdmd`](./scripts/doc-tools/__fixtures__/documentation-links/sample-tool.mdmd.md.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->

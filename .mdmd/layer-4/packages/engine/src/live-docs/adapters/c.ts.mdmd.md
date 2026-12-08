@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/c.ts`
 - File Bytes: 34472
-- Generated At: 2026-12-08T20:42:21.229Z
+- Generated At: 2026-12-08T22:05:35.060Z
 
 ## Authored
 ### Purpose
@@ -126,8 +126,3 @@ Language adapter for C and C++: tree-sitter symbols, `#include` dependencies wit
 - [`workspaceProbes.ListedFiles`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles) (type-only)
 - [`workspaceProbes.folderChildren`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-folderchildren)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -160,12 +160,13 @@ const countsByGraph = new WeakMap<object, ReadonlyMap<string, MarbleCounts>>();
  * counted once whatever the number of references between the two. Read from the links, each from the file that uses to
  * the file that offers, so that a moment of the history, whose files carry no dependency lines, counts as today does.
  */
-export function marbleCounts(graph: { links: readonly { source: string | { id: string }; target: string | { id: string } }[] }): ReadonlyMap<string, MarbleCounts> {
+export function marbleCounts(graph: { links: readonly { source: string | { id: string }; target: string | { id: string }; kind?: string }[] }): ReadonlyMap<string, MarbleCounts> {
   const known = countsByGraph.get(graph);
   if (known) return known;
   const users = new Map<string, Set<string>>(), used = new Map<string, Set<string>>();
   const add = (map: Map<string, Set<string>>, key: string, value: string): void => { (map.get(key) ?? map.set(key, new Set()).get(key)!).add(value); };
   for (const link of graph.links) {
+    if (link.kind === "related-doc" || link.kind === "cited-by") continue;
     const source = typeof link.source === "string" ? link.source : link.source.id, target = typeof link.target === "string" ? link.target : link.target.id;
     if (source === target) continue;
     add(users, target, source);

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/search-field.ts`
 - File Bytes: 17304
-- Generated At: 2026-12-08T20:42:23.148Z
+- Generated At: 2026-12-08T22:05:36.905Z
 
 ## Authored
 ### Purpose
@@ -92,8 +92,3 @@ Make a search field over an input and a results element: typing searches the sco
 - [`graph-search.searchGraph`](./graph-search.ts.mdmd.md#symbol-searchgraph)
 - [`graph-search.searchRows`](./graph-search.ts.mdmd.md#symbol-searchrows)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

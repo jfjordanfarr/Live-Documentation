@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/gomod.ts`
 - File Bytes: 5571
-- Generated At: 2026-12-08T20:42:21.517Z
+- Generated At: 2026-12-08T22:05:35.320Z
 
 ## Authored
 ### Purpose
@@ -89,8 +89,3 @@ Language adapter for `go.mod`: the module as a symbol and the modules it require
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

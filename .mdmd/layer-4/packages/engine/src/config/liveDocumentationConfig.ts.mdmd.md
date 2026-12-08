@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/config/liveDocumentationConfig.ts`
 - File Bytes: 17543
-- Generated At: 2026-12-08T21:32:46.273Z
+- Generated At: 2026-12-08T22:05:34.985Z
 
 ## Authored
 ### Purpose
@@ -271,8 +271,3 @@ file it could not read.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

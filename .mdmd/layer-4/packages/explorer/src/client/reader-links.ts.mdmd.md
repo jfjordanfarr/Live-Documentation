@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/reader-links.ts`
-- File Bytes: 5787
-- Generated At: 2026-12-07T05:04:53.105Z
+- File Bytes: 6785
+- Generated At: 2026-12-08T22:05:36.810Z
 
 ## Authored
 ### Purpose
@@ -21,14 +21,22 @@ Introduced during the [November 4 portrait integration](../../../../../../AI-Age
 ### Public Symbols
 #### `ReaderLinkContext` {#symbol-readerlinkcontext}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L10)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L11)
 
 ##### `ReaderLinkContext` — Summary
 The bundled facts against which every documentation surface resolves a link.
 
+#### `headingSlugsOf` {#symbol-headingslugsof}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L36)
+
+##### `headingSlugsOf` — Summary
+Computes GitHub-style heading anchor slugs in document order for a file's symbols, matching the `#id`
+attributes produced by `renderMarkdown` and the Markdown adapter's `#fragment` resolution.
+
 #### `fileInspection` {#symbol-fileinspection}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L32)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L49)
 - Parameters: `node`: [`ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload); `context`: [`ReaderLinkContext`](#symbol-readerlinkcontext)
 
 ##### `fileInspection` — Summary
@@ -36,7 +44,7 @@ Follow a documented re-export to its origin where the bundle carries that eviden
 
 #### `resolveReaderTarget` {#symbol-resolvereadertarget}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L59)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L84)
 - Returns: [`InspectionTarget`](./types.ts.mdmd.md#symbol-inspectiontarget)
 - Parameters: `context`: [`ReaderLinkContext`](#symbol-readerlinkcontext)
 
@@ -45,7 +53,7 @@ Resolve a documentation link to an exact bundled file, symbol, directory or auth
 
 #### `readerLink` {#symbol-readerlink}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L89)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L114)
 - Parameters: `target`: [`InspectionTarget`](./types.ts.mdmd.md#symbol-inspectiontarget)
 
 ##### `readerLink` — Summary
@@ -53,7 +61,7 @@ An escaped, inert-until-activated link to known evidence within the bundle.
 
 #### `createReaderLinkHandler` {#symbol-createreaderlinkhandler}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L100)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L125)
 - Parameters: `context`: [`ReaderLinkContext`](#symbol-readerlinkcontext)
 
 ##### `createReaderLinkHandler` — Summary
@@ -65,6 +73,8 @@ Authored Live Doc prose and bundled Markdown use exactly the same navigation rul
 - [`document.symbolName`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolname)
 - [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`graph.fileAt`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-fileat)
+- [`GitHubSlugger`](../../../engine/src/tooling/githubSlugger.ts.mdmd.md#symbol-githubslugger)
+- [`githubSlugger.slugText`](../../../engine/src/tooling/githubSlugger.ts.mdmd.md#symbol-slugtext)
 - [`markdownLinks.linkPath`](../../../engine/src/tooling/markdownLinks.ts.mdmd.md#symbol-linkpath)
 - [`graph-helpers.escapeHtml`](./graph-helpers.ts.mdmd.md#symbol-escapehtml)
 - [`graph-helpers.filePathOf`](./graph-helpers.ts.mdmd.md#symbol-filepathof)

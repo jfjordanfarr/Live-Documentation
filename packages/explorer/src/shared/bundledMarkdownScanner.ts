@@ -100,6 +100,8 @@ export function buildMarkdownTree(filePaths: string[]): BundledMarkdownTreeNode 
 export interface BundleRelatedDocsOptions {
     /** Each link from a file's doc to a document, as `relatedDocsOf` reads them from the graph. */
     links: readonly RelatedDocLink[];
+    /** Workspace-relative paths of first-class scanned Markdown documents in the graph to bundle for full prose reading. */
+    documentPaths?: readonly string[];
     /** Workspace root directory */
     workspaceRoot: string;
     /** Logger for progress messages */
@@ -107,14 +109,15 @@ export interface BundleRelatedDocsOptions {
 }
 
 /**
- * Bundle every linked document once, single hop: a document's own links are not followed. A link to a document
- * that cannot be read is dropped with it, so that the Related Docs name only what the bundle carries.
+ * Bundle every scanned and linked document once, single hop: a document's own links are not followed here. A link to a
+ * document that cannot be read is dropped with it, so that Related Docs name only what the bundle carries.
  */
 export async function bundleRelatedDocs(options: BundleRelatedDocsOptions): Promise<BundledMarkdownResult> {
-    const { links, workspaceRoot, logger = console } = options;
+    const { links, documentPaths = [], workspaceRoot, logger = console } = options;
     const bundledMarkdown: Record<string, string> = {};
     const unreadable = new Set<string>();
-    for (const documentPath of [...new Set(links.map(link => link.targetPath))]) {
+    const allPaths = [...new Set([...documentPaths, ...links.map(link => link.targetPath)])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    for (const documentPath of allPaths) {
         try {
             bundledMarkdown[documentPath] = await fs.readFile(path.join(workspaceRoot, documentPath), "utf-8");
         } catch {
@@ -122,6 +125,6 @@ export async function bundleRelatedDocs(options: BundleRelatedDocsOptions): Prom
         }
     }
     const relatedDocLinks = links.filter(link => !unreadable.has(link.targetPath));
-    logger.log(`Bundled ${Object.keys(bundledMarkdown).length} linked documents${unreadable.size > 0 ? `; ${unreadable.size} linked documents could not be read` : ""}`);
+    logger.log(`Bundled ${Object.keys(bundledMarkdown).length} documents${unreadable.size > 0 ? `; ${unreadable.size} documents could not be read` : ""}`);
     return { bundledMarkdown, bundledMarkdownTree: buildMarkdownTree(Object.keys(bundledMarkdown)), relatedDocLinks };
 }

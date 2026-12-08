@@ -8,6 +8,7 @@
  * bundle the static builder wrote. It keeps the shape the views expect, quirks
  * included, until the views read the graph directly.
  */
+import { isDocumentArchetype } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { unreadLinesWords } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphEdge, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { OPENING_KINDS, SQL_OBJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
@@ -284,13 +285,18 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
         const missingDependencies = dependencies.filter(reference => !reference.resolved);
         dependenciesOutsideScan += missingDependencies.length;
 
+        const sourceIsDocument = isDocumentArchetype(file);
         for (const reference of dependencies) {
             // Signature references remain available in the dependency list, but
             // become links only in the type-reference pass below. Emitting both
             // made a single documented fact count twice in the 3D overview.
             const signature = reference.sourceSymbol !== undefined;
             if (reference.resolved && reference.targetId && (!signature || reference.kind === "extends" || reference.kind === "implements")) {
-                addLink(file.codePath, reference.targetId, reference.kind, reference.sourceSymbol, nameOfAnchor(reference.targetId, reference.targetSymbol));
+                const targetIsDocument = isDocumentArchetype(fileAt(graph.files, reference.targetId));
+                const linkKind: ExplorerLinkPayload["kind"] = sourceIsDocument
+                    ? (targetIsDocument ? "related-doc" : "cited-by")
+                    : (targetIsDocument ? "related-doc" : reference.kind);
+                addLink(file.codePath, reference.targetId, linkKind, reference.sourceSymbol, nameOfAnchor(reference.targetId, reference.targetSymbol));
             }
         }
 

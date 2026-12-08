@@ -28,11 +28,11 @@ test("a link whose target holds parentheses opens its document in the reader, wr
 
   await page.goto(at({ kind: "file", nodeId: FILE }));
   const purpose = page.locator("#detail-panel .doc-authored").filter({ hasText: "Drafts the plan in" });
-  const links = purpose.locator("a.bundled-doc-link");
+  const links = purpose.locator("a.node-link");
   // Angle brackets, bare, encoded, escaped, a title in quotes, a title in parentheses; the route group; and a
   // reference whose definition stands in the Notes section, which the reader renders apart.
   await expect(links).toHaveText(["angle brackets", "bare", "encoded", "escaped", "with a title", "with a title in parentheses", "a route group", "by reference"]);
-  const opened = await links.evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute("data-doc-path")));
+  const opened = await links.evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute("data-node-id")));
   expect(opened).toEqual([...Array(6).fill("notes/plan (draft).md"), "app/(auth)/notes.md", "notes/plan (draft).md"]);
   // The definition is read, not shown.
   await expect(page.locator("#detail-panel")).not.toContainText("[plan]:");
@@ -41,8 +41,9 @@ test("a link whose target holds parentheses opens its document in the reader, wr
   await expect(purpose).not.toContainText(".md");
 
   await links.filter({ hasText: "escaped" }).click();
-  await expect.poll(() => currentSnapshot(page).inspection).toEqual({ kind: "bundled-doc", path: "notes/plan (draft).md" });
+  await expect.poll(() => currentSnapshot(page).inspection).toEqual({ kind: "file", nodeId: "notes/plan (draft).md" });
   await expect(page.locator("#detail-panel")).toContainText("The plan, in draft");
+  await expect(page.locator('#detail-panel [data-reader-section="document"]')).toHaveCount(1);
 });
 
 test("the inspected symbol shows what the doc's reader reads: a docstring line written behind a backslash is its own markdown again", async ({ page }) => {

@@ -135,4 +135,15 @@ describe("citingDocuments", () => {
     ];
     expect(citingDocuments(documents, files, LOCATION, ["AI-Agent-Workspace/**"])).toEqual(new Map());
   });
+
+  it("skips documents already present in the scanned files set so scanned Markdown files never produce duplicate Cited By entries", () => {
+    const scannedFiles = new Set([...files, "README.md"]);
+    const documents = [
+      { path: "README.md", text: "Points at [main](src/app/main.ts)." },
+      { path: "docs/unscanned.md", text: "Also points at [main](../src/app/main.ts)." }
+    ];
+    expect(citingDocuments(documents, scannedFiles, LOCATION)).toEqual(new Map([
+      ["src/app/main.ts", ["docs/unscanned.md"]]
+    ]));
+  });
 });

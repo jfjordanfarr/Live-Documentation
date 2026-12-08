@@ -140,7 +140,11 @@ describe("the history over excluded code, documents the bundle excludes and symb
   it("documents a link to code, and counts a link to a document as the document it leads to", () => {
     const kept = summary();
     expect(kept.files.map((file) => file.path)).toContain("lib/b.ts");
-    expect(kept.files.find((file) => file.path === "src/a.ts")!.citedBy).toEqual([".mdmd/layer-1/guide.md", "AGENTS.md", "CLAUDE.md", "notes/plan.md", "notes/x/guide.md"]);
+    const citingDocs = kept.files
+      .filter((file) => file.archetype === "document" && file.dependencies.some((dep) => dep.to === "src/a.ts"))
+      .map((file) => file.path)
+      .sort();
+    expect(citingDocs).toEqual([".mdmd/layer-1/guide.md", "AGENTS.md", "CLAUDE.md", "notes/plan.md", "notes/x/guide.md"]);
     expect(kept.docLinks).toEqual(expect.arrayContaining([["src/a.ts", "docs/alias.md"], ["src/a.ts", "docs/guide.md"]]));
   });
 
@@ -149,15 +153,22 @@ describe("the history over excluded code, documents the bundle excludes and symb
     expect(lastLinks()).toEqual(["src/a.ts -> .mdmd/layer-1/guide.md", "src/a.ts -> archive/kept.md", "src/a.ts -> docs/alias.md", "src/a.ts -> docs/guide.md"]);
   });
 
-  it("keeps a citation the bundle excludes in the cache, the kept index as the summary, and leaves it out of the sequence", () => {
+  it("keeps a document the bundle excludes in the cache, the kept index as the summary, and leaves it out of the sequence", () => {
     // Nothing in the cache depends on the bundle's exclusions; every reader of it applies them (the review's second pass, finding 8).
     const lens = sequence().lens.key;
     const index = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(repository, ".mdmd", "history", lens, `${commit}.index.json.gz`))).toString("utf8")) as {
-      files: Record<string, { citedBy?: Array<{ label: string }> }>;
+      files: Record<string, { archetype?: string; outbound?: string[] }>;
     };
-    expect((index.files["src/a.ts"].citedBy ?? []).map((entry) => entry.label)).toContain("notes/plan.md");
+    expect(index.files["notes/plan.md"]?.archetype).toBe("document");
+    expect(index.files["notes/plan.md"]?.outbound).toContain("src/a.ts");
     const read = sequence();
-    expect(momentAt(read, read.steps.length).rows.get("src/a.ts")!.citedBy).toEqual([".mdmd/layer-1/guide.md", "AGENTS.md", "CLAUDE.md", "notes/x/guide.md"]);
+    const last = momentAt(read, read.steps.length);
+    expect(last.rows.has("notes/plan.md")).toBe(false);
+    const citingInSequence = [...last.rows.entries()]
+      .filter(([filePath, rows]) => last.shape.files.get(filePath)?.archetype === "document" && rows.dependencies.some((dep) => dep.to === "src/a.ts"))
+      .map(([filePath]) => filePath)
+      .sort();
+    expect(citingInSequence).toEqual([".mdmd/layer-1/guide.md", "AGENTS.md", "CLAUDE.md", "notes/x/guide.md"]);
   });
 
   it("follows an edit of the bundle's exclusions at the next run, from the summaries it already holds", () => {

@@ -23,6 +23,7 @@
 
 import { partitionCommunities, type CommunityEdgeInput, type CommunityOptions } from "@live-documentation/engine/live-docs/communities";
 
+import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { GroupWrappers, SpatialLayout } from "../types";
 import type { SpatialLink, SpatialNode } from "./forceGraphLayout";
 import { under } from "./localView/directory-state";
@@ -269,7 +270,7 @@ export function mostConnectedFirst(beside: ReadonlyMap<string, ReadonlySet<strin
  * person can pin and read; a group with no file at all (a document shown alone) is seeded by its most connected member.
  */
 function seedOf(nodes: readonly (SpatialNode & { archetype?: string })[]): (id: string) => boolean {
-  const files = new Set(nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc").map(node => node.id));
+  const files = new Set(nodes.filter(node => node.directoryPath === undefined && !isDocumentArchetypeLike(node.archetype)).map(node => node.id));
   return id => files.has(id);
 }
 
@@ -401,7 +402,7 @@ export function emergentCommunities<N extends StartableNode>(
   const isDocLink = (link: SpatialLink<N>): boolean => link.kind === "related-doc" || link.kind === "cited-by";
   const isSourceMember = (id: string): boolean => {
     const node = byId.get(id);
-    return Boolean(node && node.directoryPath === undefined && node.archetype !== "related-doc");
+    return Boolean(node && node.directoryPath === undefined && !isDocumentArchetypeLike(node.archetype));
   };
   const memberSet = new Set(members);
   const sourceMembers = members.filter(isSourceMember);

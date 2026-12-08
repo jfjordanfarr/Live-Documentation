@@ -6,7 +6,7 @@
 - Code Path: `scripts/slopcop/check-asset-paths.ts`
 - Entry: command `slopcop:assets` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 6230
-- Generated At: 2026-12-07T05:04:56.433Z
+- Generated At: 2026-12-08T22:05:39.457Z
 
 ## Authored
 ### Purpose
@@ -39,8 +39,3 @@ _No public symbols detected_
 - [`config.resolveIncludeGlobs`](./config.ts.mdmd.md#symbol-resolveincludeglobs)
 - [`config.resolveRootDirectories`](./config.ts.mdmd.md#symbol-resolverootdirectories)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/slopcop.mdmd.md`](../../../layer-3/slopcop.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

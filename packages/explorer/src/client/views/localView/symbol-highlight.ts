@@ -133,10 +133,11 @@ export function computeSymbolHighlight(
       }
     });
 
-    // Also treat assets and hand-authored documents as node-wide exporters (they have hubs, not symbol rows)
+    // Also treat assets and symbolless documents as node-wide exporters (they have hubs, not symbol rows)
     subgraph.nodes.forEach(n => {
       const kind = (n.archetype || "").toLowerCase();
-      if (kind === "asset" || kind === "related-doc" || kind === "document") {
+      const hasSymbolRows = Boolean(n.publicSymbols && n.publicSymbols.length > 0);
+      if (kind === "asset" || ((kind === "related-doc" || kind === "document") && !hasSymbolRows)) {
         nodeWideExporterIds.add(n.id);
       }
     });

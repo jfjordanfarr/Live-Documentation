@@ -60,6 +60,14 @@ function offeringSymbols(edge: LocalEdge): string[] {
   return edge.targetSymbol === NODE_HUB ? [] : [symbolName(edge.targetSymbol)];
 }
 
+/** Named offering symbols on a documentation wire, omitting file-level / hub / internals ends. */
+function docOfferingSymbols(edge: LocalEdge): string[] {
+  const named = (symbol: string | undefined): string[] =>
+    !symbol || symbol === NODE_HUB || symbol === "__internals__" ? [] : [symbol];
+  if (edge.standsFor?.length) return edge.standsFor.flatMap(link => named(link.targetSymbol));
+  return named(edge.targetSymbol);
+}
+
 /**
  * What a wire between two files says: an ordinary reference, a pair line of an opened directory, or the overview band's
  * gathered wire, whose members are given. Every member joins the same two files, the using one `sourceId`.
@@ -71,7 +79,7 @@ export function wireWords(members: readonly LocalEdge[], nameOf: (nodeId: string
     subject: nameOf(first.sourceId),
     verb: isDocWire ? "cites" : "uses",
     objects: { shown: [nameOf(first.targetId)], more: 0 },
-    used: isDocWire ? { shown: [], more: 0 } : nameList(members.flatMap(offeringSymbols)),
+    used: nameList(members.flatMap(isDocWire ? docOfferingSymbols : offeringSymbols)),
     references: members.reduce((sum, member) => sum + referencesOf(member), 0)
   };
 }

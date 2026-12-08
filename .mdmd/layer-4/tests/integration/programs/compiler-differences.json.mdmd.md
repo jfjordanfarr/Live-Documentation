@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/compiler-differences.json`
 - File Bytes: 11505
-- Generated At: 2026-12-07T05:04:58.753Z
+- Generated At: 2026-12-08T22:05:41.322Z
 
 ## Authored
 ### Purpose
@@ -31,8 +31,3 @@ The ledger of every difference between the readers and the compiler on the sampl
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`README.md`](../../../../../README.md)
-<!-- LIVE-DOC:END Cited By -->

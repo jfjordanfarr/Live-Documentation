@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/sql.ts`
 - File Bytes: 6896
-- Generated At: 2026-12-08T20:42:21.779Z
+- Generated At: 2026-12-08T22:05:35.576Z
 
 ## Authored
 ### Purpose
@@ -80,8 +80,3 @@ Language adapter for SQL scripts: created objects as symbols, named objects as d
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -6,7 +6,7 @@
 - Code Path: `scripts/slopcop/check-markdown-links.ts`
 - Entry: command `slopcop:markdown` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 5887
-- Generated At: 2026-12-07T05:04:56.438Z
+- Generated At: 2026-12-08T22:05:39.461Z
 
 ## Authored
 ### Purpose
@@ -38,8 +38,3 @@ _No public symbols detected_
 - [`markdownLinks.MarkdownLinkIssue`](./markdownLinks.ts.mdmd.md#symbol-markdownlinkissue) (type-only)
 - [`markdownLinks.findBrokenMarkdownLinks`](./markdownLinks.ts.mdmd.md#symbol-findbrokenmarkdownlinks)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/slopcop.mdmd.md`](../../../layer-3/slopcop.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

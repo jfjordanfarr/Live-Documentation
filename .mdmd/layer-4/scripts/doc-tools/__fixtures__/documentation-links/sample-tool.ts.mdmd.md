@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/__fixtures__/documentation-links/sample-tool.ts`
 - File Bytes: 228
-- Generated At: 2026-12-07T05:04:55.595Z
+- Generated At: 2026-12-08T22:05:38.806Z
 
 ## Authored
 ### Purpose
@@ -29,8 +29,3 @@ Minimal fixture function used by documentation-link enforcement tests.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`scripts/doc-tools/__fixtures__/documentation-links/sample-tool.mdmd.md`](../../../../../../scripts/doc-tools/__fixtures__/documentation-links/sample-tool.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

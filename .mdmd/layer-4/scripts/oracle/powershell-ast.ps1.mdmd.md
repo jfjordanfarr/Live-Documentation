@@ -6,7 +6,7 @@
 - Code Path: `scripts/oracle/powershell-ast.ps1`
 - Entry: program
 - File Bytes: 61693
-- Generated At: 2026-12-08T20:42:25.623Z
+- Generated At: 2026-12-08T22:05:39.259Z
 
 ## Authored
 ### Purpose
@@ -276,8 +276,3 @@ What a data file says: its table as Import-PowerShellDataFile reads it, and each
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-facts.ts`
-- File Bytes: 22437
-- Generated At: 2026-12-08T20:42:22.903Z
+- File Bytes: 22666
+- Generated At: 2026-12-08T22:05:36.679Z
 
 ## Authored
 ### Purpose
@@ -126,22 +126,22 @@ see.
 
 #### `UNSUPPORTED` {#symbol-unsupported}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L295)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L297)
 
 ##### `UNSUPPORTED` — Summary
 The word for the kind: the search row's badge, the 2D legend's hollow mark, and Knowledge Sources' heading.
 
 #### `NOT_READ` {#symbol-not_read}
 - Type: unknown
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L301)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L303)
 
 #### `PARTLY_READ` {#symbol-partly_read}
 - Type: unknown
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L301)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L303)
 
 #### `LEFT_UNLINKED_TITLE` {#symbol-left_unlinked_title}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L307)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L309)
 
 ##### `LEFT_UNLINKED_TITLE` — Summary
 Knowledge Sources' heading for what the docs say their files' readers left unlinked, beside "Partly read", and the
@@ -149,28 +149,28 @@ doc's own heading for it (`Left Unlinked`) in a sentence's case: each reason und
 
 #### `UNREAD_LINES_LABEL` {#symbol-unread_lines_label}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L310)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L312)
 
 ##### `UNREAD_LINES_LABEL` — Summary
 The reader panel's label beside a file's unread lines, the doc's own words for them (`- Unread Lines:`).
 
 #### `NOT_SUPPORTED_YET` {#symbol-not_supported_yet}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L313)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L315)
 
 ##### `NOT_SUPPORTED_YET` — Summary
 The card's word, where a read file's card says what it offers.
 
 #### `UNSUPPORTED_COUNT` {#symbol-unsupported_count}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L316)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L318)
 
 ##### `UNSUPPORTED_COUNT` — Summary
 The count's words: at the scan root's place for its undrawn unsupported files and in the picker it opens.
 
 #### `UNSUPPORTED_SENTENCE` {#symbol-unsupported_sentence}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L323)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L325)
 
 ##### `UNSUPPORTED_SENTENCE` — Summary
 The sentence under the pointer and for assistive technology, for a person who never saw the scan (a colleague handed
@@ -179,7 +179,7 @@ tool, to the owner's taste (2026-12-03, by root): the fault is the tool's, not t
 
 #### `SHOW_UNSUPPORTED_FILES` {#symbol-show_unsupported_files}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L329)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L331)
 
 ##### `SHOW_UNSUPPORTED_FILES` — Summary
 The Display switch that draws or takes away, in the 2D map, the unsupported files no pin holds and no link joins;
@@ -187,7 +187,7 @@ taken away, they are counted in their folder's cells.
 
 #### `parseErrorCardLabel` {#symbol-parseerrorcardlabel}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L365)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L367)
 
 ##### `parseErrorCardLabel` — Summary
 Concise visible parse-error label for a 2D card whose reader hit parse errors (`unreadLines`):
@@ -195,7 +195,7 @@ e.g. `"Parse error · line 12"` or `"Parse error · lines 1-3 (the whole file)"`
 
 #### `parseErrorDetailText` {#symbol-parseerrordetailtext}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L378)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L380)
 
 ##### `parseErrorDetailText` — Summary
 Plain-English parse-error explanation shared by 2D card tooltips/ARIA, Search tooltips/ARIA, and the Detail Panel:
@@ -203,7 +203,7 @@ distinguishes whole-file parse failures from partly-read files and uses singular
 
 #### `unsupportedReason` {#symbol-unsupportedreason}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L395)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L397)
 
 ##### `unsupportedReason` — Summary
 Whether a reader read a file whole, and when it did not, why, in words: null for a file read whole (or an image,
@@ -215,7 +215,7 @@ via {@link isUnsupported}, plus `unreadLines` when present), never guessed from 
 
 #### `leftOutWords` {#symbol-leftoutwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L418)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L420)
 
 ##### `leftOutWords` — Summary
 The words for a count of connections to files the scan left out, which the file's reader and Knowledge Sources say
@@ -224,7 +224,7 @@ the owner, 2026-12-03).
 
 #### `scanLeftOutWords` {#symbol-scanleftoutwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L428)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L430)
 
 ##### `scanLeftOutWords` — Summary
 The words for one entry of a scan's own record of what it left out (`ScanHead.leftOut`), with the row it stands in:
@@ -234,7 +234,7 @@ reasons: "leave-out list", "version control", "own output", each optionally foll
 
 #### `symbolCount` {#symbol-symbolcount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L442)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L444)
 
 ##### `symbolCount` — Summary
 How many symbols a list of files' classes holds in all.
@@ -242,6 +242,7 @@ How many symbols a list of files' classes holds in all.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`liveDocumentationConfig.DOCUMENT_ARCHETYPE`](../../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-document_archetype)
 - [`liveDocumentationConfig.hasReader`](../../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-hasreader)
 - [`liveDocumentationConfig.isUnsupported`](../../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isunsupported)
 - [`document.Entry`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-entry) (type-only)
@@ -260,8 +261,3 @@ How many symbols a list of files' classes holds in all.
 - [`pathfind.fileGroups`](../../../../engine/src/live-docs/pathfind.ts.mdmd.md#symbol-filegroups-function)
 - [`pathfind.reachability`](../../../../engine/src/live-docs/pathfind.ts.mdmd.md#symbol-reachability-function)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/inspect.ts`
 - Entry: command `live-docs:inspect` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 26026
-- Generated At: 2026-12-08T20:42:25.378Z
+- File Bytes: 27262
+- Generated At: 2026-12-08T22:05:39.054Z
 
 ## Authored
 ### Purpose
@@ -50,6 +50,7 @@ _No public symbols detected_
 - `node:process` - `process`
 - [`liveDocumentationConfig.DEFAULT_LIVE_DOCUMENTATION_CONFIG`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-default_live_documentation_config)
 - [`LiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
+- [`liveDocumentationConfig.isDocumentArchetype`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
 - [`communities.graphCommunities`](../../packages/engine/src/live-docs/communities.ts.mdmd.md#symbol-graphcommunities)
 - [`graph.GraphFile`](../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
@@ -65,6 +66,7 @@ _No public symbols detected_
 - [`pathfind.reachability`](../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-reachability-function)
 - [`pathfind.searchGraph`](../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-searchgraph)
 - [`pathfind.searchSymbolPath`](../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-searchsymbolpath)
+- [`relatedDocs.excluded`](../../packages/engine/src/live-docs/relatedDocs.ts.mdmd.md#symbol-excluded)
 - [`relatedDocs.relatedDocsOf`](../../packages/engine/src/live-docs/relatedDocs.ts.mdmd.md#symbol-relateddocsof)
 - [`cli.UsageError`](./cli.ts.mdmd.md#symbol-usageerror)
 - [`cli.endQuietlyWhenThePipeCloses`](./cli.ts.mdmd.md#symbol-endquietlywhenthepipecloses)
@@ -101,8 +103,3 @@ _No public symbols detected_
 - [`storedFormCli.configForStoredForm`](./storedFormCli.ts.mdmd.md#symbol-configforstoredform)
 - [`storedFormCli.readStoredFormGraph`](./storedFormCli.ts.mdmd.md#symbol-readstoredformgraph)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/board.ts`
 - Entry: command `live-docs:board` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 8155
-- Generated At: 2026-12-08T20:42:25.325Z
+- Generated At: 2026-12-08T22:05:39.007Z
 
 ## Authored
 ### Purpose
@@ -77,9 +77,3 @@ The lines the report prints; with `files`, each thing's files and each wire's ed
 - [`cli.typedPath`](./cli.ts.mdmd.md#symbol-typedpath)
 - [`cli.workspaceFolder`](./cli.ts.mdmd.md#symbol-workspacefolder)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/boards.mdmd.md`](../../../layer-3/boards.mdmd.md)
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

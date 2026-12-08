@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/Widgets/CompositeWidget.cs`
 - File Bytes: 912
-- Generated At: 2026-12-07T05:04:57.967Z
+- Generated At: 2026-12-08T22:05:40.748Z
 
 ## Authored
 ### Purpose
@@ -46,8 +46,3 @@ Keep the child traversal logic straightforward; the fixture asserts that inherit
 - [`BaseWidget`](../BaseWidget.cs.mdmd.md#symbol-basewidget-class)
 - [`RenderContext`](../RenderContext.cs.mdmd.md#symbol-rendercontext-class)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md`](../../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md)
-<!-- LIVE-DOC:END Cited By -->

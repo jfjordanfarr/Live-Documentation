@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/styles/main.css`
 - File Bytes: 564
-- Generated At: 2026-12-07T05:05:00.060Z
+- Generated At: 2026-12-08T22:05:42.087Z
 
 ## Authored
 ### Purpose
@@ -27,9 +27,3 @@ _No public symbols detected_
 - [`shell`](../assets/images/shell.png.mdmd.md)
 - [`wave`](../assets/images/wave.png.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/README.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/README.md)
-- [`tests/integration/programs/typescript/tidepool/docs/design.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/design.md)
-<!-- LIVE-DOC:END Cited By -->

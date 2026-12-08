@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/worldMap/imports.test.ts`
 - File Bytes: 2522
-- Generated At: 2026-12-07T05:04:55.090Z
+- Generated At: 2026-12-08T22:05:38.369Z
 
 ## Authored
 ### Purpose
@@ -28,8 +28,3 @@ _No public symbols detected_
 - `typescript` - `ts`
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

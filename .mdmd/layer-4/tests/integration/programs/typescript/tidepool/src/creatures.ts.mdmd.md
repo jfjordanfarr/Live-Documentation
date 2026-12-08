@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/creatures.ts`
 - File Bytes: 1215
-- Generated At: 2026-12-07T05:05:00.018Z
+- Generated At: 2026-12-08T22:05:42.059Z
 
 ## Authored
 ### Purpose
@@ -59,9 +59,3 @@ Feeding settles a creature's hunger.
 - [`rng.between`](./rng.ts.mdmd.md#symbol-between)
 - [`tide.TideState`](./tide.ts.mdmd.md#symbol-tidestate) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/creatures.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/creatures.md)
-- [`tests/integration/programs/typescript/tidepool/docs/tides.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/tides.md)
-<!-- LIVE-DOC:END Cited By -->

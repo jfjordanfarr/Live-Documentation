@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.ts`
 - File Bytes: 73056
-- Generated At: 2026-12-08T20:42:23.523Z
+- Generated At: 2026-12-08T22:05:37.269Z
 
 ## Authored
 ### Purpose
@@ -232,8 +232,3 @@ The diagonal of the box around the spheres, the measure of the picture's size th
 ### Dependencies
 - [`forceGraphOctree.SphereOctree`](./forceGraphOctree.ts.mdmd.md#symbol-sphereoctree)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

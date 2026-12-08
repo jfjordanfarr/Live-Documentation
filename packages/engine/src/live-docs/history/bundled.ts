@@ -15,20 +15,44 @@
  * @module
  */
 
+import { isDocumentArchetype } from "../../config/liveDocumentationConfig";
 import { excluded } from "../relatedDocs";
 import type { CommitSummary } from "./summary";
 
-/** The summary without the documents `bundleExclude` names, in its links and its files' `Cited By`; the summary itself is left as it was. */
+/** The summary without the documents `bundleExclude` names, in its files, dependency links, document links and files' `Cited By`; the summary itself is left as it was. */
 export function bundledSummary(summary: CommitSummary, bundleExclude: readonly string[]): CommitSummary {
   if (bundleExclude.length === 0) return summary;
-  const files = summary.files.map((file) => {
-    if (file.citedBy === undefined) return file;
-    const citedBy = file.citedBy.filter((document) => !excluded(document, bundleExclude));
-    if (citedBy.length === file.citedBy.length) return file;
-    if (citedBy.length > 0) return { ...file, citedBy };
-    const { citedBy: _gone, ...rest } = file;
-    return rest;
-  });
-  const docLinks = summary.docLinks.filter(([, document]) => !excluded(document, bundleExclude));
+  const excludedDocs = new Set<string>();
+  for (const file of summary.files) {
+    if (isDocumentArchetype(file) && excluded(file.path, bundleExclude)) {
+      excludedDocs.add(file.path);
+    }
+  }
+  const files = summary.files
+    .filter((file) => !excludedDocs.has(file.path))
+    .map((file) => {
+      let next = file;
+      if (excludedDocs.size > 0) {
+        const dependencies = next.dependencies.filter((dep) => dep.to === undefined || !excludedDocs.has(dep.to));
+        if (dependencies.length !== next.dependencies.length) {
+          next = { ...next, dependencies };
+        }
+      }
+      if (next.citedBy !== undefined) {
+        const citedBy = next.citedBy.filter((document) => !excluded(document, bundleExclude));
+        if (citedBy.length !== next.citedBy.length) {
+          if (citedBy.length > 0) {
+            next = { ...next, citedBy };
+          } else {
+            const { citedBy: _gone, ...rest } = next;
+            next = rest;
+          }
+        }
+      }
+      return next;
+    });
+  const docLinks = summary.docLinks.filter(
+    ([from, document]) => !excludedDocs.has(from) && !excluded(document, bundleExclude)
+  );
   return { ...summary, files, docLinks };
 }

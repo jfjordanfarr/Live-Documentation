@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/cursor.ts`
 - File Bytes: 4122
-- Generated At: 2026-12-08T20:42:22.665Z
+- Generated At: 2026-12-08T22:05:36.429Z
 
 ## Authored
 ### Purpose
@@ -54,9 +54,3 @@ A cursor over a sequence: where it stands and the shape there.
 - [`shape.applyChange`](../../../../engine/src/live-docs/history/shape.ts.mdmd.md#symbol-applychange)
 - [`rekey.Renames`](./rekey.ts.mdmd.md#symbol-renames) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphNodeScale.ts`
-- File Bytes: 7607
-- Generated At: 2026-12-08T20:42:23.462Z
+- File Bytes: 7652
+- Generated At: 2026-12-08T22:05:37.211Z
 
 ## Authored
 ### Purpose
@@ -32,28 +32,28 @@ degrades cleanly to the baseline public-surface volume `(1 + symbols)^symbolScal
 ### Public Symbols
 #### `NON_FILE_NODE_VALUE` {#symbol-non_file_node_value}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L19)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L20)
 
 ##### `NON_FILE_NODE_VALUE` — Summary
 Directory hubs and hand-authored documents keep this constant volume in baseline units.
 
 #### `ScaleMeasurableNode` {#symbol-scalemeasurablenode}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L22)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L23)
 
 ##### `ScaleMeasurableNode` — Summary
 Minimum information needed to size a node or compute corpus medians.
 
 #### `NodeScaleReference` {#symbol-nodescalereference}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L32)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L33)
 
 ##### `NodeScaleReference` — Summary
 Corpus-level medians computed once over all real file nodes of a scan.
 
 #### `NodeScaleCurve` {#symbol-nodescalecurve}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L47)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L48)
 
 ##### `NodeScaleCurve` — Summary
 Sizing strategies evaluated for the 3D Local Map (2026-12-07):
@@ -65,7 +65,7 @@ Sizing strategies evaluated for the 3D Local Map (2026-12-07):
 
 #### `DEFAULT_NODE_SCALE_CURVE` {#symbol-default_node_scale_curve}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L50)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L51)
 - Returns: [`NodeScaleCurve`](#symbol-nodescalecurve)
 
 ##### `DEFAULT_NODE_SCALE_CURVE` — Summary
@@ -73,14 +73,14 @@ Default 3D node sizing curve.
 
 #### `safeFileBytes` {#symbol-safefilebytes}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L67)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L68)
 
 ##### `safeFileBytes` — Summary
 Validated non-negative finite byte size for a node, or `undefined` when absent or malformed.
 
 #### `nodeScaleReferenceOf` {#symbol-nodescalereferenceof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L86)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L87)
 - Returns: [`NodeScaleReference`](#symbol-nodescalereference)
 
 ##### `nodeScaleReferenceOf` — Summary
@@ -92,7 +92,7 @@ documents, and directory shells are excluded.
 
 #### `nodeRadiusMultiplier` {#symbol-noderadiusmultiplier}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L105)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L106)
 - Parameters: `node`: [`ScaleMeasurableNode`](#symbol-scalemeasurablenode); `reference`: [`NodeScaleReference`](#symbol-nodescalereference); `curve`: [`NodeScaleCurve`](#symbol-nodescalecurve)
 
 ##### `nodeRadiusMultiplier` — Summary
@@ -100,7 +100,7 @@ Radius multiplier relative to `tuning.nodeSize` at `symbolScale = 1` (always fin
 
 #### `nodeScaleValue` {#symbol-nodescalevalue}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L151)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphNodeScale.ts#L152)
 - Parameters: `node`: [`ScaleMeasurableNode`](#symbol-scalemeasurablenode); `reference`: [`NodeScaleReference`](#symbol-nodescalereference); `curve`: [`NodeScaleCurve`](#symbol-nodescalecurve)
 
 ##### `nodeScaleValue` — Summary
@@ -113,5 +113,6 @@ to `(1 + symbols)^symbolScale`.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`graph-helpers.isDocumentArchetypeLike`](../graph-helpers.ts.mdmd.md#symbol-isdocumentarchetypelike)
 - [`types.ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

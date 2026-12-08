@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-documents.spec.ts`
-- File Bytes: 10985
-- Generated At: 2026-12-07T06:40:05.225Z
+- File Bytes: 11431
+- Generated At: 2026-12-08T22:32:19.328Z
 
 ## Authored
 ### Purpose
@@ -24,7 +24,9 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@playwright/test` - `Page`, `expect`, `test`
-- [`graph-helpers.buildDocCoverageMap`](../../packages/explorer/src/client/graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap)
+- [`graph-helpers.buildDocCoverageMap`](../../packages/explorer/src/client/graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap-function-overload-1)
+- [`graph-helpers.isDocumentArchetypeLike`](../../packages/explorer/src/client/graph-helpers.ts.mdmd.md#symbol-isdocumentarchetypelike)
+- [`graph-helpers.resolveLinkEndpoint`](../../packages/explorer/src/client/graph-helpers.ts.mdmd.md#symbol-resolvelinkendpoint)
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`local-storage.getDefaultTuning`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)

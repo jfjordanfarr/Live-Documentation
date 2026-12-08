@@ -43,7 +43,7 @@ describe("the standing run's scan of a folder", () => {
     write("Blob.sql", Buffer.from([0x41, 0x00, 0x00, 0x42, 0x43, 0x00]));
     write("Db.sqlproj", "<Project />\n");
     write("Program.cs", "namespace Shop { public class Program { } }\n");
-    write("README.md", "# A document, read as one and given no doc\n");
+    write("README.md", "# A first-class Markdown document\n");
     before = filesUnder(workspace);
 
     facts = await scanFolder(workspace, {
@@ -69,9 +69,9 @@ describe("the standing run's scan of a folder", () => {
     expect(facts.leaveOut?.byRule).toContainEqual({ rule: "the list's lines", files: 1, folders: 0 });
   });
 
-  it("reads the files the scan took up and the stored form holds, the document apart", () => {
-    expect(facts.processed).toBe(6);
-    expect(facts.mapped).toBe(6);
+  it("reads the files the scan took up and the stored form holds, Markdown document included", () => {
+    expect(facts.processed).toBe(7);
+    expect(facts.mapped).toBe(7);
     expect(facts.couldNotMap).toEqual([]);
     expect(facts.couldNotRead).toEqual([]);
   });
@@ -88,6 +88,7 @@ describe("the standing run's scan of a folder", () => {
 
   it("counts the stored form by kind, the UTF-16 script's function among its symbols", () => {
     expect(facts.kinds).toEqual(expect.arrayContaining([
+      { kind: ".md", files: 1, withSymbols: 1, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 },
       { kind: ".ps1", files: 1, withSymbols: 1, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 },
       { kind: ".sql", files: 2, withSymbols: 1, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 },
       { kind: ".cs", files: 1, withSymbols: 1, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 }

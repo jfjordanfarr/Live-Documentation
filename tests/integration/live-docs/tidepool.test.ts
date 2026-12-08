@@ -21,7 +21,8 @@ it("keeps each directory's mix of kinds, and connects every asset but the test s
   try {
     const config = normalizeLiveDocumentationConfig();
     await generateLiveDocs({ workspaceRoot: workDir, config, logger: quiet });
-    const files = Object.values((await readLiveDocGraph({ workspaceRoot: workDir, config })).files);
+    const graph = await readLiveDocGraph({ workspaceRoot: workDir, config });
+    const files = Object.values(graph.files);
 
     const mix: Record<string, Record<string, number>> = {};
     for (const file of files) {
@@ -30,10 +31,11 @@ it("keeps each directory's mix of kinds, and connects every asset but the test s
       (mix[directory] ??= {})[kind] = (mix[directory][kind] ?? 0) + 1;
     }
     expect(mix).toEqual({
-      ".": { implementation: 3 },
+      ".": { implementation: 3, document: 1 },
+      docs: { document: 3 },
       src: { implementation: 8, test: 1 },
       "src/render": { implementation: 3, test: 2, asset: 1 },
-      "src/audio": { implementation: 2, asset: 2 },
+      "src/audio": { implementation: 2, asset: 2, document: 1 },
       tests: { test: 8, asset: 1 },
       "assets/images": { asset: 5 },
       "assets/fonts": { asset: 2 },
@@ -50,9 +52,12 @@ it("keeps each directory's mix of kinds, and connects every asset but the test s
     // Show Related Docs: authored words that link to documents, carried from the sample's own authored blocks.
     const authoredLinks = files.filter(file => /\]\([^)]*\.md\)/u.test(file.authored)).map(file => file.codePath).sort();
     expect(authoredLinks).toEqual(["src/audio/sounds.ts", "src/creatures.ts", "src/game.ts", "src/render/canvas.ts", "src/tide.ts"]);
-    // Show Citing Docs: the documents' own links name source files, and the generator writes them into Cited By.
-    const cited = fs.readFileSync(`${workDir}/.live-documentation/source/src/pool.ts.md`, "utf8");
-    expect(cited).toMatch(/docs\/design\.md/u);
+    // First-class Markdown document graph edges: `docs/design.md` resolves directly to `src/pool.ts` in the graph.
+    expect(graph.files["docs/design.md"]?.archetype).toBe("document");
+    expect(graph.files["docs/design.md"]?.outbound).toContain("src/pool.ts");
+    expect(graph.files["src/pool.ts"]?.inbound).toContain("docs/design.md");
+    const poolDoc = fs.readFileSync(`${workDir}/.live-documentation/source/src/pool.ts.md`, "utf8");
+    expect(poolDoc).not.toContain("## Cited By");
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
   }

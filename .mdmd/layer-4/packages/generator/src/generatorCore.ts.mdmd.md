@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- File Bytes: 43977
-- Generated At: 2026-12-08T21:32:49.839Z
+- File Bytes: 44104
+- Generated At: 2026-12-08T22:32:18.014Z
 
 ## Authored
 ### Purpose
@@ -186,9 +186,3 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 - [`workspaceListing`](../../engine/src/tooling/workspaceListing.ts.mdmd.md#symbol-workspacelisting-function)
 - [`storedFormSink.createStoredFormCollector`](./storedFormSink.ts.mdmd.md#symbol-createstoredformcollector)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../layer-3/engine-and-hosts.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-pipeline.mdmd.md`](../../../../layer-3/live-documentation-pipeline.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

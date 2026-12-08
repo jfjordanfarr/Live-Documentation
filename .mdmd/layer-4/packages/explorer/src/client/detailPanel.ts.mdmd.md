@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- File Bytes: 37648
-- Generated At: 2026-12-08T21:06:42.329Z
+- File Bytes: 42408
+- Generated At: 2026-12-08T22:05:36.393Z
 
 ## Authored
 ### Purpose
@@ -74,7 +74,7 @@ and node metadata.
 
 #### `renderDocumentation` {#symbol-renderdocumentation}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L397)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L413)
 - Parameters: `file`: [`GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile); `node`: [`ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload); `links`: [`ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext)
 
 ##### `renderDocumentation` — Summary
@@ -83,9 +83,18 @@ Render a file's Live Doc:
 - Authored: full markdown rendering with smart links
 - Generated: structured list rendering with clickable navigation
 
+#### `renderBundledDocumentNode` {#symbol-renderbundleddocumentnode}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L486)
+- Parameters: `node`: [`ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload); `file`: [`GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile); `links`: [`ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext)
+
+##### `renderBundledDocumentNode` — Summary
+Renders a scanned Markdown `document` node with full rendered Markdown prose (relative links resolved against its
+workspace path) followed by its graph `Dependencies` and `Dependents`, keeping section jumps intact.
+
 #### `inspectedSymbolHtml` {#symbol-inspectedsymbolhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L460)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L537)
 - Parameters: `block`: [`SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock)
 
 ##### `inspectedSymbolHtml` — Summary
@@ -96,7 +105,7 @@ own, so that an unclosed fence in one section ends with that section.
 
 #### `unreadLinesRow` {#symbol-unreadlinesrow}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L623)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L730)
 
 ##### `unreadLinesRow` — Summary
 Where the file's reader stopped: the lines it could not read, as the doc's `Unread Lines` says, rendered as a
@@ -110,14 +119,17 @@ what symbols or connections may be missing (2026-12-04, upgraded 2026-12-08). No
 - [`document.SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock) (type-only)
 - [`document.TypeRef`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-typeref) (type-only)
 - [`document.renderLiveDoc`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
+- [`document.symbolName`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolname)
 - [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`leftOutPaths.connectionsToLeftOut`](../../../engine/src/live-docs/leftOutPaths.ts.mdmd.md#symbol-connectionstoleftout)
 - [`GitHubSlugger`](../../../engine/src/tooling/githubSlugger.ts.mdmd.md#symbol-githubslugger)
+- [`githubSlugger.slugText`](../../../engine/src/tooling/githubSlugger.ts.mdmd.md#symbol-slugtext)
 - [`markdownLinks.readMarkdownLinks`](../../../engine/src/tooling/markdownLinks.ts.mdmd.md#symbol-readmarkdownlinks)
 - [`dom.requireElement`](./dom.ts.mdmd.md#symbol-requireelement)
 - [`dom.syncDetailDrawerState`](./dom.ts.mdmd.md#symbol-syncdetaildrawerstate)
 - [`graph-helpers.escapeHtml`](./graph-helpers.ts.mdmd.md#symbol-escapehtml)
 - [`graph-helpers.filePathOf`](./graph-helpers.ts.mdmd.md#symbol-filepathof)
+- [`graph-helpers.isDocumentArchetypeLike`](./graph-helpers.ts.mdmd.md#symbol-isdocumentarchetypelike)
 - [`moment.HistoryMoment`](./history/moment.ts.mdmd.md#symbol-historymoment) (type-only)
 - [`markdown.renderMarkdown`](./markdown.ts.mdmd.md#symbol-rendermarkdown)
 - [`sources-facts.UNREAD_LINES_LABEL`](./panels/sources-facts.ts.mdmd.md#symbol-unread_lines_label)
@@ -127,6 +139,7 @@ what symbols or connections may be missing (2026-12-04, upgraded 2026-12-08). No
 - [`reader-links.ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext) (type-only)
 - [`reader-links.createReaderLinkHandler`](./reader-links.ts.mdmd.md#symbol-createreaderlinkhandler)
 - [`reader-links.fileInspection`](./reader-links.ts.mdmd.md#symbol-fileinspection)
+- [`reader-links.headingSlugsOf`](./reader-links.ts.mdmd.md#symbol-headingslugsof)
 - [`reader-links.readerLink`](./reader-links.ts.mdmd.md#symbol-readerlink)
 - [`reader-links.resolveReaderTarget`](./reader-links.ts.mdmd.md#symbol-resolvereadertarget)
 - [`reader-sections.AuthoredSection`](./reader-sections.ts.mdmd.md#symbol-authoredsection) (type-only)

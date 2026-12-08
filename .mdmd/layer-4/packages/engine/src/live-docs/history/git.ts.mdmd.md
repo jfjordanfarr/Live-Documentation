@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/git.ts`
 - File Bytes: 63663
-- Generated At: 2026-12-08T20:42:22.166Z
+- Generated At: 2026-12-08T22:05:35.943Z
 
 ## Authored
 ### Purpose
@@ -356,9 +356,3 @@ The renames and content changes of `git diff --name-status -z`.
 - [`versionControl.WorkingTreeOptions`](./versionControl.ts.mdmd.md#symbol-workingtreeoptions) (type-only)
 - [`pathUtils.NAME_FAILURES`](../../tooling/pathUtils.ts.mdmd.md#symbol-name_failures)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

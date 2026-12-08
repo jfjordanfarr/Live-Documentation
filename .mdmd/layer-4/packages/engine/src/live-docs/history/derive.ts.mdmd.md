@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/derive.ts`
 - File Bytes: 5449
-- Generated At: 2026-12-08T20:42:22.120Z
+- Generated At: 2026-12-08T22:05:35.897Z
 
 ## Authored
 ### Purpose
@@ -60,8 +60,3 @@ The change from one shape to the next, every list sorted. Applying it to
 - [`shape.renameShape`](./shape.ts.mdmd.md#symbol-renameshape)
 - [`versionControl.VersionChanges`](./versionControl.ts.mdmd.md#symbol-versionchanges) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

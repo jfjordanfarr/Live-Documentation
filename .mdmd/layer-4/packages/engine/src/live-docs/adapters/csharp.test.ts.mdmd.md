@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.test.ts`
 - File Bytes: 168861
-- Generated At: 2026-12-07T05:04:50.740Z
+- Generated At: 2026-12-08T22:05:35.157Z
 
 ## Authored
 ### Purpose
@@ -31,8 +31,3 @@ _No public symbols detected_
 - [`coreTypes.ResolvedSymbolLocation`](../coreTypes.ts.mdmd.md#symbol-resolvedsymbollocation) (type-only)
 - `vitest` - `afterEach`, `beforeEach`, `describe`, `expect`, `it`, `vi`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

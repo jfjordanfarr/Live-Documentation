@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/leaveOut.ts`
 - File Bytes: 37165
-- Generated At: 2026-12-08T20:42:22.462Z
+- Generated At: 2026-12-08T22:05:36.234Z
 
 ## Authored
 ### Purpose
@@ -191,8 +191,3 @@ one anchored line a folder (`/src/App/bin/`). A folder inside another proposed f
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

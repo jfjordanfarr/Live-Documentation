@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/page-scan/page-entry.mjs`
 - File Bytes: 12252
-- Generated At: 2026-12-08T20:42:28.605Z
+- Generated At: 2026-12-08T22:05:42.125Z
 
 ## Authored
 ### Purpose
@@ -37,8 +37,3 @@ _No public symbols detected_
 - [`enginePath`](../../packages/engine/src/tooling/enginePath.ts.mdmd.md#symbol-enginepath)
 - [`generatorCore.runLiveDocs`](../../packages/generator/src/generatorCore.ts.mdmd.md#symbol-runlivedocs)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

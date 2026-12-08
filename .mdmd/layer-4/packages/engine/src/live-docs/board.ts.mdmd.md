@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/board.ts`
 - File Bytes: 17474
-- Generated At: 2026-12-08T20:42:21.821Z
+- Generated At: 2026-12-08T22:05:35.617Z
 
 ## Authored
 ### Purpose
@@ -184,10 +184,3 @@ The legend entry for a kind: the board's own, or the tool's default, or nothing.
 - [`document.symbolName`](./document.ts.mdmd.md#symbol-symbolname)
 - [`openings.OPENING_KINDS`](./openings.ts.mdmd.md#symbol-opening_kinds)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/boards.mdmd.md`](../../../../../layer-3/boards.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

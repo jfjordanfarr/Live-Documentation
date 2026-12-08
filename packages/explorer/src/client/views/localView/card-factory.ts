@@ -230,9 +230,10 @@ export function createNodeCard(
   // A whole-file pin, which the card itself says at the overview band, where its rows are silent (2026-11-06).
   card.classList.toggle("file-pinned", presentation.filePinned);
   const archetype = (node.archetype || "").toLowerCase();
+  const hasPublicSymbols = Boolean(node.publicSymbols && node.publicSymbols.length > 0);
   const isAsset = archetype === "asset";
   const isDocument = archetype === "related-doc" || archetype === "document";
-  const isNoSymbolKind = isAsset || isDocument;
+  const isNoSymbolKind = isAsset || (isDocument && !hasPublicSymbols);
 
   // A file no reader read, which the card says (`notSupported`) and draws standing back (local.css).
   card.classList.toggle("local-file-unsupported", unsupportedReason(node) !== null);
@@ -313,7 +314,7 @@ export function createNodeCard(
   // The node's controls follow the name in its header, and in its focus order.
   const actions = document.createElement("div");
   actions.className = "local-card-actions";
-  if (isDocument) {
+  if (archetype === "related-doc") {
     const readDoc = document.createElement("button");
     readDoc.type = "button";
     readDoc.className = "local-file-read";
@@ -759,7 +760,7 @@ export function openConnectedPicker(
       button.setAttribute("aria-label", `Pin ${displayPath}`);
       const swatch = document.createElement("span");
       swatch.className = "local-cells-picker__swatch";
-      swatch.dataset.kind = isRelatedDocId(file) ? "document" : "implementation";
+      swatch.dataset.kind = isRelatedDocId(file) || /\.(?:md|markdown)$/iu.test(file) ? "document" : "implementation";
       swatch.setAttribute("aria-hidden", "true");
       const name = document.createElement("span");
       name.className = "local-cells-picker__name";
@@ -1488,7 +1489,7 @@ function createSymbolSection(
   const archetype = (node.archetype || "").toLowerCase();
   const isAsset = archetype === "asset";
   const isDocument = archetype === "related-doc" || archetype === "document";
-  const isNoSymbolKind = isAsset || isDocument;
+  const isNoSymbolKind = isAsset || (isDocument && !hasPublicSymbols);
 
   const unsupported = unsupportedReason(node);
   const parseErrorLabel = parseErrorCardLabel(node.unreadLines);

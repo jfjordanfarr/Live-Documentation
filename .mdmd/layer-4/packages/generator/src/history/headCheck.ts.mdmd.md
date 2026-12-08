@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/headCheck.ts`
-- File Bytes: 17117
-- Generated At: 2026-12-08T20:42:24.878Z
+- File Bytes: 18168
+- Generated At: 2026-12-08T22:32:18.069Z
 
 ## Authored
 ### Purpose
@@ -48,7 +48,7 @@ reads the committed docs here, and the meaning of the fields compared.
 ### Public Symbols
 #### `committedLiveDocGraph` {#symbol-committedlivedocgraph}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/headCheck.ts#L55)
+- Source: [source](../../../../../../packages/generator/src/history/headCheck.ts#L57)
 - Parameters: `location`: [`DocLocation`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-doclocation)
 
 ##### `committedLiveDocGraph` — Summary
@@ -74,14 +74,14 @@ next change that moves the lens anyway.
 
 #### `ReplayedMoment` {#symbol-replayedmoment}
 - Type: interface
-- Source: [source](../../../../../../packages/generator/src/history/headCheck.ts#L123)
+- Source: [source](../../../../../../packages/generator/src/history/headCheck.ts#L125)
 
 ##### `ReplayedMoment` — Summary
 A moment of the history, as replayed: its shape and its rows.
 
 #### `leftOutAtHead` {#symbol-leftoutathead}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/headCheck.ts#L149)
+- Source: [source](../../../../../../packages/generator/src/history/headCheck.ts#L151)
 - Parameters: `committed`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `leftOut`: `ReadonlyMap`
 
 ##### `leftOutAtHead` — Summary
@@ -108,7 +108,7 @@ is no weaker than the check before the whole change, which dropped such entries 
 
 #### `headDifferences` {#symbol-headdifferences}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/headCheck.ts#L164)
+- Source: [source](../../../../../../packages/generator/src/history/headCheck.ts#L166)
 - Parameters: `replayed`: [`ReplayedMoment`](#symbol-replayedmoment); `committed`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `notCompared`: `ReadonlySet`
 
 ##### `headDifferences` — Summary
@@ -122,6 +122,7 @@ Where a replayed moment differs from a graph derived from committed Live Docs, i
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `node:path` - `path`
+- [`liveDocumentationConfig.isDocumentArchetype`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`document.LiveDocSyntaxError`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedocsyntaxerror)
 - [`document.parseLiveDoc`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-parselivedoc)
 - [`graph.DocLocation`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-doclocation) (type-only)
@@ -139,9 +140,5 @@ Where a replayed moment differs from a graph derived from committed Live Docs, i
 - [`rows.compareLinks`](../../../engine/src/live-docs/history/rows.ts.mdmd.md#symbol-comparelinks)
 - [`rows.linksOf`](../../../engine/src/live-docs/history/rows.ts.mdmd.md#symbol-linksof)
 - [`Shape`](../../../engine/src/live-docs/history/shape.ts.mdmd.md#symbol-shape) (type-only)
+- [`relatedDocs.excluded`](../../../engine/src/live-docs/relatedDocs.ts.mdmd.md#symbol-excluded)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

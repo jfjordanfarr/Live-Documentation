@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/index.ts`
 - File Bytes: 6064
-- Generated At: 2026-12-08T21:32:46.647Z
+- Generated At: 2026-12-08T22:05:35.337Z
 
 ## Authored
 ### Purpose
@@ -112,8 +112,3 @@ Analyzer output when an adapter reads the file by its name or its extension, oth
 - [`workspaceFiles.WorkspaceReads`](../../tooling/workspaceFiles.ts.mdmd.md#symbol-workspacereads-interface) (type-only)
 - [`WorkspaceListing`](../../tooling/workspaceListing.ts.mdmd.md#symbol-workspacelisting-interface) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

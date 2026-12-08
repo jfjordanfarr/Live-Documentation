@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-renames.test.ts`
 - File Bytes: 3996
-- Generated At: 2026-12-08T20:42:27.436Z
+- Generated At: 2026-12-08T22:05:41.044Z
 
 ## Authored
 ### Purpose
@@ -38,8 +38,3 @@ _No public symbols detected_
 - [`directories.directoryRenames`](../../../packages/engine/src/live-docs/history/directories.ts.mdmd.md#symbol-directoryrenames)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

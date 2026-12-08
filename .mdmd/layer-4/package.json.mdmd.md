@@ -6,7 +6,7 @@
 - Code Path: `package.json`
 - Entry: tooling
 - File Bytes: 6717
-- Generated At: 2026-12-08T16:22:56.499Z
+- Generated At: 2026-12-08T22:05:34.941Z
 
 ## Authored
 ### Purpose
@@ -55,8 +55,3 @@ The workspace manifest: the four npm workspaces (engine, generator, explorer, cl
 - `typescript@^5.4.0`
 - `vitest@^4.1.12`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`AGENTS.md`](../../AGENTS.md)
-<!-- LIVE-DOC:END Cited By -->

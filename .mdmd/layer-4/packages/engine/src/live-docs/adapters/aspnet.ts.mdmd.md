@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/aspnet.ts`
 - File Bytes: 25512
-- Generated At: 2026-12-07T05:04:50.579Z
+- Generated At: 2026-12-08T22:05:35.038Z
 
 ## Authored
 ### Purpose
@@ -148,8 +148,3 @@ from the web roots of the applications it may be deployed into, as above.
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 - [`sourceText.throwIfMachineFailure`](../../tooling/sourceText.ts.mdmd.md#symbol-throwifmachinefailure)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

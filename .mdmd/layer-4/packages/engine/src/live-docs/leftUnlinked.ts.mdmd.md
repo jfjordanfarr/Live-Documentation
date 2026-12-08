@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/leftUnlinked.ts`
 - File Bytes: 1902
-- Generated At: 2026-12-08T20:42:22.289Z
+- Generated At: 2026-12-08T22:05:36.063Z
 
 ## Authored
 ### Purpose
@@ -51,8 +51,3 @@ path order.
 - [`document.LeftUnlinked`](./document.ts.mdmd.md#symbol-leftunlinked) (type-only)
 - [`compareText`](../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

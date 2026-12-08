@@ -25,6 +25,7 @@
  * Pure-function module: no DOM, no GPU. The page draws, picks and pops what these functions describe.
  */
 
+import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { ForceGraphTuning } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { seededDirection, spatialNodeRadius, type Placed, type SpatialNode } from "./forceGraphLayout";
@@ -263,7 +264,7 @@ export function shellPicture<N extends ShellCandidate, T extends string>(source:
   const byId: ReadonlyMap<string, N> = source.nodes instanceof Map ? source.nodes : new Map((source.nodes as readonly N[]).map(node => [node.id, node]));
   const pathOf = (id: string): string | undefined => {
     const node = byId.get(id);
-    return node && node.archetype !== "related-doc" ? node.codeRelativePath : undefined;
+    return node && !isDocumentArchetypeLike(node.archetype) ? node.codeRelativePath : undefined;
   };
   const held = nextStepFiles(source.hidden, source.shown, source.beside, pathOf, source.depth, source.popped, source.expandPops ?? true);
   const partition = partitionBy(held, pathOf, source.depth, source.popped);

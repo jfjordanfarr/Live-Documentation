@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/graph.ts`
 - File Bytes: 15856
-- Generated At: 2026-12-08T20:42:22.075Z
+- Generated At: 2026-12-08T22:05:35.852Z
 
 ## Authored
 ### Purpose
@@ -183,9 +183,3 @@ before that the query, and the path before them is percent-decoded, so that `pla
 - [`openings.KEPT_NAME_KINDS`](./openings.ts.mdmd.md#symbol-kept_name_kinds)
 - [`markdownLinks.linkPath`](../tooling/markdownLinks.ts.mdmd.md#symbol-linkpath)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

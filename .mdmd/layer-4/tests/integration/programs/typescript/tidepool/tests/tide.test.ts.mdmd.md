@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/programs/typescript/tidepool/tests/tide.test.ts`
 - File Bytes: 401
-- Generated At: 2026-12-07T05:05:00.077Z
+- Generated At: 2026-12-08T22:05:42.096Z
 
 ## Authored
 ### Purpose
@@ -26,8 +26,3 @@ _No public symbols detected_
 - [`tide.isLowWater`](../src/tide.ts.mdmd.md#symbol-islowwater)
 - [`tide.tideAt`](../src/tide.ts.mdmd.md#symbol-tideat)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/tides.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/tides.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/pool.ts`
 - File Bytes: 1665
-- Generated At: 2026-12-07T05:05:00.031Z
+- Generated At: 2026-12-08T22:05:42.068Z
 
 ## Authored
 ### Purpose
@@ -58,8 +58,3 @@ A pool stocked as its level asks.
 - [`tide.TideState`](./tide.ts.mdmd.md#symbol-tidestate) (type-only)
 - [`tide.tideAt`](./tide.ts.mdmd.md#symbol-tideat)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/design.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/design.md)
-<!-- LIVE-DOC:END Cited By -->

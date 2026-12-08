@@ -1134,7 +1134,13 @@ async function checkHead(sequence: HistorySequence, context: HeadCheckContext): 
   }
   const moment = momentAt(sequence, sequence.steps.length);
   const notCompared = NOT_READ_KINDS.map((kind) => [kind, leftOutAtHead(committed, new Map(context.leftOut[kind]))] as const);
-  const differences = headDifferences(moment, committed, context.textOf, new Set(notCompared.flatMap(([, files]) => [...files.keys()])));
+  const differences = headDifferences(
+    moment,
+    committed,
+    context.textOf,
+    new Set(notCompared.flatMap(([, files]) => [...files.keys()])),
+    context.configuration.bundleExclude
+  );
   // What the history did not read at the head is named, with why, so that nothing the check passes over is passed over silently.
   const passedOver = notCompared
     .filter(([, files]) => files.size > 0)

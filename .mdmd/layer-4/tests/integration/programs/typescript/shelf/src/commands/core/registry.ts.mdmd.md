@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/shelf/src/commands/core/registry.ts`
 - File Bytes: 890
-- Generated At: 2026-12-07T05:04:59.892Z
+- Generated At: 2026-12-08T22:05:41.973Z
 
 ## Authored
 ### Purpose
@@ -50,8 +50,3 @@ Every registered command, by name.
 - [`types.Command`](./types.ts.mdmd.md#symbol-command) (type-only)
 - [`logging.log`](../../util/logging.ts.mdmd.md#symbol-log)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/shelf/README.md`](../../../../../../../../../../tests/integration/programs/typescript/shelf/README.md)
-<!-- LIVE-DOC:END Cited By -->

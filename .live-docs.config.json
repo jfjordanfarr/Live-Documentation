@@ -11,7 +11,11 @@
     "packages/explorer/src/client/styles.css",
     "packages/explorer/src/client/styles/scanner.css"
   ],
-  "exclude": ["AI-Agent-Workspace/**"],
+  "exclude": [
+    "AI-Agent-Workspace/**",
+    "tests/integration/fixtures/link-targets/.live-documentation/**",
+    "tests/integration/programs/typescript/tidepool/.live-documentation/**"
+  ],
   "bundleExclude": [
     "AI-Agent-Workspace/ChatHistory/**/!(*.SUMMARIZED).md",
     "AI-Agent-Workspace/ChatHistory/**/*.txt",

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceProbes.ts`
 - File Bytes: 1661
-- Generated At: 2026-12-08T20:42:22.572Z
+- Generated At: 2026-12-08T22:05:36.336Z
 
 ## Authored
 ### Purpose
@@ -62,8 +62,3 @@ A folder's files and folders by name, from the run's listing; else via the regis
 - [`workspaceListing.PathKind`](./workspaceListing.ts.mdmd.md#symbol-pathkind) (type-only)
 - [`WorkspaceListing`](./workspaceListing.ts.mdmd.md#symbol-workspacelisting-interface) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

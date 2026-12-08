@@ -5,7 +5,7 @@
 - Archetype: unsupported
 - Code Path: `.github/workflows/windows.yml`
 - File Bytes: 13497
-- Generated At: 2026-12-07T05:04:50.414Z
+- Generated At: 2026-12-08T22:05:34.720Z
 
 ## Authored
 ### Purpose
@@ -31,8 +31,3 @@ _No public symbols detected_
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-2/internal-tooling.mdmd.md`](../../../layer-2/internal-tooling.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

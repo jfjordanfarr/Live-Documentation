@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/levels/rockpool.json`
 - File Bytes: 115
-- Generated At: 2026-12-07T05:05:00.001Z
+- Generated At: 2026-12-08T22:05:42.045Z
 
 ## Authored
 ### Purpose
@@ -43,8 +43,3 @@ The first level: a twelve-by-eight rock pool stocked with crabs, anemones and st
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/creatures.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/creatures.md)
-<!-- LIVE-DOC:END Cited By -->

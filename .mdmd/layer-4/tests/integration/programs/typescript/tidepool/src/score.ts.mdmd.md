@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/score.ts`
 - File Bytes: 447
-- Generated At: 2026-12-07T05:05:00.055Z
+- Generated At: 2026-12-08T22:05:42.083Z
 
 ## Authored
 ### Purpose
@@ -37,8 +37,3 @@ The best of a run of scores, or zero before any game is played.
 ### Dependencies
 - [`Pool`](./pool.ts.mdmd.md#symbol-pool) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/creatures.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/creatures.md)
-<!-- LIVE-DOC:END Cited By -->

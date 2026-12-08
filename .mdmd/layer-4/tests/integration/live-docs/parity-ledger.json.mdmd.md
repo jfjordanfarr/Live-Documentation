@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/parity-ledger.json`
 - File Bytes: 12149
-- Generated At: 2026-12-07T05:04:58.506Z
+- Generated At: 2026-12-08T22:05:41.138Z
 
 ## Authored
 ### Purpose
@@ -28,8 +28,3 @@ The parity ledger: one entry for each thing a person can learn or do in the Expl
 ### Dependencies
 - [`pathfind`](../../../packages/explorer/src/client/pathfind.ts.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-2/parity.mdmd.md`](../../../../layer-2/parity.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

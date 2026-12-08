@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/graphFilesCore.ts`
 - File Bytes: 2763
-- Generated At: 2026-12-08T20:42:22.084Z
+- Generated At: 2026-12-08T22:05:35.861Z
 
 ## Authored
 ### Purpose
@@ -59,9 +59,3 @@ The workspace-relative path written.
 - [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)
 - [`workspaceFiles.OutputSink`](../tooling/workspaceFiles.ts.mdmd.md#symbol-outputsink) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

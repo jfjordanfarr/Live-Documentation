@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/link-targets.spec.ts`
-- File Bytes: 3864
-- Generated At: 2026-12-07T05:04:57.188Z
+- File Bytes: 3946
+- Generated At: 2026-12-08T22:32:19.631Z
 
 ## Authored
 ### Purpose

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/rng.ts`
 - File Bytes: 666
-- Generated At: 2026-12-07T05:05:00.053Z
+- Generated At: 2026-12-08T22:05:42.081Z
 
 ## Authored
 ### Purpose
@@ -45,9 +45,3 @@ A whole number from `low` to `high`, both included.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/README.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/README.md)
-- [`tests/integration/programs/typescript/tidepool/docs/design.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/design.md)
-<!-- LIVE-DOC:END Cited By -->

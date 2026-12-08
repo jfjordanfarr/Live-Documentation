@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/levels/harbour.json`
 - File Bytes: 116
-- Generated At: 2026-12-07T05:04:59.999Z
+- Generated At: 2026-12-08T22:05:42.044Z
 
 ## Authored
 ### Purpose
@@ -43,8 +43,3 @@ The second level: a long, shallow harbour wall with crabs, shrimp and anemones.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/creatures.md`](../../../../../../../../tests/integration/programs/typescript/tidepool/docs/creatures.md)
-<!-- LIVE-DOC:END Cited By -->

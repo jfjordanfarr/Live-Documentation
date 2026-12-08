@@ -7,7 +7,7 @@
 - Entry: command `e2e:bundles` of [`package.json`](../package.json.mdmd.md)
 - Entry: command `test:e2e` of [`package.json`](../package.json.mdmd.md)
 - File Bytes: 7390
-- Generated At: 2026-12-08T20:42:25.127Z
+- Generated At: 2026-12-08T22:05:38.832Z
 
 ## Authored
 ### Purpose
@@ -83,8 +83,3 @@ other sources.
 - [`steps.runNpmScript`](./steps.mjs.mdmd.md#symbol-runnpmscript)
 - [`steps.runStep`](./steps.mjs.mdmd.md#symbol-runstep)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-2/internal-tooling.mdmd.md`](../../layer-2/internal-tooling.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

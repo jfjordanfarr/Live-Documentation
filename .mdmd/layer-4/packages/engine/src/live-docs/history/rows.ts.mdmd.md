@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/rows.ts`
 - File Bytes: 23190
-- Generated At: 2026-12-08T20:42:22.204Z
+- Generated At: 2026-12-08T22:05:35.980Z
 
 ## Authored
 ### Purpose
@@ -196,8 +196,3 @@ them to each other at every step.
 - [`summary.ReExportRow`](./summary.ts.mdmd.md#symbol-reexportrow) (type-only)
 - [`summary.RowReference`](./summary.ts.mdmd.md#symbol-rowreference) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

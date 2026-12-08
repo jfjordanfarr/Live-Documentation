@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphRenderer.ts`
 - File Bytes: 28586
-- Generated At: 2026-12-08T04:17:14.523Z
+- Generated At: 2026-12-08T22:05:37.302Z
 
 ## Authored
 ### Purpose
@@ -100,8 +100,3 @@ A direct Three renderer with a bounded number of scene objects, irrespective of 
 - `three` - `AmbientLight`, `DirectionalLight`, `HemisphereLight`, `PerspectiveCamera`, `Plane`, `Raycaster`, `Scene`, `Vector2`, `Vector3`, `WebGLRenderer`
 - `three/addons/controls/OrbitControls.js` - `OrbitControls`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

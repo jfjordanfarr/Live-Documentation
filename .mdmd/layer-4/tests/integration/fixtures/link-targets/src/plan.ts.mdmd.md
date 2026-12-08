@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/link-targets/src/plan.ts`
 - File Bytes: 184
-- Generated At: 2026-12-07T05:04:58.040Z
+- Generated At: 2026-12-08T22:05:40.800Z
 
 ## Authored
 ### Purpose
@@ -32,8 +32,3 @@ What the notes say, in a sentence.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/link-targets/notes/plan (draft).md`](../../../../../../../tests/integration/fixtures/link-targets/notes/plan%20%28draft%29.md)
-<!-- LIVE-DOC:END Cited By -->

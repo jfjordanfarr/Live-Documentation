@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/summary.ts`
 - File Bytes: 14728
-- Generated At: 2026-12-08T20:42:22.238Z
+- Generated At: 2026-12-08T22:05:36.014Z
 
 ## Authored
 ### Purpose
@@ -183,8 +183,3 @@ The name of a text in the store: the SHA-256 of its UTF-8 bytes, in hexadecimal.
 - [`graph.LiveDocGraph`](../graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graph.linkTarget`](../graph.ts.mdmd.md#symbol-linktarget-function)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

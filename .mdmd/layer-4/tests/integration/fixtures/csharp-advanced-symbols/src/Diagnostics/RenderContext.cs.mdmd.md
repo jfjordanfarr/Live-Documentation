@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/RenderContext.cs`
 - File Bytes: 904
-- Generated At: 2026-12-07T05:04:57.955Z
+- Generated At: 2026-12-08T22:05:40.740Z
 
 ## Authored
 ### Purpose
@@ -47,9 +47,3 @@ Preserve the null-checks and event recording semantics—they intentionally surf
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md`](../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md)
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md`](../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md)
-<!-- LIVE-DOC:END Cited By -->

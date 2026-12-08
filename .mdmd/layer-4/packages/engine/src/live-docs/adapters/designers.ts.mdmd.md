@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/designers.ts`
 - File Bytes: 21695
-- Generated At: 2026-12-08T20:42:21.446Z
+- Generated At: 2026-12-08T22:05:35.258Z
 
 ## Authored
 ### Purpose
@@ -154,8 +154,3 @@ Language adapter for Entity Framework models (`.edmx`): its entity types and fun
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

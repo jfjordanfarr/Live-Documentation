@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
 - File Bytes: 13810
-- Generated At: 2026-12-08T20:42:22.033Z
+- Generated At: 2026-12-08T22:05:35.816Z
 
 ## Authored
 ### Purpose
@@ -111,10 +111,3 @@ True when `inner` is the same folder as `outer` or lies inside it; the empty fol
 - [`openings.sqlNameMatches`](./openings.ts.mdmd.md#symbol-sqlnamematches)
 - [`openings.sqlObjectName`](./openings.ts.mdmd.md#symbol-sqlobjectname-function)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/boards.mdmd.md`](../../../../../layer-3/boards.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

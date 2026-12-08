@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/world-map.spec.ts`
 - File Bytes: 48886
-- Generated At: 2026-12-07T05:04:57.879Z
+- Generated At: 2026-12-08T22:05:40.676Z
 
 ## Authored
 ### Purpose
@@ -37,8 +37,3 @@ _No public symbols detected_
 - [`pointer-frames.sweepThrough`](./pointer-frames.ts.mdmd.md#symbol-sweepthrough)
 - [`search-bar.currentSnapshot`](./search-bar.ts.mdmd.md#symbol-currentsnapshot)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

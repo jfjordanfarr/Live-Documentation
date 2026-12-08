@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- File Bytes: 248372
-- Generated At: 2026-12-08T20:42:23.731Z
+- File Bytes: 248972
+- Generated At: 2026-12-08T22:05:37.486Z
 
 ## Authored
 ### Purpose
@@ -155,14 +155,14 @@ minute or more, where the rule was made for a transition of a few seconds.
 ### Public Symbols
 #### `ForceGraphLink` {#symbol-forcegraphlink}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L134)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L132)
 
 ##### `ForceGraphLink` — Summary
 A link in the Force Graph between two nodes.
 
 #### `ForceGraphNode` {#symbol-forcegraphnode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L147)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L145)
 - Returns: [`SpatialGraphNode`](./forceGraphData.ts.mdmd.md#symbol-spatialgraphnode)
 
 ##### `ForceGraphNode` — Summary
@@ -170,35 +170,35 @@ A node in the Force Graph, extending the payload with optional archetype.
 
 #### `ForceGraphData` {#symbol-forcegraphdata}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L156)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L154)
 
 ##### `ForceGraphData` — Summary
 Complete data structure for the Force Graph view.
 
 #### `WorldDoorExitTarget` {#symbol-worlddoorexittarget}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L167)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L165)
 
 ##### `WorldDoorExitTarget` — Summary
 Exterior World Map destination resolved for a hovered or clicked Terrarium wall doorway.
 
 #### `ForceGraphViewOptions` {#symbol-forcegraphviewoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L174)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L172)
 
 ##### `ForceGraphViewOptions` — Summary
 Options passed to the Force Graph view factory.
 
 #### `ForceGraphViewApi` {#symbol-forcegraphviewapi}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L231)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L229)
 
 ##### `ForceGraphViewApi` — Summary
 Public API surface of the Force Graph view.
 
 #### `createForceGraphView` {#symbol-createforcegraphview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L279)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L277)
 - Returns: [`ForceGraphViewApi`](#symbol-forcegraphviewapi)
 - Parameters: `options`: [`ForceGraphViewOptions`](#symbol-forcegraphviewoptions)
 
@@ -210,6 +210,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 ### Dependencies
 - `d3-force-3d` - `forceSimulation`
 - [`dom.requireElement`](../dom.ts.mdmd.md#symbol-requireelement)
+- [`graph-helpers.isDocumentArchetypeLike`](../graph-helpers.ts.mdmd.md#symbol-isdocumentarchetypelike)
 - [`moment.HistoryChanges`](../history/moment.ts.mdmd.md#symbol-historychanges) (type-only)
 - [`moment.HistoryMoment`](../history/moment.ts.mdmd.md#symbol-historymoment) (type-only)
 - [`rekey.NO_RENAMES`](../history/rekey.ts.mdmd.md#symbol-no_renames)
@@ -372,8 +373,3 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`types.ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 - `three` - `Matrix4`, `PerspectiveCamera`, `Vector3`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

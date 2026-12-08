@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/wire-words.ts`
-- File Bytes: 5185
-- Generated At: 2026-12-08T20:42:24.496Z
+- File Bytes: 5610
+- Generated At: 2026-12-08T22:05:38.224Z
 
 ## Authored
 ### Purpose
@@ -70,7 +70,7 @@ counted between its two ends, else one (the count the layout weighs a wire by, b
 
 #### `wireWords (function)` {#symbol-wirewords-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L67)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L75)
 - Returns: [`WireWords`](#symbol-wirewords-interface)
 
 ##### `wireWords (function)` — Summary
@@ -79,7 +79,7 @@ gathered wire, whose members are given. Every member joins the same two files, t
 
 #### `runWords` {#symbol-runwords}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L80)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L88)
 - Returns: [`WireWords`](#symbol-wirewords-interface)
 
 ##### `runWords` — Summary
@@ -87,7 +87,7 @@ What a bundle's shared run says: the offering file, who uses it, and the symbols
 
 #### `listText` {#symbol-listtext}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L92)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L100)
 - Parameters: `list`: [`NameList`](#symbol-namelist-interface)
 
 ##### `listText` — Summary
@@ -95,14 +95,14 @@ A list as it reads: its names joined by commas, the rest counted after them.
 
 #### `referencesText` {#symbol-referencestext}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L97)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L105)
 
 ##### `referencesText` — Summary
 The count of references, in the one plural the product uses.
 
 #### `headText` {#symbol-headtext}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L102)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L110)
 - Parameters: `words`: [`WireWords`](#symbol-wirewords-interface)
 
 ##### `headText` — Summary
@@ -110,7 +110,7 @@ The sentence's head: "`PaymentService.cs` uses `PaymentsContext.cs`".
 
 #### `sentence` {#symbol-sentence}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L107)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-words.ts#L115)
 - Parameters: `words`: [`WireWords`](#symbol-wirewords-interface)
 
 ##### `sentence` — Summary

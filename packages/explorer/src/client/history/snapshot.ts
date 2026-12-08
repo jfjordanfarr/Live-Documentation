@@ -12,6 +12,7 @@
  * @module snapshot
  */
 
+import { isDocumentArchetype } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { edgeEnds, type Shape } from "@live-documentation/engine/live-docs/history/shape";
 
 import { documentedReferences } from "../../shared/graph";
@@ -26,7 +27,12 @@ export function snapshotGraphOf(shape: Shape): ExplorerGraphPayload {
   const links: ExplorerLinkPayload[] = [];
   for (const [key, count] of shape.edges) {
     const [from, to] = edgeEnds(key);
-    links.push({ source: from, target: to, kind: "dependency", referenceCount: count });
+    const fromIsDoc = isDocumentArchetype(shape.files.get(from));
+    const toIsDoc = isDocumentArchetype(shape.files.get(to));
+    const kind: ExplorerLinkPayload["kind"] = fromIsDoc
+      ? (toIsDoc ? "related-doc" : "cited-by")
+      : (toIsDoc ? "related-doc" : "dependency");
+    links.push({ source: from, target: to, kind, referenceCount: count });
     const users = inbound.get(to) ?? [];
     users.push(from);
     inbound.set(to, users);

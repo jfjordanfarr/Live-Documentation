@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/staticBuilder.ts`
-- File Bytes: 16082
-- Generated At: 2026-12-08T20:42:24.753Z
+- File Bytes: 16606
+- Generated At: 2026-12-08T22:05:38.477Z
 
 ## Authored
 ### Purpose
@@ -45,7 +45,7 @@ dist/explorer/
 ### Public Symbols
 #### `ExportedHistory` {#symbol-exportedhistory}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L44)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L45)
 - Returns: [`HistorySelection`](../../../engine/src/live-docs/history/window.ts.mdmd.md#symbol-historyselection)
 
 ##### `ExportedHistory` — Summary
@@ -53,21 +53,21 @@ How much of the history an export carries: none of it, or the part a selection n
 
 #### `BuildStaticExplorerOptions` {#symbol-buildstaticexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L50)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L51)
 
 ##### `BuildStaticExplorerOptions` — Summary
 Options controlling a static Explorer build.
 
 #### `BuildStaticExplorerResult` {#symbol-buildstaticexplorerresult}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L91)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L92)
 
 ##### `BuildStaticExplorerResult` — Summary
 Outcome of {@link buildStaticExplorer}, including file paths and size statistics.
 
 #### `buildStaticExplorer` {#symbol-buildstaticexplorer}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L113)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L114)
 - Parameters: `options`: [`BuildStaticExplorerOptions`](#symbol-buildstaticexploreroptions)
 
 ##### `buildStaticExplorer` — Summary
@@ -79,10 +79,12 @@ Build a complete static Explorer bundle.
 - `fs/promises`
 - [`liveDocumentationConfig.DEFAULT_LIVE_DOCUMENTATION_CONFIG`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-default_live_documentation_config)
 - [`LiveDocumentationConfig`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
+- [`liveDocumentationConfig.isDocumentArchetype`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
 - [`board.parseBoard`](../../../engine/src/live-docs/board.ts.mdmd.md#symbol-parseboard)
 - [`document.LiveDocSyntaxError`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedocsyntaxerror)
 - [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
+- [`graph.fileAt`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-fileat)
 - [`graph.resolveDocLink`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-resolvedoclink)
 - [`graphFiles.readEstateGraph`](../../../engine/src/live-docs/graphFiles.ts.mdmd.md#symbol-readestategraph)
 - [`graphFiles.readLiveDocGraph`](../../../engine/src/live-docs/graphFiles.ts.mdmd.md#symbol-readlivedocgraph)
@@ -95,14 +97,10 @@ Build a complete static Explorer bundle.
 - [`window.windowOf`](../../../engine/src/live-docs/history/window.ts.mdmd.md#symbol-windowof)
 - [`words.WordsPart`](../../../engine/src/live-docs/history/words.ts.mdmd.md#symbol-wordspart) (type-only)
 - [`words.wordsStore`](../../../engine/src/live-docs/history/words.ts.mdmd.md#symbol-wordsstore)
+- [`relatedDocs.excluded`](../../../engine/src/live-docs/relatedDocs.ts.mdmd.md#symbol-excluded)
 - [`relatedDocs.relatedDocsOf`](../../../engine/src/live-docs/relatedDocs.ts.mdmd.md#symbol-relateddocsof)
 - [`buildAssets`](./buildAssets.ts.mdmd.md)
 - [`bundledMarkdownScanner.bundleRelatedDocs`](./bundledMarkdownScanner.ts.mdmd.md#symbol-bundlerelateddocs)
 - [`StaticExplorerData`](./staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - `path`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

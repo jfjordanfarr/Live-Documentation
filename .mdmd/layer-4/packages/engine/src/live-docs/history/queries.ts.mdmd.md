@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/queries.ts`
 - File Bytes: 14986
-- Generated At: 2026-12-08T20:42:22.186Z
+- Generated At: 2026-12-08T22:05:35.963Z
 
 ## Authored
 ### Purpose
@@ -201,9 +201,3 @@ is dead whatever happened to its path after.
 - [`shape.edgeEnds`](./shape.ts.mdmd.md#symbol-edgeends)
 - [`shape.edgeKey`](./shape.ts.mdmd.md#symbol-edgekey)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

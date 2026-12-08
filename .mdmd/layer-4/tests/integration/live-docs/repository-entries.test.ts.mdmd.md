@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/repository-entries.test.ts`
 - File Bytes: 3085
-- Generated At: 2026-12-08T20:42:27.597Z
+- Generated At: 2026-12-08T22:05:41.185Z
 
 ## Authored
 ### Purpose
@@ -40,8 +40,3 @@ _No public symbols detected_
 - [`pathfind.reachability`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-reachability-function)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

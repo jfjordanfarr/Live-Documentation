@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/parity.test.ts`
 - File Bytes: 7236
-- Generated At: 2026-12-08T20:42:27.544Z
+- Generated At: 2026-12-08T22:05:41.142Z
 
 ## Authored
 ### Purpose
@@ -51,8 +51,3 @@ _No public symbols detected_
 - [`scripted-repository.buildRepository`](./scripted-repository.ts.mdmd.md#symbol-buildrepository)
 - `vitest` - `afterAll`, `beforeAll`, `describe`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-2/parity.mdmd.md`](../../../../layer-2/parity.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

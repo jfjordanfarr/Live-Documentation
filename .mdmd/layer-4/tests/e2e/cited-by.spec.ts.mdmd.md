@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/cited-by.spec.ts`
-- File Bytes: 4935
-- Generated At: 2026-12-07T05:04:56.640Z
+- File Bytes: 6466
+- Generated At: 2026-12-08T22:32:19.126Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,7 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@playwright/test` - `expect`, `test`
+- [`graph-helpers.isDocumentArchetypeLike`](../../packages/explorer/src/client/graph-helpers.ts.mdmd.md#symbol-isdocumentarchetypelike)
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)

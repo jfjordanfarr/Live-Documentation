@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { buildDocCoverageMap } from "../../packages/explorer/src/client/graph-helpers";
+import { buildDocCoverageMap, isDocumentArchetypeLike, resolveLinkEndpoint } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { nodeScaleReferenceOf, nodeScaleValue } from "../../packages/explorer/src/client/views/forceGraphNodeScale";
@@ -47,18 +47,23 @@ async function pressDocs(page: Page, on: boolean, label: string): Promise<void> 
   await settled(page, label);
 }
 
-/** Each file's documents by the bundle, as `related:` ids, by which way the citation runs; and each file's public symbols. */
+/** Each file's documents by the bundle, using canonical workspace ids for first-class documents and `related:` only for legacy un-scanned docs. */
 async function bundleFacts(page: Page) {
   const bundle = await (await page.request.get("/explorer-data.json")).json() as StaticExplorerData;
-  const coverage = buildDocCoverageMap(bundle.relatedDocLinks);
   const graph = explorerGraphOf(bundle.graph);
   const scaleRef = nodeScaleReferenceOf(graph.nodes);
   const nodes = new Map(graph.nodes.map(node => [node.id, node]));
+  const coverage = buildDocCoverageMap(graph, resolveLinkEndpoint, nodes, bundle.relatedDocLinks);
+  const isDocId = (id: string): boolean => id.startsWith("related:") || isDocumentArchetypeLike(nodes.get(id)?.archetype);
   return {
     scaleRef,
     nodes,
+    isDocId,
     documents: (file: string, switches: Switches): Array<{ id: string; kind: "related-doc" | "cited-by" }> => switches.showDocs
-      ? (coverage.get(file) ?? []).map(entry => ({ id: `related:${entry.path}`, kind: entry.direction === "cited-by" ? "cited-by" as const : "related-doc" as const }))
+      ? (coverage.get(file) ?? []).map(entry => ({
+          id: nodes.has(entry.path) ? entry.path : `related:${entry.path}`,
+          kind: entry.direction === "cited-by" ? "cited-by" as const : "related-doc" as const
+        }))
       : []
   };
 }
@@ -98,13 +103,16 @@ async function holdDocuments(page: Page, asked: readonly string[], switches: Swi
  * frame is a name at rest, standing wherever the placing finds it room, and at least one does; at one hop a document whose
  * sphere draws under Name At carries no name. Says how many stood.
  */
-async function holdDocumentNames(page: Page, hops: number, label: string): Promise<void> {
+async function holdDocumentNames(page: Page, hops: number, isDocId: (id: string) => boolean, label: string): Promise<void> {
   const frame = (await page.locator("#graph-svg canvas").boundingBox())!;
-  const read = (): Promise<Array<{ id: string; shown: boolean }>> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#graph-svg .force-graph-label")]
-    .filter(name => (name.dataset.nodeId ?? "").startsWith("related:")).map(name => ({ id: name.dataset.nodeId!, shown: !name.hidden })));
+  const read = async (): Promise<Array<{ id: string; shown: boolean }>> => {
+    const all = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#graph-svg .force-graph-label")]
+      .filter(name => Boolean(name.dataset.nodeId)).map(name => ({ id: name.dataset.nodeId!, shown: !name.hidden })));
+    return all.filter(entry => isDocId(entry.id));
+  };
   // Names are placed on the frames after the picture comes to rest.
   if (hops === 0) await expect.poll(async () => (await read()).filter(name => name.shown).length, { message: `${label}: a document's name stands at rest` }).toBeGreaterThan(0);
-  const drawn = (await renderedNodes(page)).filter(node => node.id.startsWith("related:"));
+  const drawn = (await renderedNodes(page)).filter(node => isDocId(node.id));
   const names = await read();
   const shown = new Set(names.filter(name => name.shown).map(name => name.id)), candidates = new Set(names.map(name => name.id));
   console.log(`${label}, ${hops} hops: ${shown.size} of ${drawn.length} documents named at rest`);
@@ -122,7 +130,8 @@ async function holdDocumentNames(page: Page, hops: number, label: string): Promi
   }
 }
 
-const documentIds = async (page: Page): Promise<string[]> => (await renderedNodes(page)).map(sphere => sphere.id).filter(id => id.startsWith("related:"));
+const documentIds = async (page: Page, isDocId: (id: string) => boolean): Promise<string[]> =>
+  (await renderedNodes(page)).map(sphere => sphere.id).filter(isDocId);
 const documentWires = async (page: Page): Promise<number> => (await renderedLinks(page)).filter(wire => wire.kind === "related-doc" || wire.kind === "cited-by").length;
 
 for (const [hops, groupWrappers] of [[0, "skin"], [1, "off"]] as const) {
@@ -136,12 +145,12 @@ for (const [hops, groupWrappers] of [[0, "skin"], [1, "off"]] as const) {
       pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }, { nodeId: PALETTE, symbol: "*" }] } })}`);
     await settled(page, `types.ts and palette.ts at ${hops} hops, Show Docs off`);
     const asked = [TYPES, PALETTE];
-    expect(await documentIds(page), "with Show Docs off, no document is drawn").toEqual([]);
+    expect(await documentIds(page, facts.isDocId), "with Show Docs off, no document is drawn").toEqual([]);
     expect(await documentWires(page), "nor any wire to one").toBe(0);
 
     await pressDocs(page, true, "Show Docs on");
     expect(await holdDocuments(page, asked, { showDocs: true }, facts, "Show Docs")).toBeGreaterThan(0);
-    await holdDocumentNames(page, hops, "Show Docs");
+    await holdDocumentNames(page, hops, facts.isDocId, "Show Docs");
     const links = await renderedLinks(page);
     expect(links.some(wire => wire.kind === "related-doc"), "related-doc wires are drawn").toBe(true);
     expect(links.some(wire => wire.kind === "cited-by"), "cited-by wires are drawn").toBe(true);
@@ -149,7 +158,7 @@ for (const [hops, groupWrappers] of [[0, "skin"], [1, "off"]] as const) {
     await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^Symbols$/ })).toHaveAttribute("title", /Documents are all one size\./);
 
     await pressDocs(page, false, "Show Docs off again");
-    expect(await documentIds(page), "with Show Docs off again, no document is drawn").toEqual([]);
+    expect(await documentIds(page, facts.isDocId), "with Show Docs off again, no document is drawn").toEqual([]);
     expect(await documentWires(page)).toBe(0);
   });
 }

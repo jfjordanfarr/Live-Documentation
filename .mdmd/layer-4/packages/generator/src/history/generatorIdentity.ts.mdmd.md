@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/generatorIdentity.ts`
 - File Bytes: 27072
-- Generated At: 2026-12-08T20:42:24.869Z
+- Generated At: 2026-12-08T22:05:38.592Z
 
 ## Authored
 ### Purpose
@@ -235,8 +235,3 @@ repository of its own making.
 - [`format.GeneratorIdentity`](../../../engine/src/live-docs/history/format.ts.mdmd.md#symbol-generatoridentity) (type-only)
 - [`git.historyGit`](../../../engine/src/live-docs/history/git.ts.mdmd.md#symbol-historygit)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -1,5 +1,6 @@
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile } from "@live-documentation/engine/live-docs/graph";
+import { GitHubSlugger, slugText } from "@live-documentation/engine/tooling/githubSlugger";
 import { linkPath } from "@live-documentation/engine/tooling/markdownLinks";
 
 import type { ExplorerNodePayload } from "../shared/types";
@@ -28,6 +29,22 @@ function resolveDocLink(relativePath: string, fromDocPath: string): string | nul
 }
 
 
+/**
+ * Computes GitHub-style heading anchor slugs in document order for a file's symbols, matching the `#id`
+ * attributes produced by `renderMarkdown` and the Markdown adapter's `#fragment` resolution.
+ */
+export function headingSlugsOf(symbols: readonly Pick<GraphFile["symbols"][number], "name">[]): Map<string, string> {
+  const slugger = new GitHubSlugger();
+  const bySymbolName = new Map<string, string>();
+  for (const entry of symbols) {
+    const slug = slugger.slug(slugText(symbolName(entry)));
+    if (slug) {
+      bySymbolName.set(entry.name, slug);
+    }
+  }
+  return bySymbolName;
+}
+
 /** Follow a documented re-export to its origin where the bundle carries that evidence. */
 export function fileInspection(
   node: ExplorerNodePayload,
@@ -50,7 +67,15 @@ export function fileInspection(
   }
   const exact = anchored ?? file?.symbols.find(entry => entry.name === fragment);
   const named = file?.symbols.filter(entry => symbolName(entry) === fragment) ?? [];
-  const block = exact ?? (named.length === 1 ? named[0] : undefined);
+  let block = exact ?? (named.length === 1 ? named[0] : undefined);
+  if (!block && file && file.symbols.length > 0) {
+    const slugs = headingSlugsOf(file.symbols);
+    const lower = fragment.toLowerCase();
+    block = file.symbols.find(entry => {
+      const headingSlug = slugs.get(entry.name);
+      return headingSlug === fragment || headingSlug === lower;
+    });
+  }
   const symbol = block ? block.name : node.publicSymbols.includes(fragment) ? fragment : undefined;
   return symbol ? { ...whole, symbol } : whole;
 }

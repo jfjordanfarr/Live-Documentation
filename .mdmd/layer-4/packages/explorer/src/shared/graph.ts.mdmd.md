@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
-- File Bytes: 17699
-- Generated At: 2026-12-08T20:42:24.731Z
+- File Bytes: 18177
+- Generated At: 2026-12-08T22:05:38.455Z
 
 ## Authored
 ### Purpose
@@ -36,7 +36,7 @@ included, until the views read the graph directly.
 ### Public Symbols
 #### `RUNTIME_ENTRY_REASONS` {#symbol-runtime_entry_reasons}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L49)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L50)
 - Returns: `ReadonlySet`
 
 ##### `RUNTIME_ENTRY_REASONS` — Summary
@@ -48,28 +48,28 @@ rather than exterior runtime doorways.
 
 #### `DoorwayCandidateSymbol` {#symbol-doorwaycandidatesymbol}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L52)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L53)
 
 ##### `DoorwayCandidateSymbol` — Summary
 Minimal symbol shape checked for external World Map doorways.
 
 #### `DoorwayCandidateEntry` {#symbol-doorwaycandidateentry}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L58)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L59)
 
 ##### `DoorwayCandidateEntry` — Summary
 Minimal entry point shape checked for runtime external doorways.
 
 #### `DoorwayCandidateNode` {#symbol-doorwaycandidatenode}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L65)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L66)
 
 ##### `DoorwayCandidateNode` — Summary
 Minimal node shape checked for external World Map doorways (shared across 2D and 3D).
 
 #### `isSymbolOpeningDoorway` {#symbol-issymbolopeningdoorway}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L93)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L94)
 - Parameters: `symbol`: [`DoorwayCandidateSymbol`](#symbol-doorwaycandidatesymbol)
 
 ##### `isSymbolOpeningDoorway` — Summary
@@ -78,7 +78,7 @@ hosted `address`, plus `SQL_OBJECT_KINDS` when `includeSql` is true). Unhosted `
 
 #### `runtimeEntriesOf` {#symbol-runtimeentriesof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L118)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L119)
 - Returns: `E`[]
 - Constraints: [`DoorwayCandidateEntry`](#symbol-doorwaycandidateentry)
 
@@ -87,7 +87,7 @@ Filter a file's entries down to canonical runtime exterior doors (`command`, `pr
 
 #### `hasExternalRuntimeDoorway` {#symbol-hasexternalruntimedoorway}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L138)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L139)
 - Parameters: `node`: [`DoorwayCandidateNode`](#symbol-doorwaycandidatenode)
 
 ##### `hasExternalRuntimeDoorway` — Summary
@@ -100,7 +100,7 @@ Canonical single-source predicate shared by 2D and 3D: whether a node exposes an
 
 #### `explorerGraphOf` {#symbol-explorergraphof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L168)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L169)
 - Returns: [`ExplorerGraphPayload`](./types.ts.mdmd.md#symbol-explorergraphpayload)
 - Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -110,7 +110,7 @@ Projects the graph into the Explorer's node-and-link payload. A payload made for
 
 #### `explorerGraphInTurns` {#symbol-explorergraphinturns}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L193)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L194)
 - Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `explorerGraphInTurns` — Summary
@@ -121,14 +121,14 @@ for the next {@link explorerGraphOf} of the same graph.
 
 #### `STEPS_A_FILE` {#symbol-steps_a_file}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L213)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L214)
 
 ##### `STEPS_A_FILE` — Summary
 How many steps {@link explorerGraphSteps} takes for each file: one in each of its three passes.
 
 #### `documentedReferences` {#symbol-documentedreferences}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L356)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L362)
 
 ##### `documentedReferences` — Summary
 How many documented references the links carry between two files of the
@@ -141,6 +141,7 @@ places in the Explorer give the number differently (2026-10-30).
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`liveDocumentationConfig.isDocumentArchetype`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`document.unreadLinesWords`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-unreadlineswords)
 - [`graph.GraphEdge`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphedge) (type-only)
 - [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)

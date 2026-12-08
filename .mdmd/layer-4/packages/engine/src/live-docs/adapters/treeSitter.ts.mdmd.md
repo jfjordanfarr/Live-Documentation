@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/treeSitter.ts`
 - File Bytes: 11465
-- Generated At: 2026-12-08T20:42:21.792Z
+- Generated At: 2026-12-08T22:05:35.588Z
 
 ## Authored
 ### Purpose
@@ -160,9 +160,3 @@ the same in the text.
 - [`workspaceFiles.GrammarHost`](../../tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost) (type-only)
 - `web-tree-sitter` - `Language`, `Node`, `Parser`, `Tree`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

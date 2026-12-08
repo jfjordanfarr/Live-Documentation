@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/graph-helpers.test.ts`
-- File Bytes: 7532
-- Generated At: 2026-12-07T05:04:52.609Z
+- File Bytes: 9948
+- Generated At: 2026-12-08T22:05:36.415Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`graph-helpers.buildDocCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap)
+- [`graph-helpers.buildDocCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-builddoccoveragemap-function-overload-1)
 - [`graph-helpers.buildTestCoverageMap`](./graph-helpers.ts.mdmd.md#symbol-buildtestcoveragemap)
 - [`graph-helpers.filePathOf`](./graph-helpers.ts.mdmd.md#symbol-filepathof)
 - [`graph-helpers.isRelatedDocId`](./graph-helpers.ts.mdmd.md#symbol-isrelateddocid)

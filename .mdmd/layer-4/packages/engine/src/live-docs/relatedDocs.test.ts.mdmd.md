@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/relatedDocs.test.ts`
-- File Bytes: 7842
-- Generated At: 2026-12-07T05:04:52.202Z
+- File Bytes: 8379
+- Generated At: 2026-12-08T22:05:36.126Z
 
 ## Authored
 ### Purpose

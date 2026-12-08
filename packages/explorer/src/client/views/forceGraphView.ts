@@ -60,6 +60,7 @@ import type {
   ExplorerNodePayload
 } from "../../shared/types";
 import { requireElement } from "../dom";
+import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../history/moment";
 import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type Renames } from "../history/rekey";
 import { layoutSettingsOf } from "../layout-presets";
@@ -113,9 +114,6 @@ const WRAPPER_BUDGET = 8;
  * how the packing is spread over frames changes nothing of the picture or its motion, only when it begins.
  */
 const PACKING_BUDGET = 24;
-
-/** Whether a sphere is a hand-authored document a Related Docs or Citing Docs switch shows (`spatialGraphOf` names them so). */
-const isDocument = (id: string): boolean => id.startsWith("related:");
 
 /** The pin's glyph a pinned file's name carries (2026-11-27), the application's own drawing, hidden from assistive technology, which hears `aria-pressed`. */
 function pinGlyph(): HTMLSpanElement {
@@ -320,6 +318,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const simulation = forceSimulation<ForceGraphNode>([], 3).stop();
   const nodeCache = new Map<string, ForceGraphNode>();
   const linkCache = new Map<string, ForceGraphLink>();
+  let dataById: ReadonlyMap<string, SpatialGraphNode> = new Map();
+  /** Whether a sphere is a document (`document` or legacy `related:*`), kept visible and un-dimmed when Show Docs is on. */
+  const isDocument = (id: string): boolean =>
+    id.startsWith("related:") || isDocumentArchetypeLike((dataById.get(id) ?? nodeCache.get(id) ?? nodesById.get(id))?.archetype);
   // The one force that moves the spheres, the links it builds its springs from, the constant strength it eases at (one for
   // the first picture, a change of the forces and a hand; the update energy from a membership change until the next of
   // those, ticket C2), and the layout last fed, since a new layout unfolds the picture afresh (2026-10-21).
@@ -2048,6 +2050,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       ? (moment ? moment.relatedDocLinks : relatedDocLinks ?? [])
       : [];
     const data = spatialGraphOf(source, includeNode, shownDocLinks, state.spatialLayout);
+    dataById = new Map(data.nodes.map(node => [node.id, node]));
     // What is shown (discovery, the owner's direction of 2026-10-31): what was asked about, directly (the pins, the
     // subject, the inspected file or hub, a path) or as a set (an open directory's files), and the tuning's hops of
     // connections around it, the last hop the frontier; nothing beyond. With nothing asked about, the layout's start.
@@ -2200,7 +2203,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             if (seed === mainSeed) continue;
             pushIsland(seed, scope.groupFiles.get(seed) ?? []);
           }
-          const hasCodeInMain = mainMembers.some(id => byId.get(id)?.archetype !== "related-doc");
+          const hasCodeInMain = mainMembers.some(id => !isDocumentArchetypeLike(byId.get(id)?.archetype));
           heldCommunities = communityPicture({
             communities,
             links: data.links,
@@ -2414,8 +2417,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const roomChanged = JSON.stringify([...room]) !== JSON.stringify([...wrapperRoom]);
     wrapperRoom = room;
     const hasFrontier = [...scopeHops.keys()].some(atFrontier);
-    const isFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !node.id.startsWith("related:");
-    const isDoc = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && node.id.startsWith("related:");
+    const isFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !isDocumentArchetypeLike(node.archetype) && !node.id.startsWith("related:");
+    const isDoc = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && (isDocumentArchetypeLike(node.archetype) || node.id.startsWith("related:"));
     const totalFiles = data.nodes.filter(isFile).length;
     const totalDocs = data.nodes.filter(isDoc).length;
     const docsOnly = totalFiles === 0 && totalDocs > 0;
@@ -2424,7 +2427,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // behind the horizon or no source files are eligible (docs-only / empty), printing stale or zero group counts contradicts the picture.
     const showGroups = totalFiles > 0 && ((!horizon && !(cellsMode && hasQuestion)) || wholeRoot);
     const groupSizes = showGroups
-      ? [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc"), data.links, link => linkPulls(link, "flow"))).values()]
+      ? [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && !isDocumentArchetypeLike(node.archetype)), data.links, link => linkPulls(link, "flow"))).values()]
       : null;
     const shownLinks = [...data.links.filter(link => scopeHops.has(link.source) && scopeHops.has(link.target)), ...shellWires];
     // At zero hops (a trial, 2026-11-27) only the wires from what was asked about are drawn: one to each thing one step
@@ -3034,7 +3037,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const attention = hovered ? new Set([hovered]) : path?.length ? new Set(path) : null;
       const hoveredNode = hovered ? nodeCache.get(hovered) : undefined;
       const hoveredDirectory = hoveredNode?.directoryPath;
-      const hoveredFile = Boolean(hovered && hoveredNode && hoveredDirectory === undefined && (hoveredNode.shellFiles === undefined || scanRootFlowActive) && !hovered.startsWith("related:"));
+      const hoveredFile = Boolean(hovered && hoveredNode && hoveredDirectory === undefined && (hoveredNode.shellFiles === undefined || scanRootFlowActive) && !isDocument(hovered));
       const directoryAttention = hoveredDirectory ?? (hovered ? undefined : focusedDirectory ?? undefined);
       const nextPartnerRoles = new Map<string, "offers" | "uses" | "both">();
       if (hoveredDirectory !== undefined) {
@@ -3305,7 +3308,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       resistance: () => ({ nodes: state.tuning.forceGraph.nodeZoomResistance, wires: state.tuning.forceGraph.wireZoomResistance }),
       linkLabel: link => {
         if (link.kind === "containment") return "Directory membership";
-        if (link.kind === "related-doc") return `Cites the document: ${link.count} ${link.count === 1 ? "link" : "links"} in the file's words`;
+        if (link.kind === "related-doc") {
+          const sourceIsDoc = isDocument(resolveLinkEndpoint(link.source));
+          return sourceIsDoc
+            ? `Cites the document: ${link.count} ${link.count === 1 ? "link" : "links"}`
+            : `Cites the document: ${link.count} ${link.count === 1 ? "link" : "links"} in the file's words`;
+        }
         if (link.kind === "cited-by") return `Cited by the document: ${link.count} ${link.count === 1 ? "link" : "links"} to the file`;
         // Which file uses which, each direction with its count (2026-10-30).
         const nameOf = (endpoint: string | ForceGraphNode): string => { const id = resolveLinkEndpoint(endpoint); return labelNames.get(id) ?? nodeCache.get(id)?.name ?? id; };

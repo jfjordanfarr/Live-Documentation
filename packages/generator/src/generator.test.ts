@@ -224,6 +224,7 @@ describe("generateLiveDocs and files no reader handles", () => {
       "src/index.ts": "export const one = 1;\n",
       "logo.png": "\u0089PNG\r\n\u001a\n\u0000\u0000",
       "README.md": "# The project\n",
+      "LICENSE": "MIT License\n",
       // A plain XML schema, which the reader of typed DataSets reads for one and finds none in; a typed DataSet; a
       // malformed JSON document, which its reader reads none of.
       "Service/Contracts.xsd": "<?xml version=\"1.0\"?>\n<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n  <xs:element name=\"Order\" />\n</xs:schema>\n",
@@ -249,11 +250,12 @@ describe("generateLiveDocs and files no reader handles", () => {
       expect(generated, unread).not.toContain("reader");
       expect(generated, unread).toContain("_No public symbols detected_");
     }
-    for (const read of ["src/index.ts", "logo.png"]) {
+    for (const read of ["src/index.ts", "logo.png", "README.md"]) {
       expect(await notesOf(read), read).toContain("_Pending notes_");
       expect(await notesOf(read), read).not.toContain(UNSUPPORTED_NOTE);
     }
-    await expect(fs.stat(docOf("README.md"))).rejects.toThrowError();
+    expect(parseLiveDoc(await fs.readFile(docOf("README.md"), "utf8")).archetype).toBe("document");
+    await expect(fs.stat(docOf("LICENSE"))).rejects.toThrowError();
   });
 
   it("says in the archetype which files no reader read: a kind none handles, and a file its kind's reader found none of its own", async () => {
@@ -1216,21 +1218,25 @@ describe("runLiveDocs without git or scansAbove ports (browser host shape)", () 
     });
 
     expect(result.failed).toEqual([]);
-    expect(result.files.map((file) => file.sourcePath)).toEqual(["src/greeter.ts", "src/index.ts"]);
+    expect(result.files.map((file) => file.sourcePath)).toEqual(["README.md", "src/greeter.ts", "src/index.ts"]);
     expect(result.deletedFiles).toEqual([".mdmd/layer-4/src/deleted.ts.mdmd.md"]);
     expect(result.index).toBe(".mdmd/index.json");
     expect(docs.has(staleDocPath)).toBe(false);
 
     const greeterDoc = docs.get(path.join(virtualRoot, ".mdmd", "layer-4", "src", "greeter.ts.mdmd.md"));
     expect(greeterDoc).toContain("#### `greet`");
-    expect(greeterDoc).toContain("## Cited By");
-    expect(greeterDoc).toContain("README.md");
+    expect(greeterDoc).not.toContain("## Cited By");
+
+    const readmeDoc = docs.get(path.join(virtualRoot, ".mdmd", "layer-4", "README.md.mdmd.md"));
+    expect(readmeDoc).toContain("- Archetype: document");
+    expect(readmeDoc).toContain("greeter.ts.mdmd.md");
 
     const indexJson = docs.get(path.join(virtualRoot, ".mdmd", "index.json"));
     expect(indexJson).toBeDefined();
     const parsedIndex = JSON.parse(indexJson!) as { files: Record<string, { dependencies: Array<{ link?: string }> }> };
-    expect(Object.keys(parsedIndex.files).sort()).toEqual(["src/greeter.ts", "src/index.ts"]);
+    expect(Object.keys(parsedIndex.files).sort()).toEqual(["README.md", "src/greeter.ts", "src/index.ts"]);
     expect(parsedIndex.files["src/index.ts"].dependencies.some((dep) => dep.link?.includes("greeter.ts.mdmd.md"))).toBe(true);
+    expect(parsedIndex.files["README.md"].dependencies.some((dep) => dep.link?.includes("greeter.ts.mdmd.md"))).toBe(true);
     expect(nodeFs.existsSync(virtualRoot)).toBe(false);
   });
 });

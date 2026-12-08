@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/leftOutPaths.ts`
 - File Bytes: 11705
-- Generated At: 2026-12-08T21:32:47.385Z
+- Generated At: 2026-12-08T22:05:36.059Z
 
 ## Authored
 ### Purpose
@@ -119,9 +119,3 @@ doc's lines as the graph and the stored form carry them.
 - [`coreTypes.SourceNotice`](./coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

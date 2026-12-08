@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/palette.ts`
 - File Bytes: 40682
-- Generated At: 2026-12-08T20:42:22.865Z
+- Generated At: 2026-12-08T22:05:36.641Z
 
 ## Authored
 ### Purpose
@@ -325,8 +325,3 @@ The stylesheet that sets a palette's custom properties on the page's root: the b
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-2/design-system/visual-foundations.mdmd.md`](../../../../../layer-2/design-system/visual-foundations.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

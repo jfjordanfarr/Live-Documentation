@@ -5,7 +5,7 @@
 - Archetype: asset
 - Code Path: `tests/integration/programs/typescript/tidepool/src/render/sheet.png`
 - File Bytes: 220
-- Generated At: 2026-12-07T05:05:00.043Z
+- Generated At: 2026-12-08T22:05:42.075Z
 
 ## Authored
 ### Purpose
@@ -24,8 +24,3 @@ _No public symbols detected_
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/creatures.md`](../../../../../../../../../tests/integration/programs/typescript/tidepool/docs/creatures.md)
-<!-- LIVE-DOC:END Cited By -->

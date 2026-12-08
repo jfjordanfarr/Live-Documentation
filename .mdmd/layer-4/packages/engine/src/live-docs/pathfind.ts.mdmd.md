@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/pathfind.ts`
 - File Bytes: 22996
-- Generated At: 2026-12-08T21:32:47.442Z
+- Generated At: 2026-12-08T22:05:36.114Z
 
 ## Authored
 ### Purpose
@@ -340,9 +340,3 @@ once the `symbol-` prefix is removed and case ignored.
 - [`graph.LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graph.fileAt`](./graph.ts.mdmd.md#symbol-fileat)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-engine.mdmd.md`](../../../../../layer-3/live-documentation-engine.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

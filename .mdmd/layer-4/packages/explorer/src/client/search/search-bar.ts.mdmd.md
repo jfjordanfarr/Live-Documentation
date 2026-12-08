@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/search-bar.ts`
 - File Bytes: 12654
-- Generated At: 2026-12-08T20:42:23.141Z
+- Generated At: 2026-12-08T22:05:36.898Z
 
 ## Authored
 ### Purpose
@@ -80,8 +80,3 @@ The words a field shows for a pinned thing or a destination: its name, and where
 - [`search-field.scrollFades`](./search-field.ts.mdmd.md#symbol-scrollfades)
 - [`types.ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeHost.ts`
 - File Bytes: 6646
-- Generated At: 2026-12-08T20:42:22.530Z
+- Generated At: 2026-12-08T22:05:36.299Z
 
 ## Authored
 ### Purpose
@@ -123,8 +123,3 @@ Registers {@link NODE_DISK_FALLBACK} for the process so standalone Node callers 
 - [`workspaceFiles.PathKind`](./workspaceFiles.ts.mdmd.md#symbol-pathkind) (type-only)
 - [`workspaceFiles.setDiskFallback`](./workspaceFiles.ts.mdmd.md#symbol-setdiskfallback)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

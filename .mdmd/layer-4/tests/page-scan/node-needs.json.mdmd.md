@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/page-scan/node-needs.json`
 - File Bytes: 628
-- Generated At: 2026-12-07T05:05:00.103Z
+- Generated At: 2026-12-08T22:05:42.113Z
 
 ## Authored
 ### Purpose
@@ -71,8 +71,3 @@ The committed list of what of Node the scanning page's bundle needs: by engine a
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

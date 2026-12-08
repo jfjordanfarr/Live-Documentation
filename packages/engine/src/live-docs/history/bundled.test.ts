@@ -57,4 +57,46 @@ describe("bundledSummary", () => {
     expect(JSON.stringify(given)).toBe(before);
     expect(bundledSummary(given, [])).toBe(given);
   });
+
+  it("drops excluded first-class document files from summary.files and strips dependency rows targeting them", () => {
+    const given: CommitSummary = {
+      ...fresh(),
+      files: [
+        {
+          path: "src/a.ts",
+          archetype: "implementation",
+          entries: [],
+          symbols: [],
+          dependencies: [
+            { label: "src/b.ts", kind: "import", to: "src/b.ts" },
+            { label: "archive/2026/day.record.md", kind: "import", to: "archive/2026/day.record.md" }
+          ]
+        },
+        {
+          path: "archive/2026/day.record.md",
+          archetype: "document",
+          entries: [],
+          symbols: [],
+          dependencies: [{ label: "src/a.ts", kind: "import", to: "src/a.ts" }]
+        },
+        {
+          path: "docs/design.md",
+          archetype: "document",
+          entries: [],
+          symbols: [],
+          dependencies: [{ label: "archive/2026/day.record.md", kind: "import", to: "archive/2026/day.record.md" }]
+        }
+      ],
+      docLinks: [
+        ["archive/2026/day.record.md", "docs/design.md"],
+        ["src/a.ts", "docs/design.md"]
+      ]
+    };
+
+    const bundled = bundledSummary(given, ["archive/**/*.record.md"]);
+    expect(bundled.files.map((file) => file.path)).toEqual(["src/a.ts", "docs/design.md"]);
+    expect(bundled.files[0].dependencies).toEqual([{ label: "src/b.ts", kind: "import", to: "src/b.ts" }]);
+    expect(bundled.files[1].dependencies).toEqual([]);
+    expect(bundled.docLinks).toEqual([["src/a.ts", "docs/design.md"]]);
+  });
 });

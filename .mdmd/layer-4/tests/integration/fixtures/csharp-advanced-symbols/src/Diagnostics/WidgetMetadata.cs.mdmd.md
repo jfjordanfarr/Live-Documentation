@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/WidgetMetadata.cs`
 - File Bytes: 1025
-- Generated At: 2026-12-08T20:42:27.118Z
+- Generated At: 2026-12-08T22:05:40.741Z
 
 ## Authored
 ### Purpose
@@ -51,8 +51,3 @@ Retain the constructor guardrails and `WithTag` helper so dependency analysis ke
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md`](../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/registry.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.test.ts`
 - File Bytes: 6712
-- Generated At: 2026-12-07T05:04:51.787Z
+- Generated At: 2026-12-08T22:05:35.868Z
 
 ## Authored
 ### Purpose
@@ -28,8 +28,3 @@ _No public symbols detected_
 - `typescript` - `ts`
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -6,7 +6,7 @@
 - Code Path: `.devcontainer/wsl2-graphics-card/devcontainer.json`
 - Entry: tooling
 - File Bytes: 3694
-- Generated At: 2026-12-07T05:04:50.394Z
+- Generated At: 2026-12-08T22:05:34.706Z
 
 ## Authored
 ### Purpose
@@ -146,10 +146,6 @@ The development container with the host's graphics card passed in, for Windows w
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`README`](../README.md.mdmd.md)
+- [`README`](../../README.md.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.devcontainer/README.md`](../../../../.devcontainer/README.md)
-<!-- LIVE-DOC:END Cited By -->

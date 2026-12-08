@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/lens.ts`
 - File Bytes: 4721
-- Generated At: 2026-12-08T20:42:22.174Z
+- Generated At: 2026-12-08T22:05:35.951Z
 
 ## Authored
 ### Purpose
@@ -88,8 +88,3 @@ JSON with every object's keys in sorted order, so that two equal values always h
 - [`format.GeneratorIdentity`](./format.ts.mdmd.md#symbol-generatoridentity) (type-only)
 - [`format.HistoryLens`](./format.ts.mdmd.md#symbol-historylens) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/pin-clicks.spec.ts`
 - File Bytes: 14673
-- Generated At: 2026-12-07T05:04:57.460Z
+- Generated At: 2026-12-08T22:05:40.322Z
 
 ## Authored
 ### Purpose
@@ -38,8 +38,3 @@ _No public symbols detected_
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 - [`still-picture.panIntoView`](./still-picture.ts.mdmd.md#symbol-panintoview)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

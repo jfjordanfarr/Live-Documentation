@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/oracle.test.ts`
 - File Bytes: 5330
-- Generated At: 2026-12-08T20:42:27.534Z
+- Generated At: 2026-12-08T22:05:41.132Z
 
 ## Authored
 ### Purpose
@@ -45,9 +45,3 @@ _No public symbols detected_
 - [`compare.readCompilerCauses`](../../../scripts/oracle/compare.ts.mdmd.md#symbol-readcompilercauses)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../layer-3/openings.mdmd.md)
-- [`README.md`](../../../../../README.md)
-<!-- LIVE-DOC:END Cited By -->

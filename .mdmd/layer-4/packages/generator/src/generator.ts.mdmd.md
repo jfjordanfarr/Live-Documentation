@@ -6,7 +6,7 @@
 - Code Path: `packages/generator/src/generator.ts`
 - Entry: module of [`packages/generator/package.json`](../package.json.mdmd.md)
 - File Bytes: 5243
-- Generated At: 2026-12-08T20:42:24.801Z
+- Generated At: 2026-12-08T22:05:38.525Z
 
 ## Authored
 ### Purpose
@@ -118,10 +118,3 @@ scans (2026-11-24).
 - [`generatorCore.runLiveDocs`](./generatorCore.ts.mdmd.md#symbol-runlivedocs)
 - [`generatorCore.scanMarkers`](./generatorCore.ts.mdmd.md#symbol-scanmarkers)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../layer-3/engine-and-hosts.mdmd.md)
-- [`.mdmd/layer-3/live-documentation-pipeline.mdmd.md`](../../../../layer-3/live-documentation-pipeline.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

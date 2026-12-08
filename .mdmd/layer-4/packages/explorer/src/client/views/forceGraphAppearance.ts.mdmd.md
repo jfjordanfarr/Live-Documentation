@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphAppearance.ts`
-- File Bytes: 16265
-- Generated At: 2026-12-07T05:04:53.327Z
+- File Bytes: 16355
+- Generated At: 2026-12-08T22:05:36.984Z
 
 ## Authored
 ### Purpose
@@ -157,7 +157,7 @@ the file that offers, so that a moment of the history, whose files carry no depe
 
 #### `fileShares` {#symbol-fileshares}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L188)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L189)
 - Returns: [`MarbleShares`](#symbol-marbleshares-interface)
 - Parameters: `counts`: `ReadonlyMap`
 
@@ -169,7 +169,7 @@ its kind's plain glass. An unsupported file no reader read carries no marble sha
 
 #### `marbleOf` {#symbol-marbleof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L194)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L195)
 - Returns: [`Marble`](#symbol-marble)
 - Parameters: `counts`: `ReadonlyMap`; `palette`: [`Palette`](../palette.ts.mdmd.md#symbol-palette)
 
@@ -178,7 +178,7 @@ A file's marble under the palette in force; null for a directory hub or an unsup
 
 #### `MARBLE_VERTEX_PARS` {#symbol-marble_vertex_pars}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L215)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L216)
 
 ##### `MARBLE_VERTEX_PARS` — Summary
 The marble in a sphere's shaders: the vertex's attributes and what it hands on, and the fragment's pattern. A ball's
@@ -198,28 +198,28 @@ compiled in and no marble drawn, where it draws at 5.3 without (2026-11-17).
 
 #### `MARBLE_VERTEX` {#symbol-marble_vertex}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L224)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L225)
 
 ##### `MARBLE_VERTEX` — Summary
 The vertex's hand-on of a marble's glass and veins.
 
 #### `MARBLE_FRAGMENT_PARS` {#symbol-marble_fragment_pars}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L234)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L235)
 
 ##### `MARBLE_FRAGMENT_PARS` — Summary
 The fragment's declarations and the pattern.
 
 #### `MARBLE_COLOUR` {#symbol-marble_colour}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L269)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L270)
 
 ##### `MARBLE_COLOUR` — Summary
 The fragment's colour, after the instance colour (the far tint) is read into `diffuseColor`.
 
 #### `MARBLE_SHINE` {#symbol-marble_shine}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L275)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L276)
 
 ##### `MARBLE_SHINE` — Summary
 The glass's highlight, added to the light the ball sends out, where the pattern is drawn.

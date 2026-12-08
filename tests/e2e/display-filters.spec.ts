@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import { cameToRest, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
@@ -160,6 +161,8 @@ test("3D docs-only mode renders project documentation without source files when 
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
 
   await observeGraph(page);
+  const bundle = await (await page.request.get("/explorer-data.json")).json() as { graph: { files: Record<string, { archetype?: string }> } };
+  const isDocId = (id: string): boolean => id.startsWith("related:") || isDocumentArchetypeLike(bundle.graph.files[id]?.archetype);
   await page.goto(`/?s=${compressSnapshot({
     ...DEFAULT_SNAPSHOT,
     view: "map",
@@ -193,8 +196,8 @@ test("3D docs-only mode renders project documentation without source files when 
   await expect(page.locator(".force-graph-empty")).toBeHidden();
 
   const structureNodes = await renderedNodes(page);
-  const structureDocs = structureNodes.filter(node => node.id.startsWith("related:"));
-  const structureFiles = structureNodes.filter(node => !node.id.startsWith("related:") && !node.id.startsWith("directory:") && !node.id.startsWith("shell:"));
+  const structureDocs = structureNodes.filter(node => isDocId(node.id));
+  const structureFiles = structureNodes.filter(node => !isDocId(node.id) && !node.id.startsWith("directory:") && !node.id.startsWith("shell:"));
   expect(structureDocs.length, "root documentation nodes drawn").toBeGreaterThan(0);
   expect(structureFiles, "no source file spheres drawn when all file filters are off").toEqual([]);
   await expect(page.locator("#spatial-legend .legend-word", { hasText: /^Document$/u })).toHaveCount(1);
@@ -202,13 +205,14 @@ test("3D docs-only mode renders project documentation without source files when 
   await expect(page.locator("#stats-line")).not.toContainText("0 of 0 files shown");
   await expect(page.locator("#stats-line")).toHaveText(/· [1-9][\d,]* of [1-9][\d,]* documents? shown$/u);
 
-  // Switch to 3D Flow while in docs-only mode: every rendered sphere is a document, zero dangling edges to hidden files.
+  // Switch to 3D Flow while in docs-only mode: every rendered sphere is a document (or an emergent doc community shell), zero dangling edges to hidden files.
+  const isDocOrCommunity = (id: string): boolean => isDocId(id) || id.startsWith("community:") || id.startsWith("subcommunity:");
   await page.getByRole("button", { name: "Flow", exact: true }).click();
   await settled3D(page, "3D Flow docs-only");
   const [flowNodes, flowLinks] = await Promise.all([renderedNodes(page), renderedLinks(page)]);
   expect(flowNodes.length, "documentation nodes drawn in 3D Flow").toBeGreaterThan(0);
-  expect(flowNodes.every(node => node.id.startsWith("related:")), "only documentation nodes drawn in 3D Flow").toBe(true);
-  expect(flowLinks.every(link => link.source.startsWith("related:") && link.target.startsWith("related:")), "no dangling edges to hidden source files").toBe(true);
+  expect(flowNodes.every(node => isDocOrCommunity(node.id)), "only documentation nodes and emergent doc shells drawn in 3D Flow").toBe(true);
+  expect(flowLinks.every(link => isDocOrCommunity(link.source) && isDocOrCommunity(link.target)), "no dangling edges to hidden source files").toBe(true);
   await expect(page.locator("#spatial-legend .legend-word", { hasText: /^Document$/u })).toHaveCount(1);
   await expect(page.locator("#stats-line")).toHaveText(/· [1-9][\d,]* of [1-9][\d,]* documents? shown$/u);
 
@@ -226,7 +230,7 @@ test("3D docs-only mode renders project documentation without source files when 
   await expect(page.locator("#filter-toggle-docs")).toBeChecked();
   const reloadedFlow = await renderedNodes(page);
   expect(reloadedFlow.length).toBeGreaterThan(0);
-  expect(reloadedFlow.every(node => node.id.startsWith("related:"))).toBe(true);
+  expect(reloadedFlow.every(node => isDocOrCommunity(node.id))).toBe(true);
   expect(errors, "no console or page errors").toEqual([]);
 });
 

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeOutputSink.ts`
 - File Bytes: 5047
-- Generated At: 2026-12-08T20:42:22.537Z
+- Generated At: 2026-12-08T22:05:36.305Z
 
 ## Authored
 ### Purpose
@@ -54,8 +54,3 @@ Default Node disk output sink backed by {@link NODE_FILE_HOST}.
 - [`workspaceFiles.OutputSink`](./workspaceFiles.ts.mdmd.md#symbol-outputsink) (type-only)
 - [`workspaceWalk.walkWorkspace`](./workspaceWalk.ts.mdmd.md#symbol-walkworkspace)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

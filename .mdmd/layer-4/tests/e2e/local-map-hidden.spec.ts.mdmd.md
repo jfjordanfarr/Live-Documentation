@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/local-map-hidden.spec.ts`
 - File Bytes: 12452
-- Generated At: 2026-12-07T05:04:57.249Z
+- Generated At: 2026-12-08T22:05:40.146Z
 
 ## Authored
 ### Purpose
@@ -42,8 +42,3 @@ _No public symbols detected_
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 - [`still-picture.localRetainUrl`](./still-picture.ts.mdmd.md#symbol-localretainurl)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

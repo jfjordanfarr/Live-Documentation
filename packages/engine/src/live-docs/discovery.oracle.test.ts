@@ -245,12 +245,12 @@ const documented = async (root: string): Promise<{ files: string[]; documents: s
   return { files: files.sort(), documents: await discoverDocuments({ workspaceRoot: root, config }) };
 };
 
-const split = (kept: string[]): { files: string[]; documents: string[] } => ({ files: kept.filter((file) => !file.endsWith(".md")).sort(), documents: kept.filter((file) => file.endsWith(".md")).sort() });
+const split = (kept: string[]): { files: string[]; documents: string[] } => ({ files: [...kept].sort(), documents: kept.filter((file) => file.endsWith(".md")).sort() });
 
 const seeds = process.env.ORACLE_SEED !== undefined ? [Number(process.env.ORACLE_SEED)] : Array.from({ length: 30 }, (_seed, index) => index + 1);
 
 describe("discovery against git status, over random repositories", () => {
-  it.each(seeds)("documents exactly the files on the disk that status does not call ignored, less the documents, and finds exactly such documents: seed %i", async (seed) => {
+  it.each(seeds)("documents exactly the files on the disk that status does not call ignored (Markdown included), and finds exactly the documents: seed %i", async (seed) => {
     const root = caseFolder("plain");
     init(root);
     fill(root, random(seed), true);

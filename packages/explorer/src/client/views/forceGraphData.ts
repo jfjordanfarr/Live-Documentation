@@ -1,6 +1,6 @@
 import type { RelatedDocLink } from "../../shared/staticExplorerData";
 import type { ExplorerGraphPayload, ExplorerLinkKind, ExplorerNodePayload } from "../../shared/types";
-import { projectRelatedDocuments } from "../graph-helpers";
+import { isDocumentArchetypeLike, projectRelatedDocuments } from "../graph-helpers";
 import type { SpatialLayout } from "../types";
 import { fileConnections, type FileConnection } from "./fileConnections";
 import { nodeScaleReferenceOf, type NodeScaleReference } from "./forceGraphNodeScale";
@@ -58,15 +58,27 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
     nodes.push({ ...docNode });
     allowed.add(docNode.id);
   }
-  const pairs: FileConnection<SpatialLinkKind>[] = fileConnections(links);
-  pairs.push(...projectedDocs.links.map(link => ({
-    source: link.source,
-    target: link.target,
-    kind: link.kind,
-    count: link.referenceCount,
-    forward: link.referenceCount,
-    backward: 0
-  })));
+  const codeLinks = links.filter(link => link.kind !== "related-doc" && link.kind !== "cited-by");
+  const graphDocLinks = links.filter(link => link.kind === "related-doc" || link.kind === "cited-by");
+  const pairs: FileConnection<SpatialLinkKind>[] = fileConnections(codeLinks);
+  const docPairMap = new Map<string, FileConnection<SpatialLinkKind>>();
+  const addDocPair = (source: string, target: string, kind: "related-doc" | "cited-by", count: number): void => {
+    const key = `${kind}|${source}|${target}`;
+    const existing = docPairMap.get(key);
+    if (existing) {
+      existing.count += count;
+      existing.forward += count;
+    } else {
+      docPairMap.set(key, { source, target, kind, count, forward: count, backward: 0 });
+    }
+  };
+  for (const link of graphDocLinks) {
+    addDocPair(link.source, link.target, link.kind as "related-doc" | "cited-by", link.referenceCount ?? 1);
+  }
+  for (const link of projectedDocs.links) {
+    addDocPair(link.source, link.target, link.kind, link.referenceCount);
+  }
+  pairs.push(...docPairMap.values());
   if (layout === "structure") {
     const hubs = new Map<string, SpatialGraphNode>();
     const children = new Map<string, Set<string>>();
@@ -102,7 +114,7 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
       members.get(parent.directoryPath!)!.push(node.id);
       for (let path = parent.directoryPath!; ; path = parentDirectory(path)) {
         const hub = hubs.get(path)!;
-        if (node.archetype !== "related-doc") hub.directoryFileCount = (hub.directoryFileCount ?? 0) + 1;
+        if (!isDocumentArchetypeLike(node.archetype)) hub.directoryFileCount = (hub.directoryFileCount ?? 0) + 1;
         if (path === "") break;
       }
     }

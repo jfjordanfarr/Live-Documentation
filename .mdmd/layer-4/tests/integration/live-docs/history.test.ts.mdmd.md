@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history.test.ts`
-- File Bytes: 72823
-- Generated At: 2026-12-08T20:42:27.489Z
+- File Bytes: 72938
+- Generated At: 2026-12-08T22:32:20.640Z
 
 ## Authored
 ### Purpose
@@ -81,9 +81,3 @@ _No public symbols detected_
 - [`scripted-repository.git`](./scripted-repository.ts.mdmd.md#symbol-git)
 - `vitest` - `afterAll`, `beforeAll`, `describe`, `expect`, `it`, `vi`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

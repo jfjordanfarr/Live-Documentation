@@ -6,6 +6,7 @@ import process from "node:process";
 
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+  isDocumentArchetype,
   normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { hasMeaningfulAuthoredContent } from "@live-documentation/engine/live-docs/core";
@@ -281,7 +282,8 @@ function validateRelativeLinks(file: string, content: string, issues: LintIssue[
  * with no outbound and no inbound edge itself, the same set by a second computation).
  */
 function validateConnectivity(graph: LiveDocGraph, warnings: LintWarning[]): void {
-  const islands = fileGroups(graph).alone;
+  // Documents that nothing links are not dead code; skip them when warning about disconnected islands.
+  const islands = fileGroups(graph).alone.filter((id) => !isDocumentArchetype(graph.files[id]));
 
   if (islands.length === 0) {
     return;

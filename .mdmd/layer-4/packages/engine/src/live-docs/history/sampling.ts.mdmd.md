@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/sampling.ts`
 - File Bytes: 3511
-- Generated At: 2026-12-08T20:42:22.210Z
+- Generated At: 2026-12-08T22:05:35.987Z
 
 ## Authored
 ### Purpose
@@ -53,8 +53,3 @@ The indices of the changes the rule samples, ascending.
 - [`format.Sampling`](./format.ts.mdmd.md#symbol-sampling) (type-only)
 - [`versionControl.MainlineChange`](./versionControl.ts.mdmd.md#symbol-mainlinechange) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

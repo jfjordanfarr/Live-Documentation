@@ -25,11 +25,13 @@
 
 import path from "node:path";
 
+import { isDocumentArchetype } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { LiveDocSyntaxError, parseLiveDoc } from "@live-documentation/engine/live-docs/document";
 import { deriveLiveDocGraph, fileAt, linkTarget, type DocLocation, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { followLink, historyGit, spawnHistoryGit } from "@live-documentation/engine/live-docs/history/git";
 import { compareLinks, linksOf, type FileRows, type RowLink, type Rows } from "@live-documentation/engine/live-docs/history/rows";
 import type { Shape } from "@live-documentation/engine/live-docs/history/shape";
+import { excluded } from "@live-documentation/engine/live-docs/relatedDocs";
 
 /**
  * The graph of the Live Docs committed at a commit, read from git's object store: every file of the commit's tree under
@@ -161,9 +163,24 @@ export function leftOutAtHead(committed: LiveDocGraph, leftOut: ReadonlyMap<stri
  * @param textOf - The text the replayed rows name by an id.
  * @param notCompared - The files left out of the comparison ({@link leftOutAtHead}), with every link to or from them.
  */
-export function headDifferences(replayed: ReplayedMoment, committed: LiveDocGraph, textOf: (id: number) => string, notCompared: ReadonlySet<string> = new Set()): string[] {
+export function headDifferences(
+  replayed: ReplayedMoment,
+  committed: LiveDocGraph,
+  textOf: (id: number) => string,
+  notCompared: ReadonlySet<string> = new Set(),
+  bundleExclude: readonly string[] = []
+): string[] {
+  const bundleExcludedDocs = new Set<string>();
+  if (bundleExclude.length > 0) {
+    for (const file of Object.values(committed.files)) {
+      if (isDocumentArchetype(file) && excluded(file.codePath, bundleExclude)) {
+        bundleExcludedDocs.add(file.codePath);
+      }
+    }
+  }
+  const skipped = new Set([...notCompared, ...bundleExcludedDocs]);
   const differences: string[] = [];
-  const paths = new Set([...Object.keys(committed.files), ...replayed.rows.keys()].filter((file) => !notCompared.has(file)));
+  const paths = new Set([...Object.keys(committed.files), ...replayed.rows.keys()].filter((file) => !skipped.has(file)));
   for (const path of [...paths].sort(compare)) {
     const file = fileAt(committed.files, path);
     const rows = replayed.rows.get(path);
@@ -175,7 +192,7 @@ export function headDifferences(replayed: ReplayedMoment, committed: LiveDocGrap
       differences.push(`${path} has a committed doc and is not in the history's last step`);
       continue;
     }
-    const expected = wordsOfDoc(file, committed);
+    const expected = wordsOfDoc(file, committed, bundleExcludedDocs, bundleExclude);
     const actual = wordsOfRows(path, rows, replayed.shape, textOf);
     for (const field of Object.keys(expected) as Array<keyof FileWords>) {
       if (expected[field] !== actual[field]) {
@@ -183,7 +200,7 @@ export function headDifferences(replayed: ReplayedMoment, committed: LiveDocGrap
       }
     }
   }
-  const compared = (link: RowLink): boolean => !notCompared.has(link.from) && !notCompared.has(link.to);
+  const compared = (link: RowLink): boolean => !skipped.has(link.from) && !skipped.has(link.to);
   differences.push(...linkDifferences(linksOfGraph(committed).filter(compared), linksOf(replayed.rows).filter(compared)));
   return differences;
 }
@@ -208,7 +225,12 @@ type ReferenceWords = [role: string, parameter: string, type: string, array: boo
 const ROLE = { Returns: "returns", Parameters: "parameter", Extends: "extends", Implements: "implements", Constraints: "constraint" } as const;
 
 /** A committed doc's fields, read from the doc reader's model. */
-function wordsOfDoc(file: GraphFile, graph: LiveDocGraph): FileWords {
+function wordsOfDoc(
+  file: GraphFile,
+  graph: LiveDocGraph,
+  bundleExcludedDocs: ReadonlySet<string>,
+  bundleExclude: readonly string[]
+): FileWords {
   const symbols = file.symbols.map((symbol): SymbolWords => {
     const references: ReferenceWords[] = [];
     for (const line of symbol.references) {
@@ -222,13 +244,19 @@ function wordsOfDoc(file: GraphFile, graph: LiveDocGraph): FileWords {
     }
     return [symbol.name, symbol.slug ?? "", symbol.kind, [...symbol.flags], references, symbol.sections.map((section) => ({ title: section.title, body: [...section.body] }))];
   });
-  const dependencies = file.dependencies.map((line) => [
-    line.label,
-    line.qualifiers.includes("re-export") ? "re-export" : "import",
-    line.qualifiers.includes("type-only"),
-    line.qualifiers.find((qualifier) => qualifier === "contract" || qualifier === "configuration") ?? "",
-    line.symbols ?? []
-  ]);
+  const dependencies = file.dependencies
+    .filter((line) => {
+      if (bundleExcludedDocs.size === 0 || !line.link) return true;
+      const target = linkTarget(file.docPath, line.link, graph);
+      return !(target && bundleExcludedDocs.has(target.codePath));
+    })
+    .map((line) => [
+      line.label,
+      line.qualifiers.includes("re-export") ? "re-export" : "import",
+      line.qualifiers.includes("type-only"),
+      line.qualifiers.find((qualifier) => qualifier === "contract" || qualifier === "configuration") ?? "",
+      line.symbols ?? []
+    ]);
   const reExports = (file.reExports ?? []).map((entry) => {
     const origin = entry.from ? linkTarget(file.docPath, entry.from.link, graph) : undefined;
     return [entry.name, entry.slug ?? "", origin && graph.files[origin.codePath] ? origin.codePath : "", entry.from?.label ?? "", [...entry.flags]];
@@ -239,7 +267,11 @@ function wordsOfDoc(file: GraphFile, graph: LiveDocGraph): FileWords {
     symbols: JSON.stringify(symbols),
     dependencies: JSON.stringify(dependencies),
     reExports: JSON.stringify(reExports),
-    citedBy: JSON.stringify((file.citedBy ?? []).map((entry) => entry.label)),
+    citedBy: JSON.stringify(
+      (file.citedBy ?? [])
+        .filter((entry) => bundleExclude.length === 0 || !excluded(entry.label, bundleExclude))
+        .map((entry) => entry.label)
+    ),
     authored: JSON.stringify(file.authored)
   };
 }

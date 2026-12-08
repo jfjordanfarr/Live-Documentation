@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/discovery.test.ts`
-- File Bytes: 68414
-- Generated At: 2026-12-07T05:04:51.640Z
+- File Bytes: 69797
+- Generated At: 2026-12-08T22:05:35.744Z
 
 ## Authored
 ### Purpose

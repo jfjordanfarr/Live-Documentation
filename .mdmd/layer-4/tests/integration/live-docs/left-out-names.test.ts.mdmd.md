@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/left-out-names.test.ts`
 - File Bytes: 10985
-- Generated At: 2026-12-08T20:42:27.520Z
+- Generated At: 2026-12-08T22:05:41.120Z
 
 ## Authored
 ### Purpose
@@ -58,8 +58,3 @@ _No public symbols detected_
 - [`left-out-fixture.writeLeftOutFixture`](./left-out-fixture.ts.mdmd.md#symbol-writeleftoutfixture)
 - `vitest` - `afterAll`, `beforeAll`, `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

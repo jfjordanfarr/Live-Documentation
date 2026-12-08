@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeGrammars.ts`
 - File Bytes: 2329
-- Generated At: 2026-12-08T20:42:22.524Z
+- Generated At: 2026-12-08T22:05:36.294Z
 
 ## Authored
 ### Purpose
@@ -53,8 +53,3 @@ Registers {@link NODE_GRAMMAR_HOST} as the active tree-sitter grammar host for t
 - [`sourceText.throwIfMachineFailure`](./sourceText.ts.mdmd.md#symbol-throwifmachinefailure)
 - [`workspaceFiles.GrammarHost`](./workspaceFiles.ts.mdmd.md#symbol-grammarhost) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

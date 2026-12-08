@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/board.test.ts`
 - File Bytes: 6863
-- Generated At: 2026-12-07T05:04:51.443Z
+- Generated At: 2026-12-08T22:05:35.610Z
 
 ## Authored
 ### Purpose
@@ -30,8 +30,3 @@ _No public symbols detected_
 - [`board.renderBoard`](./board.ts.mdmd.md#symbol-renderboard)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/boards.mdmd.md`](../../../../../layer-3/boards.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

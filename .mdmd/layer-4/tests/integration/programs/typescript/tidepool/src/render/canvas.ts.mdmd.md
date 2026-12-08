@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/tidepool/src/render/canvas.ts`
 - File Bytes: 1011
-- Generated At: 2026-12-07T05:05:00.034Z
+- Generated At: 2026-12-08T22:05:42.071Z
 
 ## Authored
 ### Purpose
@@ -35,8 +35,3 @@ Paints the pool: sand, the water at its level, every creature, and the player's 
 - [`sprites.frameFor`](./sprites.ts.mdmd.md#symbol-framefor)
 - [`sprites.spriteSheet`](./sprites.ts.mdmd.md#symbol-spritesheet)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/programs/typescript/tidepool/docs/design.md`](../../../../../../../../../tests/integration/programs/typescript/tidepool/docs/design.md)
-<!-- LIVE-DOC:END Cited By -->

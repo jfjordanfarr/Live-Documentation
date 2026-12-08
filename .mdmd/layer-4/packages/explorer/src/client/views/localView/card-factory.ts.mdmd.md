@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- File Bytes: 94171
-- Generated At: 2026-12-08T20:42:24.038Z
+- File Bytes: 94360
+- Generated At: 2026-12-08T22:05:37.793Z
 
 ## Authored
 ### Purpose
@@ -149,7 +149,7 @@ The created card element
 
 #### `createClosedDirectory` {#symbol-createcloseddirectory}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L477)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L478)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `closed`: [`ClosedDirectory`](./branches.ts.mdmd.md#symbol-closeddirectory)
 
 ##### `createClosedDirectory` — Summary
@@ -166,14 +166,14 @@ file under it is at least encasing, so no wire ever reaches a closed box.
 
 #### `JoinedControlOptions` {#symbol-joinedcontroloptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L580)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L581)
 
 ##### `JoinedControlOptions` — Summary
 Inputs for a folder's Show/Fold connected-files control.
 
 #### `describeJoinedCounts` {#symbol-describejoinedcounts}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L594)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L595)
 - Parameters: `joined`: [`JoinedCounts`](./branches.ts.mdmd.md#symbol-joinedcounts)
 
 ##### `describeJoinedCounts` — Summary
@@ -181,7 +181,7 @@ Human-readable total and side-by-side breakdown for tooltips, ARIA labels, and t
 
 #### `createJoinedCounts` {#symbol-createjoinedcounts}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L613)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L614)
 - Parameters: `options`: [`JoinedControlOptions`](#symbol-joinedcontroloptions)
 
 ##### `createJoinedCounts` — Summary
@@ -191,7 +191,7 @@ unfold/fold icon, a clear English verb (`Show` / `Fold`), role-coloured dot + co
 
 #### `openConnectedPicker` {#symbol-openconnectedpicker}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L683)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L684)
 - Parameters: `trigger`: `HTMLButtonElement`
 
 ##### `openConnectedPicker` — Summary
@@ -201,7 +201,7 @@ every connected file onto the map.
 
 #### `drawClosedSkin` {#symbol-drawclosedskin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L836)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L837)
 
 ##### `drawClosedSkin` — Summary
 Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
@@ -210,14 +210,14 @@ initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
 
 #### `TAB_LIFT` {#symbol-tab_lift}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L849)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L850)
 
 ##### `TAB_LIFT` — Summary
 How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells.
 
 #### `drawTabs` {#symbol-drawtabs}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L911)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L912)
 
 ##### `drawTabs` — Summary
 The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
@@ -227,7 +227,7 @@ rounded outline without a step (the root's decision). The same outlines clip the
 
 #### `drawHeldLooks` {#symbol-drawheldlooks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L946)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L947)
 
 ##### `drawHeldLooks` — Summary
 The far looks' drawing of a skin with cells (2026-11-13): the cells are the look's other content beside the name, so
@@ -237,14 +237,14 @@ data-cells-<look>, "left top width height scale", the width and height in held u
 
 #### `HiddenCellActions` {#symbol-hiddencellactions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1016)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1017)
 
 ##### `HiddenCellActions` — Summary
 What a handle's marks do when pressed: a file's cell pins the file, a directory's skin opens the directory.
 
 #### `createRootUnsupported` {#symbol-createrootunsupported}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1043)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1044)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents)
 
 ##### `createRootUnsupported` — Summary
@@ -262,7 +262,7 @@ control above it, and the cells' line already fades past its width and keeps its
 
 #### `createHiddenCells` {#symbol-createhiddencells}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1097)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1098)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenCells` — Summary
@@ -276,7 +276,7 @@ whole line is held at the file names' size. What the marks are and do is {@link 
 
 #### `createHiddenField` {#symbol-createhiddenfield}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1134)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1135)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenField` — Summary
@@ -288,7 +288,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1455)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1456)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.
@@ -344,8 +344,3 @@ while keeping open air outside the cluster free for the directory handle beneath
 - [`types.ExplorerSymbolBinding`](../../../shared/types.ts.mdmd.md#symbol-explorersymbolbinding) (type-only)
 - [`types.ExplorerTypeReference`](../../../shared/types.ts.mdmd.md#symbol-explorertypereference) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -191,7 +191,7 @@ test("the keys walk the steps: a renamed file and its directory's hub keep their
   await expect(track(page)).toHaveAttribute("aria-valuenow", "0");
   await settled(page);
   await expect(panel(page).locator("h2")).toHaveText(commits[0].subject);
-  await expect(panel(page).locator(".history-step-note")).toHaveText("The beginning of what is known: 8 files and 8 wires.");
+  await expect(panel(page).locator(".history-step-note")).toHaveText("The beginning of what is known: 10 files and 8 wires.");
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-history-step", "0");
   const beginning = byId(await renderedNodes(page));
   expect(beginning.has("src/core/model.ts")).toBe(true);
@@ -278,13 +278,14 @@ test("deleted and created files are actionable at their own moments without inve
   await settled(page);
   await openHistory(page);
 
-  // Step 3: big.ts rewritten below the threshold is a death and a birth; huge.ts stands today.
+  // Step 3: big.ts rewritten below the threshold is a death and a birth; huge.ts and docs/later.md stand today.
   await stepTo(page, 3);
   await openStep(page);
   const born = group(page, "Created").locator("li");
-  await expect(born).toHaveCount(1);
-  await expect(born.locator("button")).toHaveText("huge.ts");
-  await expect(born).toContainText("implementation, 2 symbols");
+  await expect(born).toHaveCount(2);
+  const hugeRow = born.filter({ hasText: "huge.ts" });
+  await expect(hugeRow.locator("button")).toHaveText("huge.ts");
+  await expect(hugeRow).toContainText("implementation, 2 symbols");
   const dead = group(page, "Deleted").locator("li");
   await expect(dead).toHaveCount(1);
   await expect(dead.locator("button")).toHaveText("big.ts");
@@ -295,11 +296,11 @@ test("deleted and created files are actionable at their own moments without inve
   expect(at3.has("lib/huge.ts")).toBe(true);
   expect(at3.has("lib/big.ts")).toBe(false);
 
-  // Step 4: the legacy helper retired; its sphere leaves and its wire goes.
+  // Step 4: the legacy helper and its notes retired; their spheres leave and the wire goes.
   await stepTo(page, 4);
   await expect(panel(page).locator("h2")).toHaveText(commits[4].subject);
   await openStep(page);
-  await expect(group(page, "Deleted").locator("li button")).toHaveText("legacy.ts");
+  await expect(group(page, "Deleted").locator("li button")).toHaveText(["old-notes.md", "legacy.ts"]);
   await expect(group(page, "Wires removed").locator("li")).toHaveText(/src\/app\/main\.ts\s*to\s*lib\/legacy\.ts/);
   await closeStep(page);
   expect(byId(await renderedNodes(page)).has("lib/legacy.ts")).toBe(false);
@@ -307,7 +308,7 @@ test("deleted and created files are actionable at their own moments without inve
   // The created file's name pins it today, and the dialog closes so that it is seen.
   await stepTo(page, 3);
   await openStep(page);
-  await born.locator("button").click();
+  await hugeRow.locator("button").click();
   await expect(dialog(page)).toBeHidden();
   // The whole the control opened is retained beside it (2026-11-02): the root's row and the file's, in the tray's order.
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
@@ -491,16 +492,16 @@ test("a moment draws the documents its files' authored words linked to then, the
   await page.goto(entry("/samples/history/", { spatialLayout: "flow", openDirectories: new Set([""]), layout: { forceGraph: { updateEnergy: 0, groupWrappers: "off" } }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: true, showUnsupported: true } }));
   await settled(page);
   await openHistory(page);
-  const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(id => id.startsWith("related:")).sort();
+  const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(id => id.startsWith("related:") || /\.(?:md|markdown)$/iu.test(id)).sort();
 
   // The main file's doc links the design and a plan not yet written; the legacy helper's links its old notes.
   await stepTo(page, 0);
-  await expect.poll(documents).toEqual(["related:docs/design.md", "related:docs/old-notes.md"]);
+  await expect.poll(documents).toEqual(["docs/design.md", "docs/old-notes.md"]);
 
   // The plan is written at step 3, and only now counts.
   await stepTo(page, 3);
-  await expect.poll(documents).toEqual(["related:docs/design.md", "related:docs/later.md", "related:docs/old-notes.md"]);
-  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 2 files, 2 wires, 1 document link");
+  await expect.poll(documents).toEqual(["docs/design.md", "docs/later.md", "docs/old-notes.md"]);
+  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 3 files, 2 wires, 1 document link");
   await openStep(page);
   const linked = group(page, "Documents linked").locator("li");
   await expect(linked).toHaveCount(1);
@@ -508,9 +509,9 @@ test("a moment draws the documents its files' authored words linked to then, the
   await expect(linked.locator("button[data-read]")).toHaveText("later.md");
   await closeStep(page);
 
-  // Step 4: the legacy helper's link leaves with it, its notes deleted; the main file's doc drops the design.
+  // Step 4: the legacy helper's link leaves with it, its notes deleted; the main file's doc drops the design (docs/design.md remains as a file on disk).
   await stepTo(page, 4);
-  await expect.poll(documents).toEqual(["related:docs/later.md"]);
+  await expect.poll(documents).toEqual(["docs/design.md", "docs/later.md"]);
   await openStep(page);
   const unlinked = group(page, "Documents unlinked").locator("li");
   await expect(unlinked).toHaveCount(2);
@@ -875,11 +876,11 @@ test("the window's beginning is marked truncated and says why; the whole history
   await track(page).focus();
   await page.keyboard.press("Home");
   await settled(page);
-  await expect(panel(page).locator(".history-step-note")).toHaveText("The beginning of what is known: 8 files and 8 wires. The export carries the history from this commit on; what came before is not in it.");
+  await expect(panel(page).locator(".history-step-note")).toHaveText("The beginning of what is known: 11 files and 8 wires. The export carries the history from this commit on; what came before is not in it.");
   await expect(panel(page).locator(".history-step-counts")).toHaveCount(0);
   // The whole step at the base says the same, and lists nothing.
   await openStep(page);
-  await expect(dialog(page).locator(".history-step-note")).toHaveText("The beginning of what is known: 8 files and 8 wires. The export carries the history from this commit on; what came before is not in it.");
+  await expect(dialog(page).locator(".history-step-note")).toHaveText("The beginning of what is known: 11 files and 8 wires. The export carries the history from this commit on; what came before is not in it.");
   await expect(dialog(page).locator("details")).toHaveCount(0);
   await closeStep(page);
   // The lane and the ruler start after the band.

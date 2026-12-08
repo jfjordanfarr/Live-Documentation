@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/cargo.ts`
 - File Bytes: 8140
-- Generated At: 2026-12-08T20:42:21.238Z
+- Generated At: 2026-12-08T22:05:35.070Z
 
 ## Authored
 ### Purpose
@@ -77,8 +77,3 @@ Language adapter for Cargo manifests: the crate as a symbol, its dependencies, a
 - [`coreTypes.SourceAnalysisResult`](../coreTypes.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

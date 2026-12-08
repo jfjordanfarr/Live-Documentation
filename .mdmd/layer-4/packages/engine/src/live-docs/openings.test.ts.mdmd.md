@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/openings.test.ts`
 - File Bytes: 45051
-- Generated At: 2026-12-07T05:04:52.116Z
+- Generated At: 2026-12-08T22:05:36.072Z
 
 ## Authored
 ### Purpose
@@ -47,8 +47,3 @@ _No public symbols detected_
 - [`openings.sqlStringObjects`](./openings.ts.mdmd.md#symbol-sqlstringobjects-function)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/openings.mdmd.md`](../../../../../layer-3/openings.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

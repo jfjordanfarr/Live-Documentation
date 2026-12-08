@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/pathfind.ts`
 - File Bytes: 7785
-- Generated At: 2026-12-08T20:42:22.974Z
+- Generated At: 2026-12-08T22:05:36.744Z
 
 ## Authored
 ### Purpose
@@ -113,8 +113,3 @@ The path drawer leaves them out, so the bar counts them aloud.
 - [`types.ExplorerLinkPayload`](../shared/types.ts.mdmd.md#symbol-explorerlinkpayload) (type-only)
 - [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

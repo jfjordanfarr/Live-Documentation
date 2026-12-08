@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/csharp-advanced-symbols/src/Diagnostics/Extensions/WidgetExtensions.cs`
 - File Bytes: 450
-- Generated At: 2026-12-07T05:04:57.953Z
+- Generated At: 2026-12-08T22:05:40.738Z
 
 ## Authored
 ### Purpose
@@ -35,8 +35,3 @@ Provides helpers for flattening widget dependency graphs.
 - [`BaseWidget`](../BaseWidget.cs.mdmd.md#symbol-basewidget-class)
 - [`RenderContext`](../RenderContext.cs.mdmd.md#symbol-rendercontext-class)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md`](../../../../../../../../../tests/integration/fixtures/csharp-advanced-symbols/docs/symbol-scenarios.md)
-<!-- LIVE-DOC:END Cited By -->

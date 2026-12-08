@@ -6,7 +6,7 @@
 - Code Path: `.devcontainer/devcontainer.json`
 - Entry: tooling
 - File Bytes: 5774
-- Generated At: 2026-12-07T05:04:50.383Z
+- Generated At: 2026-12-08T22:05:34.701Z
 
 ## Authored
 ### Purpose
@@ -143,5 +143,6 @@ The development container this repository is worked on in: the Node 26 image, th
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`README`](./README.md.mdmd.md)
+- [`README`](../README.md.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->

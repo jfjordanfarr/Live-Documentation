@@ -6,7 +6,7 @@
 - Code Path: `scripts/oracle/index-fixture.ts`
 - Entry: command `oracle:index` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 12120
-- Generated At: 2026-12-08T20:42:25.612Z
+- Generated At: 2026-12-08T22:05:39.248Z
 
 ## Authored
 ### Purpose
@@ -80,8 +80,3 @@ _No public symbols detected_
 - [`scip-edges.readProjects`](./scip-edges.ts.mdmd.md#symbol-readprojects)
 - [`sources.sourceDigests`](./sources.ts.mdmd.md#symbol-sourcedigests)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

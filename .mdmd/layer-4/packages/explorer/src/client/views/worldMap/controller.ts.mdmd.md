@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/controller.ts`
 - File Bytes: 149271
-- Generated At: 2026-12-08T20:42:24.634Z
+- Generated At: 2026-12-08T22:05:38.365Z
 
 ## Authored
 ### Purpose
@@ -213,8 +213,3 @@ Synchronizes `html[data-world-sky]` so 2D doorway sunlight/moonlight tracks the 
 - [`way-down.wireEndsOf`](./way-down.ts.mdmd.md#symbol-wireendsof)
 - [`way-down.wireFilesOf`](./way-down.ts.mdmd.md#symbol-wirefilesof)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

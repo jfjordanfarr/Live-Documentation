@@ -97,7 +97,8 @@ export interface DocumentText {
 export function citingDocuments(documents: Iterable<DocumentText>, files: ReadonlySet<string>, location: DocLocation, exclude: readonly string[] = []): Map<string, string[]> {
   const cited = new Map<string, Set<string>>();
   for (const document of documents) {
-    if (!isMarkdownDocument(document.path) || excluded(document.path, exclude)) {
+    // A scanned Markdown file is already in `files` with first-class outbound edges in the graph; skip writing a duplicate `Cited By` entry.
+    if (!isMarkdownDocument(document.path) || files.has(document.path) || excluded(document.path, exclude)) {
       continue;
     }
     for (const link of markdownLinkTargets(document.text)) {

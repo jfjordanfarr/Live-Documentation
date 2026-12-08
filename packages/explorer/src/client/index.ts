@@ -385,7 +385,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // Use imported resolveLinkEndpoint and inferDefaultEntryNodeId from extracted modules
 
   const testCoverage = buildTestCoverageMap(graphData, resolveLinkEndpoint, currentNodesById);
-  const docCoverage = buildDocCoverageMap(relatedDocLinks);
+  const docCoverage = buildDocCoverageMap(graphData, resolveLinkEndpoint, currentNodesById, relatedDocLinks);
 
   const filterToggleCode = getInputById("filter-toggle-code");
   const filterToggleTests = getInputById("filter-toggle-tests");
@@ -686,7 +686,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const showDocs = state.filters.showDocs !== false;
     const wired = showDocs
       ? (wiredToWithDocs ??= adjacencyOf(withRelatedDocuments(graphData, relatedDocLinks).links))
-      : (wiredTo ??= adjacencyOf(graphData.links));
+      : (wiredTo ??= adjacencyOf(graphData.links.filter(link => link.kind !== "related-doc" && link.kind !== "cited-by")));
     return heldFiles(files.filter(file => nodesById.has(file)), file => [...wired.dependents(file), ...wired.dependencies(file)], least);
   };
 

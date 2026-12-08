@@ -70,6 +70,26 @@ describe("what a wire says", () => {
     expect(headText(words)).toBe("PaymentsContext.cs is used by PaymentService.cs, Refunds.cs, Ledger.cs +2");
     expect(sentence(words)).toBe("PaymentsContext.cs is used by PaymentService.cs, Refunds.cs, Ledger.cs +2: Orders, 5 references");
   });
+
+  it("names targeted headings or symbols on documentation wires while keeping file-level doc wires clean", () => {
+    const docNames: Record<string, string> = { "docs/guide.md": "guide.md", "docs/api.md": "api.md", "src/app.ts": "app.ts" };
+    const docNameOf = (id: string): string => docNames[id] ?? id;
+    const anchorEdge: LocalEdge = {
+      sourceId: "docs/guide.md",
+      targetId: "docs/api.md",
+      targetSymbol: "Error Handling (heading)",
+      kind: "related-doc",
+      direction: "outbound"
+    };
+    const fileLevelEdge: LocalEdge = {
+      sourceId: "docs/guide.md",
+      targetId: "src/app.ts",
+      kind: "cited-by",
+      direction: "outbound"
+    };
+    expect(sentence(wireWords([anchorEdge], docNameOf))).toBe("guide.md cites api.md: Error Handling (heading), 1 reference");
+    expect(sentence(wireWords([fileLevelEdge], docNameOf))).toBe("guide.md cites app.ts, 1 reference");
+  });
 });
 
 describe("the parts of the words", () => {

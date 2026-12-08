@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
 - File Bytes: 19667
-- Generated At: 2026-12-08T20:42:22.565Z
+- Generated At: 2026-12-08T22:05:36.330Z
 
 ## Authored
 ### Purpose
@@ -221,8 +221,3 @@ WebsitePanel (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
 - [`sourceText.decodeSourceText`](./sourceText.ts.mdmd.md#symbol-decodesourcetext)
 - [`sourceText.unmarkedUtf16`](./sourceText.ts.mdmd.md#symbol-unmarkedutf16)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../../layer-3/engine-and-hosts.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

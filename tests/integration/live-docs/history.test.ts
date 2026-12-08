@@ -166,12 +166,12 @@ describe("the history command over a scripted repository", () => {
     expect(steps[1].edgesRemoved).toEqual([]);
     expect(steps[2].renamed).toEqual([["src/app/view.ts", "src/app/screen.ts"]]);
     expect(steps[2].touched).toEqual(["src/app/main.ts"]);
-    expect(steps[3].born.map(([file]) => file)).toEqual(["lib/huge.ts"]);
+    expect(steps[3].born.map(([file]) => file)).toEqual(["docs/later.md", "lib/huge.ts"]);
     expect(steps[3].dead).toEqual(["lib/big.ts"]);
     expect(steps[3].renamed).toEqual([]);
     expect(steps[3].edgesAdded).toEqual([["src/app/main.ts", "lib/huge.ts", 1]]);
     expect(steps[3].edgesRemoved).toEqual([["src/app/main.ts", "lib/big.ts"]]);
-    expect(steps[4].dead).toEqual(["lib/legacy.ts"]);
+    expect(steps[4].dead).toEqual(["docs/old-notes.md", "lib/legacy.ts"]);
     expect(steps[4].edgesRemoved).toEqual([["src/app/main.ts", "lib/legacy.ts"]]);
     expect(steps[5].resized).toEqual([["src/engine/util.ts", 3]]);
     expect(steps[5].touched).toEqual([]);
@@ -528,8 +528,8 @@ describe("inspect's history questions", () => {
     expect(between).toMatchObject({
       kind: "between",
       answeredFrom: "shape",
-      born: ["lib/huge.ts"],
-      dead: ["lib/big.ts", "lib/legacy.ts"],
+      born: ["docs/later.md", "lib/huge.ts"],
+      dead: ["docs/old-notes.md", "lib/big.ts", "lib/legacy.ts"],
       renamed: [
         { from: "src/app/view.ts", to: "src/app/screen.ts" },
         { from: "src/core/model.ts", to: "src/engine/model.ts" },
@@ -556,8 +556,8 @@ describe("inspect's history questions", () => {
     // The words a person reads are Created and Deleted (the owner, 2026-10-26); the format's fields stay born and dead.
     const words = runInspect(repository, ["--between", commits[2], commits[4]]);
     expect(words.exitCode, words.stderr).toBe(0);
-    expect(words.stdout).toContain("Created: 1 file\n  lib/huge.ts");
-    expect(words.stdout).toContain("Deleted: 2 files\n  lib/big.ts\n  lib/legacy.ts");
+    expect(words.stdout).toContain("Created: 2 files\n  docs/later.md\n  lib/huge.ts");
+    expect(words.stdout).toContain("Deleted: 3 files\n  docs/old-notes.md\n  lib/big.ts\n  lib/legacy.ts");
     expect(words.stdout).not.toMatch(/\b(Born|Dead)\b/u);
   });
 

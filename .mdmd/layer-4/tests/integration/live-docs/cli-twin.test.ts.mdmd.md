@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/cli-twin.test.ts`
-- File Bytes: 31630
-- Generated At: 2026-12-08T20:42:27.375Z
+- File Bytes: 31773
+- Generated At: 2026-12-08T22:32:20.534Z
 
 ## Authored
 ### Purpose

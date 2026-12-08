@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/served-build.ts`
 - File Bytes: 6946
-- Generated At: 2026-12-07T05:04:57.662Z
+- Generated At: 2026-12-08T22:05:40.494Z
 
 ## Authored
 ### Purpose
@@ -102,8 +102,3 @@ The suite's first global setup: the bundles were built together and are current,
 - `node:fs` - `fs`
 - `node:path` - `path`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-2/internal-tooling.mdmd.md`](../../../layer-2/internal-tooling.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/powershell-oracle.test.ts`
 - File Bytes: 17144
-- Generated At: 2026-12-08T20:42:27.560Z
+- Generated At: 2026-12-08T22:05:41.156Z
 
 ## Authored
 ### Purpose
@@ -71,8 +71,3 @@ _No public symbols detected_
 - [`sources.sourcesDiffer`](../../../scripts/oracle/sources.ts.mdmd.md#symbol-sourcesdiffer)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

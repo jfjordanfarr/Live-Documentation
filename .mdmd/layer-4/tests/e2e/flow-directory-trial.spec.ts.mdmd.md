@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/flow-directory-trial.spec.ts`
-- File Bytes: 22785
-- Generated At: 2026-12-07T05:04:56.779Z
+- File Bytes: 22979
+- Generated At: 2026-12-08T23:19:07.489Z
 
 ## Authored
 ### Purpose

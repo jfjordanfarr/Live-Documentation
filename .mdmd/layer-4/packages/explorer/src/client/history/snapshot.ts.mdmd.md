@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/snapshot.ts`
-- File Bytes: 2870
-- Generated At: 2026-12-08T20:42:22.728Z
+- File Bytes: 3234
+- Generated At: 2026-12-08T22:05:36.504Z
 
 ## Authored
 ### Purpose
@@ -35,7 +35,7 @@ Pure-function module: no DOM.
 ### Public Symbols
 #### `snapshotGraphOf` {#symbol-snapshotgraphof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/history/snapshot.ts#L24)
+- Source: [source](../../../../../../../packages/explorer/src/client/history/snapshot.ts#L25)
 - Returns: [`ExplorerGraphPayload`](../../shared/types.ts.mdmd.md#symbol-explorergraphpayload)
 - Parameters: `shape`: [`Shape`](../../../../engine/src/live-docs/history/shape.ts.mdmd.md#symbol-shape)
 
@@ -44,7 +44,7 @@ The payload the views render, for the shape at one step.
 
 #### `relatedDocLinksOf` {#symbol-relateddoclinksof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/history/snapshot.ts#L60)
+- Source: [source](../../../../../../../packages/explorer/src/client/history/snapshot.ts#L66)
 - Returns: [`RelatedDocLink`](../../shared/staticExplorerData.ts.mdmd.md#symbol-relateddoclink)[]
 - Parameters: `shape`: [`Shape`](../../../../engine/src/live-docs/history/shape.ts.mdmd.md#symbol-shape)
 
@@ -55,6 +55,7 @@ the files cited then. The documents that cited a file at the step are not in the
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`liveDocumentationConfig.isDocumentArchetype`](../../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isdocumentarchetype)
 - [`Shape`](../../../../engine/src/live-docs/history/shape.ts.mdmd.md#symbol-shape) (type-only)
 - [`shape.edgeEnds`](../../../../engine/src/live-docs/history/shape.ts.mdmd.md#symbol-edgeends)
 - [`graph.documentedReferences`](../../shared/graph.ts.mdmd.md#symbol-documentedreferences)
@@ -63,8 +64,3 @@ the files cited then. The documents that cited a file at the step are not in the
 - [`types.ExplorerLinkPayload`](../../shared/types.ts.mdmd.md#symbol-explorerlinkpayload) (type-only)
 - [`types.ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

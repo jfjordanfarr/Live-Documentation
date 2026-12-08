@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/format.ts`
 - File Bytes: 15485
-- Generated At: 2026-12-08T20:42:22.130Z
+- Generated At: 2026-12-08T22:05:35.907Z
 
 ## Authored
 ### Purpose
@@ -273,9 +273,3 @@ What a sequence says of itself without its body, which the bundle's data carries
 - [`LiveDocumentationConfig`](../../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
 - [`words.WordsHead`](./words.ts.mdmd.md#symbol-wordshead) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

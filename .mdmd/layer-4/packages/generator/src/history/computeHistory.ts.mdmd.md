@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/computeHistory.ts`
-- File Bytes: 67608
-- Generated At: 2026-12-08T20:42:24.849Z
+- File Bytes: 67669
+- Generated At: 2026-12-08T22:32:18.040Z
 
 ## Authored
 ### Purpose
@@ -217,7 +217,7 @@ never shrinks the estimate a whole history was measured to need.
 
 #### `formatBytes` {#symbol-formatbytes}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/computeHistory.ts#L1220)
+- Source: [source](../../../../../../packages/generator/src/history/computeHistory.ts#L1226)
 
 ##### `formatBytes` — Summary
 A size in the units a person reads it in.
@@ -274,9 +274,3 @@ A size in the units a person reads it in.
 - [`regenerate`](./regenerate.ts.mdmd.md#symbol-regenerate)
 - [`regenerate.summaryPath`](./regenerate.ts.mdmd.md#symbol-summarypath)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

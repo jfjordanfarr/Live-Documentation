@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/discovery.oracle.test.ts`
-- File Bytes: 28203
-- Generated At: 2026-12-08T20:42:21.939Z
+- File Bytes: 28167
+- Generated At: 2026-12-08T22:05:35.724Z
 
 ## Authored
 ### Purpose

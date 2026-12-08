@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/bootstrap/landing.ts`
 - File Bytes: 1854
-- Generated At: 2026-12-08T20:42:22.601Z
+- Generated At: 2026-12-08T22:05:36.363Z
 
 ## Authored
 ### Purpose
@@ -59,8 +59,3 @@ The landing a graph's Entry lines decide.
 ### Dependencies
 - [`graph.LiveDocGraph`](../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

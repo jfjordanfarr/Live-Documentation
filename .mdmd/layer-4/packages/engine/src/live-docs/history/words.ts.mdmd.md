@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/words.ts`
 - File Bytes: 7392
-- Generated At: 2026-12-08T20:42:22.270Z
+- Generated At: 2026-12-08T22:05:36.046Z
 
 ## Authored
 ### Purpose
@@ -150,8 +150,3 @@ The text of an id in a part of the store.
 - [`sequence.momentAt`](./sequence.ts.mdmd.md#symbol-momentat)
 - [`sequence.rowsChangeAt`](./sequence.ts.mdmd.md#symbol-rowschangeat)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

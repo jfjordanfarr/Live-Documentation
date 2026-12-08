@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/scrubber.ts`
 - File Bytes: 28340
-- Generated At: 2026-12-08T20:42:22.721Z
+- Generated At: 2026-12-08T22:05:36.497Z
 
 ## Authored
 ### Purpose
@@ -123,9 +123,3 @@ Make the scrubber under its parent, hidden until synced.
 - [`icon-button.iconButton`](../panels/icon-button.ts.mdmd.md#symbol-iconbutton)
 - [`types.HistoryAxis`](../types.ts.mdmd.md#symbol-historyaxis) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

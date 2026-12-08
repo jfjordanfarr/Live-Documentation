@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/layout.ts`
 - File Bytes: 19501
-- Generated At: 2026-12-08T20:42:24.660Z
+- Generated At: 2026-12-08T22:05:38.389Z
 
 ## Authored
 ### Purpose
@@ -357,8 +357,3 @@ The value held within the bounds.
 - [`projection.project`](./projection.ts.mdmd.md#symbol-project)
 - [`projection.ring`](./projection.ts.mdmd.md#symbol-ring)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/world-map.mdmd.md`](../../../../../../../layer-3/world-map.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

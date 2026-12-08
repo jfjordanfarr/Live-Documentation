@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/relatedDocs.ts`
-- File Bytes: 6559
-- Generated At: 2026-12-08T20:42:22.355Z
+- File Bytes: 6729
+- Generated At: 2026-12-08T22:05:36.129Z
 
 ## Authored
 ### Purpose
@@ -106,7 +106,7 @@ other, or not at all.
 
 #### `excluded` {#symbol-excluded}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/relatedDocs.ts#L127)
+- Source: [source](../../../../../../packages/engine/src/live-docs/relatedDocs.ts#L128)
 
 ##### `excluded` — Summary
 Whether the configuration's bundle exclusions (`bundleExclude`) name a document, by its workspace-relative path.
@@ -120,8 +120,3 @@ Whether the configuration's bundle exclusions (`bundleExclude`) name a document,
 - [`graph.resolveDocLink`](./graph.ts.mdmd.md#symbol-resolvedoclink)
 - [`markdownLinks.readMarkdownLinks`](../tooling/markdownLinks.ts.mdmd.md#symbol-readmarkdownlinks)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

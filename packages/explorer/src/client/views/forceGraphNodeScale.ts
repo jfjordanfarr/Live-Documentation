@@ -13,6 +13,7 @@
  * @module forceGraphNodeScale
  */
 
+import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { ForceGraphTuning } from "../types";
 
 /** Directory hubs and hand-authored documents keep this constant volume in baseline units. */
@@ -52,9 +53,9 @@ export const DEFAULT_NODE_SCALE_CURVE: NodeScaleCurve = "envelope";
 /** Smooth ceiling above baseline radius (`1 + MAX_EXTRA_RADIUS_MULT` = 15x `nodeSize`, i.e. 60 units at `nodeSize = 4`). */
 const MAX_EXTRA_RADIUS_MULT = 14;
 
-/** Whether a node is a non-file marker (directory hub or hand-authored related document) sized at {@link NON_FILE_NODE_VALUE}. */
+/** Whether a node is a non-file marker (directory hub or document) sized at {@link NON_FILE_NODE_VALUE}. */
 function isFixedMarker(node: Pick<ScaleMeasurableNode, "directoryPath" | "archetype">): boolean {
-  return node.directoryPath !== undefined || node.archetype === "related-doc";
+  return node.directoryPath !== undefined || isDocumentArchetypeLike(node.archetype);
 }
 
 /** Validated non-negative finite symbol count for a node; hostile or missing values read as `0`. */

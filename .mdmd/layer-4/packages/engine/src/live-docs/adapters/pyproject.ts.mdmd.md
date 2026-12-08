@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/pyproject.ts`
 - File Bytes: 7908
-- Generated At: 2026-12-08T20:42:21.674Z
+- Generated At: 2026-12-08T22:05:35.482Z
 
 ## Authored
 ### Purpose
@@ -99,8 +99,3 @@ Language adapter for `pyproject.toml`: the distribution as a symbol, its require
 - [`coreTypes.SourceAnalysisResult`](../coreTypes.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

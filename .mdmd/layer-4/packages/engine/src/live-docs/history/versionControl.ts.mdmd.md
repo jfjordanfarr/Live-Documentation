@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/versionControl.ts`
 - File Bytes: 6138
-- Generated At: 2026-12-08T20:42:22.257Z
+- Generated At: 2026-12-08T22:05:36.033Z
 
 ## Authored
 ### Purpose
@@ -87,9 +87,3 @@ What the history command needs of a version control.
 ### Dependencies
 - [`format.CommitInfo`](./format.ts.mdmd.md#symbol-commitinfo) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

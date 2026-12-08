@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/tick-model.ts`
 - File Bytes: 12758
-- Generated At: 2026-12-08T20:42:22.754Z
+- Generated At: 2026-12-08T22:05:36.532Z
 
 ## Authored
 ### Purpose
@@ -171,9 +171,3 @@ The stop a coarse move reaches from a step: the next mark forward, the previous 
 - [`types.HistoryAxis`](../types.ts.mdmd.md#symbol-historyaxis) (type-only)
 - [`types.HistoryGranularity`](../types.ts.mdmd.md#symbol-historygranularity) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
-
-<!-- LIVE-DOC:BEGIN Cited By -->
-### Cited By
-- [`.mdmd/layer-3/architectural-decisions.mdmd.md`](../../../../../../layer-3/architectural-decisions.mdmd.md)
-- [`.mdmd/layer-3/change-over-time.mdmd.md`](../../../../../../layer-3/change-over-time.mdmd.md)
-<!-- LIVE-DOC:END Cited By -->

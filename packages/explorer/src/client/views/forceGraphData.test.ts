@@ -193,3 +193,36 @@ it("applies one identical exclusion rule across all five Display switches: Show 
   expect(fileAllowedByFilters("document", { ...allOn, showDocs: false })).toBe(false);
   expect(fileAllowedByFilters("document", allOn)).toBe(true);
 });
+
+it("preserves direction and kind for first-class document links without flipping endpoints alphabetically or duplicating related: nodes", () => {
+  const input: ExplorerGraphPayload = {
+    nodes: [
+      node("src/a.ts", 2),
+      { ...node("README.md", 3), archetype: "document" },
+      { ...node("docs/api.md", 2), archetype: "document" }
+    ],
+    links: [
+      { source: "README.md", target: "src/a.ts", kind: "cited-by", referenceCount: 2 },
+      { source: "README.md", target: "docs/api.md", kind: "related-doc", referenceCount: 1 },
+      { source: "src/a.ts", target: "docs/api.md", kind: "related-doc", referenceCount: 1 }
+    ],
+    stats: { nodes: 3, links: 3, references: 4, dependenciesOutsideScan: 0 }
+  };
+  // Even if relatedDocLinks also mentions README.md, no duplicate `related:README.md` is created.
+  const data = spatialGraphOf(input, () => true, [
+    { sourceId: "src/a.ts", targetPath: "README.md", direction: "cites" }
+  ], "structure");
+  expect(data.nodes.some(n => n.id.startsWith("related:"))).toBe(false);
+  const docLinks = data.links.filter(l => l.kind === "cited-by" || l.kind === "related-doc");
+  expect(docLinks).toEqual([
+    { source: "README.md", target: "src/a.ts", kind: "cited-by", count: 2, forward: 2, backward: 0 },
+    { source: "README.md", target: "docs/api.md", kind: "related-doc", count: 1, forward: 1, backward: 0 },
+    { source: "src/a.ts", target: "docs/api.md", kind: "related-doc", count: 1, forward: 1, backward: 0 },
+    { source: "src/a.ts", target: "README.md", kind: "related-doc", count: 1, forward: 1, backward: 0 }
+  ]);
+  // Directory hubs do not count first-class `document` files as code files.
+  const docsHub = data.nodes.find(n => n.id === directoryNodeId("docs"));
+  const rootHub = data.nodes.find(n => n.id === directoryNodeId(""));
+  expect(docsHub?.directoryFileCount).toBe(0);
+  expect(rootHub?.directoryFileCount).toBe(1);
+});
