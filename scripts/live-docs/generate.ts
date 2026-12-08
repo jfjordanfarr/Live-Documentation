@@ -13,6 +13,7 @@ import {
 import { lineSpansWords, NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
 import { compareText } from "@live-documentation/engine/tooling/compareText";
+import { readScan } from "@live-documentation/stored-form";
 
 import { generateLiveDocs, type LiveDocGeneratorResult } from "../../packages/generator/src/generator";
 import { gitIgnoresUnasked, invocationFolder, optionValue, packageVersion, readConfiguration, runCommand, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
@@ -360,6 +361,10 @@ async function main(): Promise<void> {
   });
 
   if (args.storedFormFile !== undefined && layer4Result.storedFormBytes !== undefined) {
+    const verified = await readScan(layer4Result.storedFormBytes);
+    if (!verified.ok) {
+      throw new Error(`Live Documentation wrote a stored form that its own reader refuses: ${verified.reason}`);
+    }
     const storedFormPath = typedPath(args.storedFormFile);
     const sizeText = formatBytes(layer4Result.storedFormBytes.byteLength);
     if (args.dryRun || args.check) {

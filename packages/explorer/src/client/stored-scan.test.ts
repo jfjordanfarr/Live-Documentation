@@ -39,14 +39,14 @@ function makeSampleScan(): Scan {
             kind: "function",
             flags: [],
             references: [
-              { role: "Returns", types: [{ name: "Config", link: "./config.ts.md#symbol-config" }] }
+              { role: "Returns", types: [{ name: "Config", to: "src/config.ts", toSymbol: "symbol-config" }] }
             ],
             sections: [{ title: "Summary", body: ["Starts the application."] }],
             documentation: []
           }
         ],
         dependencies: [
-          { label: "./config", link: "./config.ts.md", symbols: ["loadConfig"], qualifiers: [] }
+          { label: "./config", to: "src/config.ts", symbols: ["loadConfig"], qualifiers: [] }
         ]
       },
       {
@@ -231,7 +231,7 @@ describe("hydrateStoredScan", () => {
       entries: [],
       authored: "### Purpose\nA file.",
       symbols: [],
-      dependencies: i + 1 < count ? [{ label: `./f${String(i + 1).padStart(3, "0")}`, link: `f${String(i + 1).padStart(3, "0")}.ts.md`, qualifiers: [] }] : []
+      dependencies: i + 1 < count ? [{ label: `./f${String(i + 1).padStart(3, "0")}`, to: name(i + 1), qualifiers: [] }] : []
     }));
     const written = await writeScan({ head: { location: { root: ".live-documentation", baseLayer: "source", extension: ".md" }, scanner: "live-documentation 0.0.0", leftOut: [] }, files });
     expect(written.ok).toBe(true);

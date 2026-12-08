@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { StoredFile } from "@live-documentation/stored-form";
 
-import { checkLines, checkProcedures, resolveDocLink, strictFindings, type LineOracle, type ProcedureOracle } from "./expectations";
+import { checkLines, checkProcedures, strictFindings, type LineOracle, type ProcedureOracle } from "./expectations";
 
-function file(codePath: string, dependencies: Array<{ label: string; link?: string; symbols?: string[] }>): StoredFile {
+function file(codePath: string, dependencies: Array<{ label: string; to?: string; toSymbol?: string; symbols?: string[] }>): StoredFile {
   return { codePath, layer: 4, entries: [], authored: "", symbols: [], dependencies: dependencies.map((dependency) => ({ qualifiers: [], ...dependency })) };
 }
 
@@ -19,14 +19,9 @@ const oracle: ProcedureOracle = {
 };
 
 describe("checkProcedures", () => {
-  it("resolves a doc's link from the file's folder to the target's code path", () => {
-    expect(resolveDocLink("App/Orders", "../../Db/dbo.GetOrder.sql.md#symbol-dbogetorder")).toBe("Db/dbo.GetOrder.sql");
-    expect(resolveDocLink("", "Db/My%20Proc.sql.md")).toBe("Db/My Proc.sql");
-  });
-
   it("counts a call joined by name to a file that creates it, and breaks one that is not", () => {
     const verdict = checkProcedures(oracle, [
-      file("App/Data.cs", [{ label: "Db/dbo.GetOrder.sql", link: "../Db/dbo.GetOrder.sql.md#symbol-dbogetorder", symbols: ["dbo.GetOrder"] }, { label: "Gone", symbols: [] }]),
+      file("App/Data.cs", [{ label: "Db/dbo.GetOrder.sql", to: "Db/dbo.GetOrder.sql", toSymbol: "symbol-dbogetorder", symbols: ["dbo.GetOrder"] }, { label: "Gone", symbols: [] }]),
       file("App/Keys.cs", [])
     ]);
     expect(verdict).toMatchObject({ places: 4, joined: 1, leftAlone: 2, knownMisses: 0 });
@@ -35,13 +30,13 @@ describe("checkProcedures", () => {
 
   it("breaks a join for a string that names no procedure", () => {
     const keyed: ProcedureOracle = { repository: "made", sample: [oracle.sample[2]] };
-    const verdict = checkProcedures(keyed, [file("App/Keys.cs", [{ label: "Db/Traps.sql", link: "../Db/Traps.sql.md", symbols: ["dbo.OrderState"] }])]);
+    const verdict = checkProcedures(keyed, [file("App/Keys.cs", [{ label: "Db/Traps.sql", to: "Db/Traps.sql", symbols: ["dbo.OrderState"] }])]);
     expect(verdict.broken.map((place) => place.found)).toEqual(["joined to Db/Traps.sql"]);
   });
 
   it("says a known miss as a miss, and says when a known miss is joined", () => {
     const missed: ProcedureOracle = { ...oracle, sample: oracle.sample.slice(0, 2), knownMisses: [{ why: "through a lambda", ids: "all" }] };
-    const verdict = checkProcedures(missed, [file("App/Data.cs", [{ label: "x", link: "../Db/dbo.GetOrder.sql.md", symbols: ["GetOrder"] }])]);
+    const verdict = checkProcedures(missed, [file("App/Data.cs", [{ label: "x", to: "Db/dbo.GetOrder.sql", symbols: ["GetOrder"] }])]);
     expect(verdict).toMatchObject({ joined: 1, knownMisses: 1, knownMissesJoined: ["made-001"], broken: [], knownMissWhy: "through a lambda" });
   });
 });
@@ -74,11 +69,11 @@ describe("checkLines", () => {
 
   it("counts true lines held, false lines still drawn and no longer drawn, and expected lines still missing, and breaks a true line gone", () => {
     const verdict = checkLines(lines, [
-      file("Web/Page.aspx", [{ label: "Page.aspx", link: "Page.aspx.cs.md" }]),
+      file("Web/Page.aspx", [{ label: "Page.aspx", to: "Web/Page.aspx.cs" }]),
       file("Web/Page.aspx.cs", [{ label: "Orders" }]),
-      file("Db/Setup.sql", [{ label: "Setup.Orders", link: "Old/Setup.sql.md#symbol-orders" }]),
+      file("Db/Setup.sql", [{ label: "Setup.Orders", to: "Db/Old/Setup.sql", toSymbol: "symbol-orders" }]),
       file("Db/Upgrade.sql", []),
-      file("Lib/Orders.cs", [{ label: "Setup.GetOrder", link: "../Db/Setup.sql.md#symbol-getorder" }])
+      file("Lib/Orders.cs", [{ label: "Setup.GetOrder", to: "Db/Setup.sql", toSymbol: "symbol-getorder" }])
     ]);
     expect(verdict).toEqual({
       lines: 6,
@@ -94,7 +89,7 @@ describe("checkLines", () => {
   });
 
   it("does not take a line to another file of the same name in another folder for the line read", () => {
-    const verdict = checkLines({ ...lines, lines: [lines.lines[1]] }, [file("Web/Page.aspx.cs", [{ label: "Orders", link: "../Other/Orders.cs.md" }])]);
+    const verdict = checkLines({ ...lines, lines: [lines.lines[1]] }, [file("Web/Page.aspx.cs", [{ label: "Orders", to: "Other/Orders.cs" }])]);
     expect(verdict.broken).toHaveLength(1);
   });
 });

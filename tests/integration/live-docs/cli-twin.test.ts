@@ -18,7 +18,7 @@ import {
   type LeaveOutTotals
 } from "@live-documentation/engine/tooling/leaveOutModel";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
-import { graphOf, readScan } from "@live-documentation/stored-form";
+import { graphOf, LAYOUT_VERSION, readScan, textOf } from "@live-documentation/stored-form";
 
 import { BUILD_OUTPUT } from "../../../scripts/oracle/fixture";
 
@@ -262,11 +262,15 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       expect(fs.existsSync(path.join(copy, ".live-documentation"))).toBe(false);
       expect(fs.existsSync(outFpk)).toBe(true);
 
-      // Parse the binary stored form and verify files + edges.
+      // Parse the binary stored form and verify v2 layout + files + edges.
+      expect(LAYOUT_VERSION).toBe(2);
       const rawBytes = fs.readFileSync(outFpk);
-      const read = await readScan(new Uint8Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength));
+      const rawUint8 = new Uint8Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+      const read = await readScan(rawUint8);
       expect(read.ok, read.ok ? "" : read.reason).toBe(true);
       if (!read.ok) throw new Error(read.reason);
+      const text = await textOf(rawUint8);
+      expect(text.ok && text.value.startsWith(`[null,"format","fact-pack",${LAYOUT_VERSION}]\n`)).toBe(true);
 
       const scanGraph = graphOf(read.value);
       const keptPaths = Object.keys(scanGraph.files).sort();

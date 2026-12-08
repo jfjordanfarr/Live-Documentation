@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations.ts`
-- File Bytes: 10340
-- Generated At: 2026-12-07T05:04:56.306Z
+- File Bytes: 9523
+- Generated At: 2026-12-08T16:03:33.852Z
 
 ## Authored
 ### Purpose
@@ -38,18 +38,9 @@ A corpus's oracle of procedure places, with the misses the reader is known to ha
 ##### `ProcedureVerdict` — Summary
 What the scan did at each place, held to the oracle.
 
-#### `resolveDocLink` {#symbol-resolvedoclink}
-- Type: function
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L76)
-
-##### `resolveDocLink` — Summary
-The code path a dependency's link lands on. A link runs from one file's doc to another's, and a doc stands where
-its file does with `.md` after the name, so the link resolved from the file's folder, its anchor and `.md` taken
-off, is the target's code path.
-
 #### `LinePlace` {#symbol-lineplace}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L102)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L85)
 
 ##### `LinePlace` — Summary
 One line between two files of a corpus, read by hand in the source (2026-12-04, AI-Agent-Workspace/
@@ -62,21 +53,21 @@ AgentSessionHistory/2026/12/2026-12-04/Probes/wild-and-legacy/README.md):
 
 #### `LineOracle` {#symbol-lineoracle}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L112)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L95)
 
 ##### `LineOracle` — Summary
 A corpus's lines read by hand.
 
 #### `LineVerdict` {#symbol-lineverdict}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L120)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L103)
 
 ##### `LineVerdict` — Summary
 What the scan drew, held to the lines read by hand.
 
 #### `checkLines` {#symbol-checklines}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L137)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L120)
 - Returns: [`LineVerdict`](#symbol-lineverdict)
 - Parameters: `oracle`: [`LineOracle`](#symbol-lineoracle)
 
@@ -85,7 +76,7 @@ Holds a scan's stored form to a corpus's lines read by hand. A line is drawn whe
 
 #### `strictFindings` {#symbol-strictfindings}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L162)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L145)
 - Parameters: `corpora`: `ReadonlyArray`
 
 ##### `strictFindings` — Summary
@@ -94,7 +85,7 @@ drawn, as one line a person can read. Empty when every oracle holds. Known misse
 
 #### `checkProcedures` {#symbol-checkprocedures}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L172)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L155)
 - Returns: [`ProcedureVerdict`](#symbol-procedureverdict)
 - Parameters: `oracle`: [`ProcedureOracle`](#symbol-procedureoracle)
 

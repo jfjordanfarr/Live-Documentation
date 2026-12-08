@@ -18,10 +18,11 @@ import {
   type SymbolBlock,
   type TypeRef
 } from "@live-documentation/engine/live-docs/document";
-import type { DocLocation } from "@live-documentation/engine/live-docs/graph";
+import { linkTarget, type DocLocation } from "@live-documentation/engine/live-docs/graph";
 import {
   comparePaths,
   createWriter,
+  docPathOf,
   type ScanHead,
   type StoredDependency,
   type StoredDocumentation,
@@ -65,47 +66,94 @@ function isWellFormedUtf16(value: string): boolean {
 /**
  * Validates a relative link for storage in `@live-documentation/stored-form`.
  *
- * Returns `link` when it is a non-empty well-formed relative link containing no backslash, NUL, bidirectional control,
- * leading slash, or URI scheme / Windows drive prefix; otherwise returns `undefined` so callers omit it cleanly.
+ * Returns `link` when it is a non-empty well-formed relative link with no leading or trailing space, no ASCII C0
+ * control or DEL, no backslash, no bidirectional control, no leading slash, and no URI scheme / Windows drive prefix;
+ * otherwise returns `undefined` so callers omit it cleanly.
  */
 export function sanitizeStoredLink(link: string | undefined): string | undefined {
   if (typeof link !== "string" || link.length === 0) return undefined;
   if (!isWellFormedUtf16(link)) return undefined;
+  if (link.charCodeAt(0) === 0x20 || link.charCodeAt(link.length - 1) === 0x20) return undefined;
   if (link.startsWith("/") || link.includes("\\")) return undefined;
   if (URI_SCHEME_OR_DRIVE.test(link)) return undefined;
   for (let i = 0; i < link.length; i += 1) {
     const c = link.charCodeAt(i);
-    if (c === 0 || isBidiControl(c)) return undefined;
+    if (c <= 0x1f || c === 0x7f || c === 0x5c || isBidiControl(c)) return undefined;
   }
   return link;
 }
 
-function mapTypeRef(typeRef: TypeRef): StoredType {
+/** True when `value` is a plain relative workspace path accepted by `@live-documentation/stored-form`. */
+function isValidStoredPath(value: string): boolean {
+  if (value.length === 0 || !isWellFormedUtf16(value)) return false;
+  const c0 = value.charCodeAt(0);
+  if (c0 === 0x2f || c0 === 0x5c) return false;
+  if (value.length >= 2 && value.charCodeAt(1) === 0x3a && ((c0 >= 0x41 && c0 <= 0x5a) || (c0 >= 0x61 && c0 <= 0x7a))) return false;
+  if (
+    value.length >= 5
+    && (c0 | 0x20) === 0x66
+    && (value.charCodeAt(1) | 0x20) === 0x69
+    && (value.charCodeAt(2) | 0x20) === 0x6c
+    && (value.charCodeAt(3) | 0x20) === 0x65
+    && value.charCodeAt(4) === 0x3a
+  ) return false;
+  let start = 0;
+  for (let i = 0; i <= value.length; i += 1) {
+    const c = i < value.length ? value.charCodeAt(i) : 0x2f;
+    if (c === 0 || c === 0x5c || isBidiControl(c)) return false;
+    if (c !== 0x2f) continue;
+    const len = i - start;
+    if (
+      len === 0
+      || (len === 1 && value.charCodeAt(start) === 0x2e)
+      || (len === 2 && value.charCodeAt(start) === 0x2e && value.charCodeAt(start + 1) === 0x2e)
+    ) return false;
+    start = i + 1;
+  }
+  return true;
+}
+
+/** True when `value` is a symbol anchor slug accepted by `@live-documentation/stored-form`. */
+function isValidStoredAnchor(value: string): boolean {
+  if (value.length === 0 || !isWellFormedUtf16(value)) return false;
+  for (let i = 0; i < value.length; i += 1) {
+    const c = value.charCodeAt(i);
+    if (c <= 0x1f || c === 0x7f || c === 0x23 || isBidiControl(c)) return false;
+  }
+  return true;
+}
+
+type TargetResolver = (rawLink: string | undefined) => { to: string; toSymbol?: string } | undefined;
+
+function mapTypeRef(typeRef: TypeRef, resolveTarget: TargetResolver): StoredType {
   const out: StoredType = { name: typeRef.name };
-  const link = sanitizeStoredLink(typeRef.link);
-  if (link !== undefined) out.link = link;
+  const target = resolveTarget(typeRef.link);
+  if (target !== undefined) {
+    out.to = target.to;
+    if (target.toSymbol !== undefined) out.toSymbol = target.toSymbol;
+  }
   if (typeRef.array === true) out.array = true;
   if (typeRef.promise === true) out.promise = true;
   return out;
 }
 
-function mapReferenceLine(reference: ReferenceLine): StoredReference {
+function mapReferenceLine(reference: ReferenceLine, resolveTarget: TargetResolver): StoredReference {
   if (reference.role === "Parameters") {
     return {
       role: "Parameters",
       parameters: reference.parameters.map((parameter) => ({
         name: parameter.name,
-        types: parameter.types.map(mapTypeRef)
+        types: parameter.types.map((t) => mapTypeRef(t, resolveTarget))
       }))
     };
   }
   return {
     role: reference.role,
-    types: reference.types.map(mapTypeRef)
+    types: reference.types.map((t) => mapTypeRef(t, resolveTarget))
   };
 }
 
-function extractDocumentationReferences(symbol: SymbolBlock): StoredDocumentation[] {
+function extractDocumentationReferences(symbol: SymbolBlock, resolveTarget: TargetResolver): StoredDocumentation[] {
   const documentation: StoredDocumentation[] = [];
   for (const section of symbol.sections) {
     if (section.title !== LINKS_SECTION) continue;
@@ -114,22 +162,25 @@ function extractDocumentationReferences(symbol: SymbolBlock): StoredDocumentatio
       if (ref === undefined) continue;
       const entry: StoredDocumentation = { name: ref.name };
       if (ref.element !== undefined) entry.element = ref.element;
-      const link = sanitizeStoredLink(ref.link);
-      if (link !== undefined) entry.link = link;
+      const target = resolveTarget(ref.link);
+      if (target !== undefined) {
+        entry.to = target.to;
+        if (target.toSymbol !== undefined) entry.toSymbol = target.toSymbol;
+      }
       documentation.push(entry);
     }
   }
   return documentation;
 }
 
-function mapSymbol(symbol: SymbolBlock): StoredSymbol {
+function mapSymbol(symbol: SymbolBlock, resolveTarget: TargetResolver): StoredSymbol {
   const out: StoredSymbol = {
     name: symbol.name,
     kind: symbol.kind,
     flags: [...symbol.flags],
-    references: symbol.references.map(mapReferenceLine),
+    references: symbol.references.map((r) => mapReferenceLine(r, resolveTarget)),
     sections: symbol.sections.map((section) => ({ title: section.title, body: [...section.body] })),
-    documentation: extractDocumentationReferences(symbol)
+    documentation: extractDocumentationReferences(symbol, resolveTarget)
   };
   if (symbol.slug !== undefined) out.slug = symbol.slug;
   if (symbol.source !== undefined) {
@@ -151,15 +202,28 @@ function mapSymbol(symbol: SymbolBlock): StoredSymbol {
  * Converts a structured {@link LiveDoc} into a {@link StoredFile} record accepted by `@live-documentation/stored-form`.
  *
  * Maps every metadata, entry, symbol, type reference, `Links` documentation reference, dependency, `Cited By`, and
- * re-export field 1:1 while sanitizing links against absolute paths, backslashes, and URI schemes so the stored-form
- * writer never receives an invalid link. What each relative link names is derived deterministically by `linkNames`
- * in `@live-documentation/stored-form` from `head.location` and `codePath`.
+ * re-export field 1:1. Dependency, type, and documentation reference links are resolved to direct canonical target
+ * paths (`to`, optional `toSymbol`) via `linkTarget` so the v2 stored form stores no relative Markdown link strings for
+ * graph targets; display links (`entries`, `source`, `citedBy`, `reExports`) are sanitized so the stored-form writer
+ * never receives an invalid link.
  */
 export function liveDocToStoredFile(
   doc: LiveDoc,
-  _docPath?: string,
-  _location?: DocLocation
+  docPath?: string,
+  location?: DocLocation
 ): StoredFile {
+  const resolvedDocPath = docPath ?? (location !== undefined ? docPathOf(location, doc.codePath) : undefined);
+  const resolveTarget: TargetResolver = (rawLink) => {
+    const link = sanitizeStoredLink(rawLink);
+    if (link === undefined || resolvedDocPath === undefined || location === undefined) return undefined;
+    const target = linkTarget(resolvedDocPath, link, location);
+    if (target === undefined || !isValidStoredPath(target.codePath)) return undefined;
+    if (target.anchor !== undefined && isValidStoredAnchor(target.anchor)) {
+      return { to: target.codePath, toSymbol: target.anchor };
+    }
+    return { to: target.codePath };
+  };
+
   const entries: StoredEntry[] = doc.entries.map((entry) => {
     const out: StoredEntry = { reason: entry.reason };
     if (entry.symbol !== undefined) {
@@ -181,8 +245,11 @@ export function liveDocToStoredFile(
       label: dependency.label,
       qualifiers: [...dependency.qualifiers]
     };
-    const link = sanitizeStoredLink(dependency.link);
-    if (link !== undefined) out.link = link;
+    const target = resolveTarget(dependency.link);
+    if (target !== undefined) {
+      out.to = target.to;
+      if (target.toSymbol !== undefined) out.toSymbol = target.toSymbol;
+    }
     if (dependency.symbols !== undefined) out.symbols = [...dependency.symbols];
     return out;
   });
@@ -192,7 +259,7 @@ export function liveDocToStoredFile(
     layer: doc.layer,
     entries,
     authored: doc.authored,
-    symbols: doc.symbols.map(mapSymbol),
+    symbols: doc.symbols.map((s) => mapSymbol(s, resolveTarget)),
     dependencies
   };
 

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.test.ts`
-- File Bytes: 48738
-- Generated At: 2026-12-07T05:04:55.542Z
+- File Bytes: 53189
+- Generated At: 2026-12-08T16:03:33.368Z
 
 ## Authored
 ### Purpose
@@ -28,21 +28,24 @@ _No public symbols detected_
 - `node:vm`
 - `node:zlib` - `deflateRawSync`, `inflateRawSync`
 - [`storedForm.CHUNK`](../src/storedForm.ts.mdmd.md#symbol-chunk)
+- [`storedForm.LAYOUT_VERSION`](../src/storedForm.ts.mdmd.md#symbol-layout_version)
 - [`storedForm.SIGNATURE`](../src/storedForm.ts.mdmd.md#symbol-signature)
 - [`storedForm.Scan`](../src/storedForm.ts.mdmd.md#symbol-scan) (type-only)
 - [`storedForm.StoredFile`](../src/storedForm.ts.mdmd.md#symbol-storedfile) (type-only)
 - [`storedForm.bytesOfText`](../src/storedForm.ts.mdmd.md#symbol-bytesoftext)
 - [`storedForm.comparePaths`](../src/storedForm.ts.mdmd.md#symbol-comparepaths)
 - [`storedForm.createWriter`](../src/storedForm.ts.mdmd.md#symbol-createwriter)
+- [`storedForm.docLinkOf`](../src/storedForm.ts.mdmd.md#symbol-doclinkof)
 - [`storedForm.graphOf`](../src/storedForm.ts.mdmd.md#symbol-graphof)
-- [`storedForm.linkNames`](../src/storedForm.ts.mdmd.md#symbol-linknames)
 - [`storedForm.openScan`](../src/storedForm.ts.mdmd.md#symbol-openscan)
 - [`storedForm.readScan`](../src/storedForm.ts.mdmd.md#symbol-readscan)
 - [`storedForm.resumeFrom`](../src/storedForm.ts.mdmd.md#symbol-resumefrom)
 - [`storedForm.scanOfText`](../src/storedForm.ts.mdmd.md#symbol-scanoftext)
+- [`storedForm.textLinesOfScan`](../src/storedForm.ts.mdmd.md#symbol-textlinesofscan)
 - [`storedForm.textOf`](../src/storedForm.ts.mdmd.md#symbol-textof)
 - [`storedForm.textOfScan`](../src/storedForm.ts.mdmd.md#symbol-textofscan)
 - [`storedForm.writeScan`](../src/storedForm.ts.mdmd.md#symbol-writescan)
+- [`storedForm.writeTextLines`](../src/storedForm.ts.mdmd.md#symbol-writetextlines)
 - [`testScans.everyFact`](./testScans.ts.mdmd.md#symbol-everyfact)
 - [`testScans.random`](./testScans.ts.mdmd.md#symbol-random)
 - [`testScans.seededScan`](./testScans.ts.mdmd.md#symbol-seededscan)

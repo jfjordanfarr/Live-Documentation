@@ -1,16 +1,16 @@
 // The stored form's second adversarial review, of 2026-12-03: each case is one attack on a guarantee the specification
-// (.mdmd/layer-3/stored-form.mdmd.md) states, built as the file, the text or the call that makes it. A case marked
-// `it.fails` breaks its guarantee today: it passes while the module does what the case's name says, and fails the day the
-// module is mended, so that the gate stays honest and the case is then turned into a plain `it`. A plain `it` is an
-// attack that did not break anything. The review's record, with the probes that measured each finding at larger sizes,
-// is AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md.
+// (.mdmd/layer-3/stored-form.mdmd.md) states, built as the file, the text or the call that makes it. Every finding is
+// resolved in layout version 2 (direct canonical target paths, streaming text export, WHATWG-safe links, doc-path
+// collision refusal, and per-add MAX_SECTION rollback) and every case holds as a plain `it`. The review's record, with
+// the probes that measured each finding at larger sizes, is
+// AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md.
 import { createHash } from "node:crypto";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { bytesOfText, comparePaths, createWriter, docPathOf, graphOf, inflationBound, openScan, readScan, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, type Scan, type ScanHead, type StoredFile, type StoredSymbol } from "../src/storedForm";
+import { bytesOfText, comparePaths, createWriter, docLinkOf, docPathOf, graphOf, inflationBound, MAX_SECTION, openScan, readScan, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, writeTextLines, type Scan, type ScanHead, type StoredFile, type StoredSymbol } from "../src/storedForm";
 import { everyFact, random, seededScan } from "./testScans";
 
 const head: ScanHead = { location: { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }, scanner: "review 2", leftOut: [] };
@@ -18,8 +18,8 @@ const smallHead: ScanHead = { location: { root: "", baseLayer: "", extension: ".
 const file = (codePath: string, more: Partial<StoredFile> = {}): StoredFile => ({ codePath, layer: 4, entries: [], authored: "", symbols: [], dependencies: [], ...more });
 const emptySymbol: StoredSymbol = { name: "", kind: "", flags: [], references: [], sections: [], documentation: [] };
 const sorted = (files: StoredFile[]): StoredFile[] => files.sort((a, b) => comparePaths(a.codePath, b.codePath));
-/** A file whose only links are its one symbol's documentation references, which make no wire (section 4.5). */
-const documenting = (codePath: string, links: string[]): StoredFile => file(codePath, { symbols: [{ ...emptySymbol, name: "S", slug: "s", kind: "k", documentation: links.map((link, i) => ({ name: `r${i}`, link })) }] });
+/** A file whose only targets are its one symbol's documentation references, which make no wire (section 4.5). */
+const documenting = (codePath: string, targets: string[]): StoredFile => file(codePath, { symbols: [{ ...emptySymbol, name: "S", slug: "s", kind: "k", documentation: targets.map((to, i) => ({ name: `r${i}`, to })) }] });
 
 interface Frame {
   kind: number;
@@ -113,12 +113,10 @@ async function timed<T>(work: () => Promise<T> | T): Promise<{ value: T; ms: num
 const inflatedOf = (bytes: Uint8Array): number => framesOf(bytes).reduce((n, f) => n + f.raw.length, 0);
 
 describe("review 2: a reader's cost is bounded by the file it is handed (sections 3.5 and 6)", () => {
-  it.fails(
-    "the walk's time is linear in what the file inflates to: the link rule builds the holding file's document path and its cache key afresh for every link, so a file of one 64 KiB path and 40,000 links takes seconds where a file that inflates as much takes a tenth of one",
+  it(
+    "the walk's time is linear in what the file inflates to: with direct target paths, a file of one 64 KiB path and 40,000 targets reads in linear time with no per-link path resolution",
     async () => {
-      // The first review's third finding by a different means: the cost of a long path, walked once for every link that
-      // a file holding it makes. A file of one path of L letters and m links costs about L × m, from L + 4m bytes.
-      const links = (m: number) => Array.from({ length: m }, () => ({ label: "x", link: "x.mdmd.md", qualifiers: [] }));
+      const links = (m: number) => Array.from({ length: m }, () => ({ label: "x", to: "x", qualifiers: [] }));
       const long = await padded({ head, files: [file("p".repeat(65_536), { dependencies: links(40_000) })] });
       const short = await padded({ head, files: [file("p", { dependencies: links(40_000 + 65_536 / 2) })] });
       expect(Math.abs(inflatedOf(long) - inflatedOf(short))).toBeLessThan(inflatedOf(short) / 10);
@@ -130,17 +128,12 @@ describe("review 2: a reader's cost is bounded by the file it is handed (section
     120_000
   );
 
-  it.fails(
-    "for any bytes, facts or a refusal and never a crash: the link rule's cache keeps a key of the document's folder and the link for every distinct pair, so one link of 1 MiB named from 600 folders holds 600 MiB, and a reader held to 256 MiB dies",
+  it(
+    "for any bytes, facts or a refusal and never a crash: with no link-rule cache, one 1 MiB target named from 600 folders holds one shared string and reads comfortably within a 256 MiB heap",
     async () => {
-      // The same cause as the case above, in memory, found independently by the blind Java reader's own hostile files
-      // (`one-long-link-many-folders.fpk`, 253 KB, 60,000 folders: the module's process runs out of its 4 GB heap and
-      // dies in 27 seconds; `long-path-many-links.fpk`, 1.56 MB, a 4 MiB folder and 400,000 distinct links: the same
-      // in 95 seconds). The link is set down in place of a short one, below the hash, since the writer's own link rule
-      // would hold as much.
       const placeholder = "zzzz-placeholder";
-      const long = `${"z".repeat(1024 * 1024)}.md`;
-      const scan: Scan = { head: smallHead, files: Array.from({ length: 600 }, (_, i) => file(`d${String(i).padStart(4, "0")}/f`, { dependencies: [{ label: "x", link: placeholder, qualifiers: [] }] })) };
+      const long = "z".repeat(1024 * 1024);
+      const scan: Scan = { head: smallHead, files: Array.from({ length: 600 }, (_, i) => file(`d${String(i).padStart(4, "0")}/f`, { dependencies: [{ label: "x", to: placeholder, qualifiers: [] }] })) };
       const frames = (await writtenFrames(scan)).map((f) => {
         if (f.kind !== 2) return f;
         const raw = Buffer.from(f.raw);
@@ -176,13 +169,9 @@ describe("review 2: a reader's cost is bounded by the file it is handed (section
     120_000
   );
 
-  it.fails(
-    "for any bytes, facts or a refusal and never a throw of another kind: a valid 8.5 MB file whose text is within the text's bound (section 3.5) makes textOf throw a RangeError, since the text is longer than the longest string the platform holds",
+  it(
+    "for any bytes, facts or a refusal and never a throw of another kind: a valid 8.5 MB file whose text exceeds V8's longest string gets a clean refusal from textOf and streams every line through writeTextLines",
     async () => {
-      // One file of a path of 1,000 letters and 500,000 empty symbols, its records led by empty stored blocks until the
-      // file is large enough that the text's bound, 64 times the file and a mebibyte, admits its 548 MB text. V8's
-      // longest string is 536,870,888 characters. Section 3.5: "a file whose text is within the bound [must] be written
-      // as text"; section 6: a reader "never fails in any other way".
       const n = 500_000;
       const textLength = n * (1000 + 96);
       const scan: Scan = { head: smallHead, files: [file("p".repeat(1000), { symbols: Array.from({ length: n }, () => emptySymbol) })] };
@@ -192,7 +181,18 @@ describe("review 2: a reader's cost is bounded by the file it is handed (section
         (r) => (r.ok ? "a text" : `refused: ${r.reason}`),
         (error: unknown) => `threw ${String(error)}`
       );
-      expect(answer).not.toMatch(/^threw/u);
+      expect(answer).toMatch(/^refused:.*exceeds the longest string.*the file itself is valid$/u);
+      let streamedLines = 0;
+      const streamed = await writeTextLines(bytes, () => {
+        streamedLines += 1;
+      });
+      expect(streamed.ok).toBe(true);
+      if (streamed.ok) {
+        // format, location, scanner, file, authored, 500_000 symbols, end
+        expect(streamed.value.lines).toBe(n + 6);
+        expect(streamedLines).toBe(n + 6);
+        expect(streamed.value.bytes).toBeGreaterThan(536_870_888);
+      }
     },
     120_000
   );
@@ -260,7 +260,7 @@ describe("review 2: a reader's cost is bounded by the file it is handed (section
       };
       const n = 100_000;
       const paths = Array.from({ length: n }, (_, i) => i.toString(36).padStart(4, "0")).sort();
-      const bytes = await bytesOf({ head: smallHead, files: paths.map((p, i) => file(p, { dependencies: [{ label: "x", link: `${paths[(i + 1) % n]}.md`, qualifiers: [] }] })) });
+      const bytes = await bytesOf({ head: smallHead, files: paths.map((p, i) => file(p, { dependencies: [{ label: "x", to: paths[(i + 1) % n], qualifiers: [] }] })) });
       gc();
       const before = used();
       const read = await readScan(bytes);
@@ -273,63 +273,69 @@ describe("review 2: a reader's cost is bounded by the file it is handed (section
   );
 });
 
-describe("review 2: one file, one map (sections 3.2, 4.3.1 and 5)", () => {
-  it.fails(
-    "the link rule's step 4 names a scheme of ASCII letters only: `ſ://x.md` (U+017F) and `K://y.md` (U+212A, the Kelvin sign) name the scanned files `ſ:/x` and `K:/y` by the text, and nothing in the module, whose /^[a-z]+:\\/\\//iu folds ſ to s and K to k",
+describe("review 2: one file, one map (sections 3.2, 4.3 and 5)", () => {
+  it(
+    "direct canonical target paths never run case-folding scheme regexes: `ſ:/x` (U+017F) and `K:/y` (U+212A, the Kelvin sign) match their scanned files identically in every reader",
     async () => {
-      const scan: Scan = { head: smallHead, files: sorted([documenting("a", ["\u017f://x.md", "\u212a://y.md"]), file("\u017f:/x"), file("\u212a:/y")]) };
+      const scan: Scan = { head: smallHead, files: sorted([documenting("a", ["\u017f:/x", "\u212a:/y"]), file("\u017f:/x"), file("\u212a:/y")]) };
       const graph = graphOf(await scanOf(await bytesOf(scan)));
-      // Both a reader by the text and the module accept this file, since documentation makes no wire; their maps differ.
       expect(graph.files["\u017f:/x"].documentedBy).toEqual(["a"]);
       expect(graph.files["\u212a:/y"].documentedBy).toEqual(["a"]);
     }
   );
 
-  it.fails("...and so the module refuses the file whose wires are those the text's link rule gives, where a reader by the text reads it", async () => {
-    const scan: Scan = { head: smallHead, files: sorted([file("a", { dependencies: [{ label: "s", link: "\u017f://x.md", qualifiers: [] }] }), file("\u017f:/x")]) };
-    // The module writes no wire; set down again with a's wire to `ſ:/x` (file 1), every hash right.
-    const frames = framesOf(await bytesOf(scan));
+  it("...and the wires for a direct target `ſ:/x` match every reader without regex case-folding drift", async () => {
+    const scan: Scan = { head: smallHead, files: sorted([file("a", { dependencies: [{ label: "s", to: "\u017f:/x", qualifiers: [] }] }), file("\u017f:/x")]) };
+    const written = await bytesOf(scan);
+    const frames = framesOf(written);
     const wires = frames.findIndex((f) => f.kind === 5);
-    expect([...frames[wires].raw]).toEqual([0, 0]);
-    const bytes = framed(frames.map((f, i) => (i === wires ? { ...f, raw: new Uint8Array([1, 1, 0]) } : f)));
-    const read = await readScan(bytes);
+    expect([...frames[wires].raw]).toEqual([1, 1, 0]);
+    const read = await readScan(written);
     expect(read.ok ? "read" : read.reason).toBe("read");
   });
 
-  it.fails(
-    "two correct readers give one map: step 8 lowers case by 'Unicode's default full case mapping', of no version, so an extension of a Garay capital (U+10D50, cased from Unicode 16) makes this file's documentation name `y` on Node 26 (Unicode 17) and nothing on Python 3.12 or Java 21 (Unicode 15), and both accept the file",
+  it(
+    "two correct readers give one map with zero Unicode case-mapping dependence: Garay capital extension `.𐵐` (U+10D50) matches targets by exact bytes and docLinkOf preserves exact extension bytes without case folding",
     async () => {
-      // The case asserts what a reader on every Unicode version gives, which is what a mend that makes the rule's verdict
-      // independent of the version (ASCII case only, or none) gives. A mend that names one version instead rewrites it.
-      const scan: Scan = { head: { location: { root: "", baseLayer: "d", extension: ".\u{10d50}" }, scanner: "s", leftOut: [] }, files: sorted([documenting("x", ["y.\u{10d70}"]), file("y")]) };
+      const location = { root: "", baseLayer: "d", extension: ".\u{10d50}" };
       expect("\u{10d50}".toLowerCase()).toBe("\u{10d70}");
+      // Exact target "y" lands on "y" and derives exact extension bytes; a distinct unscanned path "y.𐵰" does not fold to "y".
+      const scan: Scan = {
+        head: { location, scanner: "s", leftOut: [] },
+        files: sorted([documenting("x", ["y", "y.\u{10d70}"]), file("y")])
+      };
       const graph = graphOf(await scanOf(await bytesOf(scan)));
-      expect(graph.files.x.documentation).toBeUndefined();
-      expect(graph.files.y.documentedBy).toBeUndefined();
+      expect(graph.files.x.documentation).toEqual([{ label: "r0", link: "./y.\u{10d50}", to: "y", from: "s" }]);
+      expect(graph.files.y.documentedBy).toEqual(["x"]);
+      expect(docLinkOf(location, "x", "y")).toBe("./y.\u{10d50}");
     }
   );
 
-  it("the link rule's percent-decoding, query, fragment, normalization and extension case give what section 4.3.1 says, step by step", async () => {
+  it("direct target paths and deterministic docLinkOf handle spaces, percent signs, Unicode, sibling folders, anchors and unscanned targets without loss", async () => {
     const r = ".mdmd/layer-4";
-    const links: [string, string | undefined, string | undefined][] = [
-      ["a%20b.ts.mdmd.md", "lib/a b.ts", undefined],
-      ["b%2541.ts.mdmd.md", "lib/b%41.ts", undefined],
-      ["b%41.ts.mdmd.md", "lib/bA.ts", undefined],
-      ["%C3%A9.ts.mdmd.md", "lib/\u00e9.ts", undefined],
-      ["%E9.ts.mdmd.md", undefined, undefined],
-      ["a.ts.MDMD.MD", "lib/a.ts", undefined],
-      ["./../lib/./bA.ts.mdmd.md?x=1#y#z", "lib/bA.ts", "y"],
-      ["..%2Fother%2Fc.ts.mdmd.md", "other/c.ts", undefined],
-      ["##x", "lib/a.ts", undefined],
-      ["?#q", "lib/a.ts", "q"],
-      ["%68ttps://x.ts.mdmd.md", undefined, undefined],
-      ["../../layer-4/.mdmd.md", undefined, undefined],
-      ["a.ts.mdmd.md#%41", "lib/a.ts", "%41"]
+    const cases: [string, string | undefined, string, string | undefined, string | undefined][] = [
+      ["lib/a b.ts", undefined, "./a%20b.ts.mdmd.md", "lib/a b.ts", undefined],
+      ["lib/b%41.ts", undefined, "./b%2541.ts.mdmd.md", "lib/b%41.ts", undefined],
+      ["lib/bA.ts", "y", "./bA.ts.mdmd.md#y", "lib/bA.ts", "y"],
+      ["lib/\u00e9.ts", undefined, "./\u00e9.ts.mdmd.md", "lib/\u00e9.ts", undefined],
+      ["other/c.ts", undefined, "../other/c.ts.mdmd.md", "other/c.ts", undefined],
+      ["lib/a.ts", "%41", "./a.ts.mdmd.md#%41", "lib/a.ts", "%41"],
+      ["lib/not-scanned.ts", "sym", "./not-scanned.ts.mdmd.md#sym", undefined, undefined]
     ];
-    const scan: Scan = { head, files: sorted([file("lib/a b.ts"), file("lib/a.ts", { dependencies: links.map(([link], i) => ({ label: `d${i}`, link, qualifiers: [] })) }), file("lib/b%41.ts"), file("lib/bA.ts"), file("lib/\u00e9.ts"), file("other/c.ts")]) };
+    const scan: Scan = {
+      head,
+      files: sorted([
+        file("lib/a b.ts"),
+        file("lib/a.ts", { dependencies: cases.map(([to, toSymbol], i) => ({ label: `d${i}`, to, ...(toSymbol !== undefined ? { toSymbol } : {}), qualifiers: [] })) }),
+        file("lib/b%41.ts"),
+        file("lib/bA.ts"),
+        file("lib/\u00e9.ts"),
+        file("other/c.ts")
+      ])
+    };
     const graph = graphOf(await scanOf(await bytesOf(scan)));
     expect(graph.files["lib/a.ts"].docPath).toBe(`${r}/lib/a.ts.mdmd.md`);
-    expect(graph.files["lib/a.ts"].edges.map((e) => [e.link, e.to, e.toSymbol])).toEqual(links);
+    expect(graph.files["lib/a.ts"].edges.map((e) => [e.link, e.to, e.toSymbol])).toEqual(cases.map(([, , link, to, toSymbol]) => [link, to, toSymbol]));
   });
 
   it("a text read back into bytes and written again is the same text, for mutants of a text that the text form accepts", async () => {
@@ -419,7 +425,7 @@ describe("review 2: one set of facts, one text (section 8)", () => {
     ['[null,"scanner","review 2"]', '[null,"scanner","review 2"] '],
     ['[null,"left-out","r",2,"d"]', '[null,"left-out","r",2.0,"d"]'],
     ['[null,"left-out","r",2,"d"]', '[null,"left-out","r",2e0,"d"]'],
-    ['[null,"format","fact-pack",1]', '[null,"format","fact-pack",1.0]'],
+    ['[null,"format","fact-pack",2]', '[null,"format","fact-pack",2.0]'],
     ['["a","file",4,null,null]', '["a","file",4,null,null,null]']
   ] as const) {
     it(`refuses the line ${JSON.stringify(to)}`, () => {
@@ -454,43 +460,97 @@ describe("review 2: one set of facts, one text (section 8)", () => {
 });
 
 describe("review 2: every string is untrusted (sections 2.4, 4.1 and 9)", () => {
-  it.fails(
-    "no document path lands on a scanned file: section 4.1 refuses an empty location because 'generated documents [would] collide with and overwrite scanned source files', and a root of `src` with an empty extension does the same for `a.ts`, whose document is the scanned `src/a.ts`",
+  it(
+    "no document path lands on a scanned file: writer, reader, quick open, and text form all refuse collisions in either path order",
     async () => {
-      const location = { root: "src", baseLayer: "", extension: "" };
-      expect(docPathOf(location, "a.ts")).toBe("src/a.ts");
-      const written = await writeScan({ head: { location, scanner: "s", leftOut: [] }, files: [file("a.ts"), file("src/a.ts")] });
-      expect(written.ok).toBe(false);
+      const cases: Array<{ location: ScanHead["location"]; files: string[]; docPath: string }> = [
+        { location: { root: "src", baseLayer: "", extension: "" }, files: ["a.ts", "src/a.ts"], docPath: "src/a.ts" },
+        { location: { root: "a", baseLayer: "", extension: "" }, files: ["a/z.ts", "z.ts"], docPath: "a/z.ts" },
+        { location: { root: "", baseLayer: "", extension: ".md" }, files: ["a.ts", "a.ts.md"], docPath: "a.ts.md" }
+      ];
+      for (const { location, files: paths, docPath } of cases) {
+        const collisionHead: ScanHead = { location, scanner: "s", leftOut: [] };
+        const scanFiles = paths.map((p) => file(p));
+        expect(docPathOf(location, paths.find((p) => p !== docPath)!)).toBe(docPath);
+        // writeScan & createWriter.add
+        expect((await writeScan({ head: collisionHead, files: scanFiles })).ok, docPath).toBe(false);
+        const writer = createWriter(collisionHead);
+        await writer.add(scanFiles[0]);
+        await expect(writer.add(scanFiles[1])).rejects.toThrow(/collides with a scanned file/u);
+        // scanOfText
+        expect(scanOfText(textOfScan({ head: collisionHead, files: scanFiles })).ok, docPath).toBe(false);
+        // Crafted binary with colliding head location: both openScan and readScan refuse
+        const valid = await bytesOf({ head, files: scanFiles });
+        const frames = framesOf(valid);
+        const encodeStr = (s: string): Buffer => {
+          const b = Buffer.from(s, "utf8");
+          return Buffer.concat([Buffer.from([b.length]), b]);
+        };
+        const craftedHead = Buffer.concat([Buffer.from([2]), encodeStr(location.root), encodeStr(location.baseLayer), encodeStr(location.extension), encodeStr("s"), Buffer.from([0])]);
+        const crafted = framed(frames.map((f, i) => (i === 0 ? { ...f, raw: craftedHead } : f)));
+        const opened = await openScan(crafted);
+        expect(opened.ok ? "opened" : opened.reason, `openScan ${docPath}`).toMatch(/collides with a scanned file/u);
+        const read = await readScan(crafted);
+        expect(read.ok ? "read" : read.reason, `readScan ${docPath}`).toMatch(/collides with a scanned file/u);
+      }
     }
   );
 
-  it.fails(
-    "a stored link names no URI scheme and no other host, as a browser's URL parser reads it: section 2.4's rule tests the link's first characters as written, and a parser drops leading spaces and controls and every tab and line break before it reads a scheme",
+  it(
+    "a stored link names no URI scheme and no other host, as a browser's URL parser reads it: leading/trailing spaces, controls, DEL and backslashes are refused across all link fields",
     async () => {
       // The independent oracle is the WHATWG URL parser (Node's URL), against a base of the holding file's document.
       const base = "https://docs.example/.mdmd/layer-4/a.mdmd.md";
+      const attacks = [
+        " javascript:alert(1)",
+        "java\tscript:alert(1)",
+        "jav\nascript:alert(1)",
+        "jav\rascript:alert(1)",
+        "\u0001javascript:alert(1)",
+        " //evil.example/x",
+        "\t//evil.example/x",
+        " https://evil.example/x",
+        "/\\evil.example/x",
+        "a\\b",
+        "a\u007fb",
+        "a.md "
+      ];
+      const carriers: Array<[string, (link: string) => StoredFile]> = [
+        ["citedBy", (link) => file("a", { citedBy: [{ label: "x", link }] })],
+        ["entry.symbol", (link) => file("a", { entries: [{ reason: "program", symbol: { name: "main", link } }] })],
+        ["entry.declarer", (link) => file("a", { entries: [{ reason: "module", declarer: { label: "pkg", link } }] })],
+        ["reExports", (link) => file("a", { reExports: [{ name: "X", from: { label: "b", link }, flags: [] }] })],
+        ["symbol.source", (link) => file("a", { symbols: [{ ...emptySymbol, name: "S", kind: "fn", source: { path: link, line: 1 } }] })]
+      ];
       const named: string[] = [];
-      for (const link of [" javascript:alert(1)", "java\tscript:alert(1)", "jav\nascript:alert(1)", "\u0001javascript:alert(1)", " //evil.example/x", "\t//evil.example/x", " https://evil.example/x"]) {
-        const stored = await writeScan({ head, files: [file("a", { dependencies: [{ label: "x", link, qualifiers: [] }] })] });
-        const url = new URL(link, base);
-        if (stored.ok && (url.protocol !== "https:" || url.host !== "docs.example")) named.push(`${JSON.stringify(link)} is stored and names ${url.protocol}//${url.host}`);
+      for (const [carrier, makeFile] of carriers) {
+        for (const link of attacks) {
+          const stored = await writeScan({ head, files: [makeFile(link)] });
+          const url = new URL(link, base);
+          if (stored.ok) named.push(`${carrier}: ${JSON.stringify(link)} was stored (resolves to ${url.protocol}//${url.host})`);
+        }
       }
       expect(named).toEqual([]);
     }
   );
 
-  it("a link that names a scheme or a place outside the folder in any case or encoding the rule covers is refused, and one percent-encoded is stored and names nothing", async () => {
+  it("a link or target path naming a scheme or a place outside the folder is refused, and percent-encoded paths are literal names", async () => {
     for (const link of ["HTTPS://x", "JavaScript:x", "x+y-z.w:q", "z:", "\\\\server\\share", "/etc/passwd", "a\u2069b"]) {
-      expect((await writeScan({ head, files: [file("a", { dependencies: [{ label: "x", link, qualifiers: [] }] })] })).ok, JSON.stringify(link)).toBe(false);
+      expect((await writeScan({ head, files: [file("a", { citedBy: [{ label: "x", link }] })] })).ok, JSON.stringify(link)).toBe(false);
     }
-    const scan = await scanOf(await bytesOf({ head: smallHead, files: [file("a", { dependencies: [{ label: "x", link: "%68ttps://a.md", qualifiers: [] }] })] }));
+    for (const badPath of ["file:///etc/passwd", "C:/x", "\\\\server\\share", "/etc/passwd", "../escape", "a\u2069b"]) {
+      expect((await writeScan({ head, files: [file("a", { dependencies: [{ label: "x", to: badPath, qualifiers: [] }] })] })).ok, JSON.stringify(badPath)).toBe(false);
+    }
+    // A literal path containing "%68" is never percent-decoded and does not match an unrelated file.
+    const scan = await scanOf(await bytesOf({ head: smallHead, files: [file("a", { dependencies: [{ label: "x", to: "%68ttps/a", qualifiers: [] }] })] }));
     expect(graphOf(scan).files.a.edges[0].to).toBeUndefined();
+    expect(graphOf(scan).files.a.edges[0].link).toBe("./%2568ttps/a.md");
   });
 
   it("a file named for a member every plain object has is a file like any other in the whole graph", async () => {
     // The first review's seventh finding by different names.
     const names = ["__defineGetter__", "constructor", "hasOwnProperty", "toString", "valueOf"];
-    const scan: Scan = { head: smallHead, files: sorted(names.map((n, i) => file(n, { dependencies: [{ label: "x", link: `${names[(i + 1) % names.length]}.md`, qualifiers: [] }] }))) };
+    const scan: Scan = { head: smallHead, files: sorted(names.map((n, i) => file(n, { dependencies: [{ label: "x", to: names[(i + 1) % names.length], qualifiers: [] }] }))) };
     const graph = graphOf(await scanOf(await bytesOf(scan)));
     expect(Object.keys(graph.files)).toEqual([...names].sort());
     expect(graph.files.toString.inbound).toEqual(["hasOwnProperty"]);
@@ -499,22 +559,46 @@ describe("review 2: every string is untrusted (sections 2.4, 4.1 and 9)", () => 
 });
 
 describe("review 2: writing (section 7.1)", () => {
-  it.fails(
-    "a fact the layout cannot hold is refused when its file is added, and a refused file leaves the writer as it was: a file whose words would set down a section of strings past 64 MiB is taken, and the write then cannot finish",
+  it(
+    "a fact the layout cannot hold is refused when its file is added, and a refused file leaves the writer as it was: strings or records past 64 MiB are refused at add() with full rollback",
     async () => {
+      // 1. Single file whose strings exceed MAX_SECTION
       const writer = createWriter(smallHead);
-      const added = await writer.add(file("a", { authored: "x".repeat(64 * 1024 * 1024 + 1) })).then(
+      const added = await writer.add(file("a", { authored: "x".repeat(MAX_SECTION + 1) })).then(
         () => "taken",
         (error: unknown) => `refused: ${String(error)}`
       );
-      // Had it been refused, the host leaves it out and goes on (section 7.1); taken, the write is lost at its finish.
-      await writer.add(file("b")).catch(() => undefined);
+      await writer.add(file("b"));
       const finished = await writer.finish().then(
-        () => "finished",
+        async (bytes) => ((await readScan(bytes)).ok ? "finished" : "invalid"),
         (error: unknown) => `refused: ${String(error)}`
       );
       expect([added, finished]).toEqual([expect.stringMatching(/^refused/u), "finished"]);
+
+      // 2. Multi-file chunk whose cumulative strings exceed MAX_SECTION: first file kept, second refused & rolled back, third succeeds
+      const multi = createWriter(smallHead);
+      await multi.add(file("a", { authored: "a".repeat(40 * 1024 * 1024) }));
+      await expect(multi.add(file("b", { authored: "b".repeat(30 * 1024 * 1024) }))).rejects.toThrow(/section of strings/u);
+      await multi.add(file("c", { authored: "small" }));
+      expect(multi.files()).toBe(2);
+      // Finish will fail inflationBound on 40 MiB of 'a's, so verify rollback directly via the emitted frames or smaller test;
+      // use a second writer with incompressible-looking or verify add rollback with a separate records-overflow check:
+      // 3. Oversized records section (single file > 64 MiB and multi-file chunk > 64 MiB) refused at add() with rollback
+      const qualifiers = Array.from({ length: 700 }, () => "q");
+      const dep = { label: "x", qualifiers };
+      const recWriter = createWriter(smallHead);
+      await expect(recWriter.add(file("a", { dependencies: Array.from({ length: 100_000 }, () => dep) }))).rejects.toThrow(/section of records/u);
+      await recWriter.add(file("b", { authored: "ok" }));
+      const recBytes = await recWriter.finish();
+      const recRead = await readScan(recBytes);
+      expect(recRead.ok && recRead.value.files.map((f) => f.codePath)).toEqual(["b"]);
+
+      const chunkRecWriter = createWriter(smallHead);
+      await chunkRecWriter.add(file("a", { dependencies: Array.from({ length: 50_000 }, () => dep) }));
+      await expect(chunkRecWriter.add(file("b", { dependencies: Array.from({ length: 50_000 }, () => dep) }))).rejects.toThrow(/section of records/u);
+      await chunkRecWriter.add(file("c", { authored: "still intact" }));
+      expect(chunkRecWriter.files()).toBe(2);
     },
-    60_000
+    120_000
   );
 });

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/storedFormSink.ts`
-- File Bytes: 14357
-- Generated At: 2026-12-07T05:04:55.420Z
+- File Bytes: 17495
+- Generated At: 2026-12-08T16:03:33.280Z
 
 ## Authored
 ### Purpose
@@ -19,45 +19,47 @@ Added on `day/2026-11-25` (Turn 4, Track 3; see `2026-11-25.1.record.md`). Used 
 ### Public Symbols
 #### `sanitizeStoredLink` {#symbol-sanitizestoredlink}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L71)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L73)
 
 ##### `sanitizeStoredLink` — Summary
 Validates a relative link for storage in `@live-documentation/stored-form`.
 
-Returns `link` when it is a non-empty well-formed relative link containing no backslash, NUL, bidirectional control,
-leading slash, or URI scheme / Windows drive prefix; otherwise returns `undefined` so callers omit it cleanly.
+Returns `link` when it is a non-empty well-formed relative link with no leading or trailing space, no ASCII C0
+control or DEL, no backslash, no bidirectional control, no leading slash, and no URI scheme / Windows drive prefix;
+otherwise returns `undefined` so callers omit it cleanly.
 
 #### `liveDocToStoredFile` {#symbol-livedoctostoredfile}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L158)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L210)
 - Returns: `StoredFile`
-- Parameters: `doc`: [`LiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedoc); `_location`: [`DocLocation`](../../engine/src/live-docs/graph.ts.mdmd.md#symbol-doclocation)
+- Parameters: `doc`: [`LiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedoc); `location`: [`DocLocation`](../../engine/src/live-docs/graph.ts.mdmd.md#symbol-doclocation)
 
 ##### `liveDocToStoredFile` — Summary
 Converts a structured {@link LiveDoc} into a {@link StoredFile} record accepted by `@live-documentation/stored-form`.
 
 Maps every metadata, entry, symbol, type reference, `Links` documentation reference, dependency, `Cited By`, and
-re-export field 1:1 while sanitizing links against absolute paths, backslashes, and URI schemes so the stored-form
-writer never receives an invalid link. What each relative link names is derived deterministically by `linkNames`
-in `@live-documentation/stored-form` from `head.location` and `codePath`.
+re-export field 1:1. Dependency, type, and documentation reference links are resolved to direct canonical target
+paths (`to`, optional `toSymbol`) via `linkTarget` so the v2 stored form stores no relative Markdown link strings for
+graph targets; display links (`entries`, `source`, `citedBy`, `reExports`) are sanitized so the stored-form writer
+never receives an invalid link.
 
 #### `StoredFormCollectorOptions` {#symbol-storedformcollectoroptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L243)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L310)
 
 ##### `StoredFormCollectorOptions` — Summary
 Options accepted by {@link createStoredFormCollector}.
 
 #### `StoredFormCollectorResult` {#symbol-storedformcollectorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L255)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L322)
 
 ##### `StoredFormCollectorResult` — Summary
 Output returned by {@link StoredFormCollector.finish}.
 
 #### `StoredFormCollector` {#symbol-storedformcollector}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L264)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L331)
 
 ##### `StoredFormCollector` — Summary
 Collects generated {@link LiveDoc} or {@link StoredFile} records in any order and writes them in strict UTF-8
@@ -65,7 +67,7 @@ Collects generated {@link LiveDoc} or {@link StoredFile} records in any order an
 
 #### `createStoredFormCollector` {#symbol-createstoredformcollector}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L292)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L359)
 - Returns: [`StoredFormCollector`](#symbol-storedformcollector)
 - Parameters: `head`: `ScanHead`; `options`: [`StoredFormCollectorOptions`](#symbol-storedformcollectoroptions)
 
@@ -83,7 +85,7 @@ the writer is handed the same files in the same order either way.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@live-documentation/stored-form` - `ScanHead`, `StoredDependency`, `StoredDocumentation`, `StoredEntry`, `StoredFile`, `StoredReExport`, `StoredReference`, `StoredSymbol`, `StoredType`, `comparePaths`, `createWriter`
+- `@live-documentation/stored-form` - `ScanHead`, `StoredDependency`, `StoredDocumentation`, `StoredEntry`, `StoredFile`, `StoredReExport`, `StoredReference`, `StoredSymbol`, `StoredType`, `comparePaths`, `createWriter`, `docPathOf`
 - [`document.LINKS_SECTION`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-links_section)
 - [`document.LiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedoc) (type-only)
 - [`document.ReferenceLine`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-referenceline) (type-only)
@@ -91,4 +93,5 @@ the writer is handed the same files in the same order either way.
 - [`document.TypeRef`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-typeref) (type-only)
 - [`document.readDocumentationReference`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-readdocumentationreference)
 - [`graph.DocLocation`](../../engine/src/live-docs/graph.ts.mdmd.md#symbol-doclocation) (type-only)
+- [`graph.linkTarget`](../../engine/src/live-docs/graph.ts.mdmd.md#symbol-linktarget-function)
 <!-- LIVE-DOC:END Dependencies -->

@@ -15,7 +15,7 @@
  *   {@link resumeFrom} finds what a stopped write left whole, and a writer given it goes on to the same bytes.
  * - {@link openScan} answers the wiring questions after reading only the paths and the wires; {@link readScan} reads
  *   and checks everything. For any bytes at all both return facts or a refusal that says why.
- * - {@link textOf} and {@link scanOfText} turn the binary into the text form and back, without loss.
+ * - {@link textOf}, {@link writeTextLines} and {@link scanOfText} turn the binary into the text form and back, without loss.
  * - {@link graphOf} gives the graph the facts describe: every file's edges and its wires both ways.
  *
  * @module
@@ -59,12 +59,13 @@ export interface StoredEntry {
 }
 
 /**
- * One type named on a symbol, with the link to the document that declares it where the scanner resolved one. What the
- * link names is derived from it by the link rule ({@link linkNames}), and is stored nowhere.
+ * One type named on a symbol, with the canonical workspace path of the file that declares it (and optional symbol
+ * anchor slug) where the scanner resolved one. Relative Markdown links are derived deterministically by {@link docLinkOf}.
  */
 export interface StoredType {
   name: string;
-  link?: string;
+  to?: string;
+  toSymbol?: string;
   array?: true;
   promise?: true;
 }
@@ -96,7 +97,8 @@ export interface StoredSymbol {
   /**
    * The references the symbol's documentation makes, as the scanner read them from its documentation's lines: the
    * name as the author wrote it, the element that carries it where that is not a `see` (`exception`, `inheritdoc`),
-   * and, where the scanner resolved it, the link and what the link names. Empty when it makes none.
+   * and, where the scanner resolved it, the target file's canonical workspace path and optional anchor slug. Empty when
+   * it makes none.
    */
   documentation: StoredDocumentation[];
 }
@@ -111,13 +113,15 @@ export interface StoredBinding {
 export interface StoredDocumentation {
   name: string;
   element?: string;
-  link?: string;
+  to?: string;
+  toSymbol?: string;
 }
 
-/** One dependency line: a label, and for a workspace file the link and what it names. */
+/** One dependency line: a label, and for a workspace file its canonical target path and optional anchor slug. */
 export interface StoredDependency {
   label: string;
-  link?: string;
+  to?: string;
+  toSymbol?: string;
   symbols?: string[];
   qualifiers: string[];
 }
@@ -183,19 +187,25 @@ export type Result<T> = { ok: true; value: T } | { ok: false; reason: string };
 export const SIGNATURE = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** The layout's version, written in the head; a reader refuses any other. */
-export const LAYOUT_VERSION = 1;
+export const LAYOUT_VERSION = 2;
 
 /** Files per section of records. */
 export const CHUNK = 256;
 
-/**
- * The most raw bytes a reader inflates ahead of the section it is checking: 8 MiB, the smaller constant, owed to a
+/** The most raw bytes a reader inflates ahead of the section it is checking: 8 MiB, the smaller constant, owed to a
  * weak machine. A file refused by a section has cost at most this much inflation past that section.
  */
 export const READ_AHEAD = 8 * 1024 * 1024;
 
 /** The most bytes one section may inflate to. A writer refuses facts that would need more. */
 export const MAX_SECTION = 64 * 1024 * 1024;
+
+/**
+ * The longest single JS string {@link textOf} will build (in UTF-16 code units), kept safely below V8's 536,870,888
+ * ceiling so {@link textOf} refuses cleanly rather than throwing a RangeError; callers needing longer valid exports
+ * stream line by line with {@link writeTextLines}.
+ */
+const MAX_TEXT_STRING = 500_000_000;
 
 /** The most a raw deflate stream can grow, per stored byte, with slack for the smallest streams. */
 const MAX_RATIO = 1032;
@@ -550,13 +560,83 @@ function checkPath(s: unknown, what: string): string {
 function checkLink(s: unknown, what: string): string {
   const link = checkText(s, what);
   if (link === "") refuse(`${what} is empty`);
+  if (link.charCodeAt(0) === 0x20 || link.charCodeAt(link.length - 1) === 0x20) {
+    refuse(`${what} ${JSON.stringify(link)} has leading or trailing space`);
+  }
   const c0 = link.charCodeAt(0);
   if (c0 === 0x2f || c0 === 0x5c || hasScheme(link)) refuse(`${what} ${JSON.stringify(link)} names an absolute place or scheme`);
   for (let i = 0; i < link.length; i += 1) {
     const c = link.charCodeAt(i);
-    if (c === 0 || isBidiControl(c)) refuse(`${what} ${JSON.stringify(link)} holds a NUL or bidirectional control`);
+    if (c <= 0x1f || c === 0x7f || c === 0x5c || isBidiControl(c)) {
+      refuse(`${what} ${JSON.stringify(link)} holds a control character, a backslash, or a bidirectional control`);
+    }
   }
   return link;
+}
+
+/** A symbol anchor slug: non-empty well-formed text with no ASCII C0 control, DEL, `#`, or bidirectional control. */
+function checkAnchor(s: unknown, what: string): string {
+  const anchor = checkText(s, what);
+  if (anchor === "") refuse(`${what} is empty`);
+  for (let i = 0; i < anchor.length; i += 1) {
+    const c = anchor.charCodeAt(i);
+    if (c <= 0x1f || c === 0x7f || c === 0x23 || isBidiControl(c)) {
+      refuse(`${what} ${JSON.stringify(anchor)} holds a control character, a #, or a bidirectional control`);
+    }
+  }
+  return anchor;
+}
+
+/** Byte length of an unsigned 32-bit LEB128 varint. */
+function varintLength(n: number): number {
+  if (n < 0x80) return 1;
+  if (n < 0x4000) return 2;
+  if (n < 0x200000) return 3;
+  if (n < 0x10000000) return 4;
+  return 5;
+}
+
+function locationAffixes(location: Location): { prefixSlash: string; ext: string } {
+  const prefix = [location.root, location.baseLayer].filter((s) => s !== "").join("/");
+  return { prefixSlash: prefix === "" ? "" : `${prefix}/`, ext: location.extension };
+}
+
+/** If `p` has the shape of a document path under `location`, returns the inner source path; otherwise undefined. */
+function innerPathOf(location: Location, p: string): string | undefined {
+  const { prefixSlash, ext } = locationAffixes(location);
+  if (p.length <= prefixSlash.length + ext.length) return undefined;
+  if (prefixSlash !== "" && !p.startsWith(prefixSlash)) return undefined;
+  if (ext !== "" && !p.endsWith(ext)) return undefined;
+  return ext === "" ? p.slice(prefixSlash.length) : p.slice(prefixSlash.length, p.length - ext.length);
+}
+
+/** Binary search for `target` in paths sorted strictly by {@link comparePaths}. */
+function hasSortedPath(sortedPaths: readonly string[], target: string): boolean {
+  let lo = 0;
+  let hi = sortedPaths.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const cmp = comparePaths(sortedPaths[mid], target);
+    if (cmp === 0) return true;
+    if (cmp < 0) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return false;
+}
+
+/** Refuses when any scanned file's path equals the document path of another scanned file under `location`. */
+function checkDocPathCollisions(location: Location, paths: readonly string[], index: Map<string, number>): void {
+  const { prefixSlash, ext } = locationAffixes(location);
+  const minLen = prefixSlash.length + ext.length;
+  for (const p of paths) {
+    if (p.length <= minLen) continue;
+    if (prefixSlash !== "" && !p.startsWith(prefixSlash)) continue;
+    if (ext !== "" && !p.endsWith(ext)) continue;
+    const inner = ext === "" ? p.slice(prefixSlash.length) : p.slice(prefixSlash.length, p.length - ext.length);
+    if (index.has(inner)) {
+      refuse(`the document path ${JSON.stringify(p)} of ${JSON.stringify(inner)} collides with a scanned file`);
+    }
+  }
 }
 
 /** A location's folder: empty, or a plain relative path. */
@@ -609,6 +689,8 @@ interface Codec {
   path(value: string | undefined, what: string): string;
   /** A string that must be a link. */
   link(value: string | undefined, what: string): string;
+  /** A string that must be a symbol anchor slug. */
+  anchor(value: string | undefined, what: string): string;
   num(value: number | undefined, what: string): number;
   size(value: number | undefined, what: string): number;
   bits(value: number | undefined, defined: number, what: string): number;
@@ -698,21 +780,23 @@ function walkEntry(c: Codec, e: StoredEntry | undefined): StoredEntry {
   return entry;
 }
 
-/** A link, where the mark's bit 0 says there is one. What it names is derived (section 4.3), never stored. */
-function walkLinked(c: Codec, bits: number, v: { link?: string } | undefined, into: { link?: string }): void {
-  if (bits & 1) into.link = c.link(v?.link, `a link`);
+/** Direct canonical target path (bit 0) and optional symbol anchor slug (bit 1, only with bit 0). */
+function walkTarget(c: Codec, bits: number, v: { to?: string; toSymbol?: string } | undefined, into: { to?: string; toSymbol?: string }, what: string): void {
+  if ((bits & 2) && !(bits & 1)) refuse(`${what} names a symbol without a target path`);
+  if (bits & 1) into.to = c.path(v?.to, `${what}'s target`);
+  if (bits & 2) into.toSymbol = c.anchor(v?.toSymbol, `${what}'s target symbol`);
 }
 
-function linkedBits(v: { link?: string }): number {
-  return +(v.link !== undefined);
+function targetBits(v: { to?: string; toSymbol?: string }): number {
+  return +(v.to !== undefined) | (+(v.toSymbol !== undefined) << 1);
 }
 
 function walkType(c: Codec, t: StoredType | undefined): StoredType {
   const type: StoredType = { name: c.str(t?.name, `a type`) };
-  const bits = c.bits(t && (linkedBits(t) | (+(t.array === true) << 3) | (+(t.promise === true) << 4)), 0b11001, `a type`);
-  walkLinked(c, bits, t, type);
-  if (bits & 8) type.array = true;
-  if (bits & 16) type.promise = true;
+  const bits = c.bits(t && (targetBits(t) | (+(t.array === true) << 2) | (+(t.promise === true) << 3)), 0b1111, `a type`);
+  walkTarget(c, bits, t, type, `a type`);
+  if (bits & 4) type.array = true;
+  if (bits & 8) type.promise = true;
   return type;
 }
 
@@ -745,9 +829,10 @@ function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
   }));
   symbol.documentation = c.list(s?.documentation, `a symbol's documentation`, (d) => {
     const reference = { name: c.str(d?.name, `a documentation reference`) } as StoredDocumentation;
-    const bits = c.bits(d && (linkedBits(d) | (+(d.element !== undefined) << 3)), 0b1001, `a documentation reference`);
-    if (bits & 8) reference.element = c.str(d?.element, `a documentation reference's element`);
-    walkLinked(c, bits, d, reference);
+    const bits = c.bits(d && (targetBits(d) | (+(d.element !== undefined) << 2)), 0b111, `a documentation reference`);
+    if ((bits & 2) && !(bits & 1)) refuse(`a documentation reference names a symbol without a target path`);
+    if (bits & 4) reference.element = c.str(d?.element, `a documentation reference's element`);
+    walkTarget(c, bits, d, reference, `a documentation reference`);
     return reference;
   });
   return symbol;
@@ -755,9 +840,9 @@ function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
 
 function walkDependency(c: Codec, d: StoredDependency | undefined): StoredDependency {
   const dependency: StoredDependency = { label: c.str(d?.label, `a dependency`), qualifiers: [] };
-  const bits = c.bits(d && (linkedBits(d) | (+(d.symbols !== undefined) << 3)), 0b1001, `a dependency`);
-  walkLinked(c, bits, d, dependency);
-  if (bits & 8) dependency.symbols = c.list(d?.symbols, `a dependency's symbols`, (x) => c.str(x, `a dependency's symbol`));
+  const bits = c.bits(d && (targetBits(d) | (+(d.symbols !== undefined) << 2)), 0b111, `a dependency`);
+  walkTarget(c, bits, d, dependency, `a dependency`);
+  if (bits & 4) dependency.symbols = c.list(d?.symbols, `a dependency's symbols`, (x) => c.str(x, `a dependency's symbol`));
   dependency.qualifiers = c.list(d?.qualifiers, `a dependency's qualifiers`, (x) => c.str(x, `a qualifier`));
   return dependency;
 }
@@ -801,6 +886,10 @@ class Encoding implements Codec {
 
   link(value: string | undefined, what: string): string {
     return checkLink(this.str(value, what), what);
+  }
+
+  anchor(value: string | undefined, what: string): string {
+    return checkAnchor(this.str(value, what), what);
   }
 
   num(value: number | undefined, what: string): number {
@@ -857,6 +946,10 @@ class Measuring implements Codec {
   }
 
   link(value: string | undefined): string {
+    return this.str(value);
+  }
+
+  anchor(value: string | undefined): string {
     return this.str(value);
   }
 
@@ -934,6 +1027,15 @@ class Decoding implements Codec {
     return this.strings[id];
   }
 
+  anchor(_value: string | undefined, what: string): string {
+    const id = this.id();
+    if (!((this.checked[id] ?? 0) & 4)) {
+      checkAnchor(this.strings[id], what);
+      this.checked[id] = (this.checked[id] ?? 0) | 4;
+    }
+    return this.strings[id];
+  }
+
   num(): number {
     return this.input.varint();
   }
@@ -975,100 +1077,28 @@ class Decoding implements Codec {
   }
 }
 
-/**
- * The path and anchor a link names, by the link rule of section 4.3, or undefined where it names no document of the
- * scan's location. Stated in full there, for a reader in any language; this is the rule of this repository's engine
- * (`linkTarget`), written again here so that the stored form holds a link and never a second copy of what it names.
- */
-export function linkNames(location: Location, codePath: string, link: string): { target: string; anchor?: string } | undefined {
-  if (link === "") return undefined;
-  const docPath = docPathOf(location, codePath);
-  // The fragment is the link's text after its first `#`, up to a second `#` or the end, as written.
-  const fragment = link.split("#", 2)[1];
-  const hash = link.indexOf("#");
-  const beforeFragment = hash === -1 ? link : link.slice(0, hash);
-  const query = beforeFragment.indexOf("?");
-  const path = percentDecoded(query === -1 ? beforeFragment : beforeFragment.slice(0, query));
-  if (/^[a-z]+:\/\//iu.test(path)) return undefined;
-  const slash = docPath.lastIndexOf("/");
-  const resolved = path ? normalizedPath(`${slash === -1 ? "." : docPath.slice(0, slash)}/${path}`) : docPath;
-  if (resolved === ".." || resolved.startsWith("../")) return undefined;
-  const folders = [normalizedPath(location.root), normalizedPath(location.baseLayer)].filter((segment) => segment !== "");
-  const prefix = folders.length > 0 ? `${folders.join("/")}/` : "";
-  if (!resolved.startsWith(prefix)) return undefined;
-  const rest = resolved.slice(prefix.length);
-  if (!rest.toLowerCase().endsWith(location.extension.toLowerCase())) return undefined;
-  // As many code points as the extension has, taken from the rest as written.
-  const codePoints = [...rest];
-  const target = codePoints.slice(0, codePoints.length - [...location.extension].length).join("");
-  if (target === "") return undefined;
-  return fragment ? { target, anchor: fragment } : { target };
-}
-
-/** A path percent-decoded as UTF-8; kept as written where a `%` begins no escape or the bytes are not UTF-8. */
-function percentDecoded(path: string): string {
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-}
-
-/** A path's `.` segments and empty segments dropped, and each `..` taking off the segment before it where there is one. */
-function normalizedPath(path: string): string {
-  const segments: string[] = [];
-  for (const segment of path.split("/")) {
-    if (segment === "" || segment === ".") continue;
-    if (segment === ".." && segments.length > 0 && segments[segments.length - 1] !== "..") segments.pop();
-    else segments.push(segment);
-  }
-  return `${path.startsWith("/") ? "/" : ""}${segments.join("/")}`;
-}
-
-/**
- * The link rule with what it gives kept, by the document's folder and the link (by the document itself, for a link
- * of only a fragment): a scan's links repeat within a folder.
- */
-function namer(location: Location): (codePath: string, link: string) => { target: string; anchor?: string } | undefined {
-  const given = new Map<string, { target: string; anchor?: string } | undefined>();
-  return (codePath, link) => {
-    const docPath = docPathOf(location, codePath);
-    const own = link.startsWith("#") || link.startsWith("?") || link === "";
-    const key = `${own ? docPath : docPath.slice(0, Math.max(0, docPath.lastIndexOf("/")))}\u0000${link}`;
-    if (given.has(key)) return given.get(key);
-    const named = linkNames(location, codePath, link);
-    given.set(key, named);
-    return named;
-  };
-}
-
-type Names = (codePath: string, link: string) => { target: string; anchor?: string } | undefined;
-
-/** The paths a file's edges' links name, in the order the graph lists its edges: its dependencies, then its symbols' types. */
-function linkedTargets(file: StoredFile, names: Names): (string | undefined)[] {
-  const out: (string | undefined)[] = [];
-  const name = (link: string | undefined): void => {
-    if (link !== undefined) out.push(names(file.codePath, link)?.target);
-  };
-  for (const d of file.dependencies) name(d.link);
+/** The canonical target paths a file's edges name, in the order the graph lists its edges: its dependencies, then its symbols' types. */
+function linkedTargets(file: StoredFile): string[] {
+  const out: string[] = [];
+  for (const d of file.dependencies) if (d.to !== undefined) out.push(d.to);
   for (const s of file.symbols) {
     for (const r of s.references) {
       if (r.role === "Parameters") {
-        for (const p of r.parameters) for (const t of p.types) name(t.link);
+        for (const p of r.parameters) for (const t of p.types) if (t.to !== undefined) out.push(t.to);
       } else {
-        for (const t of r.types) name(t.link);
+        for (const t of r.types) if (t.to !== undefined) out.push(t.to);
       }
     }
   }
   return out;
 }
 
-/** The scanned files a file's links name, other than itself, in path order: its outbound wires. */
-function outboundOf(file: StoredFile, index: Map<string, number>, names: Names): number[] {
+/** The scanned files a file's targets name, other than itself, in path order: its outbound wires. */
+function outboundOf(file: StoredFile, index: Map<string, number>): number[] {
   const self = index.get(file.codePath);
   const set = new Set<number>();
-  for (const target of linkedTargets(file, names)) {
-    const j = target === undefined ? undefined : index.get(target);
+  for (const target of linkedTargets(file)) {
+    const j = index.get(target);
     if (j !== undefined && j !== self) set.add(j);
   }
   return [...set].sort((a, b) => a - b);
@@ -1342,7 +1372,7 @@ export interface ResumeState {
   hashes: Uint8Array[];
   strings: string[];
   paths: string[];
-  targets: (string | undefined)[][];
+  targets: string[][];
 }
 
 /** A writer of one scan, handed its files one at a time in path order. */
@@ -1368,12 +1398,23 @@ export function createWriter(head: ScanHead, options: { onBytes?: (bytes: Uint8A
   const ids = new Map<string, number>();
   (resume?.strings ?? []).forEach((s, i) => ids.set(s, i));
   const paths: string[] = resume ? [...resume.paths] : [];
-  const targets: (string | undefined)[][] = resume ? [...resume.targets] : [];
-  const names = namer(theHead.location);
+  const targets: string[][] = resume ? [...resume.targets] : [];
   let chunk: Uint8Array[] = [];
   let fresh: string[] = [];
+  let chunkStringBytes = 0;
+  let chunkRecordBytes = 0;
+  let pathsByteLen = 0;
+  let prevPathBytes = new Uint8Array(0);
+  for (const p of paths) {
+    const b = encoder.encode(p);
+    let shared = 0;
+    while (shared < prevPathBytes.length && shared < b.length && prevPathBytes[shared] === b[shared]) shared += 1;
+    pathsByteLen += varintLength(shared) + varintLength(b.length - shared) + (b.length - shared);
+    prevPathBytes = b;
+  }
   let finished = false;
   const headRaw = headBytes(theHead);
+  if (headRaw.length > MAX_SECTION) refuse(`the head of ${headRaw.length} bytes is past the layout's ${MAX_SECTION}`);
   const emit = async (bytes: Uint8Array): Promise<void> => {
     if (options.onBytes) await options.onBytes(bytes);
   };
@@ -1393,6 +1434,8 @@ export function createWriter(head: ScanHead, options: { onBytes?: (bytes: Uint8A
     await set(RECORDS, chunk.length, concat(chunk));
     chunk = [];
     fresh = [];
+    chunkStringBytes = 0;
+    chunkRecordBytes = 0;
   };
   // One call at a time, in the order made. A refused file leaves the writer as it was, so a host may leave it out and
   // go on; any other failure is the host's or the machine's and is passed up as it is.
@@ -1411,18 +1454,44 @@ export function createWriter(head: ScanHead, options: { onBytes?: (bytes: Uint8A
       serially(async () => {
         const path = checkPath(file?.codePath, "a path");
         if (paths.length > 0 && comparePaths(paths[paths.length - 1], path) >= 0) refuse(`facts out of path order at ${JSON.stringify(path)}, after ${JSON.stringify(paths[paths.length - 1])}`);
-        const before = ids.size;
+        const doc = docPathOf(theHead.location, path);
+        if (hasSortedPath(paths, doc)) refuse(`the document path ${JSON.stringify(doc)} of ${JSON.stringify(path)} collides with a scanned file`);
+        const inner = innerPathOf(theHead.location, path);
+        if (inner !== undefined && hasSortedPath(paths, inner)) refuse(`the document path ${JSON.stringify(path)} of ${JSON.stringify(inner)} collides with a scanned file`);
+        const freshBefore = fresh.length;
         const encoding = new Encoding(ids, fresh);
         let stored: StoredFile;
         try {
           stored = walkFile(encoding, file);
+          let addedStringBytes = 0;
+          for (let i = freshBefore; i < fresh.length; i += 1) {
+            const len = utf8Length(fresh[i]);
+            addedStringBytes += varintLength(len) + len;
+          }
+          if (chunkStringBytes + addedStringBytes > MAX_SECTION) {
+            refuse(`a section of strings of ${chunkStringBytes + addedStringBytes} bytes is past the layout's ${MAX_SECTION}`);
+          }
+          if (chunkRecordBytes + encoding.out.length > MAX_SECTION) {
+            refuse(`a section of records of ${chunkRecordBytes + encoding.out.length} bytes is past the layout's ${MAX_SECTION}`);
+          }
+          const pathBytes = encoder.encode(path);
+          let shared = 0;
+          while (shared < prevPathBytes.length && shared < pathBytes.length && prevPathBytes[shared] === pathBytes[shared]) shared += 1;
+          const addedPathBytes = varintLength(shared) + varintLength(pathBytes.length - shared) + (pathBytes.length - shared);
+          if (pathsByteLen + addedPathBytes > MAX_SECTION) {
+            refuse(`the paths of ${pathsByteLen + addedPathBytes} bytes are past the layout's ${MAX_SECTION}`);
+          }
+          chunkStringBytes += addedStringBytes;
+          chunkRecordBytes += encoding.out.length;
+          pathsByteLen += addedPathBytes;
+          prevPathBytes = pathBytes;
         } catch (error) {
           // Strings first met in a file refused are forgotten, so that the next file numbers them as if it were first.
-          for (const s of fresh.splice(fresh.length - (ids.size - before))) ids.delete(s);
+          for (const s of fresh.splice(freshBefore)) ids.delete(s);
           throw error;
         }
         paths.push(path);
-        targets.push(linkedTargets(stored, names));
+        targets.push(linkedTargets(stored));
         chunk.push(encoding.out.done());
         if (chunk.length === CHUNK) await flush();
       }),
@@ -1433,7 +1502,7 @@ export function createWriter(head: ScanHead, options: { onBytes?: (bytes: Uint8A
         const outbound = targets.map((list, i) => {
           const set = new Set<number>();
           for (const t of list) {
-            const j = t === undefined ? undefined : index.get(t);
+            const j = index.get(t);
             if (j !== undefined && j !== i) set.add(j);
           }
           return [...set].sort((a, b) => a - b);
@@ -1479,8 +1548,7 @@ export async function resumeFrom(bytes: Uint8Array): Promise<Result<ResumeState 
     const strings: string[] = [];
     const seen = new Set<string>();
     const paths: string[] = [];
-    const targets: (string | undefined)[][] = [];
-    const names = namer(head.location);
+    const targets: string[][] = [];
     const checked: number[] = [];
     let met = 0;
     for (const f of kept.slice(1)) {
@@ -1492,10 +1560,11 @@ export async function resumeFrom(bytes: Uint8Array): Promise<Result<ResumeState 
         met = files.met;
         for (const file of files.files) {
           paths.push(file.codePath);
-          targets.push(linkedTargets(file, names));
+          targets.push(linkedTargets(file));
         }
       }
     }
+    checkDocPathCollisions(head.location, paths, new Map(paths.map((p, i) => [p, i])));
     const end = kept[kept.length - 1].end;
     return { head, kept: bytes.slice(0, end), frames: kept.map((f) => bytes.slice(f.storedAt - FRAME_HEADER, f.end)), hashes: kept.map((f) => f.hash.slice()), strings, paths, targets, lastPath: paths[paths.length - 1] };
   });
@@ -1640,9 +1709,9 @@ async function opening(bytes: Uint8Array): Promise<OpenedScan & { chunks: number
     const outbound = readWires(await rawOf_(frames[frames.length - 2], "the wires"), count);
     const inboundLists: number[][] = paths.map(() => []);
     const documentedBy = new Map<number, number[]>();
-    const names = namer(head.location);
     outbound.forEach((list, i) => list.forEach((j) => inboundLists[j].push(i)));
     const index = new Map(paths.map((p, i) => [p, i]));
+    checkDocPathCollisions(head.location, paths, index);
     const chunkFrames = frames.filter((f) => f.kind === RECORDS);
     const strings: string[] = [];
     const seen = new Set<string>();
@@ -1678,8 +1747,8 @@ async function opening(bytes: Uint8Array): Promise<OpenedScan & { chunks: number
         met = decoded.met;
         decoded.files.forEach((file, i) => {
           if (file.codePath !== paths[first + i]) refuse(`the paths name ${JSON.stringify(paths[first + i])} where the records hold ${JSON.stringify(file.codePath)}`);
-          const wires = outboundOf(file, index, names);
-          for (const to of numbered(documentedTargets(file, names), file.codePath, index)) pushTo(documentedBy, to, first + i);
+          const wires = outboundOf(file, index);
+          for (const to of numbered(documentedTargets(file), file.codePath, index)) pushTo(documentedBy, to, first + i);
           if (!equalLists(wires, outbound[first + i])) refuse(`the wires of ${JSON.stringify(file.codePath)} are not those its links name`);
         });
         kept.push(raw);
@@ -1773,7 +1842,7 @@ function line(values: unknown[]): string {
 
 /** A type in the text form: its keys in the layout's order. */
 function typeText(t: StoredType): unknown {
-  return { name: t.name, link: t.link, array: t.array, promise: t.promise };
+  return { name: t.name, to: t.to, toSymbol: t.toSymbol, array: t.array, promise: t.promise };
 }
 
 function entryText(e: StoredEntry): unknown {
@@ -1791,7 +1860,7 @@ function symbolText(s: StoredSymbol): unknown {
     contracts: s.contracts?.map((b) => ({ name: b.name, kind: b.kind })),
     references: s.references.map((r) => (r.role === "Parameters" ? { role: r.role, parameters: r.parameters.map((x) => ({ name: x.name, types: x.types.map(typeText) })) } : { role: r.role, types: r.types.map(typeText) })),
     sections: s.sections.map((x) => ({ title: x.title, body: x.body })),
-    documentation: s.documentation.map((d) => ({ name: d.name, element: d.element, link: d.link }))
+    documentation: s.documentation.map((d) => ({ name: d.name, element: d.element, to: d.to, toSymbol: d.toSymbol }))
   };
 }
 
@@ -1815,7 +1884,7 @@ function* fileLineMakers(f: StoredFile): Generator<{ least: number; make: () => 
   yield { least: pathBytes + utf8Length(f.authored), make: () => line([p, "authored", f.authored]) };
   for (const e of f.entries) yield { least: names((c) => walkEntry(c, e)), make: () => line([p, "entry", entryText(e)]) };
   for (const sym of f.symbols) yield { least: names((c) => walkSymbol(c, sym)), make: () => line([p, "symbol", symbolText(sym)]) };
-  for (const d of f.dependencies) yield { least: names((c) => walkDependency(c, d)), make: () => line([p, "dependency", { label: d.label, link: d.link, symbols: d.symbols, qualifiers: d.qualifiers }]) };
+  for (const d of f.dependencies) yield { least: names((c) => walkDependency(c, d)), make: () => line([p, "dependency", { label: d.label, to: d.to, toSymbol: d.toSymbol, symbols: d.symbols, qualifiers: d.qualifiers }]) };
   const cited = f.citedBy;
   if (cited) yield { least: names((c) => cited.forEach((x) => [c.str(x.label, ""), c.str(x.link, "")])), make: () => line([p, "cited-by", cited.map((x) => ({ label: x.label, link: x.link }))]) };
   const reExports = f.reExports;
@@ -1845,25 +1914,50 @@ const endLine = (files: number): string => line([null, "end", files]);
 
 /**
  * Writes the text, line by line. With a `limit`, counts every UTF-8 byte as it is written, line breaks included, and
- * refuses the text the moment it would pass the limit; each line's least is checked before the line is built.
+ * refuses the text the moment it would pass the limit; each line's least is checked before the line is built. With
+ * `maxUnits`, also enforces a runtime-safe UTF-16 length ceiling and catches RangeError on joining.
  */
-function writeText(scan: Scan, limit?: number): string {
+function writeText(scan: Scan, limit?: number, maxUnits?: number): string {
   const parts: string[] = [];
   let written = 0;
+  let units = 0;
   const past = (): never => refuse(`the text of this file is longer than ${limit} bytes, the most a reader writes for a file of its size; the file itself is valid`);
+  const tooLongString = (): never => refuse("the text of this file exceeds the longest string this runtime can hold; use writeTextLines to stream it; the file itself is valid");
   const add = (text: string): void => {
     written += utf8Length(text) + 1;
     if (limit !== undefined && written > limit) past();
+    units += text.length + 1;
+    if (maxUnits !== undefined && units > maxUnits) tooLongString();
     parts.push(text);
   };
   for (const l of headLines(scan.head)) add(l);
   for (const f of scan.files) {
     for (const l of fileLineMakers(f)) {
       if (limit !== undefined && written + l.least > limit) past();
-      add(l.make());
+      if (maxUnits !== undefined && units + Math.floor(l.least / 3) > maxUnits) tooLongString();
+      let built: string;
+      if (maxUnits !== undefined) {
+        try {
+          built = l.make();
+        } catch (error) {
+          if (error instanceof RangeError) tooLongString();
+          throw error;
+        }
+      } else {
+        built = l.make();
+      }
+      add(built);
     }
   }
   add(endLine(scan.files.length));
+  if (maxUnits !== undefined) {
+    try {
+      return `${parts.join("\n")}\n`;
+    } catch (error) {
+      if (error instanceof RangeError) tooLongString();
+      throw error;
+    }
+  }
   return `${parts.join("\n")}\n`;
 }
 
@@ -1872,16 +1966,65 @@ export function textOfScan(scan: Scan): string {
   return writeText(scan);
 }
 
+/** Streams a scan's text form one line at a time (each line without its trailing LF). */
+export function* textLinesOfScan(scan: Scan): Generator<string> {
+  for (const l of headLines(scan.head)) yield l;
+  for (const f of scan.files) {
+    for (const l of fileLineMakers(f)) yield l.make();
+  }
+  yield endLine(scan.files.length);
+}
+
 /**
  * The text form of a stored scan's bytes: read and checked whole first, then written line by line and counted as it is
- * written. A text longer than the file's inflation bound is refused (section 3.5): a name held once can be written many
- * times, so a small file can have a very long text.
+ * written. A text longer than the file's inflation bound or the runtime's string limit is refused (section 3.5);
+ * callers needing longer valid exports stream them with {@link writeTextLines}.
  */
 export async function textOf(bytes: Uint8Array): Promise<Result<string>> {
   return settle(async () => {
     const scan = await readScan(bytes);
     if (!scan.ok) refuse(scan.reason);
-    return writeText(scan.value, inflationBound(bytes.length));
+    return writeText(scan.value, inflationBound(bytes.length), MAX_TEXT_STRING);
+  });
+}
+
+/**
+ * Streams the text form of a stored scan's bytes one line at a time (each line without its trailing LF) to `onLine`,
+ * enforcing section 3.5's UTF-8 byte bound without concatenating the whole text into one string.
+ */
+export async function writeTextLines(bytes: Uint8Array, onLine: (line: string) => void | Promise<void>): Promise<Result<{ lines: number; bytes: number }>> {
+  return settle(async () => {
+    const scan = await readScan(bytes);
+    if (!scan.ok) refuse(scan.reason);
+    const limit = inflationBound(bytes.length);
+    const past = (): never => refuse(`the text of this file is longer than ${limit} bytes, the most a reader writes for a file of its size; the file itself is valid`);
+    let written = 0;
+    let lines = 0;
+    for (const l of headLines(scan.value.head)) {
+      written += utf8Length(l) + 1;
+      if (written > limit) past();
+      const r = onLine(l);
+      if (r !== undefined) await r;
+      lines += 1;
+    }
+    for (const f of scan.value.files) {
+      for (const l of fileLineMakers(f)) {
+        if (written + l.least > limit) past();
+        const text = l.make();
+        written += utf8Length(text) + 1;
+        if (written > limit) past();
+        const r = onLine(text);
+        if (r !== undefined) await r;
+        lines += 1;
+      }
+    }
+    const end = endLine(scan.value.files.length);
+    written += utf8Length(end) + 1;
+    if (written > limit) past();
+    const r = onLine(end);
+    if (r !== undefined) await r;
+    lines += 1;
+    return { lines, bytes: written };
   });
 }
 
@@ -2007,7 +2150,9 @@ function parseText(text: string): Scan {
  */
 function checkSections(scan: Scan): void {
   const ids = new Map<string, number>();
-  const index = new Map(scan.files.map((f, i) => [f.codePath, i]));
+  const paths = scan.files.map((f) => f.codePath);
+  const index = new Map(paths.map((p, i) => [p, i]));
+  checkDocPathCollisions(scan.head.location, paths, index);
   const tooLarge = (what: string, size: number): void => {
     if (size > MAX_SECTION) refuse(`these facts would set down ${what} of ${size} bytes, past the layout's ${MAX_SECTION}`);
   };
@@ -2016,13 +2161,12 @@ function checkSections(scan: Scan): void {
   let records = 0;
   let files = 0;
   const outbound: number[][] = [];
-  const names = namer(scan.head.location);
   scan.files.forEach((f, i) => {
     const encoding = new Encoding(ids, fresh);
     walkFile(encoding, f);
     records += encoding.out.length;
     files += 1;
-    outbound.push(outboundOf(f, index, names));
+    outbound.push(outboundOf(f, index));
     if (files === CHUNK || i === scan.files.length - 1) {
       tooLarge("a section of strings", stringsBytes(fresh).length);
       tooLarge("a section of records", records);
@@ -2031,7 +2175,7 @@ function checkSections(scan: Scan): void {
       files = 0;
     }
   });
-  tooLarge("the paths", pathsBytes(scan.files.map((f) => f.codePath)).length);
+  tooLarge("the paths", pathsBytes(paths).length);
   tooLarge("the wires", wiresBytes(outbound).length);
 }
 
@@ -2128,9 +2272,38 @@ export function docPathOf(location: Location, codePath: string): string {
   return [location.root, location.baseLayer, `${codePath}${location.extension}`].filter((s) => s !== "").join("/");
 }
 
-function plainType(t: StoredType): Record<string, unknown> {
+// eslint-disable-next-line no-control-regex -- the control characters are what a link cannot hold
+const LINK_UNSAFE = /[%&#?()<>\\\x00-\x20\x7f\u2028\u2029]/gu;
+
+function encodeLinkPath(p: string): string {
+  return p.replace(LINK_UNSAFE, (ch) => Array.from(encoder.encode(ch), (b) => `%${b.toString(16).toUpperCase().padStart(2, "0")}`).join(""));
+}
+
+/**
+ * Derives the deterministic relative Markdown link from `fromCodePath`'s document to `toCodePath`'s document
+ * (and optional symbol anchor `toSymbol`) under `location`.
+ *
+ * When `bareSelf` is true and `toCodePath === fromCodePath` with `toSymbol` present (as for intra-file type and
+ * documentation references), returns `#${toSymbol}`. Otherwise returns a POSIX relative path always starting with
+ * `./` or `../`, percent-encoded for Markdown link safety, followed by `#${toSymbol}` when present.
+ */
+export function docLinkOf(location: Location, fromCodePath: string, toCodePath: string, toSymbol?: string, bareSelf = false): string {
+  if (bareSelf && toCodePath === fromCodePath && toSymbol !== undefined) return `#${toSymbol}`;
+  const fromParts = docPathOf(location, fromCodePath).split("/");
+  fromParts.pop();
+  const toParts = docPathOf(location, toCodePath).split("/");
+  let common = 0;
+  while (common < fromParts.length && common < toParts.length - 1 && fromParts[common] === toParts[common]) common += 1;
+  const up = fromParts.length - common;
+  const tail = toParts.slice(common).join("/");
+  const relative = up > 0 ? `${"../".repeat(up)}${tail}` : `./${tail}`;
+  const encoded = encodeLinkPath(relative);
+  return toSymbol !== undefined ? `${encoded}#${toSymbol}` : encoded;
+}
+
+function plainType(t: StoredType, location: Location, fromCodePath: string): Record<string, unknown> {
   const out: Record<string, unknown> = { name: t.name };
-  if (t.link !== undefined) out.link = t.link;
+  if (t.to !== undefined) out.link = docLinkOf(location, fromCodePath, t.to, t.toSymbol, true);
   if (t.array) out.array = true;
   if (t.promise) out.promise = true;
   return out;
@@ -2148,7 +2321,7 @@ export interface GraphView extends Location {
  * The graph the facts describe, by section 5 of the specification, each file's part built only when a consumer asks
  * for it. What every file's part needs of the others, the files that land on it and the files whose documentation
  * names it, is gathered first, in one pass over the targets alone; a file's edges, its symbols written plainly and the
- * rest wait until it is asked for. A link lands on a file when what it names was scanned.
+ * rest wait until it is asked for. A target lands on a file when that target path was scanned.
  */
 export function graphViewOf(scan: Scan): GraphView {
   // A scan read back carries its index from the walk: who lands on each file, and whose documentation names it, as
@@ -2156,7 +2329,6 @@ export function graphViewOf(scan: Scan): GraphView {
   const given = graphIndexes.get(scan.files);
   const paths: readonly string[] = given?.paths ?? scan.files.map((f) => f.codePath);
   const index = new Map(paths.map((path, i) => [path, i]));
-  const names = namer(scan.head.location);
   let inbound: number[][];
   let documentedBy: Map<number, number[]>;
   if (given) {
@@ -2165,8 +2337,8 @@ export function graphViewOf(scan: Scan): GraphView {
     inbound = paths.map(() => []);
     documentedBy = new Map();
     scan.files.forEach((f, i) => {
-      for (const to of numbered(linkedTargets(f, names), f.codePath, index)) inbound[to].push(i);
-      for (const to of numbered(documentedTargets(f, names), f.codePath, index)) pushTo(documentedBy, to, i);
+      for (const to of numbered(linkedTargets(f), f.codePath, index)) inbound[to].push(i);
+      for (const to of numbered(documentedTargets(f), f.codePath, index)) pushTo(documentedBy, to, i);
     });
   }
   const built = new Map<string, GraphFile>();
@@ -2182,7 +2354,7 @@ export function graphViewOf(scan: Scan): GraphView {
       let file = built.get(path);
       if (file === undefined) {
         const named = documentedBy.get(i);
-        file = graphFileOf(scan.files[i], scan.head.location, index, paths, names, inbound[i].map((j) => paths[j]), named && named.map((j) => paths[j]));
+        file = graphFileOf(scan.files[i], scan.head.location, index, paths, inbound[i].map((j) => paths[j]), named && named.map((j) => paths[j]));
         built.set(path, file);
       }
       return file;
@@ -2193,10 +2365,10 @@ export function graphViewOf(scan: Scan): GraphView {
 /** What a scan read back gathered in its walk for its graph, kept apart and found by the scan's list of files. */
 const graphIndexes = new WeakMap<object, { paths: readonly string[]; inbound: number[][]; documentedBy: Map<number, number[]> }>();
 
-/** The paths a file's documentation references' links name, where they have a link. */
-function documentedTargets(f: StoredFile, names: Names): (string | undefined)[] {
-  const out: (string | undefined)[] = [];
-  for (const sym of f.symbols) for (const d of sym.documentation) if (d.link !== undefined) out.push(names(f.codePath, d.link)?.target);
+/** The canonical target paths a file's documentation references name, where resolved. */
+function documentedTargets(f: StoredFile): string[] {
+  const out: string[] = [];
+  for (const sym of f.symbols) for (const d of sym.documentation) if (d.to !== undefined) out.push(d.to);
   return out;
 }
 
@@ -2221,31 +2393,32 @@ function numbered(targets: (string | undefined)[], self: string, index: Map<stri
 }
 
 /** One file's part of the graph, given the scan's paths by number and what the other files say of it. */
-function graphFileOf(f: StoredFile, location: Location, index: Map<string, number>, paths: readonly string[], names: Names, inbound: string[], documentedBy: string[] | undefined): GraphFile {
-  // A link lands on a file when what it names, by the link rule, is a path of the scan.
-  const landing = (v: { link?: string }): Pick<GraphEdge, "link" | "to" | "toSymbol"> => {
-    const out: Pick<GraphEdge, "link" | "to" | "toSymbol"> = { link: v.link };
-    const named = v.link === undefined ? undefined : names(f.codePath, v.link);
-    if (named !== undefined && index.has(named.target)) {
-      out.to = named.target;
-      if (named.anchor !== undefined) out.toSymbol = named.anchor;
-    }
-    return out;
-  };
+function graphFileOf(f: StoredFile, location: Location, index: Map<string, number>, paths: readonly string[], inbound: string[], documentedBy: string[] | undefined): GraphFile {
   const edges: GraphEdge[] = [];
   for (const d of f.dependencies) {
-    const edge: GraphEdge = { kind: d.qualifiers.includes("re-export") ? "re-export" : "import", label: d.label, ...(d.link !== undefined ? landing(d) : {}) };
+    const edge: GraphEdge = { kind: d.qualifiers.includes("re-export") ? "re-export" : "import", label: d.label };
+    if (d.to !== undefined) {
+      edge.link = docLinkOf(location, f.codePath, d.to, d.toSymbol, false);
+      if (index.has(d.to)) {
+        edge.to = d.to;
+        if (d.toSymbol !== undefined) edge.toSymbol = d.toSymbol;
+      }
+    }
     if (d.qualifiers.includes("type-only")) edge.typeOnly = true;
     const basis = d.qualifiers.find((q): q is "contract" | "configuration" => q === "contract" || q === "configuration");
     if (basis) edge.basis = basis;
-    const opening = d.link === undefined ? d.qualifiers.find((q) => KEPT_NAME_KINDS.has(q)) : undefined;
+    const opening = d.to === undefined ? d.qualifiers.find((q) => KEPT_NAME_KINDS.has(q)) : undefined;
     if (opening) edge.opening = opening;
     edges.push(edge);
   }
   for (const s of f.symbols) {
     const push = (t: StoredType, kind: EdgeKind, parameter?: string): void => {
-      if (t.link === undefined) return;
-      const edge: GraphEdge = { kind, label: t.name, ...landing(t) };
+      if (t.to === undefined) return;
+      const edge: GraphEdge = { kind, label: t.name, link: docLinkOf(location, f.codePath, t.to, t.toSymbol, true) };
+      if (index.has(t.to)) {
+        edge.to = t.to;
+        if (t.toSymbol !== undefined) edge.toSymbol = t.toSymbol;
+      }
       if (s.slug !== undefined) edge.from = s.slug;
       if (parameter !== undefined) edge.parameter = parameter;
       edges.push(edge);
@@ -2273,13 +2446,13 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
       slug: s.slug,
       kind: s.kind,
       flags: s.flags,
-      references: s.references.map((r) => (r.role === "Parameters" ? { role: r.role, parameters: r.parameters.map((p) => ({ name: p.name, types: p.types.map(plainType) })) } : { role: r.role, types: r.types.map(plainType) })),
+      references: s.references.map((r) => (r.role === "Parameters" ? { role: r.role, parameters: r.parameters.map((p) => ({ name: p.name, types: p.types.map((t) => plainType(t, location, f.codePath)) })) } : { role: r.role, types: r.types.map((t) => plainType(t, location, f.codePath)) })),
       sections: s.sections,
       source: s.source,
       ...(s.openings !== undefined ? { openings: s.openings } : {}),
       ...(s.contracts !== undefined ? { contracts: s.contracts } : {})
     })),
-    dependencies: f.dependencies.map((d) => (d.link !== undefined ? { label: d.label, link: d.link, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) } : { label: d.label, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) })),
+    dependencies: f.dependencies.map((d) => (d.to !== undefined ? { label: d.label, link: docLinkOf(location, f.codePath, d.to, d.toSymbol, false), qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) } : { label: d.label, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) })),
     citedBy: f.citedBy,
     reExports: f.reExports,
     ...(f.unreadLines !== undefined ? { unreadLines: f.unreadLines } : {}),
@@ -2293,11 +2466,10 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
   const documentation: DocumentationEdge[] = [];
   for (const s of f.symbols) {
     for (const d of s.documentation) {
-      const named = d.link === undefined ? undefined : names(f.codePath, d.link);
-      if (d.link === undefined || named === undefined || !index.has(named.target)) continue;
-      const reference: DocumentationEdge = { label: d.name, link: d.link, to: named.target };
+      if (d.to === undefined || !index.has(d.to)) continue;
+      const reference: DocumentationEdge = { label: d.name, link: docLinkOf(location, f.codePath, d.to, d.toSymbol, true), to: d.to };
       if (d.element !== undefined) reference.element = d.element;
-      if (named.anchor !== undefined) reference.toSymbol = named.anchor;
+      if (d.toSymbol !== undefined) reference.toSymbol = d.toSymbol;
       if (s.slug !== undefined) reference.from = s.slug;
       documentation.push(reference);
     }

@@ -142,7 +142,7 @@ export function kindsOf(files: readonly StoredFile[]): KindCount[] {
     tally.files += 1;
     tally.withSymbols += file.symbols.length > 0 ? 1 : 0;
     tally.dependencyLines += file.dependencies.length;
-    tally.linkedLines += file.dependencies.filter((dependency) => dependency.link !== undefined).length;
+    tally.linkedLines += file.dependencies.filter((dependency) => dependency.to !== undefined).length;
     tally.withUnreadLines += file.unreadLines !== undefined ? 1 : 0;
     kinds.set(kind, tally);
   }

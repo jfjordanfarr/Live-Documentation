@@ -136,18 +136,18 @@ describe("reading the leave-out preview", () => {
 });
 
 describe("counting a stored form by kind", () => {
-  const file = (codePath: string, symbols: number, links: Array<string | undefined>): StoredFile => ({
+  const file = (codePath: string, symbols: number, targets: Array<string | undefined>): StoredFile => ({
     codePath,
     layer: 4,
     entries: [],
     authored: "",
     symbols: Array.from({ length: symbols }, (_, index) => ({ name: `s${index}`, kind: "function", flags: [], references: [], sections: [], documentation: [] })),
-    dependencies: links.map((link) => ({ label: "x", qualifiers: [], ...(link !== undefined ? { link } : {}) }))
+    dependencies: targets.map((to) => ({ label: "x", qualifiers: [], ...(to !== undefined ? { to } : {}) }))
   });
 
   it("counts files, files with symbols, dependency lines and those linked to a file, by kind in lower case", () => {
     expect(kindsOf([
-      file("a/One.PS1", 2, ["./b.ps1.md", undefined]),
+      file("a/One.PS1", 2, ["b.ps1", undefined]),
       file("b.ps1", 0, []),
       file("Dockerfile", 0, []),
       file(".gitignore", 0, []),

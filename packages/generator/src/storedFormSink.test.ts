@@ -71,7 +71,13 @@ describe("sanitizeStoredLink", () => {
       "javascript:alert(1)",
       "data:text/plain;base64,SGk=",
       "a\u0000b.md",
-      "a\u202eb.md"
+      "a\u202eb.md",
+      " b.md",
+      "b.md ",
+      "java\tscript:alert(1)",
+      "jav\nascript:alert(1)",
+      "\u0001javascript:alert(1)",
+      "a\u007fb.md"
     ]) {
       expect(sanitizeStoredLink(bad), String(bad)).toBeUndefined();
     }
@@ -167,15 +173,15 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     expect(storedA.codePath).toBe("src/a.ts");
     expect(storedA.fileBytes).toBe(1234);
     expect(storedA.symbols[0].documentation).toEqual([
-      { name: "Widget", link: "b.ts.md#widget" },
-      { name: "BadArg", element: "exception", link: "b.ts.md#badarg" },
+      { name: "Widget", to: "src/b.ts", toSymbol: "widget" },
+      { name: "BadArg", element: "exception", to: "src/b.ts", toSymbol: "badarg" },
       { name: "UnresolvedRef" },
       { name: "WebScheme" }
     ]);
     // Invalid links were cleanly omitted while preserving labels/qualifiers.
-    expect(storedA.dependencies.find((d) => d.label === "bad-scheme")?.link).toBeUndefined();
-    expect(storedA.dependencies.find((d) => d.label === "bad-slash")?.link).toBeUndefined();
-    expect(storedA.dependencies.find((d) => d.label === "bad-backslash")?.link).toBeUndefined();
+    expect(storedA.dependencies.find((d) => d.label === "bad-scheme")?.to).toBeUndefined();
+    expect(storedA.dependencies.find((d) => d.label === "bad-slash")?.to).toBeUndefined();
+    expect(storedA.dependencies.find((d) => d.label === "bad-backslash")?.to).toBeUndefined();
     expect(storedA.citedBy).toEqual([{ label: "README.md", link: "../../README.md" }]);
     expect(storedA.reExports?.[1].from).toBeUndefined();
     expect(storedA.symbols[0].references[2]).toEqual({ role: "Extends", types: [{ name: "Base" }] });
@@ -216,8 +222,73 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     expect(graph.files["src/b.ts"].fileBytes).toBeUndefined();
     expect(graph.files["src/b.ts"].documentedBy).toEqual(["src/a.ts"]);
     expect(graph.files["src/a.ts"].documentation).toEqual([
-      { label: "Widget", link: "b.ts.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" },
-      { label: "BadArg", element: "exception", link: "b.ts.md#badarg", to: "src/b.ts", toSymbol: "badarg", from: "main" }
+      { label: "Widget", link: "./b.ts.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" },
+      { label: "BadArg", element: "exception", link: "./b.ts.md#badarg", to: "src/b.ts", toSymbol: "badarg", from: "main" }
+    ]);
+  });
+
+  it("round-trips percent-encoded filenames and self-references identically through v2 stored form", async () => {
+    const specialPath = "src/R&D/plan (draft) #2? 100% é.ts";
+    const encodedLink = "./R%26D/plan%20%28draft%29%20%232%3F%20100%25%20é.ts.md#symbol-plan";
+    const docA: LiveDoc = {
+      codePath: "src/a.ts",
+      layer: 4,
+      archetype: "implementation",
+      entries: [],
+      authored: "### Purpose\nCaller.",
+      symbols: [
+        {
+          name: "run",
+          slug: "symbol-run",
+          kind: "function",
+          flags: [],
+          references: [
+            { role: "Returns", types: [{ name: "Plan", link: encodedLink }, { name: "Self", link: "#symbol-self" }] }
+          ],
+          sections: [
+            { title: LINKS_SECTION, body: [`- [\`Plan\`](${encodedLink})`, "- [`Self`](#symbol-self)"] }
+          ]
+        }
+      ],
+      dependencies: [
+        { label: "plan", link: encodedLink, qualifiers: [] },
+        { label: "self", link: "./a.ts.md#symbol-self", qualifiers: [] }
+      ]
+    };
+    const docSpecial: LiveDoc = {
+      codePath: specialPath,
+      layer: 4,
+      archetype: "implementation",
+      entries: [],
+      authored: "### Purpose\nSpecial path.",
+      symbols: [{ name: "Plan", slug: "symbol-plan", kind: "class", flags: [], references: [], sections: [] }],
+      dependencies: []
+    };
+
+    const head: ScanHead = { location: LOCATION, scanner: "live-documentation 0.0.0", leftOut: [] };
+    const collector = createStoredFormCollector(head);
+    await collector.add(docA);
+    await collector.add(docSpecial);
+    const { bytes } = await collector.finish();
+    const decoded = await readScan(bytes);
+    if (!decoded.ok) throw new Error(decoded.reason);
+    const graph = graphOf(decoded.value);
+
+    expect(graph.files["src/a.ts"].outbound).toEqual([specialPath]);
+    expect(graph.files[specialPath].inbound).toEqual(["src/a.ts"]);
+    expect(graph.files["src/a.ts"].dependencies).toEqual([
+      { label: "plan", link: encodedLink, qualifiers: [] },
+      { label: "self", link: "./a.ts.md#symbol-self", qualifiers: [] }
+    ]);
+    expect(graph.files["src/a.ts"].edges).toEqual([
+      { kind: "import", label: "plan", link: encodedLink, to: specialPath, toSymbol: "symbol-plan" },
+      { kind: "import", label: "self", link: "./a.ts.md#symbol-self", to: "src/a.ts", toSymbol: "symbol-self" },
+      { kind: "returns", label: "Plan", link: encodedLink, to: specialPath, toSymbol: "symbol-plan", from: "symbol-run" },
+      { kind: "returns", label: "Self", link: "#symbol-self", to: "src/a.ts", toSymbol: "symbol-self", from: "symbol-run" }
+    ]);
+    expect(graph.files["src/a.ts"].documentation).toEqual([
+      { label: "Plan", link: encodedLink, to: specialPath, toSymbol: "symbol-plan", from: "symbol-run" },
+      { label: "Self", link: "#symbol-self", to: "src/a.ts", toSymbol: "symbol-self", from: "symbol-run" }
     ]);
   });
 

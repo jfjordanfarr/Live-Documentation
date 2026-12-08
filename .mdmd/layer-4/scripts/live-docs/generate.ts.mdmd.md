@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/generate.ts`
 - Entry: command `live-docs:generate` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 19156
-- Generated At: 2026-12-08T04:51:34.866Z
+- File Bytes: 19426
+- Generated At: 2026-12-08T16:03:33.588Z
 
 ## Authored
 ### Purpose
@@ -29,6 +29,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- `@live-documentation/stored-form` - `readScan`
 - `node:fs/promises`
 - `node:path` - `path`
 - `node:process` - `process`

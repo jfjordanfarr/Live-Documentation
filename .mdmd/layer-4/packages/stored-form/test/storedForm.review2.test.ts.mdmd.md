@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.review2.test.ts`
-- File Bytes: 30522
-- Generated At: 2026-12-07T05:04:55.519Z
+- File Bytes: 33841
+- Generated At: 2026-12-08T16:03:33.351Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,7 @@ _No public symbols detected_
 - `node:vm` - `runInNewContext`
 - `node:worker_threads`
 - `node:zlib` - `deflateRawSync`, `inflateRawSync`
+- [`storedForm.MAX_SECTION`](../src/storedForm.ts.mdmd.md#symbol-max_section)
 - [`storedForm.SIGNATURE`](../src/storedForm.ts.mdmd.md#symbol-signature)
 - [`storedForm.Scan`](../src/storedForm.ts.mdmd.md#symbol-scan) (type-only)
 - [`storedForm.ScanHead`](../src/storedForm.ts.mdmd.md#symbol-scanhead) (type-only)
@@ -35,6 +36,7 @@ _No public symbols detected_
 - [`storedForm.bytesOfText`](../src/storedForm.ts.mdmd.md#symbol-bytesoftext)
 - [`storedForm.comparePaths`](../src/storedForm.ts.mdmd.md#symbol-comparepaths)
 - [`storedForm.createWriter`](../src/storedForm.ts.mdmd.md#symbol-createwriter)
+- [`storedForm.docLinkOf`](../src/storedForm.ts.mdmd.md#symbol-doclinkof)
 - [`storedForm.docPathOf`](../src/storedForm.ts.mdmd.md#symbol-docpathof)
 - [`storedForm.graphOf`](../src/storedForm.ts.mdmd.md#symbol-graphof)
 - [`storedForm.inflationBound`](../src/storedForm.ts.mdmd.md#symbol-inflationbound)
@@ -44,6 +46,7 @@ _No public symbols detected_
 - [`storedForm.textOf`](../src/storedForm.ts.mdmd.md#symbol-textof)
 - [`storedForm.textOfScan`](../src/storedForm.ts.mdmd.md#symbol-textofscan)
 - [`storedForm.writeScan`](../src/storedForm.ts.mdmd.md#symbol-writescan)
+- [`storedForm.writeTextLines`](../src/storedForm.ts.mdmd.md#symbol-writetextlines)
 - [`testScans.everyFact`](./testScans.ts.mdmd.md#symbol-everyfact)
 - [`testScans.random`](./testScans.ts.mdmd.md#symbol-random)
 - [`testScans.seededScan`](./testScans.ts.mdmd.md#symbol-seededscan)

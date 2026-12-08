@@ -58,30 +58,13 @@ export interface ProcedureVerdict {
 function linksOf(files: readonly StoredFile[]): Map<string, Array<{ to: string; symbols: string[] }>> {
   const byPath = new Map<string, Array<{ to: string; symbols: string[] }>>();
   for (const file of files) {
-    const folder = file.codePath.includes("/") ? file.codePath.slice(0, file.codePath.lastIndexOf("/")) : "";
-    byPath.set(file.codePath, file.dependencies.filter((dependency) => dependency.link !== undefined).map((dependency) => ({
-      to: resolveDocLink(folder, dependency.link!),
+    byPath.set(file.codePath, file.dependencies.filter((dependency) => dependency.to !== undefined).map((dependency) => ({
+      to: dependency.to!,
       // A stored dependency line names one symbol in its label, `<target's stem>.<symbol>`.
       symbols: [...(dependency.symbols ?? []), dependency.label]
     })));
   }
   return byPath;
-}
-
-/**
- * The code path a dependency's link lands on. A link runs from one file's doc to another's, and a doc stands where
- * its file does with `.md` after the name, so the link resolved from the file's folder, its anchor and `.md` taken
- * off, is the target's code path.
- */
-export function resolveDocLink(folder: string, link: string): string {
-  const target = decodeURI(link.replace(/#.*$/u, "")).replace(/\.md$/u, "");
-  const parts = folder === "" ? [] : folder.split("/");
-  for (const segment of target.split("/")) {
-    if (segment === "" || segment === ".") continue;
-    if (segment === "..") parts.pop();
-    else parts.push(segment);
-  }
-  return parts.join("/");
 }
 
 /** The last part of a SQL name, brackets off, lower case: how SQL Server compares a procedure's name. */

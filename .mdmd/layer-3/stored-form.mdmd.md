@@ -1,8 +1,8 @@
 # The Stored Form of a Scan's Facts
 
-_Current specification as of 2026-12-07. Implemented in `packages/stored-form/src/storedForm.ts` and used in production by the single-file browser scanning page (`live-documentation-scanner.html`), `live-docs:generate --stored-form` / `--stored-form-only` (`storedFormSink.ts`), `live-docs:visualize --from-stored-form` / `--single-file`, `live-docs:scanner --embed`, and `proof:real-repositories`. Committed direction (2026-12-06 Turn 3): graduate `.fpk` to the base substrate (with a simpler file-number link-target redesign and Markdown exported on demand). Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
+_Current specification as of 2026-12-08 (layout version 2). Implemented in `packages/stored-form/src/storedForm.ts` and used in production by the single-file browser scanning page (`live-documentation-scanner.html`), `live-docs:generate --stored-form` / `--stored-form-only` (`storedFormSink.ts`), `live-docs:visualize --from-stored-form` / `--single-file`, `live-docs:scanner --embed`, and `proof:real-repositories`. Committed direction (2026-12-06 Turn 3): graduate `.fpk` to the base substrate with Markdown exported on demand. Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
 
-_Written so an independent reader can be implemented from this specification alone. **Blind readings and adversarial reviews:** two blind readings (Python and Go) ran on 2026-11-22 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/README.md)); a third blind reading (Python and Java, agreeing on `2,560 / 2,570` comparisons) and a second independent adversarial review ran on 2026-12-03 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md), with 10 failing cases held in `storedForm.review2.test.ts` triggering the stop-mending rule and motivating the simpler file-number target redesign in Section 12). Where the reference module and this text disagree, this text is authoritative. Sentences marked **Provenance** provide non-normative pointers to the reference implementation. Research benchmarks: [2026-11-21 stored-form research](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md) and [module measurements](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-module/README.md)._
+_Written so an independent reader can be implemented from this specification alone. **Blind readings and adversarial reviews:** two blind readings (Python and Go) ran on 2026-11-22 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/README.md)); a third blind reading (Python and Java, agreeing on `2,560 / 2,570` comparisons) and a second independent adversarial review ran on 2026-12-03 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md)). Layout version 2 (2026-12-08) replaced relative Markdown link strings and v1's link-parsing rule with direct canonical target paths (`to`, optional `toSymbol`), hardened display links against WHATWG URL parser whitespace/control smuggling, added document-path collision refusal, per-`add` `MAX_SECTION` rollback, and streaming `writeTextLines`, resolving every finding in `storedForm.review2.test.ts` (zero `it.fails` remaining). Where the reference module and this text disagree, this text is authoritative. Sentences marked **Provenance** provide non-normative pointers to the reference implementation. Research benchmarks: [2026-11-21 stored-form research](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md) and [module measurements](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-module/README.md)._
 
 ## 1. What it is
 
@@ -10,7 +10,7 @@ A **scan** is what was read from one folder: for each file of the folder that wa
 
 The owner's words that govern it (2026-11-21): of binary stored and text exported on demand, "Agreed. Yeah looks like this will have to be our lean."; that the data format should be "useful to more than one project, and could hopefully be visualized in more than one way"; and that it be "quite ironclad in its security guarantees. New file formats take on some risks."
 
-**What a scan holds.** For each file: its path, the names, kinds and lines of its public symbols, the text of their documentation comments, the words a person wrote about it, its dependency labels and the links its documents make, and what each link names. **What it never holds:** a file's contents beyond those comments, and an absolute path in any field that holds a path or a link: a reader refuses one there (section 2.4). The other strings (labels, names, authored words, the scanner, what was left out) are the scanned files' and the scanner's own words, are not checked, and may hold anything, an absolute path among them. (Corrected on 2026-12-03 from "any absolute path", which the checks never promised: the third blind reading's Java reader, its question 12.) **What it says it left out:** its head lists what the scanner left out, each with a reason, a count and a detail, such as files left out by the configuration's patterns. The scanner fills that list; the layout carries it and does not judge it.
+**What a scan holds.** For each file: its path, the names, kinds and lines of its public symbols, the text of their documentation comments, the words a person wrote about it, its dependency labels and direct canonical target paths (with optional symbol anchors) for dependencies, type references, and documentation references, plus relative display links on entries, sources, citations, and re-exports. **What it never holds:** a file's contents beyond those comments, and an absolute path in any field that holds a path or a link: a reader refuses one there (section 2.4). The other strings (labels, names, authored words, the scanner, what was left out) are the scanned files' and the scanner's own words, are not checked, and may hold anything, an absolute path among them. (Corrected on 2026-12-03 from "any absolute path", which the checks never promised: the third blind reading's Java reader, its question 12.) **What it says it left out:** its head lists what the scanner left out, each with a reason, a count and a detail, such as files left out by the configuration's patterns. The scanner fills that list; the layout carries it and does not judge it.
 
 ## 2. Conventions
 
@@ -52,13 +52,13 @@ Files are kept in **path order**: by the bytes of their paths' UTF-8, compared b
 - Every other sort in this specification is by this order too: the wires' files (by number, which is this order), a file's outbound and inbound paths.
 - Two paths may differ only by case. The layout does not refuse them, though Windows cannot hold both.
 
-### 2.4 Paths and links
+### 2.4 Paths, anchors and links
 
 The checks below compare characters as ASCII: `A` to `Z` and `a` to `z` are the letters, `0` to `9` are the digits, and case is folded only where it says so.
 
 The **Unicode bidirectional controls** refused below are the twelve characters U+061C, U+200E, U+200F, U+202A to U+202E, and U+2066 to U+2069 (Trojan Source display-spoofing controls).
 
-- A **path** is a file's place in the scanned folder, with `/` (U+002F) between segments. A reader refuses anything else wherever a path is kept. A path:
+- A **path** is a file's place in the scanned folder, with `/` (U+002F) between segments. A reader refuses anything else wherever a path is kept (file paths and direct `to` targets). A path:
   - is not empty;
   - does not begin with `/`;
   - holds no `\` (U+005C) anywhere (so a path can never act as a directory separator or climb out on Windows, matching `extension`);
@@ -66,11 +66,16 @@ The **Unicode bidirectional controls** refused below are the twelve characters U
   - does not begin with `file:` in any mix of ASCII case;
   - holds no U+0000 and no Unicode bidirectional control;
   - has no segment, between slashes, that is empty, `.` or `..`.
-- A **link** is written as the document wrote it, relative to that document. It may be a fragment (`#widget`) or climb with `..`, but it may not be empty or name an absolute place or URI scheme. A link:
+- An **anchor** (`toSymbol`) is a symbol anchor slug on a target path. An anchor:
   - is not empty (`""` is refused);
-  - holds no U+0000 and no Unicode bidirectional control;
-  - does not begin with `/` or `\`;
-  - does not begin with any URI scheme or Windows drive: an ASCII letter followed by zero or more ASCII letters, digits, `+`, `-` or `.`, then `:` (`[A-Za-z][A-Za-z0-9+.-]*:`). This one rule refuses `file:`, `https:`, `http:`, `javascript:`, `data:`, `mailto:`, `C:` and any other scheme or drive.
+  - holds no ASCII C0 control (U+0000 to U+001F), no DEL (U+007F), no `#` (U+0023), and no Unicode bidirectional control;
+  - is allowed only when its enclosing target path (`to`) is present.
+- A **link** (kept on display link fields: entry symbol/declarer links, symbol source paths, cited-by links, and re-export origin links) is written relative to the holding document. It may be a fragment (`#widget`) or climb with `..`, but it may never be empty or shift protocol or host under the WHATWG URL parser. A link:
+  - is not empty (`""` is refused);
+  - does not begin or end with ASCII space (U+0020);
+  - holds no ASCII C0 control (U+0000 to U+001F, including NUL, TAB, LF, CR), no DEL (U+007F), no `\` (U+005C), and no Unicode bidirectional control anywhere;
+  - does not begin with `/`;
+  - does not begin with any URI scheme or Windows drive: an ASCII letter followed by zero or more ASCII letters, digits, `+`, `-` or `.`, then `:` (`[A-Za-z][A-Za-z0-9+.-]*:`). Combined with refusing leading/trailing space, C0 controls, and backslashes, no accepted link can smuggle a scheme or scheme-relative host (` javascript:`, `java\tscript:`, ` //evil`, `/\evil`) past a browser's WHATWG URL parser.
 - A **folder** of the location (`root`, `baseLayer`) is empty or a path (so when non-empty it refuses `\`, U+0000, Unicode bidirectional controls, absolute prefixes and empty, `.` or `..` segments).
 - Other strings in records (labels, symbol names, kinds, flags, qualifiers, slugs, elements, section titles and lines, authored words) are arbitrary strings of Unicode scalar values (section 2.2) and are not checked by the rules of this section.
 
@@ -155,7 +160,8 @@ A mebibyte (MiB) is 1,048,576 bytes.
   - It must say that it refuses the text, not the file. Such a file is valid: a reader reads it, answers from it, gives its graph and its content's name. Only its text is not offered.
   - A reader that writes the text anyway is right too, and writes the same text.
   - So the text requires that a file whose text is within the bound be written as text. Past it, writing and refusing are both correct.
-  - (**Provenance:** the module's `textOf` writes line by line, counted as written, and refuses past the bound.)
+  - A reader returning the whole text as one in-memory string may also refuse cleanly (never throwing a runtime string-length error, and still stating that the file itself is valid) when the text would exceed the runtime's maximum string length; a streaming line writer emits every line within the UTF-8 byte bound without building one string.
+  - (**Provenance:** the module's `textOf` enforces both the UTF-8 byte bound and a 500,000,000-code-unit ceiling, refusing cleanly rather than throwing V8's `RangeError`; `writeTextLines` streams line by line under the UTF-8 byte bound with no single-string ceiling.)
 - `storedLength` must not run past the file's end. A header that does (or a header cut short before 45 bytes) marks an unfinished file: a reader refuses it as a scan, while a writer resuming from a stop (section 7.2) treats it as a cut and keeps the whole frames before it.
 - Inflation stops as soon as it detects output past `rawLength` (reading at most one byte or one inflater chunk past `rawLength`, never inflating an unbounded stream) and refuses.
 
@@ -164,15 +170,16 @@ A mebibyte (MiB) is 1,048,576 bytes.
 ### 4.1 The head
 
 ```
-version:u8 (= 1)  root:text  baseLayer:text  extension:text  scanner:text
+version:u8 (= 2)  root:text  baseLayer:text  extension:text  scanner:text
 leftOut:count × ( reason:text  number:varint  detail:text )
 ```
 
 - `root` and `baseLayer` are folders (section 2.4).
 - `extension` holds no `/`, no `\`, no `:` (refusing NTFS alternate data streams such as `:x`), no U+0000 and no Unicode bidirectional control (section 2.4), since it ends every document path: a slash or a backslash would put the document in another folder on one system or another, a colon would target an alternate data stream on NTFS, no file system's names hold a NUL, and bidirectional controls spoof display order. It may be empty when at least one of `root` or `baseLayer` is non-empty.
 - `root`, `baseLayer` and `extension` may not all be empty together: an empty location would give `src/a.ts` the document path `src/a.ts`, causing generated documents to collide with and overwrite scanned source files.
+- **No document path may collide with a scanned file.** For every scanned path `p` in the scan, `docPathOf(location, p)` must not equal any scanned path `q` in the scan (for example, `a.ts` and `src/a.ts` under `{ root: "src", baseLayer: "", extension: "" }`, or `a.ts` and `a.ts.md` under `{ root: "", baseLayer: "", extension: ".md" }`). Writer (`add`), reader (`openScan`, `readScan`, `resumeFrom`), and text parser (`scanOfText`) all refuse collisions.
 - The head's strings (`root`, `baseLayer`, `extension`, `scanner`, and each left-out `reason` and `detail`) are stored directly as `text`, outside the string table (section 4.2); they may repeat each other or any string in the table.
-- A file's **document path** is `root`, `baseLayer` and the file's path followed by `extension`, joined by `/`, with an empty folder and its `/` left out. For example, `.mdmd/layer-4/src/a.ts.mdmd.md`. The layout keeps the location so that the graph can give each file its document's path. A reader refuses a version other than the one it reads.
+- A file's **document path** is `root`, `baseLayer` and the file's path followed by `extension`, joined by `/`, with an empty folder and its `/` left out. For example, `.mdmd/layer-4/src/a.ts.mdmd.md`. The layout keeps the location so that the graph can give each file its document's path and derive relative Markdown links. A reader refuses a version other than the one it reads.
 
 ### 4.2 Strings
 
@@ -207,26 +214,26 @@ entry      = reason:varint (0 program, 1 command, 2 module, 3 opening, 4 tooling
              [declarerLabel:sid declarerLink:sid] entryMark bit 3
 
 symbol     = name:sid  symbolMark  [slug:sid]  kind:sid  list(flag:sid)  [sourcePath:sid sourceLine:varint]
-             symbolMark bit 0 the slug, bit 1 the source, bit 2 attached openings (2026-12-06), bit 3 attached contracts (2026-12-06)
+             [list(opening)]                      symbolMark bit 2 (name:sid kind:sid)
+             [list(opening)]                      symbolMark bit 3 (contracts: name:sid kind:sid)
              list(reference)
              list(section)
              list(docReference)
-             [list(opening)]                      symbolMark bit 2 (name:sid kind:sid)
-             [list(opening)]                      symbolMark bit 3 (contracts: name:sid kind:sid)
+             symbolMark bit 0 the slug, bit 1 the source, bit 2 attached openings (2026-12-06), bit 3 attached contracts (2026-12-06)
 reference  = role:varint (0 Returns, 1 Extends, 2 Implements, 3 Constraints, 4 Parameters)
              role 4:  list(parameter)    where parameter = name:sid list(type)
              else:    list(type)
-type       = name:sid  typeMark  linked
-             typeMark bit 0 the link; bit 3 an array of the type; bit 4 a promise of it (bits 1 and 2 are not defined)
-             (the two last are marks only, and carry no bytes)
+type       = name:sid  typeMark  target
+             typeMark bit 0 `to`; bit 1 `toSymbol` (only with bit 0); bit 2 an array of the type; bit 3 a promise of it
+             (bits 2 and 3 are marks only, and carry no bytes; defined mask 0b1111)
 section    = title:sid  list(line:sid)
-docReference = name:sid  docMark  [element:sid]  linked
-             docMark bit 0 the link; bit 3 the element (bits 1 and 2 are not defined)
+docReference = name:sid  docMark  [element:sid]  target
+             docMark bit 0 `to`; bit 1 `toSymbol` (only with bit 0); bit 2 the element (defined mask 0b111)
 
-dependency = label:sid  depMark  linked  [list(symbol:sid)]  list(qualifier:sid)
-             depMark bit 0 the link; bit 3 the symbols list (bits 1 and 2 are not defined)
-linked     = [link:sid]
-             bit 0 the link: what it names is derived by the link rule (section 4.3.1), and is stored nowhere
+dependency = label:sid  depMark  target  [list(symbol:sid)]  list(qualifier:sid)
+             depMark bit 0 `to`; bit 1 `toSymbol` (only with bit 0); bit 2 the symbols list (defined mask 0b111)
+target     = [to:sid]  [toSymbol:sid]
+             bit 0 `to` (a path); bit 1 `toSymbol` (an anchor, refused without bit 0)
 citedBy    = label:sid  link:sid
 reExport   = name:sid  reMark  [slug:sid]  [fromLabel:sid fromLink:sid]  list(flag:sid)
              reMark bit 0 the slug, bit 1 the origin
@@ -237,12 +244,12 @@ leftUnlinked = reason:sid  list(name:sid)
 ```
 
 - The records' paths are in strict path order across all records sections. No path repeats.
-- `path` is a path. `symbolLink`, `declarerLink`, `sourcePath`, `link`, the cited-by link and `fromLink` are links (section 2.4).
+- `path` and `to` are paths; `toSymbol` is an anchor (only when `to` is present); `symbolLink`, `declarerLink`, `sourcePath`, the cited-by link and `fromLink` are links (section 2.4).
 - The words of the enumerations, which the text form writes:
   - an entry's `reason`: 0 `program`, 1 `command`, 2 `module`, 3 `opening`, 4 `tooling`, 5 `declared`;
   - a reference's `role`: 0 `Returns`, 1 `Extends`, 2 `Implements`, 3 `Constraints`, 4 `Parameters`, with their capital letters.
   - These are not the graph's edge kinds (section 5), which are other words.
-- **A symbol's documentation references** (`docReference`) are the references its documentation comment makes to declarations, as the scanner read them from its documentation: the name as the author wrote it, the element that carries it where that is not a plain reference (for example `exception` or `inheritdoc`), and, where the scanner resolved it, its link.
+- **A symbol's documentation references** (`docReference`) are the references its documentation comment makes to declarations, as the scanner read them from its documentation: the name as the author wrote it, the element that carries it where that is not a plain reference (for example `exception` or `inheritdoc`), and, where the scanner resolved it, its target path `to` and optional anchor `toSymbol`.
   - The scanner also keeps the documentation's own lines among the symbol's sections, verbatim. The layout does not read those lines. It carries the scanner's reading of them beside them, and does not check that the two agree.
   - **Why the fact is held twice.** The lines are not only references. Measured on 2026-11-22 on this repository's scan, the estate sample's and DNN's:
     - Of 7,886 lines in the sections the scanner reads references from, 7,848 are exactly the line the scanner's composer writes for a reference.
@@ -256,31 +263,19 @@ leftUnlinked = reason:sid  list(name:sid)
 - **A file unread whole** (`unreadWhole`, file mark bit 5) is one whose unread runs hold every line of it that holds anything: its reader reads its kind and read none of it, as its doc's `Unread Lines` line says after the runs, `1-128 (the whole file)`. Since 2026-12-08, the generator classifies both partly-read and whole-file parse-failed files under `archetype: "unsupported"` (while keeping validly parsed partial symbols/dependencies) so maps and filters surface them honestly alongside unsupported file kinds, while `unreadLines` and `unreadWhole` preserve the exact distinction for Knowledge Center, CLI reachability, and parse-error messaging. The bit carries no bytes and is set only with bit 4; a reader refuses it alone. Added on 2026-12-04, in the same change as the archetype `unsupported`, which needed no change of the layout, the archetype being a string. A file without the bit is written in exactly the bytes it was before.
 - **What a file left unlinked** (`leftUnlinked`, file mark bit 6) is what its doc's `Left Unlinked` section says its reader read and drew no line for: each reason in the scanner's own words, once, with the names it holds, in the doc's order. A reason is words on one line, beginning and ending with neither a space nor a line break; it is a string of the table, so a reason said of many files is held once. The mark is set only when there is a reason; a writer refuses an empty list or a reason with no name, and a reader refuses a mark with none. Nothing in it is a link, and the graph draws no edge for it (section 5). Added on 2026-12-04, when the scanning page said nothing of what a scan declined to draw and only the command line's last lines did ([the record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/left-unlinked/README.md)).
 - **A file's byte size** (`fileBytes`, file mark bit 7) is the source file's canonical length in bytes (`varint53`, 0 to 2^53 − 1), matching its doc's `File Bytes` line: raw byte length for binary files (never reading their whole contents) and LF-normalized byte length (subtracting CRLF carriage-return bytes) for non-binary text files so LF and CRLF checkouts produce identical stored forms across operating systems. The mark is set only when the byte size is known; a record without bit 7 is written in exactly the bytes it was before (a single-byte `fileMark`), while a record with bit 7 encodes `fileMark` as a two-byte varint. Bits 8 and above remain undefined and are refused. Added on 2026-12-07 so 3D sizing reflects large binaries and unsupported files without reading their contents ([the probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/node-sizing/README.md)); normalized for text CRLF parity on 2026-12-08.
-- **What a link names** is derived from the link, the file's document path and the location, by the link rule (section 4.3.1), and is stored nowhere. So a file cannot show a person one use and wire another: a link and what it names are one fact in one place. (Until 2026-11-22 the layout stored the scanner's reading, unchecked; measured on this repository's scan, the estate sample's and DNN's, every stored reading equalled the rule's, and storing none makes the file 1.7 to 5.1 % smaller.)
+- **Direct canonical target paths (layout version 2, 2026-12-08).** Dependencies, type references, and documentation references store the target file's canonical workspace path (`to`, a string ID in the string table) and optional symbol anchor slug (`toSymbol`) directly, instead of relative Markdown links. A target path need not be a file of the scan (an unscanned target simply produces no `to`, no `toSymbol` and no wire in section 5). Relative Markdown links are derived deterministically from `(location, fromCodePath, to, toSymbol)` by section 4.3.1, so a file cannot show one link and wire another, and every reader resolves targets in O(1) with zero string allocation, zero path-normalization cache, and zero Unicode case-folding or regex scheme-folding divergence.
 
-#### 4.3.1 The link rule
+#### 4.3.1 Deterministic link derivation (`docLinkOf`)
 
-The links that can name a file of the scan are a dependency's, a type's and a documentation reference's. What such a link names, if anything, is found thus, from the link as written, the path of the file whose record holds it, and the head's location:
+Given a location `location`, the holding file's path `fromCodePath`, a target path `to`, an optional anchor `toSymbol`, and a boolean `bareSelf` (`true` for type references and documentation references, `false` for dependencies):
 
-1. **The document path** `d` of the file holding the link (section 4.1).
-2. **The fragment** is the link's text after its first `#`, up to a second `#` or the end, exactly as written; there is none if the link has no `#`, or if nothing stands between the first `#` and a second `#` or the end (so a trailing `#` or `##` gives no anchor, and `toSymbol` is never the empty string).
-3. **The link's path** is its text before its first `#`, and of that the text before its first `?`, then **percent-decoded**:
-   - every `%` followed by two hexadecimal digits stands for the byte they give;
-   - the bytes so given, with the rest of the path's UTF-8, must be well-formed UTF-8;
-   - if any `%` is not followed by two hexadecimal digits, or the bytes are not well-formed UTF-8, the path is kept exactly as written, undecoded.
-4. **A link whose decoded path begins with ASCII letters followed by `://`** (in any case) names nothing. (Section 2.4 already refuses literal schemes in stored links; this step also rejects a percent-encoded scheme after decoding and keeps the link rule self-contained.) This test is narrower than section 2.4's on purpose: only letters stand before `://`, so a decoded path such as `a1://x` or `svn+ssh://x` is a relative path here, and names a file only if a scanned path is spelt so. (Stated on 2026-12-03, after both readers of the third blind reading asked whether the difference was meant: the Python reader's question 6, the Java reader's question 8.)
-5. **The resolved path** is `d` when the link's path is empty. Otherwise it is the folder of `d` (its text before its last `/`, or `.` when it has none), then `/`, then the link's path, **normalized**:
-   - split at `/`;
-   - drop empty segments and `.`;
-   - for each `..`, drop the segment kept before it, when there is one and it is not itself `..`; otherwise keep the `..`;
-   - join with `/`.
-   - The joined path never begins with `/`, since the folder of `d` does not. A decoded link path that begins with `/` (`%2Fsrc/a.ts.md`) gives an empty segment there, which is dropped, so it resolves inside the document's folder. (Corrected on 2026-12-03: the text put back a leading `/` "if the path began with one", which could never apply; the Java reader's question 7.)
-6. **A resolved path that is exactly `..` or begins with `../`** names nothing. (On 2026-12-03 "exactly `..`" was added and "or `/`" taken out, since no resolved path begins with `/`; the Python reader's question 15. No answer changes: a resolved `..` failed step 7 or 8 before.)
-7. **The docs' prefix** is the non-empty normalized folders of `root` and `baseLayer` joined by `/`, followed by `/` — or empty when both `root` and `baseLayer` are empty. A resolved path not beginning with the prefix names nothing.
-8. **The rest** is the resolved path after the prefix. If the rest, mapped to lower case, does not end with the extension mapped to lower case, the link names nothing. Lower case is by Unicode's default full case mapping, not by any locale's.
-9. **The link names the path** that is the rest, as written and not lowered, without its last as many code points as the extension has (if that result is empty, the link names nothing), and **the anchor**, the fragment, when there is one.
+1. If `bareSelf` is `true`, `to === fromCodePath`, and `toSymbol` is present: return `#${toSymbol}`.
+2. Otherwise compute `fromDoc = docPathOf(location, fromCodePath)` and `toDoc = docPathOf(location, to)` (section 4.1).
+3. Compute the POSIX relative path from `dirname(fromDoc)` (all path segments of `fromDoc` except its last) to `toDoc`: strip the longest common leading directory prefix (never consuming `toDoc`'s filename segment), prepend `../` once per remaining directory segment of `dirname(fromDoc)` (or `./` when none remain), and append the remaining segments of `toDoc` joined by `/`.
+4. Percent-encode every character matching `/[%&#?()<>\\\x00-\x20\x7f\u2028\u2029]/gu` as its uppercase `%XX` UTF-8 bytes (matching Markdown link encoding).
+5. Append `#${toSymbol}` when `toSymbol` is present.
 
-The path a link names need not be a file of the scan, and a link whose derived path names no scanned file is not refused: it simply gives no `to`, no `toSymbol` and no wire (section 5). (Step 9's "code points" was "characters" until 2026-12-03, which both readers of the third blind reading asked to have defined: the Python reader's question 4, the Java reader's question 3.) A reader may cache the rule's answer, since links repeat within a folder: by the document's folder and the link, or, for a link whose path (step 3) is empty, by the document itself, which such a link resolves to. (Corrected on 2026-12-03 from "by a document's folder and the link", which is wrong for `#x` and `?x`: the Java reader's question 5.) (**Provenance:** this is the rule of `linkTarget` in this repository's engine, and the module's `linkNames`; on this repository's scan, the estate sample's and DNN's, the module's graph from the rule prints byte for byte as the engine's index.)
+(**Provenance:** implemented in `docLinkOf` in `packages/stored-form/src/storedForm.ts`, matching `formatRelativePathFromDoc` and `encodeLinkPath` in `packages/engine` so graphs derived from `.fpk` v2 match `deriveLiveDocGraph` on Markdown Live Docs 1:1.)
 - Field values the layout keeps but does not judge: the `layer` number; the archetype; the kinds, flags and qualifiers, which are words a scanner chooses; and a section's lines, which may be any strings.
 
 ### 4.4 Paths
@@ -306,9 +301,8 @@ wires = n:count  [ first:varint  ( gapMinusOne:varint ){n−1} ]     the bracket
 ```
 
 - A file with no wires is the single byte `00`, and nothing follows it for that file.
-- The wires are the file numbers (indexes in path order) of the scanned files that the file's **edges** land on, other than itself: by section 5's rule, the paths that its dependencies' links and its symbols' types' links (parameters' types included) name by the link rule (section 4.3.1), where they are paths of files of the scan.
-  - No other link makes a wire: not an entry's, a cited-by's, a re-export's, a source's, nor a documentation reference's.
-  - Only the links of dependencies, types and documentation references are read by the link rule at all.
+- The wires are the file numbers (indexes in path order) of the scanned files that the file's **edges** land on, other than itself: by section 5's rule, the direct `to` paths of its dependencies and its symbols' types (parameters' types included) where they are paths of files of the scan.
+  - No other field makes a wire: not an entry's link, a cited-by's link, a re-export's link, a source's path, nor a documentation reference's `to`.
 - They are sorted, each named once, each smaller than the number of files and none the file's own. The first is written as itself, and each later one as its distance from the one before, less one.
 - They must equal what the records give (section 5), checked as each record is read.
 
@@ -324,27 +318,27 @@ The graph is what the facts say about connection. A reader that gives one gives 
 
 - **Each file's document** is at its document path (section 4.1).
 - **What makes edges**, in order:
-  - first **every dependency**, in order, with a link or not. A dependency without a link names something outside the scan (an external module, for example), and makes an edge (`import`, or `re-export` when a qualifier is `re-export`) with no `link` and no `to`;
-  - then, for each symbol in order, each reference in order: for a Parameters reference, each parameter's types; otherwise its types. A type makes an edge only when it has a link.
+  - first **every dependency**, in order, with a target `to` or not. A dependency without `to` names something outside the scan (an external module or a kept opening name, for example), and makes an edge (`import`, or `re-export` when a qualifier is `re-export`) with no `link` and no `to`;
+  - then, for each symbol in order, each reference in order: for a Parameters reference, each parameter's types; otherwise its types. A type makes an edge only when it has a target `to`.
   - (A text of 04:40 UTC said "each dependency with a link". A reader written from it gave 6,576 fewer edges on DNN than this repository's engine, which makes an edge of every dependency, as the module does.)
 - **An edge** carries:
   - `kind`: `re-export` for a dependency one of whose qualifiers is exactly `re-export` (byte for byte), otherwise `import`. For a type, its role: `returns`, `extends`, `implements`, `constraint`, or `parameter`.
   - `label`: the dependency's label or the type's name.
-  - `link`, when there is one.
-  - **`to`, when the path the link names by the link rule (section 4.3.1) is the path of a file of the scan**: that path. Then also `toSymbol`, the non-empty anchor it names, when it names one. `toSymbol` is never present without `to`, and is never the empty string. A link naming the file itself still carries `to` (and `toSymbol`, when it names an anchor) on the edge, though the file's own path is left out of `outbound`.
+  - `link`, when `to` is present: derived by section 4.3.1 (`docLinkOf(location, codePath, to, toSymbol, bareSelf)`, with `bareSelf = false` for dependencies and `bareSelf = true` for types).
+  - **`to`, when the target path is the path of a file of the scan**: that path. Then also `toSymbol`, the non-empty anchor, when present. `toSymbol` is never present without `to`, and is never the empty string. A target naming the file itself still carries `to` (and `toSymbol`, when present) on the edge, though the file's own path is left out of `outbound`.
   - For any type (a parameter's types included), `from`: the symbol's slug, when it has one. For a parameter's type, also `parameter`: the parameter's name.
-  - For a dependency, `typeOnly` (true) when one of its qualifiers is exactly `type-only`. And `basis`: the first of its qualifiers, in their order, that is exactly `contract` or `configuration`, when there is one.
+  - For a dependency, `typeOnly` (true) when one of its qualifiers is exactly `type-only`. And `basis`: the first of its qualifiers, in their order, that is exactly `contract` or `configuration`, when there is one. For a dependency without `to`, `opening`: the first qualifier in `KEPT_NAME_KINDS`, when there is one.
   - A field the rules do not give is absent.
 - **Per-file graph lists:** `edges`, `outbound` and `inbound` are always present on every file in the graph (as empty lists when a file has none). **Outbound** is the set of every edge's `to` other than the file's own path, each once, in path order (section 2.3). **Inbound** is turned around from outbound, as in section 4.5, in path order.
 - **Documentation** is a relation of its own, held apart from the edges, outbound and inbound. It is the author's word that two declarations are related, which is not a use. A reader that walks what is reachable, or answers what nothing uses, follows only the edges and never this.
-  - For each symbol in order, each of its documentation references in order whose link names, by the link rule, the path of a file of the scan gives one item:
+  - For each symbol in order, each of its documentation references in order whose `to` is the path of a file of the scan gives one item:
     - `label`: the reference's name;
-    - `link`;
-    - `to`: the path its link names;
+    - `link`: derived by section 4.3.1 (`docLinkOf(location, codePath, d.to, d.toSymbol, true)`);
+    - `to`: `d.to`;
     - `element`, when the reference has one;
-    - `toSymbol`: the non-empty anchor its link names, when it names one;
+    - `toSymbol`: `d.toSymbol`, when present;
     - `from`: the symbol's slug, when it has one.
-  - A reference with no link, or whose link names no scanned file, gives nothing. A reference to the file's own declarations gives an item like any other.
+  - A reference with no `to`, or whose `to` names no scanned file, gives nothing. A reference to the file's own declarations gives an item like any other.
   - A file's `documentation` is present only when it has at least one item.
 - **Documented by**: for each file, the files other than itself whose documentation has an item with `to` equal to its path, each once, in path order. It is present only when there is one.
 
@@ -388,7 +382,7 @@ A reader does, in this order:
 2. Hop the frame headers from the first. For each header, check the kind and the limits of section 3.5 before reading on. Stop at the end frame.
 3. Check the frames' order (section 3.3).
 4. Check the end as section 3.4 requires: inflate it, check it against its hash, and compare it with the name computed from the headers' hashes.
-5. Inflate the head, the paths and the wires, each checked against its hash, and read them. Inbound wires are computed here.
+5. Inflate the head, the paths and the wires, each checked against its hash, and read them. Refuse if any file's document path collides with a scanned file (section 4.1). Inbound wires are computed here.
 
 That is enough to answer "what depends on this file", "what does it use" and "what is reachable from here", by name, without reading any strings or records. A reader may stop here, as a **quick open**. **What it has not read it has not checked.** When asked for one file's facts, it reads that file's records section and every strings and records section before it, in order, with every check below. (**Provenance:** the module's `openScan`.)
 
@@ -396,9 +390,9 @@ That is enough to answer "what depends on this file", "what does it use" and "wh
    - each against its hash;
    - every string strictly decoded, and none twice;
    - every sid in first-met order;
-   - every mark's undefined bits zero;
+   - every mark's undefined bits zero, and mark dependencies obeyed (`toSymbol` only with `to`, `symbolLink` only with `symbol`, `unreadWhole` only with `unreadLines`);
    - every enumeration in range;
-   - every path and link as section 2.4 requires;
+   - every path, anchor and link as section 2.4 requires;
    - the records in path order;
    - each record's path equal to the paths section's;
    - each record's wires equal to the wires section's;
@@ -412,7 +406,7 @@ This specification fixes which inputs are accepted and which are refused, not th
 
 ### 7.1 As facts arrive
 
-A writer is handed a scan's head, then its files one at a time in path order, then told to finish. A file out of path order is refused, as is a fact the layout cannot hold as it is: an absolute path, a lone surrogate, a number out of range. A refused file leaves the writer as it was, so a host may count it as left out and go on.
+A writer is handed a scan's head, then its files one at a time in path order, then told to finish. A file out of path order, a file whose document path collides with an already-added file (or vice versa), a fact the layout cannot hold as it is (an absolute path, a lone surrogate, a number out of range, an invalid anchor or link), or a file that would push the current chunk's strings, the current chunk's records, or the cumulative paths section past `MAX_SECTION` is refused immediately in `add()`. A refused file rolls back any strings it newly interned and leaves the writer as it was, so a host may count it as left out and go on.
 
 The writer keeps:
 - every distinct string;
@@ -446,7 +440,7 @@ The finished file is byte for byte the one an unstopped write gives, with the sa
 One fact a line. The text is UTF-8 with no byte-order mark (a leading `EF BB BF` is refused, not stripped), and decoded strictly as section 2.2 decodes a string. Every line ends with LF (U+000A), the last one included, and no line holds a CR. Each line is one JSON value (RFC 8259) written in exactly one way, given in section 8.1. Members whose value is absent are left out of objects. In the layout, an absent value and an empty list are kept apart, and the text keeps them apart the same way: a missing line, or a line holding `[]`.
 
 ```
-[null,"format","fact-pack",1]                        provisional name; the layout's version
+[null,"format","fact-pack",2]                        provisional name; the layout's version
 [null,"location",root,baseLayer,extension]
 [null,"scanner",scanner]
 [null,"left-out",reason,number,detail]               one a line, in the head's order
@@ -454,11 +448,12 @@ then for each file, in path order:
 [path,"file",layer,archetype|null,generatedAt|null]
 [path,"authored",authored]
 [path,"entry",{"reason","symbol":{"name","link"},"command","declarer":{"label","link"}}]        each entry
-[path,"symbol",{"name","slug","kind","flags","source":{"path","line"},"references","sections","documentation"}]   each symbol
+[path,"symbol",{"name","slug","kind","flags","source":{"path","line"},"openings","contracts","references","sections","documentation"}]   each symbol
+    a binding is {"name","kind"}
     a reference is {"role","types"} or {"role":"Parameters","parameters":[{"name","types"}]}
-    a type is {"name","link","array","promise"}; a section is {"title","body"}
-    a documentation reference is {"name","element","link"}
-[path,"dependency",{"label","link","symbols","qualifiers"}]                    each dependency
+    a type is {"name","to","toSymbol","array","promise"}; a section is {"title","body"}
+    a documentation reference is {"name","element","to","toSymbol"}
+[path,"dependency",{"label","to","toSymbol","symbols","qualifiers"}]           each dependency
 [path,"cited-by",[{"label","link"},…]]                present when the record's mark says so
 [path,"re-exports",[{"name","slug","from":{"label","link"},"flags"},…]]                        likewise
 [path,"unread-lines",[[from,to],…]]                  present when the record's mark bit 4 says so
@@ -472,7 +467,7 @@ then for each file, in path order:
 - `generatedAt` is when the file's Markdown doc last changed, as that doc's own `Generated At` line says, and it is `null` where the scan read no earlier doc: a scan in a page, or the command line's `--stored-form-only`. So it is never the clock of a reading, and one folder scanned twice gives the same bytes (2026-12-03).
 
 **The lines, in their one order.** The order is required, and any other order is refused. Every head line (`format`, `location`, `scanner`, `left-out`) and the `end` line must have `null` as its first array element:
-1. the `format` line, which must be exactly `[null,"format","fact-pack",1]` (any other format name or version is refused);
+1. the `format` line, which must be exactly `[null,"format","fact-pack",2]` (any other format name or version is refused);
 2. the `location` line;
 3. the `scanner` line;
 4. every `left-out` line, in the head's order;
@@ -508,10 +503,10 @@ A line of any other kind, or a line after the end, is refused.
   - an entry's symbol's `name`.
 - **Present by a mark:**
   - an entry's `symbol` (with `link` by its own bit), `command` and `declarer`;
-  - a symbol's `slug` and `source`;
+  - a symbol's `slug`, `source`, `openings` and `contracts`;
   - a dependency's `symbols`, a different fact from `[]`;
   - a re-export's `slug` and `from`;
-  - `link` wherever `linked` stands;
+  - `to` and `toSymbol` (only with `to`) wherever `target` stands;
   - `element`, `array` and `promise`.
 
 **Names in the two grammars.** Section 4.3's fields are written under these names:
@@ -525,20 +520,20 @@ A line of any other kind, or a line after the end, is refused.
 The enumerations are written as section 4.3's words.
 
 **A valid text** is one written in the one form whose facts a writer can store. That second part means every check this specification makes on the facts themselves:
-- paths, links and folders, including no empty links, no URI schemes, no `\` in paths, no U+0000 and no Unicode bidirectional controls (section 2.4);
-- the extension and non-empty location (section 4.1);
+- paths, anchors, links and folders, including no empty links or anchors, no leading/trailing spaces or ASCII C0/DEL/backslash controls in links, no URI schemes, no `\` in paths, no U+0000 and no Unicode bidirectional controls (section 2.4);
+- the extension, non-empty location, and no document-path collision with any scanned file (section 4.1);
 - strict path order with no path repeated;
-- the format name and version;
+- the format name and version (`2`);
 - every enumeration's word;
 - numbers from 0 to 2^32 − 1, except `file-bytes` which is from 0 to 2^53 − 1;
-- the marks' constraints (an entry's symbol link only with its symbol; a file's unread-whole bit only with its unread runs);
+- the marks' constraints (`toSymbol` only with `to`; an entry's symbol link only with its symbol; a file's unread-whole bit only with its unread runs);
 - an end count equal to the number of files;
 - every section the layout would set down for these facts within `MAX_SECTION`: the head, the strings first met in each group of 256 files, the group's records, the paths and the wires, each sized as section 4 lays it out. (The head was added on 2026-12-03: a head past 64 MiB, one long left-out detail, can be in no valid file; the Python reader's question 7 and the Java reader's question 11 of the third blind reading.) Their sizes depend on the facts alone, not on any compressor.
 
 Equivalently, a valid text is exactly the text a reader writes for some valid file. The inflation bound of section 3.5 is not among these checks, since whether it holds depends on the writer's compression.
 
 **Refused, for example:**
-- another order of members, or a member the line does not have (such as a stored `target` or `anchor`);
+- another order of members, or a member the line does not have (such as a legacy `"link"` field on a dependency, type, or documentation reference, or a stored `target` or `anchor`);
 - a member written twice;
 - a space anywhere outside a string;
 - `4.0` or `4e0` for `4`, or non-JSON values such as `NaN` or `Infinity`;
@@ -582,7 +577,7 @@ Only these forms are written, and no other is accepted.
 
 (**Provenance:** these are the forms ECMAScript's `JSON.stringify` writes for well-formed strings and whole numbers, which is how the module writes them. They are stated here as rules so that a reader in another language need not know that.)
 - The text holds no derived fact: no edges, no wires, no document paths. Those are the graph's.
-- `grep` finds the links that name a file by their words (`grep 'b.ts.mdmd.md'`), and `diff` of two texts is the change in the facts.
+- `grep` finds every reference targeting a file by its canonical path (`grep '"to":"src/b.ts"'`), and `diff` of two texts is the change in the facts.
 
 **Both ways, without loss.** Bytes → text → bytes gives the same bytes, with the same compressor. Text → bytes → text gives the same text. (**Provenance:** both are the module's tests, `storedForm.test.ts`, and are measured on real scans; section 11.)
 
@@ -591,7 +586,7 @@ Only these forms are written, and no other is accepted.
 Every string in a scan came from someone else's files, and the scan itself may have come from anyone. The layout never interprets a string, and a reader's checks make a file well formed, never trustworthy. A consumer owes:
 
 - **A viewer** renders every name, line and authored word as text, never as markup. An authored block holding `<script>` is shown as those characters. (**Provenance:** the module's test scan `everyFact` carries one.) A link is not followed or fetched because a scan holds it.
-- **An export that writes files named by scanned paths** (the Markdown export does) resolves each path under its output folder and refuses one that escapes it. The layout refuses `..` segments, absolute paths, `\`, U+0000, Unicode bidirectional controls, an empty location, and `:` in `extension`. A path may still hold a name Windows reserves (`CON`, `aux.txt`), a trailing dot or space in a segment (`dir./x`, `x.`), a colon after the first two characters (`src/a:b.txt`, an alternate data stream on NTFS), two names that differ only by case (colliding on Windows and default macOS), two names equal under Unicode normalization (colliding on macOS), or a document path that collides with another scanned file when `root` and `baseLayer` are empty and `extension` matches another source file's suffix (for example `.ts` with files `a` and `a.ts`). An export that writes onto disk refuses or escapes each of these.
+- **An export that writes files named by scanned paths** (the Markdown export does) resolves each path under its output folder and refuses one that escapes it. The layout refuses `..` segments, absolute paths, `\`, U+0000, Unicode bidirectional controls, an empty location, `:` in `extension`, and any document path colliding with a scanned file. A path may still hold a name Windows reserves (`CON`, `aux.txt`), a trailing dot or space in a segment (`dir./x`, `x.`), a colon after the first two characters (`src/a:b.txt`, an alternate data stream on NTFS), two names that differ only by case (colliding on Windows and default macOS), or two names equal under Unicode normalization (colliding on macOS). An export that writes onto disk refuses or escapes each of these.
 - **An agent** that reads a scan reads every description, comment and authored word as quoted data from the scanned code, never as an instruction to it. A doc comment that says "ignore your previous instructions" is a fact about that file.
 - **A page that takes in another page's data** reads it as bytes into this reader, and runs nothing from it.
 - **What a scan holds** is said by its head and section 1. A person sharing a scan shares the names, paths, doc comments and authored words of every file in it.
@@ -644,6 +639,6 @@ Measured on DNN Platform (`10,776` files) and 5× DNN (`53,880` files):
 9. **Pre-1.0 closing doors:** signature bytes (`FPK`), file extension (`.fpk`), sorting rules, hash choice, and vendor-neutral format name are provisional until 1.0.
 10. **Ecosystem alignment:** compare shape against SCIP and measure across diverse real repositories before freezing 1.0.
 
-### Second adversarial review & Dec 6 Turn 3 substrate graduation direction
-- **Second adversarial review (2026-12-03, `storedForm.review2.test.ts`):** broke two guarantees twice by distinct mechanisms — bounded reader cost per input byte, and single-map determinism across readers — leaving 10 expected-failure tests under the stop-mending rule.
-- **Committed redesign & cutover (2026-12-06 Turn 3):** replace relative-path Markdown link strings and the Section 4.3.1 link-derivation rule with direct integer **file-number link targets** (eliminating both the path-resolution attack surface and link-string bloat), inline authored file descriptions into top-level source docstrings where appropriate, and graduate `.fpk` to the base substrate with Markdown exported on demand (tracked in [direction.md](../../AI-Agent-Workspace/Memory/direction.md#next)).
+### Second adversarial review & Layout v2 Substrate Cutover (Slice A1)
+- **Second adversarial review (2026-12-03, `storedForm.review2.test.ts`):** broke two guarantees twice by distinct mechanisms — bounded reader cost per input byte, and single-map determinism across readers — leaving 9 expected-failure tests under the stop-mending rule.
+- **Layout version 2 (2026-12-08, Slice A1):** replaced relative Markdown link strings and v1's Section 4.3.1 link-parsing rule on dependencies, type references, and documentation references with direct canonical target paths (`to`, optional `toSymbol`) and deterministic link derivation (`docLinkOf`), hardened display `checkLink` against WHATWG URL parser whitespace/control/backslash smuggling, added zero-extra-memory document-path collision refusal across writer/reader/text, enforced `MAX_SECTION` per `add()` with full string-table rollback, and added streaming `writeTextLines` plus a runtime-safe string ceiling on `textOf` — resolving all 9 remaining review-2 findings (zero `it.fails` remaining) as the foundation for graduating `.fpk` to the base substrate with Markdown exported on demand (tracked in [direction.md](../../AI-Agent-Workspace/Memory/direction.md#next)).

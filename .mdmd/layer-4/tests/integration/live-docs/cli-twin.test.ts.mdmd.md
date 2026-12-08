@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/cli-twin.test.ts`
-- File Bytes: 16915
-- Generated At: 2026-12-07T05:04:58.318Z
+- File Bytes: 17175
+- Generated At: 2026-12-08T16:03:35.189Z
 
 ## Authored
 ### Purpose
@@ -24,7 +24,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@live-documentation/stored-form` - `graphOf`, `readScan`
+- `@live-documentation/stored-form` - `LAYOUT_VERSION`, `graphOf`, `readScan`, `textOf`
 - `node:child_process` - `spawnSync`
 - `node:fs`
 - `node:os`

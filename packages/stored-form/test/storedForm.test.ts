@@ -3,7 +3,7 @@ import path from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, linkNames, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, type Scan, type StoredFile } from "../src/storedForm";
+import { bytesOfText, CHUNK, comparePaths, createWriter, docLinkOf, graphOf, LAYOUT_VERSION, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textLinesOfScan, textOf, textOfScan, writeScan, writeTextLines, type Scan, type StoredFile } from "../src/storedForm";
 import { everyFact, random, seededScan } from "./testScans";
 
 async function bytesOf(scan: Scan): Promise<Uint8Array> {
@@ -165,8 +165,8 @@ describe("the stored form", () => {
     expect(a.docPath).toBe(".mdmd/layer-4/src/a.ts.mdmd.md");
     expect(a.outbound).toEqual(["src/b.ts"]);
     expect(graph.files["src/b.ts"].inbound).toEqual(["src/a.ts"]);
-    expect(a.edges.find((e) => e.label === "Gone")).toEqual({ kind: "extends", label: "Gone", link: "gone.ts.mdmd.md" });
-    expect(a.edges.find((e) => e.label === "Widget")).toEqual({ kind: "returns", label: "Widget", link: "b.ts.mdmd.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" });
+    expect(a.edges.find((e) => e.label === "Gone")).toEqual({ kind: "extends", label: "Gone", link: "./gone.ts.mdmd.md" });
+    expect(a.edges.find((e) => e.label === "Widget")).toEqual({ kind: "returns", label: "Widget", link: "./b.ts.mdmd.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" });
     const opened = await openScan(await bytesOf(everyFact()));
     expect(opened.ok && opened.value.inbound(opened.value.indexOf("src/a.ts")).map((i) => opened.value.paths[i])).toEqual(["src/b.ts"]);
   });
@@ -198,7 +198,9 @@ describe("the stored form", () => {
     await expect(writer.add(file("C:/Users/x/a.ts"))).rejects.toThrow(/relative path/u);
     await expect(writer.add(file("c/../d"))).rejects.toThrow(/plain relative path/u);
     await expect(writer.add(file("c", { authored: "\ud800" }))).rejects.toThrow(/lone surrogate/u);
-    await expect(writer.add(file("c", { dependencies: [{ label: "x", link: "file:///etc/passwd", qualifiers: [] }] }))).rejects.toThrow(/absolute/u);
+    await expect(writer.add(file("c", { dependencies: [{ label: "x", to: "file:///etc/passwd", qualifiers: [] }] }))).rejects.toThrow(/relative path/u);
+    await expect(writer.add(file("c", { dependencies: [{ label: "x", toSymbol: "only-anchor", qualifiers: [] }] }))).rejects.toThrow(/without a target path/u);
+    await expect(writer.add(file("c", { citedBy: [{ label: "x", link: "file:///etc/passwd" }] }))).rejects.toThrow(/absolute/u);
     await expect(writer.add(file("c", { layer: -1 }))).rejects.toThrow(/whole number/u);
     await writer.add(file("c", { authored: "first met after a refusal" }));
     const read = await readScan(await writer.finish());
@@ -413,7 +415,7 @@ describe("the text's end line", () => {
 describe("names an object's prototype answers", () => {
   it("are files like any other: __proto__, constructor, toString and hasOwnProperty are each in the graph, wired, and a path no file has answers nothing", async () => {
     const names = ["__proto__", "constructor", "hasOwnProperty", "toString"];
-    const file = (codePath: string, to?: string): StoredFile => ({ codePath, layer: 4, entries: [], authored: "", symbols: [], dependencies: to ? [{ label: to, link: `${to}.mdmd.md`, qualifiers: [] }] : [] });
+    const file = (codePath: string, to?: string): StoredFile => ({ codePath, layer: 4, entries: [], authored: "", symbols: [], dependencies: to ? [{ label: to, to, qualifiers: [] }] : [] });
     // Each depends on the next, the last on the first.
     const scan: Scan = { head: everyFact().head, files: names.map((n, i) => file(n, names[(i + 1) % names.length])) };
     const read = await readScan(await bytesOf(scan));
@@ -440,7 +442,7 @@ describe("the documentation a file's symbols name", () => {
     // Only a reference whose link names a scanned file is in the relation: `Gone` names a file outside the scan, and
     // `Unlinked` names nothing the scanner resolved.
     expect(a.documentation).toEqual([
-      { label: "Widget", link: "b.ts.mdmd.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" },
+      { label: "Widget", link: "./b.ts.mdmd.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" },
       { label: "Self", link: "#thing", to: "src/a.ts", element: "inheritdoc", toSymbol: "thing", from: "main" }
     ]);
     expect(graph.files["src/b.ts"].documentedBy).toEqual(["src/a.ts"]);
@@ -449,7 +451,7 @@ describe("the documentation a file's symbols name", () => {
     expect(graph.files["src/c.ts"].documentation).toBeUndefined();
     expect(a.edges.some((e) => e.label === "Self")).toBe(false);
     const text = textOfScan(scan);
-    expect(text).toContain('"documentation":[{"name":"Widget","link":"b.ts.mdmd.md#widget"},');
+    expect(text).toContain('"documentation":[{"name":"Widget","to":"src/b.ts","toSymbol":"widget"},');
     expect(scanOfText(text).ok).toBe(true);
   });
 });
@@ -477,7 +479,7 @@ describe("every check proved by its own refusal", () => {
     return Buffer.concat([Buffer.from(len), b]);
   };
   const headRaw = (root = ".mdmd", baseLayer = "layer-4", extension = ".mdmd.md"): Uint8Array =>
-    Buffer.concat([Buffer.from([1]), encodedText(root), encodedText(baseLayer), encodedText(extension), encodedText("t"), Buffer.from([0])]);
+    Buffer.concat([Buffer.from([LAYOUT_VERSION]), encodedText(root), encodedText(baseLayer), encodedText(extension), encodedText("t"), Buffer.from([0])]);
   const oneFileFrames = (strings: string[], record: number[], codePath = "a"): { kind: number; count: number; raw: Uint8Array }[] => [
     { kind: 1, count: 0, raw: headRaw() },
     { kind: 2, count: strings.length, raw: Buffer.concat(strings.map(encodedText)) },
@@ -524,18 +526,22 @@ describe("every check proved by its own refusal", () => {
     expect(await refusal(await framed(frames))).toMatch(/^the facts of "a": a reference's role is not one the layout names$/u);
   });
 
-  it("5 & 6. refuses the removed target (bit 1) and anchor (bit 2) mark bits on dependencies, types and documentation references", async () => {
-    // Dependency with bit 1 (0b10) or bit 2 (0b100) set without bit 0
-    for (const bit of [0b10, 0b100]) {
-      const depFrames = oneFileFrames(["a", ""], [0, 4, 0, 0, 1, 0, 1, 0, bit, 0]);
-      expect(await refusal(await framed(depFrames)), `dep bit ${bit}`).toMatch(/^the facts of "a": a dependency sets a mark the layout does not define$/u);
-      // Type in Returns reference with bit 1 or bit 2 set
-      const typeFrames = oneFileFrames(["a", "", "f", "fn"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 1, 0, 1, 0, bit, 0, 0, 0]);
-      expect(await refusal(await framed(typeFrames)), `type bit ${bit}`).toMatch(/^the facts of "a": a type sets a mark the layout does not define$/u);
-      // Documentation reference with bit 1 or bit 2 set
-      const docFrames = oneFileFrames(["a", "", "f", "fn"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 0, 0, 1, 0, bit, 0]);
-      expect(await refusal(await framed(docFrames)), `doc bit ${bit}`).toMatch(/^the facts of "a": a documentation reference sets a mark the layout does not define$/u);
-    }
+  it("5 & 6. refuses toSymbol (bit 1) without to (bit 0) and undefined mark bits on dependencies, types and documentation references", async () => {
+    // bit 1 (toSymbol) without bit 0 (to)
+    const depNoTo = oneFileFrames(["a", ""], [0, 4, 0, 0, 1, 0, 1, 0, 0b10, 0]);
+    expect(await refusal(await framed(depNoTo)), "dep bit 1 alone").toMatch(/^the facts of "a": a dependency names a symbol without a target path$/u);
+    const typeNoTo = oneFileFrames(["a", "", "f", "fn"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 1, 0, 1, 0, 0b10, 0, 0, 0]);
+    expect(await refusal(await framed(typeNoTo)), "type bit 1 alone").toMatch(/^the facts of "a": a type names a symbol without a target path$/u);
+    const docNoTo = oneFileFrames(["a", "", "f", "fn"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 0, 0, 1, 0, 0b10, 0]);
+    expect(await refusal(await framed(docNoTo)), "doc bit 1 alone").toMatch(/^the facts of "a": a documentation reference names a symbol without a target path$/u);
+
+    // Undefined mark bits: bit 3 (0b1000) on dependency/doc, bit 4 (0b10000) on type
+    const depUndef = oneFileFrames(["a", ""], [0, 4, 0, 0, 1, 0, 1, 0, 0b1000, 0]);
+    expect(await refusal(await framed(depUndef)), "dep undefined bit").toMatch(/^the facts of "a": a dependency sets a mark the layout does not define$/u);
+    const typeUndef = oneFileFrames(["a", "", "f", "fn"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 1, 0, 1, 0, 0b10000, 0, 0, 0]);
+    expect(await refusal(await framed(typeUndef)), "type undefined bit").toMatch(/^the facts of "a": a type sets a mark the layout does not define$/u);
+    const docUndef = oneFileFrames(["a", "", "f", "fn"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 0, 0, 1, 0, 0b1000, 0]);
+    expect(await refusal(await framed(docUndef)), "doc undefined bit").toMatch(/^the facts of "a": a documentation reference sets a mark the layout does not define$/u);
   });
 
   it("7. refuses an entry with symbol.link (bit 1) set without symbol (bit 0)", async () => {
@@ -596,22 +602,29 @@ describe("every check proved by its own refusal", () => {
     expect(await refusal(await framed(lying))).toMatch(/^the wires of "a" are not those its links name$/u);
   });
 
-  it("15. refuses all twelve Unicode bidirectional control characters in paths, links and location fields", async () => {
+  it("15. refuses all twelve Unicode bidirectional control characters in paths, links, anchors and location fields", async () => {
     const bidiControls = ["\u061C", "\u200E", "\u200F", "\u202A", "\u202B", "\u202C", "\u202D", "\u202E", "\u2066", "\u2067", "\u2068", "\u2069"];
     for (const bidi of bidiControls) {
       const code = `U+${bidi.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
       const badPath = `src/${bidi}gnp.exe`;
       const badLink = `b.ts.mdmd.md#${bidi}widget`;
+      const badAnchor = `${bidi}widget`;
       // Paths: writer, text, binary
       expect((await writeScan({ head, files: [emptyFile(badPath)] })).ok, `path write ${code}`).toBe(false);
       expect(scanOfText(textOfScan({ head, files: [emptyFile(badPath)] })).ok, `path text ${code}`).toBe(false);
       expect(await refusal(await framed(oneFileFrames([badPath, ""], [0, 4, 0, 0, 1, 0, 0], badPath))), `path binary ${code}`).toMatch(/is not a relative path/u);
-      // Links: writer, text, binary
-      const withLink = { head, files: [emptyFile("a", { dependencies: [{ label: "b", link: badLink, qualifiers: [] }] })] };
+      // Links (on citedBy): writer, text, binary
+      const withLink = { head, files: [emptyFile("a", { citedBy: [{ label: "b", link: badLink }] })] };
       expect((await writeScan(withLink)).ok, `link write ${code}`).toBe(false);
       expect(scanOfText(textOfScan(withLink)).ok, `link text ${code}`).toBe(false);
-      const linkFrames = oneFileFrames(["a", "", "b", badLink], [0, 4, 0, 0, 1, 0, 1, 2, 1, 3, 0]);
-      expect(await refusal(await framed(linkFrames)), `link binary ${code}`).toMatch(/holds a NUL or bidirectional control/u);
+      const linkFrames = oneFileFrames(["a", "", "b", badLink], [0, 4, 0b100, 0, 1, 0, 0, 1, 2, 3]);
+      expect(await refusal(await framed(linkFrames)), `link binary ${code}`).toMatch(/holds a control character, a backslash, or a bidirectional control/u);
+      // Anchors (toSymbol): writer, text, binary
+      const withAnchor = { head, files: [emptyFile("a", { dependencies: [{ label: "b", to: "b.ts", toSymbol: badAnchor, qualifiers: [] }] })] };
+      expect((await writeScan(withAnchor)).ok, `anchor write ${code}`).toBe(false);
+      expect(scanOfText(textOfScan(withAnchor)).ok, `anchor text ${code}`).toBe(false);
+      const anchorFrames = oneFileFrames(["a", "", "b", "b.ts", badAnchor], [0, 4, 0, 0, 1, 0, 1, 2, 0b11, 3, 4, 0]);
+      expect(await refusal(await framed(anchorFrames)), `anchor binary ${code}`).toMatch(/holds a control character, a #, or a bidirectional control/u);
       // Location fields: root, baseLayer, extension (writer + binary)
       expect((await writeScan({ head: { ...head, location: { root: `r${bidi}`, baseLayer: "l", extension: ".md" } }, files: [] })).ok, `root write ${code}`).toBe(false);
       expect((await writeScan({ head: { ...head, location: { root: "r", baseLayer: `l${bidi}`, extension: ".md" } }, files: [] })).ok, `baseLayer write ${code}`).toBe(false);
@@ -619,15 +632,66 @@ describe("every check proved by its own refusal", () => {
       const badExtFrames = oneFileFrames(["a", ""], [0, 4, 0, 0, 1, 0, 0]).map((f) => (f.kind === 1 ? { ...f, raw: headRaw(".mdmd", "layer-4", `.md${bidi}`) } : f));
       expect(await refusal(await framed(badExtFrames)), `ext binary ${code}`).toMatch(/extension holds a slash, a backslash, a colon, a NUL or a bidirectional control/u);
     }
+    // Also check anchor refusals for empty, C0 controls, DEL, and #
+    for (const bad of ["", "a\u0000b", "a\tb", "a\nb", "a\u001fb", "a\u007fb", "a#b"]) {
+      expect((await writeScan({ head, files: [emptyFile("a", { dependencies: [{ label: "b", to: "b.ts", toSymbol: bad, qualifiers: [] }] })] })).ok, JSON.stringify(bad)).toBe(false);
+    }
   });
 
-  it("resolves linkNames cleanly with empty folders, empty extension and empty fragments", () => {
-    expect(linkNames({ root: "", baseLayer: "", extension: ".md" }, "src/a.ts", "b.ts.md#sym")).toEqual({ target: "src/b.ts", anchor: "sym" });
-    expect(linkNames({ root: ".mdmd", baseLayer: "", extension: ".md" }, "src/a.ts", "b.ts.md")).toEqual({ target: "src/b.ts" });
-    expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: "" }, "src/a.ts", "b.ts#sym")).toEqual({ target: "src/b.ts", anchor: "sym" });
-    expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: ".md" }, "src/a.ts", "b.ts.md#")).toEqual({ target: "src/b.ts" });
-    expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: ".md" }, "src/a.ts", "b.ts.md##sym")).toEqual({ target: "src/b.ts" });
-    expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: ".md" }, "src/a.ts", "")).toBeUndefined();
+  it("derives deterministic relative links via docLinkOf across folder depths, empty affixes, special characters, and self-references", () => {
+    const loc = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+    // Same folder, child folder, sibling/parent folder, root files
+    expect(docLinkOf(loc, "src/a.ts", "src/b.ts")).toBe("./b.ts.mdmd.md");
+    expect(docLinkOf(loc, "src/a.ts", "src/b.ts", "sym")).toBe("./b.ts.mdmd.md#sym");
+    expect(docLinkOf(loc, "src/a.ts", "src/sub/b.ts")).toBe("./sub/b.ts.mdmd.md");
+    expect(docLinkOf(loc, "src/a.ts", "lib/b.ts", "sym")).toBe("../lib/b.ts.mdmd.md#sym");
+    expect(docLinkOf(loc, "src/deep/a.ts", "b.ts")).toBe("../../b.ts.mdmd.md");
+    expect(docLinkOf(loc, "a.ts", "b.ts")).toBe("./b.ts.mdmd.md");
+    // Empty root / baseLayer / extension
+    expect(docLinkOf({ root: "", baseLayer: "", extension: ".md" }, "a.ts", "b.ts")).toBe("./b.ts.md");
+    expect(docLinkOf({ root: "", baseLayer: "", extension: ".md" }, "sub/a.ts", "b.ts")).toBe("../b.ts.md");
+    expect(docLinkOf({ root: ".mdmd", baseLayer: "", extension: ".md" }, "src/a.ts", "src/b.ts")).toBe("./b.ts.md");
+    expect(docLinkOf({ root: ".mdmd", baseLayer: "layer-4", extension: "" }, "src/a.ts", "src/b.ts", "sym")).toBe("./b.ts#sym");
+    // Filenames with spaces, parens, #, ?, &, %, Unicode
+    expect(docLinkOf(loc, "src/a.ts", "src/R&D/plan (draft) #2? 100% é.ts", "s")).toBe("./R%26D/plan%20%28draft%29%20%232%3F%20100%25%20é.ts.mdmd.md#s");
+    // Self-references: bareSelf=false (dependencies) vs bareSelf=true (types & docs)
+    expect(docLinkOf(loc, "src/a.ts", "src/a.ts", "sym", false)).toBe("./a.ts.mdmd.md#sym");
+    expect(docLinkOf(loc, "src/a.ts", "src/a.ts", "sym", true)).toBe("#sym");
+    expect(docLinkOf(loc, "src/a.ts", "src/a.ts", undefined, true)).toBe("./a.ts.mdmd.md");
+  });
+
+  it("streams lines via textLinesOfScan and writeTextLines identically to textOf and enforces the inflation bound", async () => {
+    const scan = everyFact();
+    const bytes = await bytesOf(scan);
+    const full = await textOf(bytes);
+    if (!full.ok) throw new Error(full.reason);
+    expect(`${[...textLinesOfScan(scan)].join("\n")}\n`).toBe(full.value);
+
+    const streamed: string[] = [];
+    const res = await writeTextLines(bytes, (l) => {
+      streamed.push(l);
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(`${streamed.join("\n")}\n`).toBe(full.value);
+      expect(res.value.lines).toBe(streamed.length);
+      expect(res.value.bytes).toBe(Buffer.byteLength(full.value, "utf8"));
+    }
+
+    // Async callback support
+    const asyncStreamed: string[] = [];
+    const asyncRes = await writeTextLines(bytes, async (l) => {
+      await Promise.resolve();
+      asyncStreamed.push(l);
+    });
+    expect(asyncRes.ok).toBe(true);
+    expect(asyncStreamed).toEqual(streamed);
+
+    // Enforces inflationBound
+    const sym = { name: "", kind: "", flags: [], references: [], sections: [], documentation: [] };
+    const hugeTextBytes = await bytesOf({ head, files: [emptyFile("a".repeat(1024), { symbols: Array.from({ length: 20_000 }, () => sym) })] });
+    const refused = await writeTextLines(hugeTextBytes, () => undefined);
+    expect(refused.ok ? "ok" : refused.reason).toMatch(/the file itself is valid$/u);
   });
 });
 

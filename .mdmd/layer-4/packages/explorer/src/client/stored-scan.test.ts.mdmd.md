@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/stored-scan.test.ts`
-- File Bytes: 18909
-- Generated At: 2026-12-07T05:04:53.233Z
+- File Bytes: 18883
+- Generated At: 2026-12-08T16:03:31.859Z
 
 ## Authored
 ### Purpose

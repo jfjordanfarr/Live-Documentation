@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/expectations.test.ts`
-- File Bytes: 6152
-- Generated At: 2026-12-07T05:04:56.300Z
+- File Bytes: 5856
+- Generated At: 2026-12-08T16:03:33.848Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,6 @@ _No public symbols detected_
 - [`expectations.ProcedureOracle`](./expectations.ts.mdmd.md#symbol-procedureoracle) (type-only)
 - [`expectations.checkLines`](./expectations.ts.mdmd.md#symbol-checklines)
 - [`expectations.checkProcedures`](./expectations.ts.mdmd.md#symbol-checkprocedures)
-- [`expectations.resolveDocLink`](./expectations.ts.mdmd.md#symbol-resolvedoclink)
 - [`expectations.strictFindings`](./expectations.ts.mdmd.md#symbol-strictfindings)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

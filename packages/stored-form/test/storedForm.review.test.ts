@@ -124,7 +124,7 @@ describe("the review: a reader's cost is bounded by the file it is handed", () =
       // walking the 4,096 letters the paths share.
       const prefix = "p".repeat(4096);
       const paths = Array.from({ length: 200 }, (_, i) => `${prefix}/${String(i).padStart(3, "0")}`);
-      const dependencies = paths.map((_, i) => ({ label: "x", link: `${String(i).padStart(3, "0")}.mdmd.md`, qualifiers: [] }));
+      const dependencies = paths.map((p) => ({ label: "x", to: p, qualifiers: [] }));
       const bytes = await within({ head, files: paths.map((p) => file(p, { dependencies })) });
       const read = await timed(() => readScan(bytes));
       if (!read.value.ok) throw new Error(read.value.reason);
@@ -141,7 +141,7 @@ describe("the review: a reader's cost is bounded by the file it is handed", () =
     async () => {
       // 10,000 frames of records, each declaring 256 files in one byte: the paths' count (2,560,000 in one byte) is
       // refused by both readers, the quick open before any record is inflated.
-      const frames: Frame[] = [{ kind: 1, count: 0, raw: new Uint8Array([1, 0, 0, 0, 1, 0x73, 0]) }];
+      const frames: Frame[] = [{ kind: 1, count: 0, raw: new Uint8Array([2, 0, 0, 0, 1, 0x73, 0]) }];
       for (let i = 0; i < 10_000; i += 1) frames.push({ kind: 3, count: 256, raw: new Uint8Array([0]) });
       frames.push({ kind: 4, count: 2_560_000, raw: new Uint8Array([0]) }, { kind: 5, count: 2_560_000, raw: new Uint8Array([0]) }, { kind: 6, count: 0, raw: new Uint8Array(32) });
       const bytes = framed(frames);
@@ -198,7 +198,7 @@ describe("the review: one set of facts, one text", () => {
 describe("the review: the graph", () => {
   // A path is any string section 2.4 allows; `__proto__` is one. `graphOf` keys its files in a plain object, where
   // setting `__proto__` sets the object's prototype instead of a member.
-  const scan: Scan = { head, files: [file("__proto__", { dependencies: [{ label: "a", link: "a.mdmd.md", qualifiers: [] }] }), file("a")] };
+  const scan: Scan = { head, files: [file("__proto__", { dependencies: [{ label: "a", to: "a", qualifiers: [] }] }), file("a")] };
 
   it("gives the whole graph every file the view gives: a file named __proto__ is in the view and missing from the whole graph", async () => {
     const read = await readScan(await bytesOf(scan));
@@ -234,12 +234,12 @@ describe("the review: what the specification says against what it accepts", () =
     expect(graph.files.a.edges).toEqual([{ kind: "import", label: "node:fs" }]);
   });
 
-  it("a link may not be empty, hold NUL or bidirectional controls, or name an absolute place or scheme: `https://`, `javascript:`, `data:`, empty and NUL are refused", async () => {
+  it("a link may not be empty, hold controls, backslashes or bidirectional controls, or name an absolute place or scheme: `https://`, `javascript:`, `data:`, empty and NUL are refused", async () => {
     for (const link of ["https://example.com/x", "http://example.com/x", "javascript:alert(1)", "data:text/html,x", "file:///etc/passwd", "C:foo", "", "a\u0000b", "b.ts.mdmd.md#\u202Ewidget"]) {
-      expect((await writeScan({ head, files: [file("a", { dependencies: [{ label: "x", link, qualifiers: [] }] })] })).ok, JSON.stringify(link)).toBe(false);
+      expect((await writeScan({ head, files: [file("a", { citedBy: [{ label: "x", link }] })] })).ok, JSON.stringify(link)).toBe(false);
     }
     // Also refused when crafted directly in binary bytes.
-    const valid = await bytesOf({ head, files: [file("a", { dependencies: [{ label: "x", link: "https-example", qualifiers: [] }] })] });
+    const valid = await bytesOf({ head, files: [file("a", { citedBy: [{ label: "x", link: "https-example" }] })] });
     const frames = framesOf(valid);
     const badStrings = Buffer.from(frames[1].raw);
     const offset = badStrings.indexOf(Buffer.from("https-example"));
@@ -261,9 +261,9 @@ describe("the review: what the specification says against what it accepts", () =
     // Also refused when crafted directly in binary bytes.
     const valid = await bytesOf({ head, files: [file("a/b/c")] });
     const frames = framesOf(valid);
-    const emptyHead = Buffer.from([1, 0, 0, 0, 1, 0x73, 0]);
+    const emptyHead = Buffer.from([2, 0, 0, 0, 1, 0x73, 0]);
     expect((await readScan(framed(frames.map((f, i) => (i === 0 ? { ...f, raw: emptyHead } : f))))).ok).toBe(false);
-    const adsHead = Buffer.from([1, 0, 0, 2, 0x3a, 0x78, 1, 0x73, 0]);
+    const adsHead = Buffer.from([2, 0, 0, 2, 0x3a, 0x78, 1, 0x73, 0]);
     expect((await readScan(framed(frames.map((f, i) => (i === 0 ? { ...f, raw: adsHead } : f))))).ok).toBe(false);
     const backslashPaths = Buffer.from(frames[3].raw);
     backslashPaths[backslashPaths.indexOf(0x2f)] = 0x5c; // "a\b/c"
@@ -272,22 +272,22 @@ describe("the review: what the specification says against what it accepts", () =
     expect((await readScan(framed(frames.map((f, i) => (i === 1 ? { ...f, raw: backslashStrings } : i === 3 ? { ...f, raw: backslashPaths } : f))))).ok).toBe(false);
   });
 
-  it("what a person reads and what the graph draws agree: links derive their targets solely by the link rule, and separate stored targets or anchors are refused in binary and text", async () => {
+  it("what a person reads and what the graph draws agree: v2 stores direct canonical target paths, derives relative links deterministically, and refuses legacy link fields or undefined mark bits", async () => {
     const b = "src/b.ts";
     const c = "src/c.ts";
-    // Even if an untyped caller attaches a lying `target: c`, the layout stores only `link` and derives targets from it.
+    // Even if an untyped caller attaches a lying legacy `link` pointing elsewhere, v2 stores only `to`/`toSymbol` and derives `link` from them.
     const scan: Scan = {
       head,
       files: [
         file("src/a.ts", {
-          dependencies: [{ label: "./b", link: "b.ts.mdmd.md", target: c, qualifiers: [] } as unknown as StoredFile["dependencies"][number]],
+          dependencies: [{ label: "./b", to: b, link: "c.ts.mdmd.md", qualifiers: [] } as unknown as StoredFile["dependencies"][number]],
           symbols: [
             {
               ...emptySymbol,
               name: "main",
               kind: "function",
-              sections: [{ title: "Links", body: ["- [`Widget`](b.ts.mdmd.md#widget)"] }],
-              documentation: [{ name: "Widget", link: "b.ts.mdmd.md#widget", target: c, anchor: "widget" } as unknown as StoredSymbol["documentation"][number]]
+              sections: [{ title: "Links", body: ["- [`Widget`](./b.ts.mdmd.md#widget)"] }],
+              documentation: [{ name: "Widget", to: b, toSymbol: "widget", link: "c.ts.mdmd.md#other" } as unknown as StoredSymbol["documentation"][number]]
             }
           ]
         }),
@@ -301,20 +301,26 @@ describe("the review: what the specification says against what it accepts", () =
     const graph = graphOf(read.value);
     expect(graph.files[b].inbound).toEqual(["src/a.ts"]);
     expect(graph.files[b].documentedBy).toEqual(["src/a.ts"]);
+    expect(graph.files["src/a.ts"].edges[0].link).toBe("./b.ts.mdmd.md");
+    expect(graph.files["src/a.ts"].documentation?.[0].link).toBe("./b.ts.mdmd.md#widget");
     expect(graph.files[c].inbound).toEqual([]);
     expect(graph.files[c].documentedBy).toBeUndefined();
-    // Crafting binary bytes that set the removed target (bit 1) or anchor (bit 2) mark bits is refused.
-    const baseFrames = framesOf(await bytesOf({ head, files: [file("a", { dependencies: [{ label: "x", link: "b.mdmd.md", qualifiers: [] }] })] }));
+    // Crafting binary bytes that set an undefined mark bit (bit 3 = 0b1000) or toSymbol without to (bit 1 without bit 0) is refused.
+    const baseFrames = framesOf(await bytesOf({ head, files: [file("a", { dependencies: [{ label: "x", to: "b", qualifiers: [] }] })] }));
     const depRecord = Buffer.from(baseFrames[2].raw);
-    // Record layout: path(0), layer(4), fileMark(0), entries(0), authored(1), symbols(0), deps(1), label(2), depMark(1), link(3), qualifiers(0)
+    // Record layout: path(0), layer(4), fileMark(0), entries(0), authored(1), symbols(0), deps(1), label(2), depMark(1), to(3), qualifiers(0)
     const depMarkIndex = 8;
     expect(depRecord[depMarkIndex]).toBe(1);
-    depRecord[depMarkIndex] = 0b11; // link + removed target bit
+    depRecord[depMarkIndex] = 0b1001; // to + undefined bit 3
     const badBinary = await readScan(framed(baseFrames.map((f, i) => (i === 2 ? { ...f, raw: depRecord } : f))));
     expect(badBinary.ok ? "read" : badBinary.reason).toMatch(/a dependency sets a mark the layout does not define/u);
-    // Crafting text that supplies a lying `"target"` field is refused.
+    const badAnchorOnly = Buffer.from(baseFrames[2].raw);
+    badAnchorOnly[depMarkIndex] = 0b10; // toSymbol without to
+    const badAnchorBinary = await readScan(framed(baseFrames.map((f, i) => (i === 2 ? { ...f, raw: badAnchorOnly } : f))));
+    expect(badAnchorBinary.ok ? "read" : badAnchorBinary.reason).toMatch(/a dependency names a symbol without a target path/u);
+    // Crafting text that supplies a legacy `"link"` field on a dependency is refused.
     const text = textOfScan(scan);
-    const lyingText = text.replace('"link":"b.ts.mdmd.md","qualifiers":[]', '"link":"b.ts.mdmd.md","target":"src/c.ts","qualifiers":[]');
+    const lyingText = text.replace('"to":"src/b.ts","qualifiers":[]', '"to":"src/b.ts","link":"c.ts.mdmd.md","qualifiers":[]');
     expect(lyingText).not.toBe(text);
     const badText = scanOfText(lyingText);
     expect(badText.ok ? "read" : badText.reason).toMatch(/is not written as the text form writes it/u);
