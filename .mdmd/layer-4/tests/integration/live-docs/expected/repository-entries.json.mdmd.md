@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
-- File Bytes: 7580
-- Generated At: 2026-12-07T05:04:58.341Z
+- File Bytes: 7691
+- Generated At: 2026-12-08T16:47:19.295Z
 
 ## Authored
 ### Purpose
@@ -114,6 +114,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 - Type: key
 
 #### `entries:scripts/live-docs/build-scanner.ts` {#symbol-entriesscriptslive-docsbuild-scannerts}
+- Type: key
+
+#### `entries:scripts/live-docs/export-markdown.ts` {#symbol-entriesscriptslive-docsexport-markdownts}
 - Type: key
 
 #### `entries:scripts/live-docs/find-orphans.ts` {#symbol-entriesscriptslive-docsfind-orphansts}

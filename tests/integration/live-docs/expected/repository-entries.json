@@ -95,6 +95,9 @@
     "scripts/live-docs/build-scanner.ts": [
       "command live-docs:scanner of package.json"
     ],
+    "scripts/live-docs/export-markdown.ts": [
+      "command live-docs:export-markdown of package.json"
+    ],
     "scripts/live-docs/find-orphans.ts": [
       "command live-docs:orphans of package.json"
     ],

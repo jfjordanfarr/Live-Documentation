@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/src/storedForm.ts`
 - Entry: module of [`packages/stored-form/package.json`](../package.json.mdmd.md)
-- File Bytes: 113723
-- Generated At: 2026-12-08T16:37:01.110Z
+- File Bytes: 113719
+- Generated At: 2026-12-08T16:39:13.532Z
 
 ## Authored
 ### Purpose
