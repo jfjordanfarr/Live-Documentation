@@ -160,6 +160,7 @@ export function cardMetrics(capture: Capture, card: CardCapture, width: number, 
     ? (textValue: string): number => sr.nameWidths[textValue]
       ?? [...textValue].reduce((sum, ch) => sum + (sr.nameWidths[ch] ?? capture.fonts[sr.nameFont]?.glyphs[ch] ?? 0), 0)
     : null;
+  const doorwayBadgeH = card.doorwayBadgeHeight ?? 0;
   let headGap = card.headGap ?? 0;
   let rawHeadH = 0;
   let titleTop = edge;
@@ -169,7 +170,7 @@ export function cardMetrics(capture: Capture, card: CardCapture, width: number, 
     roomW = fixed1(Math.round(content) - sr.titleLeftOffset);
     const purposeH = card.purpose ? card.slot!.purposeHeight : 0;
     const metaH = card.meta ? text(card.meta, content) + (c.metaMarginBottom ?? 0) : 0;
-    rawHeadH = fixed1(Math.round(y + purposeH + c.symbolsMarginTop + metaH) - titleTop);
+    rawHeadH = fixed1(Math.round(y + purposeH + doorwayBadgeH + c.symbolsMarginTop + metaH) - titleTop);
     headGap = 0;
     if (!sr.hasPurposeEl) {
       const twoLineRooms: TitleRooms = {
@@ -186,6 +187,7 @@ export function cardMetrics(capture: Capture, card: CardCapture, width: number, 
   if (card.footer?.position === "after-path") y += card.footer.top + chipsHeight(card.footer.items, content, card.footer.gap) + (card.footer.bottom ?? 0);
   // A slot card's Purpose has a fixed allotment, whatever its text (2026-11-06).
   if (card.purpose) y += card.slot ? card.slot.purposeHeight : readingHeight(card.purpose, content);
+  y += doorwayBadgeH;
   y += c.symbolsMarginTop;
   if (card.meta) y += text(card.meta, content) + (c.metaMarginBottom ?? 0);
   const cell = content - 2 * c.gridSideColumn - 2 * c.gridColumnGap;

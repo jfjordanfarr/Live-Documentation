@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/contrast.ts`
-- File Bytes: 2855
-- Generated At: 2026-12-07T05:04:56.680Z
+- File Bytes: 3583
+- Generated At: 2026-12-08T06:50:53.883Z
 
 ## Authored
 ### Purpose
@@ -48,11 +48,11 @@ as a glyph that is a button's only sign (SC 1.4.11, Non-text Contrast). Never a 
 - Returns: [`Rgba`](#symbol-rgba)
 
 ##### `parseColour` — Summary
-A computed CSS colour, `rgb(…)` or `rgba(…)` with numbers as `getComputedStyle` writes them.
+A computed CSS colour: `rgb(…)`, `rgba(…)`, or CSS Color 4 `color(srgb r g b [/ a])` as `getComputedStyle` writes them.
 
 #### `over` {#symbol-over}
 - Type: function
-- Source: [source](../../../../tests/e2e/contrast.ts#L32)
+- Source: [source](../../../../tests/e2e/contrast.ts#L42)
 - Returns: [`Rgba`](#symbol-rgba)
 - Parameters: `top`: [`Rgba`](#symbol-rgba); `below`: [`Rgba`](#symbol-rgba)
 
@@ -61,7 +61,7 @@ One colour laid over an opaque one by its alpha.
 
 #### `backdrop` {#symbol-backdrop}
 - Type: function
-- Source: [source](../../../../tests/e2e/contrast.ts#L41)
+- Source: [source](../../../../tests/e2e/contrast.ts#L51)
 - Returns: [`Rgba`](#symbol-rgba)
 
 ##### `backdrop` — Summary
@@ -70,7 +70,7 @@ browser's white canvas.
 
 #### `luminance` {#symbol-luminance}
 - Type: function
-- Source: [source](../../../../tests/e2e/contrast.ts#L46)
+- Source: [source](../../../../tests/e2e/contrast.ts#L56)
 - Parameters: `colour`: [`Rgba`](#symbol-rgba)
 
 ##### `luminance` — Summary
@@ -78,7 +78,7 @@ WCAG 2's relative luminance of an opaque colour.
 
 #### `contrastRatio` {#symbol-contrastratio}
 - Type: function
-- Source: [source](../../../../tests/e2e/contrast.ts#L55)
+- Source: [source](../../../../tests/e2e/contrast.ts#L65)
 - Parameters: `text`: [`Rgba`](#symbol-rgba); `behind`: [`Rgba`](#symbol-rgba)
 
 ##### `contrastRatio` — Summary

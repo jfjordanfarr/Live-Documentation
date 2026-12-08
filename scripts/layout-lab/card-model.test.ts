@@ -85,6 +85,11 @@ describe("the lab's card model, the parts that need no page", () => {
     );
     expect(withMeta.height - metrics.height).toBe(18);
     expect(withMeta.pins.get("inbound:__internals__")! - metrics.pins.get("inbound:__internals__")!).toBe(18);
+    // File-level doorway badge (.card-doorway-badge) shifts height and all symbol pins down by its full vertical height.
+    const withDoorway = cardMetrics(capture, { ...card, doorwayBadgeHeight: 23 } as unknown as CardCapture, 208, view);
+    expect(withDoorway.height - metrics.height).toBe(23);
+    expect(withDoorway.pins.get("inbound:X")! - metrics.pins.get("inbound:X")!).toBe(23);
+    expect(withDoorway.pins.get("inbound:__internals__")! - metrics.pins.get("inbound:__internals__")!).toBe(23);
   });
 
   it("sizes a title as the header lays it out: the room for the controls after the name, on its last line or a line of its own (2026-11-08)", () => {

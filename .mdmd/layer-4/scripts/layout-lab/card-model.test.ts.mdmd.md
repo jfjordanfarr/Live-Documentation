@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/layout-lab/card-model.test.ts`
-- File Bytes: 19503
-- Generated At: 2026-12-07T05:04:55.689Z
+- File Bytes: 20007
+- Generated At: 2026-12-08T06:50:51.818Z
 
 ## Authored
 ### Purpose

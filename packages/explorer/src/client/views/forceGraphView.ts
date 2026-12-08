@@ -368,6 +368,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let placedNames = "";
   let attentionSettings = "";
   let focusedId: string | null = null;
+  /** Whether wheel-zoom keeps `focusedId` anchored in place on screen until the user manually orbits or pans away. */
+  let wheelTracksFocus = false;
   let selectedId: string | null = null;
   let focusedDirectory: string | null = null;
   let explicitDirectoryFocus = false;
@@ -997,6 +999,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     focusMotion = null;
     following = false;
     focusedId = nodeId;
+    wheelTracksFocus = true;
     focusedDirectory = node.directoryPath ?? null;
     explicitDirectoryFocus = false;
     if (focusLabel) {
@@ -1020,6 +1023,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     fittingScope = false;
     explicitNodeFocus = false;
     following = true;
+    wheelTracksFocus = focusedId !== null;
     if (active) updateFocus(performance.now());
   }
 
@@ -1494,6 +1498,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     explicitDirectoryFocus = false;
     explicitNodeFocus = false;
     focusedId = node ? fileAt(node.id) ?? null : null;
+    wheelTracksFocus = focusedId !== null;
     zoomMotion = null;
 
     subjectAnchor = null;
@@ -1527,6 +1532,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     explicitDirectoryFocus = true;
     explicitNodeFocus = false;
     focusedId = state.spatialLayout === "structure" ? directoryNodeId(directoryAt(directory)) : null;
+    wheelTracksFocus = focusedId !== null;
     following = false;
     subjectAnchor = null;
     zoomMotion = null;
@@ -1552,6 +1558,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     explicitDirectoryFocus = false;
     explicitNodeFocus = true;
     focusedId = id;
+    wheelTracksFocus = true;
     fittingScope = false;
     following = true;
     subjectAnchor = null;
@@ -1887,6 +1894,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     historyCameraIntent = "scope";
     fittingScope = true;
     explicitNodeFocus = false;
+    wheelTracksFocus = false;
     following = true;
     focusMotion = null;
     subjectAnchor = null;
@@ -2770,11 +2778,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       focusedDirectory = null;
       selectedId = null;
       focusedId = null;
+      wheelTracksFocus = false;
       if (focusLabel) focusLabel.hidden = true;
     }
     if (focusedDirectory !== null) {
       const id = directoryNodeId(directoryAt(focusedDirectory));
       focusedId = state.spatialLayout === "structure" && present.has(id) ? id : null;
+      if (!focusedId) wheelTracksFocus = false;
       if (focusLabel) {
         focusLabel.dataset.nodeId = focusedId ?? "";
         if (!focusedId) focusLabel.hidden = true;
@@ -2782,6 +2792,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     } else if (moment) {
       // At a moment of the history the subject is followed where it stands; absent there, nothing is in focus.
       focusedId = subjectAt;
+      if (!focusedId) wheelTracksFocus = false;
       if (focusLabel) {
         focusLabel.dataset.nodeId = focusedId ?? "";
         if (!focusedId) focusLabel.hidden = true;
@@ -3229,6 +3240,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const wasEmpty = onScreenIds.size === 0;
       if (!moment && !arriving && ((!path?.length && hopsShown === 0 && focusedId !== null && focusedId !== previousFocusedId) || (wasEmpty && graphNodes.length > 0))) {
         following = true;
+        wheelTracksFocus = focusedId !== null;
         focusMotion = null;
         framedPicture = "";
         fittingScope = false;
@@ -3318,6 +3330,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // when it returns, and the next frame draws, since a restore clears the last frame's record. Meanwhile the picture and
     // its names are hidden, so that nothing invisible takes a press, and the page is told.
     const canvas = forceGraphInstance.renderer().domElement;
+    // Any manual camera orbit, pan, dolly, or touch gesture hands wheel-zoom back to the active orbit pivot.
+    forceGraphInstance.controls().addEventListener("start", () => { wheelTracksFocus = false; });
     canvas.addEventListener("webglcontextlost", () => {
       container.dataset.contextLost = "true";
       releasePointerHover();
@@ -3425,6 +3439,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       cancelPress();
       if (activePointers.size > 1) {
         draggingCamera = true;
+        wheelTracksFocus = false;
         clearApertureHover();
         interrupt();
         refreshActionStrip();
@@ -3457,7 +3472,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pointerPosition = { x: event.clientX, y: event.clientY };
       pointerPickNeeded = true;
       if (press && event.pointerId === press.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > SPATIAL_DRAG_SLOP) {
-        interrupt(); cancelPress(); draggingCamera = true; clearApertureHover(); refreshActionStrip();
+        wheelTracksFocus = false; interrupt(); cancelPress(); draggingCamera = true; clearApertureHover(); refreshActionStrip();
       }
       // The offer is kept while the pointer crosses the small gap above a sphere to its actions: `settleRest`.
     });
@@ -3525,10 +3540,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const controls = forceGraphInstance.controls() as { target: Vector3 };
       const previous = zoomMotion;
       const delta = wheelPixels(event.deltaY, event.deltaMode, container.clientHeight);
-      // Zoom smoothly along the camera-to-orbit-target ray so panning/orbiting away from an off-center
-      // focused node never flings `controls.target` exponentially away from the user's current pivot.
+      // Keep a freshly framed focus anchored in place until the user manually orbits or pans away, after which
+      // wheel-zoom follows the camera-to-orbit-target ray so it never flings `controls.target` around an old subject.
+      const node = wheelTracksFocus && focusedId ? nodeCache.get(focusedId) : null;
       const pivot = previous?.toTarget ?? controls.target;
-      const next = wheelZoomCamera(previous?.to ?? camera.position, pivot, pivot, delta);
+      const point = node && Number.isFinite(node.x) ? new Vector3(node.x, node.y, node.z) : pivot;
+      const next = wheelZoomCamera(previous?.to ?? camera.position, pivot, point, delta);
       interrupt();
       zoomMotion = { started: performance.now(), from: camera.position.clone(), fromTarget: controls.target.clone(),
         to: next.camera, toTarget: next.target };
@@ -3543,6 +3560,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (!state.selectedNode && !state.discovery && scanRootFlowActive) {
         historyCameraIntent = "scope";
         fittingScope = false;
+        wheelTracksFocus = false;
         following = true;
         focusMotion = null;
         subjectAnchor = null;

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyLayoutPreset } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
-import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MAX_DIRECTED_CURVATURE, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
 import { DEFAULT_DOOR_PULL, FLOW_POLARITY_PRESETS, MAX_DOOR_PULL, type SpatialNodePolarity } from "./forceGraphPolarity";
 
@@ -1622,5 +1622,77 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
     );
     const rest1 = spatialLinkDistance({ source: byId.get("Controller.cs")!, target: byId.get("Service.cs")!, count: 2 }, tuning);
     expect(d1 / rest1).toBeLessThan(2.2);
+  });
+
+  it("caps per-node directed-hinge curvature on high-degree hubs without starving normal-degree chains", () => {
+    const leafCount = 60;
+    const hub = node("shared/types.ts", 20);
+    const leaves = Array.from({ length: leafCount }, (_, i) => node(`caller-${i}.ts`, 2));
+    // A 3-tier chain hanging off one caller verifies that capping the 60-leaf hub preserves full directed
+    // strength on ordinary edges elsewhere in the same component.
+    const chainTop = node("api/handler.ts", 6);
+    const chainMid = node("domain/service.ts", 6);
+    const starNodes: SpatialNode[] = [hub, ...leaves, chainMid, chainTop];
+    const starLinks: SpatialLink[] = [
+      ...leaves.map(leaf => ({ source: leaf.id, target: hub.id, count: 2, forward: 2, backward: 0 })),
+      { source: chainTop.id, target: chainMid.id, count: 2, forward: 2, backward: 0 },
+      { source: chainMid.id, target: leaves[0].id, count: 2, forward: 2, backward: 0 }
+    ];
+    const polMap = new Map<string, SpatialNodePolarity>([
+      [hub.id, { vertical: -0.95, outward: 0, door: 0 }],
+      ...leaves.map((leaf): [string, SpatialNodePolarity] => [leaf.id, { vertical: 0.4, outward: 0, door: 0 }]),
+      [chainMid.id, { vertical: 0.2, outward: 0, door: 0 }],
+      [chainTop.id, { vertical: 0.9, outward: 0, door: 0 }]
+    ]);
+    const field = spatialFieldOf(starNodes, starLinks, tuning, "flow", undefined, [], undefined, {
+      of: n => polMap.get(n.id),
+      settings: FLOW_POLARITY_PRESETS.hyphae
+    });
+    const dirEdges = field.polarity?.directedEdges ?? [];
+    expect(dirEdges).toHaveLength(leafCount + 2);
+    // Total incident directed-hinge curvature on the 60-leaf hub stays bounded by MAX_DIRECTED_CURVATURE.
+    const curvByNode = new Float64Array(starNodes.length);
+    for (const edge of dirEdges) {
+      curvByNode[edge.up] += 2 * edge.strength;
+      curvByNode[edge.down] += 2 * edge.strength;
+    }
+    for (let i = 0; i < starNodes.length; i++) {
+      expect(curvByNode[i]).toBeLessThanOrEqual(MAX_DIRECTED_CURVATURE + 1e-9);
+    }
+    expect(curvByNode[0]).toBeCloseTo(MAX_DIRECTED_CURVATURE, 6);
+    // The chain edge away from the hub keeps its full uncapped directed strength.
+    const topIdx = starNodes.length - 1;
+    const midIdx = starNodes.length - 2;
+    const chainEdge = dirEdges.find(edge => edge.up === topIdx && edge.down === midIdx)!;
+    const chainSpring = field.springs.find(s => (s.a === topIdx && s.b === midIdx) || (s.a === midIdx && s.b === topIdx))!;
+    expect(chainEdge.strength).toBeCloseTo(chainSpring.strength * FLOW_POLARITY_PRESETS.hyphae.directedStrength, 6);
+    // The graph settles rapidly without Verlet substep blowup, keeping the hub below its callers and the chain ordered.
+    const settled = easeSpatialLayout(starNodes, starLinks, tuning, "flow", {
+      reveal: { asked: new Set(starNodes.map(n => n.id)) },
+      polarity: { of: n => polMap.get(n.id), settings: FLOW_POLARITY_PRESETS.hyphae }
+    });
+    expect(settled.still).toBe(true);
+    expect(settled.ticks).toBeLessThan(250);
+    // Settled field stiffness stays within MAX_DIRECTED_CURVATURE of the undirected baseline
+    // (uncapped 60-leaf directed hinges would add > 100 extra curvature on the hub).
+    const x = Float64Array.from(starNodes.flatMap(n => {
+      const placed = settled.nodes.find(p => p.id === n.id)!;
+      return [placed.x!, placed.y!, placed.z!];
+    }));
+    const baselineField = spatialFieldOf(starNodes, starLinks, tuning, "flow", undefined, [], undefined, {
+      of: n => polMap.get(n.id),
+      settings: { ...FLOW_POLARITY_PRESETS.hyphae, directedStrength: 0 }
+    });
+    const settledReading = field.forces(x, new Float64Array(x.length));
+    const baselineReading = baselineField.forces(x, new Float64Array(x.length));
+    expect(settledReading.stiffness - baselineReading.stiffness).toBeLessThanOrEqual(MAX_DIRECTED_CURVATURE + 1e-6);
+    const byId = new Map(settled.nodes.map(n => [n.id, n]));
+    const hubY = byId.get(hub.id)!.y!;
+    const leafYs = leaves.map(leaf => byId.get(leaf.id)!.y!);
+    const meanLeafY = leafYs.reduce((sum, y) => sum + y, 0) / leafYs.length;
+    expect(meanLeafY).toBeGreaterThan(hubY + 10);
+    expect(leafYs.filter(y => y > hubY).length).toBeGreaterThan(leafCount / 2);
+    expect(byId.get(chainTop.id)!.y!).toBeGreaterThan(byId.get(chainMid.id)!.y!);
+    expect(byId.get(chainMid.id)!.y!).toBeGreaterThan(hubY);
   });
 });

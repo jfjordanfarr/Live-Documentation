@@ -3,9 +3,18 @@ import { describe, expect, it } from "vitest";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, luminance, over, parseColour } from "./contrast";
 
 describe("contrast", () => {
-  it("reads computed colours, opaque or not, and refuses anything else", () => {
+  it("reads computed colours, opaque or not, including CSS Color 4 color(srgb), and refuses anything else", () => {
     expect(parseColour("rgb(102, 102, 102)")).toEqual([102, 102, 102, 1]);
     expect(parseColour("rgba(0, 145, 255, 0.12)")).toEqual([0, 145, 255, 0.12]);
+    const srgbOpaque = parseColour("color(srgb 0.575843 0.494902 0.335686)");
+    expect(srgbOpaque[0]).toBeCloseTo(0.575843 * 255, 4);
+    expect(srgbOpaque[1]).toBeCloseTo(0.494902 * 255, 4);
+    expect(srgbOpaque[2]).toBeCloseTo(0.335686 * 255, 4);
+    expect(srgbOpaque[3]).toBe(1);
+    expect(parseColour("color(srgb 0.5 0.25 1 / 0.4)")).toEqual([127.5, 63.75, 255, 0.4]);
+    expect(parseColour("color(srgb 50% 25% 100% / 50%)")).toEqual([127.5, 63.75, 255, 0.5]);
+    expect(() => parseColour("color(srgb 0.5 0.5)")).toThrow();
+    expect(() => parseColour("color(display-p3 0.5 0.5 0.5)")).toThrow();
     expect(() => parseColour("#666")).toThrow();
     expect(() => parseColour("transparent")).toThrow();
   });

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.test.ts`
-- File Bytes: 104990
-- Generated At: 2026-12-08T04:17:14.381Z
+- File Bytes: 109415
+- Generated At: 2026-12-08T07:10:52.110Z
 
 ## Authored
 ### Purpose
@@ -46,6 +46,7 @@ _No public symbols detected_
 - [`forceGraphLayout.FILTER_STAYING_TETHER`](./forceGraphLayout.ts.mdmd.md#symbol-filter_staying_tether)
 - [`forceGraphLayout.FilterPoseCache`](./forceGraphLayout.ts.mdmd.md#symbol-filterposecache)
 - [`forceGraphLayout.HAND_TICKS`](./forceGraphLayout.ts.mdmd.md#symbol-hand_ticks)
+- [`forceGraphLayout.MAX_DIRECTED_CURVATURE`](./forceGraphLayout.ts.mdmd.md#symbol-max_directed_curvature)
 - [`forceGraphLayout.MOTION`](./forceGraphLayout.ts.mdmd.md#symbol-motion)
 - [`forceGraphLayout.PlaceableNode`](./forceGraphLayout.ts.mdmd.md#symbol-placeablenode) (type-only)
 - [`forceGraphLayout.QUIET_TICKS`](./forceGraphLayout.ts.mdmd.md#symbol-quiet_ticks)

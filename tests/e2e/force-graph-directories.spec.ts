@@ -290,6 +290,56 @@ for (const representation of ["bare spheres", "default Skin"] as const) {
   });
 }
 
+test("wheel zoom stays anchored on the orbit pivot after manually panning away from a framed focus", async ({ page }) => {
+  test.setTimeout(60_000);
+  await observeGraph(page);
+  const directory = "Portal/Models";
+  const file = "Contracts/IPaymentService.cs";
+  await page.goto(`/samples/estate/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    perspective: "3d",
+    spatialLayout: "structure",
+    selectedNodeId: file,
+    pinSet: { entries: [{ nodeId: file, symbol: "*" }] },
+    openDirectories: new Set([directory]),
+    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
+  })}`);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
+  const framed = (await renderedNodes(page)).find(node => node.directory === directory)!;
+  await page.getByRole("button", { name: "Show pins", exact: true }).click();
+  await page.getByRole("button", { name: `Show directory ${directory}`, exact: true }).click();
+  await expect(page.locator(".force-graph-focus")).toHaveAttribute("data-node-id", framed.id);
+  await page.waitForTimeout(600);
+
+  // Manually pan away from the framed directory, then let OrbitControls damping settle.
+  const canvas = (await page.locator("#graph-svg canvas").boundingBox())!;
+  const cx = canvas.x + canvas.width * 0.55, cy = canvas.y + canvas.height * 0.5;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(cx - 260, cy + 120, { steps: 10 });
+  await page.mouse.up({ button: "right" });
+  await page.waitForTimeout(800);
+
+  const cameraPose = () => page.evaluate(() => {
+    type Vec = { x: number; y: number; z: number; clone(): Vec };
+    const cam = (window as unknown as { renderedGraph: { camera: { position: Vec; getWorldDirection(out: Vec): Vec } } }).renderedGraph.camera;
+    const dir = cam.getWorldDirection(cam.position.clone());
+    return { pos: { x: cam.position.x, y: cam.position.y, z: cam.position.z }, dir: { x: dir.x, y: dir.y, z: dir.z } };
+  });
+  const before = await cameraPose();
+  await page.mouse.move(cx, cy);
+  await page.mouse.wheel(0, 240);
+  await page.waitForTimeout(300);
+  const after = await cameraPose();
+  const dx = after.pos.x - before.pos.x, dy = after.pos.y - before.pos.y, dz = after.pos.z - before.pos.z;
+  const dist = Math.hypot(dx, dy, dz);
+  expect(dist, "wheel zoom moves the camera").toBeGreaterThan(5);
+  // Pure zoom along the camera-to-orbit-target ray has zero lateral swing perpendicular to the viewing direction.
+  const along = dx * before.dir.x + dy * before.dir.y + dz * before.dir.z;
+  const perp = Math.hypot(dx - along * before.dir.x, dy - along * before.dir.y, dz - along * before.dir.z);
+  expect(perp / dist, "wheel zoom after panning stays strictly along the orbit ray (no off-center focus swing)").toBeLessThan(1e-3);
+});
+
 test("switching from a single file into 3D Structure at 1 hop shows its parent directory, siblings, and child folder bubble", async ({ page }) => {
   test.setTimeout(60_000);
   await observeGraph(page);

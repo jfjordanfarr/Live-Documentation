@@ -542,6 +542,13 @@ export interface SpatialPolarityInput<N extends SpatialNode = SpatialNode> {
 }
 
 /**
+ * Maximum total per-node incident directed-hinge curvature per unit mass (`sum(2 * k_e) / mass`, 2026-12-08):
+ * preserves full directed vertical ordering on normal chains, trees, and macro shells while preventing high-degree
+ * hubs (`types.ts`, `forceGraphView.ts`, etc.) from accumulating O(deg) extra curvature and multiplying Verlet substeps.
+ */
+export const MAX_DIRECTED_CURVATURE = 6;
+
+/**
  * The field of a picture: its spheres' radii, a spring on each link that pulls in the layout with the rest length and
  * strength ruled above, and the tuning's repulsion with its reach and approximation, gravity, collision gap and tether.
  * Links whose ends are not among the nodes are left out, as D3 would refuse them. A sphere's radius in the field is its
@@ -648,7 +655,25 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
             strength: s.strength * ps.directedStrength * asymmetry
           });
         }
-        if (directedEdges.length > 0) anySignal = true;
+        if (directedEdges.length > 0) {
+          const dirCurv = new Float64Array(nodes.length);
+          for (const edge of directedEdges) {
+            const c = 2 * edge.strength;
+            dirCurv[edge.up] += c;
+            dirCurv[edge.down] += c;
+          }
+          const nodeScale = new Float64Array(nodes.length).fill(1);
+          for (let i = 0; i < nodes.length; i++) {
+            const m = soft ? shellMass(filesOf(nodes[i], i)) : 1;
+            const perMass = dirCurv[i] / m;
+            if (perMass > MAX_DIRECTED_CURVATURE) nodeScale[i] = MAX_DIRECTED_CURVATURE / perMass;
+          }
+          for (const edge of directedEdges) {
+            const scale = Math.min(nodeScale[edge.up], nodeScale[edge.down]);
+            if (scale < 1) edge.strength *= scale;
+          }
+          anySignal = true;
+        }
       }
       if (anySignal) {
         // Compute per-component characteristic radii and incident spring loads so tiny satellite fixtures
@@ -1042,6 +1067,10 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const baseTether = field.settings.tether, perMass = Math.max(baseTether, hold.stayingTether), strength = source.strength();
     const springs = new Float64Array(nodes.length);
     for (const spring of field.springs) { springs[spring.a] += spring.strength; springs[spring.b] += spring.strength; }
+    for (const edge of field.polarity?.directedEdges ?? []) {
+      springs[edge.up] += 2 * edge.strength;
+      springs[edge.down] += 2 * edge.strength;
+    }
     const tethers = new Float64Array(nodes.length), drags = new Float64Array(nodes.length);
     for (let i = 0; i < nodes.length; i++) {
       const mass = field.mass?.[i] ?? 1;

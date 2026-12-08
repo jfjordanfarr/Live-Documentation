@@ -970,7 +970,6 @@ html[data-ground="light"] .symbol-doorway-badge__more {
             transparent 54px
         ),
         var(--ground-card);
-    border-color: color-mix(in srgb, var(--doorway-beam) 48%, var(--line-border));
     box-shadow: inset 0 3.5px 0 var(--doorway-beam);
 }
 .node-card.card-doorway:hover {
@@ -982,7 +981,6 @@ html[data-ground="light"] .symbol-doorway-badge__more {
             transparent 54px
         ),
         var(--ground-card-hover);
-    border-color: color-mix(in srgb, var(--doorway-beam) 68%, var(--line-hover));
 }
 html[data-ground="light"] .node-card.card-doorway {
     background:
@@ -993,7 +991,6 @@ html[data-ground="light"] .node-card.card-doorway {
             transparent 54px
         ),
         var(--ground-card);
-    border-color: color-mix(in srgb, var(--doorway-beam) 56%, var(--line-border));
     box-shadow: inset 0 3.5px 0 var(--doorway-beam);
 }
 .node-card.card-doorway.file-pinned:not(.local-focus) {

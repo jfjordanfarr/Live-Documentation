@@ -21,10 +21,20 @@ export const AA_SMALL_TEXT = 4.5;
  */
 export const AA_NON_TEXT = 3;
 
-/** A computed CSS colour, `rgb(…)` or `rgba(…)` with numbers as `getComputedStyle` writes them. */
+/** A computed CSS colour: `rgb(…)`, `rgba(…)`, or CSS Color 4 `color(srgb r g b [/ a])` as `getComputedStyle` writes them. */
 export function parseColour(css: string): Rgba {
-  const numbers = css.match(/-?[\d.]+/gu)?.map(Number);
-  if (!/^rgba?\(/u.test(css.trim()) || !numbers || numbers.length < 3) throw new Error(`Not a computed rgb colour: ${css}`);
+  const trimmed = css.trim();
+  const srgb = /^color\(\s*srgb\s+([^)]+)\)$/iu.exec(trimmed);
+  if (srgb) {
+    const tokens = srgb[1].match(/-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?%?/giu);
+    if (!tokens || tokens.length < 3 || tokens.length > 4) throw new Error(`Not a computed rgb colour: ${css}`);
+    const unit = (token: string): number => (token.endsWith("%") ? parseFloat(token) / 100 : parseFloat(token));
+    const clampByte = (value: number): number => Math.max(0, Math.min(255, value * 255));
+    const alpha = tokens[3] === undefined ? 1 : Math.max(0, Math.min(1, unit(tokens[3])));
+    return [clampByte(unit(tokens[0])), clampByte(unit(tokens[1])), clampByte(unit(tokens[2])), alpha];
+  }
+  const numbers = trimmed.match(/-?[\d.]+/gu)?.map(Number);
+  if (!/^rgba?\(/u.test(trimmed) || !numbers || numbers.length < 3) throw new Error(`Not a computed rgb colour: ${css}`);
   return [numbers[0], numbers[1], numbers[2], numbers[3] ?? 1];
 }
 

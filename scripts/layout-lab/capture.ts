@@ -131,6 +131,8 @@ export interface CardCapture {
   slot?: { rowHeight: number; purposeHeight: number; shortHeight?: number; doorwayRowHeight?: number };
   constants?: CardConstants;
   purpose?: ReadingFlow;
+  /** Vertical space occupied by `:scope > .card-doorway-badge` (height + vertical margins), when shown. */
+  doorwayBadgeHeight?: number;
   overflow?: ReadingFlow;
   directoryHidden?: boolean;
   /** Extra zoom-independent bottom padding on `.node-path` (`--head-gap`) keeping unannotated 2-line file names whole at connections look. */
@@ -711,6 +713,12 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
             purposeHeight: purposeElement && getComputedStyle(purposeElement).display !== "none" ? unit(purposeElement.getBoundingClientRect().height / scale) : 0 };
         })() : undefined,
         purpose: visibleFlow(card.querySelector<HTMLElement>(":scope > .local-reading-purpose")),
+        doorwayBadgeHeight: (() => {
+          const badge = card.querySelector<HTMLElement>(":scope > .card-doorway-badge");
+          if (!badge || getComputedStyle(badge).display === "none") return undefined;
+          const style = getComputedStyle(badge);
+          return unit(badge.getBoundingClientRect().height / scale) + px(style.marginTop) + px(style.marginBottom);
+        })(),
         overflow: (() => {
           const button = card.querySelector<HTMLButtonElement>(":scope > .local-reading-file-full");
           if (!button || !card.classList.contains("local-reading-card")) return undefined;
