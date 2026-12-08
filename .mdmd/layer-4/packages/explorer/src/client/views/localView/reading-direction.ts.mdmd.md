@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/reading-direction.ts`
 - File Bytes: 3959
-- Generated At: 2026-12-07T05:04:54.793Z
+- Generated At: 2026-12-08T20:42:24.406Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,17 @@ Says which way a 2D Local Map picture reads, what offers first from the left or 
 - Not built: right-to-left text. A locale would drive `writeReads`; names with mixed directions, the cards' own inner order and the page outside the map would still need their own work.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Which way a 2D picture reads, and the one mapping between the layout's own across and the page's.
+
+The layout is computed once, in its own terms: across, from where it starts (what offers) to where it ends (what
+uses). A picture that reads the other way round is the same layout reflected about one upright axis, drawn by the
+stylesheet; only a measurement taken from the page and written back into the layout (a wire's ends, the wires'
+overlay) has to cross that reflection, and it crosses it here. Nothing here names left or right as a meaning: the
+page's left and right come in, the layout's start and end go out.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `READS_ATTRIBUTE` {#symbol-reads_attribute}

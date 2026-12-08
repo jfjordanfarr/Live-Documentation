@@ -21,6 +21,8 @@ export type { LineSpan, SymbolBinding };
  * Result of analyzing a source file for symbols and dependencies.
  */
 export interface SourceAnalysisResult {
+  /** Top-level file comment or docstring extracted from the source file, in normalized Markdown prose; absent when the file carries none. */
+  description?: string;
   symbols: PublicSymbolEntry[];
   dependencies: DependencyEntry[];
   reExportedSymbols?: ReExportedSymbolInfo[];

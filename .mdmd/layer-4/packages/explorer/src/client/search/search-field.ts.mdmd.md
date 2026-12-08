@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/search-field.ts`
 - File Bytes: 17304
-- Generated At: 2026-12-07T05:04:53.223Z
+- Generated At: 2026-12-08T20:42:23.148Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,13 @@ One search field with its results under it, made twice by the bar: the words typ
 - The folds since 2026-11-21 ([the blind runs](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/blind-playtests/README.md#cut-counted-on-a-task-where-a-counter-is-the-shortest-way), whose testers met twelve of a folder's 32 files with no sign of the rest): every count of what the limits leave out is an `option` row drawn as the map's cut signs are, a downward arrow and the number, with a file's or a folder's glyph at the list's end where the place does not say the kind; `foldName` gives its words, "20 more files in packages/engine/src/live-docs/history: show them", as the row's `aria-label` and tooltip, and no sentence of ours stands on the list. The symbols' fold, "n more symbols" in italic words until then, took the same form so that the list has one sign of hidden rows. What a press revealed belongs to the words it was pressed under, kept apart for the offered and the apart sections, and is forgotten when the words change; a file's expanded symbols, named by the file, stay as before. After a press the keyboard's row moves to the first row the press brought, wherever its group stands, since files listed from elsewhere may join groups above the fold.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+One search field with its results under it: the words typed find directories, files and symbols, grouped by
+directory; the arrow keys walk the rows, Enter or a click chooses one, Escape puts back what the field showed.
+The bar makes two of these, the subject and the destination, each over a scope of its own.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SearchFieldOptions` {#symbol-searchfieldoptions}

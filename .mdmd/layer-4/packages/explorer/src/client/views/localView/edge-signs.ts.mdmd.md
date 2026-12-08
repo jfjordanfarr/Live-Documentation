@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/edge-signs.ts`
 - File Bytes: 2299
-- Generated At: 2026-12-07T05:04:54.610Z
+- Generated At: 2026-12-08T20:42:24.263Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ The shadows at the 2D Local Map's frame edges that say the picture continues pas
 - A fade to the map's own background was tried first and was invisible: the page's background is six levels darker than the map's. The sign is a translucent black shadow instead.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The signs at the frame's edges that the picture continues past them: a fade from the map's background at each edge
+the picture crosses, none at the edges it does not. An honest indication of hidden content, not a control (the owner's
+choice for a picture taller than the frame, 2026-10-30): the frame starts a tall picture at its top like a page, and
+the fade at the bottom says there is more. The element stands over the map layer, untransformed, and takes no
+pointer events; the stylesheet draws the fades from its `data-above`, `data-below`, `data-left` and `data-right`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FramePlace` {#symbol-frameplace}

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- File Bytes: 43648
-- Generated At: 2026-12-08T04:51:34.504Z
+- File Bytes: 43930
+- Generated At: 2026-12-08T20:45:17.683Z
 
 ## Authored
 ### Purpose
@@ -16,46 +16,64 @@ Runs the complete Live Documentation generation pipeline (`runLiveDocs`) over an
 - Registers `host.grammars` when provided, delegates discovery to `discoveryCore.ts`, queries `host.git` only when present, and warns once (`"Whether this folder lies inside another scan cannot be seen from a page."`) when `host.scansAbove` is omitted or returns `undefined`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure host-driven Live Documentation generator core.
+
+Written 2026-11-24 for Steps 6, 7 & 8 of the road to one engine for a page and a command line
+(`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Runs the full generation pipeline over an explicit
+{@link FileHost} without importing `node:fs`, `node:fs/promises`, or Node's disk, grammar, output, or git wrappers:
+- generated Live Docs and the derived graph index are read, listed, written, and pruned through `host.output`;
+- markdown documents for `Cited By` are read through `host.read`;
+- grammars are registered from `host.grammars` when supplied;
+- git ignore listings and `--changed` status come from `host.git` when supplied, otherwise falling back cleanly
+  to the root `.gitignore` (through `leaveOut.ts`) or an explicit `options.leaveOut` list;
+- ancestor scan checks come from `host.scansAbove` when supplied; when absent or returning `undefined` (as in a
+  browser page), the run warns once rather than guessing.
+
+Node callers use `generateLiveDocs` in `generator.ts`, which supplies Node's default hosts and delegates here.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScanProgressEvent` {#symbol-scanprogressevent}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L80)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L81)
 
 ##### `ScanProgressEvent` — Summary
 Live progress event emitted during {@link runLiveDocs} across listing, indexing, reading/analyzing, and writing.
 
 #### `StoredFormOutputOptions` {#symbol-storedformoutputoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L87)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L88)
 
 ##### `StoredFormOutputOptions` — Summary
 Options for emitting structured scan facts in the compact binary stored form (`@live-documentation/stored-form`).
 
 #### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L102)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L103)
 
 ##### `GenerateLiveDocsOptions` — Summary
 Options for the Node-defaulted generator entry point (`generateLiveDocs`).
 
 #### `RunLiveDocsOptions` {#symbol-runlivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L138)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L139)
 
 ##### `RunLiveDocsOptions` — Summary
 Options for {@link runLiveDocs}: requires an explicit {@link FileHost} and pulls in no Node defaults.
 
 #### `LiveDocGeneratorLogger` {#symbol-livedocgeneratorlogger}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L146)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L147)
 
 ##### `LiveDocGeneratorLogger` — Summary
 Logger interface accepted by the Live Documentation generator.
 
 #### `LiveDocGeneratorResult` {#symbol-livedocgeneratorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L158)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L159)
 
 ##### `LiveDocGeneratorResult` — Summary
 Summary returned by {@link runLiveDocs} and `generateLiveDocs` after processing all target files.
@@ -65,28 +83,28 @@ the `files` array gives per-file detail for dry-run previews and CI checks.
 
 #### `SourceReadings` {#symbol-sourcereadings}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L186)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L187)
 
 ##### `SourceReadings` — Summary
 The files the one reading step read as UTF-16 or as Windows-1252, and those it did not read as text, by source path.
 
 #### `LiveDocWriteKind` {#symbol-livedocwritekind}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L193)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L194)
 
 ##### `LiveDocWriteKind` — Summary
 How a target file's Live Doc changed during a run.
 
 #### `LiveDocWriteRecord` {#symbol-livedocwriterecord}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L196)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L197)
 
 ##### `LiveDocWriteRecord` — Summary
 Per-file outcome record emitted by the generator.
 
 #### `scanMarkers` {#symbol-scanmarkers}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L211)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L212)
 
 ##### `scanMarkers` — Summary
 What makes a folder a scan of its own, by names alone: a docs root (`<root>/<baseLayer>`) or a configuration file of
@@ -94,7 +112,7 @@ this tool in it, named once for the search above the workspace and the search be
 
 #### `runLiveDocs` {#symbol-runlivedocs}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L225)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L226)
 - Parameters: `options`: [`RunLiveDocsOptions`](#symbol-runlivedocsoptions)
 
 ##### `runLiveDocs` — Summary
@@ -118,6 +136,7 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 - [`archetype.resolveArchetype`](../../engine/src/live-docs/archetype.ts.mdmd.md#symbol-resolvearchetype)
 - [`compose.composeCitedBy`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composecitedby)
 - [`compose.composeDependencies`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composedependencies)
+- [`compose.composeDescription`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composedescription)
 - [`compose.composeEntries`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composeentries)
 - [`compose.composeLeftUnlinked`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composeleftunlinked)
 - [`compose.composeReExports`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composereexports)

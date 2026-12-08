@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/cpp/rosetta/src/processor.cpp`
 - File Bytes: 1523
-- Generated At: 2026-12-07T05:04:58.778Z
+- Generated At: 2026-12-08T20:42:27.762Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ The processor: a small `Processor` class whose `run` the free function `run_proc
 - Written 2026-10-16 as the ninth language of the rosetta parity test, mirroring the C variant file for file so that the canonical edges hold by the same symbols ([Turn 10 of the October 15 session](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-15/2026-10-15.1.record.md#turn-10)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Implementation of the core processing logic.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Processor` {#symbol-processor}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/announce.ts`
 - File Bytes: 1527
-- Generated At: 2026-12-07T05:04:52.532Z
+- Generated At: 2026-12-08T20:42:22.590Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,14 @@ The page's one polite status region. `announce(words)` says a short sentence to 
 - [The shell's accessibility spec](../../../../tests/e2e/shell-accessibility.spec.ts.mdmd.md) holds it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The page's one polite status region (WCAG 2.2 SC 4.1.3, Status Messages): what happens that a person does not
+look at, said to a screen reader without moving focus. Any view calls `announce` with a short sentence; the region
+is `#page-status` in the page's template, visually hidden. One region for the page, so that two views never talk
+over each other in two of their own (the design system's audit, 2026-11-18).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `announce` {#symbol-announce}

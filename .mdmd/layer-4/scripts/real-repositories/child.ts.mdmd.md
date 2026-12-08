@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/child.ts`
 - File Bytes: 6391
-- Generated At: 2026-12-07T05:04:56.286Z
+- Generated At: 2026-12-08T20:42:25.722Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,20 @@ Runs one of the tool's commands for the standing run in a child process, held to
 - Linux alone has these readings. Elsewhere the outcome says memory was not measured and the cap not held, and the table says so, rather than a figure being guessed. On Windows a run is stopped by `taskkill /T`, which has not been run; the Windows job is the work item's next task.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Runs one command in a child process under a wall-clock ceiling and a cap on resident memory, and measures it.
+
+Measured: wall time, from the spawn to the exit; and the peak resident memory of the largest single process the
+command started, from the kernel's own high-water mark of each process (`VmHWM` in `/proc/<pid>/status`), read every
+{@link SAMPLE_MILLISECONDS}. A high-water mark misses no peak between two readings; only growth in the last interval
+before a process exits goes unseen. The cap is held against the sum of the processes' present resident memory
+(`VmRSS`), since all of them share the machine. Both readings exist on Linux alone: elsewhere the memory is not
+measured, the cap is not held, and the outcome says so, rather than a figure being guessed.
+
+The command's processes are one group, so that a run stopped at a limit is stopped whole, whatever it started.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SAMPLE_MILLISECONDS` {#symbol-sample_milliseconds}

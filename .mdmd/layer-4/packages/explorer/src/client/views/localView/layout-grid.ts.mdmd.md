@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/layout-grid.ts`
 - File Bytes: 1868
-- Generated At: 2026-12-07T05:04:54.698Z
+- Generated At: 2026-12-08T20:42:24.330Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ The browser's layout grid (1/64 px) and the snap that puts a length read from th
 - Made on November 30, 2026 ([the day's first turn](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)). The snap had lived in `branch-renderer.ts` since November 6 for the pins and rows; the card reading wrote its rooms unsnapped, and a row's line height of 12.640625 px was written 12.640 or 12.641 by where the camera stood, so the same build drew pictures differing by a hundredth of a pixel from run to run. Over 30 settled pictures every raw reading stood within 0.19 of a unit (3 thousandths of a pixel) of the grid: the snap removes noise and moves no true value ([the probe](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/first-draw-pricing/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The layout's grid: where every box the browser lays out stands, and how a length read from the drawn page is put back
+on it. Pure-function module: no DOM. The renderer's pins and rows (`branch-renderer.ts`) and the card reading's rooms
+(`card-reading.ts`) read the page through the camera's transform and snap what they read here, so that a measurement
+is a function of the layout alone and not of the camera, of earlier measurements or of the moment (2026-11-30).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LAYOUT_UNIT` {#symbol-layout_unit}

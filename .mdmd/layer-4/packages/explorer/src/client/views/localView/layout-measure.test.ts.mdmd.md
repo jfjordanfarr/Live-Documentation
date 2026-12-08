@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/layout-measure.test.ts`
 - File Bytes: 24774
-- Generated At: 2026-12-07T05:04:54.707Z
+- Generated At: 2026-12-08T20:42:24.339Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,16 @@ Created during Dev Day 50 (12/19). Tests the mathematical aspects of `computeFit
 - `wholeTransform`, the 2D Fit (2026-11-12): a large picture is scaled into the padding and centred, its limiting axis touching the padding; a small one is centred at the reading scale and never magnified past it; and on five shapes the fit stands closer than `farthestScale`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for layout-measure pure functions.
+
+Tests cover the mathematical computations for layout bounds,
+transform fitting, and alignment calculations.
+
+DOM-dependent measurement is verified in Playwright. These tests exercise only pure geometry.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

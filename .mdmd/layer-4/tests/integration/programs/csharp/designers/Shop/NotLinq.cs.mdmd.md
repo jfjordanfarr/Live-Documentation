@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Shop/NotLinq.cs`
 - File Bytes: 755
-- Generated At: 2026-12-07T05:04:58.837Z
+- Generated At: 2026-12-08T20:42:27.808Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,12 @@ Attributes named `Table` and `Function` that are a project's own, not LINQ to SQ
 - Written on the evening of 2026-12-04 by builder `designers`, on root's ruling after [the day's record, turn 1](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1), when LINQ to SQL's attributes were read by the C# reader; [the measurement, section 8](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/designer-files/README.md#8-the-second-milestone) tells what a second independent review broke and how it was mended.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Attributes named Table and Function that are not LINQ to SQL's: this file opens no System.Data.Linq.Mapping, so a
+`Name` given to either names no database object. Each name is one dbo.Traps.sql creates.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FunctionAttribute` {#symbol-functionattribute}

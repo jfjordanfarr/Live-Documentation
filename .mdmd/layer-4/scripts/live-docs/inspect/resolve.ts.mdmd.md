@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/inspect/resolve.ts`
 - File Bytes: 9388
-- Generated At: 2026-12-07T05:04:55.952Z
+- Generated At: 2026-12-08T20:42:25.416Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,12 @@ What the inspect CLI accepts: a code path, a doc path, or either with a `#Symbol
 - `resolveEnd`, a file or else a directory standing for every file under it, came here from the inspect CLI on 2026-11-29, unchanged, so that [the link command](../link/address.ts.mdmd.md) reads its pins, opened directories and destination by the same rule `inspect` reads a path's ends by, rather than by a second one ([Turn 1 of that day's record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-1)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the inspect CLI accepts: a code path, a doc path, or either with a
+`#Symbol` suffix, resolved against the graph.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `resolveArtifactIdentifier` {#symbol-resolveartifactidentifier}

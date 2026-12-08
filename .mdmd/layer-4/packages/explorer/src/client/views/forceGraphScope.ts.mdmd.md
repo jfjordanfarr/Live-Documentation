@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
 - File Bytes: 28229
-- Generated At: 2026-12-07T05:04:53.732Z
+- Generated At: 2026-12-08T20:42:23.585Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,30 @@ Since 2026-11-18 `withoutUnreachedSeeds` leaves the seeds of the groups the hops
 Since 2026-12-02 `isConnectionsReferenceVisibleAtRest` keeps a lone file's wires at rest as a shell's are kept. A lone file, the only hidden file of its directory, stands where its shell would stand (2026-11-18), but the rule of 2026-11-25 that hides chords between files beyond what was asked about hid its wires: pinned `packages/explorer/src/shared/types.ts` at one hop, `tests/integration/live-docs/parity-ledger.json`, whose one reference runs to `pathfind.ts` one hop out, stood with no wire drawn ([the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the 3D Local Map shows: discovery, the owner's direction of 2026-10-31. The picture is what a person asked about,
+a few hops around it over the links that connect in the layout, and nothing beyond; the last hop shown is the frontier,
+drawn dimmed, and a click on a frontier sphere asks about it, so that the emergent structure of the software grows
+hop by hop as the 2D Local Map's does by its pins. Before, the whole universe was drawn always, and the owner found
+that "I can't explore my way, hop by hop ... What if _that's_ the mistake?" ([Turn 4 of the October 31 record]
+(../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-31/2026-10-31.1.record.md#turn-4)).
+
+With nothing asked about, each layout has a start: in Structure the scan root's hub, with its children one hop away
+(the owner's "sane move"); in Flow (called Connections until 2026-12-04) the archipelago (2026-11-02): every group's seed, the most connected file
+of each disconnected component, the main structure one island among the rest and nothing grown, so that a click on
+any seed pins it and grows its group by hops. The owner, asked whether islands should be reachable as landmarks:
+"isn't the main structure an island too? ... Perhaps throw away the declared program start and just work off building
+expandable islands?" ([Turn 3 of the November 2 record]
+(../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/2026-11-02.1.record.md#turn-3)). A declared entry is no longer
+the start (the rule of October 31, declared entries then the most connected file): the owner would require less
+authorial intent of the user, and a seed that might not expand would be "a special node" (Turn 4). While anything is
+asked about, the seeds of the groups the hops cannot reach stand in the picture dimmed, so that every group is one
+click away; before, an island was never on any frontier and could be found only by opening the root.
+
+Pure-function module: no DOM. The page and the headless layout lab scope the same way.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `StartableNode` {#symbol-startablenode}

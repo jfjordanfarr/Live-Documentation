@@ -155,6 +155,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
       expect(ef.unreadLines, key).toEqual(mf.unreadLines);
       expect(ef.unreadWhole, key).toBe(mf.unreadWhole);
       expect(ef.fileBytes, key).toBe(mf.fileBytes);
+      expect(ef.description, key).toBe(mf.description);
       expect(ef.authored, key).toBe(mf.authored);
       expect(ef.symbols, key).toEqual(mf.symbols);
       expect(ef.dependencies, key).toEqual(mf.dependencies);
@@ -214,6 +215,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
         fileBytes: 2048,
         generatedAt: "2026-12-08T00:00:00.000Z",
         authored: "### Purpose\nEntry point.\n\n### Notes\n<script>alert(1)</script> stays literal text.",
+        description: "Orchestrates draft plan execution.\n\nSupports **Markdown** and `code`.",
         symbols: [
           {
             name: "main",
@@ -339,10 +341,13 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
     expect(exportedGraph.files[specialPath].citedBy).toBeUndefined();
     expect(exportedGraph.files[specialPath].reExports).toBeUndefined();
 
-    // Check unreadWhole & fileBytes & openings & contracts & leftUnlinked survived cleanly.
+    // Check unreadWhole & fileBytes & description & openings & contracts & leftUnlinked survived cleanly.
     expect(exportedGraph.files["src/broken.cs"].unreadLines).toEqual([{ from: 1, to: 8 }]);
     expect(exportedGraph.files["src/broken.cs"].unreadWhole).toBe(true);
     expect(exportedGraph.files["src/broken.cs"].fileBytes).toBe(99);
+    expect(exportedGraph.files["src/broken.cs"].description).toBeUndefined();
+    expect(exportedGraph.files["src/a.ts"].description).toBe(files[1].description);
+    expect(storedGraph.files["src/a.ts"].description).toBe(files[1].description);
     expect(exportedGraph.files["src/a.ts"].symbols[0].openings).toEqual(files[1].symbols[0].openings);
     expect(exportedGraph.files["src/a.ts"].symbols[0].contracts).toEqual(files[1].symbols[0].contracts);
     expect(exportedGraph.files["src/a.ts"].leftUnlinked).toEqual(files[1].leftUnlinked);

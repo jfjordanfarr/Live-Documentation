@@ -7,7 +7,7 @@
 - Entry: opening [`Billing.fn_Balance`](#symbol-billingfn_balance)
 - Entry: opening [`Billing.fn_OpenInvoices`](#symbol-billingfn_openinvoices)
 - File Bytes: 574
-- Generated At: 2026-12-07T05:04:58.275Z
+- Generated At: 2026-12-08T20:42:27.333Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,12 @@ Two functions of the SQL Server fixture in one file: a scalar function after a c
 - Written on 2026-11-19 for the SQL oracle ([the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/sql-reader/README.md)). The common table expression `open_invoices` is a name the statement defines, not an object of the database.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What a customer owes: the sum of the customer's open invoices.
+A customer with none owes nothing.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Billing.fn_Balance` {#symbol-billingfn_balance}

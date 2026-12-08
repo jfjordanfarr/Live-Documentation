@@ -11,7 +11,7 @@
 - Entry: opening [`acknowledgements`](#symbol-acknowledgements)
 - Entry: opening [`snapshots`](#symbol-snapshots)
 - File Bytes: 2009
-- Generated At: 2026-12-07T05:04:58.286Z
+- Generated At: 2026-12-08T20:42:27.343Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,11 @@ This repository's own SQLite migration of its first weeks, `data/migrations/001_
 - Its six tables are what SQLite holds after running it ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Schema bootstrapped for the knowledge graph projections.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `artifacts` {#symbol-artifacts}

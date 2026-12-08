@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/stored-scan.ts`
 - File Bytes: 11722
-- Generated At: 2026-12-07T05:04:53.239Z
+- Generated At: 2026-12-08T20:42:23.161Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,17 @@ Client-side decoding, verification, and self-save serialization for embedded `@l
 Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Shared between `index.ts` (for `file://` hydration) and `scanner-ui.ts` / `scanner-entry.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Stored-form hydration and self-contained HTML serialization for the Explorer and single-file scanning page.
+
+Pure browser-safe module: decodes base64 safely in chunks (never spreading large byte arrays onto the call stack),
+verifies embedded or opened `.fpk` scans via `@live-documentation/stored-form`'s `readScan` and derives their
+`LiveDocGraph` as `graphOf` does, in slices that give the page its turns, and clones the startup pristine DOM root
+to save filled or blank self-contained HTML copies whose executable `<script>` keeps the exact same SHA-256 CSP hash
+across generations.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `EmbeddedScanMeta` {#symbol-embeddedscanmeta}

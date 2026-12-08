@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/stepped-clock.ts`
 - File Bytes: 14601
-- Generated At: 2026-12-07T05:04:56.075Z
+- Generated At: 2026-12-08T20:42:25.535Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,16 @@ The motion sheet's stepped clock. The page's clocks move only when the capture m
 - **No load.** A load cannot be stepped, because the fetch, the parse and the first layout run in real time between steps. The `landing` scenario has no stepped capture, and `arrival` is stepped from the pointer leaving the subject, as the trial took it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The motion sheet's stepped clock, the method of the blind trial of 2026-11-27: the page's clocks move
+only when the capture moves them, together, one 16 ms frame at a time, and a picture is taken between steps. The
+script's clock is Playwright's fake clock (`performance.now`, `Date`, timers and `requestAnimationFrame`), installed
+before the page loads; the clock of CSS transitions, CSS animations and Web Animations is stopped through the DevTools
+protocol and every running animation is moved on by hand by the same amount. Whatever the machine's speed, the
+frames show the motion's own path at known instants: two builds whose paths agree give the same frames.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TICK` {#symbol-tick}

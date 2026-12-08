@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/classicScripts.ts`
 - File Bytes: 5793
-- Generated At: 2026-12-07T05:04:51.478Z
+- Generated At: 2026-12-08T20:42:21.838Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,18 @@ Tells a browser's classic script from a module and names what it declares at its
 - Which script uses another's globals is not drawn. The rule measured (the one other script of the workspace that declares the name) drew 4 false lines and 1 arguable of 106 read on nine real repositories, by means no reading of the scripts alone mends: a page's inline script, alternative builds of one library, a script's own undeclared global. That choice is the owner's.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What a browser's classic script offers other scripts.
+
+A `.js` file a page loads with `<script src>` and no `type="module"` runs in the page's one global scope: what it
+declares at its own level, a `function`, a `class`, a `var`, `let` or `const`, every other script of the page can name,
+with no import. This module tells such a file from a module and names what it declares at its own level, read from the
+compiler's syntax tree alone, so that nothing a comment or a string holds is read as code. Which script uses another's
+globals is not drawn: no rule measured on 2026-12-04 drew such a use without false lines on real code
+(AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/classic-scripts/README.md).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `isClassicScript` {#symbol-isclassicscript}

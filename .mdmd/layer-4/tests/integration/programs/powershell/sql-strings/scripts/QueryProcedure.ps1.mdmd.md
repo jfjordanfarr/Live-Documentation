@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/QueryProcedure.ps1`
 - File Bytes: 750
-- Generated At: 2026-12-07T05:04:59.601Z
+- Generated At: 2026-12-08T20:42:28.254Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,12 @@
 - Written on 2026-12-04 for the PowerShell reader's by-name positions and the names kept for a map of several scans; why is in [the census of that day](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md), asked for in [the day's record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A procedure named where the code says outright that it runs one: dbatools' Invoke-DbaQuery given the name as its
+query and StoredProcedure as its command type. A procedure no script of the scan creates is kept as a name.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Register-Run` {#symbol-register-run}

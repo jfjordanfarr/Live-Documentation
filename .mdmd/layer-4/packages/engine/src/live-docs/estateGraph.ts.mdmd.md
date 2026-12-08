@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
 - File Bytes: 13810
-- Generated At: 2026-12-07T05:04:51.739Z
+- Generated At: 2026-12-08T20:42:22.033Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,28 @@ The estate's graph: the scans a board names, one graph per folder scanned alone,
 - The reader of the scans, `readEstateGraph` in `graphFiles.ts`, decides which folders are scans and refuses one inside another; this module throws if handed such a pair. Measured by `estateGraph.test.ts` on hand-built scans and by the estate's seven scans in the integration test.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The estate's graph: several scans, one graph.
+
+A board may name things whose docs come from scans of their own, each a
+folder scanned alone with nothing of the others in sight. This module merges
+those graphs into one, keyed by each file's path from the estate's root, and
+then does what no single scan could: it matches what a file names under a
+basis, a route, an address or a database object, and what a manifest names
+as a project, against the doors and projects the other scans publish, and
+links the edge there, keeping its basis. A scan is never changed by it; what
+it adds is only ever a link from one scan into another, and a name no scan
+serves stays as it was, a ghost. Nothing here reads the file system.
+
+A route call a scan has already linked is matched too, since a server's
+client that calls a route its own project also serves is linked at home when
+the scan holds no server away, and the server away may be in another scan.
+A browser script's call stays at home, as the generator keeps it: a script
+calls its own site. The generator tells the two apart by language, and so
+does this module, by the caller's extension.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `EstateScan` {#symbol-estatescan}

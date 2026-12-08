@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/stockroom/src/report.rs`
 - File Bytes: 550
-- Generated At: 2026-12-07T05:04:59.788Z
+- Generated At: 2026-12-08T20:42:28.397Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ Reports for the stockroom sample program: one line per item on hand, a generic `
 - `use crate::stock::*` is the glob import: only the names this file uses (`Countable`, `Item`, `Quantity`) link. The call `item.describe(...)` on a value of inferred type is the edge to `item.rs` the adapter cannot see.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Reports over what an inventory holds.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `write` {#symbol-write}

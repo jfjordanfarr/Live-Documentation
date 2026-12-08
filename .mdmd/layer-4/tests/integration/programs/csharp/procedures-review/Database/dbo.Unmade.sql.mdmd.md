@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/Database/dbo.Unmade.sql`
 - File Bytes: 286
-- Generated At: 2026-12-07T05:04:59.254Z
+- Generated At: 2026-12-08T20:42:28.041Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,12 @@ Writes CREATE PROCEDURE only in a line comment, a block comment and a printed st
 _Pending notes_
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Procedures this script does not create: one in a line comment, one in a block comment, one in a string it prints.
+CREATE PROCEDURE dbo.RvCommentedOut AS SELECT 1;
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

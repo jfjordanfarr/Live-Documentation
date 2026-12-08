@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scan-worker.ts`
 - File Bytes: 8352
-- Generated At: 2026-12-07T05:04:53.128Z
+- Generated At: 2026-12-08T20:42:23.067Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,24 @@ Runs the scanning page's scan off the page's thread. The page makes a worker fro
 Written on 2026-12-04 by the listing builder ([the day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)). From 2026-12-03 the engine gave the page its turn between one file and the next, but a file is read in one piece: TypeScript's parser reads a file in one synchronous call, and a bundled script of a few megabytes held the page for 5.5 s on DNN Platform at the owner's scale, slowed four times (MonacoEditor's `editor.main.js`). Here the page's thread only answers the worker and draws the progress, and the engine's turns were removed. The page's script carries the engine once and runs in the worker as it is but for its entry (`scanner-entry.ts`) and the Explorer's boot (`index.ts`), which both stand down where there is no document. The measurements are in the scanning-page journey probe's section of 2026-12-04 (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/scanning-page-journey/README.md`), and `tests/e2e/scanner-answers.spec.ts` holds the page answering while such a file is scanned.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The scanning page's scan, run off the page's thread: a worker made from the page's verified worker block runs the
+engine (`runLiveDocs`), and the page answers what the engine asks of the folder (a file's bytes, its first bytes, a
+folder's entries) and of the grammars, from the same host it would have handed the engine itself.
+
+Since 2026-12-03 the engine gives a page its turn between one file and the next, but a file is read in one piece:
+TypeScript's parser reads a file in one synchronous call, and a bundled script of a few megabytes held the page's
+thread for 5.5 s on DNN Platform at the owner's scale, slowed four times (MonacoEditor's `editor.main.js`, in
+"Connecting Files..."). In a worker the page's thread only answers the worker and draws the progress. The engine is
+handed the same answers it was handed on the page, so the same folder gives the same bytes.
+
+The worker is made (a `blob:` URL, which the page's policy allows as `worker-src blob:`) from a script of its own,
+carried in the page as a block the browser does not run and checked against the hash the page's script was built
+with (`scan-worker-entry.ts`, `worker-block.ts`, since 2026-12-04). Until then it was made from the page's one
+script, which so carried the engine and TypeScript onto the page's thread at its start.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScanRequest` {#symbol-scanrequest}

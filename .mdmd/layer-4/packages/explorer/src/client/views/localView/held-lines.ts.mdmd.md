@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/held-lines.ts`
 - File Bytes: 15970
-- Generated At: 2026-12-07T05:04:54.652Z
+- Generated At: 2026-12-08T20:42:24.295Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,30 @@ Since 2026-11-13 ([Turn 2 of that day's record](../../../../../../../../AI-Agent
 `chooseNameHeader` (2026-11-13, [the milestone after Turn 3](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/2026-11-13.1.record.md#turn-3)) keeps a file's name from leaving a short extension alone on its last line where the name's seams without that split carry it in no more lines, controls included, breaking only at seams and cutting nothing more ("enforce- / documentation- / links.ts", "Payment / Service.cs"). It reverses for the zoom looks, on the root's call, the November 8 acceptance of "branch-renderer / .ts" as the price of a filled first line; the card reading chooses the ladder's headers as before, with every line filled, which the ladder's box audit holds. `heldTitle` now takes the depth to the first pinned row, since rows have two heights.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The card's header from the middle band out, ordered: the file's name leads and the node's held controls follow it at
+the header's right edge. The name is held at its reading size; its lines and the controls' place are chosen here, for
+each band and step at render, and drawn by the stylesheet as they are. Six principles, the root's, accepted by the
+owner (the November 7 record, Turns 3 and 4, after the one-line names of the same day cut too many names alike):
+
+1. The name leads: it starts on the header's first line at every zoom, and nothing stands above it.
+2. Whole before cut, few lines before many: one line when the name fits, otherwise the fewest lines that hold it whole,
+   each filled before the next starts, broken at a seam of the name (`word-seams.ts`), never inside a segment that
+   fits a line; cut with an ellipsis only when the header's lines run out.
+3. The controls follow the name at the right edge: on the name's last line when its text leaves them their width and
+   a gap, otherwise on the line after it; never above the name, and the name never wraps around them.
+4. A control shares a line only where it fits the line: at the far and overview bands More is held no taller than a
+   line of the name; at the middle band the available controls are taller, so the line they stand on, shared or their own,
+   is as tall as they are.
+5. No empty line, nothing shrinks: the name is never drawn smaller than its held size; when the lines run out the room's
+   last line is cut with an ellipsis beside the controls, which keep their place, and where the controls leave no room
+   beside them for even the ellipsis, they take the line after and the name keeps its line, so that it is never erased.
+6. It changes only at a zoom step, the same going out and coming back (the card reading writes every band and step).
+
+Pure: the widths come from the caller's measure, in the name's own units.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HeldRoom` {#symbol-heldroom}

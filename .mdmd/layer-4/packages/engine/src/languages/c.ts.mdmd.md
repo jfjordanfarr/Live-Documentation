@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/c.ts`
 - File Bytes: 1767
-- Generated At: 2026-12-07T05:04:50.519Z
+- Generated At: 2026-12-08T20:42:21.152Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,15 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 - The extensions grew to C++'s on 2026-10-16 when the adapter was rewritten over the C++ grammar; the adapter reads its registration from here, so the registry and the adapter cannot disagree again.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+C/C++ Language Syntax Configuration
+
+Provides comment delimiters, string delimiters, and framework type
+filtering for C and C++ source files.  Uses the default C-style
+comment stripper from {@link createLanguageSyntax}.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `cSyntax` {#symbol-csyntax}

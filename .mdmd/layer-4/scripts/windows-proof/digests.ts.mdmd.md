@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/digests.ts`
 - File Bytes: 6028
-- Generated At: 2026-12-07T05:04:56.495Z
+- Generated At: 2026-12-08T20:42:25.881Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,20 @@ What each leg of the proof on Windows writes (the SHA-256 of each folder's store
 - `say` writes a GitHub annotation in a GitHub run and a plain line elsewhere, escaped as GitHub's toolkit escapes a workflow command. Measured when it was written: a public run's annotations answered an anonymous request, and its log answered 403. GitHub keeps ten annotations of each level from one step.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What each leg of the proof on Windows writes, and how the legs are held to one another: for each folder scanned,
+the SHA-256 of the stored form it gave, under a label that says who scanned it where ("node on win32", "page in
+msedge on win32"). Node's command line and the scanning page each promise the same bytes for the same folder on any
+machine; they write different heads (the page records what its list left out and names itself), so a digest is
+held only to digests of its own kind.
+
+And how a result is said so that it can be read where the run's log cannot: GitHub serves a public run's
+annotations to anyone (`GET /repos/<owner>/<repo>/check-runs/<id>/annotations`), where its log and its artifacts
+ask for an account (measured 2026-12-04: the log answered 403). So every verdict is one annotation line as well as
+a line of the log.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DigestKind` {#symbol-digestkind}

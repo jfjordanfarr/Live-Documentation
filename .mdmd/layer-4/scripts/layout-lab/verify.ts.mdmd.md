@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/verify.ts`
 - File Bytes: 4563
-- Generated At: 2026-12-07T05:04:55.844Z
+- Generated At: 2026-12-08T20:42:25.313Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,13 @@ Seeds `PERSISTED_UI_KEY` with the configuration as Local Map tuning before the p
 - The page is seeded with the continuing search off (`searchStarts: 0`), since the lab's numbers are the first paint's (2026-10-07).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The high-precision pass: a configuration rendered by the page itself, with
+the tuning seeded into the Explorer's storage, and read with the deck's own
+instrument, beside the lab's numbers for it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Verification` {#symbol-verification}

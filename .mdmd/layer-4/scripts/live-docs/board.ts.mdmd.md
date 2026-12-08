@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/board.ts`
 - Entry: command `live-docs:board` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 8155
-- Generated At: 2026-12-07T05:04:55.856Z
+- Generated At: 2026-12-08T20:42:25.325Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,26 @@ The command `npm run live-docs:board -- <board.md>`: reads a board, refuses a fa
 - Since 2026-11-12, without a board named, the command reads the one the configuration names as `board`, a path from the workspace root, as the Explorer's build does; with neither, it asks for one on one line.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Reads a board, checks it, joins it to the docs of the scans its things name,
+and prints what the World Map would draw: each thing with its files, doors,
+what it stands on and its ghosts, every wire between things with its basis,
+and what the reading and the join found wanting.
+
+Usage:
+  npm run live-docs:board -- [<board.md>] [--workspace <dir>] [--config <file>]
+
+The configuration is the file given, else the workspace's own
+`.live-docs.config.json` when it has one, else the shipped defaults; the
+board is the one named, else the one the configuration names, as the
+Explorer's build chooses it.
+
+A fault in the board's text or its names exits 1; a `From` with no docs or a
+declared door nothing serves is printed and exits 0, because a board may name
+what is not beside it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LISTED` {#symbol-listed}

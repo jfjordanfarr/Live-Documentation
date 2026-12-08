@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/powershell.builtins.ts`
 - File Bytes: 27539
-- Generated At: 2026-12-07T05:04:51.146Z
+- Generated At: 2026-12-08T20:42:21.609Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,71 @@ The commands PowerShell itself ships, Windows PowerShell 5.1's and PowerShell 7'
 - Windows PowerShell 5.1, frozen, is read from Microsoft's published reference: the command pages of every module under `reference/5.1` of MicrosoftDocs/PowerShell-Docs at commit `aedd8efe`, 366 commands in 18 modules (the ISE's and PSReadLine's among them, since 5.1 installs them). PowerShell 7's are those `Get-Command -Module` lists for every module under `$PSHOME` of PowerShell 7.7.0 on Linux, 288 commands in 11 modules; its Windows-only modules are not installed there, and their commands that 5.1 also ships are in the first list. 444 names in all, compared without regard to case. The adapter's tests and the oracle's rules read the same list ([`powershell-wires.ts`](../../../../../../../.mdmd/layer-4/scripts/oracle/powershell-wires.ts.mdmd.md)): it is data about PowerShell, not a reading of it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The names PowerShell itself answers, by edition: every cmdlet and function of
+the modules PowerShell installs with itself, the functions it defines without
+a module (`Pause`, `help`, `prompt`, on Windows `mkdir` and `more`), and the
+aliases it defines at start (`select`, `sort`, `%`, `gci`).
+
+A call whose name is a shipped command or function never wires to a workspace
+file merely by that file being the only one that defines the name: a script
+that defines such a function does so as a stand-in, often only on an older
+PowerShell (dbatools' `opt/` back-ports), and the shipped command is what
+answers elsewhere. A definition the caller loads still wins, as a function
+shadows a cmdlet of the same name and a later function an earlier one.
+
+A call by an alias is a call to the command the alias names, since an alias
+outranks every function in PowerShell's lookup: `select` never reaches a
+function named `select`, loaded or not, and `gci` reaches a loaded function
+named `Get-ChildItem` (pwsh 7.7.0, measured 2026-11-21). The names are the
+union of both editions, since a script written for one is run by the other.
+
+Sources of the commands, recorded on 2026-11-19:
+- Windows PowerShell 5.1: Microsoft's reference, the command pages of every
+  module under `reference/5.1` of MicrosoftDocs/PowerShell-Docs at commit
+  `aedd8efe1fece22f04e478c2521c3fccc17ab03d`:
+  CimCmdlets, ISE, Microsoft.PowerShell.Archive, Microsoft.PowerShell.Core,
+  Microsoft.PowerShell.Diagnostics, Microsoft.PowerShell.Host,
+  Microsoft.PowerShell.LocalAccounts, Microsoft.PowerShell.Management,
+  Microsoft.PowerShell.ODataUtils, Microsoft.PowerShell.Operation.Validation,
+  Microsoft.PowerShell.Security, Microsoft.PowerShell.Utility, Microsoft.WSMan.Management,
+  PSDiagnostics, PSReadLine, PSScheduledJob, PSWorkflow, PSWorkflowUtility.
+  Windows PowerShell 5.1 is frozen, so its list is fixed.
+- PowerShell 7: `Get-Command -Module` over every module installed under
+  `$PSHOME` by PowerShell 7.7.0 on Debian GNU/Linux 13 (trixie):
+  Microsoft.PowerShell.Archive, Microsoft.PowerShell.Core, Microsoft.PowerShell.Host,
+  Microsoft.PowerShell.Management, Microsoft.PowerShell.PSResourceGet,
+  Microsoft.PowerShell.Security, Microsoft.PowerShell.ThreadJob, Microsoft.PowerShell.Utility,
+  PackageManagement, PowerShellGet, PSReadLine.
+  Its Windows-only modules are not installed there; their commands that
+  Windows PowerShell 5.1 also ships are in the first list.
+  `scripts/oracle/powershell-shipped.ps1` produces this list again, and the
+  functions and aliases below, from the pwsh it runs on.
+
+Sources of the functions without a module and the aliases, recorded on 2026-11-21:
+- Windows PowerShell 5.1: Microsoft's reference at the same commit of
+  MicrosoftDocs/PowerShell-Docs, fetched anonymously, since no Windows runs
+  here. The functions are those `reference/5.1/Microsoft.PowerShell.Core/About/
+  about_Built-in_Functions.md` lists as "not included in any module". The
+  aliases are those every command page under `reference/5.1/<Module>/` names,
+  in its front matter's `aliases:` and in its NOTES ("Windows PowerShell
+  includes the following aliases for …"), with `man` and `md` from
+  `about_Built-in_Functions.md` and `ise` from `docs-conceptual/
+  windows-powershell/Starting-Windows-PowerShell.md`. The aliases of
+  CimCmdlets, Microsoft.PowerShell.LocalAccounts and PSWorkflow are kept
+  apart: those modules export them, so they answer once the module loads,
+  which calling one does, and are counted shipped commands, not aliases a
+  function can never outrank.
+- PowerShell 7: `scripts/oracle/powershell-shipped.ps1`, run as
+  `pwsh -NoProfile -NonInteractive -File`, by PowerShell 7.7.0 on Debian
+  GNU/Linux 13 (trixie): `Get-Command -CommandType Function` with no module,
+  and `Get-Alias`. PowerShell 7 on Windows adds `mkdir`, the drive functions
+  and aliases its 7.5 reference marks for Windows only, such as `ls`, `sort`
+  and `cat`; those Windows PowerShell 5.1 has too are in its lists, and no
+  other is known here.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WINDOWS_POWERSHELL_51_COMMANDS` {#symbol-windows_powershell_51_commands}

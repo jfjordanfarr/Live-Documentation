@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/rosetta/src/processor.h`
 - File Bytes: 1160
-- Generated At: 2026-12-07T05:04:58.710Z
+- Generated At: 2026-12-08T20:42:27.704Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ C Rosetta Stone fixture source/header file. Part of the cross-language benchmark
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests C #include and function call graph detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Core processing logic for the Rosetta benchmark fixture.
+
+This module exercises multiple include patterns:
+- Direct header includes
+- Transitive includes through models.h
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ROSETTA_PROCESSOR_H` {#symbol-rosetta_processor_h}

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/left-out-fixture.ts`
 - File Bytes: 8865
-- Generated At: 2026-12-07T05:04:58.474Z
+- Generated At: 2026-12-08T20:42:27.513Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,25 @@ The made folder behind the promise that a path a person left out of a scan is ne
 Written on 2026-12-03 for the owner's ruling of that day (Turns 8, 9 and 11 of the day's record): "if it was deliberately excluded, we shouldn't even include its name. We could include the _number_ of excluded files". It is a module and not a folder of files so that the command line's oracle (`left-out-names.test.ts`) and the scanning page's browser case write one fixture from one place. It does not grow: a new way of naming a path is a new kept line and a new planted name here. The names a left-out file declares (`DeclaredAlpha`, `DeclaredIota`, `DeclaredLambda`) are expected to be found where kept code names them: the promise is about paths, and those names are its stated limit.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A made folder, shaped like the code the tool is shown on, in which every file and folder the leave-out list leaves out
+bears a name found nowhere else, and the kept files name them in every way their languages can: the oracle that no
+path a person left out of a scan is written or shown anywhere the scan writes (the owner, 2026-12-03: "if it was
+deliberately excluded, we shouldn't even include its name").
+
+Shared by the command line's case (`left-out-names.test.ts`) and the scanning page's, so that both search one
+folder's output for one set of names. It does not grow: a new way of naming a path is a new kept line here and a
+new planted name below, never a second fixture.
+
+- **Planted path names** ({@link PLANTED_PATH_NAMES}): the names of the folders and files the list leaves out. None
+  may appear in any byte the scan writes or prints, in any case.
+- **Declared names** ({@link DECLARED_NAMES}): the names a left-out file declares (a class, a procedure), which kept
+  code still names in its own signatures and calls. The promise is about paths; these are expected to be found, each
+  where it stands, so that a later reader takes them for the limit they are and not for a leak.
+- **A broken reference the list cannot match** ({@link STILL_NAMED}) is named as written, as before.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LEAVE_OUT_LIST` {#symbol-leave_out_list}

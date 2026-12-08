@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/knownDifferences.ts`
 - File Bytes: 14792
-- Generated At: 2026-12-07T05:04:51.111Z
+- Generated At: 2026-12-08T20:42:21.586Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,18 @@ The readers' ledger of known differences, `KNOWN_CAUSES`, one entry a cause with
 - Made on 2026-11-21 for the cases of an independent review that need a reader to know a script's dialect or a page's own code, which were ledgered rather than mended ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The readers' ledger of known differences (`KNOWN_CAUSES`, below): cases in which a reader reads a text otherwise
+than its language does, each kept as a test that states the language's answer, and listed in the ledger under its
+cause until a reader is changed to read it so. A test runs such a case through {@link heldToLedger}: a case the
+ledger lists must still be wrong, so that a mend takes it out of the ledger in the same change, and a case it does
+not list must be right. The form is the oracles' comparison's (`compiler-differences.json`): one cause an entry, what
+the reader reads, what is true and by what source, and how many places the corpora hold. Made on 2026-11-21, when an
+independent review of the comment guard brought 64 cases, of which those that need a reader to know a script's
+dialect or a markup's own code were ledgered rather than mended.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `KnownCause` {#symbol-knowncause}

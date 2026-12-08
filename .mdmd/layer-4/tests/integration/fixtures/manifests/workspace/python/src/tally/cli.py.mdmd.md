@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/fixtures/manifests/workspace/python/src/tally/cli.py`
 - Entry: command `tally` of [`tests/integration/fixtures/manifests/workspace/python/pyproject.toml`](../../pyproject.toml.mdmd.md)
 - File Bytes: 220
-- Generated At: 2026-12-07T05:04:58.063Z
+- Generated At: 2026-12-08T20:42:27.189Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ The manifests fixture's command: a click command that prints the sum of its argu
 - Written 2026-10-16 for `tests/integration/live-docs/manifests.test.ts`. It has no `__main__` guard; what starts it is the script.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The tally command.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `main` {#symbol-main}

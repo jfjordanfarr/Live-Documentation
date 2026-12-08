@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/sql-scriptdom.ts`
 - File Bytes: 6710
-- Generated At: 2026-12-07T05:04:56.270Z
+- Generated At: 2026-12-08T20:42:25.709Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,24 @@ The TypeScript side of the SQL oracle: runs [`sql-scriptdom.cs`](./sql-scriptdom
 - Written on 2026-11-19 with the emitter ([the probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/sql-reader/README.md)). The .NET SDK is needed only at development time; the integration suite reads the kept records.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Microsoft's T-SQL parser as the oracle for the SQL reader.
+
+`sql-scriptdom.cs`, beside this module, is a .NET file-based program that
+reads every T-SQL file of a folder with ScriptDom
+(`Microsoft.SqlServer.TransactSql.ScriptDom`, the parser SQL Server's own
+tools use) and prints what the parser says about each: its errors, every
+object it creates and where, every place a statement names a schema object
+and how, and every string it executes. That record is the ground truth the
+comparison in `sql-compare.ts` grades the reader against; nothing of the
+reader is used to make it.
+
+The .NET SDK is needed only here, at development time, and NuGet on the
+first run; a fixture keeps the record it wrote as `expected/sql-scriptdom.json`,
+which the integration suite reads without .NET.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScriptDomName` {#symbol-scriptdomname}

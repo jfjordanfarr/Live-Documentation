@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/network-simplex.ts`
 - File Bytes: 24844
-- Generated At: 2026-12-07T05:04:54.761Z
+- Generated At: 2026-12-08T20:42:24.381Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,20 @@ Since 2026-11-19 the entering edge is sought among the edges of the nodes below 
 - Written on 2026-10-05 when the owner asked for the durable, correct, permanent implementation of the placement step ([Turn 13](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-05/2026-10-05.1.record.md#turn-13)): the exact optimum of the stated objective rather than a sweep that approximates it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The exact solver behind the Local Map's placement: a linear program whose
+constraints are differences, λ(head) − λ(tail) ≥ δ for every edge, and
+whose objective is the weighted sum of those differences, Σ ω·(λ(head) −
+λ(tail)). This is the ranking problem of Gansner, Koutsofios, North and Vo
+("A technique for drawing directed graphs", 1993), which they solve with the
+network simplex method and which Graphviz has run since; placing nodes on a
+line with separation constraints is the same problem on an auxiliary graph.
+
+Pure-function module: no DOM. Every λ is an integer; the constraint graph
+must be acyclic for the initial ranking, as a layered drawing's is.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Constraint` {#symbol-constraint}

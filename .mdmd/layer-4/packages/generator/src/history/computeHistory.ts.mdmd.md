@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/computeHistory.ts`
 - File Bytes: 67608
-- Generated At: 2026-12-07T05:04:55.336Z
+- Generated At: 2026-12-08T20:42:24.849Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,71 @@ The history command: the mainline read and sampled, every sampled commit the cac
 - Since the evening of 2026-11-20 ([the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#a-worker-summarizes-one-commit-unless-asked-to-keep-going-recorded-2026-11-20)) `keepWorkers` (the CLI's `--keep-workers`) is handed to `lensOf`, which keys it where it is true, and the pool reads it from the lens; without it every commit is summarized by a process of its own, as the note above on one process per commit first said. The record a run goes on from is keyed by the lens, so a run with the other choice derives every step again; the pool's sizing and `--jobs` are the same either way.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The history command: a repository's history regenerated under one lens and
+written as one sequence, `<docsRoot>/history/history.json`, for the CLI and
+the Explorer to read (the plan's C1, in `.mdmd/layer-3/change-over-time.mdmd.md`).
+
+The mainline is read from the version control and sampled. Every sampled
+change the cache lacks under the lens is summarized in a scratch tree by a
+pool of worker processes, a process of its own for each change, or, asked
+with `keepWorkers`, each started once and given runs of consecutive
+changes, keeping its tree from one change to the next (`regenerate.ts`);
+then the sequence is derived from
+consecutive summaries and what the version control says between them, each
+step replayed as it is written, and written beside the cache. A second run
+regenerates only what the cache lacks. Nothing here is committed, and
+nothing reaches a remote.
+
+Since 2026-11-19 the summaries are gzipped and name their prose by hash in
+the lens's text store, which holds each text once; the pool is sized by the
+memory and processors the run may use and the peak memory a summarizing
+process was measured to take; and every run says which cache folders
+belong to no current lens and how much they hold, removing them only when
+asked and only once the current lens is whole.
+
+A change whose summary stands counts as cached. Where the sequence reads a
+summary that does not read, or one that first named a text the store lacks
+or holds other than the text of its hash, that change is summarized again
+and the sequence read again, so that a store damaged or copied in part
+mends itself rather than failing every later run. One run at a time writes
+under a history folder: a run holds a lock there while it writes, and
+removes at its start what a stopped run left half written.
+
+Since 2026-11-20 a run goes on from the sequence the last run wrote, rather
+than derive and replay every step again, when the line has only grown since
+and nothing that decides the steps has changed: the record beside the
+sequence (`history-resume.json`) names the sequence's bytes and the key it
+was read under, the lens's key, the identity of the code that reads
+summaries into a sequence and the whole configuration, and every change of
+the written sequence must be the first of the changes sampled now, as this
+run would write it. Only the last written change's summary and the new
+ones are read, each new step is replayed and held to its summary as every
+step always was, and the bytes written are those a whole derivation writes,
+which `--rederive` asks for. That is a trade: a run that goes on does not
+read the written steps' summaries, so a damaged one is found at the next
+whole derivation and not at once, while the sequence already written stays
+right, since it was made when they read and the record holds it to its own
+hash. Every text the sequence names is still read from the store and held
+to its hash at every run, for the words, so a damaged text is mended at once. The steps'
+git words are asked before any summary is read, a few at once, since a
+process with a large heap pays for every process it starts; the check at
+the head reads the committed docs from git's object store rather than
+writing the head's tree (`headCheck.ts`). Measured in the record of
+2026-11-20 (`Probes/history-rebuild-fast`) on this repository's 1,356
+commits, the cache whole: a run with nothing to regenerate took 96 s
+before; after, 61 s where it derived every step and 4.5 s where it went on.
+
+The key is broad: the code's identity covers every file of the engine and
+the generator but a test, so any commit that touches either package derives
+every step once at the next run, while a repository that only uses the tool
+goes on every time. An independent review of the same day found the key
+taken after the regeneration, the record believed in any shape, a record's
+damage failing every later run, and git's own version outside the key; each
+is mended, and the record now holds its own hash.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HistoryOptions` {#symbol-historyoptions}

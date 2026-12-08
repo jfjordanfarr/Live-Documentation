@@ -6,7 +6,7 @@
 - Code Path: `packages/explorer/src/client/styles/scanner.css`
 - Entry: declared
 - File Bytes: 25976
-- Generated At: 2026-12-07T05:04:53.258Z
+- Generated At: 2026-12-08T20:42:23.178Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,13 @@ Stylesheet for the self-contained scanning HTML page (`#scanner-shell`, welcome 
 Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`) and verified by `palette.test.ts` for token discipline.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Single-file browser scanning page styles.
+Uses only Explorer's palette custom properties (client/palette.ts) so every colour stays within the verified palette
+and switches cleanly with it; zero colour literals and zero disabled-tone text outside disabled controls.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

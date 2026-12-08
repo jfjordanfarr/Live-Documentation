@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/link/address.ts`
 - File Bytes: 22186
-- Generated At: 2026-12-08T16:22:59.937Z
+- Generated At: 2026-12-08T20:42:25.441Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,17 @@ What [the link command](../link.ts.mdmd.md) makes, apart from its process: the c
 - The subject is the newest pinned file unless `--subject` names one; a subject given alone is not pinned, as the page holds `?view=local&node=`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the link command makes: the Explorer's address for a Local Map view, from the pins, the opened directories,
+the subject, the perspective, the layout (Structure or Flow), the path's destination and the Display switches a
+command line names. The address is written by the page's own writer (`compressSnapshot`), and the state it encodes
+is read back by the page's own reader (`decompressSnapshot`), so that what the command says a link opens is what the
+page reads from it; nothing of the address's form is kept here. A name the Live Docs do not hold, a symbol its file
+does not expose and flags that contradict each other are refused, each in one line that says what to do instead,
+since the page drops an unknown name without a word and a link must not open on nothing.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LinkRequest` {#symbol-linkrequest}

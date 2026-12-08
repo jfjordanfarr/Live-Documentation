@@ -82,9 +82,10 @@ describe("refusals the blind readers made", () => {
     ["kind-7", (f) => [...f.slice(0, at(f, 4)), { kind: 7, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 4))], /a section of kind 7/u],
     ["strings-count-0", (f) => [...f.slice(0, at(f, 2)), { kind: 2, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 2))], /a section of no strings/u],
     // Bit 5, a file unread whole (2026-12-04), only with bit 4, its unread runs; bit 6, what it left unlinked; bit 7,
-    // fileBytes (2026-12-07); bit 8 (two-byte varint `m | 0x80, 0x02`) the layout does not define.
+    // fileBytes (2026-12-07); bit 8, description (2026-12-08, already set on file 0 in everyFact() as two-byte varint
+    // `[r.raw[2], r.raw[3]]`); bit 9 (`r.raw[3] | 0x04`) the layout does not define.
     ["records-file-mark-bit-5-alone", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 2), Buffer.from([r.raw[2] | 0x20]), r.raw.subarray(3)]) })), /marked unread whole and has no unread lines/u],
-    ["records-file-mark-bit-8", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 2), Buffer.from([r.raw[2] | 0x80, 0x02]), r.raw.subarray(3)]) })), /sets a mark the layout does not define/u],
+    ["records-file-mark-bit-9", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 3), Buffer.from([r.raw[3] | 0x04]), r.raw.subarray(4)]) })), /sets a mark the layout does not define/u],
     ["paths-not-longest-shared", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [3, "/b.ts"], [4, "c.ts"]]) })), /shared beginning is written shorter/u],
     ["paths-repeat", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [4, "b.ts"], [8, ""]]) })), /the paths are not in order/u],
     ["paths-differ-from-records", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [4, "b.ts"], [4, "d.ts"]]) })), /the paths name "src\/d.ts" where the records hold "src\/c.ts"/u],

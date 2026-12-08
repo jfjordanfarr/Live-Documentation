@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/jsdoc-depth-workers.test.ts`
 - File Bytes: 5688
-- Generated At: 2026-12-07T05:04:58.468Z
+- Generated At: 2026-12-08T20:42:27.507Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,16 @@ Holds that a JSDoc comment nested between a fresh process's limit and a warm wor
 - Takes about 8 s.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A JSDoc comment nested between a fresh process's limit and a warm one's, through the history command. TypeScript's
+parser reads the type expressions of a JSDoc comment eagerly, by its recursive type parser, and `ts.forEachChild`
+never reaches a node's JSDoc, so until 2026-11-20 the reading depth's measure saw a JSDoc tuple 650 deep as five
+levels: a worker warmed by earlier changes read the file and published its summary unmarked, and a fresh process
+given the change alone could not map it (the independent review of 2026-11-20, shown with real workers). The measure
+now walks each node's JSDoc as nesting (`processMark.ts`), so the warm worker is marked and a fresh one decides.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

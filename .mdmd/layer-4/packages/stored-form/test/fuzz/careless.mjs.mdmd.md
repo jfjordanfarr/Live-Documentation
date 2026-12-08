@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/stored-form/test/fuzz/careless.mjs`
 - File Bytes: 1687
-- Generated At: 2026-12-07T05:04:55.473Z
+- Generated At: 2026-12-08T20:42:24.991Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,13 @@ A deliberately careless reader of the stored form: it trusts every count and len
 Never to be used to read anything.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A deliberately careless reader of the stored form, kept so that the fuzzer is seen to fail. It trusts every count
+and length a file declares, inflates without a limit and reads past a section's end; the fuzz test holds that the
+fuzzer finds it out. Never use it for anything else.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `readScan` {#symbol-readscan}

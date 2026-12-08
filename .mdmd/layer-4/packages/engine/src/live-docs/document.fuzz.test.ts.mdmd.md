@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/document.fuzz.test.ts`
-- File Bytes: 31703
-- Generated At: 2026-12-07T05:04:51.678Z
+- File Bytes: 32169
+- Generated At: 2026-12-08T20:42:21.986Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,25 @@ Holds the Live Doc format to whatever a repository can hand the generator: hosti
 - Anchors are held apart among a doc's public symbols, and among its re-exports: every name of `together` is re-exported too, beside its twin in another case, and `everywhere` re-exports a name and the name with `!`, which give one anchor by their names. Run before re-exports were anchored apart, it failed first on `a\nb` and `a\nb!`, both `symbol-ab`. Since a later commit of that day a doc's anchors are one namespace, the public symbols' and the re-exports' together, and every name of `together` is both; run before, it failed first on `a\nb` declared and re-exported, both `symbol-ab`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Hostile names through the real composer, writer and reader.
+
+Every value a doc takes from a source file — a symbol's name, a JSON key path,
+a script's or a binary's name, a file's path, a module specifier, a line of a
+docstring — is composed into a doc by `compose.ts`, written by
+`renderLiveDoc`, put through UTF-8 as a file on disk would be, and read back
+by `parseLiveDoc`. Three things must hold for every value: the reader gives
+back exactly what was written, two different values never read back as one
+and their anchors differ, and neither writing nor reading throws. A link
+besides must lead where it was written to: the graph resolves it to the path
+it was made from, and so does a browser, the WHATWG URL parser standing in
+for a markdown viewer as the oracle no code of ours wrote.
+
+The values come from a seeded generator, so a run is the same every time and
+a failure names the value that broke it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_
@@ -33,6 +52,7 @@ _No public symbols detected_
 - `node:path` - `path`
 - [`compose.composeCitedBy`](./compose.ts.mdmd.md#symbol-composecitedby)
 - [`compose.composeDependencies`](./compose.ts.mdmd.md#symbol-composedependencies)
+- [`compose.composeDescription`](./compose.ts.mdmd.md#symbol-composedescription)
 - [`compose.composeEntries`](./compose.ts.mdmd.md#symbol-composeentries)
 - [`compose.composeLeftUnlinked`](./compose.ts.mdmd.md#symbol-composeleftunlinked)
 - [`compose.composeReExports`](./compose.ts.mdmd.md#symbol-composereexports)

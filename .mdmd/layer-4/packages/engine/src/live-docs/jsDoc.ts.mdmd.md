@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/jsDoc.ts`
 - File Bytes: 10686
-- Generated At: 2026-12-07T05:04:52.076Z
+- Generated At: 2026-12-08T20:42:22.276Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,15 @@ JSDoc/TSDoc documentation extraction for Live Documentation. Parses JSDoc commen
 - Unknown tags are preserved in `rawFragments` for downstream inspection
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+JSDoc documentation extraction for Live Documentation.
+
+This module extracts structured documentation from JSDoc/TSDoc comments
+attached to TypeScript nodes. It normalizes tags, handles edge cases,
+and produces a consistent SymbolDocumentation structure.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `extractJsDocDocumentation` {#symbol-extractjsdocdocumentation}

@@ -6,7 +6,7 @@
 - Code Path: `scripts/real-repositories/real-repositories.ts`
 - Entry: command `proof:real-repositories` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 15359
-- Generated At: 2026-12-07T05:04:56.371Z
+- Generated At: 2026-12-08T20:42:25.791Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,19 @@ The standing run over real repositories, `npm run proof:real-repositories`: it f
 - It is run before a landing of reader code and on a schedule, never on every push: a full run takes minutes and fetches from the network.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The standing run over real repositories: `npm run proof:real-repositories`.
+
+Reads the pinned list (`corpora.json`), fetches each corpus at its commit into a cache outside this checkout, scans
+each one cold with this checkout's command line as a stranger would, one at a time, and writes one table as
+Markdown and as JSON. A corpus that cannot be fetched, or whose scan crashes, is a row of the table; the command
+exits 0 whenever it wrote the table, and 1 only when the run itself could not be made (a refused option, a list
+that breaks its rules, a table that cannot be written). With `--strict` it is a gate as well as a report: it exits 2
+when it wrote the table and an oracle says a place broken or a true line read by hand lost (`strictFindings`), which
+root runs before each landing of reader code (2026-12-04). It asks nothing mid-run.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

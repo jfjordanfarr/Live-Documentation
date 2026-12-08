@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/fixtures/powershell-wires/Deploy.ps1`
 - Entry: program
 - File Bytes: 658
-- Generated At: 2026-12-07T05:04:58.129Z
+- Generated At: 2026-12-08T20:42:27.233Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,11 @@ The wires fixture's program: loads its helpers by `Join-Path` in both parameter 
 - Each line is one form [the fixture's README](../../../../../../tests/integration/fixtures/powershell-wires/README.md) names. `./scripts/Clean.ps1` is the one measured miss: the grammar reads it as the dot-source `. /scripts/Clean.ps1`, so this doc keeps a rooted `/scripts/Clean.ps1` where PowerShell runs the script beside it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Deploys a release: loads its helpers and the Tools module by Join-Path, then runs the step scripts.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

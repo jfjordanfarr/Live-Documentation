@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/closed-folder-hip-pins.test.ts`
 - File Bytes: 11305
-- Generated At: 2026-12-07T05:04:54.358Z
+- Generated At: 2026-12-08T20:42:24.074Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Unit tests for 2D Local Map closed-folder hip pins, Flow column ranking of close
 - Added on `2026-12-06` ([Turn 9](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/2026-12-06.1.record.md#turn-9)) when Option 1 closed-folder hip pins landed into production after matched visual comparison against Option 2 open-directory border pins.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for production 2D closed-folder hip pins (2026-12-06):
+Flow column ranking of visible closed folders, strict Offers → Uses left-right conduit routing,
+reserved pass-through lane threading, exact mirror symmetry (`usesFirst`), cycle breaking without
+polluting file-wire `ranking.back`, and geometric crossing measurement.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

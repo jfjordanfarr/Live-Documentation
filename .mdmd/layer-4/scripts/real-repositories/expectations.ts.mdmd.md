@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations.ts`
 - File Bytes: 9523
-- Generated At: 2026-12-08T16:03:33.852Z
+- Generated At: 2026-12-08T20:42:25.737Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,18 @@ Holds the standing run's scan of a corpus to that corpus's oracle of the places 
 - Written on 2026-12-03 with the C# reader's procedure rules; the oracles were drawn and read in [the record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md), and moved here as the standing run's expectations that day.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the standing run holds a corpus to, beyond finishing: for a corpus with an oracle of the places its C# names a
+stored procedure (`expectations/<name>.procedures.json`, each place read by hand in the source), whether the scan's
+stored form joins each place's file to a file that creates the procedure, by the procedure's name; and for a corpus
+with lines read by hand (`expectations/<name>.lines.json`, since 2026-12-04), whether each is drawn as it was read.
+
+The oracles were drawn and read on 2026-12-03 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/
+csharp-to-procedures/README.md). Their truth is never trimmed to fit the reader: a place the reader is known to miss
+is listed as a known miss, with why, and is said as a miss in the table; it is not dropped. Pure: it reads nothing.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `OraclePlace` {#symbol-oracleplace}

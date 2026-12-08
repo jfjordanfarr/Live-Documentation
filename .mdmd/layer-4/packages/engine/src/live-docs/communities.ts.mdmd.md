@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/communities.ts`
 - File Bytes: 41701
-- Generated At: 2026-12-07T05:04:51.510Z
+- Generated At: 2026-12-08T20:42:21.862Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,21 @@ Pure, deterministic multi-level Leiden community detection over a Live Documenta
 - Enforces Newman-Girvan modularity floors (`DEFAULT_MIN_MODULARITY = 0.15`), Leiden internal connectivity, coarsened recursive sub-partitions (`6–10` children on pop), strictly zero 1-cell embryos, and internal-centrality hub naming so shared utilities do not hijack domain clusters.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Deterministic Leiden community detection over the Live Documentation dependency graph.
+
+Single shared engine for both the Explorer (3D Local Map Flow at `Context: Scan root`) and the
+CLI (`live-docs:inspect --communities`). Partitions a connected component purely from its
+weighted reference topology — zero directory boundaries, zero synthetic `cluster001` IDs — using
+deterministic multi-level Leiden modularity optimization (fast local moving + well-connected
+subset refinement + connected-component enforcement), guarded by a minimum Newman-Girvan
+modularity floor (`Q >= minModularity`), coarsened recursive sub-partitions (~6–12 children per
+pop with strictly zero 1-cell embryos), and internal-centrality hub naming.
+
+Pure-function module: no DOM, no filesystem, no Three.js.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DEFAULT_MIN_MEMBERS` {#symbol-default_min_members}

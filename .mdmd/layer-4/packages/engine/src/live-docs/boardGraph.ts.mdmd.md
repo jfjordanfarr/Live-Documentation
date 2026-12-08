@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/boardGraph.ts`
 - File Bytes: 12655
-- Generated At: 2026-12-07T05:04:51.467Z
+- Generated At: 2026-12-08T20:42:21.832Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,21 @@ Where a board meets the graph. Given a parsed board, the graph derived from the 
 - Since 2026-10-09 ([Turn 10 of the October 9 session](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-09/2026-10-09.1.record.md#turn-10)) what a thing stands on is read from its manifests' edges rather than their doc lines, so that a project reference the estate graph linked across scans is a wire and no longer something stood on; and each thing lists its ghosts, what its files name under a basis that nothing on the board serves, one per name and basis with the files that name it, the owner's word for a call whose other half is not on the board. The folder a `From` line names is `folderOf`, shared with the reader of the scans in `graphFiles.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Where a board meets the graph.
+
+A board names things and where their docs come from; the graph holds every
+doc of the workspace. This module joins them: which files each thing has,
+the doors it serves, what it stands on, the wires between things that the
+file-level edges imply, the declared connections as wires of their own, and
+what the join found wanting. A wire is what Structurizr calls an implied
+relationship: an edge between files of two things is a wire between the
+things, grouped by the door it lands on and the basis it was observed with.
+Nothing here reads the file system, so a host that holds a board and a
+graph can draw the board wherever it runs.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WireBasis` {#symbol-wirebasis}

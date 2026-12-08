@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/still-picture-geometry.ts`
 - File Bytes: 18224
-- Generated At: 2026-12-07T05:04:57.694Z
+- Generated At: 2026-12-08T20:42:26.901Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,14 @@ The geometry under the still-picture deck's expanded measures, pure so that Vite
 - Built on 2026-10-01 for the measures the owner's reading of the first scoreboard added ([Turn 8](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-01/2026-10-01.1.record.md#turn-8)). The crossing finder tests each pair of segments sharing a grid cell once, by a numeric key, after a bounding-box rejection; it had made a string key for every pair, which cost the layout lab 2.9 of the 3 seconds of an evaluation (2026-10-06), and the change left its counts and its tests as they were.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The geometry under the still-picture deck's expanded measures: crossings, shared channels, flow, folder
+adjacency and the tour. Pure, so that Vitest can hold each number to a drawing it can see. The page reading
+that feeds these lives in `still-picture.ts`; the measures are defined in
+`AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-01/Probes/still-picture-deck.md` under "The expanded deck".
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Point` {#symbol-point}

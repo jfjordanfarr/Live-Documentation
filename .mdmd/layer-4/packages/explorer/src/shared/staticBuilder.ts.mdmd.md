@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/staticBuilder.ts`
 - File Bytes: 16082
-- Generated At: 2026-12-07T05:04:55.221Z
+- Generated At: 2026-12-08T20:42:24.753Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,22 @@ Builds the static Explorer bundle: `explorer-data.json`, holding the graph index
 - Since 2026-11-12 the board is `boardPath` when given, else the configuration's `board`, else none, so that every build, this repository's, another folder's and the samples', chooses its board by one rule.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds the static Explorer bundle: a folder any static host can serve.
+
+## Output Structure
+
+```
+dist/explorer/
+  index.html              # The viewer
+  explorer-data.json      # The graph index and the related markdown
+  explorer-history.json   # The history the export carries, when it carries one
+  explorer-history-words/ # The words of its steps, one part per directory, beside it
+  static/                 # Scripts and styles
+```
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ExportedHistory` {#symbol-exportedhistory}

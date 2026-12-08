@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/index.ts`
 - File Bytes: 3131
-- Generated At: 2026-12-07T05:04:50.539Z
+- Generated At: 2026-12-08T20:42:21.171Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Central registry for language syntax configurations: the lookups `getSyntaxById(
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — designed as the single entry point for language-aware utilities. Adapters and heuristics import from here rather than individual language files to ensure consistent resolution. On 2026-10-08 [the dead code sweep](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-08/Probes/dead-code-sweep.md) removed three functions nothing called (`getAllSyntaxes`, `stripCommentsForPath`, `isFrameworkTypeForPath`) and nine re-exports nobody imported through here.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Language Syntax Registry
+
+Central registry for language-specific syntax configurations.
+Used by adapters, heuristics, and tree-sitter integration.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `cSyntax` {#symbol-csyntax}

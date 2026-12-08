@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/rows.ts`
 - File Bytes: 23190
-- Generated At: 2026-12-07T05:04:51.954Z
+- Generated At: 2026-12-08T20:42:22.204Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,33 @@ The history's second rung: each file's symbol rows and lines at a commit, by pat
 - Since 2026-11-19 a file's citing documents come from the summary by path, and `citedByLabel` makes each line's label from it as the doc writes it, so the rows say what the doc says.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The history's second rung: each file's symbol rows and lines at one change,
+by path, and what a step does to them.
+
+The first rung, `shape.ts`, is what the 3D map draws at a moment: files,
+their counts and the wires between them. The second is what a 2D card
+draws: each public symbol in the doc's order with its kind, flags and type
+references, each dependency line, entry, re-exported anchor and citing
+document, and the words of the day by the id of their text (the third
+rung's store holds the texts themselves). The links between rows, from a
+symbol or a file to a symbol or a file, are not kept apart: they are the
+references and dependency lines that resolved, read by {@link linksOf}, so
+that each fact is held once (the owner, 2026-11-18: "all three rungs").
+
+A step's change of rows is named by path and by each symbol's anchor in its
+file, and is applied after the same step's change of shape, whose renames,
+deaths and births it follows: a renamed file keeps its rows, and every
+reference to it is renamed with it, so a rename costs nothing beyond its
+shape's line (the probe of 2026-11-18 measured the largest step fall from
+41.5 KB to 8.5 KB for this alone). A symbol is believed renamed only on
+sound evidence: in one file at one step, a symbol gone and one born of the
+same kind whose descriptions are the same text, not empty, and the pair the
+only such pair either has. The functions here are pure and never change
+the rows they are given.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RowSymbol` {#symbol-rowsymbol}

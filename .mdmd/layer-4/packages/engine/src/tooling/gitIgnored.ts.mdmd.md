@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/gitIgnored.ts`
 - File Bytes: 22689
-- Generated At: 2026-12-07T05:04:52.315Z
+- Generated At: 2026-12-08T20:42:22.431Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,43 @@ What git ignores, read from git itself: `gitIgnores` asks git once for its listi
 - Paths are given and returned relative to the workspace root with forward slashes. Held by `gitIgnored.test.ts` over temporary repositories, and by `discovery.oracle.test.ts`, which compares discovery with `git status` over random repositories.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What git ignores, read from git itself, so that discovery and the audits read
+the files the repository holds and nothing a checkout happens to carry beside
+them.
+
+Files are collected by glob, dot folders included, which also finds what no
+pattern of the root `.gitignore` names: a nested worktree another agent
+works in, a probe's log, a tool's cache. Git already knows which of these
+are the repository's: a tracked file always is, whatever ignores it, and an
+untracked file is not when `.gitignore` at any level, `.git/info/exclude`
+or the global excludes file names it. Where git cannot answer in the
+repository that holds the workspace, the caller keeps every file or reads
+`.gitignore` itself, as discovery did alone before 2026-10-16. A workspace
+that lies in no repository has no listing of its own, but each repository
+within it, a folder of several clones among them, is asked of its own files
+(2026-11-20); what lies outside every repository is the caller's rule for no
+git, with nothing to warn of.
+
+Since 2026-11-20 (the third form of that day) git is asked one question,
+`git ls-files --others --ignored --exclude-standard --directory`, and its
+listing is what the walk leaves unread and what it judges ignored
+({@link gitIgnores}): a walk asks once before it and reads each folder the
+listing names whole as empty ({@link foldersReadAsEmpty}), so that a
+checkout's ignored copies of the repository, builds and caches are never
+read file by file (in the main checkout, with its builders' worktrees,
+discovery's walk of the files took 64 s where a clean worktree took 1.4 s),
+and asks again after it to judge what it found, so that a folder a build
+makes during the walk is judged as git judges it then. A path is ignored
+when it, or a folder above it, is in the listing. The two forms before it
+re-made git's classification with `git check-ignore`, and differed from git
+where a `.gitignore` is kept off the disk, where case folds, and where a
+file took a tracked folder's place. The measurements and the cases: the
+probe of 2026-11-20 under
+`AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `GitIgnoreAnswer` {#symbol-gitignoreanswer}

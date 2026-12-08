@@ -6,7 +6,7 @@
 - Code Path: `scripts/oracle/compare.ts`
 - Entry: command `oracle:compare` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 19018
-- Generated At: 2026-12-07T05:04:56.110Z
+- Generated At: 2026-12-08T20:42:25.568Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,38 @@ The `oracle:compare` command: runs the shipped generator over a copy of a sample
 - An edge of the compiler's that rests only on a symbol its record lists as ambiguous is counted neither found nor missing (`settledEdges`), and the adapter's edge to a candidate is not extra, since the indexer did not know which file the name meant: scip-dotnet's symbols carry no arity, so on `csharp/names` `Lib.Helper` and `Lib.Helper<T>` are one symbol. Ruled on 2026-11-21 in the joining of the readers ([the work item](../../../../AI-Agent-Workspace/Work/readers-on-main.md)); the C# compiler's own binding, which settles such a name, is graded by [`csharp-compare.ts`](./csharp-compare.ts.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Compares what the shipped generator says about a fixture with what the oracle says.
+
+Runs the generator over a temporary copy of the fixture with the default
+configuration, reads the dependency edges of the graph it wrote, and
+lists every disagreement with `expected/compiler-edges.json` and, when present,
+`expected/hand-verified-edges.json`. It prints a list, not a score, and it exits 0
+either way: the list is the measurement.
+
+An edge of the compiler's that rests only on a symbol its record lists as ambiguous
+(scip-dotnet's symbols carry no arity, so `Helper` and `Helper<T>` of one namespace
+are one symbol, and every file that defines it is a candidate) is the indexer not
+knowing, so it is counted neither found nor missing, and an edge the adapter draws to
+a candidate is not extra; the report lists such edges apart.
+
+A hand-verified edge is a truth a person asserted, so each one the readers do
+not draw is held to the program's ledger, `expected/hand-verified-misses.json`,
+which names it with its cause: the report says which missing edges the ledger
+does not list and which listed edges are now drawn, and the integration suite
+fails on either. The compiler's missing and extra edges are held the same way
+to the ledger of causes the sample programs share at their root
+(`compiler-differences.json`), each cause a sentence over the edges it
+explains, since one cause, such as C's header against the file that defines a
+function, explains edges of several programs. An edge the program's
+hand-verified list asserts is never counted extra: a person found it true,
+and it is one the compiler cannot see.
+
+Usage:
+  npm run oracle:compare -- <fixture-dir> [--json]
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HandVerifiedMiss` {#symbol-handverifiedmiss}

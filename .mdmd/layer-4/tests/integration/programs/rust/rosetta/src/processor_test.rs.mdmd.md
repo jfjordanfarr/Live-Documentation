@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/programs/rust/rosetta/src/processor_test.rs`
 - File Bytes: 1239
-- Generated At: 2026-12-07T05:04:59.777Z
+- Generated At: 2026-12-08T20:42:28.387Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Unit tests for the Rust Rosetta processor module. Part of the polyglot Rosetta S
 Created as part of Goal 2 (Rosetta Tests) during [Dev Day 60](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-16/2026-01-16.1.md). Uses Rust's `#[cfg(test)]` inline test module pattern. Exercises name-matched test detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for the Processor module.
+
+This test file exercises name-matched test detection:
+processor_test.rs should automatically back processor.rs.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

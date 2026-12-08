@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/typeScriptDepth.ts`
 - File Bytes: 13511
-- Generated At: 2026-12-07T05:04:52.249Z
+- Generated At: 2026-12-08T20:42:22.384Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,19 @@ Measures TypeScript parse nesting and tree depth against the process-marking bou
 Extracted unchanged from `processMark.ts` on 2026-12-04/2026-12-05 so modules that only inspect `processMark` (including the scanning page's main thread via `sourceText.ts`) never bundle or start the TypeScript compiler at page load (measured in `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/the-page.md`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+How deep a TypeScript tree reaches, as TypeScript's own parser recursed to read it, and whether that marks the
+process (`processMark.ts`, whose bounds, {@link READING_DEPTH} and {@link TREE_DEPTH}, and whose reasons this measure
+serves).
+
+Moved out of `processMark.ts` on 2026-12-04, unchanged, so that a module every read of a file depends on carries no
+TypeScript: the scanning page's thread reads no TypeScript and compiled and started it for that import alone, before
+its first screen (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/the-page.md`). Its
+reasons, the probes behind its bounds and the audit of TypeScript's parser it rests on are in `processMark.ts`'s
+account.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `typeScriptExtent` {#symbol-typescriptextent}

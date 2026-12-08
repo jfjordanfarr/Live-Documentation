@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/project.ts`
 - File Bytes: 8709
-- Generated At: 2026-12-07T05:04:51.223Z
+- Generated At: 2026-12-08T20:42:21.665Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,27 @@ The adapter for .NET project files: what a project stands on. The project is the
 - Since 2026-10-09 ([Turn 10 of the October 9 session](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-09/2026-10-09.1.record.md#turn-10)) a project reference whose file lies outside the scan or does not exist is kept as the referenced project's name, the file's stem, so that the estate graph can match it to the project another scan publishes by its symbol or its stem; before, it was dropped, which [the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-09/Probes/two-scans.md) found when the estate's projects were scanned apart.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+.NET project files (`.csproj`, `.vbproj`, `.fsproj`): what a project stands on.
+
+The project is the file's one public symbol, and its kind says what the
+project builds: a `library`, a `program`, or a `web` application. Its
+dependencies are its project references, linked to the project files they
+name, in any case as Windows reads them (see `dotnetPaths`), or kept as the
+referenced project's name when the file lies outside the scan, does not
+exist, or is one of two whose names differ only by case, so that a map of
+several scans can match the name to the project that publishes it; its package references, external as
+`name@version`; and its assembly references, external by name, except one whose `HintPath` names the very file
+one project of the scan builds, which is linked to that project's file as a project reference is
+(`dotnetProjects`; one that settles on no one project, where the scan builds an assembly of that name, is said
+as a notice). Compiled
+files are not listed: a system is a folder, and the folder already says
+which files belong to it. The folder, and whether the project is a test
+project, go to the first pass's test index (`tests`), by which a file of a
+test project's folder is a test.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `projectSdk` {#symbol-projectsdk}

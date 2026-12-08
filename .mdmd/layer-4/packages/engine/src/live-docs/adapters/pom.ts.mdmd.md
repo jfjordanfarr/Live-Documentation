@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/pom.ts`
 - File Bytes: 13643
-- Generated At: 2026-12-07T05:04:51.137Z
+- Generated At: 2026-12-08T20:42:21.603Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,37 @@ The adapter for Maven project files (`pom.xml`, matched by its exact name): the 
 - Declared: the main class named by `exec-maven-plugin`, `maven-jar-plugin`, `maven-assembly-plugin`, `maven-shade-plugin` or `spring-boot-maven-plugin` (`<mainClass>` or `<Main-Class>` anywhere in the plugin's configuration or executions) or by the `<start-class>` property, as a `command` named by the artifactId, on `<sourceDirectory or src/main/java>/<package path>/<Class>.java`; a nested class's `$` part is dropped. Several that agree declare one entry. Measured by `pom.test.ts` and `tests/integration/live-docs/manifests.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Maven project files (`pom.xml`): the artifact a project names, what it
+stands on, and the class its build starts.
+
+The artifact is `groupId:artifactId`, the groupId taken from `<parent>`
+when the project does not state its own. The dependencies are the
+`<parent>`, linked to the parent's `pom.xml` at its `<relativePath>`
+(`../pom.xml` unless written; an empty one means the repository) when the
+workspace holds it and external as `groupId:artifactId@version` otherwise,
+and each `<dependency>` of the project's own `<dependencies>`, linked to the
+workspace `pom.xml` that publishes `groupId:artifactId` or external. A
+`${property}` is resolved from `<properties>` and the project's own
+coordinates where it can be, and kept as written otherwise. Not read: the
+`<dependencyManagement>` section, which settles versions and adds nothing
+the project stands on (a dependency whose version it settles is written
+without one); plugins and their dependencies; dependencies inside
+`<profiles>`, which hold only when a profile is active; and `<modules>`,
+which say what a parent contains, not what it stands on.
+
+The main class a build names is a command by the artifactId, since the jar
+built starts it, on the class's `.java` file under the source folder
+(`<sourceDirectory>`, `src/main/java` unless written). It is read from
+`exec-maven-plugin`'s, `maven-jar-plugin`'s, `maven-assembly-plugin`'s,
+`maven-shade-plugin`'s and `spring-boot-maven-plugin`'s `<mainClass>` or
+`<Main-Class>`, configured on the plugin or one of its executions under
+`<build><plugins>`, and from the `<start-class>` property; several that
+agree declare one entry. The document is read by {@link readXmlElements},
+a reader of elements and their text that needs no XML library.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `XmlElement` {#symbol-xmlelement}

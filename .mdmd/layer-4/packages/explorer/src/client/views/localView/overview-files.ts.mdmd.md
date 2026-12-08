@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/overview-files.ts`
 - File Bytes: 9491
-- Generated At: 2026-12-07T05:04:54.771Z
+- Generated At: 2026-12-08T20:42:24.389Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,20 @@ Files only is the default of Zoomed Out Fully since 2026-11-15, chosen by the ow
 `pinnedRowScales` (2026-11-15, [Turn 1 of that day's record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-1)): the pinned rows of one card take one size at the overview look, the tightest's, as a card's file name takes one scale; the root, of `renderBranches` at 2.3 beside `BranchStage` at 2.7 on one card: a difference of size that means nothing reads as a difference of kind. Across cards the sizes may differ, as file names' do.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Files only at the farthest zoom (Tuning → 2D Layout → Zoomed Out Fully; a trial of 2026-11-13, the owner, after
+opening three directories in Flow: "I feel like the "Flow" look is much closer to what the full zoom-out in the 2D
+Local Map might reasonably be"; the default since 2026-11-15, chosen by the owner's eye over cards that keep their size
+with their rows drawn as bars, after a comparison on three subjects). At the overview look every file card takes the
+compact form an opened directory's member has, one line joins each pair of cards where one uses the other, and the
+picture is laid out again for those sizes and moved to, as a fold of a description moves it; zooming back in reverses
+it. Files only means files and what the person pinned by name: such a symbol's row is drawn beneath its file's name,
+with its dots and its own wires, since a pin is the person's own question (2026-11-15).
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `OVERVIEW_FILES_ATTRIBUTE` {#symbol-overview_files_attribute}

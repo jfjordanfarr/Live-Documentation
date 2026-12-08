@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/fetch.ts`
 - File Bytes: 14532
-- Generated At: 2026-12-07T05:04:56.365Z
+- Generated At: 2026-12-08T20:42:25.784Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,18 @@ Fetches one corpus of the standing run: an anonymous, shallow fetch of exactly i
 - Nothing of a corpus is built or run, by the owner's rule: "a build can _do things_".
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Fetches one pinned corpus: an anonymous, shallow fetch of exactly its commit into a cache folder of its own.
+
+Git is run with none of this machine's configuration (no user, no credential helper, no extra header, no rewritten
+address), with a home of its own that holds nothing (so that curl finds no `.netrc` to send credentials from), with
+no terminal to prompt on and with the environment cut to what a fetch needs, so that a request carries git's own
+user agent and nothing of this project or its owner. The checkout is the same bytes on every
+platform: line endings as stored, unless the repository's own attributes ask otherwise; symbolic links written as
+plain files, so that nothing a corpus holds points the scan outside it; no hooks. Nothing of a corpus is built or run.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FetchOutcome` {#symbol-fetchoutcome}

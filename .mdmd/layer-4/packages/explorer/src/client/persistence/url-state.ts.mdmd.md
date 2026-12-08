@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/url-state.ts`
 - File Bytes: 3469
-- Generated At: 2026-12-07T05:04:53.096Z
+- Generated At: 2026-12-08T20:42:23.040Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,11 @@ Manages URL-based state persistence for the Explorer. Parses initial state from 
 - `?layout=connections|structure` (2026-10-14): the 3D layout in the plain address beside `mode`, read into `InitialUrlState.spatialLayout` like the perspective and written by `updateUrlState` with it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+URL navigation and the remembered Local Map representation.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `InitialUrlState` {#symbol-initialurlstate}

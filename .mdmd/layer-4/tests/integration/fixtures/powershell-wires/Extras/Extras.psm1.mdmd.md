@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/powershell-wires/Extras/Extras.psm1`
 - File Bytes: 219
-- Generated At: 2026-12-07T05:04:58.132Z
+- Generated At: 2026-12-08T20:42:27.236Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ Loads its two helpers by names written out, once in a `foreach` over `@('One.ps1
 - Written on the evening of 2026-11-19 for the root's rulings on the rule "loaded, else unique" ([the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/powershell-wires/README.md#rulings-after-the-build-added-november-19-2026-late-evening)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Loads its helpers by names written out, once in a foreach and once through a pipeline.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-flow.ts`
 - File Bytes: 20286
-- Generated At: 2026-12-07T05:04:54.579Z
+- Generated At: 2026-12-08T20:42:24.242Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,23 @@ Since 2026-11-15 ([November 15, Turn 1](../../../../../../../../AI-Agent-Workspa
 Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-23)) a pair line keeps the symbols at the two ends of each link it stands for (`standsFor`), so that a row's hover keeps the lines that carry its links (`symbol-highlight.ts`); until then a row pointed at in Flow faded every line of the picture.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+An opened directory that shows how its own files connect: Flow, first a trial beside the grid of 2026-10-07 behind
+Tuning's Opened Directory (2026-11-12), the default since 2026-11-13 with the grid one choice away. A newcomer opened
+three directories, saw cards and no line, and concluded that the map draws no connections (the first-visit review of
+2026-11-12, finding 3); the owner asked for a trial to feel, and then found it better "in basically every place I look".
+
+In Flow, every pair of file cards on screen where one uses the other is joined by one line, from the offering
+card's node-level hub to the using card's, standing for every link between them the picture does not draw symbol by
+symbol ({@link pairLines}). The lines join the picture's references, so the ranking stands a file left of the files that
+use it, and the ordering and the placement solve the picture as they solve a pinned neighbourhood. This module lays out
+what the ranking cannot place: where the closed boxes and the cards no line joins stand, and how a tall rank wraps
+({@link flowColumns}, {@link wrapRanks}), each in the shape the picture's price chooses ({@link searchFlowShape}).
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `UndrawnLink` {#symbol-undrawnlink}

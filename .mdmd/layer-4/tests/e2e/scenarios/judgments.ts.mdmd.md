@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/judgments.ts`
 - File Bytes: 35669
-- Generated At: 2026-12-07T05:04:57.605Z
+- Generated At: 2026-12-08T20:42:26.824Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,27 @@ The one baseline is the list of compiler edges the docs are known to lack at a s
 Two laws were corrected after their first run on 2026-11-18, and each says what the screenshot showed. The law that no name breaks inside a word waits in `PENDING_LAWS` until a known open defect is mended ([the root's rulings on the scenario builder's first handback](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#work-notes-the-scenario-builders-first-handback)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Judgments: pure functions over readings of the settled 2D Local Map, the top layer of the scenario suite.
+
+Each judgment states one promise in plain words and returns a verdict listing every place the reading breaks it, so
+that one scenario reports every promise it broke rather than the first. None touches the browser; each has a unit
+test with a hand-made reading it must reject (`judgments.test.ts`).
+
+Judgments are ranked by what they need, and each sits as high as it will go:
+- a floor, which a scenario declares so that the laws cannot pass on an empty page;
+- a law, which needs nothing but the reading;
+- a relation, between two readings of one run;
+- an oracle fact, against an independent truth (the compiler's edges for the Rosetta programs);
+- a baseline, a recorded measurement, one-sided and re-approved by hand. This slice has one kind: the compiler edges
+  the docs are known to lack at a scenario's subject, listed by name in the table (`KnownGap`), each excuse reported
+  on a verdict line of its own so that a cell green by exception never reads as agreement.
+
+A promise that does not apply to a reading (no directory drawn, no subject chosen) says so as "not applicable"
+rather than passing, so that a table can tell coverage from silence.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Rank` {#symbol-rank}

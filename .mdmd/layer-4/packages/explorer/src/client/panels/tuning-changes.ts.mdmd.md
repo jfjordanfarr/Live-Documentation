@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-changes.ts`
 - File Bytes: 3800
-- Generated At: 2026-12-07T05:04:52.969Z
+- Generated At: 2026-12-08T20:42:22.938Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ The one answer to "which of my Tuning settings differ from the defaults?": the l
 - A lever is found from its setting by the template's naming: the group's prefix (`tuning-force-` for the 3D map, `tuning-history-` for the history, `tuning-` for the rest) and the key in kebab case. The test checks that every lever in the template is named this way, so a lever added under another name fails it instead of silently never showing its dot. A few settings have no lever (the order search's sweeps and seed, among others); they count, and carry no dot.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Which Tuning settings differ from the defaults: the one answer behind the count beside Tuning's heading, the mark on a
+changed lever, and whether Reset to defaults has anything to do. It reads the same comparison the saved settings are
+written by (`changedTuningFromDefaults`), so that what the panel says is changed is exactly what the browser keeps.
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ChangedSetting` {#symbol-changedsetting}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/step-summary.ts`
 - File Bytes: 8507
-- Generated At: 2026-12-07T05:04:52.723Z
+- Generated At: 2026-12-08T20:42:22.744Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,23 @@ What one step of the history changed, as the step panel says it: the commit; the
 - Since 2026-11-11 ([Turn 6 of the November 10 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/2026-11-10.1.record.md#turn-6)) `stepCounts` and `countWords` give the compact panel its one line, for instance "Changed: 45 files, 36 wires, 3 document links". A file is counted once across created, deleted, renamed, resized and content-only, by its path at the step: a file renamed and resized is one file. A deleted path never meets another file's here, because the engine's `deriveChange` calls a path dead only when nothing stands on it after the step's renames. Wires are added, removed and changed; document links are linked and unlinked; a whole-directory rename is said when there is one. Only the nonzero counts are said, and an empty line means the step changed nothing the summary names.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What one step of the history changed, as the step panel says it (the plan's
+C4): the commit, then the files born, dead, renamed and resized, the
+directories renamed whole, the wires that came, went and changed their
+count, the documents their authored words came to link and ceased to, and
+the files whose content changed while their shape did not. Each
+file is read where it stands today, through every rename since, so that the
+panel can pin it where it still exists and say "gone since" where it does
+not, with its archetype and its symbol count at the step, since the docs of
+that day are not in the bundle. The compact panel counts what the step
+changed in one line (`stepCounts`, `countWords`; 2026-11-11), the whole
+standing in the dialog it opens.
+
+Pure-function module: no DOM. The engine's sequence is the only source.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FileToday` {#symbol-filetoday}

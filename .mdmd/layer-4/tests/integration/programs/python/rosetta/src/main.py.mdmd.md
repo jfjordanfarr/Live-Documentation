@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/python/rosetta/src/main.py`
 - Entry: program
 - File Bytes: 825
-- Generated At: 2026-12-07T05:04:59.663Z
+- Generated At: 2026-12-08T20:42:28.309Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,14 @@ Entry point for the Python Rosetta Stone fixture. Demonstrates runtime imports f
 Part of the cross-language Rosetta Stone benchmark suite; see [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Mirrors TypeScript's main.ts structure.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Entry point for the Rosetta benchmark fixture.
+
+Demonstrates selective imports and serves as the
+root node of the dependency graph.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `main` {#symbol-main}

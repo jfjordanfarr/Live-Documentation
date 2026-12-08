@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/drift.ts`
 - File Bytes: 11676
-- Generated At: 2026-12-07T05:04:55.716Z
+- Generated At: 2026-12-08T20:42:25.202Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,20 @@ Since 2026-10-21 the measure runs the page's motion: the first picture unfolds t
 The table gained an Approximation column on 2026-10-28, the repulsion's approximation the report was measured at, beside the reach.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Drift: what repeated membership changes do to the 3D picture, measured headlessly.
+
+The owner saw it in the product on 2026-10-17: toggle a file type on and off a few times and "the microgalaxies
+drift further apart". Each toggle is a full reheat of the simulation, and nothing in it pulled two unconnected
+clusters together, so every reheat pushed them apart a little more. This module plays that cycle over the page's
+own spatial data and motion, with the page's rule for what carries across a membership change (a sphere keeps its
+place; a new one starts beside what holds it), each change eased as the page eases it, held where the spheres stand at
+the update energy of ticket C2 (2026-10-18; a constant strength since 2026-10-21), and reports the picture's extent
+after every cycle, how far the spheres that never left moved when the others came back, and how many ticks each change
+took to be still. A picture with a compact equilibrium leaves the extent where it began; one without lets it grow.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Placed` {#symbol-placed}

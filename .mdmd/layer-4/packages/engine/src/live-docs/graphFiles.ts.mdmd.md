@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/graphFiles.ts`
 - File Bytes: 4740
-- Generated At: 2026-12-07T05:04:51.771Z
+- Generated At: 2026-12-08T20:42:22.080Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,12 @@ The graph on disk: `readLiveDocGraph` reads every doc under the configured root 
 - Since 2026-11-20 the probe of whether a folder has docs (`hasDocs`) hands a failure of the machine's to `throwIfMachineFailure` ([sourceText.ts](../tooling/sourceText.ts.mdmd.md)), so that the read stops with it rather than leave the scan out of the estate unsaid; the structural case `sourceText.boundary.test.ts` found it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The graph on disk: read from the docs, written to `<root>/index.json`, and
+read from the scans a board names, one graph per scan, into the estate's.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `readLiveDocGraph` {#symbol-readlivedocgraph}

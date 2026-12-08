@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/typescript.ts`
 - File Bytes: 1500
-- Generated At: 2026-12-07T05:04:50.561Z
+- Generated At: 2026-12-08T20:42:21.192Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Provides TypeScript/JavaScript-specific syntax configuration implementing `Langu
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — covers `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` extensions. Template literal (backtick) stripping uses a simplified regex that may miss nested expressions; tree-sitter will handle these accurately.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+TypeScript/JavaScript Language Syntax Configuration
+
+Provides comment delimiters, string delimiters (including template
+literals), and framework type filtering for TypeScript and JavaScript
+source files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `typescriptSyntax` {#symbol-typescriptsyntax}

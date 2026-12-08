@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphLighting.ts`
 - File Bytes: 24535
-- Generated At: 2026-12-08T04:17:14.426Z
+- Generated At: 2026-12-08T20:42:23.451Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,31 @@ Derives the 3D Local Map's palette-faithful three-light rig, Paper warm stage bo
 Added on 2026-12-07 ([Turn 2](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/2026-12-07.1.record.md#turn-2), [3d-lighting probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-lighting/README.md)) to cure Paper 3D phase-contrast eyestrain and give spatial orientation at zero extra draw calls while clamping bounce light strictly under hover/selection dimming.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Low-cost 3D spatial perspective lighting (2026-12-07):
+
+1. **Architectural 3-light rig (`spatialLightRig`)**: replaces flat overhead-only lighting with an angled overhead
+   `DirectionalLight`, a `HemisphereLight` (sky + stage bounce), and tuned `AmbientLight` derived exclusively from
+   `activePalette()` and the active World Map sky (`sun` vs. `moon`). Zero hardcoded hues.
+2. **Paper / light-ground stage bounce (`SPATIAL_LIGHTING_FRAGMENT`)**: on light palettes (`groundKey === "light"`),
+   dark ink spheres absorb multiplicative Lambertian light and would otherwise read as stark phase-contrast cutouts
+   against the bright backdrop. Soft grazing Fresnel stage reflection, underside stage bounce, and a broad studio
+   softbox sheen wrap the surrounding paper light onto dark spheres while keeping every kind's hue distinct.
+3. **World Map sky doorway illumination**: spheres carrying external World Map openings (`hasExternalDoorway`,
+   matching 2D's `isSymbolDoorway` rule) receive an apical `+Y` sunlit or moonlit catchlight and zenith rim tinted
+   from `palette.doorway[sky]`, coupling with apical/basal vertical polarity.
+4. **Cluster-emitted bounce illumination (`computeClusterLights`)**: in dark palettes, up to 6 prominent settled
+   cluster centroids (spatial-grid binned in O(N) once layout settles, never per camera orbit frame) act as soft area
+   bounce emitters in the sphere fragment shader (`max(0.0, (dot(N, L) + 0.35) / 1.35)` with soft radius-scaled
+   inverse-square falloff) — zero extra draw calls, zero shadow maps.
+5. **Unambiguous dimming guarantee**: both received cluster bounce and doorway catchlight are gated by
+   `smoothstep(0.35, 0.85, vSpatialOpacity)`, and dimmed bodies (`opacity <= 0.35`) emit nothing, so hover/selection
+   dimming always wins.
+
+Pure module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DoorwayCandidateEntry` {#symbol-doorwaycandidateentry}

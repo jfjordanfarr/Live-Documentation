@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/browser-lane.mjs`
 - File Bytes: 24096
-- Generated At: 2026-12-07T05:04:55.560Z
+- Generated At: 2026-12-08T20:42:25.068Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,25 @@ The browser lane: one command, `node scripts/browser-lane.mjs [--label <who>] [-
 - The pure parts (the queue's order and the skipping of dead tickets, a ticket's state, the cap, reading a run's progress, the cut's words) are exported and tested in [`browser-lane.test.ts`](./browser-lane.test.ts.mdmd.md), which also drives the lane with stand-in commands. Linux is assumed for `/proc` and `flock`; elsewhere the lane still queues and caps, but cannot find what left the group.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The browser lane: one machine's browser shared by many builders at once, first come, first served.
+
+  node scripts/browser-lane.mjs [--label <who>] [--max-seconds <n>] -- <command…>
+  node scripts/browser-lane.mjs --status
+
+A caller takes a numbered ticket in the lane's folder and waits until every ticket before it is gone or belongs to a
+process that has died; then it holds the lane, runs the command, and lets go whatever happens. The command runs in a
+process group of its own and carries a mark in its environment, which every process it starts inherits, so that at
+the end the lane can find and end what the command left behind, a web server above all, even one that left the group.
+A hold longer than its cap (300 s) is ended, and its last line says it was cut and how many of a Playwright run's
+cases had finished. A shorter cap may be asked for; a longer one is the gate's alone (`--label gate`), whose browser
+stage runs with no builder at work, since anyone else's long hold is every other builder's wait. While holding, the lane also takes the older `flock` on
+/tmp/live-docs-browser.lock, so that a builder still using that convention never overlaps it. Each hold appends one
+line to the lane's log. The reasons, one incident each, are in this file's Live Doc and in the internal tooling
+reference.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DEFAULT_MAX_SECONDS` {#symbol-default_max_seconds}

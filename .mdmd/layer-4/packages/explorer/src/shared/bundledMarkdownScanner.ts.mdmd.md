@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/bundledMarkdownScanner.ts`
 - File Bytes: 4647
-- Generated At: 2026-12-07T05:04:55.183Z
+- Generated At: 2026-12-08T20:42:24.717Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,18 @@ Bundles the documents the Live Docs link to (READMEs, design notes, specs, chat 
 - File categorization simplified to generic "markdown" type — no workspace-specific icons
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Bundled Markdown
+
+Reads the documents the graph says the Live Docs link to (READMEs, specs,
+design notes, chat summaries) and bundles them for the Explorer's reader
+and its Related Docs. Which documents a doc links to is the engine's rule,
+`relatedDocsOf`, read from the authored words the graph carries; the
+history reads the same rule at every past commit. Until 2026-10-20 this
+module found the links itself by scanning each doc's rendered text.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `BundledMarkdownTreeNode` {#symbol-bundledmarkdowntreenode}

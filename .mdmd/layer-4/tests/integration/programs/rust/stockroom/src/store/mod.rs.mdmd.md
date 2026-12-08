@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/stockroom/src/store/mod.rs`
 - File Bytes: 458
-- Generated At: 2026-12-07T05:04:59.799Z
+- Generated At: 2026-12-08T20:42:28.405Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ The `store` module of the stockroom sample program, as a `mod.rs` directory modu
 - Labelled `store` in Dependencies lists, the way a Python package's `__init__.py` is labelled by its package.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Where stock is kept.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `memory` {#symbol-memory}

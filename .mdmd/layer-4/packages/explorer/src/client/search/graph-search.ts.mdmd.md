@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/graph-search.ts`
 - File Bytes: 18399
-- Generated At: 2026-12-07T05:04:53.202Z
+- Generated At: 2026-12-08T20:42:23.130Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,12 @@ The one search of the Explorer, pure: a few typed words find directories by thei
 - A folder by its path, and the cut said (2026-11-21, the root's brief after [the blind runs asking what a folder holds](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/blind-playtests/README.md#cut-counted-on-a-task-where-a-counter-is-the-shortest-way)): six testers asked what `packages/engine/src/live-docs/history` holds each typed its name or path into the search first. A directory was scored by its last segment alone, so a path offered no row for the folder, and the twelve-file limit cut its 32 files with no sign: three testers answered with the twelve, three searched a letter at a time to get round the cap. Now a word holding a slash names a directory when its segments are the directory's last segments, each whole but the last, which matches by its start unless a closing slash ends it; exact scores 100 and begun 50 as a name does, and the whole path 10 more than its end. The segments are matched whole rather than as a substring of the path so that `docs/history` does not name `live-docs/history`, as a bare word never names part of a segment's middle by prefix. The limits keep their numbers; `moreFiles` on a group, `elsewhere` and `moreDirectories` on the result count what they leave out, and the options `expandedDirectories`, `elsewhere` (how many of the files elsewhere to list, best first) and `directoryLimit` are what a press on each fold raises.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The one search of the Explorer: directories, files and symbols found by a few typed words, grouped the way the
+declared structure reads, directory, then file, then symbol. Pure: the bar renders what this returns.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SearchHit` {#symbol-searchhit}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/files.ts`
 - File Bytes: 4432
-- Generated At: 2026-12-07T05:04:56.148Z
+- Generated At: 2026-12-08T20:42:25.603Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ Keeps the oracle's persisted JSON self-contained by translating filesystem locat
 - PowerShell's parser record (`powershell-ast.json`, since 2026-10-16) is written and read here too: its files' keys and every `resolved` path move, while a data file's own table, which may hold any key, is left as written.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Persist oracle paths relative to their JSON file; compare them relative to the fixture.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HandVerifiedEdge` {#symbol-handverifiededge}

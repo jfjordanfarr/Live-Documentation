@@ -23,6 +23,7 @@ import {
   shouldInferDomDependencies,
   augmentWithReExportedSymbols
 } from "./dependencies";
+import { extractFileDescription, extractTsFileDescription, supportsFileDescription } from "./fileDescription";
 import { inferDomDependencies } from "./heuristics/dom";
 import { inferRouteDependencies } from "./heuristics/routes";
 import { inferScriptKind, collectExportedSymbols } from "./symbolExtraction";
@@ -80,6 +81,13 @@ export async function analyzeSourceFile(
   });
 
   if (adapterResult) {
+    if (!adapterResult.unsupported && adapterResult.description === undefined && supportsFileDescription(absolutePath)) {
+      const content = await readSourceText(absolutePath, fileIndex);
+      const description = extractFileDescription(content, absolutePath);
+      if (description !== undefined) {
+        return { ...adapterResult, description };
+      }
+    }
     return adapterResult;
   }
 
@@ -138,8 +146,10 @@ export async function analyzeSourceFile(
     reads: fileIndex
   });
 
+  const description = extractTsFileDescription(sourceFile);
   const notices = unreadPathNotices(dependencies);
   return {
+    ...(description !== undefined ? { description } : {}),
     symbols: sortSymbolsByLocation(symbols),
     dependencies,
     reExportedSymbols: reExports.length > 0 ? reExports : undefined,

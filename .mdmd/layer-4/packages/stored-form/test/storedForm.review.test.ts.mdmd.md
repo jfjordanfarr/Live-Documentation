@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.review.test.ts`
 - File Bytes: 20989
-- Generated At: 2026-12-08T16:03:33.340Z
+- Generated At: 2026-12-08T20:42:25.019Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,14 @@ On 2026-11-22, 15 cases fail, 1 passes (the text the end-line cases are made fro
 - **Within the bound by padding.** A file meant to sit within the inflation bound is made so by leading its first stream of records with empty stored blocks. Those inflate to nothing, and any raw deflate stream is allowed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The stored form's review of 2026-11-22: each case is one finding, built as the file or the text that showed it.
+Every finding is now resolved and every case holds, including the four specification and security findings un-skipped
+on 2026-11-25. The review's record, with the probes that measured each finding at larger sizes, is
+AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-review/README.md.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

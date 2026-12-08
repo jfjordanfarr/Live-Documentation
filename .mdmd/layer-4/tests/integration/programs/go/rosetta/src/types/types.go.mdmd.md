@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/rosetta/src/types/types.go`
 - File Bytes: 1104
-- Generated At: 2026-12-07T05:04:59.426Z
+- Generated At: 2026-12-08T20:42:28.149Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,14 @@ Foundational type definitions for the Go Rosetta Stone benchmark, establishing t
 - Created 2026-01-15; see [2026-01-15.1.md](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-15/2026-01-15.1.md) for context.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Package types provides shared type definitions for the Rosetta benchmark fixture.
+
+This package defines base types that other packages depend on,
+testing how adapters resolve package imports.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Status (type)` {#symbol-status-type}

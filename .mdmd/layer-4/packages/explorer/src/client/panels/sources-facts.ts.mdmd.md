@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-facts.ts`
 - File Bytes: 22437
-- Generated At: 2026-12-08T04:51:32.997Z
+- Generated At: 2026-12-08T20:42:22.903Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,25 @@ Computes everything the Knowledge Sources panel says from the graph index alone:
 - Since 2026-11-02 `groups` carries the engine's `fileGroups`, the same object `inspect --groups --json` prints: the groups of two or more files joined by dependencies either way, each by its most connected file, and the files joined to none. It is of the whole scan, whatever start the person chose for the walk. The ask and the owner's answers are in [Turns 2 to 4 of the November 2 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/2026-11-02.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the Knowledge Sources panel says about a bundle, computed from the
+graph index: the bundle's shape, the files most used and most using,
+the entry points and what a walk from them reaches, the disconnected groups
+the files fall into, and the public symbols that nothing references or only
+tests reference. The entries and the walk are the engine's, the same the CLI
+prints for `inspect --reachable`; the groups are the engine's, the same the
+CLI prints for `inspect --groups` (2026-11-02); the symbol classes are the
+ones the dead code sweep of 2026-10-08 found
+computable from the docs. What the docs cannot see (a use within a symbol's
+own file) is said in the panel, not guessed here. The one number not
+computed here is the references between files: the caller hands in the
+bundle's stats' total, the number the sidebar prints, so that the two places
+give one number (2026-10-30).
+
+Pure-function module: no DOM. The renderer draws what this returns.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Count` {#symbol-count}

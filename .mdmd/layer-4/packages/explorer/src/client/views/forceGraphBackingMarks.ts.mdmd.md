@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBackingMarks.ts`
 - File Bytes: 6667
-- Generated At: 2026-12-07T05:04:53.337Z
+- Generated At: 2026-12-08T20:42:23.237Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,23 @@ Decides which marks of its backing a sphere of the 3D Local Map wears, the 3D tw
 - A mark never outweighs what it marks (the root's review the same evening): the line is a sixth of the sphere's radius on screen, from 1 px to 2 px, so that the rim keeps to at most 31% of the disc, and the marks come in linearly between 5 and 6.5 px of radius (`backingStrength`) rather than popping in. The first build drew a quarter of the radius from 8 px and cut at 5 px, which gave the rim 44% of a 6 px sphere; [the matched pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/backing-marks-3d/README.md#a-mark-never-outweighs-what-it-marks-as-built-and-proportional) show the two side by side. The ring's gap and glow are counted in lines here (`BACKING_GAP_LINES`, `BACKING_GLOW_LINES`) and written into the rings' shader from these constants, so the shader and the change of perspective's tokens hold one rule.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Which marks of its backing a sphere of the 3D Local Map wears (a trial, 2026-11-27): the 3D twins of a 2D card's two
+marks, each standing where the card's mark stands. A documented card's own edge is in 3D the sphere's own edge, a rim
+on its silhouette in `hasDocs.mark`; a test-backed card's ring outside the card is in 3D a ring outside the sphere,
+turned to the viewer, in `hasTests.mark`. Under Backing Marks' Rings a sphere wears one ring for each kind of backing,
+the tests' inside and the documentation's outside, and no rim. The owner asked for marks that are "the 3D version of
+what happened to that node in 2D", drawn "even when the docs/tests node types are not selected to be rendered", so
+that a person keeps their bearings across the switch of perspective.
+
+The facts are the 2D cards' facts, read from the same two maps (`buildTestCoverageMap`, `buildDocCoverageMap`): a test
+file is never test-backed, and a document is never documented, as on a card. A mark is a fact and never a door: it
+is drawn by its own batch, which takes no pointer, so a marked sphere answers a press as it would unmarked.
+
+Pure, so that a unit test can read each rule.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Backing` {#symbol-backing}

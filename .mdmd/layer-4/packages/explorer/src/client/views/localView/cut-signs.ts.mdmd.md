@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/cut-signs.ts`
 - File Bytes: 4926
-- Generated At: 2026-12-07T05:04:54.496Z
+- Generated At: 2026-12-08T20:42:24.180Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,16 @@ The controls of Tuning → 2D Layout → Cut Counted, a trial: after a step from
 - The first look at it seemed to show wrong counts, but that was a misread log: the counts printed were `history`'s, beside the estate's picture. Making what the controls watch visible on the map (`data-cut-of`, `data-cut-cards`) settled it, and the unit cases are held to the boxes the page drew. The pictures are [the step-framing evidence](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Screenshots/step-framing/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The cut said at the edges (Tuning → 2D Layout → Cut Counted, a trial of 2026-11-21, the root's brief after blind
+testers answered from a view that cut what a step had opened): at each edge of the frame past which what the last
+step opened goes on, a small control with an arrow and the count of its cards that lie there. It is a focus stop, its
+accessible name and tooltip say what it counts, and a press brings the nearest of those cards wholly into view. No sentence
+of ours stands on the map: an icon and a number. Gone where nothing of it is cut. The arithmetic is camera-intent.ts's
+`cutByEdge` and `cutPan`; this module draws the controls over the frame, as edge-signs.ts draws its fades.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CutCard` {#symbol-cutcard}

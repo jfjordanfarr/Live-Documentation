@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/rosetta/src/processor.rs`
 - File Bytes: 1716
-- Generated At: 2026-12-07T05:04:59.774Z
+- Generated At: 2026-12-08T20:42:28.385Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ Rust Rosetta Stone fixture module. Part of the cross-language benchmark suite.
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests Rust use statement and pub use re-export detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Core processing logic for the Rosetta benchmark fixture.
+
+This module exercises multiple import patterns:
+- Glob use: `use crate::models::*`
+- Selective use: `use crate::helpers::{format, sum, average}`
+- Type imports: `use crate::types::ProcessorConfig`
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `run` {#symbol-run}

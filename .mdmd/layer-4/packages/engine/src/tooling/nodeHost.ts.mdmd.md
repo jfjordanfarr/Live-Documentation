@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeHost.ts`
 - File Bytes: 6646
-- Generated At: 2026-12-07T05:04:52.458Z
+- Generated At: 2026-12-08T20:42:22.530Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,18 @@ Where the command line reads a source file from the disk: a file's bytes, and it
 - A reader called with no run's reads, as its own tests call it, reads through `readFileBytes` here directly (`readSourceReading` in `sourceText.ts`). That keeps this module in the page's bundle, so the check that the engine runs in a page still lists `promises.readFile` and `promises.open` for it, though the page's own scan asks neither: it hands the generator its own host.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The Node host's answer to the engine's one question of a file (`FileHost` in `workspaceFiles.ts`): its bytes, and its
+first bytes, read from the disk by Node. The only module of a scan's path that reads a source file from a disk.
+
+Written 2026-11-22 for the third step of the road to one engine for a page and a command line
+(`.mdmd/layer-3/engine-and-hosts.mdmd.md`): the reads every reader and the generator made of Node for themselves,
+gathered into the one host that answers them. The generator reads through it unless it is handed another host, as
+the check that the engine runs in a page hands it one; a reader called with no run's reads (as a reader's own tests
+call it) reads through it directly (`readSourceReading` in `sourceText.ts`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `readFileBytes` {#symbol-readfilebytes}

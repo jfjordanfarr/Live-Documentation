@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/c/rosetta/src/processor.c`
 - File Bytes: 1668
-- Generated At: 2026-12-07T05:04:58.706Z
+- Generated At: 2026-12-08T20:42:27.701Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ C Rosetta Stone fixture source/header file. Part of the cross-language benchmark
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests C #include and function call graph detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Implementation of the core processing logic.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `run_processor` {#symbol-run_processor}

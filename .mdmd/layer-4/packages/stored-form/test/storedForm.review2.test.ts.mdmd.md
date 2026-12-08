@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.review2.test.ts`
 - File Bytes: 33841
-- Generated At: 2026-12-08T16:03:33.351Z
+- Generated At: 2026-12-08T20:42:25.032Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ The stored form's second adversarial review, of 2026-12-03, as cases: each attac
 Some cases are heavy by design: the text past V8's longest string builds about 550 MB, and the crash case runs a reader in a worker held to 256 MiB. The first review's cases are in `storedForm.review.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The stored form's second adversarial review, of 2026-12-03: each case is one attack on a guarantee the specification
+(.mdmd/layer-3/stored-form.mdmd.md) states, built as the file, the text or the call that makes it. Every finding is
+resolved in layout version 2 (direct canonical target paths, streaming text export, WHATWG-safe links, doc-path
+collision refusal, and per-add MAX_SECTION rollback) and every case holds as a plain `it`. The review's record, with
+the probes that measured each finding at larger sizes, is
+AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

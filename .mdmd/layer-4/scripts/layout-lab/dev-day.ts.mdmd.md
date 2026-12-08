@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/dev-day.ts`
 - File Bytes: 1601
-- Generated At: 2026-12-07T05:04:55.706Z
+- Generated At: 2026-12-08T20:42:25.193Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,13 @@ Finds where a maintainer command writes dated evidence: the open dev day's direc
 - The open dev day is the newest day directory that holds a session's record. A dev day can run past midnight, so the clock does not choose the folder; the record names it. When no day holds a record, today's date (UTC) is used.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Where a maintainer command writes dated evidence: the open dev day's directory in the agent session
+history. Written for the layout lab, and shared since 2026-11-30 with the motion sheet, so that the two find the day
+one way.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `openDevDay` {#symbol-opendevday}

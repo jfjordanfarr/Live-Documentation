@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/python.docstring.unit.test.ts`
 - File Bytes: 19141
-- Generated At: 2026-12-07T05:04:51.264Z
+- Generated At: 2026-12-08T20:42:21.694Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,19 @@ Unit tests for the Python docstring parsing module, validating correct extractio
 - **Created:** 2025-12-10 during the `python.ts` refactoring to ensure the extracted module is test-backed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for Python docstring parsing module.
+
+Tests cover the three major docstring formats:
+- reStructuredText (`:param:`, `:returns:`, etc.)
+- Google style (`Args:`, `Returns:`, etc.)
+- NumPy style (underlined section headers)
+
+These tests exercise the parsing functions directly, without involving
+the adapter layer or file I/O.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

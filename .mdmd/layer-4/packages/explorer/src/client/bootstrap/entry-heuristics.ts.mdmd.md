@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/bootstrap/entry-heuristics.ts`
 - File Bytes: 4962
-- Generated At: 2026-12-07T05:04:52.537Z
+- Generated At: 2026-12-08T20:42:22.594Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,18 @@ Extracted from client/index.ts during Dev Day 50 (12/19) as part of Phase 2 tech
 - On 2026-10-15 ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#entry-points-are-written-on-the-entry-and-what-they-reach-is-one-walk-recorded-2026-10-15)) the docs' `Entry` lines took over the landing through `landing.ts`; this guess, "wrong for our repo but not a stupid guess" in the owner's words, remains for a bundle whose docs declare no entry, such as one generated before the lines existed. On this repository it had picked the rosetta sample's `main.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Entry Node Heuristics
+
+Heuristics for inferring which node to focus on startup when no specific
+node is requested via URL or config. Uses a combination of:
+- Filename patterns (main.ts, index.ts, etc.)
+- Path conventions (src/, packages/)
+- Graph centrality (degree count)
+- Archetype scoring (implementation > config > test)
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LinkEndpointResolver` {#symbol-linkendpointresolver}

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.blind.test.ts`
-- File Bytes: 14945
-- Generated At: 2026-12-08T16:03:33.330Z
+- File Bytes: 15044
+- Generated At: 2026-12-08T20:58:10.473Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ The module refused every one of the blind readers' files before these cases came
 The window's case summed `arrayBuffers` and `external` until 2026-11-27, and so measured neither what the read holds nor what it inflates: the sum counts every ArrayBuffer twice (`external` includes them), and it counted the inflation's own copies, three times the bytes inflated, until a collection came to them. It failed or passed by whether one had: 41.6 to 54.1 MiB when not, on a read that inflates 10.1 MiB in all. It now samples `external` after two forced collections, what is held: 8.0 MiB, idle or loaded. Seen failing with the reader's allowance raised to twice `READ_AHEAD` (16.0 MiB) and to eight times (48.3 MiB). The measurements: [two unsound tests](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/two-unsound-tests/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Refusals taken from the two readers written blind from the specification on 2026-11-22, in Python and in Go
+(AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/, their own tests):
+those of their 157 and 161 files that this package's unit cases and fuzzer did not already make. Each case names
+the blind reader's file it follows. The module refused every one of them before they came here; they are kept so
+that it goes on refusing them.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

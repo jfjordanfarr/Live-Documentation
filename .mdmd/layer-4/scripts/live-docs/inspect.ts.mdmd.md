@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/inspect.ts`
 - Entry: command `live-docs:inspect` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 26026
-- Generated At: 2026-12-08T16:22:59.890Z
+- Generated At: 2026-12-08T20:42:25.378Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,21 @@ Trace Live Documentation dependencies from the command line, supporting outbound
 - Since 2026-11-29 a path's ends are read by `resolveEnd` in [resolve.ts](inspect/resolve.ts.mdmd.md), moved there unchanged so that [the link command](link.ts.mdmd.md) reads a typed name by the same rule.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Live Documentation inspect CLI.
+
+Provides pathfinding capabilities across the Live Doc dependency graph.
+Supports both file-level and symbol-level searches, and the walk from the
+entry points and the disconnected groups of the files that the Knowledge
+Sources panel shows; and, from the history
+the history command computed, a file's wires and the walk from the entries
+at a past commit (`--at`) and what changed between two commits
+(`--between`).
+
+Usage: npm run live-docs:inspect -- [options]
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

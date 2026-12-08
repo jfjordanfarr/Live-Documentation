@@ -161,6 +161,7 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
       ...(doc.fileBytes !== undefined ? { fileBytes: doc.fileBytes } : {}),
       generatedAt: doc.generatedAt,
       authored: doc.authored,
+      ...(doc.description !== undefined ? { description: doc.description } : {}),
       symbols: doc.symbols,
       dependencies: doc.dependencies,
       // What its reader drew no line for, and why: held as the doc says it, apart from the edges, never a line.

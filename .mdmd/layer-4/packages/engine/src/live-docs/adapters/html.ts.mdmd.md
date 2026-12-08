@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/html.ts`
 - File Bytes: 16066
-- Generated At: 2026-12-07T05:04:50.997Z
+- Generated At: 2026-12-08T20:42:21.528Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,18 @@ Language adapter that extracts dependency relationships from HTML files by parsi
 - Since the evening of 2026-11-21 the step also ends a comment at `--!>`, as HTML does, and writes over the text of `<script>`, `<style>`, `<textarea>` and `<title>`, which HTML reads as text: mojoPortal's ckeditor samples lose 8 ids written in their scripts' comments, nopCommerce's views 12 ids a script's templates write, DNN's CodeMirror demos the links and ids their `<textarea>` samples hold. A `<title />` closed by `/>`, as ASP.NET's parser reads it in DNN's `Default.aspx`, holds no text. A `<noscript>`'s text stays markup, in the ledger of known differences ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+HTML language adapter for Live Documentation.
+
+Extracts dependencies from HTML files by parsing standard HTML elements
+that reference external resources: `<link>`, `<script>`, `<img>`, `<source>`,
+`<video>`, `<audio>`, etc.
+
+This enables HTML assets to show connectivity to their CSS, JS, image,
+font, and media dependencies in the Live Documentation Explorer.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `withoutHtmlComments` {#symbol-withouthtmlcomments}

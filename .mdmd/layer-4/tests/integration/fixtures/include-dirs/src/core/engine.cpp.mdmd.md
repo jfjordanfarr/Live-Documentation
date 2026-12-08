@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/include-dirs/src/core/engine.cpp`
 - File Bytes: 196
-- Generated At: 2026-12-07T05:04:58.019Z
+- Generated At: 2026-12-08T20:42:27.158Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@
 - Part of the include-directories fixture written 2026-10-16 to tell the include rules apart against the compiler ([the probe](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-16/Probes/include-rules/README.md)); `tests/integration/live-docs/include-dirs.test.ts` keeps the chosen rule to it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The header is not beside this file: core/engine.hpp is found through -I include.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `engine_run` {#symbol-engine_run}

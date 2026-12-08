@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/scanGrowthPlay.ts`
 - File Bytes: 6642
-- Generated At: 2026-12-07T05:04:55.011Z
+- Generated At: 2026-12-08T20:42:24.576Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,23 @@ Plays the Scan Growth trial over the 3D map: a clock, the sign at the map's top 
 - The sign is hidden from assistive technology, whose status region is told each phase once: the counts change many times a second.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Plays the scan trial over the 3D Local Map (2026-11-22, Tuning's Scan Growth, off by default): a clock, the sign that
+says where the scan stands, and the feeding of the view with today's graph cut to the files that have arrived
+(`scanGrowth.ts` is the rhythm and the cut; this module is its only caller that touches the page).
+
+The owner asked to see the map being built from scans before deciding whether to build it ("I've never seen what it
+would look like to be in the 3D local map _as it is being built from scans_"). So the play is a look and no scan: it
+waits as a scan waits, with no file, through the listing and the first pass, then hands the view one more cut of the
+finished graph whenever the clock has brought new files and the view is not still packing the last, so that a slow
+frame takes several files at once and none is skipped. Each cut goes through the view's one update path; when the
+clock runs out the view is handed today's whole graph, the picture the lever's off value shows.
+
+The sign is the only thing drawn: the owner's two lines of progress, among the few words of ours they allow on screen.
+A screen reader is told each phase once, through the page's status region, and not every count.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FEED_SHARE` {#symbol-feed_share}

@@ -6,7 +6,7 @@
 - Code Path: `packages/explorer/src/client/scanner-entry.ts`
 - Entry: declared
 - File Bytes: 3813
-- Generated At: 2026-12-07T05:04:53.134Z
+- Generated At: 2026-12-08T20:42:23.072Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,16 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Bun
 Since 2026-12-04 ([the day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)) the page's scan runs in a worker made from this script, so that the page carries the engine once. The entry keeps the page's own script element (`document.currentScript`, known only while the script first runs) for the page to make the worker from, and branches on `document` before anything else runs.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Single-file scanning page entry point.
+
+Captures the pristine `document.documentElement` clone BEFORE any runtime DOM mutation so self-saved Filled and
+Blank HTML copies preserve the exact same executable `<script>` SHA-256 CSP hash across unlimited generations.
+Then either opens an embedded scan (showing Trust Moment 3 while verifying bytes via `readScan`) or presents the
+blank scanner Welcome screen.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

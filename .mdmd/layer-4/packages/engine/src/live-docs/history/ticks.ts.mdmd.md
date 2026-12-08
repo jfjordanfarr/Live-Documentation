@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/ticks.ts`
 - File Bytes: 9830
-- Generated At: 2026-12-07T05:04:52.040Z
+- Generated At: 2026-12-08T20:42:22.253Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,32 @@ C3's major and minor ticks of a pin set: the steps in which the graph's shape of
 Since 2026-10-20 ([Turn 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-20/2026-10-20.1.record.md#turn-9)) a link from a pinned file's authored words to a document coming or going is a change of its shape, a major tick.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The steps that touch what is pinned, split as the plan's C3 splits them:
+the major ticks, where the graph's shape of a pinned file changed, and the
+minor ticks, where the version control saw its content change and the graph
+saw nothing.
+
+In the owner's words of 2026-10-17, "the kind of quantum leap events are
+major ticks and the update-only changes are minor ticks". A major tick is a
+step in which a pinned file was born, died, was renamed, resized, rekinded
+or re-marked as an entry, an edge from or to it came, went or changed its
+count, or a link from its authored words to a document came or went (since
+2026-10-20); for a pinned directory, any file under it, and for the scan root
+every file. A minor tick is a step
+that is no major tick and in which a pinned file was touched. With nothing
+pinned every step is a major tick.
+
+A pin names a path as it stands at one step, today's by default, and is
+followed through the renames on either side of it, so that a file pinned
+after its move is still found in the steps before it, under its old name.
+A directory is followed through the directory renames that carry it. The
+following is also offered on its own, for the Explorer's tray and step
+panel (the plan's C4, 2026-10-18): where today's pins stand at a step, and
+where a file of one step stands at another, or at which step it ceased to.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Pins` {#symbol-pins}

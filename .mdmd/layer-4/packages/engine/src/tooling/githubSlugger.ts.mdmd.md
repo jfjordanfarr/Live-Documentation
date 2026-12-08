@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/githubSlugger.ts`
 - File Bytes: 5122
-- Generated At: 2026-12-07T05:04:52.325Z
+- Generated At: 2026-12-08T20:42:22.437Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ Provides a fully vendored GitHub-compatible slugger (function + stateful class) 
 - `slugText` (2026-10-05) reduces a heading's inline markdown to the text GitHub slugs: links to their words, images to their alt text, code without backticks, emphasis without its delimiters, underscores inside words kept. Both documentation audits slug through it, after the symbol audit rejected a correct link to a decisions-log heading whose `_(Recorded …)_` suffix had entered the raw slug ([the October 5 session](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-05/2026-10-05.1.record.md#turn-4)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+GitHub-compatible slug generation.
+
+This implementation is adapted from the `github-slugger` package (ISC license).
+We vendor the algorithm here so we can reference it in both runtime code and tests
+without introducing a new ESM dependency. See https://github.com/Flet/github-slugger.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SlugContext` {#symbol-slugcontext}

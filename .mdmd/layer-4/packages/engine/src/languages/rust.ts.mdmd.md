@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/rust.ts`
 - File Bytes: 1555
-- Generated At: 2026-12-07T05:04:50.554Z
+- Generated At: 2026-12-08T20:42:21.186Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Provides Rust-specific syntax configuration implementing `LanguageSyntax`. Defin
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — raw string literal syntax (`r#"..."#`) is partially supported via regex; deep nesting of `#` delimiters requires tree-sitter for accuracy.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Rust Language Syntax Configuration
+
+Provides comment delimiters (including `///` and `//!` doc comments),
+string delimiters (including raw `r"` / `r#"` literals), and framework
+type filtering for Rust source files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `rustSyntax` {#symbol-rustsyntax}

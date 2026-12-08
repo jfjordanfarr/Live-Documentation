@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/pin-state.ts`
 - File Bytes: 9932
-- Generated At: 2026-12-07T05:04:54.972Z
+- Generated At: 2026-12-08T20:42:24.543Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,17 @@ Pure transitions and queries for retained file and symbol neighborhoods shared b
 - The [October 20 inspect-first grammar](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md#turn-24) changes which visible control invokes a pin transition; merely reading evidence invokes none. Subject, camera, reader and directory state remain outside this module.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Independent symbol pins shared by the Explorer views.
+
+Pure-function module: no DOM, no side effects.
+
+Pins retain independent file and symbol neighborhoods in both Local Map
+representations. Explicit paths have their own scope; hop indices remain
+readable only to preserve earlier shared snapshots.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PinEntry` {#symbol-pinentry}

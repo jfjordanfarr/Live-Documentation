@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/queries.ts`
 - File Bytes: 14986
-- Generated At: 2026-12-07T05:04:51.925Z
+- Generated At: 2026-12-08T20:42:22.186Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,22 @@ Since 2026-11-19 ([Turn 37 of November 18](../../../../../../../AI-Agent-Workspa
 Since 2026-10-20 ([Turn 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-20/2026-10-20.1.record.md#turn-9)) `fileOfShape` lists a file's linked documents at a change, and `changesBetween` the links that came and went, a file followed through its renames as its edges are.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The questions a sequence answers headlessly, as the plan's C9 asks them of
+`inspect --at` and `inspect --between`: which step a change is, what a file
+was at a change, the graph of a change for the pathfinder, and what changed
+between two changes.
+
+The walk and the changes between two changes answer from the shape:
+files, their archetypes, symbol counts and entry marks, the edges between
+them with their counts, and the documents their authored words linked to.
+Since format 3 (2026-11-19) a file's rows at a change and the links between
+two files or two symbols answer from the rows, what a 2D card of that day
+drew (`rows.ts`), so that whatever the page can show of a moment a command
+can print.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `stepsMatching` {#symbol-stepsmatching}

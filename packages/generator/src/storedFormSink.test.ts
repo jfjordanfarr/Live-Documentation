@@ -98,6 +98,7 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
       ],
       generatedAt: "2026-11-25T00:00:00.000Z",
       authored: "### Purpose\nEntry point.",
+      description: "Entry point module extracted from source comments.\n\nOrchestrates widgets.",
       symbols: [
         {
           name: "main",
@@ -172,6 +173,7 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     const storedA = liveDocToStoredFile(docA, ".live-documentation/source/src/a.ts.md", LOCATION);
     expect(storedA.codePath).toBe("src/a.ts");
     expect(storedA.fileBytes).toBe(1234);
+    expect(storedA.description).toBe(docA.description);
     expect(storedA.symbols[0].documentation).toEqual([
       { name: "Widget", to: "src/b.ts", toSymbol: "widget" },
       { name: "BadArg", element: "exception", to: "src/b.ts", toSymbol: "badarg" },
@@ -220,6 +222,8 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     expect(graph.files["src/b.ts"].leftUnlinked).toBeUndefined();
     expect(graph.files["src/a.ts"].fileBytes).toBe(1234);
     expect(graph.files["src/b.ts"].fileBytes).toBeUndefined();
+    expect(graph.files["src/a.ts"].description).toBe(docA.description);
+    expect(graph.files["src/b.ts"].description).toBeUndefined();
     expect(graph.files["src/b.ts"].documentedBy).toEqual(["src/a.ts"]);
     expect(graph.files["src/a.ts"].documentation).toEqual([
       { label: "Widget", link: "./b.ts.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" },

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/git.ts`
 - File Bytes: 63663
-- Generated At: 2026-12-07T05:04:51.896Z
+- Generated At: 2026-12-08T20:42:22.166Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,49 @@ The seam's git implementation, through the `git` executable on the local clone: 
 - Since that review the tree's writer names the repository by its git directory (`openGitStore`, `GIT_DIR` on every call), handed by the command, which found it with `openGitRepository` in the person's environment: a worker's environment is bare, and git looking for a repository another user owns refuses it unless the person's configuration names it `safe.directory`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The version-control seam's first implementation: git, read through the
+`git` executable on the local clone.
+
+The executable, never `.git` by hand, since a `.git` can be a file pointing
+elsewhere and a pack is deltas (the plan's failed ideas); never a remote,
+never credentials. The mainline is the head's first parents, oldest first
+(`rev-list --first-parent --reverse`); the renames and the content changes
+between two changes are git's own word (`diff --name-status -M50%`), with no
+limit on the renames it may weigh so that a large change is never read as
+deaths and births for want of time. Each call states the options its
+reading depends on, so that a person's own configuration of git does not
+change what the history says.
+
+A working tree is a change's tracked files as the repository stores them:
+each blob's bytes from the object store (`ls-tree` and `cat-file --batch`),
+written by this module with nothing converted. No attributes apply, the
+change's own or anyone's, no `core.autocrlf` and no filter, so Git LFS's
+pointers stay pointers; the bytes depend on the change alone, never on the
+person's checkout, configuration or version of git. Until 2026-11-19 the
+files were written by `checkout-index`, which applied the attributes of the
+person's current checkout rather than the change's: a change without
+attributes came out with CRLF endings because today's head asked for them.
+The change's tree is also read into an index of its own beside the
+directory, registering nothing with the repository, so that a process in
+the tree can ask git what it tracks ({@link WorkingTree.environment}).
+
+Nothing is written outside the tree's folder whatever the commit holds.
+No symbolic link is ever written: a link to a file of the tree is written as
+a copy of that file, any other is left out and named (since 2026-11-19).
+The disk itself is asked, without following a link, once for each folder,
+so that an entry beneath a file, one whose name the disk already holds by
+its own rule of names (case, normalization, short names), or one whose name
+the disk or the platform cannot hold is left out and named, and the summary
+says it was not read; a third review found that a folding rule of this
+module's own missed what APFS and NTFS take for one name. Every name of the
+commit stands; a file the caller says no reader reads is written empty.
+Blobs are streamed to disk rather than held whole; every failure of the
+reader ends in one rejection; and every call reads the commit as stored,
+the repository's replacement objects set aside.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `emptyGitConfigFile` {#symbol-emptygitconfigfile}

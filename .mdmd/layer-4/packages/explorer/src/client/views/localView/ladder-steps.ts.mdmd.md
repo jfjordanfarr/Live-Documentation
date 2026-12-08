@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/ladder-steps.ts`
 - File Bytes: 11084
-- Generated At: 2026-12-07T05:04:54.692Z
+- Generated At: 2026-12-08T20:42:24.325Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,14 @@ In the root's review of the far bands (2026-11-06) the band edges came to be der
 Since 2026-11-10 the module also holds a trial beside the ladder, Tuning's Zoom Looks, from the root's design in [Turn 5 of the November 10 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/2026-11-10.1.record.md#turn-5) to test the owner's hypothesis of [2026-11-08, Turn 2](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-08/2026-11-08.1.record.md#turn-2) ("very very FEW breakpoints (2-3) for heavily quanitized different looks of the nodes"): `zoomLook` maps the same ratio to one of three looks, reading through the second press out, connections from the third to the sixth and overview from the seventh, with the bands' edge rule and margin (the two share `edgesAfter` and `stateOf`); `LOOK_BANDS` names the band whose stylesheet rules draw each look, and `LOOK_SCALES` its one held scale for names, controls and dots, 1, 2.2 and 3.6. Connections' 2.2 keeps a name on screen between 1.27 and 0.74 of its reading size across its presses, the design's aim of about 1.3 to 0.72; overview's was 4.5 by the same aim until the root's review of the trial's pictures (the same day), where the estate's narrow cards broke file names inside a word ("Paymen / t / Service / .cs"): whole words outrank the floor, and 3.6, about the ladder's seventh step, draws 1.0 to 0.58 with every name broken at its seams. The ladder stays the default; whether the looks replace it is the owner's call.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The card ladder's breakpoints (the owner, 2026-11-06, Turns 17 to 19): the camera's zoom against the calibrated reading
+scale picks a coarse band, which says what leaves a card, and a fine step, which says how large what stays is drawn.
+Both are named states with hysteresis, so that the stylesheet is written only when one of them changes and nothing is
+computed between them; past the first and the last step nothing changes further.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LadderBand (type)` {#symbol-ladderband-type}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Commands/OwnCommandTypes.cs`
 - File Bytes: 1597
-- Generated At: 2026-12-07T05:04:59.156Z
+- Generated At: 2026-12-08T20:42:27.996Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ A scheduler with its own nested enum named CommandType, its own job with a text 
 _Pending notes_
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A namespace of its own, so that no other file of the fixture finds these types before System.Data's.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Scheduler` {#symbol-scheduler}

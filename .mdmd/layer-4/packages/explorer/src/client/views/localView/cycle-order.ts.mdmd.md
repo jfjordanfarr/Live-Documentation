@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/cycle-order.ts`
 - File Bytes: 12099
-- Generated At: 2026-12-07T05:04:54.508Z
+- Generated At: 2026-12-08T20:42:24.189Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,22 @@ Written on 2026-11-16 ([Turn 5 of the November 15 record](../../../../../../../.
 Later on 2026-11-16 a return became one term of a price, first at the ranking, then on the placed picture, and the choice moved to the continuing search ([cycle-trials.ts](cycle-trials.ts.mdmd.md)). `cycleCandidates` gives the orders the search tries: the greedy order first, then each order a single move reaches on the way to `fewestReturnsOrder`, a file taken to its place there, each set of returns once. `DEFAULT_RETURN_COST`, 1500 px of wire, is Tuning's default for Return Cost; it lives here, in a module with no imports, so that the tuning's defaults can read it, and how it was set from real card sizes is in [the decisions log](../../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The orders of a cycle's files, left to right, among which the 2D Local Map's ranking chooses. Files that use one
+another in a cycle cannot all stand right of what they use, so some references must read backward, drawn as returns;
+the order decides which. The placed picture's price chooses among the candidates (`cycle-choice`); this module gives
+the ranking the candidates ({@link cycleCandidates}): the greedy order the ranking used until 2026-11-16, the
+order that returns the fewest references ({@link fewestReturnsOrder}, by its own price {@link comparePrices}: exact for
+a cycle of up to {@link EXACT_LIMIT} files by a search over its subsets, a greedy order improved by single moves
+beyond), and the orders a single move reaches on the way from the one to the other.
+
+A cycle is given by index, its files in a fixed order (the ranking sorts them by id), and by its references:
+`weight[p][c]` is how many references file c makes to file p, a pair line counting the links it stands for. The
+picture reads provider first, so a reference from c to p reads backward when c stands left of p. An order is a list
+of the files' indices, left to right.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CycleWeights` {#symbol-cycleweights}

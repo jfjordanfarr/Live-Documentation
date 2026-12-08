@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/markdownLinks.commonmark.test.ts`
 - File Bytes: 4286
-- Generated At: 2026-12-07T05:04:52.419Z
+- Generated At: 2026-12-08T20:42:22.501Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,14 @@ The independent oracle for the markdown link rule ([markdownLinks.ts](markdownLi
 - Two steps belong to the reference renderer's HTML, not to how a link is read, and the test applies them to what the rule reads before comparing: commonmark.js's URL normalization (a valid percent-escape kept, unsafe characters percent-encoded) and HTML escaping. A tag that stands in an example's markdown as written is raw HTML passed through, not a link the renderer made.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+CommonMark's own examples grade the link rule: every example of the sections that bear on links, from the
+specification's published data (version 0.31.2, kept beside this test with its source and licence), must read
+as the reference renderer's HTML says it does, or be named below with the reason this product reads it
+otherwise. A named example that starts to pass fails the test, so the list never outlives its reasons.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

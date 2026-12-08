@@ -7,7 +7,7 @@
 - Entry: command `e2e:bundles` of [`package.json`](../package.json.mdmd.md)
 - Entry: command `test:e2e` of [`package.json`](../package.json.mdmd.md)
 - File Bytes: 7390
-- Generated At: 2026-12-07T05:04:55.631Z
+- Generated At: 2026-12-08T20:42:25.127Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,16 @@ One name for every bundle the browser suite serves. Run as `npm run e2e:bundles`
 - Since 2026-11-21 it also builds the scanning page of the check that the engine runs in a browser page ([`build-page.mjs`](../tests/page-scan/build-page.mjs.mdmd.md), into `dist/page-scan/`), after the Explorer's bundles and apart from their list: the page is opened from disk, not served, and carries no copy of the client's script, so `--check` does not judge it. [Its spec](../tests/e2e/page-scan.spec.ts.mdmd.md) refuses a page built from other sources than those on disk. Origin: [the November 21 record, Turn 2](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Every bundle the browser suite serves, in one list: built by `npm run e2e:bundles` (and so by `npm run test:e2e`
+before its passes), and checked at the suite's start by `node scripts/e2e-bundles.mjs --check`, which refuses a run
+whose bundles were not built together from the client as it stands. Each bundle carries its own copy of the client's script, built from the
+same sources by the same step, so the copies of bundles built together are the same bytes; a sample whose copy
+differs from the Explorer's was built at another time. On 2026-11-19 a check rebuilt the Explorer and the estate
+sample but not the history or Rosetta samples, and the history's cases then failed on a page hours old.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SITE` {#symbol-site}

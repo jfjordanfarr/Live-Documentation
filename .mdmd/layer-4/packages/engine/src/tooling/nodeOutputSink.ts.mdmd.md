@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeOutputSink.ts`
 - File Bytes: 5047
-- Generated At: 2026-12-07T05:04:52.467Z
+- Generated At: 2026-12-08T20:42:22.537Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Node disk implementation of `OutputSink` (`createNodeOutputSink`, `NODE_OUTPUT_S
 - Added on 2026-11-24 as Step 6 (Part 1) of [One Engine, Two Hosts](../../../../../layer-3/engine-and-hosts.mdmd.md). Kept strictly outside the browser scan import graph so `generatorCore.ts`, `graphFilesCore.ts`, and `page-entry.mjs` depend only on the pure `OutputSink` interface in [`workspaceFiles.ts`](./workspaceFiles.ts.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Node disk implementation of {@link OutputSink} (Step 6 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+
+Kept strictly outside the browser scan import graph: `generatorCore.ts`, `graphFilesCore.ts`, and `page-entry.mjs`
+talk to `OutputSink` alone, while Node facades (`generator.ts`, `graphFiles.ts`) wire this disk sink by default.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `createNodeOutputSink` {#symbol-createnodeoutputsink}

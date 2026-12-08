@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/gomod.ts`
 - File Bytes: 5571
-- Generated At: 2026-12-07T05:04:50.978Z
+- Generated At: 2026-12-08T20:42:21.517Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,25 @@ The adapter for Go module files (`go.mod`, matched by its exact name): the `modu
 - Not read: `exclude`, `retract`, `toolchain`, `godebug` and `tool`. The Go adapter reads `module` with its own regular expression to resolve imports inside one module, and does not follow a `replace` to a local module, so an import of the replaced module stays external on the importing file's doc. Measured by `gomod.test.ts` and `tests/integration/live-docs/manifests.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Go module files (`go.mod`): the module a file names and the modules it
+requires.
+
+The module is the `module` path. The dependencies are the `require`
+directives, in the single-line and the block forms, each written as
+`path@version`; a requirement marked `// indirect` is one the module's own
+code does not import, recorded for a dependency's sake, and is not written.
+A `replace` whose target is a folder (`=> ./local`, `=> ../lib`) links the
+requirement to the `go.mod` in that folder when the workspace holds it,
+written as the module's path alone when it does not; one whose target is
+another module (`=> other vX`) writes the replacement in the requirement's
+place. A requirement on a module a workspace `go.mod` publishes is linked to
+it. `exclude`, `retract`, `toolchain`, `godebug` and `tool` directives are
+not read, and a `go.mod` declares no entries: a Go program starts at its
+`package main`, which the Go adapter marks.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `GoDirective` {#symbol-godirective}

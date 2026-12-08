@@ -6,7 +6,7 @@
 - Code Path: `scripts/oracle/sql-compare.ts`
 - Entry: command `oracle:sql` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 39520
-- Generated At: 2026-12-07T05:04:56.259Z
+- Generated At: 2026-12-08T20:42:25.699Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,142 @@ Grades the SQL reader against ScriptDom: `npm run oracle:sql -- <folder>` reads 
 - The sample is a Fisher–Yates shuffle of the sorted list of graded files by a mulberry32 generator from the seed. The cold run's own draw of 2026-11-19 was not kept, so seed 1119 here is a draw of its own, not the cold run's twenty files.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Grades the SQL reader against Microsoft's T-SQL parser.
+
+ScriptDom (through `sql-scriptdom.cs`) reads every `.sql` file of a folder,
+or a fixture's kept record is read; the SQL adapter reads the same files
+the way the generator has it read them, a first pass for the symbols and a
+second with the symbol index those make. The two are then set side by side:
+
+  objects     what each file creates in the script itself, by kind and name,
+              against the adapter's symbols; and of those found, whether the
+              line is the CREATE's;
+  references  what each file uses, as the dependency lines a Live Doc
+              carries: a link to each file that creates a used object, with
+              the object's name, or the name kept as written when nothing in
+              the folder creates it, against the adapter's dependencies.
+
+What the grading counts as a use, and what it sets aside, is stated here
+and nowhere else, and is the same for both sides:
+
+  - a use is an object executed, read from, inserted into, updated, deleted
+    from, merged into, truncated, altered as a table, altered as a
+    procedure, function, view or trigger, called as a function, read as a
+    table-valued function, referenced by a foreign key, a sequence whose
+    next value is taken (`NEXT VALUE FOR`), or a type a parameter, a
+    variable or a column is declared with;
+  - a type lives apart from the other objects, as SQL Server keeps types
+    (`sys.types`) apart from tables, views, procedures, functions and
+    sequences (`sys.objects`): a type's use binds to a type, any other use
+    to any other object. A type's use that binds to no type of the folder
+    makes no line and keeps no name, and is set aside: SQL Server's own
+    types (`sysname`, `hierarchyid`, `geography`) and another engine's
+    (Oracle's `VARCHAR2`, in a table the parser reads) are written as any
+    other, and a reader of text cannot tell them from one the folder lacks;
+  - a string the script executes (`EXEC('…')`, `sp_executesql N'…'`,
+    `OPENQUERY(server, '…')`) is read when every part of it is written out,
+    as the parser reads it: what it creates is the script's when the string
+    runs in the script itself, not in a module's body, and not on a linked
+    server; what it uses is the script's use, on the linked server when it
+    runs on one (`server..schema.name`). A string with a computed part is
+    counted and not read;
+  - an object the script creates and later alters (the "stub, then ALTER"
+    idiom of an idempotent script) stands at its last ALTER, where its
+    body is; an ALTER of what the script does not create is a use;
+  - a name the statement itself defines is no object: a common table
+    expression, a name standing for a table source of the statement's own
+    FROM, a temporary table (`#name`);
+  - SQL Server's own objects are no object of the folder: a name in the
+    `sys` or `INFORMATION_SCHEMA` schema, and a call of one of the `xml`
+    type's methods (`value`, `query`, `exist`, `nodes`, `modify`) on a
+    column, as a call or as a table-valued function, which the parser itself
+    cannot tell from a function of that name;
+  - a used name is bound as T-SQL binds it, by the order Microsoft documents,
+    the parser giving where the name stands and the documentation what it
+    binds to (ScriptDom parses a name into its parts and says which module
+    holds it, and binds nothing):
+      * a name that writes its schema is that schema's object;
+      * a one-part name in a batch binds by the user's default schema, then
+        `dbo`: "When database objects are referenced by using a one-part
+        name, SQL Server first looks in the user's default schema. If the
+        object is not found there, SQL Server looks next in the dbo schema.
+        If the object is not in the dbo schema, an error is returned."
+        (Microsoft Learn, "Ownership and user-schema separation in SQL
+        Server", the dbo schema);
+      * a one-part name inside a procedure, function, view or trigger binds
+        by that module's schema instead of the user's: "If the nonqualified
+        procedure name appears inside the body of another procedure
+        definition, the schema that contains this other procedure is
+        searched next", after `sys` and before `dbo` (Microsoft Learn,
+        "Execute a stored procedure", user-defined stored procedures); and,
+        for every object a module names, "Active default schema is schema of
+        the SQL module if entity referenced by a statement (except DDL,
+        dynamic SQL, a.k.a. EXECUTE statements, or intrinsic such as
+        object_id()) inside a procedure, function or view. Otherwise, active
+        default schema is current user's default schema." (Microsoft's SQL
+        Server programmability team, "Name resolution, default schema,
+        implicit schema Part I", 2006, archived on Microsoft Learn). So a
+        one-part name a module's DDL names (TRUNCATE TABLE, ALTER TABLE, a
+        foreign key: "Data Definition Language (DDL) statements", Microsoft
+        Learn, "Transact-SQL statements"), or a string the module executes
+        names, binds by the user's default schema. A DML trigger takes the
+        schema of its table when its own name writes none: "DML triggers are
+        scoped to the schema of the table or view on which they're created"
+        (Microsoft Learn, "CREATE TRIGGER", schema_name). A one-part name
+        that neither schema holds binds to nothing, however many other
+        schemas hold one;
+      * `database..name` omits only the schema, whose default is a user's in
+        that database, never the module's: "For object references outside
+        SQL modules, or DDL, dynamic SQL inside SQL modules, current user's
+        default schema in the specified database is used. Otherwise, the
+        module schema owner's default schema in the specified database is
+        used." ("Part III" of the same series); and "SQL
+        Server first looks for DBZ.UserB.TableY. If there is no table with
+        this name, SQL Server then looks for a table DBZ.dbo.TableY."
+        (SQL Server 2008 Books Online, "Object Visibility and Qualification
+        Rules"). It is read as the three-part `database.<default>.name`,
+        and a three-part name, like a two-part one, is matched by its
+        schema and name to the folder's objects, the database not being
+        one the text ties to a folder;
+      * the user's default schema is no fact of the text. The grading takes
+        `dbo`, which "By default, users created with the CREATE USER
+        Transact-SQL command have dbo as their default schema" (the
+        ownership page again) makes the default, so a one-part name outside
+        a module binds to `dbo` alone; and an object created without a
+        written schema, in its creator's default schema, is `dbo`'s, bound
+        by a one-part name at `dbo` and by `dbo.name` alike;
+      * a name on a linked server is matched by schema and name, and by
+        nothing when it omits the schema, which the linked login's default
+        on the remote server decides; its link is marked as reached through
+        the linked server, as the adapter marks it a contract;
+  - a name a file uses that binds to what it creates itself, at either
+    scope, makes no line, as the adapter writes none, though other files
+    create it too: a script uses what it creates;
+  - a name a file uses that binds to what two or more other files create,
+    and to nothing it creates itself, makes no line and is set aside as
+    "created by several other files": nothing in a script's text says which
+    database it runs on, so which of them it uses is no fact of the text
+    (read by hand on 2026-12-04, AI-Agent-Workspace/AgentSessionHistory/
+    2026/12/2026-12-04/Probes/sql-own-creations/README.md). The reader
+    draws one of them where a SQL Server database project (`.sqlproj`)
+    says which: the grading reads no project (the reader is given no file
+    index here), so that choice is graded by the hand readings of
+    2026-12-04/Probes/sql-database-bounds, not here;
+  - the other ways a statement names an object (a drop, a grant, a
+    synonym's target, a trigger's or an index's table, SELECT … INTO) are
+    counted and not graded: the reader does not claim them.
+
+Files the parser cannot read are listed and not graded; objects they create
+are in neither side's index. It prints figures and lists and exits 0: the
+list is the measurement.
+
+Usage:
+  npm run oracle:sql -- <folder> [--only <prefix>] [--sample <n> --seed <s>] [--json]
+  npm run oracle:sql -- <fixture> --write [--only <prefix>]   keep the record as expected/sql-scriptdom.json
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `GRADED_HOWS` {#symbol-graded_hows}

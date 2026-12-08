@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/python.ts`
 - File Bytes: 29365
-- Generated At: 2026-12-07T05:04:51.290Z
+- Generated At: 2026-12-08T20:42:21.713Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,36 @@ The Python adapter: tree-sitter symbols (classes, functions, assignments and pub
 - The program's entry point is reported on the analysis result since 2026-10-15 ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#entry-points-are-written-on-the-entry-and-what-they-reach-is-one-walk-recorded-2026-10-15)), from which the doc carries `- Entry: program`: a module-level `if __name__ == "__main__"`, read from the tree (either quote style, either operand order, parentheses allowed; `!=`, a compound condition, `elif` and a guard inside a function or in a string do not count).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Python adapter: tree-sitter symbols and import resolution across the workspace.
+
+A module's public symbols are its top-level classes, functions and assignments
+and the public members of its classes (methods, properties, fields, nested
+classes), with docstrings parsed by `python.docstring.ts`.
+
+Dependencies follow the language's import semantics rather than its text:
+
+- `from M import name` depends on M's own file and on the file where `name`
+  is defined, followed through the `from .x import name` re-exports of a
+  package's `__init__.py`; a name that is a submodule depends on that module.
+- `import a.b.c [as m]` depends on module `a.b.c`, and `m.X` (or `a.b.c.X`)
+  used anywhere in the file depends on where `X` is defined.
+- `from M import *` depends on M and, for every public name of M the file
+  uses, on where that name is defined.
+- Imports inside functions and under `if TYPE_CHECKING:` count like any other;
+  import text inside strings and comments does not, because the parser sees it
+  for what it is.
+
+An absolute module is looked up, in order, beside the importing file, at the
+root of the package the file belongs to, at the workspace root and under its
+`src/`; a module found nowhere is recorded by name as an external dependency.
+
+A module whose top level holds `if __name__ == "__main__":` is the program's
+entry point; the guard inside a function or a class, or in a string or a
+comment, is not.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `pythonAdapter` {#symbol-pythonadapter}

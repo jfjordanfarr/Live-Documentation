@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/frame-crumbs.ts`
 - File Bytes: 2731
-- Generated At: 2026-12-07T05:04:52.880Z
+- Generated At: 2026-12-08T20:42:22.872Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,17 @@ The crumbs of the Bare frame's breadcrumb, read from the page's state: the scale
 - Kept by `frame-crumbs.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The scales from the outside in, as the Bare frame's breadcrumb shows them (a trial, 2026-11-19): one crumb for each
+place a press can go out to, the innermost the place shown. On the Local Map, the World Map's crumb when the bundle
+carries a board, then the scan root, then each directory down to the subject, then the subject file. Knowledge
+Sources stands alone. Each crumb's words are names the scan gives (a directory's or a file's own name); the view
+crumbs and the scan root are drawn as icons, named for assistive technology by their accessible names.
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CrumbSubject` {#symbol-crumbsubject}

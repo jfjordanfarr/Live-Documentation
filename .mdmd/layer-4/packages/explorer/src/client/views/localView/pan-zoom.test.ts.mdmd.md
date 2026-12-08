@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/pan-zoom.test.ts`
 - File Bytes: 10880
-- Generated At: 2026-12-07T05:04:54.778Z
+- Generated At: 2026-12-08T20:42:24.395Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Unit tests for the pan-zoom pure functions. Validates clamp behavior, easing cur
 Created during Dev Day 50 (12/19) to provide coverage for the Phase 4 extraction. Tests mathematical properties rather than DOM behavior, ensuring the pure functions are independently verifiable.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for pan-zoom pure functions.
+
+Tests cover the mathematical computations for zoom, clamping, and easing
+without requiring DOM or runtime dependencies.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

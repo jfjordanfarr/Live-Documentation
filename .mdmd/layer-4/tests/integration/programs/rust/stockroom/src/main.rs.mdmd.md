@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/rust/stockroom/src/main.rs`
 - Entry: program `main`
 - File Bytes: 757
-- Generated At: 2026-12-07T05:04:59.787Z
+- Generated At: 2026-12-08T20:42:28.396Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ The binary of the stockroom sample program: receives two items into a `Memory` i
 - Every path here starts with `stockroom`, the library crate, which the adapter resolves to `src/lib.rs` and then through its re-exports; a comment and a string mention `store::Inventory` and `stock::Item`, neither a reference.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Receives two items and prints the report.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

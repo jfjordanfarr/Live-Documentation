@@ -6,7 +6,7 @@
 - Code Path: `scripts/oracle/powershell-ast.ps1`
 - Entry: program
 - File Bytes: 61693
-- Generated At: 2026-12-07T05:04:56.170Z
+- Generated At: 2026-12-08T20:42:25.623Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,37 @@ The oracle for the PowerShell adapter: reads the PowerShell files of a fixture's
 - The evening of 2026-11-19, on the root's rulings ([the probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/powershell-wires/README.md#rulings-after-the-build-added-november-19-2026-late-evening)): a variable assigned exactly once is read wherever the function or script block holding its assignment holds the use, after it in the text (`Test-AssignedFor`); `Split-Path` of the script's own path is its folder and of another fixed path its parent; a loop over names written out records, under `loads`, what each name loads, the loop's item standing for it (`Get-LiteralItems`, `Get-FixedLoads`, `Add-ItemLoads`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Reads the PowerShell files of a fixture with PowerShell's own parser and prints what it says about each, as JSON.
+
+The oracle for the PowerShell adapter, run at development time by oracle:index. It reads the
+fixture-relative paths of the files to read from standard input, one per line, parses each with
+System.Management.Automation.Language.Parser and prints, for every file: the parser's errors; every
+function, filter and workflow it defines, nested ones and a class's members included, with its line,
+column, declared parameters and comment-based help as GetHelpContent returns it, and the names the file
+publishes; every class, enum and interface it defines, with its line and column; every Export-ModuleMember
+and Import-Module command with the arguments PowerShell's own static binder binds to each parameter; every
+dot-source; every using statement; the modules #requires names; and, for a .psd1, the table as
+Import-PowerShellDataFile reads it, with each module and script a manifest's table names. Nothing is
+trimmed to fit an analyzer.
+
+The names a file publishes are a reading of the text: every function but a class's members, narrowed by
+the -Function patterns of its Export-ModuleMember commands, unless one of those is not written out (a
+variable, a sub-expression), which only a run of the module could know; then every function, so that the
+reading shows private functions rather than hiding public ones.
+
+A path is resolved to a file of the fixture only where the text alone fixes it: a string constant, or an
+expandable string whose only variable is $PSScriptRoot, which stands for the file's directory. A relative
+dot-source or Import-Module path is resolved against the file's directory, as if the script ran from where
+it lies; PowerShell itself resolves it against the caller's location at run time, which no reading of the
+text can know. A using module path, and a manifest's module and script entries, are resolved against the
+file's directory, as PowerShell resolves them. A directory names the module of the same name inside it. A script
+dot-sourced or run by a path that no file is named by is the path with .ps1 added, which PowerShell tries.
+Each name in a path is found as Windows finds it, without regard to case, so that the record says what an
+estate's Windows PowerShell would load, whatever file system the fixture is copied to.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Find-Entry` {#symbol-find-entry}

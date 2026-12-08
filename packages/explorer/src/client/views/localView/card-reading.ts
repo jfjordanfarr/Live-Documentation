@@ -7,7 +7,7 @@ import { escapeHtml } from "../../graph-helpers";
 import { renderMarkdown } from "../../markdown";
 import { createItemMenu } from "../../panels/item-menu";
 import { createReaderLinkHandler, type ReaderLinkContext } from "../../reader-links";
-import { authoredSections } from "../../reader-sections";
+import { authoredSections, isPlaceholderPurpose } from "../../reader-sections";
 import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
 import type { InspectionTarget } from "../../types";
 import { drawClosedSkin, drawHeldLooks } from "./card-factory";
@@ -1226,9 +1226,11 @@ function documentSummaryOf(markdown: string | undefined): string {
   return chosen.length > 240 ? `${chosen.slice(0, 239)}…` : chosen;
 }
 
-/** Empty generated placeholders are not a file description. The complete authored text remains in the reader. */
-function purposeOf(file: GraphFile): string {
+/** Empty generated placeholders are not a file description. Falls back to the file's extracted top-level docstring when authored Purpose is absent or placeholder. */
+export function purposeOf(file: GraphFile): string {
   const purpose = authoredSections(file.authored).find(section => section.heading?.toLowerCase() === "purpose");
-  const text = purpose?.markdown.replace(/^###[^\n]*\n?/u, "").trim() ?? "";
-  return /^_?Pending(?: authored purpose)?_?\.?$/iu.test(text) ? "" : text;
+  if (purpose && !isPlaceholderPurpose(purpose)) {
+    return purpose.markdown.replace(/^###[^\n]*\n?/u, "").trim();
+  }
+  return file.description?.trim() ?? "";
 }

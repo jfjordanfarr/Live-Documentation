@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/card-model.ts`
 - File Bytes: 22858
-- Generated At: 2026-12-08T06:50:51.847Z
+- Generated At: 2026-12-08T20:42:25.188Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,16 @@ Since 2026-11-13 ([the milestone after Turn 3](../../../../AI-Agent-Workspace/Ag
 Since 2026-11-15 ([November 15, Turn 1](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-1)) a drawn directory's label is one line in a strip of fixed height, the page's own constant `HANDLE_STRIP`, which the measurer gives every label directly: `labelHeight`, which laid a label's wrapped text out beside its controls' column, is deleted, and the capture no longer records a label's text, its controls or its padding (a one-line label's text, laid out as wrapping text, had the capture warn of a disagreement that concerned nothing the model reads).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The card model: a card's height and the place of each of its pins at any
+width, composed by arithmetic from a capture of the page. The texts are
+laid out again by Pretext from the segments and widths the page measured;
+the blocks between them are the stylesheet's constants, read from the page
+with the capture. The model is held to the page by the drift check of the
+capture and by the lab's baseline, which must give the page's own numbers.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CardFootNote` {#symbol-cardfootnote}

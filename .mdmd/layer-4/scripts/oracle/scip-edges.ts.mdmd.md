@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/scip-edges.ts`
 - File Bytes: 15103
-- Generated At: 2026-12-07T05:04:56.236Z
+- Generated At: 2026-12-08T20:42:25.679Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,29 @@ Turns a SCIP index into the file-to-file edges a fixture's `expected/compiler-ed
 - A namespace or package symbol that several files define (C++'s `namespace rosetta`, reopened in every translation unit) makes no edge and no ambiguity, since it names no file; a crate root is the exception, narrowed to the referencing file's own crate; a file's own symbol, which scip-clang writes for every `#include` it resolves and which also ends in a slash, is kept, as it is the include edge the measurement of the include rule reads (2026-10-16).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Turns a SCIP index into file-to-file edges, with nothing filtered.
+
+A reference occurrence in one document that resolves to a definition in another
+document is an edge. Two wrinkles of the indexers are handled here, and both are
+recorded in the output rather than hidden:
+
+- scip-dotnet names a type by its innermost namespace only, so two projects that both
+  declare `Controllers.PaymentsController` produce the same symbol. The solution's
+  project references, as MSBuild evaluates them ({@link msbuildProjectReferences}),
+  decide which definitions a document can see; when more than one
+  visible definition remains, every candidate becomes an edge and the case is listed
+  under `ambiguous`, so the reader sees it instead of a guess.
+- scip-go also indexes the test binaries it generates outside the module, under the
+  Go build cache. No source file exists for those documents, so they are listed under
+  `outside` and take no part in the edges.
+- rust-analyzer names every crate root of a Cargo package `crate/`, so the library, the
+  binary and each integration test define the same symbol. A `crate::` path means the
+  referencing file's own crate, so that one symbol is narrowed to the root of the crate
+  the file belongs to, with crates read from Cargo's conventional layout.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScipIndex` {#symbol-scipindex}

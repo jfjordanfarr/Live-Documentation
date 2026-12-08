@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/css.ts`
 - File Bytes: 11763
-- Generated At: 2026-12-07T05:04:50.858Z
+- Generated At: 2026-12-08T20:42:21.432Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,19 @@ Language adapter that extracts dependency relationships from CSS files by parsin
 - Since the evening of 2026-11-21 a backslash outside a string escapes the character after it, so `.a\"b` opens no string ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+CSS language adapter for Live Documentation.
+
+Extracts dependencies from CSS files by parsing:
+- `@import` rules for nested CSS dependencies
+- `url()` references for fonts, images, and other assets
+- `@font-face src` declarations
+
+This enables CSS assets to show connectivity to their font, image,
+and nested stylesheet dependencies in the Live Documentation Explorer.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `withoutCssComments` {#symbol-withoutcsscomments}

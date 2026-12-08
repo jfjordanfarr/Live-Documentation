@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/treeSitter.ts`
 - File Bytes: 11465
-- Generated At: 2026-12-07T05:04:51.408Z
+- Generated At: 2026-12-08T20:42:21.792Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,15 @@ Loads the tree-sitter grammars the adapters parse with: one `web-tree-sitter` pa
 - Since 2026-12-04 `unreadLines` gives the lines of a tree its grammar could not read: each outermost `ERROR` node's, a supposed `MISSING` token's, and, where the token is one the grammar hides and no cursor visits, the line of the node that holds it; a root that is itself an error spans the whole text. Every reader that draws from a tree hands them on as its analysis's `unreadLines`, which the doc writes as its `Unread Lines`, after a WebsitePanel proxy read as no C# at all and nothing said so ([the census](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md); [its test](../../../../../scripts/oracle/unreadLines.test.ts.mdmd.md)). Ruby's reader takes only comments from its tree and draws by patterns, so it hands none on.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Loads tree-sitter grammars for the adapters from raw WebAssembly bytes supplied by a {@link GrammarHost}.
+
+The runtime is `web-tree-sitter`. Neither the runtime nor any grammar is fetched from the file system here: the host
+running the engine hands in their bytes (`NODE_GRAMMAR_HOST` from disk under Node, or inlined bytes in a browser
+page), keeping this module free of Node imports and globals (Step 7 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `GrammarHost` {#symbol-grammarhost}

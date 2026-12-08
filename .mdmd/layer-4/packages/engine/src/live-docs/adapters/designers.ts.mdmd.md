@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/designers.ts`
 - File Bytes: 21695
-- Generated At: 2026-12-07T05:04:50.874Z
+- Generated At: 2026-12-08T20:42:21.446Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,44 @@ Reads the designer files of .NET data access, a typed DataSet (`.xsd`), a LINQ t
 - The generated code beside a designer file is the C# reader's: a typed DataSet's `.Designer.cs` already reaches its procedures; LINQ to SQL's and Entity Framework's generated code does not reach the designer file, and the measurement says where the trail breaks.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The designer files of .NET data access: a typed DataSet (`.xsd`), a LINQ to SQL model (`.dbml`) and an Entity
+Framework model (`.edmx`). Each is the file a Visual Studio designer writes to say what it maps in the database, and
+the code generated from it (`.Designer.cs`, `.designer.cs`, the model's templates) is read by the C# reader.
+
+What each file offers is what its designer shows: a typed DataSet's tables (`data-table`) and the queries of its
+queries component (`query`); a LINQ to SQL model's entity classes (`entity`) and the methods that call the database
+(`query`); an Entity Framework model's conceptual entity types (`entity`) and function imports (`query`). None of
+them is an object of the database: the file names those, it does not create them.
+
+What each file uses in the database, the readers' rule for designer files, a sentence for each kind:
+- a typed DataSet is joined to what each of its commands names: a command for a stored procedure by the procedure's
+  name (a function's, where it is the select of a source that says its object is a function), a command for a table
+  by the table's name, a command of SQL text by the names its SQL holds;
+- a LINQ to SQL model is joined to the table or view each `<Table Name>` names, and to the procedure each `<Function
+  Name>` names (the function, where it is composable);
+- an Entity Framework model is joined to each table, view, procedure and function its storage model names: an entity
+  set by its table (`Table`, else `Name`) in its schema (`Schema`, else its container's name, as Entity Framework
+  reads it), or by the names its defining query holds; a function by its name in the database (`StoreFunctionName`,
+  else `Name`) in its schema (`Schema`, else its storage model's namespace), or by the names its command text holds;
+  a built-in function is the engine's own.
+
+An attribute written empty is read as not written, and a boolean as `xs:boolean` reads it (`true` or `1`), as
+Entity Framework and the designers do; these were found by an independent review the same day.
+
+A name is bound as the other readers bind it (`openings.ts`): a procedure by `procedureByName`, which the C# and
+PowerShell readers share; a table, view or function by `bindSqlName` over the objects of that kind; SQL text by
+`sqlStringObjects`. A name nothing in the scan creates is kept as written, a contract by name, as the SQL reader and a
+C# `[Table]` attribute keep one: the designer says outright that it is an object of the database, so a map of several
+scans can match it. An in-memory table of a DataSet, a mapping's own names, the conceptual model and anything an XML
+comment holds draw nothing. The file is read as text, never built or run.
+
+Measured on real designer files before it was written (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/
+Probes/designer-files/README.md; the day's record, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/
+2026-12-04.1.record.md#turn-1).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DesignerReading` {#symbol-designerreading}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/derive.ts`
 - File Bytes: 5449
-- Generated At: 2026-12-07T05:04:51.829Z
+- Generated At: 2026-12-08T20:42:22.120Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,20 @@ A step's change, derived from the shapes of two sampled commits and what the ver
 - Since 2026-10-20 ([Turn 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-20/2026-10-20.1.record.md#turn-9)) a step's doc links are derived as its edges are, after the renames, a dead file's links removed with it; a file whose links alone changed has changed shape and is never a content-only touch.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What one step changed: derived from the shapes of two sampled changes and
+from what the version control says happened between them.
+
+The shapes say what was born, what died and what changed in size, kind,
+entry mark, wiring and doc links; the version control says which files were renamed,
+since a rename is invisible in two shapes alone, and whose content changed
+in place, which the shapes cannot see when nothing of the shape moved
+(the minor ticks of the plan's C3). A rename is believed only where both of
+its ends are files of the shapes: a file renamed out of the documented set
+is a death, one renamed into it a birth.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `deriveChange` {#symbol-derivechange}

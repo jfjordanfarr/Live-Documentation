@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/rosetta/src/types.rs`
 - File Bytes: 846
-- Generated At: 2026-12-07T05:04:59.778Z
+- Generated At: 2026-12-08T20:42:28.388Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Rust Rosetta Stone fixture module. Part of the cross-language benchmark suite.
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests Rust use statement and pub use re-export detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Shared type definitions for the Rosetta benchmark fixture.
+
+This file defines base types that other modules depend on,
+testing how adapters resolve type imports.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Status (enum)` {#symbol-status-enum}

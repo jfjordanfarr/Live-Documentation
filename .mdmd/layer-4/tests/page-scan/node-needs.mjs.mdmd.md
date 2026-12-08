@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/page-scan/node-needs.mjs`
 - File Bytes: 9965
-- Generated At: 2026-12-07T05:05:00.107Z
+- Generated At: 2026-12-08T20:42:28.595Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,23 @@ Reads what of Node the scan's path needs from the scanning bundle: which engine 
 - TypeScript's `ts.sys`, its host over Node's file system, exists only where TypeScript runs under Node; a module's use of it is listed under `hostedByNode`, since it is a dependence on Node no stand-in answers. It was the cause of every difference the check found on its first runs, in `adapters/json.ts`, until the engine stopped asking it later that day; the section stays, empty, so that a new use shows as a changed file.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What of Node the scan's path needs, read from the scanning page's bundle as esbuild builds it: for each module of
+the engine and the generator in the bundle, tests aside, each of Node's modules (and `glob`) it imports and the
+members of each it names, and the globals of Node it names (`process`, `Buffer`, `__dirname`, `require`); then, for
+each of Node's modules, the members the stand-in must answer; the members of a package that exist only under Node
+(TypeScript's `ts.sys`), which no stand-in answers; and what each package from `node_modules` in the bundle imports
+of Node. Which modules are in the bundle, and what each imports, is esbuild's own account (its
+metafile); which members a module names is read from its syntax tree by TypeScript's parser.
+
+  node tests/page-scan/node-needs.mjs           prints the list
+  node tests/page-scan/node-needs.mjs --write   writes it to node-needs.json, for review
+
+`node-needs.test.ts` fails when the list differs from the committed node-needs.json, and when a stand-in answers for
+more or less than the list says.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `NEEDS_FILE` {#symbol-needs_file}

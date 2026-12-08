@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/QueryProcedureTraps.ps1`
 - File Bytes: 748
-- Generated At: 2026-12-07T05:04:59.603Z
+- Generated At: 2026-12-08T20:42:28.256Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,12 @@
 - Written on 2026-12-04 for the traps of the `Invoke-DbaQuery` position; why is in [the census of that day](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md), asked for in [the day's record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Queries that name a procedure Database/ creates, and a name it does not, and must draw nothing and keep nothing:
+the command type not said, said as Text, or the query not written out.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Get-NoType` {#symbol-get-notype}

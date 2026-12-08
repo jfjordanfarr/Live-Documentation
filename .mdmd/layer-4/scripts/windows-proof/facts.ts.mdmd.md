@@ -6,7 +6,7 @@
 - Code Path: `scripts/windows-proof/facts.ts`
 - Entry: command `proof:windows:facts` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 8392
-- Generated At: 2026-12-07T05:04:56.501Z
+- Generated At: 2026-12-08T20:42:25.887Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,21 @@ The command line's leg of the proof on Windows: every sample folder of this repo
 - It scans in its own process through `generateLiveDocs`, as `generate --stored-form-only` does, with a fixed scanner name, so that the digest names only the facts; the standing run's scans go through the command line itself.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The command line's leg of the proof on Windows: every sample folder of this repository (the set the page check
+scans, which reaches every reader) scanned by the generator under Node into the stored form, three times, as
+`copies.ts` makes it: as checked out (LF), with CRLF line endings, and under a path past 260 characters with spaces
+in it. The three must give the same bytes, since a line ending and where a folder lies are no facts of its code; and
+the LF copy's digest is written, for the comparison with another machine's (`compare.ts`). Folders already scanned
+by the standing run over real repositories may be added by `--scans`, each `<name>/scan.fpk` digested as it is.
+
+  npm run proof:windows:facts -- --out <file> [--scans <folder>] [--only <name>]
+
+Exits 1 when a copy gives other bytes than its LF copy, or a file could not be mapped; the digests are written
+either way.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

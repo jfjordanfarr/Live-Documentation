@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/pointerRest.ts`
 - File Bytes: 6620
-- Generated At: 2026-12-07T05:04:54.983Z
+- Generated At: 2026-12-08T20:42:24.551Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,23 @@ When a pointer has rested on a thing, as pure functions the 3D map ([`forceGraph
 - The dwell was weighed against 250 and 500 ms by frame counts, not by building each; [the pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/rested-pointer/README.md) say how.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Hover intent: when a pointer has rested on a thing (the owner, 2026-11-19: "What I don't want to have is an
+application which is shooting random text at me every which way as I scroll my mouse across the screen").
+
+What a moving pointer touches may show at once that it can be pressed; its name, its words and the fading of the
+rest wait until the pointer has rested on it for `REST_DWELL`, and go as soon as it is on something else. Every thing
+waits afresh: a pointer that moves onto another thing starts again, so a rest on one thing lets the next show nothing
+until the pointer rests again. A hand that drifts by less than `REST_TOLERANCE` from where the rest began is still
+resting. Only the pointer's own movement starts a rest again: a picture that moves under a still pointer neither
+starts it again nor ends it, and whatever stands under the pointer when the dwell is reached is rested on. What may
+begin at all while the 3D map builds, and in the drift after it until the pointer moves, is `forceGraphBuilding.ts`'s
+rule, not this one. Keyboard focus and a tap are deliberate and never pass through here.
+
+Pure: the views feed it what is under the pointer, where the pointer is and the time, and ask what is rested on.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `REST_DWELL` {#symbol-rest_dwell}

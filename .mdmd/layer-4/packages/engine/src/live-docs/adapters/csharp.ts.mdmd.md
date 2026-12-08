@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
 - File Bytes: 234030
-- Generated At: 2026-12-07T05:04:50.822Z
+- Generated At: 2026-12-08T20:42:21.401Z
 
 ## Authored
 ### Purpose
@@ -38,6 +38,83 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 - Since the evening of 2026-12-04 ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/what-a-file-sees/README.md), the lines a C# file draws held to the compiler on five corpora, and four independent reviews), two roads that went around a project's reach no longer do. A type named as text (a string reflection loads, `Type.GetType("…")` or a dotted name in a string literal; a configuration's `service name` or `contract`) is drawn only where the text places it (`nearestFor`): read by its full name, from the assembly it names where it names one (`"DotNetNuke.Common.Globals, DotNetNuke"`), else from the file's own project (for a configuration's type, also from the projects its output holds, where WCF loads it); one only another project declares is said, since where else a program loads a name from is not in the text. Until then such a name linked every declaration of the scan: in Microsoft's WCF samples 25,845 lines from each sample's generated resource class to the others', and 1,864 from configurations to every sample declaring their contract. And a name standing as a value (a member access's first name, an identifier anywhere but a type's place, `isTypePlace`) that the file also declares as a variable of any kind is said and not drawn ("names that may be the file's variable or a type, left unlinked"), unless the variable is typed by the name itself (C#'s "Color Color"): WebsitePanel's `site.Version = "7"` no longer runs to the CRM proxy's class `site`, nor mojoPortal's field `layout` to the page class `layout`. Two readings of each that went further, the compiler's tiers and the output for the first and the variable in scope for the second, were each broken twice by review; these are the stop rule's readings, and what each gives up is in the record: DNN's factories loaded by bare name from beside the library are said, not drawn.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+C# adapter, built on tree-sitter.
+
+Symbols are every type declaration and every member that is public, protected
+or internal (or any member of an interface), with their XML documentation and
+the type references in their signatures.
+
+Dependencies are the workspace files that declare the types this file names.
+A type the file uses without naming it, inferred through `var`, a lambda's
+parameter or a method's or property's return, is not a dependency: of 40
+links the compiler binds and this reader lacks, drawn on DNN Platform in
+November 2026, 31 were of that kind, and they are a choice, not a fault.
+A name is searched for in the compiler's order: the enclosing types from the
+innermost out, each followed by the types it inherits members from (a
+class's base classes up the chain, an interface's base interfaces); then
+each namespace declaration from the innermost out, its members and then the
+`using` directives written inside it; last the global namespace with the
+compilation unit's `using` directives and the project's `global using`
+directives; and among the declarations of a name, the one with as many type
+parameters as the use writes type arguments. Only what the file's project
+can see is linked (`dotnetProjects`). Members of a
+partial class that live in a peer file count as well. Configuration keys,
+reflection targets and Hangfire jobs are handled by `csharp.dependencies`.
+
+Openings are the file's business too. A controller's route attributes become
+route symbols. An HTTP client call, a stored procedure or table named in a
+SQL string or a `Table` attribute, and a data context's connection name are
+matched, through the workspace symbol index, to the file that serves them;
+those edges are observed from a contract, and the ones nothing serves stay
+as the opening's name. A WCF service contract and an ASMX service are
+openings by their name in their namespace, and a generated proxy (a WCF
+service reference's contract, an ASMX proxy's binding) is joined to the one
+file that declares the contract it names (`recordServiceContracts`). A string of SQL with a verb names what its own text
+holds, read by the function the PowerShell reader shares
+(`sqlStringObjects`), and a name its holes touch is no name. One name is
+read, and only there: inside a string of SQL, a constant the same class
+declares is read with its value (`ownConstantValue`; a single identifier, a
+`const string` the innermost enclosing type's own body declares, and
+nothing else in the file declaring that identifier). A configuration key, a
+route and a `Table` attribute are read from their own text. Otherwise a
+line is drawn for what a plain string of the file's own names. A string constant whose whole value is a setting or connection
+string the scan declares is that key where the constant is declared, as a
+procedure's name in a constant is.
+
+The by-name rule, in one sentence a colleague can write their code toward:
+a C# file is joined to a stored procedure when the procedure's name stands
+as a plain string where a command's text is set, or is the whole value of a
+string constant (`procedureNamePlaces`). A command's text is set by a
+command's constructor, by `CommandText`, by a call that also passes
+`CommandType.StoredProcedure` (Dapper's and `SqlHelper`'s among them), and
+by Enterprise Library's `GetStoredProcCommand` (the census of 2026-12-04,
+AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
+sql-naming-census/README.md). Its claim is of the text, not of the run:
+"this file holds that procedure's name there". No constant is folded into
+it, no use followed, no name resolved; a string that names no procedure, or
+several, draws nothing (`procedureByName`, shared with the PowerShell
+reader). Where the code says outright that it runs a procedure (all but the
+constant), a name nothing of the scan is called is kept as written
+(`procedureNameKept`), for a map of several scans to match; from a call that
+passes the type, only its one plain string. A concatenation is read once,
+whole; the shared reading of a string of SQL takes it as SQL only where it
+holds a statement where a statement begins, or a query's fragment. Rules that proved a call from the syntax were taken out
+on 2026-12-03 after two independent reviews (AI-Agent-Workspace/
+AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
+README.md, sections 11 and 12). A signature's type, a
+base's among them, links only to the one type its name as written finds
+from where it is written, else stays text.
+
+The program's entry point is reported too: a static `Main`, or the file's
+top-level statements.
+
+Nothing here grades itself: `npm run oracle:compare` measures this adapter
+against scip-dotnet on the C# fixtures, and `npm run oracle:csharp` against
+the C# compiler's own binding on any folder.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}

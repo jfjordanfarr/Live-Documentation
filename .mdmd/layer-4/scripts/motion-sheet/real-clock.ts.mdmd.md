@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/real-clock.ts`
 - File Bytes: 19030
-- Generated At: 2026-12-07T05:04:56.064Z
+- Generated At: 2026-12-08T20:42:25.522Z
 
 ## Authored
 ### Purpose
@@ -41,6 +41,18 @@ The motion sheet's real clock captures an act of the built Explorer the way the 
   - The cards are read for the newest frame whose callbacks have run, and frames passed over are logged `unread`. A long task can hold the reading back past a later frame; on that landing a frame read behind a task of 541 ms had logged the next frame's places as its own.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The motion sheet's real clock: an act of the built Explorer captured as the browser presents it, with no
+fake clock. Every picture the browser presents comes over the DevTools protocol's screencast with the time it was
+drawn; on the same clock the page logs the act, every frame it is given (whether the map says it is moving, its own
+report of its layout's time, the tracked cards' places as drawn in that frame) and its long tasks. A freeze, a late
+start and a move drawn in three pictures are what this clock shows and the stepped clock cannot.
+
+Its means is proved by plants (`plant`): a stall of a known length and a one-frame flash, made by the capture's own
+frame loop in the page and never by the product's code, whose times the log keeps beside the pictures that show them.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Plant` {#symbol-plant}

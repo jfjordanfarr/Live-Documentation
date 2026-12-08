@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.dependencies.unit.test.ts`
 - File Bytes: 10140
-- Generated At: 2026-12-07T05:04:50.662Z
+- Generated At: 2026-12-08T20:42:21.272Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,14 @@ Unit tests for the C# dependency extraction module, validating correct detection
 - **Created:** 2025-12-10 during the `csharp.ts` refactoring to ensure the extracted module is test-backed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for C# dependency extraction module.
+
+Tests cover configuration references, Type.GetType() calls, type name
+literals, Hangfire job targets, and the lookup of the nearest configuration file.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

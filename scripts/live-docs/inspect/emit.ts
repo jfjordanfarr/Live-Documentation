@@ -30,6 +30,7 @@ import { resolveAnchorToSymbolName } from "./resolve";
 export interface NodeDescriptor {
   codePath: string;
   docPath?: string;
+  description?: string;
   symbols?: SymbolDescriptor[];
 }
 
@@ -73,11 +74,20 @@ export function describeNode(graph: LiveDocGraph, codePath: string, verbose: boo
 
   // In slim mode (default), omit symbol lists for compact output
   if (!verbose) {
-    return { codePath: file.codePath, docPath: file.docPath };
+    return {
+      codePath: file.codePath,
+      docPath: file.docPath,
+      ...(file.description !== undefined ? { description: file.description } : {})
+    };
   }
 
   const symbols = buildSymbolDescriptors(file);
-  return { codePath: file.codePath, docPath: file.docPath, symbols: symbols.length > 0 ? symbols : undefined };
+  return {
+    codePath: file.codePath,
+    docPath: file.docPath,
+    ...(file.description !== undefined ? { description: file.description } : {}),
+    symbols: symbols.length > 0 ? symbols : undefined
+  };
 }
 
 /**
@@ -356,6 +366,9 @@ export function emitNeighbourResult(
   }
   if (documents?.citedBy.length) {
     console.log(`Cited by: ${documents.citedBy.join(", ")}`);
+  }
+  if (verbose && file?.description) {
+    console.log(`Description:\n${file.description.split("\n").map((line) => `  ${line}`).join("\n")}`);
   }
 }
 

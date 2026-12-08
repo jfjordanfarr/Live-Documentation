@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/scopes.ts`
 - File Bytes: 5277
-- Generated At: 2026-12-07T05:04:55.810Z
+- Generated At: 2026-12-08T20:42:25.283Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,13 @@ The CLI finds named deck scopes by `bundle/scope`; callers can also supply anoth
 The disk-serving helpers came from the [October 6 lab](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-06.1.SUMMARIZED.md#turn-10). Custom scope names support browser/lab checks of concrete regressions, such as the warehouse Report scene used during the [October 13 competition work](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-2--recovered-owner-scope-reply), without relabeling them as one of the deck's fixed examples.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The scopes the layout lab works on, which are the still-picture deck's, and
+the built bundle each is drawn from, served to a browser straight from
+`dist/explorer` without a server process.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScopeRun` {#symbol-scoperun}

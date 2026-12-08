@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/graphFilesCore.ts`
 - File Bytes: 2763
-- Generated At: 2026-12-07T05:04:51.776Z
+- Generated At: 2026-12-08T20:42:22.084Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Pure host-driven Live Doc graph reading (`readLiveDocGraphWithHost`) and index w
 - Added on 2026-11-24 as Step 6 (Part 1) of [One Engine, Two Hosts](../../../../../layer-3/engine-and-hosts.mdmd.md), pairing with [`nodeOutputSink.ts`](../tooling/nodeOutputSink.ts.mdmd.md) and the Node facade in [`graphFiles.ts`](./graphFiles.ts.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure host-driven Live Doc graph reading and writing over an {@link OutputSink}
+(Step 6 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+
+Imports no `node:fs` and no Node disk host: `generatorCore.ts` calls these functions directly over `host.output`,
+while `graphFiles.ts` provides Node-defaulted facades (`readLiveDocGraph`, `writeLiveDocGraph`, `readEstateGraph`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `readLiveDocGraphWithHost` {#symbol-readlivedocgraphwithhost}

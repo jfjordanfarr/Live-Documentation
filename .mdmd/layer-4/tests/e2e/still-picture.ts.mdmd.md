@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/still-picture.ts`
 - File Bytes: 77145
-- Generated At: 2026-12-07T05:04:57.754Z
+- Generated At: 2026-12-08T20:42:26.950Z
 
 ## Authored
 ### Purpose
@@ -41,6 +41,25 @@ Since 2026-11-22 a reading costs about a quarter of what it did, and reads the s
 Since the evening of 2026-11-22 the reading's hit test looks past the wires' own drawing (`drawnAt`). It had asked the page for its topmost element at each of a wire's samples, to count a sample covered where that element belonged to a card not one of the wire's ends. That day every wire gained a band, an undrawn stroke along its route that takes the pointer, and the topmost element along a wire became its own band (5,914 of 5,976 samples of one picture): the reading could not see a card across a wire, and "no wire crosses a card it does not end at" could not fail. A returning connection's lace, which takes the pointer itself, had hidden a card the same way. The reading now takes the topmost element that is not in the wires' drawing, a card's own parts excepted, so it names what it looks past by where it stands and depends neither on a caller's selector nor on how the page stacks wires over cards. No picture of the deck's or the lanes case's has a crossing by the old rule or the new ([what was measured](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/gate-six-cases/README.md)); two made faults in the reference's spec hold it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The still-picture instrument.
+
+Quantized measures of one view in one state, each taken against the graph
+rather than against what the view chose to draw, so that no view can score
+by drawing less: the six tests of the deck, and the nine the owner's reading
+of the first scoreboard added (crossings, shared channels, flow, folder
+adjacency and legibility, symbols shown, hidden among drawn, churn, the
+tour). The deck that defines them, with the predictions written before this
+code existed, is `AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-01/Probes/still-picture-deck.md`.
+The pure geometry under the added measures is `still-picture-geometry.ts`.
+
+A fact is one reference in the Explorer's graph payload. The scope is a set
+of files; the facts in scope are the references with both ends in the set.
+A wire is legible when both endpoint rows and both file names sit inside the
+frame, uncovered, at a rendered font of at least {@link READING_PX}.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `READING_PX` {#symbol-reading_px}

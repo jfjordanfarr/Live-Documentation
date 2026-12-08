@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/c/rosetta/src/main.c`
 - Entry: program [`main`](#symbol-main)
 - File Bytes: 1170
-- Generated At: 2026-12-07T05:04:58.686Z
+- Generated At: 2026-12-08T20:42:27.685Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,14 @@ Entry point for the C Rosetta Stone fixture. Demonstrates #include and function 
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests C include directive and cross-file call detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Entry point for the Rosetta benchmark fixture.
+
+Demonstrates header includes and serves as the
+root node of the dependency graph.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `rosetta_main` {#symbol-rosetta_main}

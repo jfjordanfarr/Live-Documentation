@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/enginePath.ts`
 - File Bytes: 16733
-- Generated At: 2026-12-07T05:04:52.288Z
+- Generated At: 2026-12-08T20:42:22.413Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,18 @@ Pure, zero-Node-import path arithmetic (`basename`, `dirname`, `extname`, `isAbs
 - Added on 2026-11-24 as Step 9 of [One Engine, Two Hosts](../../../../../layer-3/engine-and-hosts.mdmd.md), replacing `node:path` across all 36 modules on the browser scan import graph and eliminating the final browser stand-in (`tests/page-scan/stand-ins/path.mjs`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure engine path arithmetic with zero Node imports (Step 9 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+
+Implements the POSIX path rules used across the engine and generator (`basename`, `dirname`, `extname`,
+`isAbsolute`, `join`, `normalize`, `relative`, `resolve`, `sep`, and `posix`) so the browser scanning page needs
+no `node:path` stand-in, while also handling Windows drive-letter (`C:\work\Shop`, `C:/work/Shop`) and UNC
+(`\\server\share\...`) workspace paths on the top-level functions so Node runs on Windows work identically.
+
+The `posix` namespace is strictly POSIX and never translates backslashes, matching `node:path.posix`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `sep` {#symbol-sep}

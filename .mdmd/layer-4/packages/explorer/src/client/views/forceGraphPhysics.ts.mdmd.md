@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.ts`
 - File Bytes: 73056
-- Generated At: 2026-12-08T04:17:14.494Z
+- Generated At: 2026-12-08T20:42:23.523Z
 
 ## Authored
 ### Purpose
@@ -39,6 +39,42 @@ Since 2026-11-06 a field may take a softness for each sphere, a share of the col
 Since 2026-11-07 a field may also take a mass for each sphere, one at the least: the motion moves a sphere by its force over its mass, and the field's stiffness reading counts each sphere's stiffness per unit of its mass, since what bounds the step is how fast a sphere can swing; gravity and the tether are still counted whole, which per unit of a heavy sphere's mass is more than enough. The forces are unchanged, so the picture still rests where they balance; without masses, or with every mass one, the motion is the one it was, to the last digit. A directory shell weighs the cube root of the files it holds ([`forceGraphLayout.ts`](forceGraphLayout.ts.mdmd.md)), so that the many contacts and wires of a large shell no longer split every tick ([the evidence](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-07/Screenshots/shell-faults/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The motion of the 3D Local Map, the same in the browser and headlessly: one field of forces, conservative when its
+repulsion is summed exactly, and a damped motion through it, which eases at a constant strength and stops when the
+spheres are still, judged by their motion. An evaluation of the field can be taken in steps, so that the page can
+spread one across animation frames and never hold the browser long enough to be offered its end (the owner, 2026-10-28).
+
+The field is the picture's forces written as one energy: a spring on each pulling link toward its rest length, the
+repulsion of every sphere on every other, a gravity toward the origin, an overlap penalty for spheres closer than their
+clearance, a tether pulling each sphere toward where it stood when the motion began, and, for the members of a hand or
+a plate of the structure layout, a lift holding each at its height in front of its hub (`FieldLift`, 2026-12-02). Its forces are the energy's slope, so every spring's pull is equal and opposite at its two ends
+and is aimed along the line between them as they stand. D3's own spring, which this replaces, shares a pull unequally
+by its ends' link counts and aims at where the spheres are about to be; a picture under it at a constant strength
+never stops moving (the easing probe of 2026-10-19, `AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-19/Probes/easing/README.md`).
+
+The repulsion is summed over every pair exactly when the field's `approximation` is zero, the oracle every faster sum is
+measured against; above zero it is summed through an octree by Barnes and Hut's approximation (`forceGraphOctree.ts`),
+which the 3D view of a large repository needs: on the T3 bundle of 2026-10-27, 21,720 spheres, one exact evaluation
+took 2.2 seconds and the first tick fifteen of them (`AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-27/Probes/t3-code/3d-startup.md`), and
+the owner decided on 2026-10-28 that an approximation may be the default with the exact sum kept as the oracle. The
+overlaps are found exactly either way. An approximated field is no longer exactly an energy's slope, and its forces
+jump where a cell's ratio crosses the opening threshold: at 0.9 and above most pictures measured never came to rest
+(`AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-28/Probes/approximation/README.md`).
+
+The motion is damped velocity Verlet with fixed elapsed time and drag per tick, subdivided when the field is stiff:
+no cooling schedule or velocity reset. The drag removes energy as time passes. The owner found
+this motion "quite natural" in the probe (2026-10-19, Turn 12 of that session) and asked for an easing that stops when
+the picture is still, "by its motion and not by a clock" (2026-10-18).
+
+The tether is what lets a large picture come to rest. Without it, a sphere attached to nothing, or a branch turning
+about its joint, drifts in a direction no force holds, pushed sideways by the lumps of the rest, for thousands of ticks
+on this repository; held to where it stood, it moves as far as the forces ask and stops (measured and chosen with the
+owner, 2026-10-21, Turns 4 and 5 of that session). Its rest is not the field's own: a picture that moves again is let a
+little further toward that, and the motion keeps a person's bearings by the same pull.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FieldSpring` {#symbol-fieldspring}

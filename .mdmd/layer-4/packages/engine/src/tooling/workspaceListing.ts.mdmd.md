@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceListing.ts`
 - File Bytes: 4084
-- Generated At: 2026-12-07T05:04:52.502Z
+- Generated At: 2026-12-08T20:42:22.569Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,26 @@ Answers a reader's two questions about other files, at once and without reading 
 - Names match as written on every machine, the engine's own rule of case. A path outside the workspace is nothing: the listing holds only the workspace.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What a reader may ask of the files a scan keeps without reading any of them: what lies at a path (a kept file, a
+folder that holds kept files, or nothing), and what a folder holds. Answered at once from the run's listing, the
+workspace-relative paths the scan keeps, so that a page, where asking the browser of a picked folder waits, answers a
+reader's probe as fast as a disk, and no reader sees a file the scan leaves out.
+
+Written 2026-11-22, the fourth step of the road to one engine for a page and a command line
+(`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Before, each reader asked Node's disk for itself (`statSync`,
+`fs.promises.stat`, `fs.promises.access`, `readdirSync`), and in a page the stand-ins had to hold the whole folder to
+answer. Root's ruling of that day: what a scan leaves out, no reader sees ("The list the user sees for ignore patterns
+is the source of truth for our software", the owner, 2026-11-21). Measured before any probe moved: on DNN's Library,
+this repository's 31 sample programs and its fixtures, and this repository itself with its `node_modules`, no
+reader's probe reached a file on the disk that the listing does not hold.
+
+A reader asks through `pathKind` and `folderChildren` (`workspaceProbes.ts`), handing the file index it was handed;
+the generator builds the listing on that index, beside the run's reads. Names are matched as written, whatever the
+machine: the engine's own rule of case.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FolderChildren` {#symbol-folderchildren}

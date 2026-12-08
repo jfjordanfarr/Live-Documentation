@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/headCheck.ts`
 - File Bytes: 17117
-- Generated At: 2026-12-07T05:04:55.369Z
+- Generated At: 2026-12-08T20:42:24.878Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,29 @@ The check at the head: the history's last step, replayed through every step from
 - The review's second pass found the passing-over too broad: a file whose doc alone was left out was passed over whole, though the history read its source, so a symbol the replay lost went unreported. Only a file whose source was left out is passed over now. The limit, said in `leftOutAtHead`'s comment: what is passed over comes from the history's own account of what its tree left out, so a fault of the tree's writer that drops an entry and reports it is passed over too, named with its reason; no weaker than the check before the whole change, which dropped such entries from both sides silently.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The check at the head: the history's last step, replayed through every
+step from its base, held to the graph read afresh from the Live Docs
+committed at the commit the history ends at.
+
+The two sides are read apart. The replayed side is the sequence's own: its
+shape, its rows and the texts its rows name. The committed side is read here
+straight from each committed doc as the doc reader gives it, field by field:
+a symbol's heading, anchor, kind, flags, type names and description; a
+dependency line's label, its qualifiers and the symbols taken; the entries,
+re-exported anchors, citing documents and authored block; and every link
+from the graph's resolved edges. None of it passes through the summary or
+the rows' reading of a summary (`summarizeGraph`, `rowsOfSummary`), nor
+through the hashes the texts are stored under. Until 2026-11-19 the rows'
+side ran the committed graph through those very functions, so that a fault
+in them would have been found on both sides alike.
+
+What the two sides still share is the doc reader (`readLiveDocGraph`), which
+read the generator's docs into the index every summary was made from and
+reads the committed docs here, and the meaning of the fields compared.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `committedLiveDocGraph` {#symbol-committedlivedocgraph}

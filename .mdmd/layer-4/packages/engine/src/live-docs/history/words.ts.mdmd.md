@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/words.ts`
 - File Bytes: 7392
-- Generated At: 2026-12-07T05:04:52.067Z
+- Generated At: 2026-12-08T20:42:22.270Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,30 @@ The history's third rung: the words store beside the sequence, each distinct tex
 - The module reads no file: the history command hands it the texts of the lens's text store, the static builder those of the store beside the sequence, so that the page can use it too.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The history's third rung: the words of each day, the texts the rows name by
+id, kept beside the sequence in a store of their own that a reader fetches
+a part of at a time.
+
+The rows (`rows.ts`) name a file's authored block and each symbol's
+description by the id of its text, or say that a doc stood whose words
+today's reader cannot read, or that none stood. The texts themselves would
+multiply the sequence's size several times over (the probe of 2026-11-18
+measured 1.5 to 2.7 MB gzipped inline against 0.7 MB stored once), and a
+page needs them only when a card shows words at a past moment. So each
+distinct text is written once, in the part of the store for the directory
+of the file that first names it there, and the parts are ordered by path
+and then by step, so that the successive versions of one file's words lie
+side by side and compress against each other. A reader asks for the part
+of the directory whose words it shows, `<folder>/<index>.json` by the
+index of the directory in {@link WordsHead.directories}.
+
+Nothing here reads a file: the history command reads the texts from the
+lens's text store and the static builder from the store beside the
+sequence, and both hand this module what they read.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WORDS_FORMAT` {#symbol-words_format}

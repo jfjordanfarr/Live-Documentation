@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/reader-sections.ts`
-- File Bytes: 2957
-- Generated At: 2026-12-07T05:04:53.111Z
+- File Bytes: 3292
+- Generated At: 2026-12-08T20:42:23.052Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ A Live Doc's authored block in the reader's order, pure. `authoredSections` cuts
 - Fences and headings are read by the renderer's own `fenceClosing` and `headingOf` from [markdown.ts](markdown.ts.mdmd.md), so that a `###` line inside a fence is code to both.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A Live Doc's authored block in the reader's order. The grammar keeps the block verbatim; its sections are its
+level-three headings, as the block a new doc starts with has them ("### Purpose", "### Notes") and as the docs'
+lint reads them. The reader shows Purpose above the generated facts and every other authored section after them,
+so that a long Notes no longer stands between a reader and the symbols and dependencies (the owner's choice,
+2026-10-30). Pure: the reader renders what this returns.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `AuthoredSection` {#symbol-authoredsection}
@@ -42,9 +51,17 @@ The authored sections in the reader's order: those above the generated facts and
 The authored block cut at its level-three headings, outside fences, as the reader's renderer reads them. Nothing
 is dropped or moved: the sections' markdown, joined with newlines, is the block.
 
-#### `readerOrder (function)` {#symbol-readerorder-function}
+#### `isPlaceholderPurpose` {#symbol-isplaceholderpurpose}
 - Type: function
 - Source: [source](../../../../../../packages/explorer/src/client/reader-sections.ts#L59)
+- Parameters: `section`: [`AuthoredSection`](#symbol-authoredsection)
+
+##### `isPlaceholderPurpose` — Summary
+True when an authored Purpose section holds only a generated pending placeholder or nothing.
+
+#### `readerOrder (function)` {#symbol-readerorder-function}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/reader-sections.ts#L65)
 - Returns: [`ReaderOrder`](#symbol-readerorder-interface)
 
 ##### `readerOrder (function)` — Summary

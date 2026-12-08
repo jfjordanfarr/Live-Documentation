@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/rosetta/src/helpers/helpers.go`
 - File Bytes: 1169
-- Generated At: 2026-12-07T05:04:59.412Z
+- Generated At: 2026-12-08T20:42:28.134Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,14 @@ Utility functions for the Go Rosetta Stone benchmark, providing formatting and s
 - Created 2026-01-15; see [2026-01-15.1.md](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-15/2026-01-15.1.md) for context.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Package helpers provides utility functions for the Rosetta benchmark fixture.
+
+Pure functions with no external dependencies - testing
+that adapters correctly identify leaf nodes in the graph.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Format` {#symbol-format}

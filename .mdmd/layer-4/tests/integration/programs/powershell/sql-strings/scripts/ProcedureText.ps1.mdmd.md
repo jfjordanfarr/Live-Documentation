@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/ProcedureText.ps1`
 - Entry: program
 - File Bytes: 1229
-- Generated At: 2026-12-07T05:04:59.597Z
+- Generated At: 2026-12-08T20:42:28.250Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,12 @@ A procedure's name as the text of a command the same function, or the script's o
 - Written on 2026-12-04 for the PowerShell reader's by-name position, modelled on the scripts of ScriptRunner's ActionPacks and Sitecore's docker images that the census read; nothing is copied from them; why, and the real places read by hand, are in [the census of that day](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md), asked for in [the day's record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A procedure's name as the text of a command a script sets to run a stored procedure: each must draw a line to the
+script that creates that procedure.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Get-Actions` {#symbol-get-actions}

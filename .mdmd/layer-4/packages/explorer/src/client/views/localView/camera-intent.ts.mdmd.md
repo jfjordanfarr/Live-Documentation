@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/camera-intent.ts`
 - File Bytes: 31203
-- Generated At: 2026-12-07T05:04:54.275Z
+- Generated At: 2026-12-08T20:42:24.003Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,22 @@ Since the night of 2026-11-19 it also holds the frame and the ease of a trial be
 Since 2026-11-21 it holds the frames of a third trial, Tuning's Step, what the camera frames after a step, which the root briefed after blind testers that day answered from a cut-off view: `stepWholeFrame` (the whole newcomer, the scale kept where it fits, else eased out just far enough, never past the same floor and never in) and `stepLinesFrame` (the frame Fit would give the newcomer and the cards its lines reach). `cutByEdge` and `cutPan` are the arithmetic of Cut Counted, the lever beside Step: a count of what a step opened at each edge that cuts it, and the pan a press on that count makes, to the nearest of those cards whole ([`cut-signs.ts`](cut-signs.ts.mdmd.md)). Their unit cases include the boxes the page drew for `live-docs/history`. [The step-framing pictures](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Screenshots/step-framing/README.md) are the evidence.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The 2D camera follows the intent a gesture declares (2026-11-19). A fresh subject (a link, a search choice, the first
+open) is an arrival, framed by Tuning's Arrival: at reading size and then, once the picture has settled and its rest
+has passed, eased back to the neighbours, the default since 2026-11-22 in the form that changes the cards' look at rest
+after the ease, and waiting on the person's pointer and focus ({@link arrivalReleased}); at reading size, as before
+that day; or on the neighbours at once. A step from inside the
+map (a cell pressed to pin its file, a directory's skin opened, a neighbour pinned from a card) is a climb: the camera
+keeps its scale and moves only as far as brings the newcomer into view. This module holds the arithmetic and the
+timing; the controller measures the page and moves the camera.
+
+Beside that, a trial for the owner's eye (Tuning → 2D Layout → Framing, Follows Pins; the owner's Turn 37 of the
+November 18 record): the camera follows the pinned set, newest first, until the person takes it by hand, and Fit
+gives the following back. Its frame ({@link pinsFrame}) and its ease ({@link framingEaseMs}) are here.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ARRIVAL_REST_S` {#symbol-arrival_rest_s}

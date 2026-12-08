@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/leave-out.ts`
 - Entry: command `live-docs:leave-out` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 9442
-- Generated At: 2026-12-07T05:04:55.958Z
+- Generated At: 2026-12-08T20:42:25.422Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,16 @@ CLI peer (`npm run live-docs:leave-out`) of the scanning page's one-list leave-o
 Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`) so agents and CLI users share the exact same one-list leave-out semantics and summary text as the browser page.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+CLI twin of the scanning page's one-list leave-out screen.
+
+Evaluates a workspace against the same {@link createLeaveOutSession} engine
+model as the browser scanning page, can seed from discovered `.gitignore` /
+`.tfignore` files or evidence-based folder proposals, explain why any path
+is kept or left out, save the resulting list, and emit plain text or JSON.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

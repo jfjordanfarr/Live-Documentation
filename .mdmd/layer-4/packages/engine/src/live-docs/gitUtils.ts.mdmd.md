@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/gitUtils.ts`
 - File Bytes: 3911
-- Generated At: 2026-12-07T05:04:51.745Z
+- Generated At: 2026-12-08T20:42:22.062Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,14 @@ Git-related utilities for Live Documentation: the files git marks as changed, fo
 - `listTrackedFiles()` lived here for one day (2026-10-16): discovery used it to keep a tracked file the root `.gitignore` would have dropped, until the same day's regeneration documented two nested agent worktrees and discovery moved to `git check-ignore` (`tooling/gitIgnored.ts`), which never reports a tracked file and needs no list of them ([Turn 3 of the October 16 record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-16/2026-10-16.1.record.md#turn-3)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Git-related utilities for Live Documentation.
+
+These utilities support the `--changed` flag in the generator CLI,
+detecting which files have been modified in the git working tree.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `detectChangedFiles` {#symbol-detectchangedfiles}

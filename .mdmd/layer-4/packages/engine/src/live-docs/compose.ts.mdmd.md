@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/compose.ts`
-- File Bytes: 42813
-- Generated At: 2026-12-07T05:04:51.547Z
+- File Bytes: 46390
+- Generated At: 2026-12-08T20:45:14.919Z
 
 ## Authored
 ### Purpose
@@ -24,11 +24,22 @@ Turns a source file's analysis into the document model: headings with unique anc
 - Every link built from a path goes through `linkTo`, which writes the relative path as a link's path (`encodeLinkPath`), so that a path holding a space, a parenthesis or a `#` opens in a markdown viewer and resolves in the graph. A section's body is lines: an item spanning several, a parameter description of many lines, is split into them, at a line or paragraph separator too, blank lines at its end go, and a lone surrogate or a control character other than a tab in prose is U+FFFD, so that no line of a doc holds what would make git take it for a binary file. `normalizeDocText` trims each line with `trimEnd`, which strips what `\s+$` did in linear time; the pattern took seconds on a long run of spaces followed by other text.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+From analysis to document: the resolution step of generation.
+
+A source file's analysis names symbols and dependencies. Composing turns
+them into what a Live Doc records: headings with unique anchors, links to
+the docs that declare the types a symbol uses, links to the docs of the
+files it depends on, and the documentation sections. The result is a
+{@link LiveDoc} fragment that `renderLiveDoc` writes out.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `computePublicSymbolHeadingInfo` {#symbol-computepublicsymbolheadinginfo}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L72)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L73)
 - Returns: [`PublicSymbolHeadingInfo`](./coreTypes.ts.mdmd.md#symbol-publicsymbolheadinginfo)[]
 - Parameters: `symbols`: [`PublicSymbolEntry`](./coreTypes.ts.mdmd.md#symbol-publicsymbolentry)[]
 
@@ -47,7 +58,7 @@ Array of heading info with display names and slugs
 
 #### `composeSymbolBlocks` {#symbol-composesymbolblocks}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L202)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L203)
 - Returns: [`SymbolBlock`](./document.ts.mdmd.md#symbol-symbolblock)[]
 
 ##### `composeSymbolBlocks` — Summary
@@ -62,9 +73,21 @@ Composes the `Public Symbols` section of a Live Doc.
 - `args.sourceRelativePath`: Workspace-relative source path, so a type declared in this file links within the doc.
 - `args.symbolIndex`: The workspace symbol index that resolves a type name to the doc that declares it.
 
+#### `composeDescription` {#symbol-composedescription}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L591)
+
+##### `composeDescription` — Summary
+Normalizes a file-level description extracted from source comments so that
+it survives the Live Doc grammar and UTF-8 serialization cleanly.
+
+When `rebase` is supplied, local relative Markdown links written relative to
+the source file's directory are rebased relative to the Live Doc's directory
+so they remain valid in exported Markdown, SlopCop audits, and the Explorer.
+
 #### `composeDependencies` {#symbol-composedependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L629)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L719)
 - Returns: [`Dependency`](./document.ts.mdmd.md#symbol-dependency)[]
 
 ##### `composeDependencies` — Summary
@@ -88,7 +111,7 @@ its own even when a source-observed dependency names the same file.
 
 #### `composeLeftUnlinked` {#symbol-composeleftunlinked}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L832)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L922)
 - Returns: [`LeftUnlinked`](./document.ts.mdmd.md#symbol-leftunlinked)[]
 
 ##### `composeLeftUnlinked` — Summary
@@ -101,7 +124,7 @@ every run. The words are the reader's constant, unchanged (2026-12-04).
 
 #### `composeCitedBy` {#symbol-composecitedby}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L851)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L941)
 - Returns: [`CitedBy`](./document.ts.mdmd.md#symbol-citedby)[]
 
 ##### `composeCitedBy` — Summary
@@ -118,7 +141,7 @@ engine's rule, `citingDocuments`.
 
 #### `composeEntries` {#symbol-composeentries}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L886)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L976)
 - Returns: [`Entry`](./document.ts.mdmd.md#symbol-entry)[]
 
 ##### `composeEntries` — Summary
@@ -148,7 +171,7 @@ no line here.
 
 #### `anchorReExports` {#symbol-anchorreexports}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L960)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L1050)
 
 ##### `anchorReExports` — Summary
 A file's re-exports in the order its doc writes them, by name, each with its anchor: its name's anchor, and where it
@@ -162,7 +185,7 @@ a re-export lands on the heading it names.
 
 #### `composeReExports` {#symbol-composereexports}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L971)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L1061)
 - Returns: [`ReExport`](./document.ts.mdmd.md#symbol-reexport)[]
 
 ##### `composeReExports` — Summary
@@ -213,6 +236,8 @@ uses that provider's actual indexed heading when the workspace index is present.
 - [`compareText`](../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)
 - [`githubSlugger.slug`](../tooling/githubSlugger.ts.mdmd.md#symbol-slug)
+- [`markdownLinks.linkPath`](../tooling/markdownLinks.ts.mdmd.md#symbol-linkpath)
+- [`markdownLinks.readMarkdownLinks`](../tooling/markdownLinks.ts.mdmd.md#symbol-readmarkdownlinks)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

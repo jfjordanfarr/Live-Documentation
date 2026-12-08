@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetSolutions.ts`
 - File Bytes: 7668
-- Generated At: 2026-12-07T05:04:50.926Z
+- Generated At: 2026-12-08T20:42:21.485Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,26 @@ The one reading of a Visual Studio solution file that every reader takes: which 
 Read once per scan, as `projectReach` reads the scan's projects, and cached on the file index. It reads the solution's own lines through `solutionProjects` (the solution adapter's parser) and every written path through `dotnetPaths`, as Windows would. The bound it serves was measured before it was built: on WebsitePanel's whole Subversion export, the solution told 557 of 557 proxies' services from their copies' ([the service-proxies probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md)). A project no solution lists counts as no listed project, so its files fall to the nearest solution above.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The solutions of a scan, read once and the same way by every reader: which solutions a file belongs to, and what a
+solution holds.
+
+A solution file (`.sln`, or the XML `.slnx`) is text that lists the projects of one system, as a project file's
+`ProjectReference` lists what a project stands on. The one reading (2026-12-04, the fourth milestone of the
+service-proxies record, `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md`):
+
+- *A file belongs to the solutions that list its project*: whatever a solution lists, a `.csproj`, `.vbproj`,
+  `.sqlproj` or any other project file, or a Web Site project listed by its folder. A file's project is the nearest
+  folder at or above its own that holds a project file of any kind or is a listed Web Site folder.
+- *A file in no listed project belongs to the nearest solution file above its folder*, every solution file of that
+  folder when it holds several. That is where a script that stands in no project, or a project no solution lists,
+  belongs.
+
+Paths a solution writes are read as Windows reads them, through `dotnetPaths`; a project it lists that the scan does
+not hold is not one of its projects here; solution folders name no file and are not read (`solutionProjects`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Solution` {#symbol-solution}

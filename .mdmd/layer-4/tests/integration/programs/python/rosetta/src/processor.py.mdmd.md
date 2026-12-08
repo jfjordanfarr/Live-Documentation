@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/rosetta/src/processor.py`
 - File Bytes: 1801
-- Generated At: 2026-12-07T05:04:59.668Z
+- Generated At: 2026-12-08T20:42:28.314Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ Core processing logic for the Python Rosetta Stone fixture. Exercises various im
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests Python's from-import and import-as patterns.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Core processing logic for the Rosetta benchmark fixture.
+
+This module exercises multiple import patterns:
+- Module import: `import models as Models`
+- Selective imports: `from helpers import format_value, sum_values`
+- Type hints: `from types import ProcessorConfig`
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DEFAULT_CONFIG` {#symbol-default_config}

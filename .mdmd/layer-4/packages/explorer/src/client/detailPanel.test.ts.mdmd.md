@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/detailPanel.test.ts`
-- File Bytes: 4165
-- Generated At: 2026-12-08T04:51:32.781Z
+- File Bytes: 7502
+- Generated At: 2026-12-08T20:42:22.620Z
 
 ## Authored
 ### Purpose
@@ -24,8 +24,13 @@ _No public symbols detected_
 ### Dependencies
 - [`document.SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock) (type-only)
 - [`document.renderSymbolBlocks`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-rendersymbolblocks)
+- [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`detailPanel.inspectedSymbolHtml`](./detailPanel.ts.mdmd.md#symbol-inspectedsymbolhtml)
+- [`detailPanel.renderDocumentation`](./detailPanel.ts.mdmd.md#symbol-renderdocumentation)
 - [`detailPanel.unreadLinesRow`](./detailPanel.ts.mdmd.md#symbol-unreadlinesrow)
 - [`markdown.renderMarkdown`](./markdown.ts.mdmd.md#symbol-rendermarkdown)
+- [`reader-links.ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext) (type-only)
+- [`card-reading.purposeOf`](./views/localView/card-reading.ts.mdmd.md#symbol-purposeof)
+- [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

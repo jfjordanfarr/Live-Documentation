@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/powershell.ts`
 - File Bytes: 119753
-- Generated At: 2026-12-07T05:04:51.209Z
+- Generated At: 2026-12-08T20:42:21.654Z
 
 ## Authored
 ### Purpose
@@ -34,6 +34,108 @@ The PowerShell adapter: parses `.ps1`, `.psm1` and `.psd1` with the engine's own
 - Since 2026-12-04 `Invoke-DbaQuery -Query 'name' -CommandType StoredProcedure` names a procedure as a command's text does, a name of either position created by nothing of the scan is kept as written ([the census, section 10](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md#10-a-procedures-name-kept-where-the-code-says-it-runs-one)), and a string joined with `+` is read once, whole, a variable in it a hole (section 11). The shared reading of SQL in a string no longer reads English: the 72 false lines a deployment module's test names drew are gone (section 9).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+PowerShell adapter: functions with their comment-based help, classes and
+enums, what a module publishes, the files and modules a script or module
+loads, and what a module manifest names, read with the engine's own build
+of the tree-sitter PowerShell grammar (`grammars/powershell`).
+
+A file's symbols are the functions, filters and workflows it defines,
+nested ones included, under the name as written (`script:Get-Thing` keeps
+its scope), at the line and column of the keyword, and the classes and
+enums it defines, at theirs. A class's constructors and methods are not
+functions. A file that calls `Export-ModuleMember` publishes only the
+functions its `-Function` patterns match, by PowerShell's wildcards and
+without regard to case. One whose `Export-ModuleMember` the grammar could
+not read in full, or names a pattern that is not written out (`-Function
+$names`, a sub-expression), narrows nothing: a misreading shows private
+functions rather than hiding public ones. Classes and enums are not
+narrowed: a script reaches them through `using module`, which
+`Export-ModuleMember` does not govern.
+
+Comment-based help is found where PowerShell looks for it: the comment
+block immediately before the `function` keyword, with at most one blank
+line between; then each comment block at the start of the body; then the
+block before the closing brace. A block is help when every line outside a
+section is blank and every section keyword is one PowerShell knows, and its
+`.SYNOPSIS`, `.DESCRIPTION` and `.PARAMETER` sections become the summary,
+remarks and parameters, each parameter under the spelling the function
+declares. The other sections are read past.
+
+Dependencies are dot-sources, `Import-Module`'s module names, `using
+module`, `#requires -Modules` and scripts run by their path, all imports. A
+path is resolved to a file of the workspace when the text alone fixes it: a
+string or a bare word written out, in which `$PSScriptRoot` stands for the
+file's directory and against which a relative path is resolved, as if the
+script ran from where it lies; a `Join-Path` of such; a variable the file
+assigns once, at its own level, from such; or a loop that dot-sources each
+file a `Get-ChildItem` of such a folder lists. A module path may name a
+`.psm1`, a `.psd1`, or a directory holding the module of its name; a script
+dot-sourced or run by a path no file is so named by is the path's `.ps1`, as
+PowerShell tries it, and a relative path beside both, `./build` with `build`
+and `build.ps1`, is the `.ps1`, as Windows runs it. Each name
+in a path is found among the workspace's files as Windows finds it, without
+regard to case. A module named rather than pathed, a path a string writes
+with a variable no assignment fixes, and a path outside the workspace keep
+their text as the specifier; a path built any other way is not read. A
+module named through a variable the text fixes so, `$m = 'Pester'` then
+`Import-Module $m`, keeps the name it is assigned, and a loop over names
+written out, `foreach ($m in 'A', 'B') { Import-Module $m }`, keeps each.
+
+A call to a function another file defines is a dependency on that file,
+carrying the function's name, by the rule measured on 2026-11-19, "loaded,
+else unique" ({@link calledFiles}): every PowerShell file of the workspace
+is read once, for the functions it defines at its own level and what it
+loads. A `.ps1` is the program's entry unless running it would do nothing,
+its own level only defining things and setting up its scope; a module is
+not.
+
+A `.psd1` whose table has a `RootModule` (or `ModuleToProcess`, its older
+name), a `ModuleVersion` or a `FunctionsToExport` is a module manifest: the
+module, named by the file's stem, is its one symbol; the modules and scripts
+its root module, `NestedModules`, `ScriptsToProcess` and
+`RequiredModules` name are its dependencies, each linked to the file it
+names from the manifest's folder when the workspace holds it, and otherwise
+kept by name, as `name@version` when a module specification writes a
+`RequiredVersion` or a `ModuleVersion`; its root module is the file it
+declares as a `module` entry; and each function its `FunctionsToExport`
+names is offered from the one file of the module that defines it, as a
+barrel re-exports. Any other `.psd1` is a data file, of which nothing is
+read.
+
+A PowerShell script is joined to a procedure, table or view when a string
+of its own holds SQL with a verb naming it (`sqlDependencies`), read by the
+function the C# reader shares (`sqlStringObjects` in `openings.ts`): a
+variable or sub-expression in the string is a hole, never resolved, and a
+name it touches is no name. A name no script declares draws nothing. A bare
+name, a string that only is a procedure's name, is read in one place, the
+C# reader's by-name position: a PowerShell script is joined to a stored
+procedure when the procedure's name, whole, is a command's text
+(`$cmd.CommandText = 'usp_X'`) where the same function, or the script's own
+level, sets a command to run a stored procedure, or is the query of
+`Invoke-DbaQuery -CommandType StoredProcedure` (`procedureTexts`, bound by
+`procedureByName`; AI-Agent-Workspace/AgentSessionHistory/2026/12/
+2026-12-04/Probes/sql-naming-census/README.md); such a name nothing of the
+scan is called is kept as written, for a map of several scans to match. A
+string joined with `+` is read once, whole, a variable in it a hole. The
+shared reading takes a string as SQL only where it holds a statement where
+a statement begins, or a query's fragment. Anywhere else a bare name is
+not read: measured on 2026-12-03, such strings in real scripts are allowed
+values, comparisons and test expectations (AI-Agent-Workspace/
+AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
+README.md, sections 13 and 14).
+
+A file's text is taken through the engine's one reading step
+(`sourceText.ts`), the workspace's other PowerShell files' too. A
+dot-source or import whose path the text does not fix, and no loop reads,
+draws nothing and is said as a notice, as is a path built with `Join-Path`
+or a variable that names no file of the workspace.
+
+The rules are measured against PowerShell's own parser, whose record of
+each PowerShell fixture is `expected/powershell-ast.json`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `analyzePowerShellSource` {#symbol-analyzepowershellsource}

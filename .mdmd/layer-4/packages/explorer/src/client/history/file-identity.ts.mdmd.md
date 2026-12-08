@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/file-identity.ts`
 - File Bytes: 3954
-- Generated At: 2026-12-07T05:04:52.633Z
+- Generated At: 2026-12-08T20:42:22.671Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Give a file from the displayed history a portable identity that search, pins, ev
 Created for the [November 1 review and authorized repairs](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/Summarized/2026-11-01.1.SUMMARIZED.md#turn-2): GraphStore existed in the displayed pre-removal snapshot but search offered only today's files. Identity follows the engine's existing lifetime-aware path walk. A shared historical reference is checked against its named snapshot before entering the selection lookup; it never adds a file to today's canonical graph. Historical snapshots provide counts and relationships, not old symbol names or prose.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Portable identities for files that exist in the history but not in today's bundle. A surviving file keeps today's
+ordinary id. A past-only file is anchored to its creation (or the known base), so its renames share one identity and
+a later file at the same path is distinct. The engine's lifetime-aware walk is the authority; these helpers add no
+source facts to the sequence. Introduced for the November 1 review's unsearchable GraphStore files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `historicalOrigin` {#symbol-historicalorigin}

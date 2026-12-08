@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/page-scan/fixtures.ts`
 - File Bytes: 1358
-- Generated At: 2026-12-07T05:05:00.101Z
+- Generated At: 2026-12-08T20:42:28.590Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,15 @@ The folders the check scans: every sample program under `tests/integration/progr
 - All of them, and not a chosen few, at the owner's word in the same turn: "exploring a wide variety of possibility space enabled (forced, really) more parsimonious and simple design to accommodate the ability to measure and detect honestly in more contexts." The 45 folders ran in about two and a half minutes at one worker on 2026-11-21.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The folders the standing check scans in the page and under Node: every sample program
+(`tests/integration/programs/<language>/<program>`) and every fixture (`tests/integration/fixtures/<fixture>`), so
+that every reader the engine registers reads files of its own language somewhere in the set, and a sample added later
+joins the check by being added. `fixtures.test.ts` holds that every reader is reached, and names which fixture
+reaches which.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PageScanFixture` {#symbol-pagescanfixture}

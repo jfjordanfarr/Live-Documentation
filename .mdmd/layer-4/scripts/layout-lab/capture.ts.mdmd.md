@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/capture.ts`
 - File Bytes: 55904
-- Generated At: 2026-12-08T06:50:51.794Z
+- Generated At: 2026-12-08T20:42:25.169Z
 
 ## Authored
 ### Purpose
@@ -50,6 +50,16 @@ Since 2026-11-15 ([November 15, Turn 1](../../../../AI-Agent-Workspace/AgentSess
 Since 2026-11-22 the capture makes each kind of change to the page once for the whole picture. Two readings need the page changed first: a "more" or "read the whole file" control is read while shown, and a chip's own box while aligned to its line's start. Each was changed, read and put back where the walk met it, card by card, and every such write made the next read recompute the map: on the repository's pictures of 114 and 132 cards the capture took 21 and 22 s where the page had been drawn in 5. Now the controls the walk will meet are found first, in its own order, shown together, read and hidden again, and the chips likewise; the capture takes 6 to 7 s there and reads what it read, compared whole on the four deck scopes on one page back to back, the fonts merely listed in another order ([what was measured](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/gate-six-cases/README.md)). The natural widths and the probes had been read together since they were written, for the same reason.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The layout lab's capture of a Local Map scope: everything the card model
+needs to size every card at any width, read once from the built page in a
+browser. Text is prepared with Pretext inside the page, where the canvas
+knows the fonts, and serialized; the card model lays it out again in node.
+The capture also records what the page itself showed, the truth the lab's
+model is held to.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CaptureUnconnected` {#symbol-captureunconnected}

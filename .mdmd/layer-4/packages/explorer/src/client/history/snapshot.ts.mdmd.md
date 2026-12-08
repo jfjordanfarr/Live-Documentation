@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/snapshot.ts`
 - File Bytes: 2870
-- Generated At: 2026-12-07T05:04:52.703Z
+- Generated At: 2026-12-08T20:42:22.728Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,19 @@ A shape of the history (the engine's `Shape` at one step) as the 3D Local Map's 
 - Since 2026-10-22 a bundle's link says which way it runs (`direction`); a moment's links are all `cites`, since the sequence carries what the files' words linked to and not yet the documents that cited them ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#related-documents-run-both-ways-a-docs-cited-by-section-is-generated-from-the-documents-own-links-recorded-2026-10-22)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A shape of the history as the 3D Local Map's graph payload: a node per file
+with its archetype and its symbol count, a link per directed edge with its
+count, and nothing the sequence does not carry. The docs of that commit are
+not in the bundle, so a node has no symbol names, no doc path and no
+dependency lines; the view sizes it by the count and labels it by the count.
+Its related documents are the links its authored words made then
+({@link relatedDocLinksOf}), drawn as today's Related Docs are.
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `snapshotGraphOf` {#symbol-snapshotgraphof}

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/cli-twin.test.ts`
-- File Bytes: 30752
-- Generated At: 2026-12-08T16:23:01.531Z
+- File Bytes: 31630
+- Generated At: 2026-12-08T20:42:27.375Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,16 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`).
 Until 2026-11-27 the cases copied the estate whole and leaned on the `obj` folders a working copy of it held, which git ignores and which the C# editor extension's design-time builds keep beside every project: in a fresh checkout the rule `obj/` left nothing out, the first case failed, and the second case's "no `/obj/` path kept" held by default. The copy now leaves build output out (`BUILD_OUTPUT` of [fixture.ts](../../../scripts/oracle/fixture.ts.mdmd.md)) and writes its own `obj` beside two projects, a generated C# source among it, so that every case reads the same files wherever it runs: the first holds that `obj/` takes exactly those two folders, and the second fails when `obj/` is taken from its list (seen 2026-11-27). The measurements: [two unsound tests](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/two-unsound-tests/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Integration tests for the CLI twins of the scanning page and direct stored-form (`.fpk`) commands:
+1. `scripts/live-docs/leave-out.ts` (one-list leave-out preview, proposals, explanations, JSON & text output)
+2. `scripts/live-docs/generate.ts` (`--leave-out`, `--ignore-case`/`--case-sensitive`, `--stored-form`, `--stored-form-only`)
+3. `scripts/live-docs/visualize-static.ts` (`--from-stored-form` directly from an `.fpk` binary without markdown Live Docs)
+4. `scripts/live-docs/inspect.ts` & `scripts/live-docs/link.ts` (`--from-stored-form` parity with markdown Live Docs)
+5. `scripts/live-docs/export-markdown.ts` (single-file and whole-directory Markdown export + Section 9 path-safety refusals)
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetPaths.ts`
 - File Bytes: 4632
-- Generated At: 2026-12-07T05:04:50.902Z
+- Generated At: 2026-12-08T20:42:21.467Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,22 @@ Resolves a path written in a .NET Framework file (a directive, a project referen
 - The file index is what discovery found, so a file that git ignores or the configuration excludes is never linked; before, a disk probe could link to it, and the link led to no doc.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Paths written in .NET Framework files, resolved the way Windows reads them.
+
+.NET Framework runs on Windows, whose file system does not tell `Web.config`
+from `web.config`. A project file, a directive or a solution written there may
+name a file in any case, and the build succeeds. Asking the disk for that
+spelling gives a different answer on Linux than on Windows, and on Windows
+gives back the spelling asked for rather than the file's own. So these readers
+never ask the disk: a written path is looked up in the list of the workspace's
+files, its exact spelling first, then the one file whose path matches without
+regard to case. Two files that match only that way are a fault Windows would
+not allow; no link is drawn to either. The link is written in the file's true
+spelling.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WorkspacePathLookup` {#symbol-workspacepathlookup}

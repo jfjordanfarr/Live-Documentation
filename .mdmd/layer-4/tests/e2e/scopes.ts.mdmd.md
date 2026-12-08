@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/scopes.ts`
 - File Bytes: 2483
-- Generated At: 2026-12-07T05:04:57.632Z
+- Generated At: 2026-12-08T20:42:26.848Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,13 @@ The still-picture deck's scopes, defined once and shared with the layout lab so 
 The repository's five files and chain of four, the estate's five and chain, each with its bundle's base, its subject for the single views and, where it has one, its journey question or its chain. Moved out of `still-picture.spec.ts` on 2026-10-06 when the lab needed them.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The still-picture deck's scopes: the named sets of files whose references
+among themselves are the facts in scope, shared with the layout lab so that
+both instruments measure the same pictures.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DeckScope` {#symbol-deckscope}

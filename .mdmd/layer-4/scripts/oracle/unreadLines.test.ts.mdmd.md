@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `scripts/oracle/unreadLines.test.ts`
 - File Bytes: 16377
-- Generated At: 2026-12-07T05:04:56.282Z
+- Generated At: 2026-12-08T20:42:25.719Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,23 @@ Holds the readers to say what they could not read: the lines a grammar could not
 - **Members too**, since the evening of 2026-12-04: a reproduction may list the members it declares (read by hand and by Roslyn), each drawn or on a line said unread, and the runs of unread lines in order and apart. log4net's `RollingFileAppender.cs` had lost eleven methods with no unread line, since the grammar paired a `try {` and its `} finally` across two `#if !NETCF` otherwise than any build does; and `SmtpAppender.cs`'s unread lines first came out of order, a section inside another being written over after the one around it, which the stored form refused.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The readers held to say what they could not read (2026-12-04). Two properties, each against an oracle that shares
+nothing with the grammars: the plain-text count of a file's declarations (`declarations.ts`, beside this), and C#
+the compiler's own parser takes whole (each reproduction below was parsed by Roslyn with no error, by the census's
+`roslyn-declarations.cs`).
+
+- **Nothing silently missing.** Every type a C# file's text declares is drawn, or its line is among the lines the
+  doc says its reader could not read. Held over the reproductions and over every C# file of this repository's
+  samples, so that a file the grammar cannot read is never shown as one that declares nothing.
+- **C# read whole.** A reproduction of each cause the census found, read with no line unread and every declared type
+  drawn: held to the readers' ledger of known differences (`knownDifferences.ts`), each cause not yet mended listed
+  there.
+
+The census, its numbers and its causes: `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

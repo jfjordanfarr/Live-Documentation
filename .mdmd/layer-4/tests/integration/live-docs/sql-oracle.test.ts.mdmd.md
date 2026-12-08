@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/sql-oracle.test.ts`
 - File Bytes: 4587
-- Generated At: 2026-12-07T05:04:58.604Z
+- Generated At: 2026-12-08T20:42:27.626Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,25 @@ The SQL reader held to Microsoft's T-SQL parser, without .NET: over every fixtur
 - Since 2026-11-21 a third fixture, `fixtures/sql-schemas`, holds one table name in two schemas, named by one part from modules of each, from a module's DDL and executed string, a trigger and a loose script, and by `SisterDb..Orders`; the comparison binds each as T-SQL documents. Its register's one entry is a trigger, a kind the reader gives no symbol ([the account](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-gathering/sql-findings.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The SQL reader, held to Microsoft's T-SQL parser. For every fixture that
+carries `expected/sql-scriptdom.json`, written by `npm run oracle:sql --
+<fixture> --write` at development time, the SQL adapter reads the files the
+record covers as the generator has it read them, and `sql-compare.ts` sets
+what it reports beside what ScriptDom said: the objects each script creates,
+at their lines, and the dependency lines each file's doc should carry.
+Nothing here runs .NET.
+
+The record names every `.sql` file it was parsed from with a digest, and a
+fixture whose SQL files are new, gone or changed since fails until the
+record is written again, so that no file of a fixture goes ungraded.
+
+Where they disagree the disagreement is listed, in words, and the list must
+equal the register below exactly: a miss mended, or a new one, fails the
+test until the register says so.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

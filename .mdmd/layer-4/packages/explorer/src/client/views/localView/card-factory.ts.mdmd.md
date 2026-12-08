@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
 - File Bytes: 94171
-- Generated At: 2026-12-08T04:51:33.899Z
+- Generated At: 2026-12-08T20:42:24.038Z
 
 ## Authored
 ### Purpose
@@ -50,6 +50,15 @@ Since 2026-11-18 ([the red case run down to its cause, after Turn 18](../../../.
 Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-23)) the node-level hubs stand at the height of the file's name, the middle of its first line, at every look, and are drawn as large as the look's controls, no taller than a line of the name, as a row's dot is (the stylesheet: `.symbol-anchor.hub` in view-shared.css and `--hub-scale` in reading.css). The line is read from the page at render, since a name of one line shares its line with the room the node's controls keep and a longer name does not (`standHubs` in branch-renderer.ts writes `--hub-y` on the card's wrapper, by `hubLine` of [wire-gathering.ts](wire-gathering.ts.mdmd.md), which the layout lab's card model shares). The nominal card the Flow shape is priced on keeps its hub half way down: moved to the name, it changed the shape the price chooses for `scripts/live-docs` to the one Width Cost at nought gives, a change of the layout that is the owner's to choose. They had stood half way down the card at a dot's reading size at every zoom, so that in the owner's picture of the estate's cycle a line's end sat level with App.config's row `Estate.Payments.PaymentService`, a row that carries no link at all, and read as that row's pin. The placement takes a hub's drawing back as it takes a dot's (`laidOutBox` in branch-renderer.ts), so the layout reads the same pins at every look, and a growing card's hubs keep their place (reading.css).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Build Local Map cards and symbol sections from their presentation values and named actions.
+
+The controller owns navigation and live state; this module owns the card DOM,
+accessible controls, and their event wiring. The branch stage keeps wrappers
+across renders while replacing each card from current presentation values.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CardPresentation` {#symbol-cardpresentation}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeGrammars.ts`
 - File Bytes: 2329
-- Generated At: 2026-12-07T05:04:52.451Z
+- Generated At: 2026-12-08T20:42:22.524Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,17 @@ Implements `GrammarHost` (`workspaceFiles.ts`) for Node by reading `web-tree-sit
 - Reads the engine's own patched build directly via `fs.promises.readFile` and rethrows machine failures (`throwIfMachineFailure`) rather than falling back silently to an unpatched bundled grammar.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The Node host's provider of tree-sitter WebAssembly bytes ({@link GrammarHost}): reads the `web-tree-sitter` runtime
+and each language's `.wasm` grammar from disk, preferring the engine's own patched build under
+`packages/engine/grammars/<name>/` over `@vscode/tree-sitter-wasm`.
+
+Written 2026-11-24 for Step 7 of the road to one engine for a page and a command line
+(`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Keeps Node path resolution (`__dirname`, `require.resolve`)
+and disk reads (`node:fs/promises`) completely out of `adapters/treeSitter.ts` and out of the browser scan bundle.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `NODE_GRAMMAR_HOST` {#symbol-node_grammar_host}

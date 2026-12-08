@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- File Bytes: 78780
-- Generated At: 2026-12-07T05:04:54.349Z
+- File Bytes: 78871
+- Generated At: 2026-12-08T20:42:24.066Z
 
 ## Authored
 ### Purpose
@@ -133,6 +133,14 @@ and step, mostly in the same pieces.
 ##### `markFirstPin` — Summary
 Write the pin depths for a card whose rows were just ordered, and its held name's lines at the overview band, whose
 room they bound, from the card's last reading: no layout is read.
+
+#### `purposeOf` {#symbol-purposeof}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1230)
+- Parameters: `file`: [`GraphFile`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile)
+
+##### `purposeOf` — Summary
+Empty generated placeholders are not a file description. Falls back to the file's extracted top-level docstring when authored Purpose is absent or placeholder.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -147,6 +155,7 @@ room they bound, from the card's last reading: no layout is read.
 - [`reader-links.ReaderLinkContext`](../../reader-links.ts.mdmd.md#symbol-readerlinkcontext) (type-only)
 - [`reader-links.createReaderLinkHandler`](../../reader-links.ts.mdmd.md#symbol-createreaderlinkhandler)
 - [`reader-sections.authoredSections`](../../reader-sections.ts.mdmd.md#symbol-authoredsections)
+- [`reader-sections.isPlaceholderPurpose`](../../reader-sections.ts.mdmd.md#symbol-isplaceholderpurpose)
 - [`reading-state.ReadingChoice`](../../reading-state.ts.mdmd.md#symbol-readingchoice) (type-only)
 - [`reading-state.descriptionIsOpen`](../../reading-state.ts.mdmd.md#symbol-descriptionisopen)
 - [`types.InspectionTarget`](../../types.ts.mdmd.md#symbol-inspectiontarget) (type-only)

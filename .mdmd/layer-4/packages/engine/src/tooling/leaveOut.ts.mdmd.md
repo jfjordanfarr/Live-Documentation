@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/leaveOut.ts`
 - File Bytes: 37165
-- Generated At: 2026-12-07T05:04:52.366Z
+- Generated At: 2026-12-08T20:42:22.462Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,54 @@ Decides what a scan leaves out by one list of patterns the person sees, read as 
 - Not known from a listing: `.git/info/exclude`, a person's global excludes file, and git's keeping of a file it tracks beneath an ignored folder; nor TFVC's global exclusion list, which a server sends.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What a scan leaves out, decided on a folder's listing before anything is
+read, by one list of patterns the person sees: the function both hosts
+share, the command line over a disk and a page over a folder a person
+picked. It reads nothing and imports nothing of Node: it is given the list's
+text, whether its names match without regard to case, and the folders the
+tool itself writes to, and answers for each path whether it is kept, or left
+out and by which line of the list.
+
+**The list is the truth.** It is read as one `.gitignore` at the top of the
+scanned folder, by git's own rules, ported from git's `dir.c` and
+`wildmatch.c` (git 2.56) and held to `git check-ignore` by
+`leaveOut.oracle.test.ts`: `#` begins a comment; trailing spaces are dropped
+unless escaped; `!` negates; a trailing `/` matches folders only; a pattern
+with no other slash matches a name at any depth, any other is anchored at the
+top; `*` and `?` stop at `/`, `**` crosses it at a segment's edge, `[...]`
+is a class; the last matching line wins. **A folder left out is left out
+whole**: it is not entered, and a `!` line keeps nothing beneath it ("It is
+not possible to re-include a file if a parent directory of that file is
+excluded"); where a `!` line could have named something there, the folder's
+answer carries a note with the line. Two things stand outside the list,
+shown and never scanned: a version control's own folder and the tool's own
+output.
+
+**Ignore files are sources, taken into the list** when the person chooses
+(the owner, 2026-11-21: "use (replace current ignore pattern in browser
+window), integrate (add to current ignore pattern in browser window), or
+ignore"). {@link fromGitignores} rewrites a folder's `.gitignore` files as
+lines of the one list that decide as the files did in place, held to git by
+`leaveOut.oracle.test.ts`; {@link fromTfignores} rewrites `.tfignore` files
+by TFVC's rules as Microsoft's open-source client implements them, held to
+that client's recorded verdicts by `leaveOut.tfvc.test.ts`. What a rewrite
+cannot carry is said, never dropped in silence.
+
+**Proposals, never applied in silence.** {@link proposeLines} reads a
+listing for what its folders are (build output beside a project file, NuGet's
+packages, node's packages) and proposes lines naming them, for the person to
+take into the list or not.
+
+Origin: the owner's ask of 2026-11-21 for "a good solid way to create ignore
+patterns on what they scan, before they scan it", their model of that
+evening ("The list the user sees for ignore patterns is the source of truth
+for our software, and we can take that in from other ignore patterns as
+needed"), and the design of one engine with two hosts
+(`.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `IgnoreFileText` {#symbol-ignorefiletext}

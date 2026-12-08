@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/inspect/history.ts`
 - File Bytes: 19703
-- Generated At: 2026-12-07T05:04:55.942Z
+- Generated At: 2026-12-08T20:42:25.407Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,20 @@ Since 2026-10-22 ([Turn 8 of the October 21 session](../../../../../AI-Agent-Wor
 Since 2026-11-19 ([the Windows and command-line probe's second leg](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/windows-and-cli/README.md#second-leg-november-19)) a question finds the file it names at that commit in any case, by `fileNamedAt`, as today's questions do: the name as spelled first, then the one file that differs by case alone; two that do are named back, and a name no file answers to is still said not to have existed. `codePathOf`, which reads a doc's path as its file's, moved here from `inspect.ts` and reads the docs folder and suffix in any case.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the inspect CLI answers from the history: a file at a commit, the walk
+from the entries of a commit, and what changed between two commits, in text
+and JSON, read from `<docsRoot>/history/history.json` (the plan's C9).
+
+Every answer says in its first line, or in its `answeredFrom` field, what it
+comes from: the walk and what changed between two commits from the shape
+alone, files, their archetypes, symbol counts, entry marks and wires; a
+file at a commit and the links between two files or two symbols, since
+2026-11-19, from the rows that day's docs listed, which the history carries
+so that a command prints whatever the page can show of a moment.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HistoryRefusal` {#symbol-historyrefusal}

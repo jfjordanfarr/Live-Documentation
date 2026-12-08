@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/fixtures/include-dirs/src/app/main.cpp`
 - Entry: program [`main`](#symbol-main)
 - File Bytes: 531
-- Generated At: 2026-12-07T05:04:58.013Z
+- Generated At: 2026-12-08T20:42:27.153Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,13 @@ The fixture's program: three quoted includes found three different ways (a sibli
 - Part of the include-directories fixture written 2026-10-16 to tell the include rules apart against the compiler ([the probe](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-16/Probes/include-rules/README.md)); `tests/integration/live-docs/include-dirs.test.ts` keeps the chosen rule to it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The program. Each quoted include is found a different way: util.hpp beside
+this file, core/engine.hpp through -I include, src/shared/log.hpp through
+-I . (the workspace root). README.md lists what each resolution rule makes of them.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `main` {#symbol-main}

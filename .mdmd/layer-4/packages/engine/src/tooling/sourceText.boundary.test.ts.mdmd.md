@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/sourceText.boundary.test.ts`
 - File Bytes: 18755
-- Generated At: 2026-12-07T05:04:52.478Z
+- Generated At: 2026-12-08T20:42:22.545Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,17 @@ Holds the rule that a failure of the machine's (a failed system call: too many o
 - A failure collected and thrown later (`compilerPaths` in `json.ts`, the folder walk in `discovery.ts`) is not seen as a catch round a read, since its `try` calls a callback; those are held by their own cases.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A failure of the machine's (a failed system call: too many open files, a full disk, a permission refused) is never
+read as a property of a file: every catch round a read or a probe of a file or a folder hands what it caught to
+`throwIfMachineFailure` (`sourceText.ts`) or throws it again, so that it reaches the generator's per-file catch,
+which names the file, and a history worker publishes nothing made with it. Twenty-two catches were mended so on
+2026-11-20, after an independent review found files silently missing from published summaries; four were named by a
+test, and a catch written later would have been named by none. This test reads the product's sources with
+TypeScript's own parser and holds every such catch, the next one written among them.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

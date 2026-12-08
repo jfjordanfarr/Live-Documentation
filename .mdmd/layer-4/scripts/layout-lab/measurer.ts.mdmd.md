@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/measurer.ts`
 - File Bytes: 13745
-- Generated At: 2026-12-07T05:04:55.756Z
+- Generated At: 2026-12-08T20:42:25.239Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,16 @@ A card's note on returning connections counts what the page counts since 2026-11
 A reference end with no row of its own, no symbol or one the card does not list, stands where the page's `getAnchor` falls back: the offering end on the card's outbound hub, which no disclosure hides, and the using end on the Internals row's dot, which the disclosure hides with the row. Until 2026-11-16 the measurer took both for the hub, so it counted a return at a card whose Internals the page hides and drew a returning-connections line the page did not: `core.ts` stood 20 px taller in the lab than on the page in two pictures of the first fewest-returns round ([Turn 5 of the November 15 record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-5)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The scene's measurer made from a capture: answers the layout's questions
+about every card's width and height, every pin and every label, by the
+card model, so a layout runs with no page at all. Each card shows what the
+page would show it under the exploration being laid out: its rows in the
+order the layout chose, the rows no pin needs hidden as the page hides
+them, and the notes under it regenerated from the exploration.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MeasurerOptions` {#symbol-measureroptions}

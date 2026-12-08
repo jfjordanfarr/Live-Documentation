@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/cli.ts`
 - File Bytes: 13256
-- Generated At: 2026-12-07T05:04:55.870Z
+- Generated At: 2026-12-08T20:42:25.338Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,15 @@ What the Live Docs commands share at their edge: the version each prints, read f
 - Since 2026-11-20 whether the folder lies in no repository is the engine's one answer, `liesInNoRepository`, which discovery asks too: the copy kept here followed links and read no `GIT_DIR`, so with a stale one a run said both that the folder lay in no repository and, from discovery, that git could not be asked. The warning now carries git's own reason, from `gitIgnores`, and says that a file the repository tracks may be left out by the `.gitignore` read in git's place; the note says that a repository within the folder judges its own files ([the seventh round](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/README.md#several-clones-in-one-scan-and-the-machines-failures-the-seventh-round)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What every Live Docs command shares at its edge: the version it prints, read
+from the manifest of the package that does its work; the folder a person ran
+it from, which every path they type is taken from; the configuration it
+reads; how it ends, with a refused argument said on one line and a pointer to
+its help; and a quiet end when the reader closes the pipe.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `invocationFolder` {#symbol-invocationfolder}

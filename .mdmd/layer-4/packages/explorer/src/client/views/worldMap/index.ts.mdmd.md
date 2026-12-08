@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/index.ts`
 - File Bytes: 6682
-- Generated At: 2026-12-07T22:16:47.207Z
+- Generated At: 2026-12-08T20:42:24.642Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,12 @@ The World Map view's door: reads the bundle's board text, refuses it with a note
 - Written on 2026-09-28 when the World Map landed ([Turn 46](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/09/Summarized/2026-09-27.1.SUMMARIZED.md#turn-46)), the board probe's rendering ported onto real data. The parse, lint and join are the calls `npm run live-docs:board` makes, so what the page draws is what the command prints. The view is created once and rendered once; `dispose` empties the root.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The World Map view: a board, read from the bundle's board text and the graph,
+drawn as pieces with doors, wires between them and tinted regions.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `OpenedDoor` {#symbol-openeddoor}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/solution.ts`
 - File Bytes: 3322
-- Generated At: 2026-12-07T05:04:51.369Z
+- Generated At: 2026-12-08T20:42:21.766Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,19 @@ Reads a Visual Studio solution (`.sln`, and the XML `.slnx`) and links it to the
 - Written on November 19, 2026, when a cold run found every `.sln` doc empty ([the .NET gaps probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/dotnet-gaps/README.md)). Its project lists agree with `dotnet sln list`, the SDK's own parser, on DNN Platform, mojoPortal and the estate.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Visual Studio solutions (`.sln`, and the XML `.slnx`): the projects a
+solution gathers.
+
+A solution's dependencies are the projects it names, linked to their project
+files, found in any case as Windows reads them (see `dotnetPaths`), or kept
+by the project's name when the file is not in the scan, as a project
+reference is. Solution folders group projects in Visual Studio's tree and
+name no file, so they are not read. Configurations, platforms and the items
+a solution folder lists are not dependencies.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `solutionProjects` {#symbol-solutionprojects}

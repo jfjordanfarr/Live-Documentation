@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/depot/internal/audit/audit.go`
 - File Bytes: 319
-- Generated At: 2026-12-07T05:04:59.386Z
+- Generated At: 2026-12-08T20:42:28.116Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ The audit package of the depot sample program: switches logging on in its `init`
 - The target of the blank import in `cmd/depot/main.go`; a blank import depends on the whole package, here this one file.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Package audit logs what the depot does; importing it for its init is enough to switch logging on.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `enabled` {#symbol-enabled}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/codec.ts`
 - File Bytes: 19529
-- Generated At: 2026-12-07T05:04:51.816Z
+- Generated At: 2026-12-08T20:42:22.111Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,14 @@ Between the sequence's file and its meaning: an interner for paths and archetype
 - Since 2026-11-19 ([Turn 37 of November 18](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-37)) it carries the rows of format 3 (`rows.ts`): every name the rows use, a heading, an anchor, a kind, a role, a type, a label, interned once in a third table; each tuple's elements left out from its end where they are their defaults; a symbol named in a step by its file's path id and its anchor's name id, so a step decodes on its own. The shape's encoders take only the shape's tables (`ShapeInterners`), so that their callers need not know the names. Decoding the rows is stateless, like decoding the shape: `rowsChangeAt` decodes any step without a replay.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Between the sequence's file and its meaning: shapes and changes named by
+path, as the derivation and the readers think of them, and the tuples of
+`history.json`, which name every path and archetype by its index in a table
+written once.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Interner` {#symbol-interner}

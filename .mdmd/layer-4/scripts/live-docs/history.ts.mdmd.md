@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/history.ts`
 - Entry: command `live-docs:history` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 12632
-- Generated At: 2026-12-07T05:04:55.887Z
+- Generated At: 2026-12-08T20:42:25.359Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,14 @@
 - Since the evening of 2026-11-20 ([the decision](../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#a-worker-summarizes-one-commit-unless-asked-to-keep-going-recorded-2026-11-20)) `--keep-workers` lets a worker go on from one commit to the next, as every worker did for most of that day; off by default, since a summary may then depend on the worker for a file nested hundreds of levels deep, and its help says it is not for a history that is kept. Its summaries are kept under a lens of their own. After that change's review, the same evening, the closing line says on every run whose lens keeps workers that its summaries were made so (`KEPT_WORKERS`), a run that regenerates nothing included, since the pool's own line is said only where it regenerates; with `--json` the words go to stderr.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Live Documentation history CLI: a repository's history regenerated under
+one lens and written as one sequence beside the graph index.
+
+Usage: npm run live-docs:history -- [options]
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.xmldoc.ts`
 - File Bytes: 20779
-- Generated At: 2026-12-07T05:04:50.836Z
+- Generated At: 2026-12-08T20:42:21.414Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,15 @@ Parses C# XML documentation comments (`///` lines) into structured `SymbolDocume
 - **Companion Tests:** See [csharp.xmldoc.unit.test.ts](./csharp.xmldoc.unit.test.ts.mdmd.md) for 70 unit tests.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+C# XML documentation parsing module.
+
+Parses XML documentation comments (/// style) commonly found in C# code into
+structured SymbolDocumentation objects. Handles all standard XML doc tags
+including <summary>, <param>, <returns>, <exception>, <example>, <see>, etc.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RECOGNIZED_DOC_TAGS` {#symbol-recognized_doc_tags}

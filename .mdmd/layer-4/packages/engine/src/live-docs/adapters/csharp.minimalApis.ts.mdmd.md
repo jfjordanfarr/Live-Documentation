@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.minimalApis.ts`
 - File Bytes: 51875
-- Generated At: 2026-12-07T05:04:50.693Z
+- Generated At: 2026-12-08T20:42:21.298Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,18 @@ Extracts and composes ASP.NET Core Minimal API routes (`MapGet`/`MapPost`/etc. +
 - Added on `2026-12-06` as part of the "Third Way" endpoint architecture ([Third Way probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Probes/third-way-endpoints/README.md)), replacing duplicate synthetic endpoint rows while composing extension-method `MapGroup` prefixes across call sites (`72/72` Bitwarden Minimal API & SignalR registrations composed with `0` false positives).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure syntax-tree reader and whole-scan route composer for ASP.NET Core Minimal API and SignalR registrations.
+
+A Minimal API file rarely holds its whole URL in one place: a host calls `endpoints.MapGroup("/leases")`, hands the
+group to an extension method `MapLeaseEndpoints(this RouteGroupBuilder group)`, and that method registers
+`group.MapGet("active", ...)`. {@link readEndpointFacts} reads one C# syntax tree into raw registrations, group
+mounts and group-method declarations without guessing across files; {@link composeEndpoints} joins them across a
+scan so every route carries its full path, dropping anything whose prefix or verb is not a plain string literal or
+whose mount target is missing or ambiguous.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `EndpointPrefix` {#symbol-endpointprefix}

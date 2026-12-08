@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/coreConstants.ts`
-- File Bytes: 1548
-- Generated At: 2026-12-07T05:04:51.563Z
+- File Bytes: 1567
+- Generated At: 2026-12-08T20:42:21.902Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,15 @@ Central repository of file extension constants for Live Documentation. Defines w
 - `.inl` joined the implementation extensions on 2026-10-16 with the C and C++ adapter's registration, so an inline file under a sample root is code and not an asset.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Constants for Live Documentation file extension handling.
+
+These constants define which file extensions are supported by the
+TypeScript AST parser, which are treated as implementation code,
+and which extensions are tried during module resolution.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SUPPORTED_SCRIPT_EXTENSIONS` {#symbol-supported_script_extensions}

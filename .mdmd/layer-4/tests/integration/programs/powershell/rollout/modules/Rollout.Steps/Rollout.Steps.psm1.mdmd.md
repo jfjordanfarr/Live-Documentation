@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/powershell/rollout/modules/Rollout.Steps/Rollout.Steps.psm1`
 - Entry: module of [`tests/integration/programs/powershell/rollout/modules/Rollout.Steps/Rollout.Steps.psd1`](./Rollout.Steps.psd1.mdmd.md)
 - File Bytes: 1682
-- Generated At: 2026-12-07T05:04:59.547Z
+- Generated At: 2026-12-08T20:42:28.218Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ The module that plans the steps of a rollout and runs them: makes a step, plans 
 - Exports five functions with `Export-ModuleMember` and a bare-word list, keeping the nested `Get-StepAction` and `Get-StepCount` private; its help stands above a keyword, first in a body and last in a body; `Select-PendingStep` is a filter. The bundled grammar could not read the bare-word list, so until the engine built its own grammar on 2026-10-16 the adapter narrowed nothing here and documented the two private functions, a miss the oracle measured; now it publishes the five. The root module of `Rollout.Steps.psd1`, which declares it a `module` entry.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Plans the steps of a rollout and runs them.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `New-RolloutStep` {#symbol-new-rolloutstep}

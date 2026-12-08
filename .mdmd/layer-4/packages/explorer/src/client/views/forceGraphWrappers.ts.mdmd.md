@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphWrappers.ts`
 - File Bytes: 22655
-- Generated At: 2026-12-07T05:04:53.937Z
+- Generated At: 2026-12-08T20:45:16.645Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,26 @@ Since 2026-11-05 (experiment 2, [Turn 11 of the November 5 record](../../../../.
 Since the second round of 2026-11-06 a `GroupShape` carries its body's radius, the margin its hull pads by, whether it is veiled and how many files it holds, and a `BodyUnit` its depth, its bubble and whether it is veiled ([the evidence](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-06/Screenshots/shell-leaves/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Wrappers in the 3D Local Map, the experiment behind the tuning's Group Wrappers (2026-11-05): a padded hull drawn over
+many files the picture does not show, so that they read as one shape a click can pop open and the files then fill.
+The owner proposed a mesh "which shrink-wraps the shape of the cluster it engulfs" on November 4 ([Turn 16 of the
+November 3 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-03/2026-11-03.1.record.md#turn-16--november-4))
+and asked to push it forward on November 5 ([Turn 10](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-05/2026-11-05.1.record.md#turn-10)).
+Two things are wrapped: every disconnected group the picture shows only by its seed, its wrapper centred on the seed,
+and, since experiment 2 of that day, the directory shells inside the groups it shows in part (`forceGraphShells.ts`),
+each a body of its own. Both are drawn over a phantom packing of their files inside a body sized by their count, not
+over a layout: experiment 1 laid every wrapped group out hidden, which cost a second and a half before this
+repository's first picture, and the owner's correction of Turn 11 asked for wrappers inside the connected structure.
+
+A convex hull bridges the hollows between members: it is an outer envelope, not a concave shrink-wrap. It encloses
+every member's sphere padded by `padding`, each sphere stood in for by a geodesic polyhedron whose inscribed sphere is
+the padded sphere, so that the hull of the polyhedra holds the spheres whole.
+
+Pure-function module: no DOM, no GPU. The page draws and picks what these functions build.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `GROUP_WRAPPERS` {#symbol-group_wrappers}

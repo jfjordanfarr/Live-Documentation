@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/format.ts`
 - File Bytes: 15485
-- Generated At: 2026-12-07T05:04:51.843Z
+- Generated At: 2026-12-08T20:42:22.130Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,39 @@ The format of `history.json`, the sequence a repository's history is read into u
 - The step's rows fields name a symbol by its file's path id and its anchor's name id, rather than by an id given at birth as the probe of 2026-11-18 proposed: a step then decodes on its own, as the shape's steps do, which `changeAt` and every reader that walks the steps rely on.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The format of `history.json`: a repository's history read under one lens,
+as the history command writes it and the CLI and the Explorer read it.
+
+The sequence is the shape of the graph over time: every file with its
+archetype, its symbol count and whether it is an entry, every directed
+file-to-file edge with its count, and every link from a file's authored
+words to a document that stood then, at the first sampled change in full
+and then as one delta per later change. Paths and archetypes are interned
+once, and every tuple names them by their index. Every 256 steps a keyframe
+repeats the snapshot whole, so that a seek is the nearest keyframe plus at
+most 255 deltas. Version 2 (2026-10-20) added where each file's authored
+words pointed, when the lens began to keep each change's authored words
+instead of discarding them.
+
+Version 3 (2026-11-19) adds the second rung beside the shape, so that a
+moment can be drawn in 2D as fully as today (the owner, 2026-11-18: "all
+three rungs ... we should"): every file's public symbols in the doc's order
+with their kinds, flags and type references, its dependency lines, entries,
+re-exported anchors and citing documents, each reference and line with the
+file and symbol it resolved to, and its words by the id of their text in
+the words store beside the sequence (the third rung). Names of symbols,
+kinds, labels and the rest are interned once in a third table. A step
+carries the symbols gone, changed, born and reordered by their anchors,
+and a file's lines whole where they changed; a keyframe repeats the rows
+whole. A consumer that reads only the shape reads it as before.
+
+Nothing here is ever committed: two clones' histories differ, so the
+sequence lives beside the graph index under the docs root and is derived
+again on demand.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HISTORY_FORMAT` {#symbol-history_format}

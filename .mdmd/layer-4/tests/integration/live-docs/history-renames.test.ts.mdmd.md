@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-renames.test.ts`
 - File Bytes: 3996
-- Generated At: 2026-12-07T05:04:58.386Z
+- Generated At: 2026-12-08T20:42:27.436Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,16 @@ The directory-rename rule over this repository's own history: the three package 
 - A shallow clone, or one without the commits, is skipped with its reason said in the test's note and on the console, never passed; CI checks out the whole history (`fetch-depth: 0`) so that the test runs there.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The directory-rename rule over this repository's own history: the three
+package renames of September 2026, read by hand on 2026-10-16 as whole
+renames, and two merges into a directory that already stood, which are
+deaths of the merged directory and never its rename. Git's own
+`diff --name-status -M50%` and its trees at each commit are the input; the
+expectation is the hand reading, not the rule's output.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/estate.test.ts`
 - File Bytes: 10437
-- Generated At: 2026-12-07T05:04:58.336Z
+- Generated At: 2026-12-08T20:42:27.392Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,15 @@ The estate sample scanned as seven things against the estate scanned once, which
 - Its scans run under the product's default configuration since 2026-10-22; until then they named the oracle's fixture globs, which equalled it ([Turn 8 of the October 21 session](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-21/2026-10-21.1.record.md#turn-8)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The estate scanned as seven things against the estate scanned once: the
+probe of the World Map's first ticket (AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-09/Probes/two-scans.md),
+kept as a test. Each thing's folder is scanned alone, the scans are read as
+the board names them and merged into the estate's graph, and the wires the
+board draws are compared with the one-scan build's, wire by wire.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

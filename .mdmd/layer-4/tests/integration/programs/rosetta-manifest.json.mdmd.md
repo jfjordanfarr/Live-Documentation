@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rosetta-manifest.json`
 - File Bytes: 7455
-- Generated At: 2026-12-07T05:04:59.677Z
+- Generated At: 2026-12-08T20:42:28.323Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,7 @@ Catalog of the eight Rosetta sample programs: their common roles and relationshi
 #### `schema` {#symbol-schema}
 - Type: key
 
-#### `description` {#symbol-description}
+#### `description (key)` {#symbol-description}
 - Type: key
 
 #### `tiers` {#symbol-tiers}

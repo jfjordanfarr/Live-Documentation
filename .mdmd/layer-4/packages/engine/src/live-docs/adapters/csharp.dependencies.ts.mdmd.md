@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.dependencies.ts`
 - File Bytes: 10144
-- Generated At: 2026-12-07T05:04:50.655Z
+- Generated At: 2026-12-08T20:42:21.267Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,19 @@ Extracts dependencies from C# source files, including `using` directives, config
 - Since 2026-11-21 its patterns run over the file's text with every comment the syntax tree finds written over in spaces ([the comment guard](./commentGuard.test.ts.mdmd.md)): until then a key, a type or a job a comment named was read, `ConfigurationManager.AppSettings["EditContentImage"]` behind `//` among them, and a type a `<see cref="…"/>` named. On DNN 70 C# file pairs the compiler does not bind are gone and 16 it binds are no longer drawn, each found before only in a documentation comment while the compiler binds it through an inherited member or a member's type, which the reader does not read ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The C# dependencies no compiler sees.
+
+The C# adapter resolves type names through the syntax tree. This module covers
+the patterns that reach outside the language: configuration keys read through
+`ConfigurationManager` and `IConfiguration`, WCF client endpoint names, types
+named in string literals for reflection, and Hangfire job targets. Its
+patterns run over the file's text with every comment the syntax tree finds
+written over in spaces, so that a commented-out key, type or job is not
+read (the comment guard of 2026-11-21, `commentGuard.test.ts`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ConfigReference` {#symbol-configreference}

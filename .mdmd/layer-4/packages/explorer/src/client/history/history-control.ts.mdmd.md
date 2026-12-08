@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/history-control.ts`
 - File Bytes: 25240
-- Generated At: 2026-12-07T05:04:52.645Z
+- Generated At: 2026-12-08T20:42:22.682Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,29 @@ Since 2026-11-11 ([Turn 6 of the November 10 record](../../../../../../../AI-Age
 Back and Forward can require an asynchronously loaded historical selection. Restoration waits for that sequence before validating retained identities, stays a replacement of the existing browser-history entry while it waits, and yields to a newer navigation. This fixes the [November 1 reload-and-Back journey](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-01/2026-11-01.1.record.md#turn-2), where a cleared present-day page otherwise dropped its past-only pin before loading the evidence needed to recognize it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The history control of the 3D Local Map: the scrubber along the bottom and
+the step panel beside the picture, over the sequence the bundle carries
+(the change-over-time plan's C4, 2026-10-18). The sequence is fetched only
+when the control is first opened or an address names a commit, so that a
+page without history is no slower. The control owns the cursor over the
+sequence; a move of the thumb materializes the step and hands the view the
+moment with the renames from the one shown before, at energy zero while the
+thumb drags and at the tuning's energy when it rests (a settle of the
+standing picture when the drag ended where it placed it). The last step is
+today: there the view draws today's docs and the address carries no commit.
+
+The step panel can be hidden, by its own button or the scrubber's toggle,
+while the scrubber stays; the choice holds while the history is open, and an
+opened history shows the panel again (2026-10-30). It is not in the address.
+
+The ticks come from the engine's `ticksFor` for today's pins, followed
+through the renames; the tray is told, for each pin, when its thing does not
+stand at the moment shown. Leaving 3D returns the picture to today and
+closes the control.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HistoryControlOptions` {#symbol-historycontroloptions}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/sourceText.ts`
 - File Bytes: 7088
-- Generated At: 2026-12-07T05:04:52.486Z
+- Generated At: 2026-12-08T20:42:22.552Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,39 @@ The one reading step for a source file's text: a byte-order mark decides (UTF-8,
 - The decoders are the platform's (`TextDecoder`); the test holds them to PowerShell 7's `Get-Content` where PowerShell is installed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The one reading step for a source file's text: every language reader takes
+a file's characters from here, so that a file is read by one rule, whatever
+the tool that saved it, and a run can say which rule read it.
+
+Written 2026-11-19, after a cold run on Windows-shaped code found SQL and C#
+saved as UTF-16 (as SQL Server Management Studio and Visual Studio save
+them) giving no symbols and no warning, and Windows-1252 text garbled
+silently, each reader having opened its own file as UTF-8. The rule, in
+order:
+
+1. A byte-order mark decides: UTF-8, UTF-16 little-endian or big-endian.
+   The mark is not part of the text.
+2. UTF-16 without a mark is recognised only where it is certain: an even
+   number of bytes, every character in it between U+0001 and U+00FF, so
+   that one byte of every pair is zero and the other is not. No text in a
+   one-byte encoding holds a zero byte in every other place. A file with a
+   character above U+00FF and no mark is not guessed at: the guess would
+   weigh the frequency of zero bytes, and a wrong guess reads a file as
+   nonsense.
+3. Bytes that are valid UTF-8 and hold no zero byte are UTF-8.
+4. Bytes that are not valid UTF-8 and hold no zero byte and no control
+   character but tab, line feed, vertical tab, form feed, carriage return
+   and the end-of-file mark (0x1A) are Windows-1252, what Windows
+   PowerShell 5.1 and the older Windows editors write by default.
+5. Anything else is not text this step knows: not read, and named.
+
+The decoders are the platform's own (`TextDecoder`); a test holds the
+results to PowerShell 7's `Get-Content` with the encoding Windows itself
+would use.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SourceTextReading` {#symbol-sourcetextreading}

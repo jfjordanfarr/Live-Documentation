@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/fixtures/sql-schemas/archive.ListOrders.sql`
 - Entry: opening [`archive.ListOrders`](#symbol-archivelistorders)
 - File Bytes: 220
-- Generated At: 2026-12-07T05:04:58.245Z
+- Generated At: 2026-12-08T20:42:27.305Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ An archive procedure's one-part names: `Orders` binds to `archive.Orders`, its o
 - Written on 2026-11-21 ([the account](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-gathering/sql-findings.md)) after an independent review found that the SQL reader linked a one-part name to an object of that name in every schema, and read `SisterDb..Orders` as a linked server's name. Each answer here is T-SQL's order of binding as Microsoft documents it, applied to the parts and modules ScriptDom reads.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+In an archive procedure, Orders is archive.Orders, and Customers, which archive does not hold, is dbo.Customers.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `archive.ListOrders` {#symbol-archivelistorders}

@@ -6,7 +6,7 @@
 - Code Path: `scripts/oracle/csharp-compare.ts`
 - Entry: command `oracle:csharp` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 32439
-- Generated At: 2026-12-07T05:04:56.128Z
+- Generated At: 2026-12-08T20:42:25.585Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,43 @@ Grades the C# reader on a whole folder against the C# compiler's own binding: `n
 - Since the same day the kept record names every file it was compiled from, the C# files and the project files its references come from, with a digest ([`sources.ts`](./sources.ts.mdmd.md)), and a kept record that differs from the folder as it stands is refused, naming the files, until it is written again. An independent review's second pass found that the grader graded only the files its record listed, so a file added to a fixture was graded by no one.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Grades the C# reader on a whole folder against the C# compiler's own binding.
+
+`csharp-compiler.cs` (Roslyn, run by `dotnet run`) builds one compilation for each project of the folder, each
+referencing the compilations of the projects it references, binds every simple name, and records each file-to-file
+edge a source symbol makes. A project's references are MSBuild's evaluation of it (`dotnet msbuild
+-getItem:ProjectReference`, `msbuildProjectReferences`); where MSBuild cannot evaluate a project, as on Linux for an
+old-style web project whose Visual Studio targets the .NET SDK does not ship, its references are its XML's
+`<ProjectReference>` elements, read by System.Xml with every condition taken as met, and the report says which
+projects were read which way. The C# adapter reads the same files as the generator has it read them, every file of
+the folder its index. The two are then set side by side:
+
+  edges       a C# file and another it depends on: the compiler's, by a type or only a member, against the adapter's
+              dependency lines that name another C# file of the folder;
+  ours only   by cause: a namesake (the compiler bound a name the target declares to another file's type); an edge
+              that rests on a reference under a condition the default configuration does not meet (the target's
+              project is reached by the project's XML elements and not by MSBuild's evaluation, as mojoPortal's
+              references for each database are); and the rest;
+  references  every reference a project's XML holds under a condition MSBuild's default configuration does not
+              meet, counted as a class of its own, since the reader reads every condition's reference as real;
+  documentation  the C# file pairs a documentation comment's `cref` names, as the compiler resolves it, split into
+              those the code binds as well and those only the author's word makes, and those the adapter draws; and
+              each reference the reader links set beside the compiler's, declaration by declaration, a reference
+              within its own file as any other, every one they part on classed by its cause.
+
+Without framework references a name reached only through a framework type does not bind, so the compiler's column
+undercounts, as the November 19 probe measured. It prints figures, and every disagreement with `--detail`, and exits
+0: the list is the measurement. A folder that keeps `expected/csharp-compiler.json` is read from it without .NET;
+`--write` keeps the compiler's record there.
+
+Usage:
+  npm run oracle:csharp -- <folder> [--detail] [--json]
+  npm run oracle:csharp -- <fixture> --write
+  npm run oracle:csharp -- <folder> --signatures <file>   (every signature type as the compiler binds it; no report)
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CompilerRecord` {#symbol-compilerrecord}

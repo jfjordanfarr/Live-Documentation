@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/symbol-highlight.test.ts`
 - File Bytes: 17097
-- Generated At: 2026-12-07T05:04:54.834Z
+- Generated At: 2026-12-08T20:42:24.437Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Unit tests for symbol highlight computation. Covers edge-symbol matching, `__int
 Created during Dev Day 50 (12/19). Tests `computeSymbolHighlight()` with various subgraph configurations to ensure correct related symbol/edge/node set computation without DOM involvement.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for symbol-highlight pure computation functions.
+
+Tests cover the logic for computing which symbols, edges, and nodes
+should be highlighted when a symbol is hovered or pinned.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

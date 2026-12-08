@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/versionControl.ts`
 - File Bytes: 6138
-- Generated At: 2026-12-07T05:04:52.045Z
+- Generated At: 2026-12-08T20:42:22.257Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,25 @@ The seam between the history command and a version control: where the mainline e
 - Since 2026-11-20 ([the record of that day](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/history-rebuild-fast/README.md)) a working tree can be brought to another change at a new folder (`WorkingTree.bringTo`), holding exactly what `workingTree` writes there, and says whether it was (`broughtForward`), for the history's workers that live across changes.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The seam between the history command and a version control: the little the
+command needs of one, so that git is its first implementation and not its
+assumption (the plan's C13, the owner's question of 2026-10-17 whether the
+machinery of change can be "sufficiently decoupled from the source control
+mechanism that we can aim to support TFS and other versioning systems'
+change formats later").
+
+Six things and nothing more: where the mainline ends and whether the copy
+holds all of it; the mainline's changes, oldest first; the changes a tag
+names; a working tree at a change, removed after; what happened between
+two changes, the renames the version control infers and the files whose
+content changed in place; and where the repository is kept, which the
+processes that write trees are handed (since 2026-11-20). Every path is
+relative to the workspace. Nothing here reaches a remote or asks for
+credentials.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MainlineChange` {#symbol-mainlinechange}

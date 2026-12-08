@@ -16,7 +16,7 @@
 - Entry: opening [`dbo.OnlyAProcedure`](#symbol-dboonlyaprocedure)
 - Entry: opening [`dbo.Sales_by_Year`](#symbol-dbosales_by_year)
 - File Bytes: 742
-- Generated At: 2026-12-07T05:04:58.829Z
+- Generated At: 2026-12-08T20:42:27.802Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,12 @@ Creates an object for every name a designer file of the fixture holds where no r
 - Written on 2026-12-04 by builder `designers`, asked for in [the day's record, turn 1](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1): the owner shows the tool on .NET Framework code where requests reach SQL Server through designer files, and the census of that day found 137 places naming the database in designer files no reader read. [The measurement](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/designer-files/README.md) tells how the forms were read on real files and what an independent review broke.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+An object for each name the designer files hold where no rule reads a database object's name: a line to this
+script from a designer file is a trap read.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `dbo.CommentedProc` {#symbol-dbocommentedproc}

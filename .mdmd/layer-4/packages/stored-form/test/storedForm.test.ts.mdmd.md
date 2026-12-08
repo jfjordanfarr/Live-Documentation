@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.test.ts`
-- File Bytes: 53189
-- Generated At: 2026-12-08T16:03:33.368Z
+- File Bytes: 57747
+- Generated At: 2026-12-08T20:42:25.053Z
 
 ## Authored
 ### Purpose

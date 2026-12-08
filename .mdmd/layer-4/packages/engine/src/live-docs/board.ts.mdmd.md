@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/board.ts`
 - File Bytes: 17474
-- Generated At: 2026-12-07T05:04:51.453Z
+- Generated At: 2026-12-08T20:42:21.821Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,22 @@ The grammar of a board, the one markdown file in which a person declares an esta
 - Measured by `board.test.ts`: one full board byte for byte, the empty placeholders, seven refusals and twelve lint faults on one board.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The grammar of a board.
+
+A board is the text a person writes about an estate: the things on it, what
+each one is and where its docs come from, what it holds, the doors it
+promises, the connections no scan can see, how each kind is drawn, and where
+each thing sits. It is a markdown file in the Live Doc family, and this
+module is the only place that knows its shape: {@link renderBoard} writes a
+{@link Board} out and {@link parseBoard} reads one back, refusing anything the
+grammar does not describe, and the two are inverses as `renderLiveDoc` and
+`parseLiveDoc` are. The strict sections carry no `LIVE-DOC` markers, because
+a person writes them; {@link lintBoard} checks what the grammar alone cannot.
+Nothing here reads the docs: `boardGraph.ts` joins a board to the graph.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Board` {#symbol-board}

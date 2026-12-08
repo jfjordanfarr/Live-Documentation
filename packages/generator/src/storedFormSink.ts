@@ -303,6 +303,10 @@ export function liveDocToStoredFile(
     file.fileBytes = doc.fileBytes;
   }
 
+  if (doc.description !== undefined && doc.description.trim() !== "") {
+    file.description = doc.description;
+  }
+
   return file;
 }
 

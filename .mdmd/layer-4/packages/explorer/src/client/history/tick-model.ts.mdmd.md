@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/tick-model.ts`
 - File Bytes: 12758
-- Generated At: 2026-12-07T05:04:52.737Z
+- Generated At: 2026-12-08T20:42:22.754Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,38 @@ The ticks of the history's scrubber as one pure function: from every step's date
 - Since 2026-10-22 ([Turn 10 of the October 21 session](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-21/2026-10-21.1.record.md#turn-10)), when the axis by date became the default, `stepAtPosition` takes a `reach`: by date a step within it of the position is the one meant when it is the nearer, so that a click on a tick lands on it although the pixel under the pointer reads a hair before its instant; beyond reach the step before a gap still holds. Without it a click on a tick by date chose the step before, which the history spec's clicks found at once.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The ticks of the history's scrubber, as one pure function: from the steps'
+dates, the pins' major and minor ticks (the engine's `ticksFor`, the plan's
+C3) and a chosen granularity and axis, to the ticks the scrubber draws, the
+marks the coarse moves stop at, and the ruler of dates beneath. The view's
+half of the granularity seam (the plan's C14; the owner, 2026-10-17: "there
+is no one right granularity, depending on the size of the history").
+
+A major tick is a step that changed the shape of what is pinned, or, with
+nothing pinned, any step; a minor tick a step in which the version control
+saw a pinned file's content change and the graph saw nothing; every other
+step is quiet and drawn faint, so that the whole history stays in view. A
+coarser granularity groups the steps by calendar period (UTC) and draws one
+tick per period, at the period's last step, carrying the heaviest weight of
+its steps. The automatic choice is the finest granularity whose ticks fit
+the budget, so that a five-commit repository shows five ticks and a long
+history shows months. Whatever the ticks, a drag passes through every step.
+
+The marks are the stops of the coarse knob (2026-11-19, the owner: "I had the
+coarse adjustment and then the fine adjustment. The demarcating lines of the
+commit history markers give me the same tactile impression of those
+microscope focus knobs"): with something pinned, the steps that touched what
+is pinned, major and minor both; with nothing pinned, the drawn ticks; the
+beginning and the end always. The coarse buttons and Page Up and Page Down
+move between them; the fine buttons and the arrows move a step; play, with
+something pinned under the automatic or the salient granularity, moves
+between them too.
+
+Pure-function module: no DOM. The scrubber draws what this returns.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TICK_BUDGET` {#symbol-tick_budget}

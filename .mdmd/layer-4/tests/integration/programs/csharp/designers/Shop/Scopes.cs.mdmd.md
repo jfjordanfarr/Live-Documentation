@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Shop/Scopes.cs`
 - File Bytes: 1081
-- Generated At: 2026-12-07T05:04:58.839Z
+- Generated At: 2026-12-08T20:42:27.810Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,13 @@ Where a LINQ to SQL attribute is LINQ to SQL's as the compiler binds it: a proje
 - Written on the evening of 2026-12-04 by builder `designers`, on root's ruling after [the day's record, turn 1](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1), when LINQ to SQL's attributes were read by the C# reader; [the measurement, section 8](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/designer-files/README.md#8-the-second-milestone) tells what a second independent review broke and how it was mended.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Where a LINQ to SQL attribute is LINQ to SQL's, as the compiler binds its name (the second review of 2026-12-04):
+a project's own TableAttribute in an enclosing namespace is found before a using's; a using inside one namespace
+opens nothing in its sibling; an alias of the namespace or of the attribute is LINQ to SQL's.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TableAttribute` {#symbol-tableattribute}

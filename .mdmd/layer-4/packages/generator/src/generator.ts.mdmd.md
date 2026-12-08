@@ -6,7 +6,7 @@
 - Code Path: `packages/generator/src/generator.ts`
 - Entry: module of [`packages/generator/package.json`](../package.json.mdmd.md)
 - File Bytes: 5243
-- Generated At: 2026-12-07T05:04:55.279Z
+- Generated At: 2026-12-08T20:42:24.801Z
 
 ## Authored
 ### Purpose
@@ -31,6 +31,15 @@ Coordinates Live Documentation generation: analyzes source files, carries author
 - Since 2026-11-20 two probes of the run's own folders, `directoryExists` before pruning and `isScan` above the workspace, hand a failure of the machine's to `throwIfMachineFailure` ([sourceText.ts](../../engine/src/tooling/sourceText.ts.mdmd.md)), so that it stops the run rather than read as a folder gone or a folder without a scan; before, each read every failure so, and a docs root that could not be probed was pruned of nothing, unsaid. The reviewer's second look of that day found them; a case each holds them. The third it found, `cleanupEmptyParents`, stopped the run so for one commit and was put back the same day by the root's ruling: removing a pruned doc's empty folder is tidying, no fact is read from it, a run stopped there would pass on a second try with nothing mended, and on Windows a folder another program holds is ordinary, so any failure leaves the folder, which its case holds.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Node-defaulted entry point for the Live Documentation generation pipeline.
+
+Wraps the pure host-driven generator core (`generatorCore.ts`) with Node's disk host (`NODE_FILE_HOST`), grammar
+loader (`NODE_GRAMMAR_HOST`), git port (`NODE_GIT_HOST`), and ancestor scan probe (`nodeScansAbove`). Browser hosts
+import `runLiveDocs` from `generatorCore.ts` directly and never pull in Node's git or grammar disk loaders.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/connection-geometry.ts`
 - File Bytes: 16195
-- Generated At: 2026-12-07T05:04:53.302Z
+- Generated At: 2026-12-08T20:42:23.211Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,17 @@ Pure-function SVG geometry for the Local Map: Bézier path computation, the Fren
 The November 4 reading-card inset exposed an existing curl beginning before it cleared the card. The lace now has a horizontal stem to the edge before its quarter-ellipse bend, and curved stroke samples remain outside the card. The existing flush-cut browser check and a new pure regression for both sides at 24, 36 and 80 px insets protect that rule without relaxing the stem allowance. See the [integration record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/2026-11-04.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure geometry functions for computing SVG connection paths.
+
+Design principles:
+- Zero DOM dependencies — works with abstract coordinates
+- Deterministic output — same inputs always produce same SVG path
+- Unit testable with simple number assertions
+- Composable primitives for different connection styles
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Point` {#symbol-point}

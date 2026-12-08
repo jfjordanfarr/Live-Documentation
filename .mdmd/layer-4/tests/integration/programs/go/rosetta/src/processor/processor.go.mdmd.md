@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/rosetta/src/processor/processor.go`
 - File Bytes: 1475
-- Generated At: 2026-12-07T05:04:59.422Z
+- Generated At: 2026-12-08T20:42:28.145Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ Core processing logic for the Go Rosetta Stone benchmark, transforming models us
 - Created 2026-01-15; see [2026-01-15.1.md](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-15/2026-01-15.1.md) for context.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Package processor provides core processing logic for the Rosetta benchmark fixture.
+
+This package exercises multiple import patterns:
+- Package imports: rosetta/src/models
+- Selective usage: helpers.Format, helpers.Sum, helpers.Average
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DefaultConfig` {#symbol-defaultconfig}

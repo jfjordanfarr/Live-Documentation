@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/shape.ts`
 - File Bytes: 8549
-- Generated At: 2026-12-07T05:04:51.995Z
+- Generated At: 2026-12-08T20:42:22.228Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,18 @@ A commit's shape by path, each file's archetype, symbol count and entry mark and
 - Since 2026-10-20 ([Turn 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-20/2026-10-20.1.record.md#turn-9)) a shape also holds `docLinks`, each link from a file's authored words to a document that stood at the change, keyed like an edge by the file and the document's path; a change names the links added and removed, a renamed file's links move with it and a dead file's leave in `docLinksRemoved`, as its edges do. A document is not a file of the shape.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The shape of the graph at one change, by path, and what a step does to it.
+
+A shape is what the sequence knows of a change: every file with its
+archetype, its symbol count and its entry mark, every directed edge
+between two files with its count, and every link from a file's authored
+words to a document that stood at the change (since 2026-10-20). A change of shape is one step's delta
+named by path rather than by id; the codec turns one into the other. The
+functions here are pure and never change a shape they are given.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FileShape` {#symbol-fileshape}

@@ -6,7 +6,7 @@
 - Code Path: `scripts/e2e-passes.mjs`
 - Entry: command `test:e2e` of [`package.json`](../package.json.mdmd.md)
 - File Bytes: 2473
-- Generated At: 2026-12-07T05:04:55.636Z
+- Generated At: 2026-12-08T20:42:25.131Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,19 @@ Runs the browser suite in two passes over bundles already built: every case that
 - A narrowing that selects no case in either pass, such as a misspelt spec path, fails, as Playwright alone fails on it. Each pass on its own must be allowed to be empty, so the runner first lists the whole suite with the caller's arguments and no pass's filter (about 4 s for every case) and stops there with Playwright's own "No tests found" when nothing is selected. Until a review on 2026-11-18 such a run passed both passes and exited 0.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Runs the browser suite in two passes over bundles already built: the cases that can share the machine at two
+workers, then the few tagged `@alone` at one worker. A case is tagged when its own work nearly fills its time limit
+with the machine to itself, so that a second worker beside it pushes it over; running it alone keeps every limit as
+it was written. Which cases and how many workers each pass takes is the configuration's, chosen by
+`LIVE_DOCS_E2E_PASS`, so that the pass's own filter and a caller's `--grep` both apply. Arguments are handed to both
+passes (a spec file, `--grep`, `--list`, `--repeat-each`); a pass that selects no case passes, but a narrowing that
+selects none in either fails before they start. The second pass
+runs whatever the first one did; the exit code is the worse of the two. Each pass keeps its own report and its own
+failure artifacts (see the configuration).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/summarizeChange.ts`
 - File Bytes: 24693
-- Generated At: 2026-12-07T05:04:55.401Z
+- Generated At: 2026-12-08T20:42:24.908Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,52 @@ One commit's summary: the generator run over the commit's working tree under the
 - Whether a linked document stood is asked of the commit's own listing, in which a symbolic link the tree wrote as a copy stands as the file it leads to; on a disk that tells case apart the listing and the disk now answer alike, since every name is written, and the listing keeps the answer the same on disks that fold case and Unicode form.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+One change's summary, made by a worker the history command started: the generator run over
+the change's working tree under the lens's configuration, and the shape of
+the graph it derived written to the cache.
+
+The history command starts a few processes, each of which summarizes one
+change at a time, so that no process ever holds more than one graph (the
+plan's scenario 4: one process holding every snapshot would outgrow a V8
+heap). Each process summarizes one change and is ended, unless the command
+keeps its workers (`--keep-workers`, not yet shown to make the summaries a
+fresh process makes), when it summarizes a run of changes in turn ({@link
+work} says what a process then keeps between changes). The docs are written into the working
+tree's own docs root, inside the scratch checkout and never into the real
+one, and the lens's configuration is applied verbatim, so that its docs root
+is never documented as source.
+
+The mirror committed at that change is regenerated in place, as a person's
+workspace is every day: today's generator writes every generated section
+afresh and keeps that day's authored words, which is where the doc links of
+the day are (the owner, 2026-10-18: "just run the latest version of the tool
+over prior snapshots of the workspace"). Until 2026-10-20 the mirror was
+deleted first and the authored words lost. A committed doc whose source this
+run does not document is pruned even when it holds authored words, so that
+the files and wires of the shape are exactly those of a fresh generation: an
+orphan kept for its words, or a doc of a file today's lens excludes, never
+enters the reading. A link counts only when its document stands in the
+change's tree.
+
+Since 2026-11-19 the summary keeps each file's symbol rows and dependency
+lines and names its prose by hash (see `summary.ts`). Before the generator
+runs, every doc of the committed mirror is read once for whether its
+authored block can be read at all: a doc in a form with no `## Authored`
+heading, as this repository's mirror before 2026-09-27, gets the
+generator's placeholder, and the summary says "unread" for it rather than
+pass the placeholder off as that day's words. The texts go to the lens's
+text store first and the summary, gzipped, is written to a temporary name
+and renamed into place after, so that a run stopped halfway never leaves a
+summary the cache would trust nor one that names a text the store lacks.
+After each change, the process sends the history command its peak resident
+memory, which sizes the pool.
+
+Run as a process, it is a worker (`--worker <git directory> <folder>`), sent its tasks over the channel to the command,
+since 2026-11-20; before, it took one task from a file and ended.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SummaryTask` {#symbol-summarytask}

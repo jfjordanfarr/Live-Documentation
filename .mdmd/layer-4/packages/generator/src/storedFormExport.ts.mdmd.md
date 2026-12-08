@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/storedFormExport.ts`
-- File Bytes: 17165
-- Generated At: 2026-12-08T16:22:59.550Z
+- File Bytes: 17273
+- Generated At: 2026-12-08T20:42:24.927Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,18 @@ Pure, Node-free on-demand Markdown Live Doc exporter turning decoded `@live-docu
 Added on `day/2026-12-08` as part of graduating `.fpk` to the base substrate with Markdown exported on demand (Slice A2). Kept free of Node imports so both `scripts/live-docs/export-markdown.ts` and the browser scanning page can export Markdown directly without Node stand-ins. Every rendered document is verified through `parseLiveDoc`, and `checkExportPaths` refuses traversal, colons, trailing dots/spaces, Windows reserved device names, and case or Unicode NFC/NFD collisions before any byte is written to disk.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure on-demand Markdown Live Doc export from compact binary stored-form scans
+(`@live-documentation/stored-form`).
+
+Imports zero Node modules so both the CLI (`scripts/live-docs/export-markdown.ts`) and the
+single-file browser scanning page can export canonical Live Doc Markdown directly from a
+decoded {@link StoredFile} without Node stand-ins. Also enforces all Section 9 filesystem
+path-safety guarantees from `.mdmd/layer-3/stored-form.mdmd.md` before any bytes are written
+to disk.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ExportPathEntry` {#symbol-exportpathentry}
@@ -53,7 +65,7 @@ for dependencies and type references are derived deterministically via {@link do
 
 #### `renderStoredFileMarkdown` {#symbol-renderstoredfilemarkdown}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L264)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L265)
 - Parameters: `file`: `StoredFile`; `location`: `Location`
 
 ##### `renderStoredFileMarkdown` — Summary
@@ -65,7 +77,7 @@ readability through {@link parseLiveDoc}.
 
 #### `validateExportLocation` {#symbol-validateexportlocation}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L282)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L283)
 - Parameters: `location`: `Location`
 
 ##### `validateExportLocation` — Summary
@@ -77,7 +89,7 @@ Returns a human-readable refusal message when invalid, or `undefined` when valid
 
 #### `checkExportPaths` {#symbol-checkexportpaths}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L331)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L332)
 - Returns: [`ExportPathCheckResult`](#symbol-exportpathcheckresult)
 - Parameters: `location`: `Location`
 

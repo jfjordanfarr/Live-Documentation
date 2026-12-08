@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/real-repositories.test.ts`
 - File Bytes: 4927
-- Generated At: 2026-12-07T05:04:58.566Z
+- Generated At: 2026-12-08T20:42:27.593Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,14 @@ Holds the standing run over real repositories to the tool it runs: over a small 
 - It runs the two commands through npm as the run does, about three seconds, and fetches nothing.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The standing run's scan of one folder, end to end, over a small folder made here: the two commands a stranger
+types, run as child processes, and what the run reads of their output. The run learns what happened only from the
+lines the tool prints for a person, so this holds that reading to the tool itself: a line whose wording changed
+would leave a count at nothing here. It also holds that the scan writes nothing into the folder it maps.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

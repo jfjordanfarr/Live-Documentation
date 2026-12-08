@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { renderSymbolBlocks, type SymbolBlock } from "@live-documentation/engine/live-docs/document";
+import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 
-import { inspectedSymbolHtml, unreadLinesRow } from "./detailPanel";
+import type { ExplorerNodePayload } from "../shared/types";
+import { inspectedSymbolHtml, renderDocumentation, unreadLinesRow } from "./detailPanel";
 import { renderMarkdown } from "./markdown";
+import type { ReaderLinkContext } from "./reader-links";
+import { purposeOf } from "./views/localView/card-reading";
 
 const link = (href: string, text: string): string => `<a data-href="${href}">${text}</a>`;
 
@@ -87,5 +91,77 @@ describe("the unread-lines parse-error callout in the detail panel", () => {
     expect(html).toContain('<code class="unread-lines-value">1-3 (the whole file)</code>');
     expect(html).toContain("Parse error: Live Documentation could not read lines 1-3 (the whole file).");
     expect(html).not.toContain("cannot read this kind");
+  });
+});
+
+describe("file-level description fallback in cards and detail panel", () => {
+  const baseFile: GraphFile = {
+    codePath: "src/router.ts",
+    docPath: ".mdmd/layer-4/src/router.ts.mdmd.md",
+    layer: 4,
+    archetype: "implementation",
+    entries: [],
+    authored: "### Purpose\n_Pending authored purpose_\n\n### Notes\n_Pending notes_",
+    description: "Matches incoming HTTP paths to **route** handlers.",
+    symbols: [],
+    dependencies: [],
+    edges: [],
+    outbound: [],
+    inbound: []
+  };
+
+  const node: ExplorerNodePayload = {
+    id: "src/router.ts",
+    name: "router.ts",
+    codePath: "src/router.ts",
+    codeRelativePath: "src/router.ts",
+    docPath: ".mdmd/layer-4/src/router.ts.mdmd.md",
+    docRelativePath: ".mdmd/layer-4/src/router.ts.mdmd.md",
+    archetype: "implementation",
+    publicSymbols: [],
+    dependencies: [],
+    dependents: [],
+    missingDependencies: []
+  };
+
+  const links: ReaderLinkContext = {
+    nodesById: new Map([[node.id, node]]),
+    files: { [baseFile.codePath]: baseFile }
+  };
+
+  it("falls back to file.description in purposeOf and renderDocumentation when authored Purpose is pending or absent", () => {
+    expect(purposeOf(baseFile)).toBe("Matches incoming HTTP paths to **route** handlers.");
+    expect(purposeOf({ ...baseFile, authored: "" })).toBe("Matches incoming HTTP paths to **route** handlers.");
+    expect(purposeOf({ ...baseFile, authored: "### Purpose\n_Pending_" })).toBe("Matches incoming HTTP paths to **route** handlers.");
+
+    const htmlPending = renderDocumentation(baseFile, node, links);
+    expect(htmlPending).toContain('data-reader-section="description"');
+    expect(htmlPending).toContain("Matches incoming HTTP paths to <strong>route</strong> handlers.");
+    expect(htmlPending).not.toContain("Pending authored purpose");
+
+    const htmlEmptyAuthored = renderDocumentation({ ...baseFile, authored: "" }, node, links);
+    expect(htmlEmptyAuthored).toContain('data-reader-section="description"');
+    expect(htmlEmptyAuthored).toContain("Matches incoming HTTP paths to <strong>route</strong> handlers.");
+  });
+
+  it("keeps authored Purpose without duplicating file.description when real authored Purpose is present", () => {
+    const withPurpose: GraphFile = {
+      ...baseFile,
+      authored: "### Purpose\nAuthored purpose for the router.\n\n### Notes\nMaintainer note."
+    };
+
+    expect(purposeOf(withPurpose)).toBe("Authored purpose for the router.");
+
+    const html = renderDocumentation(withPurpose, node, links);
+    expect(html).toContain("Authored purpose for the router.");
+    expect(html).not.toContain('data-reader-section="description"');
+    expect(html).not.toContain("Matches incoming HTTP paths");
+  });
+
+  it("returns empty purpose when neither authored Purpose nor description exists", () => {
+    const plain: GraphFile = { ...baseFile, description: undefined };
+    expect(purposeOf(plain)).toBe("");
+    const html = renderDocumentation(plain, node, links);
+    expect(html).not.toContain('data-reader-section="description"');
   });
 });

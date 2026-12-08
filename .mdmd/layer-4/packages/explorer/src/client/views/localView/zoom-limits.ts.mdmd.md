@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/zoom-limits.ts`
 - File Bytes: 2757
-- Generated At: 2026-12-07T05:04:54.918Z
+- Generated At: 2026-12-08T20:42:24.505Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,14 @@ The 2D Local Map's farthest zoom as a pure function of the map's content, the fr
 Written in the far bands' second milestone (2026-11-06), after the owner's "Limits limits limits. Clamps clamps clamps" ([November 6, Turn 19](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-05/2026-11-05.1.record.md#turn-17--november-6)) and the root's finding that a fixed farthest zoom of 0.05 let every map shrink to a frozen postage stamp long after the whole of it was in view. The limit is the least of the last step's scale and four fifths of the whole map's fit, so that it falls continuously as the map grows, rather than jumping where the map just fits at the last step. The fit is the one `layout-measure.ts` computes for a picture framed whole, its own padding and share included, with its bounds opened, and it caps itself at 1; the closest zoom stays at three. Until 2026-12-03 the fit also never fell below 0.05 times its share, a copy of the fixed floor this limit replaced: for a map more than twenty frames tall the limit then stopped too close, and this repository's still picture, 21,213 px tall in an 840 px frame, filled 97 % of the frame at the farthest zoom where four fifths are promised. The fit now holds no floor of its own.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The 2D Local Map's farthest zoom (2026-11-06, the far bands' second milestone, after the owner's "Limits limits limits.
+Clamps clamps clamps"): zooming out stops at the card ladder's last step, where the drawing stops changing, or, where
+the whole map with a margin is not yet in view at that scale, at the scale that shows it. The fixed floor of 0.05 it
+replaces let every map shrink to a postage stamp long after the whole of it was in view.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WHOLE_MAP_MARGIN` {#symbol-whole_map_margin}

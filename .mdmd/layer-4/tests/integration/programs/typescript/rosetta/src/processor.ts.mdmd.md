@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/rosetta/src/processor.ts`
 - File Bytes: 1672
-- Generated At: 2026-12-07T05:04:59.850Z
+- Generated At: 2026-12-08T20:42:28.441Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ Core processing logic for the TypeScript Rosetta Stone fixture. Exercises namesp
 Demonstrates multiple import patterns for heuristic testing; see [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). The type-only import from types.ts specifically tests edge detection for "import type" statements.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Core processing logic for the Rosetta benchmark fixture.
+
+This module exercises multiple import patterns:
+- Namespace import: `import * as Models from "./models"`
+- Selective imports: `import { format, sum } from "./helpers"`
+- Type-only import: `import type { ProcessorConfig } from "./types"`
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `run` {#symbol-run}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/large-folder-warning.ts`
 - File Bytes: 20321
-- Generated At: 2026-12-07T05:04:52.816Z
+- Generated At: 2026-12-08T20:42:22.821Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,24 @@ Computes the honest large-folder memory warning and repeated-copy detection for 
 Pure, DOM-free logic calibrated against 24 real repositories (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-05/Probes/large-folder-banner/README.md`). Compares the estimated tab working memory against `performance.memory.jsHeapSizeLimit` without self-contradictory phrasing, falls back to plain file counts and known text size when the browser does not report a heap ceiling, and proposes keeping one mainline copy when a multi-branch export repeats the same nested source tree.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Honest large-folder memory warning and repeated-copy detection for the scanning page's leave-out screen.
+
+Pure-function module: no DOM.
+
+Memory figures rest on measurements across 24 real repositories (`AI-Agent-Workspace/AgentSessionHistory/2026/12/
+2026-12-04/Probes/large-folders/README.md` and `the-page.md`): after the 2026-12-04 memory mends, scanning holds a
+fixed baseline of about 120 MiB (tree-sitter WebAssembly + TypeScript compiler) plus roughly 46 KiB of combined
+worker and page-graph live heap per readable file and about 4 KiB per other kept file (unsupported or media).
+
+When Chromium exposes `performance.memory.jsHeapSizeLimit`, the warning compares the estimate against that ceiling
+honestly — never claiming a folder needs "more memory than this browser gives a page" when the estimate is smaller
+than the ceiling. When the browser does not expose a heap ceiling (Firefox, Safari, or restricted contexts), no RAM
+limit is invented: the banner states only what the page knows for certain (file counts, on-disk text size when known,
+and any repeated copies of one folder tree).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SCAN_BASE_MEMORY_BYTES` {#symbol-scan_base_memory_bytes}

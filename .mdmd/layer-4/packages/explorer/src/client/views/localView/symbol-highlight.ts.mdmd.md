@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/symbol-highlight.ts`
 - File Bytes: 18958
-- Generated At: 2026-12-07T05:04:54.841Z
+- Generated At: 2026-12-08T20:42:24.444Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,15 @@ Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI
 The same day `connectionsHighlight` and `lightConnections` were added for a returning connection's laces and a card's foot on its returns, which keep whole connections, both their cards and the rows of their links, and fade every other card too (`connections-lit`), since a lace says nothing of its far card.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Symbol highlighting functions for Local Map.
+
+These are pure functions that operate on DOM elements and subgraph data,
+allowing the LocalViewController to delegate symbol highlighting behavior
+while keeping the logic testable and independently improvable.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SymbolHighlightResult` {#symbol-symbolhighlightresult}

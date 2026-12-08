@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphResolution.ts`
 - File Bytes: 4235
-- Generated At: 2026-12-07T05:04:53.699Z
+- Generated At: 2026-12-08T20:42:23.559Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,23 @@ _Pending authored purpose_
 _Pending notes_
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The 3D map's drawing buffer drawn smaller while the picture moves and the drawing is slow, a trial of 2026-12-04 for
+the owner's eye (Tuning → 3D Layout → Appearance → While Moving; Full Size, today's, is the default).
+
+Where no graphics card draws WebGL, the browser draws it in software, and on a small picture most of a frame's cost is
+its pixels: half the buffer each way gave 0.63 to 0.81 of the frame on two and four cores (the probe of 2026-12-03,
+`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/3d-in-software/README.md`). So, by the drawing's own
+milliseconds a frame and never by asking the machine what it is: once the drawing has stayed slower than
+`SLOW_DRAWING_MS` for `SLOW_FOR_MS` while the picture moves, the buffer is drawn at the chosen share of the canvas each
+way and shown at the canvas's size; once the picture has been still for `REST_MS`, it is drawn once more at full size,
+so that a still picture is exactly today's. A graphics card draws a frame in a few milliseconds and never comes near the
+threshold, so it keeps today's look whatever the choice.
+
+Pure: the view feeds it each frame what it measured, and draws at the scale it answers.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WhileMoving` {#symbol-whilemoving}

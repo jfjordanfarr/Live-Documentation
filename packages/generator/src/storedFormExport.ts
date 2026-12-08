@@ -240,6 +240,7 @@ export function storedFileToLiveDoc(file: StoredFile, location: Location): LiveD
     if (file.unreadWhole === true) doc.unreadWhole = true;
   }
   if (file.fileBytes !== undefined) doc.fileBytes = file.fileBytes;
+  if (file.description !== undefined && file.description.trim() !== "") doc.description = file.description;
   if (file.generatedAt !== undefined) doc.generatedAt = file.generatedAt;
   if (file.leftUnlinked !== undefined && file.leftUnlinked.length > 0) {
     doc.leftUnlinked = file.leftUnlinked.map((group) => ({ reason: group.reason, names: [...group.names] }));

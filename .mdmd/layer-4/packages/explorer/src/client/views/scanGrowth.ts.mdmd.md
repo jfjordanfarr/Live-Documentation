@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/scanGrowth.ts`
 - File Bytes: 7360
-- Generated At: 2026-12-07T05:04:55.006Z
+- Generated At: 2026-12-08T20:42:24.571Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,28 @@ The rhythm and the cut of the Scan Growth trial, as pure functions: how long a s
 - What the trial looked like is in [the day's pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/scan-growth/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A scan's rhythm, for the trial that lets the 3D Local Map fill while a person watches (the owner, 2026-11-21: "I
+aspire to be able to let users do some exploring in 2D/3D local map _while the scan is happening_ ... if our scanning
+process is heavily batch-oriented, that might be totally ugly and stupid-looking unless we buffer what we add to the
+rendered space piecemeal ourselves").
+
+Nothing here scans. The bundle's finished graph is cut to the files that have "arrived" at a moment of a clock, in
+the order a scan would finish them, so that the look can be judged before the engine is changed (the root's
+recommendation to the owner: see it before building it). The rhythm is the one the root measured on one scan of this
+repository on 2026-11-22: 1,292 files in 21 s, of which about 3 s listing the folder, 5 s of a first pass in which no
+file is finished, and 12 s in which files finish one at a time in path order. Each of the three parts is scaled by
+the number of files, so a small sample is over as soon as its scan would be. What a file uses is known when it
+arrives; what uses it is complete only at the end, since any later file may add to it, and that is what the cut
+graph shows: a wire stands once both its files have arrived.
+
+The words of the sign are the owner's (2026-11-21): "Listing Files... ({fileCountSoFar})" and "Reading File
+Text... ({scannedCount}/{listedCount})", with the product's one ellipsis character.
+
+Pure-function module: no DOM. `scanGrowthPlay.ts` plays it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MEASURED_SCAN` {#symbol-measured_scan}

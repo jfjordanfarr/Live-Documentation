@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphDocuments.ts`
 - File Bytes: 2461
-- Generated At: 2026-12-07T05:04:53.452Z
+- Generated At: 2026-12-08T20:42:23.350Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,21 @@ Decides which documents a picture of the 3D Local Map draws at zero hops: each d
 - Shells of documents by directory, wired to the files they cite, were named on 2026-11-18 and are not built unless the owner asks.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The documents a picture of the 3D Local Map draws at zero hops (2026-11-27). Pure, so that a unit test can read the rule.
+
+At zero hops in the connections layout with Group Wrappers on, what was asked about stands as itself and what is one
+step away from it as a bubble for each directory, or as a lone file where a directory has only one (`shellPicture`).
+A document is neither: a shell holds files and never a document. So until this rule a document one step from what was
+asked about was not drawn at all, and with Show Related Docs or Show Citing Docs pressed the picture of a file drew no
+document whatever its documentation (the owner, of `types.ts`, the same day: "no combination of 'Display' checkboxes
+show me any document node"). Now each document one step from a sphere asked about that stands for itself is drawn as
+itself one step away, as a lone file is, on the one wire from what it documents; nothing past it is reached through
+it. The files a pinned directory's bubble holds are its cells, not spheres of their own, and reach no document: a
+bubble's wires bundle references, never a document's citation.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `StandingPicture` {#symbol-standingpicture}

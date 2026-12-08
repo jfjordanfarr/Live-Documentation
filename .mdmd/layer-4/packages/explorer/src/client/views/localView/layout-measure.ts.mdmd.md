@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/layout-measure.ts`
 - File Bytes: 18429
-- Generated At: 2026-12-07T05:04:54.715Z
+- Generated At: 2026-12-08T20:42:24.345Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,15 @@ Pure functions for measuring layout extents and computing fit transforms. Calcul
 - `wholeTransform` (2026-11-12) is the camera of the 2D map's Fit: everything shown, centred inside the frame's padding, at the reading scale when it fits there and smaller when it does not. It never magnifies past the reading scale, and it always stands closer than the farthest zoom of `zoom-limits.ts`, which is at most four fifths of the whole map's fit ([the first-visit review](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/first-visit/README.md), finding 5).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Layout measurement functions for Local Map.
+
+These are pure functions that measure and compute layout extents,
+allowing the LocalViewController to delegate layout measurement
+while keeping the logic testable and independently improvable.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Bounds` {#symbol-bounds}

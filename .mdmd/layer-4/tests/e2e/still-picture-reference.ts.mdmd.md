@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/still-picture-reference.ts`
 - File Bytes: 16188
-- Generated At: 2026-12-07T05:04:57.713Z
+- Generated At: 2026-12-08T20:42:26.916Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,17 @@ The still-picture instrument's reading as it stood until 2026-11-22, `readPictur
 - Changed once, in both alike, on the evening of 2026-11-22: what the hit test meets at a point (`drawnAt`). The fault was in both: the topmost element along a wire had become the wire's own band, and no card across a wire could be seen. A comparison of the two cannot show a fault they share, so the spec holds this one by made faults that each reading must see.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The still-picture instrument's reading as it stood until 2026-11-22, kept word for word as the oracle its faster
+successor is held to: `readPicture` in `still-picture.ts` must give this reading to the number on the same page.
+One thing was changed in both alike that evening, because it was a fault of both: what the hit test meets at a
+point (`drawnAt`), held by a made fault in `still-picture-reference.spec.ts` that both must see.
+Nothing but the comparison calls it; it costs what the old reading cost, so it is run on small pictures in the suite
+and on the large one only by the probe that measured the change
+(`AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/instrument-and-look-cost/`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `readPictureReference` {#symbol-readpicturereference}

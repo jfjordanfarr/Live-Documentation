@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/tidepool.test.ts`
 - File Bytes: 3310
-- Generated At: 2026-12-07T05:04:58.614Z
+- Generated At: 2026-12-08T20:42:27.635Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,14 @@ Holds [the tidepool sample](../../../../../tests/integration/programs/typescript
 - The sample commits the authored blocks of five Live Docs so that their links to documents exist; the estate commits none.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The tidepool sample exists to be looked at: its directories hold visibly different mixes of the kinds of file, so
+that colour by kind can be judged on a project that has all of them (the owner, 2026-11-16: "I love that we can see
+at a glance that a directory is more tests than implementations, or more assets than tests"). This holds the sample
+to that make-up as the generator reads it, and to the connections that put its assets and documents on the map.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

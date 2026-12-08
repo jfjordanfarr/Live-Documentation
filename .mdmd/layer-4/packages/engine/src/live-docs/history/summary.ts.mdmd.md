@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/summary.ts`
 - File Bytes: 14728
-- Generated At: 2026-12-07T05:04:52.012Z
+- Generated At: 2026-12-08T20:42:22.238Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,32 @@ One commit's summary as the history command's cache keeps it, read from the grap
 - Format 4 (2026-11-19, after the independent review of the engine round): a file's `citedBy` holds each citing document's path, read from its `Cited By` line's link, where format 3 held the line's label, which writes a backtick as an apostrophe; the bundle's exclusions are held to the path where the summaries are read, and the rows make the label from it (`citedByLabel`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+One change's summary: what the history command's cache keeps of the graph
+the generator derived at that change, and the format it keeps it in.
+
+Since format 3 (2026-11-19) a summary keeps every fact of each file's doc
+that is not prose: its archetype and `Entry` lines, its public symbols in
+the doc's order with their kinds, flags and type references, its
+dependency lines, its re-exported anchors and the documents that cite it,
+each reference and line with the file and symbol it resolved to, so that a
+past moment can be drawn as fully as today's (the owner, 2026-11-18: "all
+three rungs"). It leaves out each symbol's `Source:` line, whose number
+moves with nearly every edit above it while the doc's order says the same,
+and the generated timestamp. The prose itself, a doc's authored block and each symbol's
+description, is kept once in the lens's text store and named here by the
+hash of its content, so that a text that stays the same across a thousand
+changes is stored once. Until format 3 a summary kept a symbol count and an
+edge count per target and discarded the rest; the counts are now read from
+the rows (`shapeOfSummary` in `shape.ts`), so the summary holds each fact
+once.
+
+This module is the summarizing process's: whatever it imports decides what
+a summary says, so the lens's key is made of it (`generatorIdentity.ts`),
+and it imports from the sequence's modules nothing but types.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HISTORY_SUMMARY_FORMAT` {#symbol-history_summary_format}

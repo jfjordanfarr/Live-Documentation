@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/oracle.test.ts`
 - File Bytes: 5330
-- Generated At: 2026-12-07T05:04:58.499Z
+- Generated At: 2026-12-08T20:42:27.534Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,20 @@ Holds the readers to the oracles of every sample program that carries compiler e
 - Until 2026-11-21 it asserted the bookkeeping alone, so no reader's regression on a sample program could fail it; the root found by hand that day that the estate's comparison reported three hand-verified edges missing and nothing said so. A hand-verified edge is a truth a person asserted, so those are now held to a ledger with their causes, in the manner of the page check's `tests/page-scan/differences.json`, and a case of its own shows the hold failing both ways. The compiler's edges, 50 missing and 4 extra over 26 programs, followed the same day under seven causes, each confirmed by reading its reader, after the root ruled for a ledger by cause rather than edge by edge; the root then ruled that an edge the hand-verified list asserts is no extra, which took the estate's HTTP call and its cause out, leaving six; two more cases show the side of an edge telling a missing one from an extra, and the ledger naming only measured programs, each difference once ([the account](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-gathering/sql-findings.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The readers held to the oracles of every sample program that carries expectations, without a compiler present.
+
+The bookkeeping is asserted for every bucket: the comparison accounts for every edge the compiler, a person or a
+project file asserts. The hand-verified edges are also held to the program's ledger
+(`expected/hand-verified-misses.json`): a hand-verified edge is a truth a person asserted, so one the readers do not
+draw fails the test unless the ledger lists it with its cause, and a listed edge that is drawn again, or no longer
+asserted, fails it too. The compiler's missing and extra edges are held the same way to the ledger of causes the
+sample programs share (`compiler-differences.json`), where each cause, in a sentence, says what the reader does and
+what the compiler does and lists the edges it explains: an edge no cause lists fails, and so does a listed one that
+is no longer found.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

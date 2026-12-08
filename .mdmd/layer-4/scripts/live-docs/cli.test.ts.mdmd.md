@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `scripts/live-docs/cli.test.ts`
 - File Bytes: 8689
-- Generated At: 2026-12-07T05:04:55.865Z
+- Generated At: 2026-12-08T20:42:25.333Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Holds the edge every Live Docs command shares to what a person on Windows meets 
 - Written 2026-11-19 after [the cold run](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/cold-run/README.md#every-crash) found every command stopping on a configuration with a mark (its crash 3); [the Windows and command-line probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/windows-and-cli/README.md) mended it. The three cases with a mark failed before the mend.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What every Live Docs command shares at its edge, held to what a person on
+Windows meets first: a configuration saved by Windows PowerShell 5.1, which
+writes UTF-8 with a byte-order mark (`Set-Content -Encoding UTF8`) and
+UTF-16 with `>` and `Out-File`, after the cold run of 2026-11-19 found every
+command stopping on such a file.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

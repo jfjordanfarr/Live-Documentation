@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/sources.css`
 - File Bytes: 11526
-- Generated At: 2026-12-07T05:04:53.267Z
+- Generated At: 2026-12-08T20:42:23.184Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,11 @@ Styles for the Knowledge Sources view: the panels, the label-and-value rows, the
 The History row's command and its copy (2026-10-18, the plan's C4 and C7).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Knowledge Sources View
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

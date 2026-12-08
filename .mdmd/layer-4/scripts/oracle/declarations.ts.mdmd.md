@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/declarations.ts`
 - File Bytes: 12715
-- Generated At: 2026-12-07T05:04:56.141Z
+- Generated At: 2026-12-08T20:42:25.597Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,22 @@ The plain-text oracle of what a source file declares: comments and strings writt
 - Its own cases, one a language and the lexers' traps (verbatim, interpolated and raw strings, here-strings, docstrings, `@class`, `.class`, a forward declaration, a byte-order mark before `#if false`), are in [its test](declarations.test.ts.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The declarations a source file's plain text says it makes, found without any parser: comments and strings written
+over by a small lexer of each language's own, then a pattern for the words that begin a declaration. It shares
+nothing with the tree-sitter grammars the readers parse with, so that a file whose text declares things and whose
+reader drew nothing is found without trusting the parser at all: the oracle of the census of files the readers could
+not read (2026-12-04, `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md`).
+
+It counts what a person scanning the text would count, by a rule said in a sentence for each language, and no more:
+C# and Java's types, a C or C++ `class`, `struct`, `union` or `enum` with a body, Go's top-level `func` and `type`,
+Rust's items, PowerShell's `function`, `filter`, `class` and `enum`, Python's `def` and `class`, Ruby's `def`,
+`class` and `module`. Every branch of a conditional section is read, as the readers read them. A reader may draw
+fewer (a language whose reader draws only what is public) or more (members); the census compares files that declare
+something with files the reader drew nothing for, which neither difference can make.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `OracleLanguage` {#symbol-oraclelanguage}

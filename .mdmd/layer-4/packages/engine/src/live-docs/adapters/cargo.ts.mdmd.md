@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/cargo.ts`
 - File Bytes: 8140
-- Generated At: 2026-12-07T05:04:50.620Z
+- Generated At: 2026-12-08T20:42:21.238Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,35 @@ The adapter for Cargo manifests (`Cargo.toml`, matched by its exact name): the c
 - The Rust adapter reads `[package].name` with its own regular expression to name crates and knows crate roots only at the conventional paths, so a `[lib]` or `[[bin]]` at another path is declared here but is not a crate root there. Measured by `cargo.test.ts` and `tests/integration/live-docs/manifests.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Cargo manifests (`Cargo.toml`): the crate a manifest names, what it stands
+on, and the targets it writes.
+
+The crate is `[package].name`; a workspace's root manifest with no
+`[package]` publishes no symbol and is still a manifest a tool reads. The
+dependencies are those of `[dependencies]`, `[dev-dependencies]` and
+`[build-dependencies]`, and of the same three under each
+`[target.<cfg>]`, in the inline and the table forms, named by the
+`package` they rename when they rename one. A dependency with a `path` is
+linked to the `Cargo.toml` there when the workspace holds it; any other is
+linked to the workspace manifest that publishes its name, or kept external
+as `name@version`. One written `workspace = true` is read as the entry of
+that name in `[workspace.dependencies]` of the workspace's root manifest,
+the nearest above that has a `[workspace]` (or the one `[package].workspace`
+names), its path taken from that manifest's folder; without one it is the
+name alone. `[workspace].members` are what the workspace contains, not what
+a crate stands on, and are not written; nor are `[patch]` and `[replace]`.
+
+The targets the manifest writes are the entries it declares: each `[[bin]]`
+and `[[example]]` is a command by its name on the file at its `path`, or
+where Cargo looks for it without one; `[lib]` is the package's module, on its
+`path` or `src/lib.rs`. What Cargo infers from the file system without a
+table (`src/main.rs`, `src/bin/*.rs`) is the Rust adapter's `program` mark
+and is not repeated here; `[[test]]` and `[[bench]]` are tests by their
+archetype.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `cargoAdapter` {#symbol-cargoadapter}

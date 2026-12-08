@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-edges.ts`
 - File Bytes: 13743
-- Generated At: 2026-12-07T05:04:56.194Z
+- Generated At: 2026-12-08T20:42:25.643Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,25 @@ The TypeScript side of the PowerShell oracle: runs [`powershell-ast.ps1`](./powe
 - Since 2026-11-19 ([the probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/powershell-wires/README.md)) the record carries every command, the loads only `Join-Path`, a variable or a loop gives, and the statements at a file's own level; an edge is also drawn for each such load, carried by its text, and for each file whose functions a script calls by the rules of [`powershell-wires.ts`](./powershell-wires.ts.mdmd.md), carried by `calls` and the functions' names.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+PowerShell's own parser as the oracle for the PowerShell adapter.
+
+`powershell-ast.ps1`, beside this module, reads every PowerShell file of a
+fixture's working copy with `System.Management.Automation.Language.Parser`
+and prints what the parser says about each: its functions with their help,
+what it publishes, its dot-sources, its `Import-Module` and
+`Export-ModuleMember` commands as PowerShell's static binder binds them, its
+`using` statements, the modules its `#requires` names, its parse errors, and
+a `.psd1`'s table. That record is kept whole beside the compiler edges as
+`expected/powershell-ast.json`, and the file-to-file edges are drawn from it:
+a dot-source, a module import, a `using module`, a `#requires` path or a
+manifest's module or script entry that names a file of the fixture.
+
+`pwsh` is needed only here, at development time; the adapter reads the
+grammar and the comparison reads the committed record.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PowerShellParseError` {#symbol-powershellparseerror}

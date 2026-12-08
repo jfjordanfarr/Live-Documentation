@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/projection.ts`
 - File Bytes: 10821
-- Generated At: 2026-12-07T05:04:55.145Z
+- Generated At: 2026-12-08T20:42:24.684Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,16 @@ The World Map's camera: an orthographic projection of the board seen from an azi
 - Since 2026-11-13, on the owner's report that the view from above came out askew after any turn by drag ([the session record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/2026-11-13.1.record.md#turn-2)): `squaredAzimuth` finds the azimuth nearest the camera's at which the board seen from above is squared to the screen. Those lie an eighth turn either side of the resting azimuths the quarter turns reach, because at azimuth 0 the board's edges run at 45° on the screen; before, looking down always turned back an eighth, which squared the board only from a resting azimuth. From a resting azimuth, halfway between two squared ones, it still takes the one an eighth back, with a tolerance for quarter turns summed in floating point. `lookDown` goes there; `lookUp` returns to the view looked down from when the camera has not turned since it arrived above, and otherwise goes on an eighth turn to the resting elevation, as before; it never returns to a view that was itself from above. `looksDown` says whether the camera stands where looking down leaves it, straight above and squared, which is when the tool shows pressed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The World Map's camera.
+
+An orthographic projection of a board seen from an azimuth and an elevation,
+so that nothing changes size as the camera turns, and a pan-and-zoom applied
+to the projected picture. Pure functions over numbers; the renderer applies
+them to SVG. The board plane is z = 0 and z grows upward, off the board.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Camera` {#symbol-camera}

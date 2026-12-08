@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphNodeScale.ts`
 - File Bytes: 7607
-- Generated At: 2026-12-07T05:04:53.589Z
+- Generated At: 2026-12-08T20:42:23.462Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,19 @@ Pure median-normalized 3D Local Map node sizing curves blending public symbol su
 Added on 2026-12-07 ([node-sizing probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/node-sizing/README.md)) after sweeping real binary-heavy public repositories; scans without `fileBytes` degrade cleanly to `(1 + symbols)^symbolScale`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure 3D Local Map node sizing curves blending public symbol surface and on-disk file byte size.
+
+Directories and hand-authored `related-doc` nodes remain at their constant four-unit volume marker
+(`4`, radius `4 * cbrt(4) ≈ 6.35` at default `nodeSize = 4`), independent of file sizes and symbol scaling.
+
+File nodes normalize both public symbol count and byte size against corpus-level positive medians
+({@link nodeScaleReferenceOf}) so sizing stays scale-free across codebases and stable as the viewer pins,
+hops, or filters. When a scan carries no `fileBytes` (legacy docs or historical snapshots), every curve
+degrades cleanly to the baseline public-surface volume `(1 + symbols)^symbolScale`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `NON_FILE_NODE_VALUE` {#symbol-non_file_node_value}

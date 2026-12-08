@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/browser.ts`
 - File Bytes: 7938
-- Generated At: 2026-12-07T05:04:56.017Z
+- Generated At: 2026-12-08T20:42:25.480Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,13 @@ What both of the motion sheet's clocks share:
 - The pointer's hold on an arrival is the trial's way: on the subject's card until the map says `data-arrival="waiting"`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What both of the motion sheet's clocks share: a built Explorer served on a port of its own, a browser
+context with the scenario's tuning written before the page loads, CPU throttling, and the steps that bring a page
+to a scenario's start.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `VIEWPORT` {#symbol-viewport}

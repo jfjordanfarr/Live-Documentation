@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/markdownLinks.ts`
 - File Bytes: 32601
-- Generated At: 2026-12-07T05:04:52.440Z
+- Generated At: 2026-12-08T20:42:22.516Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,40 @@ How a markdown link is read, by CommonMark's rule, in one place: where a link's 
 - Pure and free of dependencies but HTML's table of named references ([htmlEntities.ts](htmlEntities.ts.mdmd.md)), so that the Explorer's page carries it. `linkPath` is the path rule the generator's links were settled on that day, the fragment set apart before percent-decoding, with the query set apart too as a browser reads it; the graph's `resolveDocLink` and the reader's `resolveReaderTarget` still decode by their own copies of the older form.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+How a markdown link is read: CommonMark's rule, in one place, for every reader of this tool. The engine reads the
+links of a doc's authored words and of the workspace's documents with it, the Explorer renders prose with it, and
+the markdown link audit checks links with it, so that a link one of them counts is the link the others open.
+
+The inline rule is CommonMark 0.31.2's, graded by its own examples (`markdownLinks.commonmark.test.ts`):
+where a destination begins and ends, in angle brackets or bare with parentheses that pair and backslash
+escapes; its title in double quotes, single quotes or parentheses; backslash escapes and character references
+in both; and what is not a link because something else claims its characters first, a code span, an autolink
+or raw HTML, read left to right as CommonMark reads them. Links do not hold links; an image may sit inside a
+link, and what an image's description holds is its text, not links. A reference link, `[text][label]`,
+`[label][]` or `[label]`, takes the destination of the document's first definition of its label.
+
+Of the blocks, this module reads only what decides whether a link is one: a fenced code block holds no links,
+a blank line, a heading, a thematic break or a list item ends a paragraph, and a paragraph may begin with link
+reference definitions. It differs from CommonMark deliberately in three places, each because telling them
+apart needs the whole container structure of lists and block quotes, which no reader here keeps:
+- An indented code block is not recognised, and a link in one is read. Authored docs indent a nested list
+  item by four spaces, which only the list structure tells from code.
+- A fence is recognised at the start of a line, indented by up to three spaces, as the Explorer's renderer and
+  the symbol audit find one; a fence inside a block quote, or under a list item by four spaces or more, is read
+  as text, where its backticks pair as a code span when no blank line falls between them.
+- An HTML block is not recognised: a link written between `<div>` lines is read. Its tags are raw HTML.
+
+The limit, plainly: neither this reader nor the Explorer's renderer reads list items or block quotes as
+containers, so a fence indented four or more spaces under a list item, or inside a quote, is not seen as a fence,
+and a link in it is read as a link. It shows in one place in this repository (the register of
+`markdown-links-commonmark.test.ts`). A rule of fences alone was tried on 2026-11-19 and lost 295 true links; the
+mend, if ever, is the containers read once, for both readers.
+
+Pure, and with no dependencies but HTML's table of named references, so that the Explorer's page carries it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `readingSteps` {#symbol-readingsteps}

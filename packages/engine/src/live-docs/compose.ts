@@ -17,6 +17,7 @@ import { getSyntaxByPath } from "../languages";
 import { compareText } from "../tooling/compareText";
 import path from "../tooling/enginePath";
 import { slug } from "../tooling/githubSlugger";
+import { linkPath, readMarkdownLinks } from "../tooling/markdownLinks";
 import { matchesPathPattern } from "./archetype";
 import { RESERVED_HEADING_NAMES } from "./coreConstants";
 import type {
@@ -578,6 +579,95 @@ function composeDocSections(symbol: PublicSymbolEntry, linkFor: (target: SymbolD
 /** What prose in a section body cannot hold as itself: a lone surrogate, and a control character other than a tab or a line break. */
 // eslint-disable-next-line no-control-regex -- the control characters are what a doc's prose cannot hold
 const PROSE_UNSHOWN = /\p{Cs}|[\x00-\x08\x0b\x0c\x0e-\x1f]/gu;
+
+/**
+ * Normalizes a file-level description extracted from source comments so that
+ * it survives the Live Doc grammar and UTF-8 serialization cleanly.
+ *
+ * When `rebase` is supplied, local relative Markdown links written relative to
+ * the source file's directory are rebased relative to the Live Doc's directory
+ * so they remain valid in exported Markdown, SlopCop audits, and the Explorer.
+ */
+export function composeDescription(
+  raw?: string,
+  rebase?: { sourceDir: string; docDir: string; workspaceRoot: string }
+): string | undefined {
+  if (!raw) {
+    return undefined;
+  }
+  const cleaned = raw
+    .replace(/\r\n?|\u2028|\u2029/gu, "\n")
+    .replace(PROSE_UNSHOWN, "\ufffd");
+  const lines = normalizeDocText(cleaned);
+  if (!lines) {
+    return undefined;
+  }
+  const normalized = lines.join("\n");
+  return rebase ? rebaseDescriptionLinks(normalized, rebase) : normalized;
+}
+
+const EXTERNAL_LINK_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u;
+
+function rebaseDescriptionLinks(
+  text: string,
+  rebase: { sourceDir: string; docDir: string; workspaceRoot: string }
+): string {
+  const { links } = readMarkdownLinks(text);
+  if (links.length === 0) return text;
+
+  const edits: Array<{ start: number; end: number; replacement: string }> = [];
+  for (const link of links) {
+    if (link.kind !== "inline") continue;
+    const dest = link.destination;
+    if (!dest || dest.startsWith("#") || dest.startsWith("/") || EXTERNAL_LINK_SCHEME.test(dest)) {
+      continue;
+    }
+    const parsed = linkPath(dest);
+    if (!parsed.path) continue;
+    const targetAbsolute = path.resolve(rebase.sourceDir, parsed.path);
+    const relFromRoot = path.relative(rebase.workspaceRoot, targetAbsolute);
+    if (relFromRoot.startsWith("..") || path.isAbsolute(relFromRoot)) {
+      continue;
+    }
+
+    // Preserve any query string and fragment while rebasing the path from sourceDir to docDir.
+    const hashIdx = dest.indexOf("#");
+    const beforeHash = hashIdx >= 0 ? dest.slice(0, hashIdx) : dest;
+    const queryIdx = beforeHash.indexOf("?");
+    const query = queryIdx >= 0 ? beforeHash.slice(queryIdx) : "";
+    const fragment = parsed.fragment ? `#${parsed.fragment}` : "";
+    const rebasedDest = `${linkTo(rebase.docDir, targetAbsolute)}${query}${fragment}`;
+    if (rebasedDest === dest) continue;
+
+    // Locate the destination inside the inline link's `(...)` tail (after `](`).
+    const parenOpen = text.indexOf("(", link.textEnd);
+    if (parenOpen < 0 || parenOpen >= link.end) continue;
+    const rawInside = text.slice(parenOpen + 1, link.end - 1);
+    const trimmedStart = rawInside.length - rawInside.trimStart().length;
+    const afterLead = rawInside.slice(trimmedStart);
+    let destStartOffset: number;
+    let destEndOffset: number;
+    if (afterLead.startsWith("<")) {
+      const closeAngle = afterLead.indexOf(">");
+      if (closeAngle < 0) continue;
+      destStartOffset = parenOpen + 1 + trimmedStart + 1;
+      destEndOffset = parenOpen + 1 + trimmedStart + closeAngle;
+    } else {
+      const ws = afterLead.search(/[\s]/u);
+      destStartOffset = parenOpen + 1 + trimmedStart;
+      destEndOffset = ws >= 0 ? destStartOffset + ws : link.end - 1;
+    }
+    edits.push({ start: destStartOffset, end: destEndOffset, replacement: rebasedDest });
+  }
+
+  if (edits.length === 0) return text;
+  edits.sort((a, b) => b.start - a.start);
+  let out = text;
+  for (const edit of edits) {
+    out = out.slice(0, edit.start) + edit.replacement + out.slice(edit.end);
+  }
+  return out;
+}
 
 function normalizeDocText(value?: string): string[] | undefined {
   if (!value) {

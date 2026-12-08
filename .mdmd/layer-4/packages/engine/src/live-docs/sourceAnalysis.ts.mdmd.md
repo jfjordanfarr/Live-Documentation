@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sourceAnalysis.ts`
-- File Bytes: 6909
-- Generated At: 2026-12-07T05:04:52.213Z
+- File Bytes: 7506
+- Generated At: 2026-12-08T20:42:22.360Z
 
 ## Authored
 ### Purpose
@@ -20,11 +20,19 @@ Main entry point for analyzing source files to extract symbols and dependencies 
 - Returns `EMPTY_ANALYSIS_RESULT` for unsupported file extensions
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Source file analysis for Live Documentation.
+
+This module provides the main entry point for analyzing source files
+to extract symbols and dependencies for Live Documentation generation.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `analyzeSourceFile` {#symbol-analyzesourcefile}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/sourceAnalysis.ts#L67)
+- Source: [source](../../../../../../packages/engine/src/live-docs/sourceAnalysis.ts#L68)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./adapters/index.ts.mdmd.md#symbol-workspacefileindex); `symbolIndex`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `analyzeSourceFile` — Summary
@@ -67,6 +75,9 @@ if (analysis.symbols.length === 0) {
 - [`dependencies.collectDependencies`](./dependencies.ts.mdmd.md#symbol-collectdependencies)
 - [`dependencies.mergeDependencyEntries`](./dependencies.ts.mdmd.md#symbol-mergedependencyentries)
 - [`dependencies.shouldInferDomDependencies`](./dependencies.ts.mdmd.md#symbol-shouldinferdomdependencies)
+- [`fileDescription.extractFileDescription`](./fileDescription.ts.mdmd.md#symbol-extractfiledescription)
+- [`fileDescription.extractTsFileDescription`](./fileDescription.ts.mdmd.md#symbol-extracttsfiledescription)
+- [`fileDescription.supportsFileDescription`](./fileDescription.ts.mdmd.md#symbol-supportsfiledescription)
 - [`dom.inferDomDependencies`](./heuristics/dom.ts.mdmd.md#symbol-inferdomdependencies)
 - [`routes.inferRouteDependencies`](./heuristics/routes.ts.mdmd.md#symbol-inferroutedependencies)
 - [`symbolExtraction.collectExportedSymbols`](./symbolExtraction.ts.mdmd.md#symbol-collectexportedsymbols)

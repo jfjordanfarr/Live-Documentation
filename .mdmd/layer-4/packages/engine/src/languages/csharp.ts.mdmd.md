@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/csharp.ts`
 - File Bytes: 1694
-- Generated At: 2026-12-07T05:04:50.523Z
+- Generated At: 2026-12-08T20:42:21.158Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Provides C#-specific syntax configuration implementing `LanguageSyntax`. Defines
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — scaffolded alongside other language configs. C# verbatim (`@"`) and interpolated (`$"`) string handling is regex-approximated; tree-sitter will provide accurate parsing.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+C# Language Syntax Configuration
+
+Provides comment delimiters (including XML doc `///`), string delimiters
+(including verbatim `@"` and raw `"""` literals), and framework type
+filtering for C# source files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `csharpSyntax` {#symbol-csharpsyntax}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/discoveryCore.ts`
 - File Bytes: 33679
-- Generated At: 2026-12-07T05:04:51.661Z
+- Generated At: 2026-12-08T20:42:21.973Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,18 @@ Implements pure host-driven file discovery, prose-document discovery, and worksp
 - Node callers continue using `discovery.ts`, which wraps this module with `NODE_FILE_HOST` and `NODE_GIT_HOST`. When `host.git` is absent and `--changed` is requested, discovery fails clearly rather than touching `child_process`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure host-driven file discovery and symbol indexing for Live Documentation.
+
+Written 2026-11-24 for Step 8 of the road to one engine for a page and a command line
+(`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6): separates the pure host-driven discovery core from Node's
+default disk and git hosts (`discovery.ts`). Every folder listing and `.gitignore` read goes through `host`, and
+git is consulted only when `host.git` is supplied; when `host.git` is absent (as in a browser page), discovery
+judges by the workspace's root `.gitignore` (through `leaveOut.ts`) or by an explicit `leaveOut` list, without
+importing `node:child_process`, `node:process`, `gitIgnored.ts`, `gitUtils.ts`, or `nodeHost.ts`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DiscoverWithHostOptions` {#symbol-discoverwithhostoptions}

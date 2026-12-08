@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/stored-form/test/fuzz/mutants.mjs`
 - File Bytes: 8480
-- Generated At: 2026-12-07T05:04:55.480Z
+- Generated At: 2026-12-08T20:42:24.997Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,18 @@ Makes one mutant of a valid stored file from a seed alone, so that a failing cas
 Plain JavaScript, loaded by the fuzzer's worker as it stands. Since 2026-11-22 it has a second stage, on every odd seed but a bomb's: one section's uncompressed bytes changed in one of nine ways and the file set down again with every hash right, so that the mutant reaches the section's grammar. It is the independent review's raw-section fuzzer, taken in, and for it the module takes Node's zlib and hashes, as test support may.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The stored form's fuzzer: mutants of valid files, each made from a seed alone, so that a failure names its seed and
+is made again from it. Plain JavaScript, loaded by the worker as it stands; it takes Node's zlib and hashes for its
+second stage, as test support may.
+
+Two stages. The first changes the stored bytes, so a hash or the inflater refuses nearly every mutant before any
+section's grammar is read. The second, on every odd seed but a bomb's, changes one section's uncompressed bytes and
+sets the file down again with every hash and the end right, so that the mutant reaches the section's grammar: the
+independent review's raw-section fuzzer of 2026-11-22 (Probes/stored-form-review/raw-fuzz.mjs), taken in.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `random` {#symbol-random}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/ledger/ledger/models/entry.py`
 - File Bytes: 885
-- Generated At: 2026-12-07T05:04:59.626Z
+- Generated At: 2026-12-08T20:42:28.276Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@
 - Reaches `Money` through a two-dot relative import of a module, and carries a property and a dataclass field for the member-publishing rules.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+An entry is one side of a posting: a debit or a credit of some money.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `EntryKind` {#symbol-entrykind}

@@ -7,7 +7,7 @@
 - Entry: opening [`BillingTests.test it doesn't count a settled invoice`](#symbol-billingteststest-it-doesnt-count-a-settled-invoice)
 - Entry: opening [`BillingTests.[test fn_Balance.sums the open ones]`](#symbol-billingteststest-fn_balancesums-the-open-ones)
 - File Bytes: 1050
-- Generated At: 2026-12-07T05:04:58.277Z
+- Generated At: 2026-12-08T20:42:27.335Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,12 @@ A test class in tSQLt's shape: a schema made by `tSQLt.NewTestClass`, and test p
 - Written on 2026-11-19 for the SQL oracle ([the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/sql-reader/README.md)). The apostrophe is the cold run's crash: in five tSQLt files a name such as `[test that it doesn't fail]` stopped generation. A table created inside a procedure's body is made when the procedure runs, not by the script.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Tests in the shape tSQLt gives them: a class is a schema, a test a procedure whose
+name is a sentence, quoted in brackets, apostrophes, dots and all.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `BillingTests.test it doesn't count a settled invoice` {#symbol-billingteststest-it-doesnt-count-a-settled-invoice}

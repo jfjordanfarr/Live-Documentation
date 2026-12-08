@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/ladder-rooms.ts`
 - File Bytes: 19347
-- Generated At: 2026-12-07T05:04:54.679Z
+- Generated At: 2026-12-08T20:42:24.315Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,14 @@ Later the same day, with short rows ([the milestone after Turn 3](../../../../..
 Since 2026-11-15 ([Turn 1 of the November 15 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-1)) `fitKept` serves only the "first-line" value of Descriptions Zoomed Out; in the two values where every described row keeps its line the card reading keeps them all and lets `fitLines` take lines from the names instead. `fileLineRoom` says whether a file's header holds a line of its Purpose under the held name at the look's scale, with `FILE_KEPT_AIR` between them, and by how much it falls short where it does not, so that the shortfall is reported and no line is drawn smaller.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The rooms of the card ladder's held parts (2026-11-06, the far-zoom review): inside a box that never changes, a held
+thing is bounded by the room of the box it belongs to, and where that room runs out it follows the map. The card
+reading measures the boxes at render, in the map's own units; these are the sums it makes of them, which the
+stylesheet turns into held sizes at each step without measuring anything again.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HIGHLIGHT_BELOW` {#symbol-highlight_below}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-wires.ts`
 - File Bytes: 13810
-- Generated At: 2026-12-07T05:04:56.222Z
+- Generated At: 2026-12-08T20:42:25.667Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,35 @@ The PowerShell oracle's rules over the parser's record: which files each file lo
 - The same evening ([the probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/powershell-wires/README.md#rulings-after-the-build-added-november-19-2026-late-evening)): from a script that is not a test, the reach to the only defining file passes over every test file, by the product's archetype (`isTestFile`, `resolveArchetype` with the default configuration), the root's ruling that nothing in a repository's working code depends on its tests.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What PowerShell's parser says, read under the rules the PowerShell adapter
+keeps: which files each file loads, which file each call reaches, which
+scripts are libraries rather than programs, and which functions a module
+manifest offers from which file.
+
+What it measures: the adapter's reading of the facts. The parser supplies
+every fact (`powershell-ast.ps1`): the functions each file defines and
+where, the commands it calls, what it dot-sources, imports and runs, with
+the files PowerShell itself would find, and the statements at its own
+level. pwsh supplies the names it answers by itself, its commands, its
+functions without a module and its aliases (`powershell-shipped.ps1`, run
+in a clean session), so that the adapter's fixed list of them is graded
+too: where the two lists differ, the readings differ.
+
+What it cannot measure: the rules themselves. They are the design measured
+on 2026-11-19 against a reading of sampled wires ("loaded, else unique"),
+written here a second time over the parser's record, and the adapter holds
+the same rules, so a rule that is wrong is wrong on both sides and agrees
+with itself; only the hand reading of the sampled wires grades the rule. Nor
+does it grade which files are tests: both sides take that from the product's
+own `resolveArchetype`. And pwsh here is PowerShell 7 on Linux: the names
+Windows PowerShell 5.1 alone answers (`sort`, `curl`, `mkdir`, `gwmi`) are in
+the adapter's list from Microsoft's documentation and in no list here, so
+where they matter the readings differ, and the difference is the adapter's
+5.1 half, which nothing on this machine can grade.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ShippedNames` {#symbol-shippednames}

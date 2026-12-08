@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/subgraph-builder.test.ts`
 - File Bytes: 10433
-- Generated At: 2026-12-07T05:04:54.824Z
+- Generated At: 2026-12-08T20:42:24.428Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Checks self-reference construction and explicit path adjacency, including missin
 Originated with the December 19, 2025 extraction. Neighborhood, filter and cycle tests now exercise the shared disclosure in branches.test.ts, after retiring the separate three-column builder.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for subgraph-builder pure functions.
+
+Tests cover the graph-theoretic operations for building local subgraphs
+and path subgraphs from explorer graph data.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

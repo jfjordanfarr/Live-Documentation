@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/copies.ts`
 - File Bytes: 4462
-- Generated At: 2026-12-07T05:04:56.491Z
+- Generated At: 2026-12-08T20:42:25.877Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,21 @@ Makes the three copies of a sample folder that the proof on Windows scans: as ch
 - Copies are made outside every git repository, so that a scan of one takes the road of a folder with no git, as the owner's folders do; build output and a sample's `expected/` folder are left out, as every fixture copy leaves them (`scripts/oracle/fixture.ts`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The three copies of a sample folder that the proof on a Windows machine scans, so that each way Windows hands the
+tool a folder is met on purpose rather than by luck:
+
+- `lf`: the folder as this repository checks it out on every machine (`.gitattributes` holds every text file to LF,
+  whatever `core.autocrlf` says, so a Windows checkout of this repository is LF too);
+- `crlf`: every text file's line endings made CRLF, as git with `core.autocrlf=true` (Git for Windows' default)
+  checks out a repository that does not hold them to LF, and as Visual Studio and SSMS save a file;
+- `long`: the `lf` copy under a folder whose absolute path is past Windows' old 260-character limit, with spaces in
+  its names, as a solution deep in a team's file share is.
+
+A file is text, for the CRLF copy, by git's own first test: no zero byte in its first 8,000 bytes.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CopyKind` {#symbol-copykind}

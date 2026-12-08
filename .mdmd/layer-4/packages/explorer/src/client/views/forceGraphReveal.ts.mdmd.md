@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphReveal.ts`
 - File Bytes: 8355
-- Generated At: 2026-12-07T05:04:53.709Z
+- Generated At: 2026-12-08T20:42:23.567Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,28 @@ Built on 2026-10-28 for the T3 bundle, where the 3D Local Map could not start: [
 The [November 2 directory journey](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/Summarized/2026-11-01.1.SUMMARIZED.md#turn-8) adds counterpart priority for a 2D/3D handoff: already-visible file cards and closed folders are promoted within the existing reveal membership before it is captured. Shown members remain shown, out-of-scope identities are ignored, and no pin is added. Cold anchoring waits for all requested members to enter.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+How a 3D picture is revealed: in what order its spheres enter and how many enter at each frame, the same in the page
+and headlessly (2026-10-28; the order by hops within what was asked about and the pace by frames, 2026-10-31).
+
+A picture is fed to the library in pieces, so that the first piece is on screen within a moment at any size and the
+rest grows around it, each newcomer placed beside what holds it by `placeNewSpheres`. What comes first is what a
+person asked about directly, the pins, the subject, the inspected file and a path, all at once, and with them their
+first hop, so that the neighbourhood the 2D picture showed crosses into 3D together; then the files of an
+open directory, by hops within the directory from its most connected file, so that a directory opened whole unfurls
+from its hub, part by part, and its unconnected files come last together; then every sphere a connecting link reaches
+from what was asked about, a hop at a time; and when the reach runs out, what is left part by part, the most connected
+first, the unconnected last together. Within a layer the most connected enter first, since a well-connected sphere
+settles the places of the others. The owner asked for the universe to "draw itself one hop at a time", so that
+"stragglers, weird islands, and orphans, appear very last in the drawing order" ([Turn 4 of the October 31 record]
+(../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-31/2026-10-31.1.record.md#turn-4)); before, the attention set
+entered whole, then a tenth more at every frame, which was in before the eye could follow it.
+
+The pace is a share of the whole at every frame, so that a picture of any size enters over the same number of frames,
+the tuning's `revealFrames`, at least one sphere a frame, and the order makes the hops read as waves.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RevealSettings` {#symbol-revealsettings}

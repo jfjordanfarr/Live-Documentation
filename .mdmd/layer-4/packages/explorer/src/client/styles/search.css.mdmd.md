@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/search.css`
 - File Bytes: 13592
-- Generated At: 2026-12-07T05:04:53.260Z
+- Generated At: 2026-12-08T20:42:23.180Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,11 @@ Styles for the search bar at the top of the Explorer, its fields, the map marker
 - Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-14); [the pictures and measures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/shell-accessibility/README.md)) none of the search's words is in the disabled grey. The placeholder, "Nothing found" and the clear's glyph are `--text-muted`, and the shortcut's hint is `--text-panel-muted` on its keycap's sheen, where the muted grey stands at 4.30. The clear's target is 24 by 24 px (WCAG 2.2 SC 2.5.8), its glyph still 14 px, and it no longer fades to 0.7, which had taken its glyph under 3:1.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+SEARCH BAR (one search at the top of the Explorer; a path's end beside it once anything is pinned)
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

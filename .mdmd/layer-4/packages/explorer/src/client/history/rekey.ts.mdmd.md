@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/rekey.ts`
 - File Bytes: 5743
-- Generated At: 2026-12-07T05:04:52.682Z
+- Generated At: 2026-12-08T20:42:22.710Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,25 @@ Re-keys the 3D picture's cached nodes and links through the renames of a move in
 - A contested key goes to the renamed node or link (2026-10-18): the caches keep the objects of files that left the picture, and a rename onto the path of such a lingering object once dropped whichever was cached last, leaving the lines resolved to the dropped object pointing at a sphere never drawn or moved again, which the owner saw as "stray edges pointing nowhere" after playing through this repository's history ([Turn 8 of the October 17 session](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-17/2026-10-17.1.record.md#turn-8)). The unrenamed are keyed first and the renamed after, so the renamed always wins; kept by `rekey.test.ts` in both cache orders.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Re-keying the 3D picture through the renames of a step of history, so that
+a renamed file and a renamed directory's hub keep their objects under their
+new ids (the plan's C4 and C6: a hub's identity is its path across time).
+
+The view keeps its nodes by id and its links by kind and endpoints, and the
+library's data join binds a sphere or a line to the data object it was made
+for, so keeping an object across a rename means moving its data object to
+the new key and writing the new id on it. A hub is carried by the innermost
+renamed directory that holds its path, as the engine follows a pinned
+directory; a merge into a directory that already stood is no rename, so its
+hub dies and the standing one lives on.
+
+Pure-function module: no DOM. The maps returned are new; the node objects
+are the same objects, with their ids rewritten, since that is what keeps
+them in the picture.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Renames` {#symbol-renames}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/exit-portals.ts`
 - File Bytes: 31175
-- Generated At: 2026-12-07T05:04:54.631Z
+- Generated At: 2026-12-08T20:42:24.279Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,22 @@ Pure viewport-edge ray intersection, clustering, obstacle avoidance, and clickab
 Added on 2026-11-25 ([Turn 2](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-25/2026-11-25.1.record.md#turn-2) and [Turn 3](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-25/2026-11-25.1.record.md#turn-3)) so active paths and hovered/focused cards whose wires exit the viewport offer one-click object-constant panning to the off-screen partner while staying clear of `.map-cut-sign` pills and honoring WCAG SC 2.5.3 Label in Name.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Off-screen directional exit portals ("Halo pips") for the 2D Local Map (2026-11-25).
+
+While a wire neighborhood is actively focused (an explicit FROM/TO path, a hovered or
+keyboard-focused symbol row, a hovered/focused returning connection, a peeked/pinned wire
+answer, or a hovered/focused Flow card), any partner card lying outside the viewport frame
+projects a small clickable pill onto the frame border along the ray from the on-screen
+endpoint toward the off-screen partner. Clicking a portal pans smoothly to bring the
+partner into view.
+
+Pure geometry functions (`layoutToFrame`, `boundsToFrame`, `rayBoxIntersect`,
+`computeExitPortals`) touch no DOM and are unit-tested independently of the browser layer
+(`createExitPortals`). At rest (no active path and no active focus), zero portals render.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PortalPoint` {#symbol-portalpoint}

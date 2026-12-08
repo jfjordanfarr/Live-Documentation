@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/window.ts`
 - File Bytes: 2388
-- Generated At: 2026-12-07T05:04:52.054Z
+- Generated At: 2026-12-08T20:42:22.262Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,19 @@ The part of a sequence an export carries, all of it, the commits since a date or
 - Since 2026-11-19 a window carries the rows too, re-based with the shape; the ids of the texts its rows name are the source's, so that the words store the static builder writes beside it is the source's, filtered to the texts the window names.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The part of a sequence an export carries: all of it, the changes since a
+date, or the last so many, by the exporter's choice, since some histories
+are liable to "make certain sizes of things absolutely explode" (the owner,
+2026-10-17).
+
+A window is re-based: its first change becomes its base, a full snapshot,
+and its tables are written afresh, so that it names only the paths it uses
+and stands on its own. Its head keeps the source's and the lens's words and
+says which window it is; its base says where its knowledge begins.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HistorySelection` {#symbol-historyselection}

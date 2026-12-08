@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBuilding.ts`
 - File Bytes: 3498
-- Generated At: 2026-12-07T05:04:53.416Z
+- Generated At: 2026-12-08T20:42:23.299Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,20 @@ The rule for what a pointer may do on the 3D Local Map's nodes while the map bui
 - A pointer that has not moved since building began may hover nothing, during the build or in the drift after it, until it moves; a press acts whenever the map is not building, since a press is the pointer's own act.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+While the 3D Local Map builds, its nodes take no hover and no click, and the map says it is building (the owner's
+decision of 2026-11-15: "not allowing hover or click interactions on the nodes as the map gets built ... should be
+replaced only when it's not good enough").
+
+Building is what a person sees as the map being built: a body being packed, the reveal still bringing spheres in, a
+perspective change's own animation, or the camera's framing flight that goes with them. It is not the settle that
+follows, which `aria-busy` keeps saying and which can run on for many seconds after anything visibly moves. A lull
+shorter than `BUILDING_HOLD` does not end it, so that one action is one building; the sign waits `BUILDING_SIGN_DELAY`
+so that a quick update does not flash it. A pointer that has not moved since building began starts nothing, during the
+build or in the drift after it, until its first move. This module is the rule; the view applies it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `BUILDING_HOLD` {#symbol-building_hold}

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.minimalApis.test.ts`
 - File Bytes: 26376
-- Generated At: 2026-12-07T05:04:50.671Z
+- Generated At: 2026-12-08T20:42:21.280Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Unit tests for ASP.NET Core Minimal API route composition (`MapGroup`, extension
 - Added on `2026-12-06` alongside `csharp.minimalApis.ts` to protect route-prefix composition and prevent false positives on non-endpoint `Map*` calls.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for ASP.NET Core Minimal API and SignalR registration reading and route composition.
+
+Real-world cases are copied as minimal snippets from the cached Bitwarden server repository
+(`~/.cache/live-documentation/real-repositories/bitwarden-whole`), citing each source file path.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/model.ts`
 - File Bytes: 10653
-- Generated At: 2026-12-07T05:04:55.131Z
+- Generated At: 2026-12-08T20:42:24.673Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,19 @@ What the World Map draws, read from a board joined to the graph, as pure data: a
 - Since 2026-10-10 ([Turn 12 of the October 9 session](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-09/2026-10-09.1.record.md#turn-12)) a piece carries its ghosts from the join, one per name and basis with the files that call it, for the controller to draw as doors with no road.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the World Map draws, read from a board joined to the graph.
+
+A thing that holds things is a region; every other thing is a piece. A wire
+between two pieces is a road: in the air, door to door, when it lands on a
+door or was observed beyond source, which is a call; on the board when it is
+an import or a project reference, which is one piece standing on another's
+code. A declared connection between two regions is a crossing. What two or
+more pieces stand on outside the board is a token they share. Pure; the
+renderer draws what this returns.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Tint` {#symbol-tint}

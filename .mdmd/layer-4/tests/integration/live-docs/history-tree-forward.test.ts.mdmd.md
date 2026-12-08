@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-tree-forward.test.ts`
 - File Bytes: 21867
-- Generated At: 2026-12-07T05:04:58.399Z
+- Generated At: 2026-12-08T20:42:27.448Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,19 @@ The proof of bringing a commit's tree forward, with the tree written anew as the
 - Seen red with each guard taken out: the blob not compared for a kept entry (the samples, the small changes and this repository's commits), the folders above a nested docs root left, and the walk of names skipped (the stray left in a folder that stays). A first run went red where the test wrote its stand-in for the generator under `.mdmd` while the default docs root is `.live-documentation`: the walk found the strays and every step was written anew, as it should be.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A tree brought forward from one change to another, held to the tree written anew for the other as the oracle: file
+for file, byte for byte, mode for mode, folder for folder, with nothing extra, and the same entries left out. Over
+the sample workspaces of the integration tests, committed in turn into one repository so that each step changes the
+tree whole, the generator run over each tree before it is brought forward as a worker of the history runs it; over
+small edits of one sample, each a kind of entry changing (a file's bytes, its mode, a file added, removed, renamed,
+become a folder and back, two names differing by case, a link made, retargeted and led nowhere, an excluded picture
+written empty, a committed doc added); and over this repository's own commits, near and far apart, forward and back.
+The rule of bringing a tree forward rests on this (`bringTreeForward` in `git.ts`; the record of 2026-11-20,
+`Probes/history-rebuild-fast`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

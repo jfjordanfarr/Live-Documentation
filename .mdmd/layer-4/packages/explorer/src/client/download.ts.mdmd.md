@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/download.ts`
 - File Bytes: 6830
-- Generated At: 2026-12-07T05:04:52.598Z
+- Generated At: 2026-12-08T20:42:22.645Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,17 @@ Collects the Live Docs, rendered back from the graph, and the bundled related ma
 - Since 2026-10-08 one `saveBlob` hands every download to the browser (the markdown and ZIP paths each had their own copy), and `downloadFactsJson` writes the Knowledge Sources panel's facts out as `knowledge-sources.json`, the owner's shape for headless parity: a person takes the data out and hands it on. The ZIP's README no longer lists chat history among the related documentation, which left the bundle on 2026-09-27.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Document Download / Export
+
+Handles collecting Live Docs and Related Documentation and exporting them
+as flattened markdown or ZIP archives.
+
+Extracted from index.ts during the Feb 2026 refactor to reduce the
+monolith below the 1000-line threshold.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DownloadBundleType` {#symbol-downloadbundletype}

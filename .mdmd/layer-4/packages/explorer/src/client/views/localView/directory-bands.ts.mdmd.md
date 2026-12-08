@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-bands.ts`
 - File Bytes: 10201
-- Generated At: 2026-12-07T05:04:54.539Z
+- Generated At: 2026-12-08T20:42:24.211Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,11 @@ Groups ranked files into nested directory bands spanning their columns. The orde
 - [The October 12 retirement](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-12/2026-10-12.1.record.md#turn-4) moved the still-used grouping here without retaining the obsolete Membrane BFS layout. Column ranking belongs to the Local Map; these functions only build the hierarchy and assign non-overlapping initial band rows.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Directory grouping for the Local Map's ranked files and wire lanes. Pure layout, independent of the renderer.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FlowNode` {#symbol-flownode}

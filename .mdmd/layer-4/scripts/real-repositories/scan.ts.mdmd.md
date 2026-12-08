@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/scan.ts`
 - File Bytes: 9518
-- Generated At: 2026-12-08T16:03:33.902Z
+- Generated At: 2026-12-08T20:42:25.798Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,17 @@ Scans one folder for the standing run as a stranger would, from this checkout's 
 - What the table counts by kind of file is read from the stored form the scan wrote, the tool's own facts; nothing is read from the corpus itself.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Scans one folder as a stranger would, from this checkout's command line, and gathers what the table says of it.
+
+Two commands, each in a child process held to the machine's limits: the leave-out preview, seeded from the folder's
+own ignore files, which writes the list it would use; then the generator, reading that list and writing only the
+stored form, so that nothing is written into the folder. Both lists and the stored form go to a run folder outside
+it. What the table holds of the files mapped is counted from that stored form, the facts the tool itself wrote; a
+corpus with an oracle of its procedure places, or of lines read by hand, is held to it there (`expectations.ts`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScanFacts` {#symbol-scanfacts}

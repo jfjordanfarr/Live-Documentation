@@ -53,6 +53,8 @@ export interface LiveDoc {
   generatedAt?: string;
   /** The authored block, verbatim, with no leading or trailing blank lines. */
   authored: string;
+  /** File-level comment or docstring extracted from source, in normalized Markdown prose; absent when the file carries none. */
+  description?: string;
   /** The `Public Symbols` section; empty when the file publishes nothing. */
   symbols: SymbolBlock[];
   /** The `Dependencies` section; empty when the file depends on nothing. */
@@ -235,6 +237,7 @@ const BEGIN = `${MARKER}BEGIN `;
 const END = `${MARKER}END `;
 const CLOSE = " -->";
 
+const DESCRIPTION = "Description";
 const PUBLIC_SYMBOLS = "Public Symbols";
 const DEPENDENCIES = "Dependencies";
 /** The heading of what a file's reader drew no line for, and why: reserved, so that no symbol's heading takes its anchor. */
@@ -515,6 +518,10 @@ export function renderLiveDoc(doc: LiveDoc): string {
   lines.push("", "## Authored");
   append(lines, doc.authored.split("\n"));
   lines.push("", "## Generated");
+  if (doc.description !== undefined && doc.description.trim() !== "") {
+    pushSection(lines, DESCRIPTION, escapeBody(doc.description.split("\n")));
+    lines.push("");
+  }
   pushSection(lines, PUBLIC_SYMBOLS, doc.symbols.length ? renderSymbolBlocks(doc.symbols) : [NO_SYMBOLS]);
   lines.push("");
   pushSection(lines, DEPENDENCIES, doc.dependencies.length ? doc.dependencies.map(renderDependency) : [NO_DEPENDENCIES]);
@@ -841,23 +848,35 @@ function closesFence(line: string, open: { char: string; length: number }): bool
 }
 
 /**
- * The HTML blocks CommonMark ends only at a closer, not at a blank line: a `<script>`, `<pre>`, `<style>` or
- * `<textarea>`, a comment, a processing instruction, a declaration and a CDATA section. Opened in a docstring and never
- * closed there, one would run on over the doc after it.
+ * The HTML blocks CommonMark can open inside a docstring and run past it if left unclosed:
+ * - Types 1–5 (`<script>`, `<pre>`, `<style>`, `<textarea>`, comments, processing instructions, declarations, CDATA),
+ *   which end only at their closing token;
+ * - Types 6–7 (block-level HTML tags and standalone open/close tags), which end at a blank line and would otherwise
+ *   swallow an immediately following `<!-- LIVE-DOC:END ... -->` marker when no blank line separates them.
  */
-const HTML_BLOCKS: readonly { start: RegExp; end: RegExp }[] = [
+const HTML_BLOCKS: readonly { start: RegExp; end: RegExp; endsOnBlank?: true }[] = [
   { start: /^ {0,3}<(?:script|pre|style|textarea)(?:[ \t>]|$)/iu, end: /<\/(?:script|pre|style|textarea)>/iu },
   { start: /^ {0,3}<!--/u, end: /-->/u },
   { start: /^ {0,3}<\?/u, end: /\?>/u },
   { start: /^ {0,3}<![A-Za-z]/u, end: />/u },
-  { start: /^ {0,3}<!\[CDATA\[/u, end: /\]\]>/u }
+  { start: /^ {0,3}<!\[CDATA\[/u, end: /\]\]>/u },
+  {
+    start: /^ {0,3}<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h1|h2|h3|h4|h5|h6|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:[ \t/>]|$)/iu,
+    end: /^[ \t]*$/u,
+    endsOnBlank: true
+  },
+  {
+    start: /^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[A-Za-z_:][A-Za-z0-9_.:-]*(?:[ \t]*=[ \t]*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*[ \t]*\/?>|<\/[A-Za-z][A-Za-z0-9-]*[ \t]*>)[ \t]*$/u,
+    end: /^[ \t]*$/u,
+    endsOnBlank: true
+  }
 ];
 
 /** A line that begins a container as CommonMark reads one: a list item, bulleted or ordered, or a block quote. */
 const CONTAINER_START = /^ {0,3}(?:[-+*](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>)/u;
 
-/** The HTML block a line opens, if it opens one that only a closer ends. */
-function htmlBlockOf(line: string): { start: RegExp; end: RegExp } | undefined {
+/** The HTML block a line opens, if it opens one that can run past the docstring body. */
+function htmlBlockOf(line: string): { start: RegExp; end: RegExp; endsOnBlank?: true } | undefined {
   return HTML_BLOCKS.find((block) => block.start.test(line));
 }
 
@@ -940,8 +959,10 @@ function escapeBody(lines: string[]): string[] {
     }
     const block = htmlBlockOf(line);
     if (block !== undefined) {
-      const rest = line.replace(block.start, "");
-      if (block.end.test(rest)) return line;
+      if (!block.endsOnBlank) {
+        const rest = line.replace(block.start, "");
+        if (block.end.test(rest)) return line;
+      }
       if (!closerComes[HTML_BLOCKS.indexOf(block)][index]) return escaped;
       html = block.end;
       return line;
@@ -1013,6 +1034,18 @@ export function parseLiveDoc(text: string): LiveDoc {
   }
   reader.expectLine("## Generated");
 
+  let description: string | undefined;
+  if (reader.peek(0) === `${BEGIN}${DESCRIPTION}${CLOSE}`) {
+    description = parseSection(reader, DESCRIPTION, (body) => {
+      const text = body.lines.map(unescapeBodyLine).join("\n");
+      if (text.trim() === "") {
+        throw new LiveDocSyntaxError(body.start, `${DESCRIPTION} is blank`);
+      }
+      return text;
+    });
+    reader.expectBlank();
+  }
+
   const symbols = parseSection(reader, PUBLIC_SYMBOLS, (body) => body.lines.length === 1 && body.lines[0] === NO_SYMBOLS ? [] : parseSymbols(body));
   reader.expectBlank();
   const dependencies = parseSection(reader, DEPENDENCIES, (body) => body.lines.length === 1 && body.lines[0] === NO_DEPENDENCIES ? [] : body.lines.map((line, index) => parseDependency(line, body.start + index)));
@@ -1035,7 +1068,7 @@ export function parseLiveDoc(text: string): LiveDoc {
   if (!reader.atEnd()) {
     reader.fail("text after the last generated section");
   }
-  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), ...(unreadWhole ? { unreadWhole: true as const } : {}), ...(fileBytes !== undefined ? { fileBytes } : {}), generatedAt, authored: authored.join("\n"), symbols, dependencies, ...(leftUnlinked !== undefined ? { leftUnlinked } : {}), citedBy, reExports };
+  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), ...(unreadWhole ? { unreadWhole: true as const } : {}), ...(fileBytes !== undefined ? { fileBytes } : {}), generatedAt, authored: authored.join("\n"), ...(description !== undefined ? { description } : {}), symbols, dependencies, ...(leftUnlinked !== undefined ? { leftUnlinked } : {}), citedBy, reExports };
 }
 
 const CODE_PATH = "- Code Path: ";

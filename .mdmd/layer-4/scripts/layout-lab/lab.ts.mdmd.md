@@ -6,7 +6,7 @@
 - Code Path: `scripts/layout-lab/lab.ts`
 - Entry: command `layout:lab` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 29309
-- Generated At: 2026-12-07T05:04:55.747Z
+- Generated At: 2026-12-08T20:42:25.231Z
 
 ## Authored
 ### Purpose
@@ -31,6 +31,53 @@ Every command accepts --preset compact|relaxed. The spatial command runs the sha
 Since 2026-10-21 `--ticks` is the most ticks any one easing may take, in `spatial` and `drift` alike, twenty thousand by default, since both run the page's motion until still; `drift` sweeps `--tether` beside the energy ([Turn 5](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-21/2026-10-21.1.record.md#turn-5)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The layout lab: a headless sweep over the Local Map's layout levers, each
+configuration laid out by the page's own ranking, order, scene and
+placement with a capture of the page's cards in the page's place, scored
+on the signals the still-picture deck reads, and reported for a person to
+read. Commands:
+
+  npm run layout:lab -- capture <bundle/scope> [--out <dir>]
+  npm run layout:lab -- sweep <bundle/scope> [--capture <file>] [--grid <spec>] [--sample <n>] [--seed <n>] [--weights k=v,...] [--label <name>] [--out <dir>]
+  npm run layout:lab -- restarts <bundle/scope> [--capture <file>] [--starts <n>] [--costs <spec>] [--churn a,b,c] [--first <n>] [--patience <n>] [--weights k=v,...] [--config <json>] [--label <name>] [--out <dir>]
+  npm run layout:lab -- widen <bundle/scope> [--capture <file>] [--grid <spec>] [--starts <n>] [--churn <n>] [--first <n>] [--patience <n>] [--weights k=v,...] [--config <json>] [--label <name>] [--out <dir>]
+  npm run layout:lab -- refine <bundle/scope> [--capture <file>] [--starts <n>] [--churn <n>] [--patience <n>] [--least-gain <per cent>] [--config <json or @file>] [--label <name>] [--out <dir>]
+  npm run layout:lab -- verify <bundle/scope> --config <json or @file> [--capture <file>] [--shot <png>]
+  npm run layout:lab -- spatial <bundle/scope> [--preset compact|relaxed] [--config @export.json] [--ticks <most>] [--code true|false] [--tests true|false] [--assets true|false] [--docs true|false] [--unsupported true|false] [--layout flow|structure] [--out <dir>]
+  npm run layout:lab -- drift <bundle/scope> [--preset compact|relaxed] [--layout flow|structure|both] [--gravity a,b,c] [--range a,b,c] [--approximation a,b,c] [--spring a,b,c] [--energy a,b,c] [--tether a,b,c] [--cycles <n>] [--ticks <most>] [--toggle tests|assets|none] [--label <name>] [--out <dir>]
+  npm run layout:lab -- approximation <bundle/scope>[,<bundle/scope>...] [--preset compact|relaxed] [--layout flow|structure|both] [--approximations a,b,c] [--ticks <most>] [--large <explorer-data.json> --state <file holding an address>] [--name <name>] [--counts a,b] [--runs <n>] [--tick <approximation>] [--label <name>] [--out <dir>]
+
+Every command accepts --preset compact|relaxed; refinement, verification and
+spatial layout also accept the settings JSON exported by the page.
+
+The scopes are the deck's: repository/five, repository/chain, estate/five,
+estate/chain. The bundles must be built first (`npm run live-docs:visualize`
+and `:estate`). Reports go under the open dev day's probe folder unless `--out` says
+otherwise. `widen` tabulates the starts at every setting of the ranking's
+pull and tie rule and the order's sweeps (its default grid, or `--grid`)
+and reports which start each judge would keep at each. `drift` toggles one
+file type out of the full 3D picture and back in for a number of cycles,
+each change eased as the page eases it at every setting of the update
+energy named (`--energy`, the page's default alone by default), of the
+tether, of gravity, of the repulsion's reach and of its approximation, and
+tabulates the picture's extent after each cycle beside how far the
+unchanged spheres moved and how many ticks each change took to be still
+(2026-10-17, the energy 2026-10-18, the motion and its tether 2026-10-21).
+`approximation` measures the repulsion's approximation against the exact
+sum at each setting named (2026-10-28): with `--large` and `--state`, one
+evaluation's time at D3's seed of a large bundle as a saved address shows
+it, at its first spheres (`--counts`) and all of them, the forces' error
+there and, with `--tick`, the first tick at that setting; for each scope's
+bundle, the forces' error at the exact field's rest and the pictures eased
+to rest from one seed at every setting, against the exact one's, with the
+exact sum taken in another order (every cell opened) as the measure of
+noise. Its report goes under the open dev day's probe folder's `approximation`.
+`--ticks` is the most ticks any one easing may take, in `spatial`, `drift`
+and `approximation` alike.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

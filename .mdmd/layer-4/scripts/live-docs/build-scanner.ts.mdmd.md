@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/build-scanner.ts`
 - Entry: command `live-docs:scanner` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 4239
-- Generated At: 2026-12-07T05:04:55.861Z
+- Generated At: 2026-12-08T20:42:25.329Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,16 @@ CLI entry point (`npm run live-docs:scanner`) for building the single self-conta
 Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Also invoked by `scripts/e2e-bundles.mjs`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+CLI entry point for building the single self-contained HTML scanning page (blank or pre-filled from a `.fpk` scan).
+
+Usage:
+  npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts
+  npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts --output dist/scanner/custom.html
+  npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts --embed scan.fpk --name my-project
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

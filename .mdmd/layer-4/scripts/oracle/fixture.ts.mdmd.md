@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/fixture.ts`
 - File Bytes: 1905
-- Generated At: 2026-12-07T05:04:56.151Z
+- Generated At: 2026-12-08T20:42:25.606Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,13 @@ Copies a sample program to a temporary directory and lists its files, leaving ou
 - `listFixtureFiles` is what `oracle:index` uses to choose an indexer, so a project file inside a build output can never be chosen.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A fixture is read in place and copied before anything runs over it. Build outputs
+that a compiler or an indexer leaves behind are never part of a fixture, and neither
+copy nor listing includes them.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `BUILD_OUTPUT` {#symbol-build_output}

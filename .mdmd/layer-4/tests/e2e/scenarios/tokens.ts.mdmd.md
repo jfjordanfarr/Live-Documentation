@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/tokens.ts`
 - File Bytes: 9828
-- Generated At: 2026-12-07T05:04:57.630Z
+- Generated At: 2026-12-08T20:42:26.846Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,24 @@ Replacement tokens: a scenario says `{processor}`, and the harness resolves it a
 The owner's replacement tokens in [the owner's proposal](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-17/2026-11-17.1.record.md#turn-8), made of the Rosetta manifest's part patterns, read without regard to case. A part's subject is the file of the part that most files of other parts use, read from the map's references, so that in C it is the header `main.c` includes ([the root's rulings on the scenario builder's first handback](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#work-notes-the-scenario-builders-first-handback)). A token the table cannot give raises an error that the spec reports as not applicable, never a guess. The manifest gained `core_types.*` for Python's types on 2026-11-18, when this resolver first read it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Replacement tokens for scenarios: a scenario says `{processor}`, and the harness resolves it against the map in
+front of it, so that one scenario runs over every Rosetta program by swapping the token table.
+
+The token table is the Rosetta manifest (`tests/integration/programs/rosetta-manifest.json`): its canonical parts
+(main, processor, models, types, helpers, and the tests) and each part's file patterns. A part's patterns are read
+against the files the map actually holds, so a token never names a file the map does not draw. Pure: the caller
+passes the manifest and the map's file ids.
+
+Three forms:
+- `{processor}` is the part's subject file, the one a scenario selects or pins;
+- `{processor/}` is the directory that holds the part and nothing of another production part (Java's
+  `com/rosetta/processor`, Go's `src/processor`); flat programs have none, and a scenario that needs one is not
+  applicable to them;
+- `{processor*}` is every file of the part, for a scenario that retains a part whole.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PRODUCTION_PARTS` {#symbol-production_parts}

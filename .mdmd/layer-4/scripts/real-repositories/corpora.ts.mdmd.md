@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/corpora.ts`
 - File Bytes: 8230
-- Generated At: 2026-12-07T05:04:56.296Z
+- Generated At: 2026-12-08T20:42:25.729Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,15 @@ The rules of the standing run's pinned list (`corpora.json`), and its types: a l
 - Pure, so that `corpora.test.ts` can hold every rule and the committed list to them without a fetch.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The pinned list of public repositories the standing run scans (`corpora.json`), and its rules.
+
+A list that breaks a rule is refused whole, with every problem named, before anything is fetched: a corpus whose
+commit is a branch name or a short id would not be pinned, and a name in capitals could differ from another only by
+case, and share its cache folder on Windows. Pure: it reads nothing and imports nothing.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RunLimits` {#symbol-runlimits}

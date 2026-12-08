@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/stats-line.ts`
 - File Bytes: 996
-- Generated At: 2026-12-07T05:04:52.962Z
+- Generated At: 2026-12-08T20:42:22.933Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,18 @@ Words the sidebar's line of counts: the files, the documented references between
 - Kept by `stats-line.test.ts`; the line in the page by `tests/e2e/inventory-counts.spec.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The sidebar's line of counts: the files, the documented references between
+them, and the dependency lines whose target the scan does not hold. The
+references are the same total Knowledge Sources prints, one number in both
+places (the owner's decision, 2026-10-30). The line is written from
+whatever stats the picture stands on: today's, or a moment of the history,
+which knows no dependency lines and so leaves that count out.
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `statsLineOf` {#symbol-statslineof}

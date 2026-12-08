@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/manifest.ts`
 - File Bytes: 8140
-- Generated At: 2026-12-07T05:04:51.119Z
+- Generated At: 2026-12-08T20:42:21.592Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,20 @@ What the package-manifest adapters share: the package as one `package` symbol at
 - A malformed TOML document reads as `undefined`, and the adapters then write an empty analysis, as the JSON adapter does for malformed JSON.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the package manifests share: the package as one symbol, what the
+package stands on as dependencies, and the files a manifest names, each
+looked up among the workspace's files.
+
+A dependency on a package the workspace holds is linked to the manifest
+that publishes it, found by the path the manifest writes or by the name that
+manifest publishes; any other is external, `name@version` with the version
+or range as written, or the name alone when none is written. A manifest
+links only to a manifest of its own kind, so that a crate is never taken for
+an npm package of the same name.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ManifestContext (interface)` {#symbol-manifestcontext-interface}

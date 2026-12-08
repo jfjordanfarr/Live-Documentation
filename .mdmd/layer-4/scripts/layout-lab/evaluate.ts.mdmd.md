@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/evaluate.ts`
 - File Bytes: 19265
-- Generated At: 2026-12-07T05:04:55.732Z
+- Generated At: 2026-12-08T20:42:25.216Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,15 @@ November 4’s cross-width browser check compares a capture’s prediction at a 
 - `returnCost` (2026-11-16) is a lever like the ranking's pull and tie rule: the Return Cost, in pixels of wire, of every returning link in the search's price of a cycle trial. `evaluate` reports the picture as the page first draws it, its cycles in the greedy order or in the orders given (the page's session memory), and beside it `cycleSearch`: the search's cycle trials walked as the page walks them (`walkCycleTrials`), each ordered from the standing picture's own order, laid out on the capture's card model and priced with its churn, and what they leave standing. Each trial also carries its terms (`CycleTerms`: the signals against the standing picture, the wires' horizontal length, the returning links), named as the page's search records its own prediction of the trial, so that the browser suite can hold the page's prediction to the walk term by term.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+One configuration of the layout's levers, laid out and scored: the same
+ranking, order, scene and placement the page runs, with the capture's card
+model in the page's place, then the routes and the signals. A baseline
+evaluation at the page's own tuning is held to the capture's truth, so the
+lab is known to draw the page's picture before it is trusted anywhere else.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LabConfig` {#symbol-labconfig}

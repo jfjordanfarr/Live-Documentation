@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
 - File Bytes: 86572
-- Generated At: 2026-12-07T05:04:52.149Z
+- Generated At: 2026-12-08T20:42:22.319Z
 
 ## Authored
 ### Purpose
@@ -37,6 +37,20 @@ The vocabulary of what a file serves across a process boundary, and how a call f
 - Since 2026-12-04 a string of a source language is read as SQL only where it holds SQL (`sqlStatementsOf`): a statement's verb counts only where a statement begins, an UPDATE only with a SET, and the string's clauses are read only when one counts or the string is a query's fragment beginning in capitals with FROM, a JOIN, WHERE or UNION; an empty name or a format's placeholder names nothing. Measured first on the readers' own strings in 37 repositories, against five other candidates: it drops the 73 false lines English drew (72 in a deployment module's tests, one from a C# log message) and no true line, and 223 of the 726 names C# kept, all but 7 words of English ([the census, section 9](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md#9-english-read-as-sql-measured-and-mended)). `procedureNameKept` keeps, as written, a procedure named where the code says it runs one and created by nothing of the scan (section 10).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Openings: what a file serves across a process boundary, and the matching of
+a call to the file that serves it.
+
+A route a controller serves, an address a service listens on, a procedure or
+a table a database script declares: each is a public symbol of the file that
+declares it, and the symbol's kind says which. Another file calls the opening
+by its name in a string, and this module finds the declaring file in the
+workspace symbol index. The edge that results was observed from a contract
+(a name both sides carry) or from configuration (an address both sides
+carry), never from source, and it says so through its basis.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ROUTE_KIND` {#symbol-route_kind}

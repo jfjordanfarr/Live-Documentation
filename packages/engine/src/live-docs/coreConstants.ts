@@ -60,6 +60,7 @@ export const RESERVED_HEADING_NAMES = new Set(
     "Purpose",
     "Notes",
     "Generated",
+    "Description",
     "Public Symbols",
     "Dependencies",
     "Left Unlinked",

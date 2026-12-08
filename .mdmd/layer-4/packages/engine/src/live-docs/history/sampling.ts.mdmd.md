@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/sampling.ts`
 - File Bytes: 3511
-- Generated At: 2026-12-07T05:04:51.965Z
+- Generated At: 2026-12-08T20:42:22.210Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,21 @@ Which commits of the mainline the history command regenerates: every commit, eve
 - A day's last commit is the last of a run of one UTC day along the mainline, which is the day's last while the mainline's dates rise, as they do.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Which changes of the mainline the history command regenerates: the lever of
+granularity at generation, one of the two the plan's C14 asks for, since
+"there is no one right granularity, depending on the size of the history"
+(the owner, 2026-10-17).
+
+The deltas between two sampled changes are exact whatever is skipped, since
+each is derived from the two changes' own shapes and the version control's
+word between them; what sampling skips is the intermediate states, lost to
+the sequence until a finer run regenerates them. Every rule keeps the first
+change of its window, where the sequence's knowledge begins, and the last,
+the head, so that a sequence spans what it samples.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `sampleChanges` {#symbol-samplechanges}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/palette.ts`
 - File Bytes: 40682
-- Generated At: 2026-12-07T05:04:52.871Z
+- Generated At: 2026-12-08T20:42:22.865Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,21 @@ Since 2026-11-19 Today draws three quiet tones of text at the proposed palette's
 The palettes today are Graphite vivid (the default), Moonlit ink, Slate structure and Today, which replaced Proposed and Vivid kinds on 2026-11-25, and since [Turn 1 of the December 2 record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/2026-12-02.1.record.md#turn-1) two trials for the owner's eye, Aurora night and Rosewood jade, each chosen as a whole as an IDE theme is and each letting the two roles leave blue and green (so each carries its own type badges rather than `PLAIN_TYPE_REF`); the same turn withdrew Moonlit ink's revision of 2026-12-01 and put back its values of 2026-11-25.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Every colour the Explorer draws, keyed by what the colour means (the colour pass of 2026-11-16). A palette is one
+table from meanings to colours; the stylesheets read it as custom properties, written at build into the page's first
+stylesheet and, for a palette chosen by name, onto the page's root; the 3D map, the 2D wires, the World Map and the
+transition's canvas read it here. Nothing else in the client writes a colour: a unit test keeps it so.
+
+Every value is an opaque `#rrggbb`. A colour drawn at an opacity, or mixed toward another, is derived where it is
+drawn from the meaning it shows (`rgba` here, and in a stylesheet `rgba(var(--meaning-rgb), alpha)`), never stored as a
+second literal.
+
+Pure: no DOM. The mutable things are which palette is in force (`activePalette`) and whether files are drawn as
+marbles (`marblesDrawn`), each chosen at startup and again from Tuning.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Colour` {#symbol-colour}

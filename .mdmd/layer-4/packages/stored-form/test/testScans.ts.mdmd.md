@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/testScans.ts`
-- File Bytes: 7283
-- Generated At: 2026-12-08T16:03:33.372Z
+- File Bytes: 7374
+- Generated At: 2026-12-08T20:42:25.058Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Scans made for the stored form's tests: one that holds every field the layout ha
 Test support, kept in `test/` beside the tests since 2026-11-22 so that the package ships only the module (the root's ruling of that day); nothing but the tests and the fuzzer use it, and it imports nothing of ours.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Scans made for the stored form's tests: one that holds every kind of fact, and many made from a seed.
+
+Test support, imported by the tests and by the fuzzer's worker, never by the module. It imports nothing, so that it
+moves with the module.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `everyFact` {#symbol-everyfact}
@@ -27,14 +35,14 @@ A scan of three files that holds every field the layout has, each mark set and u
 
 #### `random` {#symbol-random}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/test/testScans.ts#L69)
+- Source: [source](../../../../../packages/stored-form/test/testScans.ts#L70)
 
 ##### `random` — Summary
 A small deterministic generator of numbers from a seed (mulberry32).
 
 #### `seededScan` {#symbol-seededscan}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/test/testScans.ts#L81)
+- Source: [source](../../../../../packages/stored-form/test/testScans.ts#L82)
 - Returns: [`Scan`](../src/storedForm.ts.mdmd.md#symbol-scan)
 
 ##### `seededScan` — Summary

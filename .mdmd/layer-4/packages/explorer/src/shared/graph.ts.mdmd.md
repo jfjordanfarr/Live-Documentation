@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
 - File Bytes: 17699
-- Generated At: 2026-12-08T04:17:15.629Z
+- Generated At: 2026-12-08T20:42:24.731Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,17 @@ Projects the graph index into the `ExplorerGraphPayload` the Explorer views rend
 Signature facts remain available as dependency metadata but are emitted as links only once, under their type/inheritance kind. Repeated documented references sharing one visible endpoint/kind pair retain a referenceCount, and resolved target anchors retain canonical symbol identity. This corrects the display duplication that otherwise inflated spatial coupling; the graph index itself is not altered. This supports [the shared-preset design](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-6--shared-presets-and-advanced-tuning-approved-for-implementation).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The Explorer's view of the graph.
+
+The Explorer client reads the derived graph index like every other consumer
+and projects it into the node-and-link payload its views were written
+against. The projection is one pure function, so the client runs it on the
+bundle the static builder wrote. It keeps the shape the views expect, quirks
+included, until the views read the graph directly.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RUNTIME_ENTRY_REASONS` {#symbol-runtime_entry_reasons}

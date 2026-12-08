@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/EnglishNamed.ps1`
 - Entry: program
 - File Bytes: 289
-- Generated At: 2026-12-07T05:04:59.594Z
+- Generated At: 2026-12-08T20:42:28.247Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,12 @@ A script of the made PowerShell sql-strings fixture holding "Update Shipments fr
 - Since 2026-12-04 a plain case: the reading of a string as SQL only where it holds a statement was measured and built that day ([the census, section 9](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md#9-english-read-as-sql-measured-and-mended)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A sentence of English whose words read as SQL naming a table Database/ creates. The rule's known fault until
+2026-12-04; since then an UPDATE with no SET is no statement and a FROM outside a statement names nothing.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

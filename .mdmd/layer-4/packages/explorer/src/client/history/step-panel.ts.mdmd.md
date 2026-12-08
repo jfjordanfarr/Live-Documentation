@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/step-panel.ts`
 - File Bytes: 15697
-- Generated At: 2026-12-07T05:04:52.710Z
+- Generated At: 2026-12-08T20:42:22.734Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,35 @@ The [November 1 repairs](../../../../../../../AI-Agent-Workspace/AgentSessionHis
 - Since [the November 29 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md) the dialog's `close` event gives the focus to the "…" button only when the focus is nowhere a person put it: on the page itself or still in the dialog. The browser gives the focus back as the dialog closes, but it announces the close in a task of its own, some milliseconds later and more under load. Until then the listener gave the focus to "…" every time, so a focus moved on in that gap, by Tab, a click or a test focusing the track, was taken back, and the next key was lost. That is how the browser case "the keys walk the steps" failed 4 of 20 runs alone: its End went to "…" where the track was meant. A browser case now moves the focus in the microtask after the close, the order that load produces only by chance, and holds that it stays.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The step panel beside the 3D picture, and the dialog that shows the whole
+step (the plan's C4; compact since 2026-11-11). The panel is small by
+default: the commit's subject in at most two lines, cut with an ellipsis and
+whole in its title; the hash, the date, by the toggle the author, and the
+step; then one line counting what the step changed (`countWords`), or at the
+base that the shape is the beginning of what is known, and why, when the
+history is cut there, or that the commit changed nothing the docs could see.
+While the thumb drags, only the subject and that line of meta are drawn.
+
+Its "Show the whole step" button, always in the same place in its header,
+opens a modal dialog with the whole subject, the meta, the base's note and
+every group the step changed: the files created, deleted, renamed and
+resized, the directories renamed whole, the wires that came, went and changed
+their count, the documents linked and unlinked, and the files whose content
+changed alone, each group folded with its count and open when it is short. A
+document is a button that reads today's version of it where the bundle
+carries it, and says so where it does not. A file is a button that pins it at
+the moment it exists, and says "gone since" where it is not in today's docs,
+with its archetype and its symbol count at the step. Choosing either closes
+the dialog so that the result is seen. Escape, the close button and a click
+on the backdrop close it, and the focus returns to the button that opened it,
+unless the person has already moved it on by the time the close is announced.
+
+The panel's own button hides it, and the scrubber's toggle brings it back, so
+that the picture can be seen whole while the scrubber stays (2026-10-30).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `StepPanelView` {#symbol-steppanelview}

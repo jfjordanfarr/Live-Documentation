@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/bundled.ts`
 - File Bytes: 1934
-- Generated At: 2026-12-07T05:04:51.802Z
+- Generated At: 2026-12-08T20:42:22.102Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,21 @@ A commit's summary as a person or a command reads it: the documents the configur
 - A citing document is held to the exclusions by its path, which the summary keeps since format 4; the doc's label writes a backtick as an apostrophe, and would miss a pattern that names one.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A change's summary as a person or a command reads it: the documents the configuration's bundle exclusions name
+taken out of its document links and its `Cited By` lists, by the rule the bundle reads today's graph by
+(`excluded` in `relatedDocs.ts`).
+
+Since 2026-11-19 a summary keeps every document a file's words link to and every document that cites a file, with
+no bundle exclusion applied, and the exclusion is applied here, where the history command reads the summaries into
+the sequence. So `bundleExclude` is not in the lens's key: an edit of it rewrites the sequence from the cache in
+minutes rather than summarizing every change again. Before, the summarizing process applied it and the key held the
+whole configuration, so that the archive's move of 2026-11-18, whose patterns moved with it, left the records under
+the archive's former path linked at every old change until a rebuild. This module is not the summarizing
+process's and is not in the key.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `bundledSummary` {#symbol-bundledsummary}

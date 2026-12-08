@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/search-bar.ts`
 - File Bytes: 3932
-- Generated At: 2026-12-07T05:04:57.653Z
+- Generated At: 2026-12-08T20:42:26.867Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,12 @@ Helpers for the browser specs that drive the search bar: `choose` types into a f
 - `choose` opens the fold when the row wanted is not offered (2026-10-14, [Turn 7](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-14/2026-10-14.1.record.md#turn-7)), since the destination field keeps the files no path connects under it; a spec that asks for such a file gets the honest answer.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Helpers for driving the search bar in browser specs: choosing a row by what it is, and an address that asks for a
+path, the origin pinned and the destination named.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SearchFieldName` {#symbol-searchfieldname}

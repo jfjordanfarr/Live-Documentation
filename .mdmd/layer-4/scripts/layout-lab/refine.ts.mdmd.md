@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/refine.ts`
 - File Bytes: 8384
-- Generated At: 2026-12-07T05:04:55.769Z
+- Generated At: 2026-12-08T20:42:25.250Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,13 @@ Added during the [October 13 weighted competition work](../../../../AI-Agent-Wor
 The refinement walks the seeds and joins of one ranking; the page's cycle trials, which the search tries first since 2026-11-16, are `evaluate`'s `cycleSearch` ([Turn 5 of the November 15 record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-5)). Every picture it compares is priced by the page's own `pictureScore`, the ranking's two terms included, so that the price it reports (`state.shown`) is the page's `data-search-shown` whether or not a cycle offers another order; the browser suite's `local-map-simplicity` holds the two equal.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The page's continuing competition, run from a capture without a browser: interleave ordering seeds with neighboring
+membrane alignments, judge both by the shared score, and regenerate alignment candidates whenever a picture wins.
+The lab's captured card model supplies measurements; the shared scheduler and judges supply the trial sequence.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RefinementSettings` {#symbol-refinementsettings}

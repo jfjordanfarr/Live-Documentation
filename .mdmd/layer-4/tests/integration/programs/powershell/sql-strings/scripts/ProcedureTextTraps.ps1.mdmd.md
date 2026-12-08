@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/ProcedureTextTraps.ps1`
 - Entry: program
 - File Bytes: 1120
-- Generated At: 2026-12-07T05:04:59.599Z
+- Generated At: 2026-12-08T20:42:28.252Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,12 @@ Commands' texts that name a procedure or table `Database/` creates and must draw
 - Written on 2026-12-04 for the traps of the PowerShell reader's by-name position; why, and the real places read by hand, are in [the census of that day](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md), asked for in [the day's record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Each command's text here names a procedure (or a table) Database/ creates, and none must draw a line: the command is
+not set to run a stored procedure where its text is set, the name is a table's, or the text is not written out.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Get-AsText` {#symbol-get-astext}

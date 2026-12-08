@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/programs/python/rosetta/src/test_processor.py`
 - File Bytes: 1123
-- Generated At: 2026-12-07T05:04:59.674Z
+- Generated At: 2026-12-08T20:42:28.320Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Pytest tests for the Python Rosetta processor module. Part of the polyglot Roset
 Created as part of Goal 2 (Rosetta Tests) during [Dev Day 60](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-16/2026-01-16.1.md). Uses Python's idiomatic `test_` prefix pattern. Exercises name-matched test detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for the processor module.
+
+This test file exercises name-matched test detection:
+test_processor.py should automatically back processor.py.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TestRun` {#symbol-testrun}

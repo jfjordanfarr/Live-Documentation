@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/visualize-static.ts`
 - Entry: command `live-docs:visualize` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 13114
-- Generated At: 2026-12-08T16:22:59.959Z
+- Generated At: 2026-12-08T20:42:25.472Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,35 @@ CLI entry point for building the static Explorer bundle of a workspace, this rep
 - Since 2026-11-19 a path typed here, `--workspace`, `--config` and `--output`, is taken from the folder the command was run from, through `invocationFolder` in [cli.ts](cli.ts.mdmd.md), and the default output is this checkout's `dist/explorer/` by its own location, so that it stays where the guides say, and where the browser suite and the owner's preview find this repository's own Explorer, wherever the command is run from. Whether another folder's map should go elsewhere by default, since a second map overwrites the first, is a question the [probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/windows-and-cli/README.md) put to the owner.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+CLI for building the static Explorer bundle.
+
+## Usage
+
+```bash
+# Basic usage - outputs to dist/explorer in this checkout
+npm run live-docs:visualize
+
+# Custom output directory, from the folder the command is run from
+npm run live-docs:visualize -- --output ./docs/explorer
+
+# Pretty-print JSON for debugging
+npm run live-docs:visualize -- --pretty
+
+# Carry a board for the World Map, in place of the one the configuration names as `board`
+npm run live-docs:visualize -- --board .mdmd/layer-3/board.mdmd.md
+
+# Carry part of the history, or none (all of it by default when the history command has written one)
+npm run live-docs:visualize -- --history last 50
+npm run live-docs:visualize -- --history since 2026-09-01
+npm run live-docs:visualize -- --history none
+
+# Another folder, documented first by `live-docs:generate -- --workspace`
+npm run live-docs:visualize -- --workspace ../my-project
+```
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

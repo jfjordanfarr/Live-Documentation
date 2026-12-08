@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/csharp-oracle.test.ts`
 - File Bytes: 15110
-- Generated At: 2026-12-07T05:04:58.323Z
+- Generated At: 2026-12-08T20:42:27.380Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,24 @@ Holds the C# adapter to the C# compiler's binding on every C# sample that keeps 
 - Written on 2026-11-21 in the shape of `powershell-oracle.test.ts`, with the `names` sample, whose two misses are the reviewer's findings on base types and alias arity.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The C# adapter, held to the C# compiler's own binding. For every C# fixture
+that carries `expected/csharp-compiler.json`, written by `npm run
+oracle:csharp -- <fixture> --write` where .NET is (Roslyn binding every
+simple name, each project's references as MSBuild evaluates them), the
+adapter reads each C# file as the generator has it read, the fixture's files
+its index, and the C# file pairs it draws are set beside the compiler's by
+`compareCSharp`. Nothing here runs `dotnet`. The record names every file it
+was compiled from with a digest, and a fixture whose C# or project files are
+new, gone or changed since fails until the record is written again, so that
+no file of a fixture goes ungraded.
+
+Where they disagree the disagreement is listed, in words, and the list must
+equal the register below exactly: a miss fixed, or a new one, fails the
+test until the register says so. Each entry names its cause.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

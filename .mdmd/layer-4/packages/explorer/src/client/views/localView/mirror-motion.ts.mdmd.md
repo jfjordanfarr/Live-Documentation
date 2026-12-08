@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/mirror-motion.ts`
 - File Bytes: 10805
-- Generated At: 2026-12-07T05:04:54.729Z
+- Generated At: 2026-12-08T20:42:24.356Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,22 @@ Runs the motion Tuning's Mirror Turn chooses when the 2D picture is mirrored or 
 - Still dear on a graphics card with depth: the turn stalled for 0.4 to 0.8 s once in each of two runs there while the slide did not. Holding each card's drawing at one size while it turns was not tried.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Runs the motion between a 2D picture as laid out and mirrored on the page: the turn, the slide or the cut that
+Tuning's Mirror Turn chooses (a trial of 2026-11-22). The arithmetic is `mirror-turn.ts`; this is its DOM half.
+
+The turn and the slide are written once, as animations the browser runs with no script between frames: the content
+root and the wires' layer turn about the upright axis through what holds still, each card and each directory's line
+turns back by the same angle about its own middle so that it faces the viewer throughout, and at the edge-on instant
+the pins change sides. What the turn needs of the boxes is written on the boxes, and no rule of the stylesheet hangs
+on the motion. The real cards and the real wires move: nothing is copied, and no wire is measured or rewritten until
+the motion ends.
+The move between 2D and 3D (`perspectiveTransition.ts`) could not serve: it is a copy of the picture folded to file
+tokens and moved between two drawings on a canvas, with no turning plane in it, and its copies alone take longer to
+make than this motion lasts; its easing is the one thing shared.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TURNING_ATTRIBUTE` {#symbol-turning_attribute}

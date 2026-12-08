@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/sql.ts`
 - File Bytes: 6896
-- Generated At: 2026-12-07T05:04:51.388Z
+- Generated At: 2026-12-08T20:42:21.779Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,28 @@ The adapter for SQL scripts. What a script creates, a procedure, a table, a view
 - Since 2026-12-04 a `CREATE TYPE` (a table type, an alias type, Oracle's object and collection types) is a symbol of kind `sql-type`, and a `CREATE SEQUENCE` one of kind `sequence`; Oracle's `CREATE TYPE BODY` is none. A type a parameter, a variable or a column is declared with is drawn to the type's script and, when nothing in the scan creates it, kept by no name, since SQL Server's own types and another engine's are written as any other; it binds to types alone, as SQL Server keeps types apart from tables. `NEXT VALUE FOR` is drawn to the sequence's script. Until then, on Bitwarden's database project, five table-type scripts held no symbol and 103 lines from procedures to the type they take were missing; graded by ScriptDom, all 103 are now drawn, as are tSQLt's six.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+SQL scripts (`.sql`).
+
+The procedures, tables, views, functions, sequences and types a script
+creates are its public symbols; a table a procedure's body creates when it
+runs is not. The objects it names after `FROM`, `JOIN`, `INSERT`, `EXEC`
+and their kin, the functions it calls, the sequences whose next value it
+takes and the types its parameters and variables are declared with are its
+dependencies, matched by name to the
+scripts that create them, a one-part name bound as T-SQL binds it (its
+module's schema, then `dbo`). A name the script creates itself is its own
+and draws no line; a name exactly one other script creates is drawn to it;
+a name two or more other scripts create is drawn to none and said
+({@link sqlCreators}). A name in the same database is read from source,
+and a name reached through a linked server is an edge observed from a
+contract, since only the name ties the two databases together. A name
+nothing in the scan creates is kept as written, a contract by name, so that
+a map can show a door to something outside the scan and a map of several
+scans can match it; the database engine's own catalog is never kept.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `sqlAdapter` {#symbol-sqladapter}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/rust.rustdoc.ts`
 - File Bytes: 12209
-- Generated At: 2026-12-07T05:04:51.331Z
+- Generated At: 2026-12-08T20:42:21.739Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Parses the lines of a rustdoc comment into structured documentation: summary and
 - Moved verbatim out of the old scanner on 2026-09-27 when the Rust adapter moved to tree-sitter; the adapter hands it the `///` lines or the `/** */` block above an item, markers removed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Rustdoc: the `///` or `/** *\/` comment above a Rust item, turned into
+structured documentation. The conventional `# Arguments`, `# Returns`,
+`# Errors`, `# Panics` and `# Examples` sections are read into parameters,
+returns, exceptions and examples; links in the text are collected.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `parseRustDocumentation` {#symbol-parserustdocumentation}

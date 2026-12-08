@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/languages/index.test.ts`
 - File Bytes: 7526
-- Generated At: 2026-12-07T05:04:50.533Z
+- Generated At: 2026-12-08T20:42:21.166Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ Unit tests for the language syntax registry. Validates lookup functions (`getSyn
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — 22 tests covering registry lookup and basic stripping correctness. Does not exhaustively test edge cases (heredocs, raw strings, template literals); those will be validated via benchmark fixtures when tree-sitter integration lands.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Tests for Language Syntax utilities
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-handle.ts`
 - File Bytes: 17628
-- Generated At: 2026-12-07T05:04:54.596Z
+- Generated At: 2026-12-08T20:42:24.254Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,17 @@ The handle reaches across only where the strip is known to be free. In Flow ever
 `closedFamily` is of the same day and the same record: "a difference of form that means nothing is read as a difference of kind". Before it each closed box drew what its own name left room for, so of six siblings one showed cells, and More took a line of its own wherever a name left it none. The function has no DOM: the card reading measures each box and writes what it returns. Its first form also held every sibling's name at the tightest sibling's scale and kept More beside the name where every sibling could hold it; [the root withdrew both on the pictures](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#work-notes-the-seventh-hour-of-november-16-utc), since a family's names then stood at the floor in most families (uniform at 8 px, worse than uneven at 13), and More stood in a quarter of the families. So a name is fitted alone again (`fitHandle`), More is not drawn in a closed box at the far looks, and only the cells' row is the family's. A maintainer should know what that rule costs before changing it: one sibling whose name takes two lines, or stands at the look's full size, leaves every sibling without its cells. `HANDLE_FLOOR` is the one floor for a directory's name, a closed box's and an opened handle's alike; the stylesheet reads it as `--dir-floor`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A directory's handle in the 2D map: the disclosure chevron and the name that open a closed directory and close an
+opened one, at every zoom (the owner, 2026-11-15: directories "aren't exceptionally _useful_ (interaction-wise) at high
+zoom-outs because there are no buttons to interact with at that distance"). The arithmetic of its room is here: the
+strip an opened directory's membrane keeps above its cards, tall enough for the handle held at the farthest look's
+size, and the size a closed box's name is held at, brought down before the name is broken inside a word.
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HANDLE_LINE` {#symbol-handle_line}

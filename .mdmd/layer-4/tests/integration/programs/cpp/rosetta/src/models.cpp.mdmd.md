@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/cpp/rosetta/src/models.cpp`
 - File Bytes: 603
-- Generated At: 2026-12-07T05:04:58.770Z
+- Generated At: 2026-12-08T20:42:27.755Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ The models' definitions: the record factory and the configuration check.
 - Written 2026-10-16 as the ninth language of the rosetta parity test, mirroring the C variant file for file so that the canonical edges hold by the same symbols ([Turn 10 of the October 15 session](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-15/2026-10-15.1.record.md#turn-10)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Implementation of domain model functions.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `create_record` {#symbol-create_record}

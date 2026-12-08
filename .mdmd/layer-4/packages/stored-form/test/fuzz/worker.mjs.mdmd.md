@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/stored-form/test/fuzz/worker.mjs`
 - File Bytes: 2850
-- Generated At: 2026-12-07T05:04:55.484Z
+- Generated At: 2026-12-08T20:42:25.000Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,13 @@ The fuzzer's worker: reads each mutant of a range of seeds with the reader it is
 A worker, so that a hang or a reader taking the machine's memory is stopped without stopping the test process; it loads the TypeScript source unchanged, by Node's own type stripping.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The fuzzer's worker: reads every mutant of a range of seeds with the reader it is given, and says after each what
+the reader returned and the most memory the read held. A worker, so that the test can stop a reader that hangs and
+bound one that would take the machine's memory. It loads the reader's source as it stands (Node strips the types).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

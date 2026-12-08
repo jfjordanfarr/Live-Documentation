@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/powershell-oracle.test.ts`
 - File Bytes: 17144
-- Generated At: 2026-12-07T05:04:58.530Z
+- Generated At: 2026-12-08T20:42:27.560Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,30 @@ The PowerShell adapter held to PowerShell's own parser, without `pwsh`: over eve
 - Proved to run with `pwsh` off the path (`PATH=/usr/local/bin`, 2026-10-16). `npm run oracle:index` rewrites the records after a fixture changes; the register changes only by a reading of what changed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The PowerShell adapter, held to PowerShell's own parser. For every
+PowerShell fixture that carries `expected/powershell-ast.json`, written by
+`npm run oracle:index` at development time, the adapter reads each file as
+the generator has it read, with the fixture's files as the workspace's
+index, and what it reports is set beside what the parser said: of a script
+or module, the functions it publishes and the classes and enums it defines,
+by name, line and column, the functions with their help, the dependencies,
+by specifier, resolved file and the functions called there, and the program
+mark of a script; of a `.psd1`, whether its table, as
+`Import-PowerShellDataFile` read it, makes it a module manifest, and then the
+module it publishes, the files and modules it names, the root module it
+declares and the functions it offers from their origin files. Which file a
+call reaches, which script is a library and which function a manifest offers
+are the rules of `scripts/oracle/powershell-wires.ts` applied to the
+parser's facts. Nothing here runs `pwsh`.
+
+Where they disagree the disagreement is listed, in words, and the list must
+equal the register below exactly: a miss fixed, or a new one, fails the
+test until the register says so. Each entry names the construct that
+causes it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

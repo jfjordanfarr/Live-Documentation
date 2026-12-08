@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetXml.ts`
 - File Bytes: 9345
-- Generated At: 2026-12-07T05:04:50.935Z
+- Generated At: 2026-12-08T20:42:21.492Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,21 @@ The one step every .NET reader that reads XML by pattern takes first: it writes 
 - Since the evening of 2026-11-21 a comment is written over through `inSpaces` (`spaces.ts`), so that a character outside the Basic Multilingual Plane keeps every position after it ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The .NET readers' one reading of XML. Its first step every reader takes: an XML comment is no element, so it is
+taken out before anything else is read. Project files, solutions in their XML form (`.slnx`), `Web.config`,
+`App.config` and `packages.config` are read by patterns, and until 2026-11-21 a `<ProjectReference>`, a
+`<PackageReference>`, a setting or a project a person had commented out was read as real (an independent review of
+the readers' joining; MSBuild, asked the same file, reads none of them).
+
+The readers that read a file element by element (configuration files and the designer files of data access) walk it
+with {@link xmlElements}, one walker for the format. Until 2026-12-04 the configuration reader had a walker of its
+own, which ended a tag at the first `>` even inside a quoted value, read tags inside a CDATA section, and left
+entities undecoded (`&amp;` in an address); the designer readers' walker, written that day and reviewed, became the
+one (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/designer-files/README.md).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `withoutXmlComments` {#symbol-withoutxmlcomments}

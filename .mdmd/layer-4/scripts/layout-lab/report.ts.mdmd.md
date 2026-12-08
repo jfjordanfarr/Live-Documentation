@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/report.ts`
 - File Bytes: 7355
-- Generated At: 2026-12-07T05:04:55.776Z
+- Generated At: 2026-12-08T20:42:25.255Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,14 @@ The capture's date and warnings, the drift check, the baseline's signals, each l
 The shape columns separate membrane unevenness in pixels, the count of nonzero boundary steps, and card-row misalignment in pixels. Keeping the count apart from the distance makes the simplicity weight's effect visible: removing several small steps need not reduce total distance. Step counts were added for the [October 13 competition](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-2--recovered-owner-scope-reply); the reporting pipeline originated with the [October 6 lab](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-06.1.SUMMARIZED.md#turn-10).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A run's report: what was captured and whether the model matched the page,
+the baseline's signals, what each lever does alone, the best configurations
+found and the trade between length and crossings, as markdown a person
+reads and as JSON the next analysis loads.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ReportRow` {#symbol-reportrow}

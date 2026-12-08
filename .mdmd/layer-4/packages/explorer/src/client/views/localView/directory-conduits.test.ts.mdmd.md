@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/directory-conduits.test.ts`
 - File Bytes: 10950
-- Generated At: 2026-12-07T05:04:54.545Z
+- Generated At: 2026-12-08T20:42:24.216Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ Unit tests for 2D closed-directory conduit aggregation, Offers → Uses directio
 Added alongside `directory-conduits.ts` on 2026-11-25 ([Turn 3](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-25/2026-11-25.1.record.md#turn-3)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for aggregated closed-directory conduits (`directory-conduits.ts`).
+
+Verifies Offers -> Uses aggregation across closed directory boxes and open file cards,
+exclusion of internal intra-folder links and file-to-file links, node-filter adherence,
+deterministic sorting, Flow vs Folder Grid visibility rules, logarithmic stroke width
+scaling, tooltip wording, and non-overlapping conduit path geometry.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

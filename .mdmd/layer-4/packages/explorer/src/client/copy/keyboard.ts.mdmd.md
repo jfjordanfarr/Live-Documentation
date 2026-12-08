@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/copy/keyboard.ts`
 - File Bytes: 5334
-- Generated At: 2026-12-07T05:04:52.554Z
+- Generated At: 2026-12-08T20:42:22.608Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,15 @@ Copy by the keyboard on the thing attended to. It answers the page's own `copy` 
 - The page resolves a drawn id to its file's path in the picture shown, at a moment of the history its path then, and a World Map piece to its folder (`index.ts`). A 3D sphere or bubble is drawn in WebGL and carries no element, so it is not copied; the 3D names and chips are, by their marks.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Copy by the keyboard, on what is attended to. With nothing selected, the person's own Ctrl+C (Cmd+C) copies the
+thing they are on: the map thing that holds the keyboard's focus, if the focus came from the keyboard; else the thing
+under the pointer; else the thing that holds the focus at all. The page answers the browser's own `copy` event with
+the thing's text, so no permission is asked and none is needed, on a page served or opened from disk. A selection, or
+a field with the focus, keeps the browser's own copy: the page adds nothing to it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SubjectResolvers` {#symbol-subjectresolvers}

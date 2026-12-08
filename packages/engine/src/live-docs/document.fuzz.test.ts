@@ -23,6 +23,7 @@ import { describe, expect, it } from "vitest";
 import {
   composeCitedBy,
   composeDependencies,
+  composeDescription,
   composeEntries,
   composeLeftUnlinked,
   composeReExports,
@@ -51,8 +52,8 @@ const PIECES: Record<string, readonly string[]> = {
   // Lines a docstring may hold that a markdown viewer reads as blocks running past them, or as structure.
   blocks: ["\n<!--", "\n-->", "\n<script>", "\n</script>", "\n<pre>", "\n<style>", "\n<textarea>", "\n<![CDATA[", "\n]]>", "\n<?php", "\n?>", "\n<!DOCTYPE", "\n~~~", "\n````", "\n   ```", "\n[ref]: https://e.invalid", "\n---", "\n===", "\n> ", "\n- ", "\n    ", "<img src=x>", "[a](https://e.invalid)"],
   format: [
-    "# ", "#### ", "##### ", "## Generated", "## Authored", "### Notes", "- Type: key", "- Entry: command ", " of ", "- Source: [source](",
-    "<!-- LIVE-DOC:END Public Symbols -->", "<!-- LIVE-DOC:BEGIN Dependencies -->", "_No public symbols detected_", "_No dependencies documented yet_",
+    "# ", "#### ", "##### ", "## Generated", "## Authored", "### Notes", "### Description", "- Type: key", "- Entry: command ", " of ", "- Source: [source](",
+    "<!-- LIVE-DOC:END Description -->", "<!-- LIVE-DOC:END Public Symbols -->", "<!-- LIVE-DOC:BEGIN Dependencies -->", "_No public symbols detected_", "_No dependencies documented yet_",
     " (key)", " (key overload 1)", " (symbol)", " (variant 1)", "{#symbol-x}", "```ts", "\\#### `x`", "- Re-exported from external module", "symbol-~24"
   ]
 };
@@ -116,6 +117,7 @@ const EXTENSION = ".mdmd.md";
 /** What a source file hands the composer: its path, symbols, manifests that name it, dependencies, re-exports and citing documents. */
 interface Handed {
   codePath: string;
+  description?: string;
   symbols: PublicSymbolEntry[];
   program?: string;
   declaredBy: DeclaredBy[];
@@ -136,6 +138,7 @@ function compose(handed: Handed): LiveDoc {
   const citedBy = composeCitedBy({ documents: handed.citedBy, docDir, workspaceRoot: WORKSPACE });
   const reExports = composeReExports({ reExports: handed.reExports, headings, docDir, liveDocsRootAbsolute: DOCS_ROOT, docExtension: EXTENSION });
   const leftUnlinked = composeLeftUnlinked(handed.notices);
+  const description = composeDescription(handed.description);
   return {
     codePath: handed.codePath,
     layer: 4,
@@ -143,6 +146,7 @@ function compose(handed: Handed): LiveDoc {
     entries: composeEntries({ analysis, sourceRelativePath: handed.codePath, headings, declaredBy: handed.declaredBy, config: { entryPoints: [] }, docDir, liveDocsRootAbsolute: DOCS_ROOT, docExtension: EXTENSION }),
     generatedAt: "2026-11-19T00:00:00.000Z",
     authored: DEFAULT_AUTHORED_BLOCK,
+    ...(description !== undefined ? { description } : {}),
     symbols: composeSymbolBlocks({ headings, docDir, sourceAbsolute: path.posix.join(WORKSPACE, handed.codePath), sourceRelativePath: handed.codePath, symbolIndex: handed.symbolIndex, liveDocsRootAbsolute: DOCS_ROOT, dependencies: handed.dependencies }),
     dependencies: composeDependencies({ analysis, docDir, liveDocsRootAbsolute: DOCS_ROOT, docExtension: EXTENSION, headings, symbolIndex: handed.symbolIndex }),
     ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}),
@@ -159,6 +163,7 @@ function everywhere(name: string): Handed {
   return {
     // Half the docs stand at the workspace root, so that their links begin with neither `./` nor `../` where a name begins with a dot.
     codePath: name.length % 2 === 0 ? `${folder}.ts` : `src/${folder}.ts`,
+    description: `before\n${name}\nafter`,
     symbols: [
       {
         name,
@@ -245,6 +250,11 @@ const { Parser } = createRequire(path.resolve("package.json"))("commonmark") as 
 /** The one-based line ranges of a doc's docstring bodies, laid out as the writer lays a doc's symbols out. */
 function bodyRanges(doc: LiveDoc, lines: readonly string[]): Array<[number, number]> {
   const ranges: Array<[number, number]> = [];
+  if (doc.description !== undefined) {
+    const start = lines.indexOf("### Description") + 2;
+    const length = doc.description.split("\n").length;
+    ranges.push([start, start + length - 1]);
+  }
   let at = lines.indexOf("### Public Symbols") + 2;
   doc.symbols.forEach((symbol, index) => {
     at += (index > 0 ? 1 : 0) + 2 + (symbol.source ? 1 : 0) + symbol.references.length;

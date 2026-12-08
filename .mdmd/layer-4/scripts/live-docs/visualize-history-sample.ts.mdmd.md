@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/visualize-history-sample.ts`
 - Entry: command `live-docs:visualize:history-sample` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 7680
-- Generated At: 2026-12-07T05:04:55.997Z
+- Generated At: 2026-12-08T20:42:25.461Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,25 @@ Builds controlled history bundles through the real history, generator and static
 - Since 2026-11-12 `--help` prints the usage, where it died with a stack trace, and a refused argument ends through `runCommand` in [cli.ts](cli.ts.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds the static Explorer over the scripted repository of the
+history command's integration test, with its history computed, so that the
+history control can be looked at and tested over a sequence that is not this
+repository's own and is the same on every machine (2026-10-18). The whole
+history and a window of its last commits share one repository; separate
+repositories exercise a rename collision, large growth and, since 2026-11-11, a picture
+large enough to veil. Each temporary
+repository is removed when its bundles are built.
+
+## Usage
+
+```bash
+npm run live-docs:visualize:history-sample
+npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/visualize-history-sample.ts --output dist/explorer/samples/history --window-output dist/explorer/samples/history-window --window 4 --collision-output dist/explorer/samples/history-collision --growth-output dist/explorer/samples/history-growth --veil-output dist/explorer/samples/history-veil
+```
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/runtime.ts`
 - File Bytes: 6463
-- Generated At: 2026-12-07T05:04:54.810Z
+- Generated At: 2026-12-08T20:42:24.418Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,18 @@ One card represents each file in the shared scene, including a path. No hop-spec
 Since the far bands' second milestone (2026-11-06) the runtime carries `zoomFloor`, the farthest scale the camera may take, which the controller derives from the map whenever it measures it and every zoom in `pan-zoom.ts` reads; null until the map is measured.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Runtime state and anchor registry shared by every Local Map scope.
+
+Created 2025-12-04 during the Local Map modularisation (commit `4504d36`).
+Extended 2025-12-06 with column-role-aware keys (commit `47ea9a9`)
+The shared scene uses one card per file, so path hops need no separate anchor identity.
+
+Pure functions live here (no DOM rendering) so they can be tested
+in isolation. The DOM-touching counterpart is `controller.ts`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `AnchorRegistry` {#symbol-anchorregistry}

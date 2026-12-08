@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/graph-helpers.ts`
 - File Bytes: 9474
-- Generated At: 2026-12-07T05:04:52.616Z
+- Generated At: 2026-12-08T20:42:22.657Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Provides utility functions for graph data manipulation in the Explorer client. I
 Extracted from client/index.ts during Dev Day 50 (12/19). These helpers are consumed by the Local Map, Circuit Board, and Force Graph views for consistent graph data access. `escapeHtml` is the client's one HTML escaper since 2026-10-08, when [the dead code sweep](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-08/Probes/dead-code-sweep.md) replaced eleven local copies with it; it escapes the five characters that matter in text and attribute content alike.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Graph Helpers
+
+Utility functions for working with the explorer graph data,
+including test coverage mapping and DOM helpers.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `getInputById` {#symbol-getinputbyid}

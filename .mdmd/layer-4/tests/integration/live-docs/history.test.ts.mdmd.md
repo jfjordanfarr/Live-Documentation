@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history.test.ts`
 - File Bytes: 72823
-- Generated At: 2026-12-07T05:04:58.445Z
+- Generated At: 2026-12-08T20:42:27.489Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,16 @@ The scripted repository moved to `scripted-repository.ts` on 2026-10-18, shared 
 On 2026-10-20 both directions were shown to fail: a lens run that kept stale authored docs failed the replay, the scripted steps and the doc links; one that removed the mirror again failed the doc links and both `inspect` answers.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The history command over a small repository built from a script of commits
+(`scripted-repository.ts`), held to oracles it does not produce: the
+generator's own index at every commit, regenerated here; git's own
+`diff --name-status -M50%` between consecutive commits; the directory
+renamed whole; and what `inspect --at` and `inspect --between` answer from
+the sequence.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

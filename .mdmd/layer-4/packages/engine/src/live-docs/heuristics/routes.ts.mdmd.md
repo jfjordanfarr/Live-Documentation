@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.ts`
 - File Bytes: 9474
-- Generated At: 2026-12-07T05:04:51.794Z
+- Generated At: 2026-12-08T20:42:22.097Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,17 @@ The routes a script calls. Over the TypeScript syntax tree of a script it finds 
 - Measured by `routes.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The routes a script calls.
+
+A browser script names the routes it calls in `fetch`, in `axios`, in jQuery's
+`$.ajax` family and in `XMLHttpRequest.open`. Each call becomes a dependency
+on the file that serves the route, observed from a contract; a call nothing
+in the workspace serves stays as the route's name, so the map can still show
+a door to something outside.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `inferRouteDependencies` {#symbol-inferroutedependencies}

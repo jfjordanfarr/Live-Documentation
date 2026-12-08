@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/merged-live-docs.ts`
 - File Bytes: 7131
-- Generated At: 2026-12-07T05:04:55.624Z
+- Generated At: 2026-12-08T20:42:25.120Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,25 @@ Two helpers for merging a builder's branch where both sides changed one Live Doc
 - `audit` trusts a merge where both sides changed the Authored part and the result is neither side's: that was joined by hand, and no comparison judges it. It flags the merge that holds exactly one side's.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Two helpers for merging a builder's branch, where both sides have changed one Live Doc.
+
+A Live Doc holds words a person wrote (its Authored part) and words the generator writes (its metadata and its
+generated regions). When a merge conflicts in what the generator writes, either side will do, since
+`npm run live-docs:generate` writes it again; but taking one side's whole file also takes that side's Authored part,
+and loses what the other side wrote there even where git had merged it cleanly. That happened on 2026-11-22: a
+paragraph of a file's Notes was lost at a merge and found by reading every merge of the day again.
+
+- `resolve <doc…>` takes the incoming side inside each conflict's markers and nowhere else, and refuses a conflict
+  in the Authored part, which a person must read. Run it on the conflicted docs, then regenerate.
+- `audit <base> [<ref>…]` reads every merge since `<base>` on the current branch (and on any other named branch) and
+  names each Live Doc whose Authored part one side had changed and the merge did not keep, or that both had changed.
+
+Usage: `npx tsx --tsconfig ./tsconfig.base.json scripts/doc-tools/merged-live-docs.ts resolve <doc…>`
+       `npx tsx --tsconfig ./tsconfig.base.json scripts/doc-tools/merged-live-docs.ts audit <base> [<ref>…]`
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `authoredPart` {#symbol-authoredpart}

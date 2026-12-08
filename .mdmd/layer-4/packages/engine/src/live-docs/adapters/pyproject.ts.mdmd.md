@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/pyproject.ts`
 - File Bytes: 7908
-- Generated At: 2026-12-07T05:04:51.235Z
+- Generated At: 2026-12-08T20:42:21.674Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,36 @@ The adapter for Python project manifests (`pyproject.toml`, matched by its exact
 - Declared: each entry of `[project.scripts]`, `[project.gui-scripts]` and `[tool.poetry.scripts]` (a string or a table's `callable`) is a `command` by its key, on the module its `module:function` value names: `module/path.py` or `module/path/__init__.py` under the manifest's folder, then under its `src/`. Poetry's `type = "file"` scripts are not read. Measured by `pyproject.test.ts` and `tests/integration/live-docs/manifests.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Python project manifests (`pyproject.toml`): the distribution a manifest
+names, what it stands on, and the commands its scripts start.
+
+The distribution is `[project].name`, or Poetry's `[tool.poetry].name`;
+with neither the manifest publishes no symbol. The dependencies are the
+requirements of `[project].dependencies`, of every list under
+`[project.optional-dependencies]` and of every group under
+`[dependency-groups]` (an `{include-group = ...}` item names another group
+and is passed over); when `[project]` has no dependency list, those of
+Poetry's `[tool.poetry.dependencies]` (`python` passed over), and in either
+case the groups of `[tool.poetry.group.<name>.dependencies]` and the older
+`[tool.poetry.dev-dependencies]`. A requirement is written as its
+distribution name and its version specifier joined with `@`, extras and
+environment markers dropped (`requests[security]>=2.0; python_version<"3.12"`
+is `requests@>=2.0`), a direct reference as `name@url`. A requirement whose
+source is a path (a Poetry dependency's `path`, or `[tool.uv.sources]`) is
+linked to the `pyproject.toml` there when the workspace holds it; any other is
+linked to the workspace manifest that publishes its name, compared as Python
+compares names, or kept external. `[build-system].requires` is what builds
+the distribution, not what it stands on, and is not written.
+
+Each entry of `[project.scripts]`, `[project.gui-scripts]` and
+`[tool.poetry.scripts]` is a command by its key on the module its
+`module:function` value names: `module/path.py` or `module/path/__init__.py`
+under the manifest's folder or its `src/`. A module the workspace does not
+hold declares nothing.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `normalizeDistributionName` {#symbol-normalizedistributionname}

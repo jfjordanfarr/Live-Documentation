@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPolarity.ts`
 - File Bytes: 24459
-- Generated At: 2026-12-08T04:17:14.511Z
+- Generated At: 2026-12-08T20:42:23.540Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,30 @@ Computes deterministic apical/basal vertical polarity (cycle-safe SpringRank plu
 Added on 2026-12-07 ([Turn 2](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/2026-12-07.1.record.md#turn-2), [3d-flow-polarity probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-flow-polarity/README.md)) to test biological/fungal-hyphae emergent flow structure (`hyphae` default, with `gentle`/`outward`/`off` selectable in Tuning).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Apical/basal polarity and outward doorway weight for the 3D Local Map's Flow layout (2026-12-07).
+
+Derived strictly from canonical Live Doc graph facts — never path heuristics or synthetic metadata:
+
+- **Apical (`vertical > 0`, `outward > 0`):** Files carrying exterior World Map openings (HTTP routes,
+  hosted SOAP/WCF service contracts, or hosted service addresses — excluding SQL database objects, which
+  sit at the bottom as data foundations) and top-level code consumers/orchestrators that reach downward
+  into the codebase.
+- **Basal (`vertical < 0`, `outward = 0`):** Foundational files that others stand on — shared types,
+  schemas, database tables/procedures, and low-level primitives with high inbound dependents and few or
+  zero outbound dependencies.
+- **Neutral (`vertical = 0`, `outward = 0`):** Directory hubs (Structure mode receives zero polarity),
+  disconnected single-file isolates, and non-runtime observers (tests, hand-authored docs, assets,
+  unsupported files) so tests stay beside the code they verify instead of pulling away from it.
+
+Topological height uses deterministic, cycle-safe SpringRank relaxation over directed code reference
+edges (`u -> v` means `u` uses `v`, so `u` stands above `v`), blended with exterior doorway weight and
+aggregated cleanly onto emergent community shells and directory shells.
+
+Pure-function module: no DOM, no GPU.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SpatialNodePolarity` {#symbol-spatialnodepolarity}

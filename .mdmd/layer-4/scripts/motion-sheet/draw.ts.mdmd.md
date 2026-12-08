@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/draw.ts`
 - File Bytes: 16666
-- Generated At: 2026-12-07T05:04:56.039Z
+- Generated At: 2026-12-08T20:42:25.499Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,14 @@ Puts the motion sheet's pictures together in a browser page: each sheet's cells 
 - The pages it opens are given the same no-op `__name` the Explorer's pages are given: tsx names the functions it compiles through a helper a page does not have. The first comparison of two builds failed on it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The motion sheet's pictures are put together by a browser page, as the contact sheet's are: the cells
+of a sheet laid out in a grid, each stamped with its time, one build's row above the other's; and the pixel
+arithmetic the sheets need (how many pixels two pictures differ by, what colour a region of a picture is) is the
+page's canvas, so that the command needs nothing beyond the browser it already drives.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DrawnCell` {#symbol-drawncell}

@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/go/rosetta/src/main/main.go`
 - Entry: program [`main`](#symbol-main-function-overload-2)
 - File Bytes: 815
-- Generated At: 2026-12-07T05:04:59.416Z
+- Generated At: 2026-12-08T20:42:28.138Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,14 @@ Entry point for the Go Rosetta Stone benchmark fixture, demonstrating Go's packa
 - Created 2026-01-15 as part of the Go adapter commit; see [2026-01-15.1.md](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-15/2026-01-15.1.md) for implementation context and goFixtureOracle.ts for ground truth generation.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Package main is the entry point for the Rosetta benchmark fixture.
+
+Demonstrates package imports and serves as the
+root node of the dependency graph.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Main (function overload 1)` {#symbol-main-function-overload-1}

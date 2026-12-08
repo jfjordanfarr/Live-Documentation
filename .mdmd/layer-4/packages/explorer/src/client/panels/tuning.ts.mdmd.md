@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
 - File Bytes: 35402
-- Generated At: 2026-12-07T22:16:45.507Z
+- Generated At: 2026-12-08T20:42:22.965Z
 
 ## Authored
 ### Purpose
@@ -58,6 +58,14 @@ Since 2026-11-18 the 3D layout's Discovery group holds Beyond the Hops, Everythi
 Since 2026-11-29 the panel's change callback is told when a change is Reset to defaults or its taking back (`TuningReset`), since a reset is the reader's act on every setting, which the page's bookkeeping of their own settings cannot find by comparing the screen before and after: a setting a link holds at its default does not move when reset ([Turn 5 of the November 29 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-5), `persistence/own-settings.ts`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Tuning Panel
+
+Initializes and wires up the tuning/settings panel UI controls
+for bezier curves, click behavior, visual options, and Local Map settings.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TuningChangeCallback` {#symbol-tuningchangecallback}

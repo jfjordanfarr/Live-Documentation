@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/frame.ts`
 - File Bytes: 12416
-- Generated At: 2026-12-07T05:04:52.889Z
+- Generated At: 2026-12-08T20:42:22.880Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,16 @@ The Bare frame, a trial of a page without its sidebar. With Tuning's Page group'
 - The design and what is left open are in the Explorer design's section on the frame (`.mdmd/layer-3/live-documentation-explorer.mdmd.md`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What frames the map (a trial, 2026-11-19): the sidebar, today's page, or Bare. Under Bare the sidebar is not drawn and
+what it held stands where it is used: the views and the places are a breadcrumb at the left of the top bar, with Back
+and Forward beside it; the display filters and the legend are one key, opened from the bottom strip; Tuning is a sheet
+opened from the strip's tuning button. Nothing is built twice: the frame moves the sidebar's own elements, with their
+listeners and ids, into their Bare places and back again, so that every lever and filter keeps one implementation.
+The crumbs are read from the page's state by `crumbsOf`, a pure function.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FrameConfig` {#symbol-frameconfig}

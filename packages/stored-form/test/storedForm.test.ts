@@ -893,3 +893,88 @@ describe("file byte sizes (2026-12-07)", () => {
     expect(await refusal(await replaceSize([0x80, 0x00]))).toMatch(/longer than it needs/u);
   });
 });
+
+describe("file descriptions (2026-12-08)", () => {
+  const withDescriptions = (descriptions: Array<string | undefined>): Scan => {
+    const scan = everyFact();
+    scan.files = scan.files.map((file, i) => {
+      const next = { ...file };
+      delete next.description;
+      if (descriptions[i] !== undefined) next.description = descriptions[i];
+      return next;
+    });
+    return scan;
+  };
+
+  it("round-trips description through binary (bit 8), text form, and graphOf, and leaves scans without it byte-identical", async () => {
+    const without = withDescriptions([undefined, undefined, undefined]);
+    const writtenWithout = await writeScan(without);
+    if (!writtenWithout.ok) throw new Error(writtenWithout.reason);
+    const readWithout = await readScan(writtenWithout.value);
+    if (!readWithout.ok) throw new Error(readWithout.reason);
+    expect(readWithout.value.files.map((f) => f.description)).toEqual([undefined, undefined, undefined]);
+    expect(textOfScan(without)).not.toContain(',"description",');
+
+    const scan = withDescriptions([
+      "Top-level orchestration module.\n\nHandles *markdown* and `code` cleanly.",
+      undefined,
+      "Single-line helper utilities — UTF-8: ünïcödé."
+    ]);
+    const written = await writeScan(scan);
+    if (!written.ok) throw new Error(written.reason);
+    const read = await readScan(written.value);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.value.files.map((f) => f.description)).toEqual([
+      "Top-level orchestration module.\n\nHandles *markdown* and `code` cleanly.",
+      undefined,
+      "Single-line helper utilities — UTF-8: ünïcödé."
+    ]);
+
+    const text = await textOf(written.value);
+    if (!text.ok) throw new Error(text.reason);
+    expect(text.value).toBe(textOfScan(scan));
+    expect(text.value).toContain('["src/a.ts","description","Top-level orchestration module.\\n\\nHandles *markdown* and `code` cleanly."]\n');
+    expect(text.value).toContain('["src/c.ts","description","Single-line helper utilities — UTF-8: ünïcödé."]\n');
+
+    const backBytes = await bytesOfText(text.value);
+    expect(backBytes.ok && Buffer.from(backBytes.value)).toEqual(Buffer.from(written.value));
+
+    const graph = graphOf(read.value);
+    expect(graph.files["src/a.ts"].description).toBe("Top-level orchestration module.\n\nHandles *markdown* and `code` cleanly.");
+    expect(graph.files["src/b.ts"].description).toBeUndefined();
+    expect(graph.files["src/c.ts"].description).toBe("Single-line helper utilities — UTF-8: ünïcödé.");
+  });
+
+  it("refuses empty-string description in writer, text form, duplicate lines, and crafted binary records with bit 8 set", async () => {
+    const emptyWrite = await writeScan(withDescriptions([""]));
+    expect(emptyWrite.ok).toBe(false);
+    if (!emptyWrite.ok) expect(emptyWrite.reason).toMatch(/description is marked and empty/u);
+
+    const goodText = textOfScan(withDescriptions(["Valid description."]));
+    expect(scanOfText(goodText).ok).toBe(true);
+    for (const badText of [
+      goodText.replace('["src/a.ts","description","Valid description."]', '["src/a.ts","description",""]'),
+      goodText.replace('["src/a.ts","description","Valid description."]', '["src/a.ts","description",null]'),
+      goodText.replace('["src/a.ts","description","Valid description."]', '["src/a.ts","description","One"]\n["src/a.ts","description","Two"]')
+    ]) {
+      expect(scanOfText(badText).ok, badText).toBe(false);
+    }
+
+    // Crafted binary: bit 8 set (presence = 256 -> varint 0x80 0x02), description sid pointing to empty string "" (sid 1, authored).
+    const validOne = await bytesOf({
+      head: everyFact().head,
+      files: [{ codePath: "a", layer: 4, entries: [], authored: "", symbols: [], dependencies: [], description: "x" }]
+    });
+    const baseFrames = framesOf(validOne);
+    const stringsIdx = baseFrames.findIndex((f) => f.kind === 2);
+    const recordsIdx = baseFrames.findIndex((f) => f.kind === 3);
+    // Replace string table ["a", "", "x"] with ["a", ""] (count: 2) and point description sid (last byte of record) from 2 to 1 ("").
+    const twoStringsRaw = Buffer.from([1, 0x61, 0]);
+    const recordRaw = Buffer.from(baseFrames[recordsIdx].raw);
+    recordRaw[recordRaw.length - 1] = 1;
+    const crafted = await framed(
+      baseFrames.map((f, i) => (i === stringsIdx ? { ...f, count: 2, raw: twoStringsRaw } : i === recordsIdx ? { ...f, raw: recordRaw } : f))
+    );
+    expect(await refusal(crafted)).toMatch(/description is marked and empty/u);
+  });
+});

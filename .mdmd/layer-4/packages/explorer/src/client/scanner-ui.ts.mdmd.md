@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
 - File Bytes: 133076
-- Generated At: 2026-12-07T05:04:53.183Z
+- Generated At: 2026-12-08T20:42:23.114Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,23 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Use
 The leave-out screen is drawn while its walk of the folder goes (since 2026-12-03), and since 2026-12-04 nothing a person can press moves under their pointer while it does ([the day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)). Its lists are drawn into the rows already on screen (`drawInto`), so a button pressed or focused stays the same button across a part; each list remembers the order its rows were drawn in and keeps it while the walk goes and while the hand is on its column (the pointer over it, or the keyboard's focus in it), new rows coming after the rest; Will Be Read shows a folder's row from the moment its parent is listed, by name, its count filling in; a list takes its order by size once the walk has ended and the hand is away, its rows gliding there. A listener on a drawn node must depend only on what the node's key names, since the node kept is the first one drawn.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Browser-native single-file scanning UI: Welcome screen, one-list Leave-Out editor, live Scanning Progress view,
+Explorer sidebar Scan Bar, and Save Copy modal.
+
+Runs directly on `file://` with zero Node stand-ins and zero network requests:
+- Tree-sitter runtime & language grammars inflate lazily on first use from gzipped base64 `<script data-grammar>`
+  data blocks via `DecompressionStream("gzip")`.
+- Supports all three browser folder entry mechanisms (File System Access API `showDirectoryPicker`, drag-and-drop
+  with `getAsFileSystemHandle` + `webkitGetAsEntry` fallback, and `<input type="file" webkitdirectory>`) plus
+  opening a saved `.fpk` scan directly.
+- Drives leave-out selection from `@live-documentation/engine/tooling/leaveOutModel` (`createLeaveOutSession`),
+  runs `runLiveDocs` from `@live-documentation/generator/generatorCore` with `storedForm.skipMarkdownOutput: true` in a
+  worker made from the page's verified worker block (`scan-worker-entry.ts`, `worker-block.ts`), verifies the emitted
+  bytes via `hydrateStoredScan`, and hands off to the Explorer.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScannerUiState` {#symbol-scanneruistate}

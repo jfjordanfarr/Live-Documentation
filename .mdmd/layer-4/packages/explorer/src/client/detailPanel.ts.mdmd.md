@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- File Bytes: 36911
-- Generated At: 2026-12-08T04:51:32.792Z
+- File Bytes: 37659
+- Generated At: 2026-12-08T20:42:22.632Z
 
 ## Authored
 ### Purpose
@@ -31,6 +31,14 @@ November 4 uses this same canonical reader for an explicitly opened full-text di
 Since 2026-11-12 a dependency is listed once. A node's dependencies hold the doc's Dependencies lines and, beside them, the references its symbols' signatures make, which the doc states under the symbol; drawn without the symbol that makes them, a parameter's type that the file also imports drew the same row twice, as `types.ts` / `ViewName` under `dom.ts` ([the first-visit review](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/first-visit/README.md), finding 10). The doc was right; 191 of this repository's files had repeated rows. The rows are deduplicated as drawn.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Detail panel component for the Live Docs Explorer.
+
+Renders a file's Live Doc from the graph in the bundle: its metadata, its
+authored block as markdown, and its generated sections as navigable lists.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DetailPanelAction` {#symbol-detailpanelaction}
@@ -64,9 +72,20 @@ Configuration options for the Explorer detail panel.
 Creates the detail panel component for viewing a file's Live Doc
 and node metadata.
 
+#### `renderDocumentation` {#symbol-renderdocumentation}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L397)
+- Parameters: `file`: [`GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile); `node`: [`ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload); `links`: [`ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext)
+
+##### `renderDocumentation` — Summary
+Render a file's Live Doc:
+- Metadata: terse badge rendering
+- Authored: full markdown rendering with smart links
+- Generated: structured list rendering with clickable navigation
+
 #### `inspectedSymbolHtml` {#symbol-inspectedsymbolhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L449)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L458)
 - Parameters: `block`: [`SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock)
 
 ##### `inspectedSymbolHtml` — Summary
@@ -77,7 +96,7 @@ own, so that an unclosed fence in one section ends with that section.
 
 #### `unreadLinesRow` {#symbol-unreadlinesrow}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L612)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L621)
 
 ##### `unreadLinesRow` — Summary
 Where the file's reader stopped: the lines it could not read, as the doc's `Unread Lines` says, rendered as a
@@ -112,6 +131,7 @@ what symbols or connections may be missing (2026-12-04, upgraded 2026-12-08). No
 - [`reader-links.resolveReaderTarget`](./reader-links.ts.mdmd.md#symbol-resolvereadertarget)
 - [`reader-sections.AuthoredSection`](./reader-sections.ts.mdmd.md#symbol-authoredsection) (type-only)
 - [`reader-sections.authoredSections`](./reader-sections.ts.mdmd.md#symbol-authoredsections)
+- [`reader-sections.isPlaceholderPurpose`](./reader-sections.ts.mdmd.md#symbol-isplaceholderpurpose)
 - [`reader-sections.readerOrder`](./reader-sections.ts.mdmd.md#symbol-readerorder-function)
 - [`types.InspectionTarget`](./types.ts.mdmd.md#symbol-inspectiontarget) (type-only)
 - [`pin-state.INTERNAL_SYMBOL`](./views/pin-state.ts.mdmd.md#symbol-internal_symbol)

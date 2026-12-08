@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/parity.test.ts`
 - File Bytes: 7236
-- Generated At: 2026-12-07T05:04:58.510Z
+- Generated At: 2026-12-08T20:42:27.544Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,17 @@ Holds the parity ledger to the commands: fails when an equivalent stops answerin
 - Made 2026-11-22 at the root's ruling ([the parity probe](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/parity/README.md)). Not held: that every control of the page has a row. About 23 s, its 30 commands four at a time over the estate sample and a two-commit scripted repository.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The parity ledger's test (2026-11-22, the root's ruling on how the table of
+`.mdmd/layer-2/parity.mdmd.md` is kept true). Each row's command runs over the
+estate sample or a two-commit scripted repository with its history: an
+equivalent fails the test when its output stops holding what the row expects,
+and a gap fails it when its symptom goes, so that a mend which closes a gap
+moves its row in the same commit. The document's table must be the one the
+ledger prints. Not held: that every control of the page has a row.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

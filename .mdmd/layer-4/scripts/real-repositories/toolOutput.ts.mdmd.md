@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/toolOutput.ts`
 - File Bytes: 10417
-- Generated At: 2026-12-07T05:04:56.401Z
+- Generated At: 2026-12-08T20:42:25.817Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,16 @@ Reads what the tool's commands printed, as a stranger would read it, into facts 
 - No line of a corpus's ignore files is kept from the leave-out preview, only its counts, since such a line is a line of the corpus.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Reads what the tool's commands printed, as a stranger would read it, into facts the table can hold.
+
+The run uses the command line and nothing else, so these are the lines `live-docs:generate` prints for a person
+(`scripts/live-docs/generate.ts`) and the JSON `live-docs:leave-out --json` prints. A line this does not know is
+kept as a warning when it was written to the error stream, and otherwise passed over: a new line of the tool's
+cannot be lost silently where it says something went wrong. Pure: it is given text and returns facts.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `NamedFile` {#symbol-namedfile}

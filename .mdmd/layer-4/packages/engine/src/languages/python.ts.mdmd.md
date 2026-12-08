@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/python.ts`
 - File Bytes: 3793
-- Generated At: 2026-12-07T05:04:50.550Z
+- Generated At: 2026-12-08T20:42:21.181Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Provides Python-specific syntax configuration implementing `LanguageSyntax`. Def
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — triple-quoted strings are stripped first to avoid false partial matches. The regex approach may mishandle raw strings (`r"..."`); tree-sitter integration will resolve edge cases.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Python Language Syntax Configuration
+
+Provides comment delimiters, string delimiters (including docstrings,
+raw strings, and f-strings), framework type filtering, and a
+string-aware `#` comment stripper for Python source files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `pythonSyntax` {#symbol-pythonsyntax}

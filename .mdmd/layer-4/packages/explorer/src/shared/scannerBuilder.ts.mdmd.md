@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/scannerBuilder.ts`
 - File Bytes: 17758
-- Generated At: 2026-12-07T05:04:55.208Z
+- Generated At: 2026-12-08T20:42:24.742Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,32 @@ Builds the single self-contained scanning HTML page (`live-documentation-scanner
 Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Used by `scripts/live-docs/build-scanner.ts` and `scripts/live-docs/visualize-static.ts --single-file`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds the single self-contained HTML scanning page (blank or pre-filled with a stored-form scan).
+
+Combines:
+- Explorer's `template.html` body markup (single source of truth; zero duplicated markup),
+- Explorer's palette stylesheet + `styles.css` (with `@import`s inlined in exact cascade order) + `styles/scanner.css`,
+- All 9 tree-sitter WebAssembly payloads (runtime + PowerShell + 7 bundled language grammars) gzipped and base64-encoded
+  inside non-executable `<script type="application/octet-stream" data-grammar="...">` blocks, each verified before
+  compilation against its SHA-256 baked into the page's own script (`worker-block.ts`),
+- Non-executable `#live-docs-stored-scan` and `#live-docs-scan-meta` data blocks (empty for a blank scanner, populated
+  when `embedScan` is supplied), and
+- The scan's worker script, an IIFE bundle of `client/scan-worker-entry.ts` (the engine and TypeScript), gzipped and
+  base64-encoded in a non-executable `<script id="live-docs-scan-worker" type="application/octet-stream">` block that
+  the page makes into its scan's worker when a scan begins, after checking it against the SHA-256 its own script
+  carries (`worker-block.ts`), and
+- One IIFE browser bundle of `client/scanner-entry.ts` built by esbuild with ZERO Node builtins under `packages/`,
+  pinned by its exact SHA-256 hash in the page's strict `Content-Security-Policy` meta tag (`connect-src 'none'`),
+  with the hashes of the worker script and every grammar block written into it.
+
+Because the executable `<script>` never varies with embedded scan data, blank and pre-filled HTML files (and every
+later self-saved copy generated in the browser) keep the exact same SHA-256 CSP hash. Until 2026-12-04 the worker
+was made from the page's own script, which so held the engine; the page's thread compiled and started it before its
+first screen (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/the-page.md`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScannerEmbeddedMeta` {#symbol-scannerembeddedmeta}

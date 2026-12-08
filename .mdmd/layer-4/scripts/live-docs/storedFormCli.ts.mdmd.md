@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/storedFormCli.ts`
 - File Bytes: 4641
-- Generated At: 2026-12-08T16:22:59.949Z
+- Generated At: 2026-12-08T20:42:25.457Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,13 @@ Shared CLI helper for reading and hash-verifying a `.fpk` stored-form scan file,
 Added on `day/2026-12-08` (Slice A2) so `visualize-static.ts`, `inspect.ts`, `link.ts`, and `export-markdown.ts` share a single `.fpk` loading, error-formatting, and configuration-fallback path instead of duplicating `fs.readFile` + `readScan` + `graphOf`. When run outside a configured workspace without `--workspace` or `--config`, falls back to `invocationFolder()` and the scan's embedded `root`, `baseLayer`, and `extension`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Shared CLI helpers for reading a stored-form (`.fpk`) scan file, deriving its
+{@link LiveDocGraph}, and resolving workspace configuration without requiring
+checked-in Markdown Live Docs on disk.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LoadedStoredFormFile` {#symbol-loadedstoredformfile}

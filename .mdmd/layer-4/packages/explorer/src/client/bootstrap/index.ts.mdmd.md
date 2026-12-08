@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/bootstrap/index.ts`
 - File Bytes: 167
-- Generated At: 2026-12-07T05:04:52.540Z
+- Generated At: 2026-12-08T20:42:22.596Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,13 @@ Barrel for the entry heuristics that choose which file to focus when neither the
 - Since 2026-10-08 only `inferDefaultEntryNodeId` is re-exported; `scoreNode`, `buildDegreeMap` and the resolver type are imported from `entry-heuristics.ts` by the one file that names them, its test ([the dead code sweep](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-08/Probes/dead-code-sweep.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Bootstrap Module Index
+
+Re-exports the entry heuristic the client imports through here.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `inferDefaultEntryNodeId` {#symbol-inferdefaultentrynodeid}

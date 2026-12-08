@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/go/depot/store/memory/memory.go`
 - File Bytes: 1311
-- Generated At: 2026-12-07T05:04:59.406Z
+- Generated At: 2026-12-08T20:42:28.129Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@
 - The package name differs from the directory name, so an importer refers to it as `memstore` unless it aliases the import; the adapter takes the name from the package clause. Embeds `store.Base`, which is recorded as an extends reference.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Package memstore is an inventory kept in memory. Its directory is named memory.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Memory` {#symbol-memory}

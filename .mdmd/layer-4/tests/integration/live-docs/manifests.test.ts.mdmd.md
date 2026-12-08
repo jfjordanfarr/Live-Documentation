@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/manifests.test.ts`
 - File Bytes: 6184
-- Generated At: 2026-12-07T05:04:58.491Z
+- Generated At: 2026-12-08T20:42:27.528Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,20 @@ The manifests of Rust, Python, Maven and Go as Live Docs, over the manifests fix
 - The Rust binary lives at `src/main.rs` so that the Rust adapter, which knows crate roots only at their conventional paths, marks its `main`; the Go module's import of the replaced module stays external on `main.go`, since the Go adapter does not follow a `replace`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The package manifests of four ecosystems as Live Docs, over the manifests
+fixture, discovered by the shipped default globs: a Cargo workspace of two
+crates, one standing on the other by path; a Python project in the src
+layout with a script; a Maven parent with two modules, one standing on the
+other at `${project.version}` and naming its main class; and a Go module
+replacing a requirement with a local one. Each manifest is a tooling entry
+and publishes its package, what it stands on links the manifest the
+workspace holds or is kept external, and what it starts carries the Entry
+line. The expectations are a reading of the fixture's files, not a run of
+the generator.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

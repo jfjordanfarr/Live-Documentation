@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `scripts/live-docs/link/address.test.ts`
 - File Bytes: 19465
-- Generated At: 2026-12-07T05:04:55.969Z
+- Generated At: 2026-12-08T20:42:25.433Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,14 @@ Holds the link command's mapping from options to the page's state, and each of i
 - The state each case expects is read back from the address with the page's own reader, `decompressSnapshot`, so that what is compared is what the page will read. That the page then shows it is [the browser spec's](../../../tests/e2e/link-command.spec.ts.mdmd.md) to hold.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The link command's mapping from a command line to the page's state, and its refusals, over the docs of a small
+workspace generated with a configuration that is not this repository's (its docs under `docs/mirror`, ending
+`.md`), so that a name is resolved through the configuration and never through this repository's layout. The
+address is read back with the page's own reader, which is what the page will see.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

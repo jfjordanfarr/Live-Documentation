@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/place.ts`
 - File Bytes: 2004
-- Generated At: 2026-12-07T05:04:53.090Z
+- Generated At: 2026-12-08T20:42:23.035Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,13 @@ Reads an Explorer address as a comparable navigation place: view, map subject, o
 - Opening, changing and closing evidence are navigation steps even when the map subject stays fixed. File-symbol targets, directories and bundled-document fragments remain distinct. This follows the owner's [shared-link and Back decision](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md#turn-19); the application restores reader-only steps without asking a renderer to redraw the map.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The place an Explorer address names, as a key two addresses can be compared by: the view, the file in focus, the
+folders open in the Local Map, its representation and 3D layout, the end of a path asked for, and the evidence open
+in the reader. Pins, pan, zoom and filters are left out; they change what a place shows, not where the person is.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `placeOf` {#symbol-placeof}

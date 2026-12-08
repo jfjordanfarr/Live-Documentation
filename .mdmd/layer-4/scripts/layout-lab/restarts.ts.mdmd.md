@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/restarts.ts`
 - File Bytes: 24046
-- Generated At: 2026-12-07T05:04:55.792Z
+- Generated At: 2026-12-08T20:42:25.268Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,30 @@ Every start is laid out alone through `evaluate` (the ranked order as `orderSeed
 The simulations in this module try ordering seeds only. [refine](./refine.ts.mdmd.md) also interleaves membrane-alignment candidates and is the headless counterpart of the continuing page search. `parseCosts` requires explicit default shape costs and permits grids over `evenness`, `levelness` and `steps`; a zero term is deliberate rather than an omitted weight. The start tables expose all three shape measurements. This distinction dates to the [October 13 integration](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-2--recovered-owner-scope-reply).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The order step's restarts tabulated: every start of a scope laid out alone,
+with what the page prices a start at the moment its placement is solved
+(the vertical length, the order's own crossings, the picture's height, the
+churn against the ranked start's picture) beside what the deck would read
+of its drawn picture (the length, the crossing spots, the samples over
+foreign membranes, the escaping wires), and a trial of the costs: at each
+setting of the crossing and height costs, which start the page would keep
+and how that start stands by the full weighted score. The costs in the
+Local Map's tuning are set from this table, so that the page's cheap choice
+agrees with the full picture. Since 2026-10-07 the table also runs the
+page's continuing search over the same starts at each of several churn
+costs: the first paint, each picture the search would move to, what the
+move gains and how many pairs of cards it swaps, and where the search stops.
+The wider space (`widenStarts`, the owner's ask of 2026-10-07) tabulates the
+starts again at every setting of the ranking's pull and tie rule and the
+order's sweeps, and says for each setting which start the page's price
+keeps, which the full score prefers, and where the page's search would end.
+
+This report simulates ordering seeds only. The `refine` command also tries
+the membrane alignments interleaved by the page.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `StartRow` {#symbol-startrow}

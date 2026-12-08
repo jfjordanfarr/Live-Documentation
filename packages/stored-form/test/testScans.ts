@@ -49,7 +49,8 @@ export function everyFact(): Scan {
         { label: "node:fs", symbols: ["readFileSync"], qualifiers: [] },
         { label: "outside", to: "outside.ts", qualifiers: ["configuration"] }
       ],
-      citedBy: [{ label: "README.md", link: "../../README.md" }]
+      citedBy: [{ label: "README.md", link: "../../README.md" }],
+      description: "Entry point module for widget orchestration.\n\nRuns once per build."
     },
     {
       codePath: "src/b.ts",

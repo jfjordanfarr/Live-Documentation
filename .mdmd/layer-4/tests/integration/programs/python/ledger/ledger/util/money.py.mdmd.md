@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/ledger/ledger/util/money.py`
 - File Bytes: 1064
-- Generated At: 2026-12-07T05:04:59.638Z
+- Generated At: 2026-12-08T20:42:28.289Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@
 - The leaf of the program: it depends on nothing in the workspace. `_round_half_up` is the private name that must stay out of the published symbols.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Money as an integer number of cents, so sums are exact.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CENTS_PER_UNIT` {#symbol-cents_per_unit}

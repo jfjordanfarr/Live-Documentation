@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/search-bar.ts`
 - File Bytes: 12654
-- Generated At: 2026-12-07T05:04:53.215Z
+- Generated At: 2026-12-08T20:42:23.141Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,18 @@ The [November 1 repairs](../../../../../../../AI-Agent-Workspace/AgentSessionHis
 Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-14)) the shortcut's hint names the platform's key, `⌘P` on Apple's systems and `Ctrl+P` elsewhere, and the field carries `aria-keyshortcuts` to match; either key works everywhere, as before. The same day the letter began to be compared without regard to case: with Caps Lock on, the key arrives as "P", and the browser's Print had taken it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The search bar at the top of the Explorer: one field that finds directories, files and symbols, and, once anything
+is pinned, a second field under a map marker for the end of a path from the newest pin. The second field offers
+only what a path from the newest pin can reach, each row saying how far, and folds the files the words match but
+no path connects. The bar also owns the path's report in the Local Map: the status line, and the strip of the
+path's hops, told from the end asked from to the end asked for (until 2026-11-22 the status carried the reverse
+question as a link when the files connected only against the drawing; such a path is now answered).
+While the 3D Local Map shows a moment of the history, a chosen thing that does not stand there is said so, faded,
+beside its field, in the pin tray's words, and the report names the commit its path was asked at (2026-10-30).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SearchWords` {#symbol-searchwords}

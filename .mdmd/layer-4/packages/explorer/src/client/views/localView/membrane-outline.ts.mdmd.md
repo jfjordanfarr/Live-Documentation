@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/membrane-outline.ts`
 - File Bytes: 4487
-- Generated At: 2026-12-07T05:04:54.724Z
+- Generated At: 2026-12-08T20:42:24.352Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,19 @@ Traces the outline of a directory's membrane in the Local Map's placed layout: o
 - Pure, with no DOM; the coordinates are the caller's. `branch-renderer.ts` passes segments relative to the directory's element and sets the result as the path's `d`. Written on 2026-10-06 when directories stopped being rectangles ([Turn 6](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-06/2026-10-06.1.record.md#turn-6) of the October 6 session).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The outline of a directory's membrane in the Local Map: one rectangle per
+column it spans, each at its own height, joined across each gutter by the
+part of the gutter where the two neighbouring rectangles overlap, so that
+the shape is one rectilinear polygon that follows its members from column
+to column, its corners rounded when drawn. The segments arrive left to
+right, each overlapping the next vertically, as the placement guarantees
+with its neck.
+
+Pure-function module: no DOM. Coordinates are whatever the caller's are.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `OutlineSegment` {#symbol-outlinesegment}

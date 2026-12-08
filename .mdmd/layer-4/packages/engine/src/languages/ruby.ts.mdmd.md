@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/ruby.ts`
 - File Bytes: 2198
-- Generated At: 2026-12-07T05:04:50.552Z
+- Generated At: 2026-12-08T20:42:21.184Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Provides Ruby-specific syntax configuration implementing `LanguageSyntax`. Defin
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — heredoc and percent-literal stripping is best-effort; complex Ruby string interpolation needs tree-sitter for correctness.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Ruby Language Syntax Configuration
+
+Provides comment delimiters (`#` line + `=begin…=end` block), string
+delimiters (including heredocs and interpolated strings), and framework
+type filtering for Ruby source files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `rubySyntax` {#symbol-rubysyntax}

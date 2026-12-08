@@ -375,6 +375,13 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       fs.writeFileSync(fpkListFile, listText, "utf8");
       fs.writeFileSync(mdListFile, listText, "utf8");
 
+      // Add a top-level file comment to one file in both temporary workspace copies so .fpk vs Markdown parity covers file descriptions too.
+      const hubDescriptionComment = "// Coordinates real-time payment hub broadcasts across connected clients.\n";
+      for (const workspace of [fpkWorkspace, mdWorkspace]) {
+        const hubFile = path.join(workspace, "Hub", "PaymentHub.cs");
+        fs.writeFileSync(hubFile, hubDescriptionComment + fs.readFileSync(hubFile, "utf8"), "utf8");
+      }
+
       // 1. Generate .fpk v2 with --stored-form-only (zero Markdown docs on disk).
       const fpkGen = runScript(GENERATE_SCRIPT, [
         "--workspace", fpkWorkspace,
@@ -410,7 +417,12 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
         const fromMd = runScript(INSPECT_SCRIPT, ["--workspace", mdWorkspace, ...query], mdTemp);
         expect(fromFpk.status, `inspect --from-stored-form ${query.join(" ")}: ${fromFpk.stderr}`).toBe(0);
         expect(fromMd.status, `inspect markdown ${query.join(" ")}: ${fromMd.stderr}`).toBe(0);
-        expect(JSON.parse(fromFpk.stdout), query.join(" ")).toEqual(JSON.parse(fromMd.stdout));
+        const fpkPayload = JSON.parse(fromFpk.stdout) as { from?: { codePath?: string; description?: string } };
+        const mdPayload = JSON.parse(fromMd.stdout) as { from?: { codePath?: string; description?: string } };
+        expect(fpkPayload, query.join(" ")).toEqual(mdPayload);
+        if (query.includes("Hub/PaymentHub.cs")) {
+          expect(fpkPayload.from?.description).toBe("Coordinates real-time payment hub broadcasts across connected clients.");
+        }
       }
 
       // 3. Assert exact address & state parity between link.ts --from-stored-form and Markdown-backed link.ts.

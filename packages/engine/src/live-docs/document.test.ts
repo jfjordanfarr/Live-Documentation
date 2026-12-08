@@ -555,6 +555,45 @@ describe("the Live Doc grammar", () => {
       expect(() => parseLiveDoc(valid.replace("- File Bytes: 42", `- File Bytes: ${bad}`)), bad).toThrow(LiveDocSyntaxError);
     }
   });
+
+  it("writes and reads the optional Description section before Public Symbols as an exact inverse, escaping hostile prose", () => {
+    const hostileDescription = [
+      "Extracts file-level prose cleanly.",
+      "",
+      "### Purpose",
+      "#### `SneakySymbol`",
+      "##### `Widget` — Remarks",
+      "<!-- LIVE-DOC:END Description -->",
+      "\\<!-- LIVE-DOC:END Description -->",
+      "```ts",
+      "<!-- LIVE-DOC:END Description -->",
+      "export const x = 1;",
+      "```",
+      "```unclosed",
+      "<script>",
+      "plain tail"
+    ].join("\n");
+
+    const doc: LiveDoc = { ...FULL, description: hostileDescription };
+    const text = renderLiveDoc(doc);
+    expect(text).toContain("## Generated\n<!-- LIVE-DOC:BEGIN Description -->\n### Description\n");
+    expect(text).toContain("<!-- LIVE-DOC:END Description -->\n\n<!-- LIVE-DOC:BEGIN Public Symbols -->");
+    expect(parseLiveDoc(text)).toEqual(doc);
+    expect(renderLiveDoc(parseLiveDoc(text))).toBe(text);
+
+    // Absent or blank description omits the section completely, keeping output byte-identical.
+    const withoutDesc = renderLiveDoc(EMPTY);
+    expect(withoutDesc).not.toContain("LIVE-DOC:BEGIN Description");
+    expect(renderLiveDoc({ ...EMPTY, description: "   \n\t  " })).toBe(withoutDesc);
+    expect("description" in parseLiveDoc(withoutDesc)).toBe(false);
+
+    // Blank Description section in raw markdown is refused by parseLiveDoc.
+    const blankSection = text.replace(
+      /<!-- LIVE-DOC:BEGIN Description -->\n### Description\n[\s\S]*?<!-- LIVE-DOC:END Description -->/u,
+      "<!-- LIVE-DOC:BEGIN Description -->\n### Description\n   \n<!-- LIVE-DOC:END Description -->"
+    );
+    expect(() => parseLiveDoc(blankSection)).toThrow(/Description is blank/u);
+  });
 });
 
 describe("a documentation reference's line", () => {

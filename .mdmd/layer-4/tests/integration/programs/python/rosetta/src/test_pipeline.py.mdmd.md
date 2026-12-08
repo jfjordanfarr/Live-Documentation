@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/programs/python/rosetta/src/test_pipeline.py`
 - File Bytes: 1934
-- Generated At: 2026-12-07T05:04:59.672Z
+- Generated At: 2026-12-08T20:42:28.318Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ Pytest integration tests for the Python Rosetta data processing pipeline.
 Created as part of Goal 2 (Rosetta Tests) during [Dev Day 60](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-16/2026-01-16.1.md). Exercises NON-name-matched test detection through imports of processor, models, and core_types modules.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Integration tests for the complete data processing pipeline.
+
+This test file exercises NON-name-matched test detection:
+test_pipeline.py imports processor and models, so those files
+should appear as "test-backed" in the Explorer even without
+a directly name-matched test file.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TestPipelineIntegration` {#symbol-testpipelineintegration}

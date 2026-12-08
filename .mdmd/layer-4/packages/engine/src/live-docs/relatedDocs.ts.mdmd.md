@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/relatedDocs.ts`
 - File Bytes: 6559
-- Generated At: 2026-12-07T05:04:52.206Z
+- Generated At: 2026-12-08T20:42:22.355Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,29 @@ The rules for a file's related documents, both ways: the markdown files, other t
 - Later on 2026-11-19 `markdownLinkTargets` became CommonMark's rule itself, shared with the Explorer's renderer and the link audit ([markdownLinks.ts](../tooling/markdownLinks.ts.mdmd.md); [the probe](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/markdown-link-targets/README.md)), in place of a pattern of its own: a title in parentheses, nested parentheses, backslash escapes, references to characters and a link across a paragraph's lines are now read, and a code span or raw HTML that claims a link's characters first is respected. A target is handed on with its escapes and references resolved and its percent-encoding kept. Over this repository it reads the same 3,657 targets as before, so every file's related documents and every document's citations stand as they were. The same day the root ruled that a document citing a file by a reference-style link cites it, so reference links are counted too, and the reader opens them wherever the block's definition stands.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A file's related documents, both ways: the documents a Live Doc's authored
+words link to, its related documents since 2026-01-06, the Explorer's purple
+Related Docs and, since 2026-10-20, a part of every step of the history; and
+the documents whose own markdown links name the file or its doc, the `Cited
+By` section the generator writes since 2026-10-22.
+
+A related document is a markdown file, other than a Live Doc, inside the
+workspace and not excluded by the configuration's bundle exclusions. Only
+authored words link to one: the generated sections link to Live Docs alone
+(measured over this repository on 2026-10-20, 876 such links, every one
+authored). The graph carries each doc's authored block verbatim, so the
+forward rule reads the graph, never the docs on disk; whether the document
+stands is for the caller, who can see the tree. The reverse rule reads the
+documents themselves, which the generator discovers and hands over as text,
+so that the section it writes is what the Explorer and the CLI read back. In
+either direction a link is read by CommonMark's rule, which the Explorer's
+renderer and the markdown link audit read by too (`tooling/markdownLinks.ts`):
+a link inside fenced or inline code is not one. Kept apart from `graph.ts`,
+which the browser client loads, so that the glob matcher stays out of it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `markdownLinkTargets` {#symbol-markdownlinktargets}

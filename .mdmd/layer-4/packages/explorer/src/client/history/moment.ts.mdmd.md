@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/moment.ts`
 - File Bytes: 2783
-- Generated At: 2026-12-07T05:04:52.665Z
+- Generated At: 2026-12-08T20:42:22.698Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,17 @@ The type of a moment of the history the 3D Local Map shows in place of today: th
 - Since 2026-10-20 ([Turn 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-20/2026-10-20.1.record.md#turn-9)) a moment carries its related-doc links beside its graph, so that the 3D view draws the documents the step's files linked to then.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A moment of the history the 3D Local Map shows in place of today: the step
+and its commit, the picture's data as the snapshot gives it, and the names
+of today's things at that moment and of its things today, followed through
+every rename between (the plan's C4 and scenario 9, 2026-10-18). The view
+reads its pins, its subject and its open directories through the first, so
+that a pinned file is found under its old name; a click on a sphere of the
+past goes through the second to the file as it stands today.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HistoryMoment` {#symbol-historymoment}

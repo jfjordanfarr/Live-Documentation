@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/pathfind.ts`
 - File Bytes: 7785
-- Generated At: 2026-12-07T05:04:53.013Z
+- Generated At: 2026-12-08T20:42:22.974Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,13 @@ The pathfinder of the Local Map: the engine's breadth-first walk over the links 
 - Created on 2025-12-17 as the FROM/TO pathfind toolbar, with its own fuzzy search, symbol dropdowns and the address parameters `from`, `to`, `fromSymbol` and `toSymbol`. On 2026-10-14 ([Turn 6](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-14/2026-10-14.1.record.md#turn-6); [the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#one-search-at-the-top-and-a-path-starts-at-the-newest-pin-recorded-2026-10-14)) the toolbar went into the search bar and the parameters into the compressed snapshot's destination, and the search became one between sets: a start or an end may be a directory, standing for every file inside it, and a file in both sets is not its own path.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The pathfinder of the Local Map: the engine's breadth-first walk over the links the map draws, asked for the
+shortest path between two sets of files in the direction the map can draw, for every file a path can reach from
+a set, and for the count of what a drawn path leaves out. The bar that asks is `search/search-bar.ts`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PathHop` {#symbol-pathhop}

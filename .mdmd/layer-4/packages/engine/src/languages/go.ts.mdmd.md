@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/go.ts`
 - File Bytes: 3570
-- Generated At: 2026-12-07T05:04:50.527Z
+- Generated At: 2026-12-08T20:42:21.161Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ Provides Go-specific syntax configuration implementing `LanguageSyntax`. Defines
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — consolidates the `GO_COMMON_VARIABLE_NAMES` blocklist that was originally local to the Go heuristic. The ignored identifiers list merges knowledge from heuristic tuning (Dev Day 64-65) and planned tree-sitter integration.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Go Language Syntax Configuration
+
+Provides comment delimiters, string delimiters, framework type filtering,
+and a string-aware comment stripper for Go source files.  Unlike C-style
+languages, Go's stripper walks character-by-character to avoid stripping
+comment-like sequences inside string literals.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `goSyntax` {#symbol-gosyntax}

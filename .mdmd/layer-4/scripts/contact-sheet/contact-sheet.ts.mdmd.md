@@ -6,7 +6,7 @@
 - Code Path: `scripts/contact-sheet/contact-sheet.ts`
 - Entry: command `contact:sheet` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 20445
-- Generated At: 2026-12-07T05:04:55.589Z
+- Generated At: 2026-12-08T20:42:25.094Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,32 @@ Draws one built Explorer in a fixed list of views and writes each picture and on
 - Since 2026-11-18 `--marbles` takes `on` or `off`: marbles became the Explorer's default that day ([Turn 13 of the November 17 record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-17/2026-11-17.1.record.md#turn-13)), so a sheet without the option draws them, and `--marbles off` is how a sheet of plain spheres is drawn beside it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Draws one built Explorer bundle in a fixed list of views and writes every picture and one contact
+sheet of them, labelled tiles on a single PNG, so that a palette can be judged across many views at once and the
+same sheet drawn again in another palette set beside it (the owner, 2026-11-16: "We'd need to see that across a ton
+of views"). A caller's hook runs on each fresh browser context before its page loads, which is where a saved palette
+setting is put in place.
+
+## Usage
+
+```bash
+npm run contact:sheet -- --bundle dist/explorer/samples/tidepool --preset tidepool --out AI-Agent-Workspace/tmp/contact-sheets/tidepool
+npm run contact:sheet -- --bundle dist/explorer --preset repository --hook ./night-palette.mjs --label Night --out <dir>
+npm run contact:sheet -- --bundle dist/explorer/samples/tidepool --preset tidepool --palette slateStructure --out <dir>
+```
+
+`--palette <name>` draws every view in one of the Explorer's palettes (`graphiteVivid`, `moonlitInk`,
+`slateStructure`, `today`, and the trials `auroraNight`, `rosewoodJade` and `paper`), the viewer's saved setting written
+before each page loads, and names the sheet for it;
+`--marbles on|off` draws every file as a marble (the trial of 2026-11-17) or as a plain sphere, the same way; without
+it the sheet draws the default, no marbles since 2026-11-19 (marbles on 2026-11-18 and 19).
+
+A hook is a module whose default export is `async (context, view) => void`, given the Playwright browser context
+and the view about to load (`{ name, title }`); it usually calls `context.addInitScript` to write local storage.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ContactSheetHook` {#symbol-contactsheethook}

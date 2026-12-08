@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/scrubber.ts`
 - File Bytes: 28340
-- Generated At: 2026-12-07T05:04:52.694Z
+- Generated At: 2026-12-08T20:42:22.721Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,38 @@ The [November 1 repairs](../../../../../../../AI-Agent-Workspace/AgentSessionHis
 - Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-14)) a toggle states itself once. Play shows Play or Pause, so its name changes and it carries no `aria-pressed`, where a screen reader had heard "Pause, pressed"; its highlight while playing is the class `is-playing`. Authors shows one drawing, so its name stays "Authors" and its `aria-pressed` speaks. Before, it was renamed "Show authors" or "Hide authors" as well.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The history's scrubber, along the bottom of the 3D Local Map (the plan's
+C4; the owner, 2026-10-17: "the ability to scrub and have it feel good and
+useful sounds way more useful" than play). A track with one tick per step
+from the tick model, the major and minor ticks drawn apart and the quiet
+ones faint; a thumb; the ruler of dates beneath; the date and the commit's
+hash read out beside it, and the date and subject spoken as the slider's
+value; play and pause as a second control, with the speed beside it, since
+the owner found the step panel "gone too quick to read anything in it at
+all" and the rate buried in Tuning (2026-10-31); the toggle of the step panel,
+which holds while the history is open (2026-10-30); and the authors toggle,
+which rides the address. Two pairs of buttons move the thumb, as a
+microscope's two knobs (2026-11-19): the fine, Previous and Next commit, a
+step at a time; the coarse, Previous and Next marked commit, between the
+marks on the track (`stops`). The slider grammar is on the keys: the arrows
+move a step, Page Up and Page Down as the coarse pair, Home and End to the
+ends, plus and minus zoom about the step. The buttons and the keys that move
+by a step or a mark may carry the thumb past an end of the range, which then
+slides to hold it. Since 2026-11-19 the track zooms: a wheel over the track or
+its ruler, or a trackpad's pinch, narrows or widens the range about the step
+under the pointer; a sideways wheel, or Shift with the wheel, slides it; on
+touch two fingers pinch and slide (`zoom.ts`). The step shown may then stand
+outside the range, and a mark in the thumb's look at that end of the track
+slides the range back to hold it. While the thumb drags, the steps it
+crosses are coalesced into one call per animation frame, so that the thumb
+never lags the hand; when it rests, one call says so.
+
+The left edge is marked truncated when the history begins where the
+knowledge does rather than where the repository did (scenario 8).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScrubberState` {#symbol-scrubberstate}

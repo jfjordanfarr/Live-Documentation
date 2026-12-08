@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/reading-depth.test.ts`
 - File Bytes: 32876
-- Generated At: 2026-12-07T05:04:58.561Z
+- Generated At: 2026-12-08T20:42:27.589Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,21 @@ A worker forked as the pool forks one (`summarizingFlags`, `summarizingEnvironme
 - Takes 45 to 104 s with four workers at a time on a shared machine.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The reading bounds' margin, and their proof. A file nested beyond `READING_DEPTH` or deeper than `TREE_DEPTH` marks
+the process that reads it, and the history gives a marked change to a fresh process (`processMark.ts`); within the
+bounds, a summary must not depend on which worker made it, which holds only if no process, however cold, runs out of
+stack there. The ruling of 2026-11-20 sets each bound at most half the smallest depth at which a fresh process fails
+a construct it bounds. So each kind of nesting this file lists, and only those, is written here, alone in a repository of one commit, and given as the
+first change of a worker started as the pool starts one: the worker must read it, unmapped by nothing, marked for its
+depth alone. TypeScript's nesting constructs, which its parser reaches by recursion, are nested to twice the nesting
+bound; its chains, which its parser reads by a loop, and every tree-sitter construct, to twice the tree's bound, by
+the bounds' own measures. Since the two add up on one stack, the lowest nesting construct is also wrapped in each
+chain at one and a half times both bounds at once. A later TypeScript, grammar or Node that lowers a cold limit
+below these turns this red (the record of 2026-11-20, `Probes/history-rebuild-speed/depth-probe.md`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

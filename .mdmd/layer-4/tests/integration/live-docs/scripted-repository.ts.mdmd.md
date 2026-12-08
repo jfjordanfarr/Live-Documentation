@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/scripted-repository.ts`
 - File Bytes: 23632
-- Generated At: 2026-12-07T05:04:58.596Z
+- Generated At: 2026-12-08T20:42:27.618Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,24 @@ A small git repository built from a script of seven commits, the subject of the 
 - `veilScript`, `veilShape` and `VEIL_CONFIG` (2026-11-11, as `VEIL_SCRIPT` until 2026-11-22, for [Turn 6 of the November 10 record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/2026-11-10.1.record.md#turn-6)) supply a four-commit history large enough that the 3D Structure picture veils: a `big` tree that passes the files a picture draws within skins, a small `wide` tree of ten files and the entry. While `wide` stands `big` is veiled whole; once it is gone `big` is open and the last three innermost directories of its last directory are veiled bubbles within it. Since 2026-11-22 the tree is sized from the limit it is given, which its builder and the browser cases read from the product (`DRAWN_FILES`), and `veilShape` names what it veils. It had been written as 1,050 files against a budget of 1,024 (`big/d20/e2` to `e4`); when the budget became 2,048 that day it veiled nothing, and the two cases over it failed in the day's gate, alone as under load, on a premise that no longer held. At 2,048 it is 2,070 files in 42 directories, the first short of five so that the three left veiled stay side by side (`big/d41/e2` to `e4`); at 1,024 it is the sample as it was. The steps touch a file in each veiled part and delete one, so that the history's emphasis can be checked inside veils.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A small git repository built from a script of seven commits, the subject
+of the history command's integration test and of the Explorer's history
+specs: files added, a directory renamed whole, a file renamed above the
+similarity threshold and one rewritten below it, a file deleted, a symbol
+added, a content change that moves no symbol. Since 2026-10-20 the mirror
+it commits links documents in its authored words: a link to a document
+written later, which counts from the commit that writes it; a link dropped
+from a doc; a link that leaves with its file; and the orphan's link, which
+never counts. The repository's git is
+isolated from the person's configuration, and its authors and dates are
+fixed, so that the sequence it yields is the same on every machine.
+
+Shared by `history.test.ts` and `scripts/live-docs/visualize-history-sample.ts`,
+which builds the bundle the Playwright specs scrub (2026-10-18).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SCRIPTED_CONFIG` {#symbol-scripted_config}

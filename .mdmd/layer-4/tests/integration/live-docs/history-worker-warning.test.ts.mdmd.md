@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-worker-warning.test.ts`
 - File Bytes: 4717
-- Generated At: 2026-12-07T05:04:58.403Z
+- Generated At: 2026-12-08T20:42:27.451Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,15 @@ Holds that a real worker of the history, forked as the pool forks it, warns of a
 - A file of its own beside `history-workers.test.ts`, which another builder was editing that day; that file's helpers are not exported, so the smallest, the worker's start, is copied here.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A real worker of the history that meets a file the generator cannot map warns of it, by name and reason: the line
+the history command gathers across the changes and prints (`summarizeChange.ts`), so that a person running it is
+told, besides the summary that carries the file (`unmapped`). Until 2026-11-20 no test made a real worker give that
+warning, and its removal left everything green (the reviewer's second look of that day). Beside
+`history-workers.test.ts`, whose helpers are not exported; the smallest of them are copied here.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-tree-equivalence.test.ts`
 - File Bytes: 6881
-- Generated At: 2026-12-07T05:04:58.390Z
+- Generated At: 2026-12-08T20:42:27.440Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,16 @@ The proof of the history's tree rule, with the whole tree as the oracle: over ev
 - The last case holds that some file was written empty, so that the equality held over the rule and not around it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The history's tree against the whole tree, as the oracle: over every sample workspace of the integration tests,
+which between them hold every adapter's kind of reference, each top-level folder is excluded in turn, and the docs
+the generator writes over the tree the history writes (every name standing, an excluded image, font or recording
+written empty) must equal, byte for byte, the docs it writes over the whole tree under the same configuration. The
+rule that such a file may be empty rests on this (the coordinator's ruling of 2026-11-19, after an
+independent review found that leaving such files out changed what included code depends on).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

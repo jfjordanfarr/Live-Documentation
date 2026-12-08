@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
 - File Bytes: 42079
-- Generated At: 2026-12-07T05:04:52.941Z
+- Generated At: 2026-12-08T20:42:22.917Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,30 @@ The History row (2026-10-18, ticket C4 and C7 of [the change-over-time plan](../
 - The Groups section (2026-11-02) follows the unreachable section: its heading counts the groups of two or more files, a status line says how many files hang together in how many groups and how many stand alone, each group is a row of its seed's path, a link to the Local Map in 3D with that file as the subject, and its size, and the lone files fold closed under "Alone", every one a button. The seed's link is `sources-seed`, not `sources-group`, which already names the panel's folding `details` and their styling. The ask and the owner's answers are in [Turns 2 to 4 of the November 2 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/2026-11-02.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The Knowledge Center panel: what this bundle is, the files most used and
+most using, the entry points and what a walk from them reaches, the
+disconnected groups of the files, the symbols nothing references, the
+related documentation and the export. Everything it
+says about the graph comes as the facts that `sources-facts.ts` computed
+from the bundle's graph; the tree of related markdown comes from the bundle.
+Each file named is a button that puts the file in the detail panel, where
+its doc and its doors are; each directory counted is a link to the Local
+Map's directory door, and each group's seed a link to the Local Map in 3D
+with that file as the subject.
+
+The "Reachable from" field (the owner's thought, 2026-10-15) lets a person
+walk from any file or directory in place of the entry points; the choice is
+exploration state and rides the share link, and the line that would declare
+the file in the configuration is offered to copy, since a static page cannot
+write the file.
+
+Rewritten on 2026-10-08 from the dead code sweep's findings, and on
+2026-10-15 around the entry points the docs now declare, in place of the
+one-hop list of what nothing references.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DownloadBundleType` {#symbol-downloadbundletype}

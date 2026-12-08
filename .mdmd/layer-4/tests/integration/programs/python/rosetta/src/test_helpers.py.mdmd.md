@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/programs/python/rosetta/src/test_helpers.py`
 - File Bytes: 922
-- Generated At: 2026-12-07T05:04:59.670Z
+- Generated At: 2026-12-08T20:42:28.316Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Pytest tests for the Python Rosetta helpers module (format_value, sum_values, av
 Created as part of Goal 2 (Rosetta Tests) during [Dev Day 60](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-16/2026-01-16.1.md). Exercises name-matched test detection with Python's `from helpers import` pattern.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for the helpers module.
+
+This test file exercises name-matched test detection:
+test_helpers.py should automatically back helpers.py.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TestFormatValue` {#symbol-testformatvalue}

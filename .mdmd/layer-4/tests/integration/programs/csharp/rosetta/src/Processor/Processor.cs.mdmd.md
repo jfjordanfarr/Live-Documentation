@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/rosetta/src/Processor/Processor.cs`
 - File Bytes: 2193
-- Generated At: 2026-12-07T05:04:59.351Z
+- Generated At: 2026-12-08T20:42:28.096Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ C# Rosetta Stone fixture source file. Part of the cross-language benchmark suite
 See [2026-01-14.1.md](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests C# namespace using and type reference detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Demonstrate using alias - a challenging import pattern for adapters
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Processor` {#symbol-processor}

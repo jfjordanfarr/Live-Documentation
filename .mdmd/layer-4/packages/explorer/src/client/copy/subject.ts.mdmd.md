@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/copy/subject.ts`
 - File Bytes: 6474
-- Generated At: 2026-12-07T05:04:52.564Z
+- Generated At: 2026-12-08T20:42:22.615Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,14 @@ What a thing on the page copies, in one place: `copyText` gives the command line
 - The rule is in [Interaction and Accessibility](../../../../../../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md); every place a name is drawn is in [the audit of 2026-12-02](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/copying/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What a thing on the page copies. One answer, read by the keyboard's copy (Ctrl+C or Cmd+C with nothing selected,
+`keyboard.ts`) and by the menus' Copy entries, so that the two can never disagree. The text is the command line's own
+form of the thing: a file's workspace-relative path, `path#Symbol` for a symbol it exposes, a directory's path (`.`
+for the scan root), as `npm run live-docs:link -- --pin <path>[#Symbol]` and `--open <directory>` take them.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CopySubject` {#symbol-copysubject}

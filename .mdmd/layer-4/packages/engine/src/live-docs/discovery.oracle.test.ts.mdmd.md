@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/discovery.oracle.test.ts`
 - File Bytes: 28203
-- Generated At: 2026-12-07T05:04:51.613Z
+- Generated At: 2026-12-08T20:42:21.939Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,55 @@ Discovery held to a second view of git, not to the listing discovery reads: over
 - The deviations from git that remain are named in its header: a case twin of a tracked file where `core.ignorecase` is true, a `.GIT` folder in another case, and the files beyond a link to a folder, held by the written cases of `discovery.test.ts` and `gitIgnored.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Discovery held to git itself, over small repositories made at random from a seed. The oracle is not the listing
+discovery reads (`git ls-files --others --ignored --directory`) but another of git's own accounts, `git status
+--porcelain -z --ignored -uall`, which names every ignored file one by one: with the default glob and no `exclude`,
+the files discovery documents are exactly the files on the disk, read by a plain walk of the folders, less what
+status calls ignored and less the documents, and the documents it finds are exactly the documents on the disk less
+what status calls ignored. A failure names its seed, and `ORACLE_SEED=<n>` runs that seed alone.
+
+What the repositories hold: tracked and untracked files, `.gitignore` files at every depth with negations,
+`.git/info/exclude`, folders ignored whole and in part, names with `[ ] * ? \`, spaces and other alphabets, beside
+each wildcard name the plain name it matches as a pattern (tracked more often than not), top-level names beginning
+with `:` (`:abc`, `:(x)`, `:!y`), files force-added under ignored folders, a tracked file gone from the disk, case
+twins with `core.ignorecase` true and false (made only where the disk tells case apart), patterns that name a
+folder's contents but not the folder, folder negations, and a slash or `**` inside a pattern; and, made on purpose
+since random names never make them, a tracked `.gitignore` marked skip-worktree and deleted, a file in the place of
+a tracked folder, and a tracked folder whose case differs on the disk where `core.ignorecase` is true. Nested
+repositories have a property of their own: a submodule, a plain nested repository and one whose `.git` is a file,
+each judged by its own status, the outer status deciding only whether its folder is ignored; and beside them two
+folders that hold a `.git` and are the outer repository's own, as git has them, judged by the outer status: one
+below which the outer index holds a tracked or an intent-to-add entry, one whose `.git` names no repository, and,
+where the disk tells case apart and `core.ignorecase` is true, a tracked folder renamed in case alone. Two nested
+repositories git takes for repositories of their own but whose git refuses to answer, one whose configuration does
+not parse and one whose owner git does not trust (git's `GIT_TEST_ASSUME_DIFFERENT_OWNER`, with `safe.directory`
+naming every other repository and no global or system configuration), have no word of git's: their files are
+expected judged by the workspace's own `.gitignore` alone, the rule for no git, read here with the same `leaveOut`
+matcher discovery reads it with (held to `git check-ignore` by `leaveOut.oracle.test.ts`); each holds an `x.refused`
+that `.gitignore` names, so that every seed sees them.
+A third property makes workspaces that lie in no repository, a folder of clones: random files outside every
+repository, judged by the workspace's own `.gitignore` alone; two repositories within it, at the top and below a
+plain folder, each judged by its own status, each holding a tracked `x.cfg` that `.gitignore` names and a `z.only`
+its own exclude names; and a folder whose git's configuration does not parse and one whose `.git` names no
+repository, judged by `.gitignore` alone (2026-11-20); and below four folders whose git does not answer (an unknown
+format, a configuration that does not parse, a `.git` file naming nothing, an empty `.git`), a working clone at one
+depth or two, judged by its own status, with a `dist/out.ts` its `.gitignore` names.
+
+What the main property cannot see: the folders git ignores whole are left unread, so a file below one never reaches
+the judging, and with folders in the listing never judged it still passes all thirty seeds. The nested property
+catches that, in six of its fifteen, as do the written cases of links, of nested repositories inside ignored
+folders and of a folder made during the walk.
+
+The deviations from git that are known and remain, left out of the repositories made here: a case twin of a tracked
+file where `core.ignorecase` is true, which git takes for the tracked file itself while discovery documents both
+names, as the disk holds both; a folder `.GIT` in another case, which git takes for its store where
+`core.ignorecase` is true and discovery walks; and the files beyond a link to a folder, whose links git judges and
+whose contents git never sees (held by their own cases in `discovery.test.ts` and `gitIgnored.test.ts`). The record
+of 2026-11-20 under `AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/` says why.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

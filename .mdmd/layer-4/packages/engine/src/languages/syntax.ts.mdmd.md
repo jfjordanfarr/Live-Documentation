@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/syntax.ts`
 - File Bytes: 8027
-- Generated At: 2026-12-07T05:04:50.558Z
+- Generated At: 2026-12-08T20:42:21.189Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,20 @@ Defines the `LanguageSyntax` interface — the unified contract for language-spe
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — created as part of the LanguageSyntax module to unify duplicated comment-stripping logic across Go heuristics and C adapters. The async interface anticipates tree-sitter WASM integration; `createSyncStripper()` provides backward compatibility for sync callers.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Language Syntax Interface
+
+Provides a common interface for language-specific syntax processing utilities.
+This interface is designed to be async-compatible from the ground up, enabling
+future tree-sitter WASM integration without breaking changes.
+
+Used by:
+- LanguageAdapters (production Live Docs generation)
+- FallbackHeuristics (benchmark inference)
+- Tree-sitter integration (future runtime union)
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CommentDelimiters` {#symbol-commentdelimiters}

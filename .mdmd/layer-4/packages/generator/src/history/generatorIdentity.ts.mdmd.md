@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/generatorIdentity.ts`
 - File Bytes: 27072
-- Generated At: 2026-12-07T05:04:55.360Z
+- Generated At: 2026-12-08T20:42:24.869Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,61 @@ The generator's half of the history's lens: its package version and, when it run
 - Since a later edit of 2026-11-20 the lock keys the lens, and the sequence's identity, only through the entries of the packages the summarizing code can load (`keyedLockEntries`, `lockIdentity`): the two packages' dependencies resolved through the lock as Node resolves them, and the packages loaded that neither declares, named with their reasons in `LOCK_ROOTS` (`tsx` as the workers find it and as the command itself runs under it; `glob`, imported by the generator undeclared). A link to any folder but the two packages' is refused, since the key would hold its files by a version alone. Where npm recorded the installation (`node_modules/.package-lock.json`), the record is walked as the lock is, and a keyed place it reaches that the lock does not (a nearer copy an unsaved install left), a required one it does not reach, or one whose version or integrity differs joins the modified half (`installationDifference`), so that an installation a pull left behind never makes summaries under the clean key; another `resolved` for the same integrity, a registry mirror's, is no difference, and an installed link to a folder the lens does not key stops the run, naming the record. Where there is no record, nothing is checked. Until the reviewer's second look of the same day only the lock's own places were asked about, and a nearer copy went unseen. A pin of the browser tests' Playwright had moved the whole-lock key and owed the history a rebuild of 34 to 71 minutes. The working lock counts only where its keyed entries differ from the committed one's. `history-lens-lock.test.ts` holds the list to what a real worker reads under `node_modules`; [the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#the-dependency-lock-keys-the-lens-only-through-the-packages-a-summary-loads-recorded-2026-11-20) says what the key trusts and cannot see.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Which generator is running: the half of the history's lens that is the
+tool, so that a sequence says whose reading of the past it is and the cache
+never serves a summary another generator made (the plan's scenario 13; the
+owner's "Live Documentation, as it gets better and better, will be capable
+of producing a more and more accurate timeline reconstruction of its past",
+2026-10-16).
+
+The lens keys on the code that makes a summary and on nothing else. Until
+2026-11-19 it keyed on the whole of the engine and generator packages, so
+that an edit to a test, or to the modules that only read summaries into a
+sequence (the codec, the queries, the ticks the Explorer draws), began a new
+cache and a full rebuild of the history; since then the two packages' tests
+and every module of their `history` folders but the summarizing process's
+own ({@link SUMMARY_MODULES}) are left out of the key. Every other file of
+the two packages stays in, so that a file whose part in a summary nobody
+has weighed is keyed rather than trusted; `generatorIdentity.test.ts` holds
+the summarizing process's imports to that list.
+
+Since a later edit of 2026-11-19 the key also holds the code the history
+command runs on a summary's behalf before the summarizing process starts:
+the version control's reading of a commit's tree (`git.ts`) and the module
+that writes the tree and starts the process with its task and environment
+(`regenerate.ts`). Before, both ran outside the key, and the guard, which
+read only the summarizing process's imports, could not see them. Every file
+of the history folders that is not a TypeScript module, data a module might
+import or read, is keyed too, and so is the version of Unicode the runtime
+reads names by, which a summary's anchors and order depend on through the
+case of letters and the classes of characters.
+
+Since 2026-11-20 this repository's dependency lock keys the lens only
+through the entries of the packages the summarizing process can load
+({@link keyedLockEntries}): the two packages' dependencies as the lock
+resolves them, and the packages loaded that neither declares
+({@link LOCK_ROOTS}). Until then the lock's whole bytes keyed it, so that a
+tool that never touches a summary, the browser tests' Playwright pinned to
+another version, began a new cache and a rebuild of the whole history. The
+integration case `history-lens-lock.test.ts` holds the list to what a
+worker really reads under `node_modules`. A link in the lock to any folder
+but the two packages' is refused, since the key would hold such a folder's
+files by its version alone. The key is the committed lock's, the same on
+every platform; the installation is held to it where npm recorded what it
+installed (`node_modules/.package-lock.json`): the record is walked as the
+lock is, and a keyed place the installation reaches that the lock does not
+(a nearer copy), a required one it does not reach, or one whose version or
+integrity differs joins the modified half ({@link installationDifference});
+another `resolved` for the same integrity, a registry mirror's, does not.
+Where npm left
+no record, nothing is checked, and a `node_modules` installed by other
+means or changed by hand is trusted. The key holds neither the runtime's
+own version, so that an upgrade of Node is outside it (only its version of
+Unicode is held, for the reason above), nor git's.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LOCK_ROOTS` {#symbol-lock_roots}

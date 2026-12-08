@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/storedFormExport.test.ts`
-- File Bytes: 22005
-- Generated At: 2026-12-08T16:22:59.543Z
+- File Bytes: 22415
+- Generated At: 2026-12-08T20:42:24.919Z
 
 ## Authored
 ### Purpose

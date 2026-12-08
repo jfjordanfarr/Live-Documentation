@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `scripts/live-docs/inspect.reverse-path-wording.test.ts`
 - File Bytes: 3214
-- Generated At: 2026-12-07T05:04:55.898Z
+- Generated At: 2026-12-08T20:42:25.370Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,17 @@ Holds what `inspect --direction both` says when its reverse search finds no path
 - The message is older than that day's work. The day's directories as ends made it name a directory by its last segment. When the review committed the file, the case failed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the command line says when the reverse search of `inspect --direction both` finds no path, held to the estate
+sample's graph; found by the engine review of 2026-11-22. The reverse search walks from `--from` along what depends
+on it and looks for `--to` there, so finding none means that `--to` does not depend on `--from`. The answer says
+something else: `Nothing that depends on "PaymentService" also depends on "Contracts".` In the estate sample
+`Hub/App.config` uses `PaymentService/App.config` and `Contracts/IPaymentService.cs`, so the sentence is false. The
+message predates the day's work (`emitDualDirectionResult` in `inspect/emit.ts`); the day's directories as ends made
+it name a directory by its last segment.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

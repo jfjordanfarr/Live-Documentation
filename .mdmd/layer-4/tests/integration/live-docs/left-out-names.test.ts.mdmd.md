@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/left-out-names.test.ts`
 - File Bytes: 10985
-- Generated At: 2026-12-07T05:04:58.482Z
+- Generated At: 2026-12-08T20:42:27.520Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,22 @@ The oracle that no path a person left out of a scan is written or shown: it scan
 Written on 2026-12-03 for the owner's ruling of that day (Turns 8, 9 and 11 of the day's record), and committed failing before the mend: before it, the ASP.NET, PowerShell and TypeScript readers wrote left-out paths as written into the docs, the graph, the stored form and the command's notices. It searches bytes rather than reading fields, so that a field nobody thought of is caught too. It also holds the promise's limit as a fact: the names a left-out file declares are still found where kept code names them, and a broken reference the list cannot match is still named as written.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The oracle for the owner's ruling of 2026-12-03: a file the person left out of a scan is never named anywhere the scan
+writes or shows; it is only counted ("if it was deliberately excluded, we shouldn't even include its name").
+
+The made folder of `left-out-fixture.ts` is scanned by the command line twice, once by a leave-out list matched
+without regard to case and once by git's own ignore rules, and every byte each run writes or prints is searched for
+every planted name of a left-out path: the Live Docs, the graph index, the stored form and its text, the command's
+whole output, `inspect`'s answers, and what the Explorer's shared graph and Knowledge Sources build from the docs and
+from the stored form. The check is a search of bytes, not a reading of fields, so that a field nobody thought of is
+caught as a field everybody knew. The list's truth is git's (`git check-ignore`), never ours.
+
+The names the left-out files declare are expected to be found where kept code names them: the promise is about
+paths, and those names are its limit, asserted so that they are read as a fact and not as a leak.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

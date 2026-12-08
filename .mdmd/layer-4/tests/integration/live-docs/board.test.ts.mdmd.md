@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/board.test.ts`
 - File Bytes: 4292
-- Generated At: 2026-12-07T05:04:58.301Z
+- Generated At: 2026-12-08T20:42:27.353Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,12 @@ The two real boards. The estate sample's board is joined to docs generated over 
 - Written on 2026-09-28 with the grammar ([Turn 45](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/09/Summarized/2026-09-27.1.SUMMARIZED.md#turn-45)). The repository's board was questioned by the owner on 2026-10-02 as an estate that is "basically just its major directories", and stands until that fork is decided; the question is kept on [the board itself](../../../../layer-3/board.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The first boards: the estate sample's, measured against its hand-verified remote
+edges, and this repository's own, kept valid against its docs.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

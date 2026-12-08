@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/generator/src/generator.unread.test.ts`
 - File Bytes: 3382
-- Generated At: 2026-12-08T04:51:34.491Z
+- Generated At: 2026-12-08T20:42:24.809Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,16 @@ Holds the generator to carry a reader's unread lines to every surface it writes:
 - Beside it a file the grammar reads whole, whose doc carries no such line and whose stored record no mark, so that a line written for every file would fail here.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A file whose reader could not read some of its lines says so, in the doc, the stored form and the run's result,
+by name and by line (2026-12-04): a C# file the grammar cannot follow is never shown as one that declares nothing.
+The file here writes a class's header in each branch of a conditional section, which C# allows and the grammar reads
+as an error: the reader reads the branch a build that defines no symbol compiles, the `#else`, and says the first's
+lines unread (the ledger's cause in
+`knownDifferences.ts`), beside a file the grammar reads whole.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

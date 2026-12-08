@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/python.docstring.ts`
 - File Bytes: 23837
-- Generated At: 2026-12-07T05:04:51.253Z
+- Generated At: 2026-12-08T20:42:21.686Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,16 @@ Parses Python docstrings into structured `SymbolDocumentation` objects, supporti
 - **Companion Tests:** See [python.docstring.unit.test.ts](./python.docstring.unit.test.ts.mdmd.md) for 65 unit tests covering all three docstring formats and edge cases.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Python docstring parsing utilities for Live Documentation.
+
+Extracts structured documentation from Python docstrings in multiple formats:
+- reStructuredText (`:param:`, `:returns:`, `:raises:`, etc.)
+- Google style (`Args:`, `Returns:`, `Raises:`, etc.)
+- NumPy style (underlined section headers)
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MutableDocstringState` {#symbol-mutabledocstringstate}

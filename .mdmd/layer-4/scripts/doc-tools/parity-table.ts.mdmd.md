@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/parity-table.ts`
 - File Bytes: 4841
-- Generated At: 2026-12-07T05:04:55.628Z
+- Generated At: 2026-12-08T20:42:25.123Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,17 @@ Prints the table of [the parity document](../../../layer-2/parity.mdmd.md) from 
 - Made 2026-11-22 at the root's ruling that the table be held by a ledger and a test ([the parity probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/parity/README.md)). `--write` rewrites the table between the document's two comment lines; `parity.test.ts` fails when they differ.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Prints the table of `.mdmd/layer-2/parity.mdmd.md` from the parity ledger
+(`tests/integration/live-docs/parity-ledger.json`), so that the table a person reads is the one the ledger's test
+holds to the commands (2026-11-22). The table stands between two comment lines of the document; the test fails when
+it differs from what this prints.
+
+Usage: `npx tsx --tsconfig ./tsconfig.base.json scripts/doc-tools/parity-table.ts [--write]`; without `--write` it
+prints the table, with it it rewrites the document's table in place.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ParityRow` {#symbol-parityrow}

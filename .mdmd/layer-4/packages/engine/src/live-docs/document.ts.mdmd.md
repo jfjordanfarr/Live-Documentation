@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/document.ts`
-- File Bytes: 69750
-- Generated At: 2026-12-07T05:04:51.718Z
+- File Bytes: 71554
+- Generated At: 2026-12-08T20:42:22.017Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,29 @@ The grammar of a Live Doc: the model of everything a doc says, `renderLiveDoc`, 
 - `document.fuzz.test.ts` holds all of this to a seeded generator of hostile names through the real composer, writer and reader.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The grammar of a Live Doc.
+
+A Live Doc is markdown, and this module is the only place that knows its
+shape. {@link renderLiveDoc} writes a {@link LiveDoc} out; {@link parseLiveDoc}
+reads one back and refuses anything the grammar does not describe. The two
+are inverses: `parseLiveDoc(renderLiveDoc(doc))` equals `doc`, and
+`renderLiveDoc(parseLiveDoc(text))` equals `text` for every doc this version
+of the generator writes. A doc written before 2026-11-19 can hold a form it no
+longer writes, which the reader refuses or in two cases reads as another
+value; `live-docs:generate` rewrites it. That property is what lets the markdown serve as the store that
+every other consumer reads.
+
+It holds for whatever a repository can hand the generator. Every name, path
+and link a doc takes from a source file is written by one rule,
+{@link writeValue}: as the format has always written it where that reads back
+as the value, and as a JSON string where it would not, a name with a line
+break or a link with a `)`. A docstring's line that the reader would take for
+a heading, a fence or a section marker is written with a backslash in front
+({@link escapeBody}).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LiveDoc` {#symbol-livedoc}
@@ -41,21 +64,21 @@ A Live Doc, as written to disk: everything the file says and nothing else.
 
 #### `LineSpan` {#symbol-linespan}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L72)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L74)
 
 ##### `LineSpan` — Summary
 A run of lines, counted from 1, `from` to `to` inclusive; one line where the two are equal.
 
 #### `SymbolBlock` {#symbol-symbolblock}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L78)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L80)
 
 ##### `SymbolBlock` — Summary
 One public symbol: a `####` heading, its detail lines and its documentation sections.
 
 #### `SymbolBinding` {#symbol-symbolbinding}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L115)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L117)
 
 ##### `SymbolBinding` — Summary
 A name a symbol answers to outside its language, and the kind of name it is (`route`, `service-contract`, as
@@ -63,42 +86,42 @@ A name a symbol answers to outside its language, and the kind of name it is (`ro
 
 #### `ReferenceRole` {#symbol-referencerole}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L121)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L123)
 
 ##### `ReferenceRole` — Summary
 The reference lines that list types directly; `Parameters` lists them per parameter.
 
 #### `ReferenceLine` {#symbol-referenceline}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L124)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L126)
 
 ##### `ReferenceLine` — Summary
 A line of type references on a symbol.
 
 #### `TypeRef` {#symbol-typeref}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L129)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L131)
 
 ##### `TypeRef` — Summary
 One type in a reference line: a link to the doc that declares it, or a bare name.
 
 #### `DocSection` {#symbol-docsection}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L140)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L142)
 
 ##### `DocSection` — Summary
 A `#####` documentation section under a symbol.
 
 #### `Dependency` {#symbol-dependency}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L147)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L149)
 
 ##### `Dependency` — Summary
 One line of the `Dependencies` section.
 
 #### `EntryReason` {#symbol-entryreason}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L170)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L172)
 
 ##### `EntryReason` — Summary
 Why a file is an entry: something outside the code starts it.
@@ -114,14 +137,14 @@ A test is an entry by its archetype and carries no line.
 
 #### `Entry` {#symbol-entry}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L173)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L175)
 
 ##### `Entry` — Summary
 One `Entry` line of the Metadata block: the reason and its evidence.
 
 #### `CitedBy` {#symbol-citedby}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L190)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L192)
 
 ##### `CitedBy` — Summary
 One line of the `Cited By` section: a document, outside the Live Docs, whose
@@ -132,7 +155,7 @@ docs, the Explorer and the CLI alike, derives the same related documents
 
 #### `LeftUnlinked` {#symbol-leftunlinked}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L208)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L210)
 
 ##### `LeftUnlinked` — Summary
 One reason a reader drew no line, in the run's own words (one constant a reason, as `paths several projects hold, left
@@ -147,28 +170,28 @@ A name a later reader learns to join is simply not written; a reason with no nam
 
 #### `ReExport` {#symbol-reexport}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L214)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L216)
 
 ##### `ReExport` — Summary
 One entry of the `Re-Exported Symbol Anchors` section.
 
 #### `LEFT_UNLINKED` {#symbol-left_unlinked}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L241)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L244)
 
 ##### `LEFT_UNLINKED` — Summary
 The heading of what a file's reader drew no line for, and why: reserved, so that no symbol's heading takes its anchor.
 
 #### `DEFAULT_AUTHORED_BLOCK` {#symbol-default_authored_block}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L251)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L254)
 
 ##### `DEFAULT_AUTHORED_BLOCK` — Summary
 The authored block a new doc starts with.
 
 #### `UNSUPPORTED_NOTE` {#symbol-unsupported_note}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L263)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L266)
 
 ##### `UNSUPPORTED_NOTE` — Summary
 The note a new doc of an unsupported file (its archetype `unsupported`) starts with, in place of
@@ -182,14 +205,14 @@ the pending placeholders it is not authored content of its own.
 
 #### `UNSUPPORTED_AUTHORED_BLOCK` {#symbol-unsupported_authored_block}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L266)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L269)
 
 ##### `UNSUPPORTED_AUTHORED_BLOCK` — Summary
 The authored block a new doc of an unsupported file starts with: {@link DEFAULT_AUTHORED_BLOCK} with {@link UNSUPPORTED_NOTE}.
 
 #### `entryWords` {#symbol-entrywords}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L274)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L277)
 - Parameters: `entry`: [`Entry`](#symbol-entry)
 
 ##### `entryWords` — Summary
@@ -200,7 +223,7 @@ Explorer shows them: "program main", "command build of package.json",
 
 #### `symbolName` {#symbol-symbolname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L294)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L297)
 
 ##### `symbolName` — Summary
 The name of a symbol without the parenthesised suffix a heading carries to
@@ -209,7 +232,7 @@ tell it from another of the same name, such as `Widget (interface)` or
 
 #### `codeSpan` {#symbol-codespan}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L426)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L429)
 
 ##### `codeSpan` — Summary
 A name as a markdown code span that reads back as the name whatever it holds: fenced by one backtick more than its
@@ -218,7 +241,7 @@ as CommonMark reads a code span; a name that is all spaces is written as it is.
 
 #### `takeCodeSpan` {#symbol-takecodespan}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L442)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L445)
 
 ##### `takeCodeSpan` — Summary
 The code span that begins at `at`, as CommonMark reads one: its fence of backticks, its content up to the next run of
@@ -227,7 +250,7 @@ spaces; undefined where no span begins or it never closes.
 
 #### `encodeLinkPath` {#symbol-encodelinkpath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L474)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L477)
 
 ##### `encodeLinkPath` — Summary
 A workspace path as a link's path: every character a URL or a markdown link's target cannot hold as itself
@@ -237,7 +260,7 @@ and `-./@_` is written as it is.
 
 #### `renderLiveDoc` {#symbol-renderlivedoc}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L493)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L496)
 - Parameters: `doc`: [`LiveDoc`](#symbol-livedoc)
 
 ##### `renderLiveDoc` — Summary
@@ -245,7 +268,7 @@ Writes a Live Doc as markdown. The output always ends with one newline.
 
 #### `lineSpansWords` {#symbol-linespanswords}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L545)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L552)
 
 ##### `lineSpansWords` — Summary
 Runs of lines in words, as the `Unread Lines` line writes them and the command line says them: each run as its first
@@ -253,7 +276,7 @@ and last line joined by a hyphen, or the one line, the runs apart by a comma and
 
 #### `PARTLY_READ` {#symbol-partly_read}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L554)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L561)
 
 ##### `PARTLY_READ` — Summary
 The heading of the files some of whose lines their reader could not read, wherever such files are listed: Knowledge
@@ -262,7 +285,7 @@ unsupported.
 
 #### `NOT_READ` {#symbol-not_read}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L561)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L568)
 
 ##### `NOT_READ` — Summary
 The heading of the files their reader read none of ({@link LiveDoc.unreadWhole}), listed apart from the partly read
@@ -271,7 +294,7 @@ unsupported either. The words of the card form shown to the owner that day; that
 
 #### `unreadLinesWords` {#symbol-unreadlineswords}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L570)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L577)
 
 ##### `unreadLinesWords` — Summary
 A file's unread lines in words, as its doc's `Unread Lines` line, the command line and the Explorer say them: the
@@ -279,7 +302,7 @@ runs ({@link lineSpansWords}), and after them "(the whole file)" when its reader
 
 #### `everyLineUnread` {#symbol-everylineunread}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L579)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L586)
 
 ##### `everyLineUnread` — Summary
 True when the runs hold every line of the text that holds anything but spaces: the reader read none of the file.
@@ -288,7 +311,7 @@ unread whole, nor one with no run.
 
 #### `renderSymbolBlocks` {#symbol-rendersymbolblocks}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L649)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L656)
 - Parameters: `symbols`: [`SymbolBlock`](#symbol-symbolblock)[]
 
 ##### `renderSymbolBlocks` — Summary
@@ -296,14 +319,14 @@ Writes the body of the `Public Symbols` section: the lines between its markers.
 
 #### `LINKS_SECTION` {#symbol-links_section}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L775)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L782)
 
 ##### `LINKS_SECTION` — Summary
 The `#####` section of a symbol that lists the references its documentation makes.
 
 #### `DocumentationReference` {#symbol-documentationreference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L786)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L793)
 
 ##### `DocumentationReference` — Summary
 One reference a symbol's documentation makes, as a line of its {@link LINKS_SECTION} section: the name as the author
@@ -316,7 +339,7 @@ files, the parts of a partial type or the overloads a name alone names, is a lin
 
 #### `documentationReferenceLine` {#symbol-documentationreferenceline}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L800)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L807)
 - Parameters: `reference`: [`DocumentationReference`](#symbol-documentationreference)
 
 ##### `documentationReferenceLine` — Summary
@@ -324,7 +347,7 @@ Writes a reference as a line of the {@link LINKS_SECTION} section; its text may 
 
 #### `readDocumentationReference` {#symbol-readdocumentationreference}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L810)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L817)
 - Returns: [`DocumentationReference`](#symbol-documentationreference)
 
 ##### `readDocumentationReference` — Summary
@@ -333,14 +356,14 @@ undefined for a line of another form, a web link (`- [label](https://…)`) or a
 
 #### `LiveDocSyntaxError` {#symbol-livedocsyntaxerror}
 - Type: class
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L963)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L984)
 
 ##### `LiveDocSyntaxError` — Summary
 Thrown when text is not a Live Doc. `line` is one-based.
 
 #### `parseLiveDoc` {#symbol-parselivedoc}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L971)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L992)
 - Returns: [`LiveDoc`](#symbol-livedoc)
 
 ##### `parseLiveDoc` — Summary
@@ -348,7 +371,7 @@ Reads a Live Doc back from markdown, refusing anything outside the grammar.
 
 #### `authoredBlockOf` {#symbol-authoredblockof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L1454)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L1487)
 
 ##### `authoredBlockOf` — Summary
 The authored block of any text that has one, whatever else the text holds.
@@ -360,7 +383,7 @@ is nothing to carry.
 
 #### `Reader` {#symbol-reader}
 - Type: class
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L1481)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L1514)
 
 ##### `Reader` — Summary
 Reads a text line by line for the parsers, and fails with the line number when the grammar is not met. A line ends

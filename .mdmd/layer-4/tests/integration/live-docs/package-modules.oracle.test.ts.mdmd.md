@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/package-modules.oracle.test.ts`
 - File Bytes: 7268
-- Generated At: 2026-12-07T05:04:58.503Z
+- Generated At: 2026-12-08T20:42:27.538Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,18 @@ Holds the reader of `package.json` to Node's own resolver over real manifests ra
 - Files are compared as files on the disk, as the reader takes the first of Node's candidates that its listing holds; Node's ESM resolver may name a file an export names that is not there.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The files a package's own name loads, as the reader of `package.json` takes them (`packageModules` in
+`packages/engine/src/live-docs/adapters/json.ts`), held to Node's own resolver over real manifests: every package
+installed under this repository's `node_modules`, nested ones among them. For each, Node is asked to resolve the
+package's name from the folder that holds it, by `require.resolve` and by `import.meta.resolve`, and the reader's
+files are set beside Node's. Each package is then one of: the two agree, or a disagreement of a cause named in
+Node's documented algorithm. The count of each is the committed register
+(`expected/package-modules.json`), and a count that moves fails the test, as the oracles' registers are kept, so that
+a mend shows as a count that falls and a new kind of package as one that appears.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

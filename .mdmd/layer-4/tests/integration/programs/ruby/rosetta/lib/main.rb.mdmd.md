@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/ruby/rosetta/lib/main.rb`
 - Entry: program
 - File Bytes: 885
-- Generated At: 2026-12-07T05:04:59.709Z
+- Generated At: 2026-12-08T20:42:28.344Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,14 @@ Entry point for the Ruby Rosetta Stone fixture. Demonstrates require_relative pa
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests Ruby require and require_relative detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Entry point for the Rosetta benchmark fixture.
+
+Demonstrates require_relative patterns and serves as the
+root node of the dependency graph.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Rosetta` {#symbol-rosetta}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/signals.ts`
 - File Bytes: 6786
-- Generated At: 2026-12-07T05:04:55.818Z
+- Generated At: 2026-12-08T20:42:25.289Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,16 @@ Length in its parts; crossings by the deck's own `crossings` over the sampled ro
 The shared [shape measurement](../../packages/explorer/src/client/views/localView/branch-shape.ts.mdmd.md) supplies `unevenness` (summed adjacent top and bottom changes in pixels), `steps` (the number of nonzero changes), and `unlevel` (distances between paired card tops in adjacent columns). Every drawn membrane contributes its own boundary; invisible containers and lanes do not. The lab and page consume this one measurement so their shape prices cannot diverge. The distance metrics began with the October 7 shape levers; sharing them and adding the step count followed the [October 13 competition work](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-2--recovered-owner-scope-reply).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The signals the lab scores a layout on, each a number the deck also reads
+from the page or that the scene knows outright: the wires' length in its
+parts, the crossings by the deck's own count, the samples over membranes
+that hold neither end, the wires that escape the membrane holding both
+their ends, the lanes, the picture's size, and the exact placement's
+measure.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Signals` {#symbol-signals}

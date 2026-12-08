@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/cpp/rosetta/src/processor.hpp`
 - File Bytes: 1687
-- Generated At: 2026-12-07T05:04:58.781Z
+- Generated At: 2026-12-08T20:42:27.766Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,15 @@ The processor's interface: `run_processor`, `summarize_report` and `free_report`
 - Written 2026-10-16 as the ninth language of the rosetta parity test, mirroring the C variant file for file so that the canonical edges hold by the same symbols ([Turn 10 of the October 15 session](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-15/2026-10-15.1.record.md#turn-10)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Core processing logic for the Rosetta benchmark fixture.
+
+This module exercises multiple include patterns:
+- Direct header includes
+- Transitive includes through models.hpp
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ROSETTA_PROCESSOR_HPP` {#symbol-rosetta_processor_hpp}

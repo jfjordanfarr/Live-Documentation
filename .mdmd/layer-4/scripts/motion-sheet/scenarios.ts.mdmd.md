@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/scenarios.ts`
 - File Bytes: 6074
-- Generated At: 2026-12-07T05:04:56.067Z
+- Generated At: 2026-12-08T20:42:25.526Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,12 @@ The interactions the motion sheet captures, declared in one place. For each one 
 - The stepped spacing was chosen so that sixteen frames span the move and the camera's ease after it: 32 ms for a 450 ms move, 80 ms for the arrival's 350 ms lead and 700 ms ease.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The interactions the motion sheet captures, declared in one place: where each starts, what is done to
+reach its start, the act itself, which cards' places are logged, and the stepped clock's spacing between frames.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Act` {#symbol-act}

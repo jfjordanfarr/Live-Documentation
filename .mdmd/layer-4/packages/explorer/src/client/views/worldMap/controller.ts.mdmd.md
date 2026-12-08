@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/controller.ts`
 - File Bytes: 149271
-- Generated At: 2026-12-07T22:16:47.199Z
+- Generated At: 2026-12-08T20:42:24.634Z
 
 ## Authored
 ### Purpose
@@ -41,6 +41,16 @@ The World Map, drawn. Everything that touches the DOM is here: the SVG the board
 - Since 2026-11-19 ([Turn 22 of the November 18 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-22)) the hover's peek waits for the pointer to rest. `lookAtRest` feeds `pointerRest.ts` what the pointer touches (`touched`) and where it stands, and `hover`, the peek's subject with its fade and door names, becomes the thing only once the pointer has rested on it; a timer looks again when the rest is due, since nothing else would, and a drag stops it: a peek arriving in the middle of a turn laid the page out again, which the estate's count of layouts a move caught. Moving onto anything else ends the peek at once. Under a pin the rest is kept but nothing is shown. Keyboard focus still peeks at once and a click still pins at once. A piece's accessible name also says the folder it opens, "opens packages/engine", in the scan's words, since every blind tester met a box whose folder nothing named until it was opened; the peek and the pinned panel already named it. [The pictures](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/rested-pointer/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The World Map, drawn.
+
+Everything here touches the DOM: the SVG the board is drawn into, the tools,
+the panel that shows evidence, the help and the walkthrough. The numbers come
+from `projection.ts`, `layout.ts` and `model.ts`, which are pure and tested;
+this module only draws what they return and answers the pointer.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WorldLayout` {#symbol-worldlayout}

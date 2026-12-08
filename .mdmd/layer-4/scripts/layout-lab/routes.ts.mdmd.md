@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/routes.ts`
 - File Bytes: 7874
-- Generated At: 2026-12-07T05:04:55.803Z
+- Generated At: 2026-12-08T20:42:25.277Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,14 @@ Every forward reference's route from the same `curveTo` and `threadedRoute` the 
 November 4 distinguishes the card’s rendered width from the space allocated to its column. A capped card can occupy less than its slot after membrane insets are accounted for; its outbound pins and the route must start at the actual card edge. See the [integration record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/2026-11-04.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The wires of a laid-out scene as the router would draw them, sampled as the
+deck samples the page: the same curves and lane runs from the same routing
+module, with each wire's length, its horizontal and vertical parts, and its
+points every eight pixels for the crossing and membrane measures.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SAMPLE_PX` {#symbol-sample_px}

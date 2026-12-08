@@ -6,7 +6,7 @@
 - Code Path: `scripts/live-docs/link.ts`
 - Entry: command `live-docs:link` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 7673
-- Generated At: 2026-12-08T16:22:59.926Z
+- Generated At: 2026-12-08T20:42:25.426Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,16 @@ The `live-docs:link` command: prints the Explorer's address for a Local Map view
 - That an address opens what the command says is held by the page itself, in [the browser spec](../../tests/e2e/link-command.spec.ts.mdmd.md); the command run as a process is held by [the integration test](../../tests/integration/live-docs/link-cli.test.ts.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Live Documentation link CLI: prints the Explorer's address for a Local Map view, its pins included, so that an agent
+or a pipeline can hand a person a link that opens the same view on their screen. The address is written by the
+page's own writer of its address (`addressOf`, over `compressSnapshot`); `--json` gives the address with the view the
+page reads back from it.
+
+Usage: npm run live-docs:link -- --pin <path>[#Symbol] [options]
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

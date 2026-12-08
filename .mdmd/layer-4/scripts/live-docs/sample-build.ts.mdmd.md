@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/sample-build.ts`
 - File Bytes: 2196
-- Generated At: 2026-12-07T05:04:55.993Z
+- Generated At: 2026-12-08T20:42:25.452Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,13 @@ Builds the static Explorer over one sample program, with its Live Docs generated
 Moved out of [visualize-sample.ts](visualize-sample.ts.mdmd.md) on 2026-11-18 so that the estate and the Rosetta samples are built by one function ([the slice's brief](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#work-notes-the-scenario-suites-builder-dispatched)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds the static Explorer over one sample program under `tests/integration/programs`, with its Live
+Docs generated into a temporary copy, so that the sample itself is never written to. Shared by the commands that
+build the estate sample (`visualize-sample.ts`) and the Rosetta samples (`visualize-rosetta.ts`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SampleBuilt` {#symbol-samplebuilt}

@@ -6,7 +6,7 @@
 - Code Path: `scripts/oracle/index-fixture.ts`
 - Entry: command `oracle:index` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 12120
-- Generated At: 2026-12-07T05:04:56.157Z
+- Generated At: 2026-12-08T20:42:25.612Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,43 @@ The `oracle:index` command: picks the indexer a sample program calls for, a SCIP
 - Ruby programs have no indexer here (`scip-ruby` needs a Sorbet project), so the command refuses them rather than guessing. scip-clang is installed by the devcontainer's post-create script, a release binary pinned by version and checksum, and PowerShell by a devcontainer feature, both for this project's development only.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Produces a fixture's compiler-derived expected edges.
+
+Copies the fixture to a temporary directory, runs the indexer for its language
+over the copy, and writes every file-to-file edge the compiler resolved to
+`<fixture>/expected/compiler-edges.json`. Nothing is trimmed to fit an analyzer: the
+file lists all indexed documents, all edges with the symbols that carry them, and any
+symbol whose definition the project leaves ambiguous. An indexer that is not a SCIP
+indexer reads the copy itself and keeps the rest of what its tool said in a record
+beside the edges.
+
+The indexer is chosen by what the fixture contains, in this order:
+
+  .sln or .csproj at the root   scip-dotnet      needs the dotnet SDK; the tool is built for an
+                                                 older runtime, so it runs with DOTNET_ROLL_FORWARD=Major;
+                                                 each project's references are MSBuild's evaluation of it
+                                                 (`dotnet msbuild -getItem:ProjectReference`), so the SDK is
+                                                 needed for them too, and a project it cannot evaluate stops the run
+  go.mod                        scip-go
+  Cargo.toml                    rust-analyzer    its `scip` subcommand; crates are read from Cargo's
+                                                 conventional layout (lib, main, src/bin, tests, examples, benches)
+  pom.xml                       scip-java        drives Maven, which downloads its plugins on first use
+  tsconfig.json                 scip-typescript  the copy in this repository's node_modules
+  compile_commands.json         scip-clang       C and C++ from the fixture's own compilation
+                                                 database, whose `directory` entries say "." and are
+                                                 rewritten to the working copy before indexing
+  any .py file                  scip-python      the fixture directory's name is the project name;
+                                                 the tool crashes without a --project-version
+  any .ps1 or .psm1 file        pwsh             PowerShell's own parser over every .ps1, .psm1 and
+                                                 .psd1, through `powershell-ast.ps1`; its whole record
+                                                 is written beside the edges as `powershell-ast.json`
+
+Usage:
+  npm run oracle:index -- <fixture-dir>
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

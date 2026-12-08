@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/sequence.ts`
 - File Bytes: 15094
-- Generated At: 2026-12-07T05:04:51.985Z
+- Generated At: 2026-12-08T20:42:22.222Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,27 @@ Since 2026-11-19 ([Turn 35](../../../../../../../AI-Agent-Workspace/AgentSession
 Since 2026-11-20 ([the record of making a run fast](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/history-rebuild-fast/README.md)) a writer and a builder can go on from a sequence written earlier (`SequenceWriter.continuing`, `SequenceBuilder.continuing`): the tables hold its strings under the same ids, its base, steps and keyframes are carried, and its last moment is the one a reader replays, held to the shape and rows of its last change read afresh before anything is added. The steps written after are those of the sequence built whole, byte for byte, since a keyframe and a delta depend on the moment's content and the tables alone; `sequence.test.ts` holds the two to each other on either side of a keyframe, and was seen to fail with the keyframes dropped and with the tables in another order. Since [the independent review](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/history-rebuild-fast/README.md#the-independent-review-and-its-mends) of the same day the builder's constructor takes no writer: the one `SequenceBuilder.continuing` makes, held to the last moment, is handed over inside the module, so that no caller gives a builder a writer it was not held to.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Writing a sequence step by step, and reading a step of one back.
+
+The writer encodes each step's change against the sequence's tables and
+repeats the snapshot whole every {@link KEYFRAME_INTERVAL} steps. The
+builder derives each change from the next change's shape and the version
+control's word, and replays what it wrote: a step whose replay does not give
+the shape it was derived from stops the build, so that a sequence on disk
+always reproduces every summary it was made from. Only the last shape is
+held, never the whole history, so a long history builds in the memory of
+one snapshot. A seek starts from the nearest keyframe at or before the step
+and applies at most `KEYFRAME_INTERVAL - 1` deltas.
+
+Since format 3 (2026-11-19) a moment is a shape and the rows of every file
+(`rows.ts`), written as two streams in one delta, each replayed and held to
+what it was derived from, and the two held to each other: the files, the
+symbol counts, the entry marks and the wires' counts the shape carries must
+be those the rows make, at every step.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SequenceHead` {#symbol-sequencehead}

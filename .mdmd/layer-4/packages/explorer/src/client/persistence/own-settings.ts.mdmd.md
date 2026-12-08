@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/own-settings.ts`
 - File Bytes: 5259
-- Generated At: 2026-12-07T05:04:53.083Z
+- Generated At: 2026-12-08T20:42:23.030Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,26 @@ Holds the reader's own Display switches and Tuning apart from what the page show
 - The screen's copy is taken again after the Tuning panel first sets its controls, since a control may bring a shown value into its range, and that is no act of the reader's.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The reader's own settings, held apart from what the page shows (2026-11-29).
+
+The owner's rule of 2026-11-16: "Opening a sent link shouldn't cause your local settings to change." An address, a
+link someone sent or an entry Back or Forward returns to, may carry layout settings and Display switches; the page
+shows them, and they are never saved. Only the reader's own act on a control is saved, and only for what that act
+changed. Until this module the page saved everything it showed at the reader's next touch, the address's values among
+them, so one touch after opening a link made the sender's settings the reader's own.
+
+The page keeps one set of settings on screen (`state.filters`, `state.tuning`), changed in place by every control and
+replaced by an address. This bookkeeping holds the reader's own beside it, and a copy of the screen as it stood after
+the last act or address (the baseline). An act is told as it happens: what differs between the screen and the
+baseline is what the act changed, and only that is written into the reader's own. An address is told when it has
+been shown: the baseline moves to the screen and the reader's own is untouched. Reset to defaults is the reader's act
+on every Tuning setting, and taking the reset back gives them their own Tuning as it was before it.
+
+Pure: it reads and writes no page and no storage; `index.ts` tells it what happened and saves {@link OwnSettings.own}.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Settings` {#symbol-settings}

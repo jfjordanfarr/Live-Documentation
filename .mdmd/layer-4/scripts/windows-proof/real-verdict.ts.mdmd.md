@@ -6,7 +6,7 @@
 - Code Path: `scripts/windows-proof/real-verdict.ts`
 - Entry: command `proof:windows:real-verdict` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 2880
-- Generated At: 2026-12-07T05:04:56.508Z
+- Generated At: 2026-12-08T20:42:25.893Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,16 @@ Says what the standing run over real repositories found, from its JSON, as annot
 - The run itself exits 0 whenever it wrote its table, which is right for a person reading the table; a job's colour is read first, so this step gives it one.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Says what the standing run over real repositories (`npm run proof:real-repositories`) found, from the JSON it wrote,
+as annotations a person can read without an account (`digests.ts` says why), and ends red when a corpus did not
+finish cleanly: the run itself exits 0 whenever it wrote its table, which is right for a person reading the table
+and wrong for a job whose colour is read first.
+
+  npm run proof:windows:real-verdict -- <real-repositories.json>
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `corpusLine` {#symbol-corpusline}

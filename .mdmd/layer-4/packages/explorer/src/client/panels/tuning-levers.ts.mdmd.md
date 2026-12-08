@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-levers.ts`
 - File Bytes: 11840
-- Generated At: 2026-12-07T22:16:45.485Z
+- Generated At: 2026-12-08T20:42:22.943Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,19 @@ Return Cost (2026-11-16, [Turn 5 of the November 15 record](../../../../../../..
 Since 2026-11-18 the 3D layout's Discovery group holds Beyond the Hops, Everything or Next step, a trial of what stands past the hops with the wrappers on ([Turn 10 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-10)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What each tuning control does, in one short sentence: the one source of the help the Tuning block gives. The panel
+writes each sentence into its control's `title`, for a pointer, and into a visually hidden element the control names
+by `aria-describedby`, for a screen reader (`describeTuningControls` in `tuning.ts`). No sentence is drawn on screen:
+text we author there is the last resort, and a control explains itself by its tooltip (the owner, 2026-10-30).
+
+Each sentence says what changing the control does to the picture, read from the code that uses the setting, not how
+the code does it. The keys are the controls' element ids in `template.html`; a unit test holds the two to each other.
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TUNING_HELP` {#symbol-tuning_help}

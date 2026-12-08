@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/layout.ts`
 - File Bytes: 19501
-- Generated At: 2026-12-07T05:04:55.116Z
+- Generated At: 2026-12-08T20:42:24.660Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,14 @@ The World Map's geometry, pure and tested: the solid each shape word is drawn as
 - Since 2026-11-12 ([the first visit's finding 6](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/first-visit/README.md), [the repair's evidence](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/world-map-repairs/README.md)): `silhouette` is a piece's outline as drawn, the hull of its corners or of a drum's rims, and `labelAnchor` the top of it, over the piece's middle. Before, labels stood at the middle of the lid, and a piece's own edges struck through its words. `labelMoves` orders a label's moves fewest steps first, `coveredArea` measures how much of a label's box an outline covers, and the controller's label settling uses all three. `panelBeside` places a pinned piece's panel beside the piece, inside the room below the tools, covering the piece's wired neighbours as little as it can; before, the panel stood at the pointer, on the piece it explained.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The World Map's geometry: how big a piece is, where the board's edges are,
+where a door sits on a wall, how a wire hangs between two doors, and where a
+thing goes when nobody has placed it. Pure functions; the renderer draws
+what they return.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `UNIT` {#symbol-unit}

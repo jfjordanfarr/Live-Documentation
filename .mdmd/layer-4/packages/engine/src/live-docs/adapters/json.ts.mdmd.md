@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/json.ts`
 - File Bytes: 37294
-- Generated At: 2026-12-07T05:04:51.105Z
+- Generated At: 2026-12-08T20:42:21.581Z
 
 ## Authored
 ### Purpose
@@ -41,6 +41,30 @@ Polyglot language adapter for JSON files: file-path references in configuration 
 - Since 2026-11-22 the tsconfig is read through the run's reads, ahead of TypeScript's host, which must answer at once (`compilerPaths`; [the road to one engine for a page and a command line](../../../../../../layer-3/engine-and-hosts.mdmd.md#6-the-road), step 3).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+JSON configuration file adapter for Live Documentation.
+
+Extracts dependencies from JSON files by detecting string values that
+reference other workspace files. Uses a file index to resolve references
+precisely without filesystem crawling. The comments and trailing commas
+that a `tsconfig*.json`, a `devcontainer.json` or a `.vscode/settings.json`
+carries are read as editors read them.
+
+Supported patterns:
+- Relative paths: `"./src/utils.ts"`, `"../config/settings.json"`
+- Workspace-relative paths: `"packages/engine/src/index.ts"`
+- Bare filenames: `"expected.json"` (resolved relative to JSON file's directory)
+
+A `package.json` is a manifest rather than configuration: its package is its
+one public symbol, and what it depends on is a dependency, linked to the
+workspace package of that name when there is one and external otherwise,
+with the range as written; only another `package.json` is matched, so that
+a crate or a Maven artifact of the same name is never taken for a package.
+What its scripts run, its binaries and its main module are the files it
+declares as entries, each written on that file's doc.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `packageModules` {#symbol-packagemodules}

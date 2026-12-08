@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/coreUtils.ts`
 - File Bytes: 11008
-- Generated At: 2026-12-07T05:04:51.580Z
+- Generated At: 2026-12-08T20:42:21.915Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,15 @@ Stateless utility functions for Live Documentation generation. Provides helpers 
 - `createProximityAwareComparator` ends with `compareText` of the two paths (2026-11-19), so that no choice between two declarations equally near and equally deep is left to the order in which files were discovered, which differed between Windows and Linux. No doc of this repository resolved otherwise.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Utility functions for Live Documentation generation.
+
+These are small, stateless helper functions used throughout the
+Live Documentation system for formatting, path manipulation,
+and AST node inspection.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `formatSourceLink` {#symbol-formatsourcelink}

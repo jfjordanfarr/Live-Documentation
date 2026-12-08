@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/unconnected-symbols.ts`
 - File Bytes: 12442
-- Generated At: 2026-12-07T05:04:54.861Z
+- Generated At: 2026-12-08T20:42:24.460Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,20 @@ Decides which symbols of a file no reference of the whole graph touches, and wha
 - The browser case `tests/e2e/unconnected-symbols.spec.ts` checks it against an oracle read from the engine's graph itself, not from this function.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The symbols of a file that connect to nothing, and what a card pinned whole does with their rows (Tuning → 2D Layout →
+Unconnected, a trial of 2026-11-23 on the owner's word: "can we make it so that, by default, the symbols which have no
+reference to anything else are not shown or dimmed or something? I'm looking at this powershell module here going
+'holy moly'", before a JSON file of the PowerShell sample whose card was a column of dozens of rows, none wired).
+
+A symbol is unconnected when no reference of the whole graph touches it: nothing in another file uses it, it uses
+nothing in another file, and no reference ties it to another symbol of its own file. It is decided from the graph the
+page holds, not from what the picture happens to show, so a row does not change kind with the pins or the filters.
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `UnconnectedSymbols (interface)` {#symbol-unconnectedsymbols-interface}

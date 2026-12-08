@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-conduits.ts`
 - File Bytes: 24503
-- Generated At: 2026-12-07T05:04:54.558Z
+- Generated At: 2026-12-08T20:42:24.226Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,20 @@ Pure aggregation, visibility selection, logarithmic width scaling, tooltips, and
 Added on 2026-11-25 ([Turn 2](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-25/2026-11-25.1.record.md#turn-2) and [Turn 3](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-25/2026-11-25.1.record.md#turn-3)) so closed directories reveal inter-folder macro-architecture without pretending to be direct file-to-file wires: rendered in a dedicated `.directory-conduit` layer beneath file wires, quiet in Flow and revealed on closed-box hover/focus in Folder Grid.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Aggregated closed-directory conduits for the 2D Local Map (2026-11-25).
+
+Aggregates cross-folder dependency links touching currently rendered closed directory
+boxes into macro-architectural conduits (`Offers` provider → `Uses` consumer), letting a
+reader see how collapsed folders connect to sibling folders and open file cards without
+opening dozens of files.
+
+Pure-function module: no DOM. Conduits are rendered separately from file-to-file wires
+(`.directory-conduit`, never `.connection-path`) so macro-conduits never impersonate direct
+file wires and never pollute file-wire assertions.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ConduitEndpointKind` {#symbol-conduitendpointkind}

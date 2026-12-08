@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/rust.ts`
 - File Bytes: 41775
-- Generated At: 2026-12-07T05:04:51.356Z
+- Generated At: 2026-12-08T20:42:21.757Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,32 @@ The Rust adapter: tree-sitter symbols (public items, impl and trait methods, pub
 - Since 2026-11-21 ([the comment guard](./commentGuard.test.ts.mdmd.md)) a package's name is read from its `Cargo.toml` by the TOML parser (`readToml` in `manifest.ts`): the pattern before it stopped at the first `[` after `[package]`, so a comment or a value holding one before `name` gave the crate its folder's name.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Rust adapter: tree-sitter symbols and path resolution through the module tree.
+
+A file's symbols are its public items (functions, structs, enums, traits, type
+aliases, constants, statics, modules), the methods of its impl blocks and
+traits, its public fields and its enum variants, each with the rustdoc above
+it.
+
+Dependencies follow the language's rules. Every crate root of a Cargo package
+(`src/lib.rs`, `src/main.rs`, `src/bin`, `tests`, `examples`, `benches`) owns
+the module tree its `mod` declarations reach, one file per module. A path is
+resolved the way rustc resolves it: `crate`, `super` and `self` name modules of
+the tree; a first segment names a child module, an item or a `use` binding of
+the current module, or a library crate of the workspace by its package name;
+a `use` re-export is followed to the item it names. Every module a path names
+is a dependency, and the item it ends on is a dependency on its file. A glob
+import links the names the file uses. The standard library (`std`, `core`,
+`alloc`) is not listed; other crates the workspace does not contain are listed
+by name. Names inside strings and comments are never references; names inside
+macro invocations are.
+
+The program's entry point is reported too: a top-level `fn main` in a binary
+crate root, an example's among them.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `rustAdapter` {#symbol-rustadapter}

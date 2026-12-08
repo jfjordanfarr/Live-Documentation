@@ -14,7 +14,7 @@
 - Entry: opening [`shop_customers_archive`](#symbol-shop_customers_archive)
 - Entry: opening [`shop_after_the_trigger`](#symbol-shop_after_the_trigger)
 - File Bytes: 1470
-- Generated At: 2026-12-07T05:04:58.282Z
+- Generated At: 2026-12-08T20:42:27.339Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,12 @@ The SQLite fixture's catalogue of the spellings T-SQL does not write: `IF NOT EX
 - Every name starts with `shop_`, so that no other fixture's script, read in this repository as one workspace, binds to one of its tables ([the fixture's README](../../../../../../tests/integration/fixtures/sql-sqlite/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+SQLite's spellings of what a script creates, which T-SQL does not write: each statement as SQLite runs it.
+Every name starts with shop_, so that no other fixture's script, read in this repository as one workspace, names one.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `shop_customers` {#symbol-shop_customers}

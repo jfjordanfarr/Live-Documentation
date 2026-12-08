@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-judged.ts`
 - File Bytes: 18805
-- Generated At: 2026-12-07T05:04:56.204Z
+- Generated At: 2026-12-08T20:42:25.652Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,37 @@ Keeps the hand reading of 2026-11-19, 222 PowerShell wires two judges read in fo
 - A load is written again as the plainest load of the same kind of the same file, so a skeleton tests the reader's rule, not its reading of `Join-Path` and loops; the reader's one miss on the corpora's own text that this hides is named in the record.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The hand reading of 2026-11-19 kept where a test can read it: 222 PowerShell wires, each a call at a line of one
+file claimed to reach a function another file defines, judged in the source by two readers who agreed on every one
+(`AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/powershell-wires/samples.md`). The corpora they
+were judged on are public repositories this one does not hold; what is kept of them is an extract, and from it a
+skeleton of each corpus is written for the PowerShell reader to read.
+
+The extract holds, for each corpus, only the files a judged wire's answer rests on, and of each file only what the
+rule "loaded, else unique" reads: the functions it defines whose names a judged wire calls, at its own level or
+local to another function or a script block, each at its line; the judged calls it makes, each at its line; and its
+loads (dot-sources, imports, `using module`, `#requires`, a loop's listing, a script run by its path, a manifest's
+entries) of other files of the extract, each as the file PowerShell's parser resolved it to. No line of a corpus's
+code is kept: a load is written again as the plainest load of the same kind of the same file, so a skeleton tests
+the reader's rule, not its reading of `Join-Path` and loops, which the parser-record tests grade on this
+repository's own fixtures.
+
+The files kept: every calling file and every file a wire claims, every file that defines a judged name at its own
+level (so that "unique" means what it meant in the whole corpus), the module roots whose modules hold a calling
+file with the files that put it there, and every file on a load path from a calling file or such a root to a
+defining one (so that "loaded" does too). A load path through a file left out would be a load the extract lost;
+none is, since every file on every such path is kept.
+
+Written by hand, once, from the corpora at their commits, with PowerShell's parser (`powershell-ast.ps1`):
+
+  npx tsx --tsconfig ./tsconfig.base.json scripts/oracle/powershell-judged.ts --out <extract.json> \
+    --samples <samples.md> dbatools=<folder> al-go=<folder> azurestack-tools=<folder> tsqlt=<folder>
+
+A record the parser already wrote may stand for a folder's run: `dbatools=<folder>@<record.json>`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ExtractFunction` {#symbol-extractfunction}

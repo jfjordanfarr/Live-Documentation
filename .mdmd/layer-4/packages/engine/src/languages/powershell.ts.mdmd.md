@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/powershell.ts`
 - File Bytes: 2145
-- Generated At: 2026-12-07T05:04:50.546Z
+- Generated At: 2026-12-08T20:42:21.178Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,15 @@ PowerShell's entry in the language registry: its id, which names a file's langua
 - As of 2026-10-16 nothing reads its delimiters, framework types or comment stripper: the adapter takes comments and strings from the grammar's tree, and the `pwsh` adapter before it never read this module. They stay because the interface requires them of every language, which is a question for the interface. The stripper's line rule would also remove a `#` inside a string.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+PowerShell Language Syntax Configuration
+
+Provides comment delimiters (`#` line + `<# … #>` block), string
+delimiters (including here-strings `@'…'@`), and framework type
+filtering for PowerShell source files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `powershellSyntax` {#symbol-powershellsyntax}

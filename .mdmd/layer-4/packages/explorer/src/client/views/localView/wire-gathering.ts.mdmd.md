@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/wire-gathering.ts`
 - File Bytes: 6596
-- Generated At: 2026-12-07T05:04:54.884Z
+- Generated At: 2026-12-08T20:42:24.479Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,15 @@ Since 2026-11-12 the module also names the node-level hubs (`NODE_HUB`, moved fr
 Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-23)) `wireDescription` names any one drawn connection, first a returning connection's laces: a pair line as a gathered wire is named, a reference by its two ends, a row's symbol named in its file as the row's own name says it ("PaymentService in PaymentService.cs offers App.config").
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The overview band's wires (2026-11-06, the far bands' second milestone, after the owner's "'Sixth' order which
+collapses all symbols down to a single highly-split-out node-level connection"): at the farthest band of the card
+ladder every pair of cards joined by at least one wire is joined by exactly one, which stands for all of them, from the
+offering file's node-level hub to the using file's, its width saying how many. A pinned symbol keeps its own wires
+there, from its row's dots, since a pin is the reader's own mark. Pure: wires in, gathered wires out.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `NODE_HUB` {#symbol-node_hub}

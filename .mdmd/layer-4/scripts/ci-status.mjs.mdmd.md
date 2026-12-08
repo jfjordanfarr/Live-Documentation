@@ -6,7 +6,7 @@
 - Code Path: `scripts/ci-status.mjs`
 - Entry: command `ci:status` of [`package.json`](../package.json.mdmd.md)
 - File Bytes: 7578
-- Generated At: 2026-12-07T05:04:55.573Z
+- Generated At: 2026-12-08T20:42:25.080Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,21 @@ Says whether GitHub's workflows passed for one commit, by workflow, job and fail
 - It sends no token even when one is in the environment, so that it never carries a credential anywhere; the jobs' logs, which need one, are left to a fresh checkout running the failed step's command.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Says whether GitHub's workflows passed for one commit, by workflow, job and step, read from GitHub's public API
+without credentials: `node scripts/ci-status.mjs [<commit>]`, or `npm run ci:status -- [<commit>]`. With no commit
+it asks GitHub which commit `main` is at now. A red workflow also says since which push to `main` it has been red
+and which was its last green one.
+
+Exit codes: 0 every workflow green; 1 any red; 2 none red but some not finished (queued, running or cancelled) or
+no runs found yet; 3 GitHub could not be asked (no network, the hourly limit of unauthenticated calls, or a
+repository that is not on GitHub).
+
+Written on 2026-12-04, after every push to `main` from 2026-11-29 had failed CI and the Pages build for five days
+and nobody had read the runs.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `repositoryOf` {#symbol-repositoryof}

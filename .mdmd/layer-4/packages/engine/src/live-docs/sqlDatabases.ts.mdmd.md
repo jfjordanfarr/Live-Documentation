@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sqlDatabases.ts`
 - File Bytes: 8044
-- Generated At: 2026-12-07T05:04:52.228Z
+- Generated At: 2026-12-08T20:42:22.370Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,17 @@ Reads the SQL Server database projects (`.sqlproj`) of a scan as text, once a ru
 - Measured by `sqlDatabases.test.ts` (the listing) and by `adapters/sql.test.ts` (the rule, on the shapes of Bitwarden, tSQLt and the review's two projects).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the scan's text says of the database a SQL script runs on, for a name several scripts create (`sqlCreators`
+in `openings.ts`): the SQL Server database project (`.sqlproj`, read as text) that lists it. Read once per run.
+
+A database project lists its scripts as SQL Server's tools build them: an SDK-style project (`Microsoft.Build.Sql`)
+every `.sql` file under its folder but those its `<Build Remove>` and `<None Include>` take out, with its
+`<Build Include>` items put back; an older project its `<Build Include>` items; either its `<PreDeploy>` and
+`<PostDeploy>` scripts, which run on the same database. A script two projects list is each one's.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `sqlScriptBounds` {#symbol-sqlscriptbounds}

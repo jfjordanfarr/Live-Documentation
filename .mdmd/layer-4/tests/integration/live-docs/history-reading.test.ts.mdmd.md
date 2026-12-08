@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-reading.test.ts`
 - File Bytes: 26671
-- Generated At: 2026-12-07T05:04:58.382Z
+- Generated At: 2026-12-08T20:42:27.433Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,16 @@ Holds the history command to a repository with what this repository's own histor
 - It runs with a temporary folder of its own, since the system's is shared by every history run on the machine.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The history command over a repository that holds what this repository's own history never did (the independent
+review of 2026-11-19): a folder the configuration excludes that included code imports, re-exports and takes an asset
+from; documents the bundle excludes; and symbolic links to a document, to code and to a linked document. Its mirror
+is generated in a checkout and committed, so that the check at the head holds the history's last step to it, and its
+summaries and sequence are held to what each must say: every linked document in a summary, the bundle's exclusions
+applied in the sequence, and an edit of them changing the sequence without a new summary.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/regenerate.ts`
 - File Bytes: 25325
-- Generated At: 2026-12-07T05:04:55.389Z
+- Generated At: 2026-12-08T20:42:24.896Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,42 @@ What the history command does on a summary's behalf: a pool of workers (`summari
 - Since the evening of 2026-11-20 ([the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#a-worker-summarizes-one-commit-unless-asked-to-keep-going-recorded-2026-11-20), [the record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/history-rebuild-fast/README.md#one-commit-a-worker-by-default-november-20-from-1915-utc)) a worker summarizes one commit and is ended, which is a fresh process summarizing a commit, unless the lens says workers are kept (`keepWorkers`, the command's `--keep-workers`, off by default and not yet shown to make the summaries a fresh process makes): three reviews of the count of nesting that let a kept worker go on (`processMark.ts`) each found valid code it called shallow. The pool reads the choice from the lens, so the key and the run cannot disagree. The run says once, at its start, which way it runs; "its tree written anew" on each commit's line, the closing count of trees written anew, a worker's replacement for its memory and the lines of commits a fresh process decided for a mark are said only where workers are kept, while a failure of the machine's, tried once more in another fresh worker, is said and counted either way.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the history command does on a summary's behalf: a pool of workers
+started, each a summarizing process given its environment and its flags,
+and handed one change to summarize, after which it is ended; each worker
+writes its own tree in a scratch folder of its own (`summarizeChange.ts`),
+and the folder is removed when the worker ends. Where the lens says workers
+are kept (`--keep-workers`), a worker is handed the changes of a run of
+consecutive changes one at a time and brings its tree forward from change
+to change.
+
+Since 2026-11-20 the workers write their own trees; before, this module
+wrote every tree on the command's main thread (the record of that day,
+`Probes/history-rebuild-fast`). For a few hours that day every worker
+lived across changes, and a count of each file's nesting
+(`processMark.ts`) sent a change a warm worker could read and a fresh one
+could not to a fresh worker; three reviews each found valid code the count
+missed, and a worker since summarizes one change unless asked to go on (the
+decisions log, 2026-11-20).
+
+Split from `computeHistory.ts` on 2026-11-19, so that the code deciding
+which files and which environment a summary sees is in the lens's key
+(`generatorIdentity.ts`), while the command's reading of summaries into a
+sequence is not. Before, the tree and the environment were made in the
+command's own module, outside the key, and the guard that holds the key to
+the summarizing process's imports could not see them: the environment that
+let a tracked file a `.gitignore` names into a summary had changed what
+summaries said without changing the key.
+
+A worker is given only the variables of the person's environment it needs
+({@link summarizingEnvironment}) and only the node flags it needs ({@link
+summarizingFlags}); it sets each tree's own environment while it
+summarizes in that tree: git's answer of what the tree tracks and ignores
+is then the tree's, whatever the person's shell had set.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `summaryPath` {#symbol-summarypath}

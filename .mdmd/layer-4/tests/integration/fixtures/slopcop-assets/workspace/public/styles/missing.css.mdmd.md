@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/slopcop-assets/workspace/public/styles/missing.css`
 - File Bytes: 38
-- Generated At: 2026-12-07T05:04:58.226Z
+- Generated At: 2026-12-08T20:42:27.294Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,11 @@ Intentional missing stylesheet referenced by the SlopCop asset fixture to demons
 - Coordinate changes with `slopcop.config.json` waivers if we alter how missing assets are reported.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+placeholder fallback stylesheet
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

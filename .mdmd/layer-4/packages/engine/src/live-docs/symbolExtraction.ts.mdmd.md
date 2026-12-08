@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/symbolExtraction.ts`
 - File Bytes: 29574
-- Generated At: 2026-12-07T05:04:52.242Z
+- Generated At: 2026-12-08T20:42:22.379Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,14 @@ TypeScript AST symbol extraction for Live Documentation. Walks the AST of TypeSc
 - `export * as Name from` publishes the namespace name as one re-exported public symbol, with its own anchor. It does not publish the provider's members under their unqualified names.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+TypeScript AST symbol extraction for Live Documentation.
+
+This module extracts exported symbols from TypeScript source files,
+including their type references for cross-Live-Doc linking.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `inferScriptKind` {#symbol-inferscriptkind}

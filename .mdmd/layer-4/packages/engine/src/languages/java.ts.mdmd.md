@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/java.ts`
 - File Bytes: 1433
-- Generated At: 2026-12-07T05:04:50.543Z
+- Generated At: 2026-12-08T20:42:21.175Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Provides Java-specific syntax configuration implementing `LanguageSyntax`. Defin
 Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-29/2026-01-29.1.md) — text blocks (Java 15+) are not yet handled by the regex stripper; tree-sitter integration will address this gap.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Java Language Syntax Configuration
+
+Provides comment delimiters (including Javadoc), string
+delimiters (including text blocks), and framework type filtering
+for Java source files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `javaSyntax` {#symbol-javasyntax}

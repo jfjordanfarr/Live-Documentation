@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.xmldoc.unit.test.ts`
 - File Bytes: 15184
-- Generated At: 2026-12-07T05:04:50.846Z
+- Generated At: 2026-12-08T20:42:21.422Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ Unit tests for the C# XML documentation parsing module, validating correct extra
 - **Created:** 2025-12-10 during the `csharp.ts` refactoring to ensure the extracted module is test-backed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Unit tests for C# XML documentation parsing module.
+
+Tests cover the XML doc comment parsing logic for C# triple-slash comments,
+including all standard tags like <summary>, <param>, <returns>, <exception>,
+<example>, <see>, etc.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/design-audit.ts`
 - File Bytes: 26795
-- Generated At: 2026-12-07T05:04:56.728Z
+- Generated At: 2026-12-08T20:42:26.080Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,19 @@ The design faults a screenshot would show, as Playwright can measure them: `text
 - Since 2026-11-18 `truncations` also counts a clip on an element between the audited element and its text, such as `overflow: hidden` on a label's inner text span, which had let a name clipped to a sliver pass. The scenario suite's break-and-see check found it ([the root's rulings on the scenario builder's first handback](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#work-notes-the-scenario-builders-first-handback)). A clip that scrolls still only narrows what is visible. Run over the fifteen specs that call the audit, the mend turned no case red.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Design faults a screenshot would show: labels that collide, text cut off.
+
+The owner asked (2026-09-29) whether Playwright could catch "text overflows
+or other immediate design fails". It can, for the ones geometry can name:
+two pieces of visible text whose boxes intersect, and text wider than the
+box that clips it. Specs collect the boxes of a view's text, in one state,
+and expect no faults, and expect some boxes, since a view that has not
+finished appearing has no faults either. What the audit cannot judge is
+taste; it only says whether words landed on top of each other.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TextBox` {#symbol-textbox}

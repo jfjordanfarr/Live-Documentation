@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/staticExplorerData.ts`
 - File Bytes: 4299
-- Generated At: 2026-12-07T05:04:55.225Z
+- Generated At: 2026-12-08T20:42:24.757Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,12 @@ What `explorer-data.json` holds: the graph index and the related markdown that L
 - `RelatedDocLink.direction` (2026-10-22, [the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#related-documents-run-both-ways-a-docs-cited-by-section-is-generated-from-the-documents-own-links-recorded-2026-10-22)): `cites` for a link from a file's authored words to a document, `cited-by` for a document's own link to the file, as its doc's `Cited By` section records it. The two are kept apart wherever a person sees them.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the Explorer bundle holds: `explorer-data.json` as the static builder
+writes it and the client reads it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `StaticExplorerData` {#symbol-staticexplorerdata}

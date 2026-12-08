@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/leaveOutModel.ts`
 - File Bytes: 62717
-- Generated At: 2026-12-07T05:04:52.411Z
+- Generated At: 2026-12-08T20:42:22.495Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,23 @@ Productized, zero-Node-import one-list leave-out session model shared between th
 Promoted on `day/2026-11-25` (Turn 4, Track 3; see `2026-11-25.1.record.md`) from the November 21 probe (`Probes/leave-out/choice/model.mjs` and `as-text.ts`), fixing the two root causes of the original `~8 s` latency (re-walking pruned subtrees and per-folder microtask overhead).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Productized one-list leave-out model shared by the scanning page and the CLI twin.
+
+Promoted from `Probes/leave-out/choice/model.mjs` and `as-text.ts` (2026-11-21) with two performance fixes for
+100k-file trees:
+1. **O(1) per-folder bottom-up rollups:** each listed folder caches immutable `{ fileCount, codeCount, kinds,
+   firstCodeFile }` once its subtree finishes listing, and evidence-folder code totals are propagated up their
+   ancestors once per `(ignoreCase, listing)` state. Pruned folders are accounted in O(1) instead of rescanning
+   tens of thousands of files beneath them on every edit.
+2. **Iterative work stack:** cached folders are traversed synchronously without creating per-folder microtasks;
+   evaluation only `await`s when fetching an unlisted folder from the source or yielding every `yieldEveryMs` ms
+   so browser UIs stay responsive.
+
+Pure of any Node or browser module: reads nothing from disk directly and imports only engine modules.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `OWN_OUTPUT` {#symbol-own_output}

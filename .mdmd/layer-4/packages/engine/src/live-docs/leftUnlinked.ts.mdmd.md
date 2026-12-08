@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/leftUnlinked.ts`
 - File Bytes: 1902
-- Generated At: 2026-12-07T05:04:52.097Z
+- Generated At: 2026-12-08T20:42:22.289Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,13 @@ Counts, by reason, what a scan's files left unlinked, read from each doc's `Left
 - The run's own last lines are counted in the generator from the docs it writes, not here, since the generator has the composed doc in hand before any graph exists.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What a scan's files left unlinked, counted by reason from their docs' `Left Unlinked` sections: the one count the
+command line's `inspect --reachable`, Knowledge Sources and the facts download give alike, so that no two of them can
+disagree (2026-12-04). A name left unlinked is never a line: nothing here is an edge, and no walk reads it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LeftUnlinkedReason` {#symbol-leftunlinkedreason}

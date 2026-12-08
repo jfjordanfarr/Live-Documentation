@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/table.ts`
 - File Bytes: 18275
-- Generated At: 2026-12-07T05:04:56.390Z
+- Generated At: 2026-12-08T20:42:25.808Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,16 @@ The standing run's report: its shape as JSON (`RunReport`), the cut every messag
 - The tool's words are escaped before they reach Markdown, and paths are written as code spans fenced to hold any backtick, so that nothing in a corpus's names is read as markup or splits a table's line.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The standing run's report: its shape as JSON, the cut every message passes through, and the table as Markdown.
+
+The report holds paths, counts, reasons and the tool's messages, and no line of any corpus's source text. A message
+can quote what it read (a parse error naming a token, a refused doc's line), so every message is cut to its first
+line and to {@link MESSAGE_LIMIT} characters, and marked as cut when anything was taken away. The Markdown is
+rendered from the JSON alone, so the two say the same. Pure: it is given the report and returns text.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MESSAGE_LIMIT` {#symbol-message_limit}

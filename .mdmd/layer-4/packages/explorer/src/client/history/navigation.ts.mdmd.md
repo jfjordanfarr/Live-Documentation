@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/navigation.ts`
 - File Bytes: 2986
-- Generated At: 2026-12-07T05:04:52.672Z
+- Generated At: 2026-12-08T20:42:22.703Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ Find commits by their hash, date or message and give a selected interval the tim
 The [November 1 end-user review](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/Summarized/2026-11-01.1.SUMMARIZED.md#turn-2) found that the full history's quiet months compressed a busy period into a few pixels. Range selection recomputes tick density over an inclusive interval; it does not sample or discard commits. Returned tick and stop indices still refer to the complete sequence. A range's first step preserves its actual change weight rather than becoming a fictitious base commit.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Finding a commit and viewing a contiguous interval without dropping any history from the bundle.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HistoryRange` {#symbol-historyrange}

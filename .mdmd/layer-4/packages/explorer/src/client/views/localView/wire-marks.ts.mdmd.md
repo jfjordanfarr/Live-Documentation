@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/wire-marks.ts`
 - File Bytes: 6350
-- Generated At: 2026-12-07T05:04:54.893Z
+- Generated At: 2026-12-08T20:42:24.486Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,19 @@ Where Tuning → 2D Wires → Direction Marks, a trial, stands its chevrons on a
 - A mark's arms grow with the wire's width, so that it shows past a gathered wire's line. The pictures are [the line-direction evidence](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Screenshots/line-direction/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Direction Marks, a trial behind Tuning's 2D Wires (2026-11-21, default none), on strangers' top-ranked stumble, which
+way a line runs: small open chevrons on each 2D wire, a stroke and not a filled arrowhead, drawn as part of the wire's
+own path so that they take its colour at their point (its gradient runs from the offering colour to the using colour), its
+opacity and its fading. *Along* points them from what is offered to what uses it, the owner's rule ("we should always
+always always draw from blue ... to green", 2025-12-04); *Against* points them from the user to what it uses, the
+dependency arrow's convention, which runs against the owner's rule and is in the trial only to learn which convention a
+stranger brings. Pure: a wire's path in, its marks' strokes out, walked along the path's own commands (the absolute
+`M`, `L`, `C` and `Q` the router writes), so that a drawing, which runs every frame of a move, asks the page for no
+geometry (connections.ts).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MARK_SPACING` {#symbol-mark_spacing}

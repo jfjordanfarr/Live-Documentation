@@ -6,7 +6,7 @@
 - Code Path: `scripts/motion-sheet/motion-sheet.ts`
 - Entry: command `motion:sheet` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 32159
-- Generated At: 2026-12-07T05:04:56.055Z
+- Generated At: 2026-12-08T20:42:25.513Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,32 @@ The command line of `npm run motion:sheet`. It captures an interaction of a buil
 - **Options and what each clock can and cannot show** are in [internal tooling](../../../layer-2/internal-tooling.mdmd.md#motion-sheet).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Captures an interaction of a built Explorer on two clocks and draws each as a sheet of stamped pictures
+with a log beside it, so that motion can be judged by eye and its numbers read: the owner, 2026-11-30, asked that the
+2D map's speed-up come with "some way of checking the motion (i.e. taking many closely-spaced screenshots and placing
+them in a grid to make sure the motion is sane)".
+
+The stepped clock (`stepped-clock.ts`) shows the motion's own path, free of the machine; the real clock
+(`real-clock.ts`) shows what a person is shown: the wait, the first picture, how many pictures a move is given and
+the longest time between them. With `--against`, a second build is captured the same way and drawn above the first
+on the same time axis.
+
+## Usage
+
+```bash
+npm run motion:sheet -- [--bundle dist/explorer] [--label <name>] [--against <built site> --against-label <name>]
+  [--only open-directory,pin-member] [--clock stepped|real|both] [--cpu-throttle 4] [--search on|off]
+  [--order-starts <0 to 16, the page's 8 when not given>] [--least-gain <per cent, the page's 0.1 when not given>]
+  [--step <ms>] [--before <ms>] [--fold <cells>] [--plant stall:<ms>|flash] [--out <dir>] [--work <dir>] [--keep-pictures]
+```
+
+Run through the browser lane, after `npm run build` and `npm run live-docs:visualize` (and `npm run e2e:bundles` for
+the estate scenario). Sheets (PNG) and logs (JSON) go to the open dev day's `Screenshots/motion-sheets/` unless `--out`
+says otherwise; the pictures they are made of are written to a work folder and removed at the end.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

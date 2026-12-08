@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/index.ts`
 - File Bytes: 481
-- Generated At: 2026-12-07T05:04:53.051Z
+- Generated At: 2026-12-08T20:42:23.004Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,15 @@ Barrel that re-exports the nine persistence functions the client imports through
 Created during Dev Day 50 (12/19) as part of Phase 2 tech-debt reduction. Groups the `url-state.ts` and `local-storage.ts` exports under a single import path. Trimmed on 2026-10-08 from 20 names to the 9 imported through it, in [the dead code sweep](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-08/Probes/dead-code-sweep.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Persistence Module Index
+
+Re-exports the URL state and localStorage persistence functions that the
+client imports through here; the keys, versions and record types are
+imported from their modules.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `parseInitialState` {#symbol-parseinitialstate}

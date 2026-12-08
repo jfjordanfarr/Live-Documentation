@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/powershell-sql.test.ts`
 - File Bytes: 4206
-- Generated At: 2026-12-07T05:04:58.534Z
+- Generated At: 2026-12-08T20:42:27.564Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ Holds the PowerShell reader's SQL-string rule to its made fixture: the fixture g
 - Written on 2026-12-03, its cases first and seen failing, for the PowerShell reader's SQL-string rule; its forms are modelled on the real places a census of dbatools and tSQLt found ([the record, sections 13 and 14](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#14-folding-out-of-sql-strings-and-powershell-reads-its-strings-of-sql)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+PowerShell to the procedures, tables and views a string of SQL names: the made fixture
+`programs/powershell/sql-strings` generated, and every script's lines to a `.sql` file held to
+`expected/sql-lines.json`, written by hand from the files. The rule, in one sentence: a PowerShell script is joined to
+a procedure, table or view when a string of its own holds SQL with a verb naming it. Its forms are modelled on the
+real places of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md,
+section 13; a known fault is an expected failure.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

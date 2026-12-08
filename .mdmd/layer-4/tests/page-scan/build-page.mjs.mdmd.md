@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/page-scan/build-page.mjs`
 - File Bytes: 7530
-- Generated At: 2026-12-07T05:05:00.087Z
+- Generated At: 2026-12-08T20:42:28.580Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,21 @@ Builds the scanning page: the engine and generator as they stand, bundled by esb
 - `inputs.json` holds the digest of every file the page was built from, so that the spec refuses a page built from other sources; esbuild's inputs that are no file (`(disabled):source-map-support`) are left out.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds the scanning page of the standing check that the engine runs in a browser page: the engine and generator core
+as they stand, bundled by esbuild for a browser with ZERO Node stand-ins (Step 9 of
+`.mdmd/layer-3/engine-and-hosts.mdmd.md`), the grammars the readers load inlined as gzip in base64 keyed by
+`data-grammar`, and one inline script admitted by its hash. The page is test scaffolding, opened from disk by
+`tests/e2e/page-scan.spec.ts`; nothing here is the product.
+
+  node tests/page-scan/build-page.mjs --out <folder>      writes page.html and inputs.json there
+
+`npm run e2e:bundles` runs it into `dist/page-scan`. `bundleScanner` is also the first level of the check, which
+needs no browser (`node-needs.test.ts`): the bundle must build, and esbuild's own account of it (its metafile) says
+which modules of the engine it holds and which of Node's modules each imports.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `REPO` {#symbol-repo}

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/commentGuard.test.ts`
 - File Bytes: 44571
-- Generated At: 2026-12-07T05:04:50.639Z
+- Generated At: 2026-12-08T20:42:21.254Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,26 @@ The standing guard against a reader taking what a comment holds for real code. F
 - Each case writes a small workspace of its own and reads it as the generator does, the symbol index first, so that links resolve as in a scan.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The standing guard against reading what a comment holds.
+
+Every reader that finds a construct by a pattern over text, and every reader that walks a syntax tree, is asked the
+same question for each construct it reads and each comment form its language has: the construct written inside the
+comment yields no fact, while the same construct written live beside it still yields its own, so that a case cannot
+pass by reading nothing. Where a comment marker stands inside a string or an attribute's value, it starts no comment,
+and what follows it is still read. Where a form is a comment to one reader of a file and not to another (an HTML
+comment hides an element from the browser, but the ASP.NET page parser still reads a directive inside one), the case
+says so and expects the fact.
+
+Each comment form is the language's own, from its specification; the cases where the specification is subtle say
+where. The table is the generator of failing cases: a reader added to the engine gets its rows here.
+
+The guard was built on 2026-11-21, after a commented-out `<ProjectReference>` was found read as real: the project
+file's reader matched a pattern over the raw text, and its grader matched the same kind of pattern, so the two
+agreed (the record `AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

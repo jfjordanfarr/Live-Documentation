@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/go.ts`
 - File Bytes: 29704
-- Generated At: 2026-12-07T05:04:50.965Z
+- Generated At: 2026-12-08T20:42:21.508Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,31 @@ The Go adapter: tree-sitter symbols (exported declarations, methods, fields and 
 - The program's entry point is reported on the analysis result since 2026-10-15 ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#entry-points-are-written-on-the-entry-and-what-they-reach-is-one-walk-recorded-2026-10-15)), from which the doc carries `- Entry: program`: a top-level `func main` in `package main`, with its line; a `main` of another package, or a method named `main`, is none.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Go adapter: tree-sitter symbols and package-aware name resolution across the
+module.
+
+A file's symbols are its package-level declarations (functions, types,
+constants, variables), exported or not, since every file of the package can
+use them; the exported methods and fields of its types; and the methods of
+its interfaces, each with the doc comment above it.
+
+Dependencies follow the language's rules. A file belongs to the package its
+`package` clause names, together with the other files of its directory that
+name the same package, and uses their declarations without qualification; a
+name declared inside the function shadows them. An import names a package by
+path, resolved through the nearest `go.mod` to a directory of the workspace,
+and `pkg.Name` depends on the file of that package that declares `Name`. A
+dot import brings the package's exported names into scope; a blank import
+depends on the whole package. A path that resolves to no directory is
+external, and one whose first element has no dot is the standard library and
+is not listed. Names inside strings and comments are never references.
+
+The program's entry point is reported too: a top-level `func main` in
+`package main`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `goAdapter` {#symbol-goadapter}

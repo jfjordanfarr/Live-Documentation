@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/lens.ts`
 - File Bytes: 4721
-- Generated At: 2026-12-07T05:04:51.908Z
+- Generated At: 2026-12-08T20:42:22.174Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,13 @@ The lens's key: a hash of the generator's identity and the normalized configurat
 - Since the evening of 2026-11-20 ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#a-worker-summarizes-one-commit-unless-asked-to-keep-going-recorded-2026-11-20)) whether the summarizing workers were kept from one commit to the next (`keepWorkers`, the history command's `--keep-workers`) keys the lens where it is true, as the repository's `core.ignorecase` does, so that summaries made with workers kept, which are not yet shown to be a fresh process's, never share a cache folder with those made one commit a worker; the lens carries it, and the pool reads it there. Where it is false the key is the one made before it was keyed, which `lens.test.ts` holds against the keys that commit's code made.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The lens's key: one hash of the generator and the configuration it applies
+to every change, so that the cache keeps a summary only under the lens that
+made it and a new lens recomputes (the plan's scenario 13).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `lensOf` {#symbol-lensof}

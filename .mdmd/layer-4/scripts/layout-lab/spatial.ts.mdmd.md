@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/spatial.ts`
 - File Bytes: 7376
-- Generated At: 2026-12-07T05:04:55.829Z
+- Generated At: 2026-12-08T20:42:25.297Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,11 @@ Created for [the October 13 shared-preset implementation](../../../../AI-Agent-W
 Since 2026-10-21 the report eases the picture with the page's motion until still, or the most ticks it is given, and says which: `ticks` is the count it took and `still` whether it came to rest ([Turn 5](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-21/2026-10-21.1.record.md#turn-5)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The 3D Local Map's documented file pairs, its declared structure and the shared motion, available as a headless report.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `spatialReport` {#symbol-spatialreport}

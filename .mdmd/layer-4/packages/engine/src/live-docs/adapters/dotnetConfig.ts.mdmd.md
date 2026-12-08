@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetConfig.ts`
 - File Bytes: 20778
-- Generated At: 2026-12-07T05:04:50.895Z
+- Generated At: 2026-12-08T20:42:21.462Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,19 @@ The adapter for .NET configuration files. A `Web.config` or `App.config` publish
 - Its symbol kinds are `setting`, `connection-string`, `service`, `endpoint` and `address`; the C# dependency heuristics link to the first four by name, and `address`, an opening kind, is a door on a board. Measured by `dotnetConfig.test.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+.NET configuration files (`Web.config`, `App.config`, `packages.config`).
+
+A configuration file's public symbols are the names code reaches into it by:
+appSettings keys, connection string names, WCF client endpoint names and WCF
+service names, and the addresses its services listen on. Its dependencies
+are the workspace types its endpoints and services name through `contract`
+and `service name`, and, observed from configuration, the file that listens
+on the address each client endpoint points at. A `packages.config` lists the
+packages the project stands on.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `dotnetConfigAdapter` {#symbol-dotnetconfigadapter}

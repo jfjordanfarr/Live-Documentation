@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/way-down.ts`
 - File Bytes: 13910
-- Generated At: 2026-12-07T05:04:55.159Z
+- Generated At: 2026-12-08T20:42:24.696Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,17 @@ The way down from the World Map, as facts, for Tuning → 2D Layout → Way Down
 - A declared wire has no file-level edge and gives no file. The World Map's import rule holds: this module reads its sibling `model.ts` and nothing else.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The way down from the World Map, as facts: which files of a thing carry its wires to the other things of the board,
+which files stand at a wire's two ends, and which of them one picture is asked to hold.
+
+A trial of 2026-11-22 (Tuning's Way Down at Carries The Question). The board's join already names, for every wire it
+found in the docs, the file-level edges behind it, each from a file of the thing that calls or stands on to a file of
+the thing that serves; nothing here reads anything else. A declared wire has no such edges and gives no file. Pure;
+the controller hands what this returns to the page, which pins it in the Local Map.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WAY_DOWN_CARDS` {#symbol-way_down_cards}

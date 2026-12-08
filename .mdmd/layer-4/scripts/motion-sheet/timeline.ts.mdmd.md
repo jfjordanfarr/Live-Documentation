@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/timeline.ts`
 - File Bytes: 13831
-- Generated At: 2026-12-07T05:04:56.087Z
+- Generated At: 2026-12-08T20:42:25.545Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,14 @@ The arithmetic of the motion sheet's real clock, kept apart from the browser so 
 - `timeline.test.ts` holds the grid, the folding, the notes and the numbers.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The arithmetic of the real clock's sheet, apart from any browser: which presented picture stands in each
+cell of an even time grid, which cells the browser drew nothing new for, how a long run of such cells folds into one,
+and the plain numbers printed under a sheet. Every time here is in milliseconds from the act (the press, or the start
+of the page's load), on the one clock the capture put the pictures, the page's frames and its long tasks on.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Cell` {#symbol-cell}

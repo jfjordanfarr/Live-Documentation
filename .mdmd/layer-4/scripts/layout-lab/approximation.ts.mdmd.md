@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/approximation.ts`
 - File Bytes: 20729
-- Generated At: 2026-12-07T05:04:55.653Z
+- Generated At: 2026-12-08T20:42:25.145Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,19 @@ Made on 2026-10-28 for the owner's decision of that day that an approximation ma
 `forceErrors` measures a setting's error against the exact repulsion, the exact field less the same field without charge, since the approximation changes the repulsion alone and at a picture at rest the whole field's forces nearly vanish. `restPictures` eases the page's cold-start picture of a bundle at each setting from one seed through the lab's spatial report and says how far each sphere stands from the exact rest, as a share of the diagonal. Two rows measure noise: the exact sum taken in another order, every cell opened, which on this repository's and the estate's pictures moved nothing; and the exact rest eased again from where it stopped, held there, which is how surely the motion's stillness places a sphere at all, and the yardstick a setting's shift is judged by.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The approximation of the 3D Local Map's repulsion, measured headlessly (2026-10-28).
+
+On 2026-10-27 the T3 bundle's 3D view froze: one exact evaluation of its 21,720 spheres took 2.2 seconds and the first
+tick fifteen of them (`AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-27/Probes/t3-code/3d-startup.md`). The owner decided the next day that
+an approximation, the field's `approximation` lever, may be the default with the exact sum kept as the oracle. This
+module measures what each setting of the lever buys and costs against that oracle, on the page's own data, field and
+motion: what one evaluation takes at D3's seed of a large bundle, how far the approximated forces stand from the exact
+ones, at that seed and at the exact field's rest, and what the pictures eased to rest from one seed under each setting
+look like beside the exact one's, in the ticks, the overlaps, the size and the place of every sphere.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SavedPicture (interface)` {#symbol-savedpicture-interface}

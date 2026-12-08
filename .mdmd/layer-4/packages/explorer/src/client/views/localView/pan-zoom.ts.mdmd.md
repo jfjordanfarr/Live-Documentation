@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/pan-zoom.ts`
 - File Bytes: 10412
-- Generated At: 2026-12-07T05:04:54.785Z
+- Generated At: 2026-12-08T20:42:24.400Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,15 @@ Since 2026-11-06 (the breakpoint pass, [Turns 17 to 19](../../../../../../../../
 Since the far bands' second milestone (2026-11-06) the farthest zoom is the runtime's `zoomFloor`, which the controller derives from the map (`zoom-limits.ts`): the ladder's last step, or four fifths of the scale that frames the whole map where that is farther. The fixed 0.05 is gone; until the map is measured only a guard keeps the scale positive. The closest zoom stays at three.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pan-zoom controller functions for Local Map.
+
+These are pure functions that operate on the runtime object,
+allowing the LocalViewController to delegate pan/zoom behavior
+while keeping the logic testable and independently improvable.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `clamp` {#symbol-clamp}

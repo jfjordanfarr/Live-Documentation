@@ -17,7 +17,7 @@
 - Entry: opening [`dbo.HelperText`](#symbol-dbohelpertext)
 - Entry: opening [`dbo.Changed`](#symbol-dbochanged)
 - File Bytes: 672
-- Generated At: 2026-12-07T05:04:59.316Z
+- Generated At: 2026-12-08T20:42:28.075Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,11 @@ A procedure (or table) of the made procedures fixture: it creates a procedure fo
 - Written on 2026-12-03 for the C# reader's rules that join code to a stored procedure named by a bare name; what the fixture holds and why is in [its README](../../../../../../../../tests/integration/programs/csharp/procedures/README.md), and the measurement behind the rules in [the record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A procedure for every name a trap in App/ writes: a rule that read a trap would draw a wire to this file.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `dbo.OrderState` {#symbol-dboorderstate}

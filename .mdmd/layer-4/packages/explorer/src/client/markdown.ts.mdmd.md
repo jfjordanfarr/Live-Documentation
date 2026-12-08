@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/markdown.ts`
 - File Bytes: 14447
-- Generated At: 2026-12-07T05:04:52.843Z
+- Generated At: 2026-12-08T20:42:22.843Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,27 @@ November 4 joins soft source line wraps into one paragraph while keeping blank p
 November 19 reads inline text by CommonMark's rule, the one the engine counts a doc's links by ([markdownLinks.ts](../../../engine/src/tooling/markdownLinks.ts.mdmd.md); [the probe, with matched pictures](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/markdown-link-targets/README.md)). The renderer's pattern ended a link's target at its first `)`, so a link the engine counted, `plan%20(draft).md` or `app/(auth)/notes.md`, was dead text followed by debris such as `.md)`. Every link, autolink, code span, backslash escape, character reference and piece of raw HTML is now a token of the rule, held aside as before: an escaped character is shown as itself, so a docstring line the Live Doc writes behind a backslash (``\#### `notes` ``) no longer shows the backslash, and `&copy;` shows `©`. Raw HTML stays text, an autolink to any scheme but the web and mail stays text as written, and a bare relative path in prose is still linked. The browser case is [link-targets.spec.ts](../../../../tests/e2e/link-targets.spec.ts.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Lightweight markdown renderer for the Live Docs Explorer detail panel.
+
+This is a minimal renderer designed for Live Documentation markdown files.
+It handles the most common patterns found in Live Docs:
+- Headings (## and ###)
+- Code blocks (``` and inline `)
+- Links (both markdown and relative paths)
+- Lists (bulleted and numbered)
+- Bold and italic text
+- Horizontal rules
+
+Raw HTML is shown as text, never interpreted, and an image's syntax is a
+link to the image: a doc can neither run script nor make the page fetch.
+It does NOT aim to be a full CommonMark implementation; but where a link
+begins and ends, and what claims characters before it (code spans, escapes,
+character references, raw HTML), is read by CommonMark's rule, the one the
+engine counts a doc's links by, so a link the map counts opens here.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `renderMarkdown` {#symbol-rendermarkdown}

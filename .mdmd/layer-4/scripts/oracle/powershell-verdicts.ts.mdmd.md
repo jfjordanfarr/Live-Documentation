@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-verdicts.ts`
 - File Bytes: 5683
-- Generated At: 2026-12-07T05:04:56.215Z
+- Generated At: 2026-12-08T20:42:25.661Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,19 @@ The hand reading of 222 PowerShell wires of 2026-11-19 ([its rows](../../../../A
 - The corpora are fetched by hand, not committed; a test the gate runs could hold the rule to the verdicts only with an extract of their facts committed, which waits for the owner's word.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The hand reading of 2026-11-19 as a measure the rule can fail: 222 wires, each a call at a line of one file claimed
+to reach a function another file defines, judged in the source by two readers (true, false or arguable), kept as the
+table of `AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/powershell-wires/samples.md`.
+
+Over a corpus the grader has read, each row of that corpus is set beside what a reading draws: the rule's, written
+over the parser's facts in `powershell-wires.ts`, and the adapter's. A true wire not drawn and a false wire drawn are
+where the reading and the hand differ; an arguable wire is counted, never scored. Since the rule and the adapter hold
+the same design, this, and not the comparison of the two, is what grades the design itself. A row is not scored when
+its corpus was never committed (the cold run's shop), or when the folder holds no file its call names.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `HandVerdict` {#symbol-handverdict}

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/programs/go/rosetta/src/processor/processor_test.go`
 - File Bytes: 1394
-- Generated At: 2026-12-07T05:04:59.424Z
+- Generated At: 2026-12-08T20:42:28.147Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Unit tests for the Go Rosetta processor package. Part of the polyglot Rosetta St
 Created as part of Goal 2 (Rosetta Tests) during [Dev Day 60](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-16/2026-01-16.1.md). Uses Go's idiomatic `_test.go` suffix in the same package. Required fix to go.ts heuristic to not skip test files in `appliesTo`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Package processor tests for the processor module.
+
+This test file exercises name-matched test detection:
+processor_test.go should automatically back processor.go.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TestRun` {#symbol-testrun}

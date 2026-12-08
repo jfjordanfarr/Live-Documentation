@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/fixtures/powershell-wires/Build/Use-Build.ps1`
 - Entry: program
 - File Bytes: 125
-- Generated At: 2026-12-07T05:04:58.116Z
+- Generated At: 2026-12-08T20:42:27.226Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ Dot-sources `./build`, a relative path without its extension beside both `build`
 - Added on 2026-11-21 ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A relative path without its extension, beside both build and build.ps1: Windows runs build.ps1, Unix runs build.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

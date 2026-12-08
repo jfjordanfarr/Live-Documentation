@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/mirror-turn.ts`
 - File Bytes: 6348
-- Generated At: 2026-12-07T05:04:54.737Z
+- Generated At: 2026-12-08T20:42:24.363Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,19 @@ Holds the arithmetic of the motion between a 2D picture as laid out and mirrored
 - Kept apart from `reading-direction.ts`, which another builder was extending the same day.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The motion between a 2D picture as laid out and the same picture mirrored (Tuning's Mirror Turn, a trial of
+2026-11-22): where the upright axis stands, what each of the two pictures asks of the camera, and the angle the
+picture's plane has turned through at each moment.
+
+A mirror image is what a flat drawing looks like from behind, so the honest picture of the change is the drawing's
+plane turned half way round about an upright axis: the owner's idea, "rotating the right side into the forward
+z-direction away from the viewer and rotating the left side into the reverse z-direction toward the viewer (before
+continuing that rotation to the other side)". The stylesheet draws it from one angle on the map's layer; nothing is
+copied and no wire is rewritten while it runs. Pure functions: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MIRROR_TURN_MS` {#symbol-mirror_turn_ms}

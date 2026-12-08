@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-workers.test.ts`
 - File Bytes: 46791
-- Generated At: 2026-12-07T05:04:58.418Z
+- Generated At: 2026-12-08T20:42:27.464Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,18 @@ The proof that a worker of the history, a process that summarizes change after c
 - Since the review of 2026-11-20 at `e1e27e33a` ([the record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/history-rebuild-fast/README.md)) it also holds the cases a warm worker could decide otherwise than a fresh process: a table nested 1,000 deep that a worker warmed by forty shallower tables reads and a fresh process does not (red with TypeScript's depth unmarked: 9 files against 8); a file the generator cannot map, named in the summary with no doc of another day standing in for it, and read the same by workers in two folders; a failure of the machine's, never written and stopping the run after one retry; and the tree's git environment gone from the worker after each summary.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A worker of the history summarizes change after change in one process, its tree brought forward between them; each
+of its summaries must be the summary a fresh process makes of that change in a tree written anew. The scripted
+repository's seven commits hold what a process could carry wrongly from one change to the next: files git tracks
+though an ignore file names them (asked of the tree's own index through the tree's git environment), documents
+linked from the docs that come and go (asked of the same index), files renamed, removed and rewritten. One run keeps
+one worker for every change (`--keep-workers`); another gives each change a worker of its own, as the command does
+without that flag; the two caches must agree byte for byte, summaries and texts, but for the lens's key each summary
+names, which keeps the two apart (the record of 2026-11-20, `Probes/history-rebuild-fast`).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

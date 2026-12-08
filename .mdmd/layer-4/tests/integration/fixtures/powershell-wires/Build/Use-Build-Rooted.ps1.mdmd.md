@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/fixtures/powershell-wires/Build/Use-Build-Rooted.ps1`
 - Entry: program
 - File Bytes: 110
-- Generated At: 2026-12-07T05:04:58.115Z
+- Generated At: 2026-12-08T20:42:27.224Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ Dot-sources `"$PSScriptRoot/build"`, a rooted path without its extension beside 
 - Added on 2026-11-21 ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A rooted path without its extension, beside both: Windows and Unix alike run build.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

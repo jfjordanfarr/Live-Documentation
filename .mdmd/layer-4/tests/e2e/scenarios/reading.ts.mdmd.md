@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/e2e/scenarios/reading.ts`
 - File Bytes: 6847
-- Generated At: 2026-12-07T05:04:57.612Z
+- Generated At: 2026-12-08T20:42:26.830Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,20 @@ The shape of a reading: what one settled picture of the 2D Local Map says, as da
 The middle of the three layers of the browser tests' scenario suite, after [the owner's proposal](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-17/2026-11-17.1.record.md#turn-8) of 2026-11-17 and [the frame they accepted](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-17/2026-11-17.1.record.md#roots-reply-to-turn-11-as-delivered): a scenario (a map and an address), a reading of the settled page, and judgments over readings. Every box is in screen pixels. A field is added only when a judgment needs it and the instrument can read it from the page; nothing reaches a reading through a side channel. First written on 2026-11-18 for [the slice's brief](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#work-notes-the-scenario-suites-builder-dispatched).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What one settled picture of the 2D Local Map says, as data: the middle layer of the scenario suite.
+
+A scenario is a map and an address; a reading is what the page shows once it has settled there; judgments are pure
+functions over readings (`judgments.ts`). This module holds only the reading's shape, so that the judgments and
+their unit tests can build readings by hand without a browser. The instrument that fills it from the page is
+`instrument.ts`; it reuses the still-picture instrument's wire and card reading and the design audit's text faults,
+and adds only what those do not read (directories, lanes, the frame and its edge signs, wire styles, anchors).
+
+Every box is in screen pixels (CSS pixels of the page, after the camera's transform), as `getBoundingClientRect`
+gives it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Box` {#symbol-box}

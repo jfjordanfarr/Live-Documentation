@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/sourceText.test.ts`
 - File Bytes: 5876
-- Generated At: 2026-12-07T05:04:52.482Z
+- Generated At: 2026-12-08T20:42:22.548Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,12 @@ Holds the reading step to real bytes as Windows tools save them, a case for each
 - Written 2026-11-19 with the step ([the probe](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/windows-and-cli/README.md#third-leg-november-19)). The PowerShell cases are skipped where `pwsh` is not on the path; the devcontainer has it.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The one reading step for a source file's text, held to real bytes as Windows tools save them, and to PowerShell 7's
+`Get-Content` with the encoding Windows itself would read each with, where PowerShell is installed.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

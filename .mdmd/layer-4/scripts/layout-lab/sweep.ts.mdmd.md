@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/sweep.ts`
 - File Bytes: 6625
-- Generated At: 2026-12-07T05:04:55.838Z
+- Generated At: 2026-12-08T20:42:25.306Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,14 @@ A grid spec names each lever's values (`lever=a,b;lever=none,1..4`); the default
 The sweep was introduced with the [October 6 lab](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-06.1.SUMMARIZED.md#turn-10). The simplicity lever and independently weighted step count support the [October 13 shape competition](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-2--recovered-owner-scope-reply); the full routed-wire score remains a separate diagnostic from the page's placement-time price.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The configurations a run tries: a grid over the levers' values, sampled
+when it is large, with the baseline and each lever varied alone, so that
+the report can say what each lever does by itself as well as what the
+best combinations found were. Every run is reproducible from its seed.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LeverValues` {#symbol-levervalues}

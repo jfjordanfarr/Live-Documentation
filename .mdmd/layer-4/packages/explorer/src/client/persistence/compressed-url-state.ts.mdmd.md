@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/compressed-url-state.ts`
 - File Bytes: 25507
-- Generated At: 2026-12-07T05:04:53.039Z
+- Generated At: 2026-12-08T20:42:22.995Z
 
 ## Authored
 ### Purpose
@@ -35,6 +35,23 @@ The [November 1 repairs](../../../../../../../AI-Agent-Workspace/AgentSessionHis
 November 4 adds optional deliberate reading choices under u and full-reader presentation under i.r. Exact file/symbol targets are scrubbed against the bundled inventory; stale reading symbols are dropped instead of redirected. Pins and reading choices remain independent, and transient hover is never serialized. Older links retain their prior interpretation. See the [integration record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/2026-11-04.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Portable exploration state for the Local Map.
+
+Encodes the full view state (view, node selection, pins, opened
+directories, open evidence, the path's destination, perspective, filters) into a single
+`?s=` query parameter using lz-string compression.
+
+**Forward-compatibility contract:**
+- Every serialized payload contains a `v` (version) field.
+- Deserialization always checks `v` and applies migrations from older versions.
+- New fields added in future versions MUST have defaults so older payloads
+  deserialize without error.
+- Field keys are deliberately short (1-3 chars) to minimize compressed size,
+  but each is documented in {@link CompressedPayload}.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CompressedPayload` {#symbol-compressedpayload}

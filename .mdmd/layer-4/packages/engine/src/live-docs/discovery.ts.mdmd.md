@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/discovery.ts`
 - File Bytes: 2684
-- Generated At: 2026-12-07T05:04:51.645Z
+- Generated At: 2026-12-08T20:42:21.962Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,15 @@ File discovery and the workspace-wide indexes for Live Documentation. Locates wo
 - Since 2026-11-20 `createGitignoreFilter`, the fallback read of `.gitignore` where git cannot judge, throws a read that fails for a cause of the machine's (`throwIfMachineFailure`, [sourceText.ts](../tooling/sourceText.ts.mdmd.md)); before, it read it as no `.gitignore`, and what that file ignores was mapped. `discovery.test.ts` holds it, and `sourceText.boundary.test.ts` holds every catch round a read in this module to the same rule.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Node-defaulted file discovery and symbol indexing facade for Live Documentation.
+
+Wraps the pure host-driven discovery core (`discoveryCore.ts`) with Node's default disk (`NODE_FILE_HOST`) and git
+(`NODE_GIT_HOST`) hosts so existing Node callers and tests continue unchanged. Browser hosts import
+`discoveryCore.ts` directly and never pull in `node:child_process` or `gitIgnored.ts`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `buildWorkspaceIndexes` {#symbol-buildworkspaceindexes}

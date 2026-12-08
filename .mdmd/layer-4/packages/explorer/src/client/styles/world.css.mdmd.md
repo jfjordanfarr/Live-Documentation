@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/world.css`
 - File Bytes: 17898
-- Generated At: 2026-12-07T05:04:53.272Z
+- Generated At: 2026-12-08T20:42:23.188Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,11 @@ The World Map's look: the board's two themes as custom properties, the white boa
 - Since 2026-11-18 ([the round's evidence](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/world-map-keyboard/README.md)) the view's own element takes focus from a press, so that the board's letters work there, and wears no outline: it is never a Tab stop, and what the keyboard is on inside it wears the ring. The reset tool, now a toggle, is filled while a reset stands that it can take back, by the same rule as the other toggles.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The World Map: a board seen at an angle, pieces floating above it, wires door to door.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

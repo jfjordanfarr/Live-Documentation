@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/path-hops.ts`
 - File Bytes: 2547
-- Generated At: 2026-12-07T05:04:53.209Z
+- Generated At: 2026-12-08T20:42:23.136Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,19 @@ Computes the shortest distinguishing trailing directory path suffix for collidin
 Added on 2026-11-24 beside mirrored routes and first-card path framing (following [the 2026-11-22 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/2026-11-22.1.record.md#turn-7) and the `way-down` findings where the estate's 12-file strip read `App.config is used by App.config`). Pure and DOM-free so Vitest covers asymmetric depths and root-level collisions directly.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Disambiguates colliding filenames on the path strip.
+
+When two or more distinct files in one path share a basename (for example
+`PaymentService/App.config` and `Hub/App.config`, or
+`Portal/Controllers/PaymentsController.cs` and
+`Gateway/Controllers/PaymentsController.cs`), each colliding hop receives the
+shortest trailing directory path suffix that separates it from every other
+hop in its basename group. Hops whose basename is unique in the path receive
+no entry so the strip stays uncluttered.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `disambiguateHopContexts` {#symbol-disambiguatehopcontexts}

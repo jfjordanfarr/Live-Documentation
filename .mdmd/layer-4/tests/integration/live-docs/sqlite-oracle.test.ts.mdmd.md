@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/sqlite-oracle.test.ts`
 - File Bytes: 4677
-- Generated At: 2026-12-07T05:04:58.608Z
+- Generated At: 2026-12-08T20:42:27.629Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,17 @@ Holds the SQL reader to SQLite's own record of every fixture that keeps `expecte
 - Made on 2026-11-21 with the grader `scripts/oracle/sql-sqlite.ts` ([the record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The SQL reader, held to SQLite. For every fixture that carries `expected/sqlite-schema.json`, written by `npm run
+oracle:sqlite -- <fixture> --write` at development time, what the reader says each script creates is set beside
+the tables and views SQLite held after running it (`sql-sqlite.ts`). Nothing here runs a database: the record
+stands for it, and names every `.sql` file it was made from with a digest, so that a fixture whose scripts are new,
+gone or changed since fails until the record is written again.
+
+Where they disagree the disagreement is listed, in words, and the list must equal the register below exactly.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

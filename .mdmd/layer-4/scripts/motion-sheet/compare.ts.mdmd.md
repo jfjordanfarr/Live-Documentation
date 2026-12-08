@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/compare.ts`
 - File Bytes: 12745
-- Generated At: 2026-12-07T05:04:56.029Z
+- Generated At: 2026-12-08T20:42:25.489Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,14 @@ How the motion sheet's stepped clock compares two builds, kept apart from the br
 - The pixel counts and sizes are made by `draw.ts` in the browser's canvas. `compare.test.ts` holds the comparison.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+How the stepped clock compares two builds, apart from any browser: whether the tracked cards stood in
+the same places at every frame, and if not, the largest difference and where; and the plain lines that say so beside
+the frames' pixel differences. On the stepped clock the machine's speed is absent, so two builds that move the same
+way agree exactly.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PlacedFrame` {#symbol-placedframe}

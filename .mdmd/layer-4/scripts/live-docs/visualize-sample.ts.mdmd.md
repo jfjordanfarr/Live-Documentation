@@ -10,7 +10,7 @@
 - Entry: command `live-docs:visualize:shelf` of [`package.json`](../../package.json.mdmd.md)
 - Entry: command `live-docs:visualize:tidepool` of [`package.json`](../../package.json.mdmd.md)
 - File Bytes: 3127
-- Generated At: 2026-12-07T05:04:56.002Z
+- Generated At: 2026-12-08T20:42:25.466Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,25 @@ Builds the static Explorer over one of the sample programs under `tests/integrat
 - Since 2026-11-18 the build itself is [sample-build.ts](sample-build.ts.mdmd.md)'s, shared with the Rosetta samples' [visualize-rosetta.ts](visualize-rosetta.ts.mdmd.md); this file keeps the command and its options.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds the static Explorer over one of the sample programs under
+`tests/integration/programs`, with Live Docs generated into a copy of it, so
+that the World Map and the inside of a thing can be looked at, and tested,
+over a shape that is not this repository's own. The sample itself is never
+written to; the copy is removed when the build is done.
+
+## Usage
+
+```bash
+# The estate, the owner's target shape, into the bundle's samples/estate/
+npm run live-docs:visualize:estate
+
+# Any sample, any board it carries, anywhere
+npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/visualize-sample.ts --program tests/integration/programs/csharp/estate --board board.md --output dist/explorer/samples/estate
+```
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

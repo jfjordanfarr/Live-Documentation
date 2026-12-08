@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/c.ts`
 - File Bytes: 34472
-- Generated At: 2026-12-07T05:04:50.609Z
+- Generated At: 2026-12-08T20:42:21.229Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,40 @@ The C and C++ adapter: parses a file with the C++ grammar of the tree-sitter bun
 - Guarded by `c.test.ts` (symbols in C and C++, the four strategies over a tree with decoys, used names, program entries) and `c.docstring.test.ts`, the scanner's docstring contract kept unchanged; measured by the oracle on the C and C++ rosetta samples and the two other C samples.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+C and C++ adapter: tree-sitter symbols, `#include` dependencies with the
+names each header lends the file, and the program entry.
+
+Both languages are read with the C++ grammar: the bundle ships no separate C
+grammar, and C is within what it parses.
+
+A file's symbols are what it offers at file scope: functions, defined or
+prototyped; variables; structs, unions and enums, by tag, or by the name a
+typedef gives an anonymous one; typedefs and `using` aliases; macros; and
+classes with their public members, qualified `Class.member`. In a C++ file
+a struct's and a union's members are listed the same way, public unless an
+access specifier says otherwise; in a C file their bodies contribute
+nothing. A name declared inside a namespace is qualified `ns.Name`. What is
+`static`, or inside an anonymous namespace, belongs to the file alone and
+is not listed. Each symbol carries the comment immediately above it, read
+as Doxygen.
+
+Dependencies are the file's `#include`s. A quoted include is looked for in
+the including file's directory and in each of its ancestors up to the
+workspace root, trying each directory itself, then its `include/`, then
+its `src/`, nearest first; that rule was chosen on 2026-10-16 by measuring
+the four strategies below against scip-clang over five fixtures, where it
+alone agreed with the compiler on every include. A resolved include carries
+the file's path and the names the file uses from it: identifiers in its
+code, outside comments and strings, that the header declares at file
+scope. A system include, or a quoted one that resolves to nothing, is
+external and keeps its specifier.
+
+The program's entry point is a definition of `main`, `wmain`, `WinMain` or
+`wWinMain` with a body, in a file that is not a header.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `IncludeStrategy` {#symbol-includestrategy}

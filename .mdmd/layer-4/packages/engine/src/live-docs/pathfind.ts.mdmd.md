@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/pathfind.ts`
 - File Bytes: 22876
-- Generated At: 2026-12-08T04:51:32.574Z
+- Generated At: 2026-12-08T20:42:22.341Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,18 @@ Pathfinding over the graph index: one breadth-first walk over a neighbour functi
 - `components` and `fileGroups` (2026-11-02, the owner's ask that the disconnected groups be findable, which only the 3D view had computed): `components` partitions ids into connected components over a neighbour function, each with its seed, the member with the most distinct neighbours, ties by id ascending, largest first and then by seed, so the answer is the same on every machine and for the ids in any order. A link joins its two ends whichever end names it, so a one-way neighbour function gives the same groups as a two-way one; a neighbour outside the ids and a self-link are ignored. `fileGroups` is the one computation over a graph's dependencies: the groups of two or more with their sizes and members, and the files joined to none. `inspect --groups` prints it and the Knowledge Sources panel lists it; its JSON is the CLI's `--json` and the panel's export alike. The ask and the owner's answers are in [Turns 2 to 4 of the November 2 record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/2026-11-02.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pathfinding over the graph index.
+
+One breadth-first walk over a neighbour function, and what the CLI and the
+Explorer ask of it: the shortest path between files, every file a path
+reaches and how far, the same search by symbol, and the enumeration of
+every terminal path away from a file, what the graph's entry points
+reach, and the disconnected groups the files fall into. Pure functions: the
+CLI feeds the walk the graph's edges, the Explorer the links it draws.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Direction` {#symbol-direction}

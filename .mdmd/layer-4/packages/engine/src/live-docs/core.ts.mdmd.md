@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/core.ts`
 - File Bytes: 1609
-- Generated At: 2026-12-07T05:04:51.559Z
+- Generated At: 2026-12-08T20:42:21.898Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,20 @@ The engine's analysis facade: the names that consumers import through `core` rat
 - On 2026-10-19, the two filesystem helpers that [the December 6 extraction](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2025/12/Summarized/2025-12-06.3.SUMMARIZED.md) placed in `fileUtils.ts` moved to their only consumer, the generator's stale-doc pruning. They were not part of source analysis or this facade's lasting contract.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The engine's analysis facade: the names that consumers import through
+`core` rather than from the module that defines them.
+
+The analysis is split across focused modules (`coreTypes.ts`, `archetype.ts`,
+`discovery.ts`, `symbolExtraction.ts`, `compose.ts`, `document.ts`,
+`sourceAnalysis.ts` and their neighbours), and each may be
+imported directly; the docs resolve a symbol to its origin, not to this
+barrel. On 2026-10-08 the re-exports nobody imported through here (34 of 58)
+were removed in the dead code sweep, so that what this module offers is what
+is used of it.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SourceAnalysisResult` {#symbol-sourceanalysisresult}

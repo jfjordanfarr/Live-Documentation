@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
 - File Bytes: 19667
-- Generated At: 2026-12-08T03:24:09.031Z
+- Generated At: 2026-12-08T20:42:22.565Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,29 @@ Makes a scan read each file once. The generator builds the run's reads over the 
 - Extended on 2026-11-24 for Step 5 of [the road to one engine for a page and a command line](../../../../../layer-3/engine-and-hosts.mdmd.md#6-the-road): `FileHost` now also supplies `entries(folder)` returning sorted `FolderEntries` (`files`, `folders`, and optional `linkedFolders`) so the pure walker (`workspaceWalk.ts`) lists workspaces through the host without `glob`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The one way a scan's readers get a file's bytes: through the host that runs the engine, once per file per run,
+decoded once by the one reading step.
+
+Written 2026-11-22, the third step of the road to one engine for a page and a command line
+(`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Until then each file was read three to five times in one
+scan, each reader opening it from Node's disk for itself: the index pass to learn its symbols, the generator to test
+whether it is binary and again to say how its text was decoded, its own reader, and the readers whose tables are
+built from many files (C#'s types, a project's reach, PowerShell's definitions), each with a read of its own.
+
+The host answers two questions, so that a disk and a folder picked in a page can each answer them: a file's bytes,
+and its first bytes, for a file that may be binary and need not be read whole. The engine keeps, for the run, what
+each whole read decoded to and its first bytes, so that every reader that asks again, and the binary test, is
+answered from it. A read that fails is not kept: its failure goes to the reader that asked, which reads it as the
+machine's or the file's (`throwIfMachineFailure`), and the next to ask reads again, as every reader did before, so
+that a failure of the machine's that passes (too many open files at one moment) costs that reader alone. The
+generator hands these reads to every reader on the file index it already hands them (`WorkspaceFileIndex`), which is
+the run's own: what is kept dies with the run.
+
+Nothing here reads a disk: the host does.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FolderEntries` {#symbol-folderentries}

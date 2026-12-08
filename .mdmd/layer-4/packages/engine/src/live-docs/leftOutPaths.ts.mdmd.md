@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/leftOutPaths.ts`
 - File Bytes: 11337
-- Generated At: 2026-12-07T05:04:52.089Z
+- Generated At: 2026-12-08T20:42:22.284Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,32 @@ The one rule by which a path a person left out of a scan is never named: the gen
 Written on 2026-12-03 for the owner's ruling of that day (Turns 8, 9 and 11 of the day's record): "if it was deliberately excluded, we shouldn't even include its name. We could include the _number_ of excluded files, and we could state that connections on included files might _go_ to excluded files". Before it, the ASP.NET markup, PowerShell and TypeScript readers wrote left-out paths as written, and only TypeScript's marked them. It fails safe, by asking the scan's own rules of every path a reference might mean (from the file's folder and from the top, with every reader's extensions added and TypeScript's in place of a JavaScript one, as a folder and its index, with `~/`, a leading variable, `..` and backslashes read as the readers read them); the accepted cost is that a broken reference whose path a line would match goes unnamed. It does not reach what a left-out file declares and kept code names in its own signatures and calls, nor a kept file's comments: the promise is about paths. Held by `tests/integration/live-docs/left-out-names.test.ts`. The design and its costs: `.mdmd/layer-3/engine-and-hosts.mdmd.md`, "A path left out is never named, only counted".
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The one rule by which a path a person left out of a scan is never named: after a reader has answered and before
+anything is written, each thing the reader could not resolve to a kept file is looked at once, here, for every
+reader alike.
+
+The owner's ruling of 2026-12-03: "if it was deliberately excluded, we shouldn't even include its name. We could
+include the _number_ of excluded files, and we could state that connections on included files might _go_ to excluded
+files". A file the scan leaves out has no doc and is never read; until this rule, the kept files that named it
+wrote its path as written into their docs, the graph, the stored form and the command's notices.
+
+**It fails safe.** A dependency that resolved to no kept file, and was not observed from a contract or configuration
+(a route, a procedure, an address), is named only when no line of the scan's rules could leave out anything it might
+mean ({@link mightNameLeftOut}): the path as written, from the file's folder and from the scan's top, with every
+reader's extensions added (and TypeScript's in place of a JavaScript one), as a folder's index and as a folder,
+with `~/`, a leading variable such as `$PSScriptRoot`, `..` and backslashes read as the readers read them; the rules
+themselves say whether case counts.
+Otherwise it is not named: it becomes a line of its own saying only that it leads to a file left out, and is counted.
+The cost is known and accepted: now and then a truly broken reference whose path a line of the list would match goes
+unnamed. A broken reference the rules cannot match is named as written, as before.
+
+**What it cannot reach.** The rule sees what readers hand on as dependencies and notices. What a left-out file
+declares (a type, a procedure) is still named wherever kept code uses it, in the kept code's own signatures and calls,
+and a kept file's comments are copied as their author wrote them: the promise is about the paths of left-out files.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LEFT_OUT_LABEL` {#symbol-left_out_label}

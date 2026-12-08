@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/textStore.ts`
 - File Bytes: 2917
-- Generated At: 2026-12-07T05:04:52.023Z
+- Generated At: 2026-12-08T20:42:22.244Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,24 @@ The lens's text store: each distinct text the summaries name, a doc's authored b
 - It runs in the summarizing process, so the lens keys on it (`generatorIdentity.ts`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The lens's text store: every distinct text the summaries name, a doc's
+authored block or a symbol's description, kept once under the hash of its
+content, `<lens folder>/texts/<first two hex digits>/<hash>`.
+
+A summary names its texts by hash, so that a text unchanged across a
+thousand changes is written once and the summaries stay small (the probe of
+2026-11-18 found every version of every text in two thirds of this
+repository's history to be 6 MB). Each text is a file of its own, written
+under a temporary name and renamed into place, so that the summarizing
+processes of a pool write into one store at once without a lock, a text two
+of them write is the same bytes either way, and a run stopped halfway never
+leaves a text the store would trust. A read checks the content against its
+name, so a text changed on disk is refused rather than shown as that day's
+words.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TEXT_STORE_DIRECTORY` {#symbol-text_store_directory}

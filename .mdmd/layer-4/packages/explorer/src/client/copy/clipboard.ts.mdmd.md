@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/copy/clipboard.ts`
 - File Bytes: 4566
-- Generated At: 2026-12-07T05:04:52.550Z
+- Generated At: 2026-12-08T20:42:22.604Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,13 @@ The page's one way to write text to the clipboard from a press of its own, `writ
 - The sign takes no pointer and no focus, is hidden from assistive technology (the status region says the same words), fades over 0.2 s and goes at once under reduced motion; its look is `.copied-sign` in `styles/shell.css`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Putting text on the clipboard from a press of the page's own (a menu's Copy, a panel's copy button), and the brief
+"Copied" that says it was done, at the thing. The page's one helper for both, so that each place that copies does not
+carry its own (2026-12-02; the Knowledge Sources panel and the scanner page had each written theirs).
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `writeClipboard` {#symbol-writeclipboard}

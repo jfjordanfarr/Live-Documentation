@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/rosetta/src/helpers.py`
 - File Bytes: 784
-- Generated At: 2026-12-07T05:04:59.661Z
+- Generated At: 2026-12-08T20:42:28.307Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Utility functions for the Python Rosetta Stone fixture.
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests selective import detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Utility helpers for the Rosetta benchmark fixture.
+
+Pure functions with no external dependencies - testing
+that adapters correctly identify leaf nodes in the graph.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `format_value` {#symbol-format_value}

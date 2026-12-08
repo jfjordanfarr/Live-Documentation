@@ -165,6 +165,8 @@ export interface StoredFile {
   leftUnlinked?: { reason: string; names: string[] }[];
   /** Size of the source file in bytes (unsigned 53-bit integer, 0 to 2^53 - 1); absent when unknown (2026-12-07). */
   fileBytes?: number;
+  /** Top-level file comment or docstring extracted from source, in normalized Markdown prose; absent when the file carries none (2026-12-08). */
+  description?: string;
 }
 
 /** A whole scan: its head and its files in path order. */
@@ -716,7 +718,7 @@ function walkFile(c: Codec, f: StoredFile | undefined): StoredFile {
 
 function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): StoredFile {
   const layer = c.num(f?.layer, `its layer`);
-  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4) | (+(f.unreadWhole === true) << 5) | (+(f.leftUnlinked !== undefined) << 6) | (+(f.fileBytes !== undefined) << 7)), 0b11111111, `its marks`);
+  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4) | (+(f.unreadWhole === true) << 5) | (+(f.leftUnlinked !== undefined) << 6) | (+(f.fileBytes !== undefined) << 7) | (+(f.description !== undefined) << 8)), 0b1_1111_1111, `its marks`);
   const file: StoredFile = { codePath, layer, entries: [], authored: "", symbols: [], dependencies: [] };
   if (presence & 1) file.archetype = c.str(f?.archetype, `its archetype`);
   file.entries = c.items(f?.entries, `its entries`, (cc, e) => walkEntry(cc, e));
@@ -761,6 +763,11 @@ function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): Store
   }
   if (presence & 128) {
     file.fileBytes = c.size(f?.fileBytes, `its file size in bytes`);
+  }
+  if (presence & 256) {
+    const description = c.str(f?.description, `its description`);
+    if (description === "") refuse(`its description is marked and empty`);
+    file.description = description;
   }
   return file;
 }
@@ -1895,6 +1902,7 @@ function* fileLineMakers(f: StoredFile): Generator<{ least: number; make: () => 
   const unlinked = f.leftUnlinked;
   if (unlinked) yield { least: names((c) => unlinked.forEach((g) => [c.str(g.reason, ""), g.names.forEach((n) => c.str(n, ""))])), make: () => line([p, "left-unlinked", unlinked.map((g) => ({ reason: g.reason, names: g.names }))]) };
   if (f.fileBytes !== undefined) yield { least: pathBytes, make: () => line([p, "file-bytes", f.fileBytes]) };
+  if (f.description !== undefined) yield { least: pathBytes + utf8Length(f.description), make: () => line([p, "description", f.description]) };
 }
 
 function fileLines(f: StoredFile): string[] {
@@ -2129,6 +2137,9 @@ function parseText(text: string): Scan {
     const fileBytesLines = take("file-bytes");
     if (fileBytesLines.length > 1) refuse(`${JSON.stringify(path)} has two file-bytes lines`);
     if (fileBytesLines.length === 1) file.fileBytes = fromJson(fileBytesLines[0]) as number;
+    const descLines = take("description");
+    if (descLines.length > 1) refuse(`${JSON.stringify(path)} has two description lines`);
+    if (descLines.length === 1) file.description = fromJson(descLines[0]) as string;
     // The file's facts must be what the layout can hold, and its lines exactly those the text form writes for them.
     const held = walkFile(new Encoding(new Map(), []), file);
     expectSame(start, fileLines(held));
@@ -2230,6 +2241,7 @@ export interface GraphFile {
   fileBytes?: number;
   generatedAt?: string;
   authored: string;
+  description?: string;
   symbols: unknown[];
   dependencies: unknown[];
   citedBy?: { label: string; link: string }[];
@@ -2550,6 +2562,7 @@ function graphFileOf(f: StoredFile, fileIndex: number, location: Location, index
     ...(f.fileBytes !== undefined ? { fileBytes: f.fileBytes } : {}),
     generatedAt: f.generatedAt,
     authored: f.authored,
+    ...(f.description !== undefined ? { description: f.description } : {}),
     symbols,
     dependencies,
     citedBy: f.citedBy,

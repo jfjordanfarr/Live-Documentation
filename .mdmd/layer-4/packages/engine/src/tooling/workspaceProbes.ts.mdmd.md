@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceProbes.ts`
 - File Bytes: 1661
-- Generated At: 2026-12-07T05:04:52.505Z
+- Generated At: 2026-12-08T20:42:22.572Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,17 @@ The one way a reader asks what lies at a path (`pathKind`) or what a folder hold
 - The fallback to the disk goes at step 9, with the one for reads, when no reader may be called without a run.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The one way a reader asks what lies at a path, or what a folder holds: from the run's listing where the run hands it
+(`workspaceListing.ts`, carried on the file index every reader is handed), else from the disk by the Node host, as
+for a reader called with no run (its own tests). The pair of `readSourceText` for a file's bytes.
+
+Written 2026-11-22, the fourth step of the road to one engine for a page and a command line
+(`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). The fallback to the disk goes with the one for reads, at step
+9, when no reader can be called without a run.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ListedFiles` {#symbol-listedfiles}

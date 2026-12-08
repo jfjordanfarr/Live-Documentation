@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/subgraph-builder.ts`
 - File Bytes: 5170
-- Generated At: 2026-12-07T05:04:54.828Z
+- Generated At: 2026-12-08T20:42:24.431Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ Same-file references resolve their stored target anchor to the complete local he
 Extracted from the controller during the December 19, 2025 modularization. Neighborhood disclosure now belongs to branches.ts. Path construction preserves reference direction and metadata; the common disclosure draws forward references and the pathfinder reports those that run against the path.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Subgraph building functions for Local Map.
+
+These are pure functions that build subgraphs from graph data,
+allowing the LocalViewController to delegate subgraph construction
+while keeping the logic testable and independently improvable.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LinkEndpointResolver` {#symbol-linkendpointresolver}

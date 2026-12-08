@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/prototype-names.test.ts`
 - File Bytes: 4797
-- Generated At: 2026-12-07T05:04:58.548Z
+- Generated At: 2026-12-08T20:42:27.578Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,16 @@ Holds that files named as the members every plain JavaScript object inherits (`_
 - Written on 2026-11-22 at root's ask, after the stored form's reviewer broke the module's copy of the graph's keying with a file named `__proto__`. Before the mend the folder could not be mapped at all: the graph read the plain object's prototype as a file already there, and generation threw "two docs describe __proto__". The graph's table of files now holds no key but its files' paths (`graphFilesByPath`, `fileAt` and `withFilesByPath` in `graph.ts`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Files named as the members every plain JavaScript object inherits (`__proto__`, `constructor`, `toString`,
+`hasOwnProperty`) are files like any other: generated, in the graph, in the index on disk, and answered by the
+inspect command, from them and to them. The graph keys its files by their paths, and a path is a stranger's word: a
+key that is a plain object's inherited member must not read as a file that is there, nor be lost. Written on
+2026-11-22 after the stored form's reviewer broke the module's copy of that keying with a file named `__proto__`, and
+read that the engine's would throw or lie for `constructor` and `toString`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

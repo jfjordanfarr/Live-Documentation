@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/rust/rosetta/src/models.rs`
 - File Bytes: 1729
-- Generated At: 2026-12-07T05:04:59.770Z
+- Generated At: 2026-12-08T20:42:28.381Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,13 @@ Rust Rosetta Stone fixture module. Part of the cross-language benchmark suite.
 See [2026-01-14.1.md](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/01/2026-01-14/2026-01-14.1.md). Tests Rust use statement and pub use re-export detection.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Domain models for the Rosetta benchmark fixture.
+
+Defines Record and Report types used throughout the pipeline.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Record` {#symbol-record}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/closed-looks.ts`
 - File Bytes: 20891
-- Generated At: 2026-12-08T04:51:33.941Z
+- Generated At: 2026-12-08T20:42:24.091Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,22 @@ Made on 2026-11-13 after the owner found the closed box underwhelming beside the
 On 2026-11-15 ([November 15, Turn 1](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-1)) the owner chose the cells among the trial's looks and could not read the smaller marks a directory inside was drawn as ("likely folders in folders"). Since then every cell is one size: a directory inside is a skin around a row of its own files' cells, and in a band of two rows a skin may hold the skins of the directories inside it; the micro-dots and the rims are gone, and a row no taller than a cell shows cells and a veil rather than a smaller skin. A cell carries its file's kind, for its colour, and since 2026-11-16 ([Turn 10](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-10)) its file's name, which it says on hover; a cell under a veil, or one that stands for what the room left out, carries none. A veil says whether it is a skin's or the field's own (`Veil.of`), since a veiled skin keeps its outline. The field no longer keeps a corner clear for controls, More standing on the name's line. `tabOutline` draws the folder's silhouette for the Tab shape, and a small folder for a skin inside.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The arithmetic of a closed directory's looks: where the skin with cells draws a cell for each file and a small skin
+for each directory inside, the outline of the skin's shapes, and how many cards a stack shows under its top card; and
+the same marks in one line where a drawn directory's handle shows what it does not draw (the Hidden Files trial of
+2026-11-17, `lineMarks`). Pure, so that the page draws and the tests check the same numbers; the box's size is never
+an output, only the room it already has.
+
+The owner, on the closed directory: it "doesn't indicate to me "this thing can pop open and let out a lot of stuff
+into the screen" in the same way that we enjoy with our bags of cells in the 3D local map view"
+(AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/2026-11-13.1.record.md#turn-7); and, having chosen the cells among three
+looks, of the small ringed marks a directory inside was drawn as: "there's a bit in the visuals here that I struggle
+to understand the meaning of (likely folders in folders)" (2026-11-15). So there is one kind of mark at one size: a
+file is a cell, and a directory inside is a small skin around cells of that same size.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ClosedFile` {#symbol-closedfile}

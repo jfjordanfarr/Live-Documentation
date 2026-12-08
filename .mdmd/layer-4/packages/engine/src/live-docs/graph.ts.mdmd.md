@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/graph.ts`
-- File Bytes: 15774
-- Generated At: 2026-12-07T05:04:51.764Z
+- File Bytes: 15856
+- Generated At: 2026-12-08T20:42:22.075Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,19 @@ The derived graph index: the model of a graph of Live Docs, `deriveLiveDocGraph`
 - Since 2026-11-19 it reads a link as a browser does: the first `#` begins the fragment and the path before it is percent-decoded (`decodeLinkPath` in `document.ts`), since the generator writes a path's spaces, parentheses, `#` and the like encoded so that its links open in a markdown viewer. A document named `notes/plan (draft).md` had made the generator write a `Cited By` line its own reader refused, and a file whose name holds a `#` had resolved to nothing. `relatedDocs.ts` had decoded a whole link before resolving it, fragment included, so an encoded `#` in a path was taken for the fragment; it now hands the link over as written.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The derived graph index.
+
+The Live Docs are the store. This module derives the graph from them: each
+file of the graph is one parsed doc, exactly as `parseLiveDoc` returns it,
+plus what only the whole corpus can say: which file each link lands on, and
+which files point here. Every consumer of the docs reads this shape; the
+generator also writes it to `<root>/index.json` after each run, for readers
+outside this code base, and never commits it. Nothing here touches the file
+system, so the Explorer client reads a graph the same way the CLI does.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DocLocation` {#symbol-doclocation}
@@ -122,14 +135,14 @@ Derives the graph from parsed docs.
 
 #### `LinkTarget (interface)` {#symbol-linktarget-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L294)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L295)
 
 ##### `LinkTarget (interface)` — Summary
 The Live Doc a link in a doc points at, and the source file that doc mirrors.
 
 #### `linkTarget (function)` {#symbol-linktarget-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L311)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L312)
 - Returns: [`LinkTarget`](#symbol-linktarget-interface)
 - Parameters: `location`: [`DocLocation`](#symbol-doclocation)
 
@@ -146,7 +159,7 @@ The target, or undefined when the link leaves the docs or does not name a Live D
 
 #### `resolveDocLink` {#symbol-resolvedoclink}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L340)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L341)
 
 ##### `resolveDocLink` — Summary
 Resolves a doc-relative link to the workspace-relative path it names, without its fragment: undefined for an

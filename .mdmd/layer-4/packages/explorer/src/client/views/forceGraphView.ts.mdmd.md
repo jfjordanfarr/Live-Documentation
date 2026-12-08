@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
 - File Bytes: 248372
-- Generated At: 2026-12-08T18:07:42.264Z
+- Generated At: 2026-12-08T20:42:23.731Z
 
 ## Authored
 ### Purpose
@@ -98,6 +98,59 @@ Since 2026-11-22, a trial (Tuning's Scan Growth, off by default): `setArrived` h
 Since 2026-11-27 ([Turn 10 of that day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-10)) a document a Display switch shows is never dimmed for standing at the last hop (`atFrontier`), since the switch asked for it as a pop asks for what it releases, and at zero hops the documents one step from what was asked about stand as themselves (`documentsBesideAsked` in [`forceGraphDocuments.ts`](forceGraphDocuments.ts.mdmd.md)); with the folders' size they take from [`forceGraphLayout.ts`](forceGraphLayout.ts.mdmd.md), the seven documents of `types.ts`, which nobody could find by eye at one hop and which zero hops did not draw at all, stand as violet spheres at the subject's strength, and at zero hops are named at rest by the lone files' rule (`namedAtRest`, the root's ruling the same evening) ([the pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/rough-edges-3d/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Force Graph View
+
+Renders the 3D force-directed graph view for the Live Docs Explorer using
+direct instance buffers. Supports Related Documentation overlay nodes when enabled.
+
+Since 2026-10-31 the picture is discovered rather than shown whole (the
+owner's direction): it holds what a person asked about, the tuning's hops of
+connections around it with the last hop dimmed as the frontier, and, since
+2026-11-02, the seed of every group the hops do not reach, dimmed too, so
+that no island is more than a click away; a click on a sphere pins it, and
+the pinned file is asked about, so the picture grows from it, and a second
+click takes back that pin alone, the subject staying the subject (2026-11-27).
+With nothing asked about, the layout's start is shown
+(`forceGraphScope.ts`): in Flow the archipelago, every group's seed
+and nothing grown; in Structure the root with its children. The whole
+picture is the root opened, the Whole toggle of the toolbar. Names stand at
+rest only beside what was asked about and the hovered sphere; the rest are
+named when their sphere draws at the tuning's `nameAt` (the owner, 2026-11-02:
+"until _the very last second_"). While a moment of the history is shown, the
+files the step changed glow or the rest dim, by the tuning; since 2026-11-11
+inside the wrappers too, each change at the innermost thing drawn for it: a
+dot, or the veiled bubble or skin that holds it (`emphasizeBodies`); since
+2026-11-19 what was asked about, a pin or the subject, is never dimmed by it.
+
+While the map builds (2026-11-15, the owner's decision), a body packing, the
+reveal bringing spheres in, a perspective change or the camera's framing
+flight that goes with them, its nodes take no hover and no click, a press is
+dropped, and the container's `data-building` says so to the stylesheet; a
+pointer that has not moved since building began starts nothing until its
+first move (`forceGraphBuilding.ts`). `aria-busy` still says the settle.
+
+Two layouts share the renderer (2026-10-14): in the connections layout the
+documented references pull and are drawn; in the structure layout every file
+hangs from its directory's hub and the references pull nothing, drawn only
+for the hovered file or hub, the retained files and a path. Retention and
+hover decide which parts of either picture receive attention.
+
+Since 2026-10-18 the view can show a moment of the history in place of
+today's docs (the change-over-time plan's C4): the moment's snapshot is the
+data, its renames re-key the cached spheres and lines so that a renamed file
+or hub keeps its object under its new id, today's pins, subject and open
+directories are read where they stand at that moment, and the step is fed
+through the one update path at the energy asked, zero while a thumb drags.
+
+Since 2026-11-22, a trial for the owner's eye (Tuning's Scan Growth, off by default): the view can be fed today's
+graph cut to the files a scan has finished so far, step after step through the same update path, so that the picture
+fills while a person watches and explores (`scanGrowth.ts`, `scanGrowthPlay.ts`). While it is fed so the building
+rule is suspended: the nodes take hover and press throughout, since the owner asked to explore during a scan of a
+minute or more, where the rule was made for a transition of a few seconds.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ForceGraphLink` {#symbol-forcegraphlink}

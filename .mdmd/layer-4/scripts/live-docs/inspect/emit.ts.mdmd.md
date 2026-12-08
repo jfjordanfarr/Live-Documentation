@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/inspect/emit.ts`
-- File Bytes: 34236
-- Generated At: 2026-12-07T05:04:55.924Z
+- File Bytes: 34602
+- Generated At: 2026-12-08T20:42:25.391Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,14 @@ What the inspect CLI prints: node descriptors, and the text or JSON of a path, a
 - `emitGroups` (2026-11-02) prints the engine's `fileGroups`: the summary line, each group of two or more by its size and seed, then the lone files, every file with its doc; in JSON the engine's object with the kind and the number of files. The ask and the owner's answers are in [Turns 2 to 4 of the November 2 record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/2026-11-02.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+What the inspect CLI prints: node descriptors, and the text or JSON of a
+path, a symbol path, a fan-out, the files a path reaches from a file or from
+the entry points, the disconnected groups of the files, a dual-direction
+search, or a miss.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `NodeDescriptor` {#symbol-nodedescriptor}
@@ -33,28 +41,28 @@ Descriptor for a node in path output.
 
 #### `HopDescriptor` {#symbol-hopdescriptor}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L37)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L38)
 
 ##### `HopDescriptor` — Summary
 Descriptor for a hop (edge) in path output.
 
 #### `SymbolDescriptor` {#symbol-symboldescriptor}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L43)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L44)
 
 ##### `SymbolDescriptor` — Summary
 Descriptor for a public symbol.
 
 #### `SymbolParameterDescriptor` {#symbol-symbolparameterdescriptor}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L51)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L52)
 
 ##### `SymbolParameterDescriptor` — Summary
 Descriptor for a symbol parameter.
 
 #### `describeNode` {#symbol-describenode}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L68)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L69)
 - Returns: [`NodeDescriptor`](#symbol-nodedescriptor)
 - Parameters: `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -71,7 +79,7 @@ Node descriptor with optional symbol information
 
 #### `buildSymbolDescriptors` {#symbol-buildsymboldescriptors}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L90)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L100)
 - Returns: [`SymbolDescriptor`](#symbol-symboldescriptor)[]
 - Parameters: `file`: [`GraphFile`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile)
 
@@ -87,7 +95,7 @@ Array of symbol descriptors with documentation
 
 #### `emitPathResult` {#symbol-emitpathresult}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L148)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L158)
 - Parameters: `direction`: [`Direction`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-direction); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `asked`: [`AskedEnds`](#symbol-askedends)
 
 ##### `emitPathResult` — Summary
@@ -102,7 +110,7 @@ Emits a successful path result.
 
 #### `emitNotFound` {#symbol-emitnotfound}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L198)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L208)
 - Parameters: `direction`: [`Direction`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-direction); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `result`: [`PathSearchResult`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-pathsearchresult); `asked`: [`AskedEnds`](#symbol-askedends)
 
 ##### `emitNotFound` — Summary
@@ -115,14 +123,14 @@ should show no results and offer the reverse (via hyperlink)"). The JSON keeps t
 
 #### `AskedEnds` {#symbol-askedends}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L241)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L251)
 
 ##### `AskedEnds` — Summary
 The two ends of a path as asked, and which gave way when one held the other (see the engine's `endsApart`).
 
 #### `reverseCommand` {#symbol-reversecommand}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L272)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L282)
 - Parameters: `direction`: [`Direction`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-direction)
 
 ##### `reverseCommand` — Summary
@@ -130,14 +138,14 @@ The command that asks the reverse question: from the end back to the start, the 
 
 #### `NEIGHBOURS_LISTED` {#symbol-neighbours_listed}
 - Type: const
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L278)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L288)
 
 ##### `NEIGHBOURS_LISTED` — Summary
 How many of a file's neighbours one way are listed before the rest are counted.
 
 #### `emitNeighbourResult` {#symbol-emitneighbourresult}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L286)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L296)
 - Parameters: `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `documents`: [`FileDocuments`](#symbol-filedocuments)
 
 ##### `emitNeighbourResult` — Summary
@@ -148,7 +156,7 @@ were only the second name of each line (the parity probe of that day).
 
 #### `FileDocuments` {#symbol-filedocuments}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L366)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L379)
 
 ##### `FileDocuments` — Summary
 A file's related documents, both ways, by their workspace-relative paths: the documents its authored words cite, and
@@ -156,14 +164,14 @@ the documents whose links cite it, as its doc's `Cited By` section lists them (2
 
 #### `ReachedFiles` {#symbol-reachedfiles}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L372)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L385)
 
 ##### `ReachedFiles` — Summary
 The files a path reaches one way from a file, nearest first, each with the hops to it.
 
 #### `emitReachableResult` {#symbol-emitreachableresult}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L389)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L402)
 - Parameters: `reached`: [`ReachedFiles`](#symbol-reachedfiles)[]; `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `emitReachableResult` — Summary
@@ -181,7 +189,7 @@ same files with the same distances.
 
 #### `emitReachableFromEntries` {#symbol-emitreachablefromentries}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L435)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L448)
 - Parameters: `result`: [`Reachability`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-reachability-interface); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `emitReachableFromEntries` — Summary
@@ -198,7 +206,7 @@ reaches with their archetypes, and the files only a test reaches.
 
 #### `emitGroups` {#symbol-emitgroups}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L499)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L512)
 - Parameters: `result`: [`FileGroups`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-filegroups-interface); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `emitGroups` — Summary
@@ -216,7 +224,7 @@ and its size, then the lone files; the JSON lists every group's members.
 
 #### `emitCommunities` {#symbol-emitcommunities}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L531)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L544)
 - Parameters: `result`: [`GraphCommunitiesResult`](../../../packages/engine/src/live-docs/communities.ts.mdmd.md#symbol-graphcommunitiesresult); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `emitCommunities` — Summary
@@ -226,7 +234,7 @@ powered by the exact same shared engine (`@live-documentation/engine/live-docs/c
 
 #### `emitDualDirectionResult` {#symbol-emitdualdirectionresult}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L600)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L613)
 - Parameters: `outboundResult`: [`PathSearchResult`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-pathsearchresult); `inboundResult`: [`PathSearchResult`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-pathsearchresult); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `asked`: [`AskedEnds`](#symbol-askedends)
 
 ##### `emitDualDirectionResult` — Summary
@@ -244,7 +252,7 @@ Reports both paths if found, clearly labeling the direction of each.
 
 #### `emitSymbolPathResult` {#symbol-emitsymbolpathresult}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L694)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L707)
 - Parameters: `symbolPath`: [`SymbolHop`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolhop)[]; `from`: [`SymbolReference`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolreference); `to`: [`SymbolReference`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolreference); `direction`: [`Direction`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-direction); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `emitSymbolPathResult` — Summary
@@ -260,7 +268,7 @@ Emits a successful symbol-aware path result.
 
 #### `emitSymbolPathNotFound` {#symbol-emitsymbolpathnotfound}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L737)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L750)
 - Parameters: `from`: [`SymbolReference`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolreference); `to`: [`SymbolReference`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolreference); `direction`: [`Direction`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-direction)
 
 ##### `emitSymbolPathNotFound` — Summary
@@ -274,7 +282,7 @@ Emits a "symbol path not found" result.
 
 #### `emitDualDirectionSymbolResult` {#symbol-emitdualdirectionsymbolresult}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L767)
+- Source: [source](../../../../../scripts/live-docs/inspect/emit.ts#L780)
 - Parameters: `from`: [`SymbolReference`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolreference); `to`: [`SymbolReference`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolreference); `outboundResult`: [`SymbolPathSearchResult`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolpathsearchresult); `inboundResult`: [`SymbolPathSearchResult`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-symbolpathsearchresult); `graph`: [`LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `emitDualDirectionSymbolResult` — Summary

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/dependencies.ts`
 - File Bytes: 21723
-- Generated At: 2026-12-07T05:04:51.598Z
+- Generated At: 2026-12-08T20:42:21.928Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,14 @@ Dependency collection and resolution for Live Documentation. Extracts import/exp
 - A dynamic `import("literal")`, wherever it stands in the file, is an import of the whole module since 2026-10-15 ([Turn 4](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-15/2026-10-15.1.record.md#turn-4)), as the compiler oracle records it; one whose argument is computed names nothing the docs can carry. The dead code sweep of 2026-10-08 had found `staticBuilder.ts`'s lazy import of `buildAssets.ts` missing from the docs.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Dependency collection and resolution for Live Documentation.
+
+This module handles extracting import/export dependencies from TypeScript
+source files and resolving module specifiers to workspace-relative paths.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `collectDependencies` {#symbol-collectdependencies}

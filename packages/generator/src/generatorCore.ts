@@ -31,6 +31,7 @@ import { BINARY_SNIFF_BYTES, hasMeaningfulAuthoredContent, isBinaryContent, reso
 import {
   composeCitedBy,
   composeDependencies,
+  composeDescription,
   composeEntries,
   composeLeftUnlinked,
   composeReExports,
@@ -431,7 +432,7 @@ export async function runLiveDocs(
       // lines the reader did read (2026-12-08).
       const hasUnreadLines = reading.unreadLines !== undefined && reading.unreadLines.length > 0;
       const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true || hasUnreadLines);
-      const analysis: SourceAnalysisResult = reading.unsupported === true ? { symbols: [], dependencies: [] } : reading;
+      const analysis: SourceAnalysisResult = reading.unsupported === true || binary ? { symbols: [], dependencies: [] } : reading;
       const fileBytes = await reads.sizeOf?.(absoluteSourcePath);
       const docPaths = resolveLiveDocPaths(
         workspaceRoot,
@@ -821,7 +822,7 @@ function composeGenerated(params: {
   /** The workspace-relative paths of the documents whose links name the file. */
   citedBy: readonly string[];
   config: LiveDocumentationConfig;
-}): Pick<LiveDoc, "entries" | "unreadLines" | "symbols" | "dependencies" | "leftUnlinked" | "citedBy" | "reExports"> {
+}): Pick<LiveDoc, "entries" | "unreadLines" | "description" | "symbols" | "dependencies" | "leftUnlinked" | "citedBy" | "reExports"> {
   const docDir = path.dirname(params.docAbsolutePath);
   const sourceAbsolute = path.resolve(params.workspaceRoot, params.sourceRelativePath);
   const headings = computePublicSymbolHeadingInfo(params.analysis.symbols);
@@ -867,11 +868,17 @@ function composeGenerated(params: {
 
   const citedBy = composeCitedBy({ documents: params.citedBy, docDir, workspaceRoot: params.workspaceRoot });
 
+  const description = composeDescription(params.analysis.description, {
+    sourceDir: path.dirname(sourceAbsolute),
+    docDir,
+    workspaceRoot: params.workspaceRoot
+  });
   const unreadLines = params.analysis.unreadLines ?? [];
   const leftUnlinked = composeLeftUnlinked(params.analysis.notices ?? []);
   return {
     entries,
     ...(unreadLines.length > 0 ? { unreadLines: unreadLines.map((span) => ({ ...span })) } : {}),
+    ...(description !== undefined ? { description } : {}),
     symbols,
     dependencies,
     ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}),

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-search.ts`
 - File Bytes: 11485
-- Generated At: 2026-12-07T05:04:54.163Z
+- Generated At: 2026-12-08T20:42:23.919Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,33 @@ Alignment trials share the complete shown/best price but do not consume ordering
 `nextTrialKind` gives a cycle's other order first while one is pending (2026-11-16, [Turn 5 of the November 15 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-5)): an order of a cycle changes the ranking every other trial orders within, so the seeds and joins then refine what stands. The renderer judges a cycle trial with `judgeAlignment`, which spends no seed and no patience.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The continuing search. The first picture is painted from the starts the
+order step tries before paint; after it, the search keeps trying seeded
+starts one at a time in the page's idle moments, from the seed after the
+last one tried, and the picture moves to a start only when its price plus
+the churn it would cost against the shown picture is below the shown
+picture's own price. The search stops after a run of starts none of which
+betters the best picture found, churn aside, or at a cap, and begins again
+whenever the picture is drawn anew (the owner's plan and stopping rule,
+2026-10-07). A better picture refused for its churn still counts as found,
+so the search is not cut short by the refusal; the owner's suspicion that
+the search approaches the best picture whatever the churn cost rests on
+this (2026-10-07). The starts are a fixed sequence, so the picture after
+any number of them is the same on every machine; only the moments they
+arrive differ.
+
+The search prices a start without the page: each card's rows are measured
+once, at the widths the columns give, and a pin's place for any order of
+the rows is arithmetic from them, so a start costs the order step and the
+placement and nothing of the page's layout. A seed or a join is adopted as
+it was priced; only a cycle's order, which changes its cards' feet, is
+measured on the page before it is shown (2026-11-30).
+
+Pure-function module: no DOM, no clock.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SearchSettings` {#symbol-searchsettings}

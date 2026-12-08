@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphChamber.ts`
 - File Bytes: 57839
-- Generated At: 2026-12-07T22:16:45.881Z
+- Generated At: 2026-12-08T20:42:23.333Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,31 @@ Renders the 3D Local Map's optional World-Primitive architectural chamber (`<= 4
 Introduced during the 2026-12-07 3D activation-energy pass ([Turn 8](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/2026-12-07.1.record.md#turn-8), [variations probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-chamber-variations/README.md)) and settled in [Turn 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/2026-12-07.1.record.md#turn-9) ([door-pull probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-door-pull/README.md)). Retires `drafting`, `plinth`, and `open-horizon` to settle on `terrarium` / `off`, blending Plinth-matte floor firmness (`0.90/0.92`), calm dark border contrast (`0.15`), smooth elevated contact shadows (`FrontSide`, culling cleanly during `125°` under-floor look-up), and wall-anchored clerestory doorways with hover highlighting and exact quad picking (`pickAperture`) to step back outside to the World Map. Emits zero apertures or shafts when a graph carries no external doorways, and tags all four meshes `userData.spatialBatch = { kind: "chamber", entries: [] }` so pixel-exact sphere and wire test oracles isolate cleanly.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Terrarium architectural chamber for the 3D Local Map (2026-12-07).
+
+Grounds the 3D Local Map inside the same shape primitive chosen in the World Map (`"cube"`, `"tile"`, or `"drum"`),
+with calm Plinth-matte surfaces and interactive wall-anchored exterior doorways:
+1. **Back-face-culled walls + matte floor (1 draw call):** `THREE.BackSide` open-top cuboid or 48-segment drum whose
+   front walls automatically vanish as the camera orbits — and whose floor slab automatically culls away when looking
+   up from beneath `floorY` while the two back walls and floor base seam remain legible.
+2. **Analytical height-aware contact shadows (1 draw call):** instanced Gaussian floor shadows under visible spheres
+   and shells, shifted opposite the World Map sky vector with a soft minimum penumbra so small elevated spheres read
+   as cohesive shadows rather than freckles, clipped to the floor footprint and rendered `FrontSide` so they vanish
+   cleanly when looking up from underneath. Zero shadow maps.
+3. **Interactive wall-anchored exterior doorway apertures (1 draw call, 0 when no doorways):** clustered exterior
+   doorway openings anchored flush on the interior walls (with open-ceiling sky rays anchored as upper-wall
+   clerestory openings so zero floating ceiling ovals ever appear), automatically back-face culled on vanished front
+   walls, with hover highlighting and exact quad picking to step back out to the World Map.
+4. **Volumetric doorway light shafts (1 draw call, 0 when no doorways):** soft Fresnel-feathered volumetric beams
+   linking each wall aperture to its sunlit/moonlit doorway cluster, brightening gently when its door is hovered.
+
+Strictly `<= 4` draw calls, zero hardcoded hues (every colour derived from `activePalette()`), every renderable a
+non-pickable `THREE.Mesh` tagged `userData.spatialBatch = { kind: "chamber", entries: [] }` so pixel-exact sphere
+and wire test oracles isolate cleanly, and zero per-orbit CPU work once layout settles.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ChamberShape` {#symbol-chambershape}

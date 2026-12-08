@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/sources.ts`
 - File Bytes: 1824
-- Generated At: 2026-12-07T05:04:56.242Z
+- Generated At: 2026-12-08T20:42:25.684Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@ Ties an oracle's kept record to the files it was made from: `sourceDigests` name
 - Written on 2026-11-21 after an independent review's second pass found the C# grader unable to fail for a file added to a fixture: it graded only the files its kept record listed, and nothing tied that list to the fixture's present sources ([the work item](../../../../AI-Agent-Workspace/Work/readers-on-main.md)). The digests are of text, not bytes, so that a checkout's own line endings change nothing.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Ties an oracle's kept record to the files it was made from. A record kept beside a fixture is read without the
+language's toolchain, so nothing else says whether the fixture still holds what the oracle read: a file added after
+the record was written would otherwise be graded by no one. The record names each source with a digest of its text,
+and a test compares those with the fixture's present files, saying which are new, gone or changed.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `sourceDigest` {#symbol-sourcedigest}

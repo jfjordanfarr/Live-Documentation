@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/programs/go/depot/cmd/depot/main.go`
 - Entry: program [`main`](#symbol-main)
 - File Bytes: 883
-- Generated At: 2026-12-07T05:04:59.379Z
+- Generated At: 2026-12-08T20:42:28.111Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ The command of the depot sample program: receives two items into an in-memory in
 - Imports the audit package blank for its `init`, aliases the memory store as `memstore`, and mentions `store.Inventory`, `audit.Log` and `stock.Item` in a comment and a string, none of which is a reference. Its call to `Listen`, a method promoted from the embedded `store.Base`, is the one edge here that needs type inference.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Command depot receives two items and prints the report.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `main` {#symbol-main}

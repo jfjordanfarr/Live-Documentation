@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/page-scan/compare.ts`
 - File Bytes: 4851
-- Generated At: 2026-12-07T05:05:00.094Z
+- Generated At: 2026-12-08T20:42:28.585Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,15 @@ How the check compares the page's output with Node's, every file whole (the same
 - Since 2026-11-22 it also finds the files the page's scan read more than once and holds them to the ledger's `readMoreThanOnce` by the same rule, so that the engine's promise to read each file once in a run is held, not only observed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+How the standing check compares what the page wrote with what Node wrote for the same folder, and how it holds the
+differences found to the committed ledger (`differences.json`). Every file of both is compared whole: a file is the
+same, or written by one side alone, or differs, and a file that differs is told by its first differing line. The
+ledger can only shrink truthfully: a difference not in it fails the check, and so does an entry of it that no longer
+occurs.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Difference` {#symbol-difference}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/programs/python/ledger/ledger/services/posting.py`
 - File Bytes: 1499
-- Generated At: 2026-12-07T05:04:59.631Z
+- Generated At: 2026-12-08T20:42:28.281Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,14 @@
 - Carries most of the shapes the program exists for: a multi-line parenthesized import through the `ledger.models` barrel, `import ledger.util.money as money`, an import under `if TYPE_CHECKING:`, an import inside a function, and the words `import os` inside its docstring and a commented-out import, neither of which is a dependency.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Posting moves money between two accounts as a balanced pair of entries.
+
+Note for readers: the text ``import os`` in this docstring is not an import,
+and neither is the commented one below.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PostingService` {#symbol-postingservice}

@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-lens-lock.test.ts`
 - File Bytes: 16226
-- Generated At: 2026-12-07T05:04:58.373Z
+- Generated At: 2026-12-08T20:42:27.424Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,24 @@ The independent oracle of the lock's half of the lens's key: a real worker of th
 - The case shows itself red from the same run: with the tree-sitter runtime taken out of the keyed set, and with the launcher taken out of the roots, the files read are named.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The lens keys this repository's dependency lock only through the entries of the packages the summarizing process can
+load (`keyedLockEntries` in `generatorIdentity.ts`). A package the process loads that the key leaves out would let the
+cache serve, in silence, a summary another installation made; so this case runs a real worker, through the same
+entry the history command starts, over a small repository in every language the engine reads, and records every
+path the worker reads or looks for, by Node's permission model in its audit mode, which refuses nothing and reports
+each access no `--allow-fs-read` names. The grammars are WebAssembly files read from disk, not modules, and are
+reported as any other read. Every read under a `node_modules` folder must fall inside a keyed entry of the lock
+(since 2026-11-20).
+
+What the recording cannot see: the reads of a thread, which the permission model does not report, so that a thread
+started through the public `Worker` fails the case by its script's name (esbuild's own is kept in the main thread by
+its variable `ESBUILD_WORKER_THREADS`), while a thread node starts itself, which no wrapper of `Worker` meets, is
+not seen at all; what a child process reads, git or esbuild's binary, which are no Node processes; and a package
+loaded only on a path this small repository does not take.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

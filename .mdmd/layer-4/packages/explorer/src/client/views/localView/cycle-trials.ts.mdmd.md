@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/cycle-trials.ts`
 - File Bytes: 5984
-- Generated At: 2026-12-07T05:04:54.521Z
+- Generated At: 2026-12-08T20:42:24.198Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,21 @@ Written on 2026-11-16 ([Turn 5 of the November 15 record](../../../../../../../.
 `horizontalWire` measures each forward reference from its provider's column's right edge to its consumer's column's left edge, weighed as the placement weighs vertical wire; an order within the columns never changes it, so the search's other trials did not need it. `rankingTerms` adds the Return Cost of every returning link, a pair line counting the links it stands for. `cycleOrdersOf` lists the orders to try, every cycle's offered orders but the one it stands in when the search begins, each tried once; `nextCycleTrial` skips an order a trial has since adopted. `walkCycleTrials` is the search over them as the page runs it in idle moments, a trial adopted when its price with its churn is below the standing picture's; the lab's `evaluate` and the unit tests run it, the page runs the same steps with its DOM in `branch-renderer.ts`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+A cycle's orders as trials of the 2D Local Map's continuing search (2026-11-16). The ranking stands each cycle of a
+picture in one order and offers the others (`rankBranches`' `cycles`): the greedy order, the order that returns the
+fewest references, and the orders a single move reaches between them. The first draw prices nothing; after it, the
+search tries each other order as one more kind of trial, laid out as it lays out any trial, on the page's own
+measurements, and priced by the page's price with the two terms a ranking changes and an order within it does not:
+the wires' horizontal length, and the Return Cost of every reference read backward. Both are in pixels of wire, the
+unit of every other term. It is judged by the search's own rule: adopted when its price with its churn is below the
+shown picture's, so that a move pays for itself.
+
+This module holds what the page and the layout lab share: the two terms, the trials a picture offers, and the search
+over them as a pure walk, which the lab runs with its card model where the page runs it in idle moments.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `horizontalWire` {#symbol-horizontalwire}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.ts`
 - File Bytes: 92212
-- Generated At: 2026-12-08T04:17:14.610Z
+- Generated At: 2026-12-08T20:45:16.536Z
 
 ## Authored
 ### Purpose
@@ -35,6 +35,34 @@ The afternoon of 2026-11-22: `DRAWN_FILES` is 2,048, root's ruling on the mornin
 On 2026-12-05, after the owner observed that seeing a hard empty sphere inside the largest veiled shell felt jarring and chose showing subdirectories as nested cell bags down to a visible-size floor ([the nested cell bags evidence](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-05/Screenshots/nested-cell-bags/README.md)), `veiledUnits` and `assembled` were updated to walk a veiled directory body's (or veiled child directory's) already-packed `BodyNode` tree breadth-first up to `VEILED_BAG_DEPTH` (4), `VEILED_MAX_BAGS` (40), `VEILED_MIN_RADIUS_SHARE` (0.10 of the outer body's radius), and `VEILED_MIN_COVERED_SHARE` (0.25 of each container's files). Bags that admit visible child bags render translucent (`veiled: false`) so they never occlude their interior, while leaf bags remain milky (`veiled: true`); flat folders, mostly-flat folders, and emergent Flow groups without subdirectories keep the single `depth: -1` veiled sphere fallback, and zero extra file dots are drawn.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Directory shells in the 3D Local Map, experiment 2 of the shrink-wrap work behind the tuning's Group Wrappers
+(2026-11-05): the files a picture leaves out of a group it partly shows are gathered, by directory, into shells, each
+one body of the simulation standing for many files, a padded hull a click pops open into its files and the shells of
+its subdirectories, a balloon full of balloons. The owner, correcting the first experiment's rule that only a
+disconnected group may be wrapped: "The idea is to abstract a crapton of nodes into fewer ungulfing "nodes" (meshes that
+wrap those nodes)" ([Turn 11 of the November 5 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-05/2026-11-05.1.record.md#turn-11)),
+and on November 4, of what to wrap, "If you think of it more from an optimization perspective (obscuring nodes which
+aren't part of the hop chain in the current pin set, etc.) the problem of what to wrap and not wrap may resolve more
+cleanly" ([Turn 17 of the November 3 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-03/2026-11-03.1.record.md#turn-17--november-4)).
+
+The rule here is one of several the owner may compare: a hidden file belongs to the shell of its directory cut to the
+Shell Depth under the scan root, a directory of fewer than two such files makes none and its one file stands as
+itself where the shell would stand (2026-11-18), and a popped directory's files are shown while its subdirectories
+become shells of their own. A shell's wires are its members' references bundled,
+one wire for each pair of a shown file or shell with a shell, its count the references between them in both
+directions, so that a route through hidden files still shows as a route through a shell. A shell is drawn over a
+phantom packing of its members, a deterministic arrangement inside its body, never a layout of the files themselves:
+the picture simulates the shown files and the shells, never the files the shells hold. Since November 6 the body is
+the shell's true size and the skin shows within it the units a pop releases, its own files and its subdirectories'
+balloons, where the pop leaves them; the owner had found the first shells "a replacement for the ring around a single
+node rather than a computed mesh which is a stand-in for many many many nodes underneath it"
+([Turn 3 of the November 6 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-06/2026-11-06.1.record.md#turn-3)).
+
+Pure-function module: no DOM, no GPU. The page draws, picks and pops what these functions describe.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `shellId` {#symbol-shellid}

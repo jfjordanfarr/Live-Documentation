@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/archetype.ts`
 - File Bytes: 18145
-- Generated At: 2026-12-08T04:51:32.201Z
+- Generated At: 2026-12-08T20:42:21.809Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,17 @@ Archetype classification for Live Documentation. Determines which archetype (`im
 - `matchesPathPattern` (2026-10-15) exports the glob rule the archetype overrides use, so that the configuration's declared entry points are read by the same rule.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Archetype resolution for Live Documentation.
+
+This module determines which archetype (implementation, test or asset)
+applies to a given source file: a configuration override first, then the
+file's content (a binary file is an asset, wherever it lies), then the rule of
+tests of the file's own language ({@link TEST_RULES}), read within a sample
+root as it would be outside one.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `BINARY_SNIFF_BYTES` {#symbol-binary_sniff_bytes}

@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/history/zoom.ts`
 - File Bytes: 4266
-- Generated At: 2026-12-07T05:04:52.745Z
+- Generated At: 2026-12-08T20:42:22.761Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,18 @@ The arithmetic of zooming and sliding the history's track: from the range shown,
 Written on 2026-11-19 for the owner's question in [Turn 26 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-26): "Could I pinch or scroll the history ticks area to expand or contract it, as one does for horizontal zoom in/out in FL Studio?" A zoom moves the range the finder's start and end brackets already chose (since 2026-11-01), so nothing new is stored: the range stays temporary presentation state, out of the address. The view is kept in fractional steps while a gesture runs, since a trackpad's turns are small and each alone would round to no change; the range shown is the view rounded. The least span, eight steps, keeps a day's commits in view together with their ticks a few pixels apart; a range the finder chose narrower than that is never widened by a narrowing. The wheel's factor is an exponential of its delta, so that even notches take even steps and a pinch (a wheel with Ctrl held, small deltas) is read more strongly.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+The arithmetic of zooming and panning the history's track (2026-11-19, the owner: "Could I pinch or scroll the history
+ticks area to expand or contract it, as one does for horizontal zoom in/out in FL Studio?"). A zoom is a new way to
+move a state the scrubber already had, the range: the interval of steps the track shows whole. The wheel, a pinch and
+the keys narrow or widen it about a step; a sideways wheel or two fingers dragged slide it. While a gesture runs the
+view is kept in fractional steps, so that a trackpad's small deltas add up rather than each rounding to nothing; the
+range the scrubber shows is the view rounded.
+
+Pure-function module: no DOM.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LEAST_SPAN` {#symbol-least_span}

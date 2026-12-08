@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-reset.ts`
 - File Bytes: 4762
-- Generated At: 2026-12-07T05:04:52.982Z
+- Generated At: 2026-12-08T20:42:22.948Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,18 @@ Tuning's Reset to defaults and its undo, and the signs that a viewer's settings 
 - Since 2026-11-29 `apply` is told which press it was, `"reset"` or `"undo"` (`TuningReset`), so that a reset pressed on a link's view resets the reader's own saved Tuning and its taking back gives them their own again, not the link's picture the screen returns to ([Turn 5 of the November 29 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-5), `persistence/own-settings.ts`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Reset to defaults, and what tells a person their Tuning differs from the defaults: the count beside Tuning's heading,
+seen while the section is folded, and a mark on each changed lever and on each group heading that holds one. So that
+the owner and the agent who sends them a link can tell at a glance whether they see the same picture, and make it so
+with one press (the owner, 2026-11-19).
+
+The reset is the World Map's Reset layout in another place: a press puts every lever back at its default and keeps
+what they were; a second press before any lever moves puts them back as they were; a toggle whose name stays and
+whose pressed state says that a reset stands to be taken back.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TuningReset` {#symbol-tuningreset}
