@@ -1,6 +1,6 @@
 # CLI Reference
 
-_Current as of 2026-12-07. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
+_Current as of 2026-12-08. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
 
 ## Metadata
 
@@ -22,6 +22,7 @@ All commands are invoked via `npm run <script> [-- <options>]` from the root of 
 | Command | Purpose |
 | --- | --- |
 | `npm run live-docs:generate` | Scan a workspace, materialize Live Docs and `<root>/index.json`, and/or write a `.fpk` stored-form scan |
+| `npm run live-docs:export-markdown` | Export canonical Live Doc Markdown on demand from a `.fpk` stored-form scan (single file or directory) |
 | `npm run live-docs:leave-out` | Preview, compose, explain, and save a pre-scan one-list leave-out filter |
 | `npm run live-docs:scanner` | Build the single self-contained HTML scanning page (blank or pre-filled from a `.fpk` file) |
 | `npm run live-docs:lint` | Validate Live Doc grammar, relative links, and placeholder warnings |
@@ -88,6 +89,37 @@ Every run ends by reporting files that could not be fully analyzed:
 - **Unsupported** (`archetype: unsupported`): files no reader handles, or files whose extension matches a reader that rejects their contents (such as a non-DataSet `.xsd` or non-.NET `.config`). Binary media (images, fonts, audio) are not counted.
 - **Not read:** files of a supported kind where the reader read zero lines (`- Unread Lines: 1-N (the whole file)`).
 - **Partly read:** files with specific unread line spans (`- Unread Lines: ...`).
+
+---
+
+### `live-docs:export-markdown`
+
+Renders canonical Live Doc Markdown on demand directly from a `.fpk` stored-form scan without requiring checked-in Markdown docs on disk. Every rendered document is verified through the Live Doc grammar parser, and directory exports enforce all Section 9 cross-platform path-safety guarantees (no traversal, colons, trailing spaces/dots, Windows reserved device names, or case/Unicode normalization collisions) before writing any byte to disk.
+
+```bash
+# Print one scanned file's Live Doc Markdown to stdout
+npm run -s live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts
+
+# Write one scanned file's Live Doc Markdown to a specific file
+npm run live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md
+
+# Export every scanned file into a directory under its document path
+npm run live-docs:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs
+
+# Override the exported layout and emit a machine-readable JSON summary
+npm run live-docs:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs --root .docs --base-layer source --extension .md --json
+```
+
+| Flag | Description |
+| --- | --- |
+| `--from-stored-form <file>` | Required. The `.fpk` stored-form scan file to read |
+| `--file <path>` | Export a single scanned file (exact code path, doc path, or unique case-insensitive match); prints to stdout unless `--output <file>` is also given |
+| `-o, --output <path>` | Without `--file`: export all scanned files into directory `<path>` under `<path>/<docPath>`. With `--file`: write that single file's Markdown to `<path>` |
+| `--root <path>` | Override the export document root (default: the scan's own `root`) |
+| `--base-layer <name>` | Override the export base layer (default: the scan's own `baseLayer`) |
+| `--extension <suffix>` | Override the export file extension (default: the scan's own `extension`) |
+| `--json` | Emit structured JSON (`{ kind: "export-markdown", mode: "file", codePath, docPath, markdown }` or `{ kind: "export-markdown", mode: "directory", storedForm, outputDir, filesWritten, location }`) |
+| `-v, --version` | Print the generator's version |
 
 ---
 
@@ -171,10 +203,14 @@ npm run live-docs:inspect -- --reachable
 # Disconnected components or emergent Leiden Flow communities of the main component
 npm run live-docs:inspect -- --groups
 npm run live-docs:inspect -- --communities --json
+
+# Query directly from a .fpk stored-form scan without Markdown Live Docs on disk
+npm run live-docs:inspect -- --from-stored-form scan.fpk --reachable --json
 ```
 
 | Flag | Description |
 | --- | --- |
+| `--from-stored-form <file>` | Read the graph directly from a `.fpk` stored-form scan instead of Markdown docs (cannot be combined with `--at`, `--between`, `--root`, `--base-layer`, or `--extension`) |
 | `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol` or `path:Symbol`; requires `--to`) |
 | `--to <path[#symbol]>` | Destination artifact: file, directory, or symbol |
 | `--reachable` | List every file reachable from `--from` by hop count; without `--from`, report entry points, reached files, unreachable files, unsupported/unread files, test-only files, and `leftUnlinked` reasons |
@@ -300,10 +336,12 @@ npm run -s live-docs:link -- --pin packages/explorer/src/client/palette.ts --bas
 npm run live-docs:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
 npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
 npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts --json
+npm run -s live-docs:link -- --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow
 ```
 
 | Flag | Description |
 | --- | --- |
+| `--from-stored-form <file>` | Read the graph directly from a `.fpk` stored-form scan instead of Markdown docs (cannot be combined with `--root`, `--base-layer`, or `--extension`) |
 | `--pin <path[#symbol]>` | Pin a file or exposed symbol (`path#Symbol` or `path:Symbol`; repeatable; last given is newest pin). Cannot pin both a file and its own symbol |
 | `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |

@@ -1,8 +1,10 @@
 /**
- * Integration tests for the CLI twins of the scanning page:
+ * Integration tests for the CLI twins of the scanning page and direct stored-form (`.fpk`) commands:
  * 1. `scripts/live-docs/leave-out.ts` (one-list leave-out preview, proposals, explanations, JSON & text output)
  * 2. `scripts/live-docs/generate.ts` (`--leave-out`, `--ignore-case`/`--case-sensitive`, `--stored-form`, `--stored-form-only`)
  * 3. `scripts/live-docs/visualize-static.ts` (`--from-stored-form` directly from an `.fpk` binary without markdown Live Docs)
+ * 4. `scripts/live-docs/inspect.ts` & `scripts/live-docs/link.ts` (`--from-stored-form` parity with markdown Live Docs)
+ * 5. `scripts/live-docs/export-markdown.ts` (single-file and whole-directory Markdown export + Section 9 path-safety refusals)
  */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -10,6 +12,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { parseLiveDoc } from "@live-documentation/engine/live-docs/document";
+import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import {
   createFileHostLeaveOutSource,
   createLeaveOutSession,
@@ -18,7 +23,7 @@ import {
   type LeaveOutTotals
 } from "@live-documentation/engine/tooling/leaveOutModel";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
-import { graphOf, LAYOUT_VERSION, readScan, textOf } from "@live-documentation/stored-form";
+import { graphOf, LAYOUT_VERSION, readScan, textOf, writeScan, type Scan } from "@live-documentation/stored-form";
 
 import { BUILD_OUTPUT } from "../../../scripts/oracle/fixture";
 
@@ -30,6 +35,9 @@ const ESTATE_FIXTURE = path.join(REPOSITORY, "tests", "integration", "programs",
 const LEAVE_OUT_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "leave-out.ts");
 const GENERATE_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "generate.ts");
 const VISUALIZE_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "visualize-static.ts");
+const INSPECT_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "inspect.ts");
+const LINK_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "link.ts");
+const EXPORT_MARKDOWN_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "export-markdown.ts");
 
 interface CliRun {
   status: number;
@@ -346,6 +354,256 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       const badStoredForm = runScript(VISUALIZE_SCRIPT, ["--from-stored-form", badFpk, "--output", outDir]);
       expect(badStoredForm.status).toBe(1);
       expect(badStoredForm.stderr).toContain("cannot read stored form");
+    } finally {
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("matches Markdown-backed inspect and link identically from .fpk and exports valid Markdown on demand", async () => {
+    const fpkTemp = copyEstateWorkspace("cli-twin-fpk-only-");
+    const mdTemp = copyEstateWorkspace("cli-twin-md-ref-");
+    const fpkWorkspace = path.join(fpkTemp, "estate");
+    const mdWorkspace = path.join(mdTemp, "estate");
+    const listText = "obj/\nexpected/\ndatabase/oracle/\n";
+    const fpkListFile = path.join(fpkTemp, "leave-out.txt");
+    const mdListFile = path.join(mdTemp, "leave-out.txt");
+    const outFpk = path.join(fpkTemp, "estate.fpk");
+    const exportedDir = path.join(fpkTemp, "exported-docs");
+    const exportedSingle = path.join(fpkTemp, "single", "PaymentHub.cs.md");
+
+    try {
+      fs.writeFileSync(fpkListFile, listText, "utf8");
+      fs.writeFileSync(mdListFile, listText, "utf8");
+
+      // 1. Generate .fpk v2 with --stored-form-only (zero Markdown docs on disk).
+      const fpkGen = runScript(GENERATE_SCRIPT, [
+        "--workspace", fpkWorkspace,
+        "--leave-out", fpkListFile,
+        "--ignore-case",
+        "--stored-form", outFpk,
+        "--stored-form-only"
+      ]);
+      expect(fpkGen.status, fpkGen.stderr).toBe(0);
+      expect(fs.existsSync(path.join(fpkWorkspace, ".mdmd"))).toBe(false);
+      expect(fs.existsSync(path.join(fpkWorkspace, ".live-documentation"))).toBe(false);
+
+      // Generate reference Markdown Live Docs on the companion copy with the exact same leave-out list.
+      const mdGen = runScript(GENERATE_SCRIPT, [
+        "--workspace", mdWorkspace,
+        "--leave-out", mdListFile,
+        "--ignore-case"
+      ]);
+      expect(mdGen.status, mdGen.stderr).toBe(0);
+      expect(fs.existsSync(path.join(mdWorkspace, ".live-documentation", "source", "Hub", "PaymentHub.cs.md"))).toBe(true);
+
+      // 2. Assert exact JSON parity between inspect.ts --from-stored-form (run outside any workspace) and Markdown-backed inspect.ts.
+      const inspectQueries: string[][] = [
+        ["--reachable", "--json"],
+        ["--groups", "--json"],
+        ["--communities", "--json"],
+        ["--from", "Hub/PaymentHub.cs", "--json"],
+        ["--from", "Portal/Services/GatewayClient.cs", "--to", "Database/SqlServer/dbo.Payment.sql", "--json"],
+        ["--from", "Hub/PaymentHub.cs#PaymentHub", "--to", "Contracts/IPaymentHub.cs#IPaymentHub", "--json"]
+      ];
+      for (const query of inspectQueries) {
+        const fromFpk = runScript(INSPECT_SCRIPT, ["--from-stored-form", outFpk, ...query], fpkTemp);
+        const fromMd = runScript(INSPECT_SCRIPT, ["--workspace", mdWorkspace, ...query], mdTemp);
+        expect(fromFpk.status, `inspect --from-stored-form ${query.join(" ")}: ${fromFpk.stderr}`).toBe(0);
+        expect(fromMd.status, `inspect markdown ${query.join(" ")}: ${fromMd.stderr}`).toBe(0);
+        expect(JSON.parse(fromFpk.stdout), query.join(" ")).toEqual(JSON.parse(fromMd.stdout));
+      }
+
+      // 3. Assert exact address & state parity between link.ts --from-stored-form and Markdown-backed link.ts.
+      const linkQueries: string[][] = [
+        ["--pin", "Hub/PaymentHub.cs", "--open", "Contracts", "--3d", "--layout", "flow", "--json"],
+        ["--pin", "Hub/PaymentHub.cs#PaymentHub", "--to", "Contracts/IPaymentHub.cs#IPaymentHub", "--json"]
+      ];
+      for (const query of linkQueries) {
+        const fromFpk = runScript(LINK_SCRIPT, ["--from-stored-form", outFpk, ...query], fpkTemp);
+        const fromMd = runScript(LINK_SCRIPT, ["--workspace", mdWorkspace, ...query], mdTemp);
+        expect(fromFpk.status, `link --from-stored-form ${query.join(" ")}: ${fromFpk.stderr}`).toBe(0);
+        expect(fromMd.status, `link markdown ${query.join(" ")}: ${fromMd.stderr}`).toBe(0);
+        expect(JSON.parse(fromFpk.stdout), query.join(" ")).toEqual(JSON.parse(fromMd.stdout));
+      }
+
+      // 4a. Export a single file to stdout and verify through parseLiveDoc.
+      const singleStdout = runScript(
+        EXPORT_MARKDOWN_SCRIPT,
+        ["--from-stored-form", outFpk, "--file", "Hub/PaymentHub.cs"],
+        fpkTemp
+      );
+      expect(singleStdout.status, singleStdout.stderr).toBe(0);
+      const parsedSingle = parseLiveDoc(singleStdout.stdout);
+      expect(parsedSingle.codePath).toBe("Hub/PaymentHub.cs");
+      expect(parsedSingle.symbols.some((s) => s.name === "PaymentHub")).toBe(true);
+      expect(parsedSingle.dependencies.some((d) => d.link !== undefined)).toBe(true);
+
+      // Single-file export also accepts case-insensitive paths and --output + --json.
+      const singleToFile = runScript(
+        EXPORT_MARKDOWN_SCRIPT,
+        ["--from-stored-form", outFpk, "--file", "hub/paymenthub.cs", "--output", exportedSingle, "--json"],
+        fpkTemp
+      );
+      expect(singleToFile.status, singleToFile.stderr).toBe(0);
+      const singleJson = JSON.parse(singleToFile.stdout) as {
+        kind: string;
+        mode: string;
+        codePath: string;
+        docPath: string;
+        outputFile: string;
+        markdown: string;
+      };
+      expect(singleJson.kind).toBe("export-markdown");
+      expect(singleJson.mode).toBe("file");
+      expect(singleJson.codePath).toBe("Hub/PaymentHub.cs");
+      expect(singleJson.docPath).toBe(".live-documentation/source/Hub/PaymentHub.cs.md");
+      expect(singleJson.markdown).toBe(singleStdout.stdout);
+      expect(fs.readFileSync(exportedSingle, "utf8")).toBe(singleStdout.stdout);
+
+      // 4b. Export the whole scan into a directory and read it back via readLiveDocGraph, asserting 1:1 equality with graphOf(readScan(fpk)).
+      const dirExport = runScript(
+        EXPORT_MARKDOWN_SCRIPT,
+        ["--from-stored-form", outFpk, "--output", exportedDir, "--json"],
+        fpkTemp
+      );
+      expect(dirExport.status, dirExport.stderr).toBe(0);
+      const rawBytes = fs.readFileSync(outFpk);
+      const read = await readScan(new Uint8Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength));
+      if (!read.ok) throw new Error(read.reason);
+      const expectedGraph = graphOf(read.value);
+
+      const dirJson = JSON.parse(dirExport.stdout) as {
+        kind: string;
+        mode: string;
+        filesWritten: number;
+        location: { root: string; baseLayer: string; extension: string };
+      };
+      expect(dirJson.kind).toBe("export-markdown");
+      expect(dirJson.mode).toBe("directory");
+      expect(dirJson.filesWritten).toBe(read.value.files.length);
+      expect(dirJson.location).toEqual(read.value.head.location);
+
+      const exportedGraph = await readLiveDocGraph({
+        workspaceRoot: exportedDir,
+        config: normalizeLiveDocumentationConfig({
+          root: read.value.head.location.root,
+          baseLayer: read.value.head.location.baseLayer,
+          extension: read.value.head.location.extension
+        })
+      });
+      expect(JSON.parse(JSON.stringify(exportedGraph))).toEqual(JSON.parse(JSON.stringify(expectedGraph)));
+    } finally {
+      fs.rmSync(fpkTemp, { recursive: true, force: true });
+      fs.rmSync(mdTemp, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("refuses corrupt, empty, conflicting, unknown, and Section 9 unsafe stored-form CLI invocations cleanly", async () => {
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cli-twin-fpk-errors-"));
+    const badFpk = path.join(tempRoot, "corrupt.fpk");
+    const emptyFpk = path.join(tempRoot, "empty.fpk");
+    const conFpk = path.join(tempRoot, "con.fpk");
+    const caseFpk = path.join(tempRoot, "case.fpk");
+    const outCon = path.join(tempRoot, "out-con");
+    const outCase = path.join(tempRoot, "out-case");
+    const outValid = path.join(tempRoot, "out-valid");
+
+    const writeSyntheticFpk = async (target: string, files: Scan["files"]): Promise<void> => {
+      const scan: Scan = {
+        head: {
+          location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+          scanner: "test 1.0",
+          leftOut: []
+        },
+        files
+      };
+      const written = await writeScan(scan);
+      if (!written.ok) throw new Error(written.reason);
+      fs.writeFileSync(target, written.value);
+    };
+
+    try {
+      fs.writeFileSync(badFpk, "corrupted bytes", "utf8");
+      await writeSyntheticFpk(emptyFpk, []);
+      await writeSyntheticFpk(conFpk, [
+        { codePath: "src/CON.ts", layer: 4, entries: [], authored: "### Purpose\nReserved.", symbols: [], dependencies: [] },
+        { codePath: "src/ok.ts", layer: 4, entries: [], authored: "### Purpose\nSafe.", symbols: [], dependencies: [] }
+      ]);
+      await writeSyntheticFpk(caseFpk, [
+        { codePath: "src/A.ts", layer: 4, entries: [], authored: "### Purpose\nUpper.", symbols: [], dependencies: [] },
+        { codePath: "src/a.ts", layer: 4, entries: [], authored: "### Purpose\nLower.", symbols: [], dependencies: [] }
+      ]);
+
+      // Corrupted .fpk refused across inspect, link, and export-markdown.
+      for (const [script, args] of [
+        [INSPECT_SCRIPT, ["--from-stored-form", badFpk, "--reachable"]],
+        [LINK_SCRIPT, ["--from-stored-form", badFpk, "--pin", "src/a.ts"]],
+        [EXPORT_MARKDOWN_SCRIPT, ["--from-stored-form", badFpk, "--output", outValid]]
+      ] as const) {
+        const res = runScript(script, [...args], tempRoot);
+        expect(res.status).toBe(1);
+        expect(res.stderr).toContain("cannot read stored form");
+      }
+
+      // Empty .fpk refused cleanly in inspect and link.
+      const inspectEmpty = runScript(INSPECT_SCRIPT, ["--from-stored-form", emptyFpk, "--reachable"], tempRoot);
+      expect(inspectEmpty.status).toBe(1);
+      expect(inspectEmpty.stderr).toContain("The stored form holds no files.");
+
+      const linkEmpty = runScript(LINK_SCRIPT, ["--from-stored-form", emptyFpk, "--pin", "src/a.ts"], tempRoot);
+      expect(linkEmpty.status).toBe(1);
+      expect(linkEmpty.stderr).toContain("The stored form holds no files.");
+
+      // Conflicting flags refused cleanly.
+      const inspectAt = runScript(INSPECT_SCRIPT, ["--from-stored-form", conFpk, "--at", "HEAD", "--from", "src/ok.ts"], tempRoot);
+      expect(inspectAt.status).toBe(1);
+      expect(inspectAt.stderr).toContain("--at");
+
+      const inspectBetween = runScript(INSPECT_SCRIPT, ["--from-stored-form", conFpk, "--between", "aaa", "bbb"], tempRoot);
+      expect(inspectBetween.status).toBe(1);
+      expect(inspectBetween.stderr).toContain("--between");
+
+      const inspectRoot = runScript(INSPECT_SCRIPT, ["--from-stored-form", conFpk, "--root", ".docs", "--reachable"], tempRoot);
+      expect(inspectRoot.status).toBe(1);
+      expect(inspectRoot.stderr).toContain("--root");
+
+      const linkExt = runScript(LINK_SCRIPT, ["--from-stored-form", conFpk, "--extension", ".md", "--pin", "src/ok.ts"], tempRoot);
+      expect(linkExt.status).toBe(1);
+      expect(linkExt.stderr).toContain("--extension");
+
+      // export-markdown missing required flags or invalid location overrides or unknown --file.
+      const missingStoredForm = runScript(EXPORT_MARKDOWN_SCRIPT, ["--file", "src/ok.ts"], tempRoot);
+      expect(missingStoredForm.status).toBe(1);
+      expect(missingStoredForm.stderr).toContain("--from-stored-form");
+
+      const missingTarget = runScript(EXPORT_MARKDOWN_SCRIPT, ["--from-stored-form", conFpk], tempRoot);
+      expect(missingTarget.status).toBe(1);
+      expect(missingTarget.stderr).toContain("--file");
+
+      const unknownFile = runScript(EXPORT_MARKDOWN_SCRIPT, ["--from-stored-form", conFpk, "--file", "src/nope.ts"], tempRoot);
+      expect(unknownFile.status).toBe(1);
+      expect(unknownFile.stderr).toContain("src/nope.ts");
+
+      const allEmptyLoc = runScript(
+        EXPORT_MARKDOWN_SCRIPT,
+        ["--from-stored-form", conFpk, "--file", "src/ok.ts", "--root", "", "--base-layer", "", "--extension", ""],
+        tempRoot
+      );
+      expect(allEmptyLoc.status).toBe(1);
+      expect(allEmptyLoc.stderr).toContain("all empty");
+
+      // Section 9 unsafe export paths refused BEFORE writing a single file.
+      const conExport = runScript(EXPORT_MARKDOWN_SCRIPT, ["--from-stored-form", conFpk, "--output", outCon], tempRoot);
+      expect(conExport.status).toBe(1);
+      expect(conExport.stderr).toContain("src/CON.ts");
+      expect(conExport.stderr).toMatch(/reserved device name/i);
+      expect(fs.existsSync(outCon)).toBe(false);
+
+      const caseExport = runScript(EXPORT_MARKDOWN_SCRIPT, ["--from-stored-form", caseFpk, "--output", outCase], tempRoot);
+      expect(caseExport.status).toBe(1);
+      expect(caseExport.stderr).toContain("src/a.ts");
+      expect(caseExport.stderr).toMatch(/case-insensitively/i);
+      expect(fs.existsSync(outCase)).toBe(false);
     } finally {
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }

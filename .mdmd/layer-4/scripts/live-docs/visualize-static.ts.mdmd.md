@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/visualize-static.ts`
 - Entry: command `live-docs:visualize` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 14481
-- Generated At: 2026-12-07T05:04:56.009Z
+- File Bytes: 13114
+- Generated At: 2026-12-08T16:22:59.959Z
 
 ## Authored
 ### Purpose
@@ -29,13 +29,11 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@live-documentation/stored-form` - `graphOf`, `readScan`
+- `@live-documentation/stored-form` - `graphOf`
 - `node:fs/promises`
 - `node:path`
 - [`liveDocumentationConfig.DEFAULT_LIVE_DOCUMENTATION_CONFIG`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-default_live_documentation_config)
-- [`liveDocumentationConfig.LiveDocumentationConfigInput`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfiginput) (type-only)
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
-- [`liveDocumentationConfig.parseLiveDocumentationConfigBytes`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-parselivedocumentationconfigbytes)
 - [`graph.LiveDocGraph`](../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`scannerBuilder.BuildScannerHtmlResult`](../../packages/explorer/src/shared/scannerBuilder.ts.mdmd.md#symbol-buildscannerhtmlresult) (type-only)
 - [`scannerBuilder.buildScannerHtml`](../../packages/explorer/src/shared/scannerBuilder.ts.mdmd.md#symbol-buildscannerhtml)
@@ -48,4 +46,6 @@ _No public symbols detected_
 - [`cli.runCommand`](./cli.ts.mdmd.md#symbol-runcommand)
 - [`cli.typedPath`](./cli.ts.mdmd.md#symbol-typedpath)
 - [`cli.workspaceFolder`](./cli.ts.mdmd.md#symbol-workspacefolder)
+- [`storedFormCli.configForStoredForm`](./storedFormCli.ts.mdmd.md#symbol-configforstoredform)
+- [`storedFormCli.readStoredFormFile`](./storedFormCli.ts.mdmd.md#symbol-readstoredformfile)
 <!-- LIVE-DOC:END Dependencies -->

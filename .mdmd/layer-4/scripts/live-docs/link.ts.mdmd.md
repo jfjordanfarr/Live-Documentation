@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/link.ts`
 - Entry: command `live-docs:link` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 6843
-- Generated At: 2026-12-07T05:04:55.962Z
+- File Bytes: 7673
+- Generated At: 2026-12-08T16:22:59.926Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,7 @@ _No public symbols detected_
 - [`liveDocumentationConfig.DEFAULT_LIVE_DOCUMENTATION_CONFIG`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-default_live_documentation_config)
 - [`LiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
+- [`graph.LiveDocGraph`](../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graphFiles.readLiveDocGraph`](../../packages/engine/src/live-docs/graphFiles.ts.mdmd.md#symbol-readlivedocgraph)
 - [`cli.endQuietlyWhenThePipeCloses`](./cli.ts.mdmd.md#symbol-endquietlywhenthepipecloses)
 - [`cli.packageVersion`](./cli.ts.mdmd.md#symbol-packageversion)
@@ -40,4 +41,6 @@ _No public symbols detected_
 - [`address.parseLinkArgs`](./link/address.ts.mdmd.md#symbol-parselinkargs)
 - [`address.snapshotOf`](./link/address.ts.mdmd.md#symbol-snapshotof)
 - [`address.stateOf`](./link/address.ts.mdmd.md#symbol-stateof)
+- [`storedFormCli.configForStoredForm`](./storedFormCli.ts.mdmd.md#symbol-configforstoredform)
+- [`storedFormCli.readStoredFormGraph`](./storedFormCli.ts.mdmd.md#symbol-readstoredformgraph)
 <!-- LIVE-DOC:END Dependencies -->

@@ -32,16 +32,15 @@ import * as path from "node:path";
 
 import {
     DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-    type LiveDocumentationConfigInput,
-    normalizeLiveDocumentationConfig,
-    parseLiveDocumentationConfigBytes
+    normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { buildScannerHtml, type BuildScannerHtmlResult } from "@live-documentation/explorer/shared/scannerBuilder";
 import { buildStaticExplorer, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
-import { graphOf, readScan } from "@live-documentation/stored-form";
+import { graphOf } from "@live-documentation/stored-form";
 
 import { invocationFolder, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { configForStoredForm, readStoredFormFile } from "./storedFormCli";
 
 interface CliOptions {
     help: boolean;
@@ -168,31 +167,17 @@ async function main(): Promise<void> {
     }
 
     if (options.fromStoredForm !== undefined) {
-        const storedFormPath = typedPath(options.fromStoredForm);
-        let rawBytes: Buffer;
-        try {
-            rawBytes = await fs.readFile(storedFormPath);
-        } catch (error) {
-            throw new Error(
-                `cannot read stored form at ${storedFormPath}: ${error instanceof Error ? error.message : String(error)}`,
-                { cause: error }
-            );
-        }
-        const rawUint8 = new Uint8Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
-        const read = await readScan(rawUint8);
-        if (!read.ok) {
-            throw new Error(`cannot read stored form at ${storedFormPath}: ${read.reason}`);
-        }
+        const { storedFormPath, rawBytes, scan } = await readStoredFormFile(options.fromStoredForm);
         if (options.singleFile !== undefined) {
             const outputFile = typedPath(options.singleFile);
             const built = await buildScannerHtml({
                 outputFile,
                 embedScan: {
-                    bytes: rawUint8,
+                    bytes: rawBytes,
                     meta: {
                         folderName: path.basename(storedFormPath, path.extname(storedFormPath)),
                         scannedAt: new Date().toISOString(),
-                        scanner: read.value.head.scanner,
+                        scanner: scan.head.scanner,
                         source: "saved"
                     }
                 }
@@ -200,29 +185,12 @@ async function main(): Promise<void> {
             console.log(`Wrote self-contained Explorer HTML: ${built.outputFile} (${formatBytes(built.sizeBytes)})`);
             return;
         }
-        const graph = graphOf(read.value) as unknown as LiveDocGraph;
-        const workspaceRoot = options.workspace !== undefined ? workspaceFolder(options.workspace) : undefined;
-        let configInput: LiveDocumentationConfigInput = {};
-        if (workspaceRoot !== undefined) {
-            configInput = await readConfiguration(workspaceRoot, options.configPath);
-        } else if (options.configPath !== undefined) {
-            const configFile = typedPath(options.configPath);
-            try {
-                configInput = parseLiveDocumentationConfigBytes(await fs.readFile(configFile));
-            } catch (error) {
-                throw new Error(
-                    `cannot read the configuration at ${configFile}: ${error instanceof Error ? error.message : String(error)}`,
-                    { cause: error }
-                );
-            }
-        }
-        const config = normalizeLiveDocumentationConfig({
-            ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-            root: graph.root,
-            baseLayer: graph.baseLayer,
-            extension: graph.extension,
-            ...configInput
+        const graph = graphOf(scan) as unknown as LiveDocGraph;
+        const { workspaceRoot: resolvedWorkspaceRoot, config } = await configForStoredForm(graph, {
+            workspace: options.workspace,
+            configPath: options.configPath
         });
+        const workspaceRoot = options.workspace !== undefined ? resolvedWorkspaceRoot : undefined;
         const boardPath = options.boardPath !== undefined && workspaceRoot === undefined
             ? typedPath(options.boardPath)
             : options.boardPath;

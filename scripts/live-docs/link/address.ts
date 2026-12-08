@@ -51,6 +51,7 @@ export interface LinkArgs extends LinkRequest {
   version: boolean;
   json: boolean;
   workspace?: string;
+  fromStoredForm?: string;
   configPath?: string;
   root?: string;
   baseLayer?: string;
@@ -83,6 +84,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--version": parsed.version = true; break;
       case "--json": parsed.json = true; break;
       case "--workspace": parsed.workspace = optionValue(args, ++index, current); break;
+      case "--from-stored-form": parsed.fromStoredForm = optionValue(args, ++index, current); break;
       case "--config": parsed.configPath = optionValue(args, ++index, current); break;
       case "--root": parsed.root = optionValue(args, ++index, current); break;
       case "--base-layer": parsed.baseLayer = optionValue(args, ++index, current); break;
@@ -123,6 +125,9 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   parsed.retained = retained;
   parsed.popped = popped;
   if (openConnected.length) parsed.openConnected = openConnected;
+  if (!parsed.help && !parsed.version && parsed.fromStoredForm !== undefined && (parsed.root !== undefined || parsed.baseLayer !== undefined || parsed.extension !== undefined)) {
+    throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root, --base-layer or --extension.");
+  }
   return parsed;
 }
 

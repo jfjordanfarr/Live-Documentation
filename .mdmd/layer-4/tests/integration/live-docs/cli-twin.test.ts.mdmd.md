@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/cli-twin.test.ts`
-- File Bytes: 17175
-- Generated At: 2026-12-08T16:03:35.189Z
+- File Bytes: 30752
+- Generated At: 2026-12-08T16:23:01.531Z
 
 ## Authored
 ### Purpose
@@ -24,11 +24,14 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@live-documentation/stored-form` - `LAYOUT_VERSION`, `graphOf`, `readScan`, `textOf`
+- `@live-documentation/stored-form` - `LAYOUT_VERSION`, `Scan`, `graphOf`, `readScan`, `textOf`, `writeScan`
 - `node:child_process` - `spawnSync`
 - `node:fs`
 - `node:os`
 - `node:path`
+- [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
+- [`document.parseLiveDoc`](../../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-parselivedoc)
+- [`graphFiles.readLiveDocGraph`](../../../packages/engine/src/live-docs/graphFiles.ts.mdmd.md#symbol-readlivedocgraph)
 - [`leaveOutModel.LeaveOutExplanation`](../../../packages/engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutexplanation) (type-only)
 - [`leaveOutModel.LeaveOutTotals`](../../../packages/engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveouttotals) (type-only)
 - [`leaveOutModel.createFileHostLeaveOutSource`](../../../packages/engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-createfilehostleaveoutsource)

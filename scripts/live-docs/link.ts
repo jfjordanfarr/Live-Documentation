@@ -16,10 +16,12 @@ import {
   normalizeLiveDocumentationConfig,
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
 import { endQuietlyWhenThePipeCloses, packageVersion, readConfiguration, runCommand, workspaceFolder } from "./cli";
 import { addressOf, parseLinkArgs, snapshotOf, stateOf } from "./link/address";
+import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
 async function main(): Promise<void> {
   endQuietlyWhenThePipeCloses();
@@ -33,18 +35,33 @@ async function main(): Promise<void> {
     return;
   }
 
-  const workspaceRoot = workspaceFolder(args.workspace);
-  const configFileInput = await readConfiguration(workspaceRoot, args.configPath);
-  const config: LiveDocumentationConfig = normalizeLiveDocumentationConfig({
-    ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-    ...configFileInput,
-    root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
-    baseLayer: args.baseLayer ?? configFileInput.baseLayer ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
-    extension: args.extension ?? configFileInput.extension ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
-  });
-  const graph = await readLiveDocGraph({ workspaceRoot, config });
-  if (Object.keys(graph.files).length === 0) {
-    throw new Error("no Live Docs found: generate them with npm run live-docs:generate before asking for a link.");
+  let workspaceRoot: string;
+  let config: LiveDocumentationConfig;
+  let graph: LiveDocGraph;
+
+  if (args.fromStoredForm !== undefined) {
+    ({ graph } = await readStoredFormGraph(args.fromStoredForm));
+    ({ workspaceRoot, config } = await configForStoredForm(graph, {
+      workspace: args.workspace,
+      configPath: args.configPath
+    }));
+    if (Object.keys(graph.files).length === 0) {
+      throw new Error("The stored form holds no files.");
+    }
+  } else {
+    workspaceRoot = workspaceFolder(args.workspace);
+    const configFileInput = await readConfiguration(workspaceRoot, args.configPath);
+    config = normalizeLiveDocumentationConfig({
+      ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+      ...configFileInput,
+      root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
+      baseLayer: args.baseLayer ?? configFileInput.baseLayer ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
+      extension: args.extension ?? configFileInput.extension ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
+    });
+    graph = await readLiveDocGraph({ workspaceRoot, config });
+    if (Object.keys(graph.files).length === 0) {
+      throw new Error("no Live Docs found: generate them with npm run live-docs:generate before asking for a link.");
+    }
   }
 
   const address = addressOf(snapshotOf(args, graph, workspaceRoot, config), args.base);
@@ -88,6 +105,8 @@ function usage(): string {
     `                           { directory }), destination, popped (when any 3D bubble is popped) and display.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-docs.config.json; else the current directory).\n` +
+    `  --from-stored-form <file>  Read the graph from a stored-form (.fpk) scan file instead of markdown docs.\n` +
+    `                           Cannot be combined with --root, --base-layer or --extension.\n` +
     `  --config <file>          The configuration (default: the workspace's .live-docs.config.json when it\n` +
     `                           has one, else the shipped defaults).\n` +
     `  --root <path>            In place of the configuration's root.\n` +

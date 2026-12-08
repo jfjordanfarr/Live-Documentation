@@ -22,7 +22,7 @@ import {
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { graphCommunities } from "@live-documentation/engine/live-docs/communities";
-import { resolveDocLink, type GraphFile } from "@live-documentation/engine/live-docs/graph";
+import { resolveDocLink, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import {
   fileGroups,
@@ -53,6 +53,7 @@ import {
 } from "./inspect/emit";
 import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, historyFolder, HistoryRefusal, readHistory, resolveStep } from "./inspect/history";
 import { hasSymbolReference, parseSymbolReference, resolveEnd, resolveSymbolReference } from "./inspect/resolve";
+import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
 interface ParsedArgs {
   help: boolean;
@@ -60,6 +61,7 @@ interface ParsedArgs {
   json: boolean;
   verbose: boolean;
   workspace?: string;
+  fromStoredForm?: string;
   configPath?: string;
   root?: string;
   baseLayer?: string;
@@ -97,6 +99,14 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (args.fromStoredForm !== undefined && (args.at !== undefined || args.between !== undefined)) {
+    throw new UsageError("--from-stored-form reads a single stored-form scan and cannot be combined with --at or --between.");
+  }
+
+  if (args.fromStoredForm !== undefined && (args.root !== undefined || args.baseLayer !== undefined || args.extension !== undefined)) {
+    throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root, --base-layer or --extension.");
+  }
+
   if (args.groups && (args.communities || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
     console.error("--groups lists the disconnected groups of the whole graph as today's docs say; it takes no --communities, --from, --to, --direction, --reachable, --at or --between.");
     process.exit(1);
@@ -121,32 +131,44 @@ async function main(): Promise<void> {
     return;
   }
 
-  const workspaceRoot = workspaceFolder(args.workspace);
+  let workspaceRoot: string;
+  let configInput: LiveDocumentationConfig;
+  let graph: LiveDocGraph;
 
-  const configFileInput = await readConfiguration(workspaceRoot, args.configPath);
+  if (args.fromStoredForm !== undefined) {
+    ({ graph } = await readStoredFormGraph(args.fromStoredForm));
+    ({ workspaceRoot, config: configInput } = await configForStoredForm(graph, {
+      workspace: args.workspace,
+      configPath: args.configPath
+    }));
+  } else {
+    workspaceRoot = workspaceFolder(args.workspace);
 
-  const configInput: LiveDocumentationConfig = normalizeLiveDocumentationConfig({
-    ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-    ...configFileInput,
-    root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
-    baseLayer: args.baseLayer ?? configFileInput.baseLayer ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
-    extension: args.extension ?? configFileInput.extension ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
-  });
+    const configFileInput = await readConfiguration(workspaceRoot, args.configPath);
 
-  if (args.at !== undefined || args.between !== undefined) {
-    try {
-      await answerFromHistory(args, workspaceRoot, configInput);
-    } catch (error) {
-      if (!(error instanceof HistoryRefusal)) {
-        throw error;
+    configInput = normalizeLiveDocumentationConfig({
+      ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+      ...configFileInput,
+      root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
+      baseLayer: args.baseLayer ?? configFileInput.baseLayer ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
+      extension: args.extension ?? configFileInput.extension ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
+    });
+
+    if (args.at !== undefined || args.between !== undefined) {
+      try {
+        await answerFromHistory(args, workspaceRoot, configInput);
+      } catch (error) {
+        if (!(error instanceof HistoryRefusal)) {
+          throw error;
+        }
+        console.error(error.message);
+        process.exit(1);
       }
-      console.error(error.message);
-      process.exit(1);
+      return;
     }
-    return;
-  }
 
-  const graph = await readLiveDocGraph({ workspaceRoot, config: configInput });
+    graph = await readLiveDocGraph({ workspaceRoot, config: configInput });
+  }
   // The emitters look a typed path up in `graph.files` directly, which is safe only while the table holds no key but
   // its files' paths, as the derived graph's does (`graphFilesByPath`, 2026-11-22): a plain object's `constructor` or
   // `toString` would read as a file that is there.
@@ -155,7 +177,7 @@ async function main(): Promise<void> {
   }
 
   if (Object.keys(graph.files).length === 0) {
-    console.error("No Live Docs found. Generate Live Documentation before running inspect.");
+    console.error(args.fromStoredForm !== undefined ? "The stored form holds no files." : "No Live Docs found. Generate Live Documentation before running inspect.");
     process.exit(1);
     return;
   }
@@ -428,6 +450,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--from-stored-form": {
+        parsed.fromStoredForm = optionValue(argv, ++index, current);
+        break;
+      }
+
       case "--config": {
         parsed.configPath = optionValue(argv, ++index, current);
         break;
@@ -554,6 +581,8 @@ function usage(): string {
     `                           deleted, renamed and resized, wires added and removed. From the shape alone.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-docs.config.json; else the current directory).\n` +
+    `  --from-stored-form <file>  Read the graph from a stored-form (.fpk) scan file instead of markdown docs.\n` +
+    `                           Cannot be combined with --at, --between, --root, --base-layer or --extension.\n` +
     `  --root <path>            In place of the configuration's root.\n` +
     `  --base-layer <name>      In place of the configuration's baseLayer.\n` +
     `  --extension <suffix>     In place of the configuration's extension.\n` +
