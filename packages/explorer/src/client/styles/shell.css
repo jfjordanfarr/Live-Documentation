@@ -729,6 +729,8 @@
 }
 
 .path-label {
+    flex-shrink: 0;
+    white-space: nowrap;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
