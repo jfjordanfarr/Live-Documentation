@@ -2314,7 +2314,7 @@ function createLinkDeriver(location: Location, paths: readonly string[], index: 
   const dirSegIds: number[][] = [];
   const encodedSegs: string[] = [];
   const fileDir = new Int32Array(paths.length).fill(-1);
-  const fileBase: (string | undefined)[] = new Array(paths.length);
+  const fileBase = new Array<string | undefined>(paths.length);
   const relDirCache = new Map<string, string>();
   const ext = location.extension;
 
