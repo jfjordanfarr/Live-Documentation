@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- File Bytes: 36567
-- Generated At: 2026-12-07T05:04:52.582Z
+- File Bytes: 36911
+- Generated At: 2026-12-08T04:51:32.792Z
 
 ## Authored
 ### Purpose
@@ -74,6 +74,15 @@ An inspected symbol as the doc's reader reads it: its name, its parameters' and 
 characters they hold, never the form the doc writes them in (a quoted name, a longer backtick fence, a line written
 behind a backslash); its type and source; and each section's text, the docstring's own markdown, rendered on its
 own, so that an unclosed fence in one section ends with that section.
+
+#### `unreadLinesRow` {#symbol-unreadlinesrow}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L612)
+
+##### `unreadLinesRow` — Summary
+Where the file's reader stopped: the lines it could not read, as the doc's `Unread Lines` says, rendered as a
+prominent parse-error metadata callout under the file's path so a reader immediately sees what failed to parse and
+what symbols or connections may be missing (2026-12-04, upgraded 2026-12-08). Nothing for a file read whole.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -94,6 +103,8 @@ own, so that an unclosed fence in one section ends with that section.
 - [`markdown.renderMarkdown`](./markdown.ts.mdmd.md#symbol-rendermarkdown)
 - [`sources-facts.UNREAD_LINES_LABEL`](./panels/sources-facts.ts.mdmd.md#symbol-unread_lines_label)
 - [`sources-facts.leftOutWords`](./panels/sources-facts.ts.mdmd.md#symbol-leftoutwords)
+- [`sources-facts.parseErrorDetailText`](./panels/sources-facts.ts.mdmd.md#symbol-parseerrordetailtext)
+- [`sources-facts.unsupportedReason`](./panels/sources-facts.ts.mdmd.md#symbol-unsupportedreason)
 - [`reader-links.ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext) (type-only)
 - [`reader-links.createReaderLinkHandler`](./reader-links.ts.mdmd.md#symbol-createreaderlinkhandler)
 - [`reader-links.fileInspection`](./reader-links.ts.mdmd.md#symbol-fileinspection)

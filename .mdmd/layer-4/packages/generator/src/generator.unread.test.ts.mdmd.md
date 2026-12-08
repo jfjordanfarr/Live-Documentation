@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/generator.unread.test.ts`
-- File Bytes: 2935
-- Generated At: 2026-12-07T05:04:55.288Z
+- File Bytes: 3382
+- Generated At: 2026-12-08T04:51:34.491Z
 
 ## Authored
 ### Purpose
@@ -28,6 +28,7 @@ _No public symbols detected_
 - `node:os` - `tmpdir`
 - `node:path` - `path`
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
+- [`document.UNSUPPORTED_NOTE`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-unsupported_note)
 - [`document.parseLiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-parselivedoc)
 - [`generator.generateLiveDocs`](./generator.ts.mdmd.md#symbol-generatelivedocs)
 - `vitest` - `afterAll`, `describe`, `expect`, `it`

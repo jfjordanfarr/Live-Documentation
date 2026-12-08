@@ -21,6 +21,7 @@
 import {
   hasReader,
   type LiveDocumentationConfig,
+  noReaderHandles,
   normalizeLiveDocumentationConfig,
   UNSUPPORTED_ARCHETYPE
 } from "@live-documentation/engine/config/liveDocumentationConfig";
@@ -424,9 +425,12 @@ export async function runLiveDocs(
       // The one place every reader's answer passes before anything is written: a path the scan's rules leave out is not
       // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`).
       const reading = withholdLeftOutPaths(await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex), normalizedSourcePath, isLeftOut);
-      // A file its kind's reader found is none of the files it reads is unsupported, as one of a kind no reader handles
-      // is, and nothing of the reading is drawn or said.
-      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true);
+      // A file its kind's reader found is none of the files it reads is unsupported, and nothing of the reading is drawn
+      // or said. A file whose reader hit parse errors (`unreadLines`, whether partly read or unread whole) also takes the
+      // `unsupported` archetype so maps and filters surface it honestly, while keeping every validly parsed fact from the
+      // lines the reader did read (2026-12-08).
+      const hasUnreadLines = reading.unreadLines !== undefined && reading.unreadLines.length > 0;
+      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true || hasUnreadLines);
       const analysis: SourceAnalysisResult = reading.unsupported === true ? { symbols: [], dependencies: [] } : reading;
       const fileBytes = await reads.sizeOf?.(absoluteSourcePath);
       const docPaths = resolveLiveDocPaths(
@@ -435,7 +439,8 @@ export async function runLiveDocs(
         normalizedSourcePath,
         docExtension
       );
-      const defaultAuthored = archetype === UNSUPPORTED_ARCHETYPE ? UNSUPPORTED_AUTHORED_BLOCK : DEFAULT_AUTHORED_BLOCK;
+      const noReader = reading.unsupported === true || noReaderHandles(normalizedSourcePath);
+      const defaultAuthored = archetype === UNSUPPORTED_ARCHETYPE && noReader ? UNSUPPORTED_AUTHORED_BLOCK : DEFAULT_AUTHORED_BLOCK;
       const existingContent = !skipMarkdownOutput && output ? await output.readText(docPaths.absolute) : undefined;
       const existing = readExisting(existingContent, defaultAuthored);
       const timestampNow = now().toISOString();

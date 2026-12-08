@@ -16,7 +16,7 @@ import { requireElement, syncDetailDrawerState } from "./dom";
 import { escapeHtml, filePathOf } from "./graph-helpers";
 import type { HistoryMoment } from "./history/moment";
 import { renderMarkdown } from "./markdown";
-import { leftOutWords, UNREAD_LINES_LABEL } from "./panels/sources-facts";
+import { leftOutWords, parseErrorDetailText, UNREAD_LINES_LABEL, unsupportedReason } from "./panels/sources-facts";
 import { createReaderLinkHandler, fileInspection, readerLink, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
 import { authoredSections, readerOrder, type AuthoredSection } from "./reader-sections";
 import type { InspectionTarget } from "./types";
@@ -605,16 +605,20 @@ function attachNodeLinkHandlers(
 }
 
 /**
- * Where the file's reader stopped: the lines it could not read, as the doc's `Unread Lines` says, under the file's
- * path, so that a person who opens the file knows what its symbols and wires leave out (2026-12-04). Nothing for a file
- * read whole. The words are the doc's own, and the lines a monospaced value as the path is.
+ * Where the file's reader stopped: the lines it could not read, as the doc's `Unread Lines` says, rendered as a
+ * prominent parse-error metadata callout under the file's path so a reader immediately sees what failed to parse and
+ * what symbols or connections may be missing (2026-12-04, upgraded 2026-12-08). Nothing for a file read whole.
  */
-function unreadLinesRow(node: ExplorerNodePayload): string {
+export function unreadLinesRow(node: Pick<ExplorerNodePayload, "codePath" | "archetype" | "unreadLines">): string {
   if (!node.unreadLines) return "";
+  const detail = unsupportedReason(node) ?? parseErrorDetailText(node.unreadLines);
   return `
-    <div class="metadata-row unread-lines-row">
-      <span class="path-label">${escapeHtml(UNREAD_LINES_LABEL)}</span>
-      <code class="unread-lines-value">${escapeHtml(node.unreadLines)}</code>
+    <div class="metadata-row unread-lines-row" role="note">
+      <div class="unread-lines-header">
+        <span class="path-label">${escapeHtml(UNREAD_LINES_LABEL)}</span>
+        <code class="unread-lines-value">${escapeHtml(node.unreadLines)}</code>
+      </div>
+      ${detail ? `<p class="unread-lines-detail">${escapeHtml(detail)}</p>` : ""}
     </div>
   `;
 }

@@ -2,11 +2,11 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/LineSeparatorDirective.cs`
 - Unread Lines: 12
 - File Bytes: 605
-- Generated At: 2026-12-07T05:04:59.026Z
+- Generated At: 2026-12-08T04:51:36.812Z
 
 ## Authored
 ### Purpose

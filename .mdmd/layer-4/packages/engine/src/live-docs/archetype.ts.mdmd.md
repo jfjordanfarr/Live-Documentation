@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/archetype.ts`
-- File Bytes: 17926
-- Generated At: 2026-12-07T05:04:51.435Z
+- File Bytes: 18145
+- Generated At: 2026-12-08T04:51:32.201Z
 
 ## Authored
 ### Purpose
@@ -59,7 +59,7 @@ Each language's rule of tests, from its runner's default and its layout; the run
 
 #### `resolveArchetype` {#symbol-resolvearchetype}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L218)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L221)
 - Returns: [`LiveDocumentationArchetype`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationarchetype)
 - Parameters: `config`: [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig); `tests`: [`WorkspaceTestIndex`](./coreTypes.ts.mdmd.md#symbol-workspacetestindex)
 
@@ -71,13 +71,16 @@ Explicit `archetypeOverrides` from the configuration take precedence. Then a
 binary file is an asset, wherever it lies (`binary` is the caller's reading of
 the content, {@link isBinaryContent}); the asset extensions of discovery say
 which files are found, and the content says what they are. Then a file no
-reader read is unsupported ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no
-reader handles ({@link noReaderHandles}), or one its kind's reader found is
-none of its files (`unsupported`, the reader's own answer), before the rules
-of tests, so that a test folder's YAML is a file no reader read before it is
-a test (the cards' builder's proposal of 2026-12-03, taken as written: "the
-engine's `resolveArchetype` says it after the overrides and the binary rule
-and before the test rules; the doc carries it"). An override still decides,
+reader read whole is unsupported ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no
+reader handles ({@link noReaderHandles}), one its kind's reader found is
+none of its files, or one whose reader hit parse errors (`unreadLines`) and
+could not read some or all of its lines (`unsupported`, the caller's answer
+from analysis), before the rules
+of tests, so that a test folder's YAML or a test file with unread lines is
+marked unsupported before it is a test (the cards' builder's proposal of
+2026-12-03, extended to partly-read and whole-file parse-failed files on
+2026-12-08: "the engine's `resolveArchetype` says it after the overrides and
+the binary rule and before the test rules; the doc carries it"). An override still decides,
 since it is a person's own word for the file. Then the rule of
 tests of the file's own language decides ({@link TEST_RULES}), with the facts
 the readers report (`tests`), and within a sample root it reads the path
@@ -94,7 +97,7 @@ configuration's `sampleRoots` name it.
 - `config`: Live Documentation configuration containing archetype overrides.
 - `sourcePath`: Workspace-relative source path using forward slashes.
 - `tests`: The readers' facts of which files exist for the tests, from the first pass; absent, none is known.
-- `unsupported`: Whether the reader of the file's kind said the file is none of the files it reads; false when not known.
+- `unsupported`: Whether the reader declined the file or could not read some or all of its lines (`unreadLines`); false when not known.
 
 ##### `resolveArchetype` — Returns
 The archetype that should be reflected in the generated markdown metadata.
@@ -107,7 +110,7 @@ const archetype = resolveArchetype("packages/app/src/main.test.ts", config);
 
 #### `testOrImplementation` {#symbol-testorimplementation}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L250)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L253)
 - Parameters: `config`: [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig); `tests`: [`WorkspaceTestIndex`](./coreTypes.ts.mdmd.md#symbol-workspacetestindex)
 
 ##### `testOrImplementation` — Summary
@@ -119,7 +122,7 @@ the archetype says `unsupported` first.
 
 #### `hasMeaningfulAuthoredContent` {#symbol-hasmeaningfulauthoredcontent}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L285)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L288)
 
 ##### `hasMeaningfulAuthoredContent` — Summary
 Checks whether an authored markdown block carries information beyond the default placeholders and the note a doc of a file no reader handles starts with.
@@ -132,7 +135,7 @@ Checks whether an authored markdown block carries information beyond the default
 
 #### `matchesPathPattern` {#symbol-matchespathpattern}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L315)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L318)
 
 ##### `matchesPathPattern` — Summary
 True when a workspace-relative path matches a configuration pattern: a path

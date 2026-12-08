@@ -13,7 +13,7 @@ import type { ExplorerEntryPoint, ExplorerNodePayload, ExplorerPublicSymbol, Exp
 import { setSeamedText } from "../../dom";
 import { filePathOf, isRelatedDocId } from "../../graph-helpers";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
-import { NOT_SUPPORTED_YET, UNSUPPORTED_COUNT, unsupportedReason } from "../../panels/sources-facts";
+import { NOT_SUPPORTED_YET, parseErrorCardLabel, parseErrorDetailText, UNSUPPORTED_COUNT, unsupportedReason } from "../../panels/sources-facts";
 import type { DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, EXPLICIT_UNFOLD_DIRECT_LIMIT, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
@@ -1261,8 +1261,8 @@ function openCellsPicker(
     button.dataset.kind = "file";
     button.dataset.path = path;
     button.setAttribute("aria-label", `Pin ${displayPath}`);
-    // A file no reader read says so on hover, as its card and its search row do: its cell's kind is its archetype.
-    const unsupported = unsupportedReason({ codePath: displayPath, archetype: file?.kind });
+    // A file no reader read whole says why on hover, as its card and its search row do: its cell's kind is its archetype.
+    const unsupported = unsupportedReason({ codePath: displayPath, archetype: file?.kind, unreadLines: file?.unreadLines });
     if (unsupported) button.title = unsupported;
     const swatch = document.createElement("span");
     swatch.className = "local-cells-picker__swatch";
@@ -1491,8 +1491,11 @@ function createSymbolSection(
   const isNoSymbolKind = isAsset || isDocument;
 
   const unsupported = unsupportedReason(node);
+  const parseErrorLabel = parseErrorCardLabel(node.unreadLines);
   if (unkept > 0) {
     wrapper.appendChild(unkeptSymbols(unkept));
+  } else if (parseErrorLabel) {
+    wrapper.appendChild(parseErrorNote(parseErrorLabel, unsupported ?? parseErrorDetailText(node.unreadLines) ?? parseErrorLabel));
   } else if (unsupported) {
     wrapper.appendChild(notSupported(unsupported));
   } else if (isDocument) {
@@ -1704,6 +1707,21 @@ function notSupported(reason: string): HTMLElement {
   note.title = reason;
   note.setAttribute("aria-label", `${NOT_SUPPORTED_YET}. ${reason}`);
   note.textContent = NOT_SUPPORTED_YET;
+  return note;
+}
+
+/**
+ * What a card of a partly-read or whole-file parse-failed file says where an unread kind says "Not supported yet":
+ * a crisp parse-error line naming the exact unread lines, staying un-faded inside the receding card (local.css)
+ * while any validly parsed public symbols and Internals render underneath (2026-12-08).
+ */
+function parseErrorNote(label: string, reason: string): HTMLElement {
+  const note = document.createElement("div");
+  note.className = "node-meta local-unsupported local-parse-error";
+  note.setAttribute("role", "note");
+  note.title = reason;
+  note.setAttribute("aria-label", reason);
+  note.textContent = label;
   return note;
 }
 

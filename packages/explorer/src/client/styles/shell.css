@@ -721,8 +721,7 @@
     color: var(--text-normal);
 }
 
-.path-row,
-.unread-lines-row {
+.path-row {
     display: flex;
     align-items: baseline;
     gap: 8px;
@@ -735,11 +734,55 @@
     letter-spacing: 0.5px;
 }
 
-.path-value,
-.unread-lines-value {
+.path-value {
     color: var(--text-muted);
     font-size: 11px;
     word-break: break-all;
+}
+
+/* Parse-error callout for partly-read and whole-file parse-failed files (2026-12-08): keeps `.unread-lines-row`,
+   `.path-label` ("Unread lines:") and `.unread-lines-value` while surfacing the full parse-error explanation using
+   palette cue tokens at >= 4.5:1 AA contrast on every dark and Paper ground. */
+.unread-lines-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(var(--signal-cue-rgb), 0.48);
+    border-left: 3px solid var(--signal-cue);
+    background: rgba(var(--signal-cue-rgb), 0.10);
+    font-size: 11px;
+}
+
+.unread-lines-header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.unread-lines-row .path-label {
+    color: var(--signal-cue-text);
+    font-weight: 700;
+}
+
+.unread-lines-value {
+    color: var(--text-strong);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(var(--signal-cue-rgb), 0.14);
+    word-break: break-all;
+}
+
+.unread-lines-detail {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-normal);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

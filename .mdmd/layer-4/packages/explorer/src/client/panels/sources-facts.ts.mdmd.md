@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-facts.ts`
-- File Bytes: 19750
-- Generated At: 2026-12-07T05:04:52.923Z
+- File Bytes: 22437
+- Generated At: 2026-12-08T04:51:32.997Z
 
 ## Authored
 ### Purpose
@@ -166,23 +166,37 @@ tool, to the owner's taste (2026-12-03, by root): the fault is the tool's, not t
 The Display switch that draws or takes away, in the 2D map, the unsupported files no pin holds and no link joins;
 taken away, they are counted in their folder's cells.
 
+#### `parseErrorCardLabel` {#symbol-parseerrorcardlabel}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L365)
+
+##### `parseErrorCardLabel` — Summary
+Concise visible parse-error label for a 2D card whose reader hit parse errors (`unreadLines`):
+e.g. `"Parse error · line 12"` or `"Parse error · lines 1-3 (the whole file)"`; null when read whole.
+
+#### `parseErrorDetailText` {#symbol-parseerrordetailtext}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L378)
+
+##### `parseErrorDetailText` — Summary
+Plain-English parse-error explanation shared by 2D card tooltips/ARIA, Search tooltips/ARIA, and the Detail Panel:
+distinguishes whole-file parse failures from partly-read files and uses singular/plural `line`/`lines`.
+
 #### `unsupportedReason` {#symbol-unsupportedreason}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L341)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L395)
 
 ##### `unsupportedReason` — Summary
-Whether a reader read a file, and when none did, why, in words: null for a file a reader read (or an image, a font or
-a recording, which hold nothing for one), otherwise the kind no reader reads yet: "Live Documentation cannot read .yml
-files yet." The one answer for every surface that asks (the card, the cells, the search and the walk above), taken
-from the file's doc, whose archetype says `unsupported` ({@link isUnsupported}), never from its path (2026-12-04; until
-then each surface asked the engine's rule of extensions, which a plain XML schema, an `.xsd` the reader of typed
-DataSets reads nothing of, answered wrongly). The kind is named by the file's extension, or by its name for a file
-without one; where a reader reads other files of that extension, the sentence says "this kind of" it: "Live
-Documentation cannot read this kind of .xsd file yet."
+Whether a reader read a file whole, and when it did not, why, in words: null for a file read whole (or an image,
+font or recording, which hold nothing for one); a parse-error explanation when the doc carries `unreadLines`;
+otherwise the kind no reader reads yet: `"Live Documentation cannot read .yml files yet."` or
+`"Live Documentation cannot read this kind of .xsd file yet."`. The one answer for every surface that asks
+(the card, hidden-cell pickers, Search and Detail Panel), taken from the file's doc (`archetype: "unsupported"`
+via {@link isUnsupported}, plus `unreadLines` when present), never guessed from its path alone.
 
 #### `leftOutWords` {#symbol-leftoutwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L355)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L418)
 
 ##### `leftOutWords` — Summary
 The words for a count of connections to files the scan left out, which the file's reader and Knowledge Sources say
@@ -191,7 +205,7 @@ the owner, 2026-12-03).
 
 #### `scanLeftOutWords` {#symbol-scanleftoutwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L365)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L428)
 
 ##### `scanLeftOutWords` — Summary
 The words for one entry of a scan's own record of what it left out (`ScanHead.leftOut`), with the row it stands in:
@@ -201,7 +215,7 @@ reasons: "leave-out list", "version control", "own output", each optionally foll
 
 #### `symbolCount` {#symbol-symbolcount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L379)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L442)
 
 ##### `symbolCount` — Summary
 How many symbols a list of files' classes holds in all.
@@ -212,6 +226,7 @@ How many symbols a list of files' classes holds in all.
 - [`liveDocumentationConfig.hasReader`](../../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-hasreader)
 - [`liveDocumentationConfig.isUnsupported`](../../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isunsupported)
 - [`document.Entry`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-entry) (type-only)
+- [`document.LineSpan`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-linespan) (type-only)
 - [`document.NOT_READ`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-not_read)
 - [`document.PARTLY_READ`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-partly_read)
 - [`document.entryWords`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-entrywords)

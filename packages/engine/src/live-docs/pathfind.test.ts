@@ -149,13 +149,20 @@ describe("reachability", () => {
   });
 
   it("lists a file its reader read none of apart, as not read, neither partly read nor unsupported (2026-12-04)", () => {
-    const whole = graphOf({ "main.ts": [], "broken.json": [], "Proxy.cs": [] });
-    whole.files["main.ts"].entries = [{ reason: "program" }];
-    whole.files["broken.json"].unreadLines = [{ from: 1, to: 3 }];
-    whole.files["broken.json"].unreadWhole = true;
-    whole.files["Proxy.cs"].unreadLines = [{ from: 4, to: 9 }];
-    const result = reachability(whole);
-    expect([result.notRead, result.partlyRead, result.unsupported, result.unreachable]).toEqual([["broken.json"], ["Proxy.cs"], [], []]);
+    // Covers both legacy graphs (implementation archetype) and current graphs (unsupported archetype + unreadLines).
+    for (const unreadArchetype of ["implementation", "unsupported"] as const) {
+      const whole = graphOf({ "main.ts": [], "broken.json": [], "Proxy.cs": [], "deploy.sh": [], "dead.ts": [] });
+      whole.files["main.ts"].entries = [{ reason: "program" }];
+      whole.files["broken.json"].archetype = unreadArchetype;
+      whole.files["broken.json"].unreadLines = [{ from: 1, to: 3 }];
+      whole.files["broken.json"].unreadWhole = true;
+      whole.files["Proxy.cs"].archetype = unreadArchetype;
+      whole.files["Proxy.cs"].unreadLines = [{ from: 4, to: 9 }];
+      whole.files["deploy.sh"].archetype = "unsupported";
+      const result = reachability(whole);
+      expect([result.notRead, result.partlyRead, result.unsupported, result.unreachable], unreadArchetype)
+        .toEqual([["broken.json"], ["Proxy.cs"], ["deploy.sh"], ["dead.ts"]]);
+    }
   });
 
   it("holds the walk at the depth limit", () => {

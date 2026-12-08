@@ -361,6 +361,28 @@ span.local-disclosure { cursor: default; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::before,
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::after { opacity: 0.33; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within):not(.selected) { border-color: color-mix(in srgb, var(--line-border) 45%, transparent); background: color-mix(in srgb, var(--ground-card) 45%, transparent); }
+/* Partly-read and whole-file parse-error note on a 2D card (2026-12-08): carries `.local-unsupported` so it stays at
+   full opacity while the rest of the card recedes, and `.node-meta` so middle/far/overview looks hide it cleanly;
+   `contain: inline-size` keeps card width and layout-lab geometry unchanged even on long line-span lists. */
+.node-meta.local-unsupported.local-parse-error {
+    contain: inline-size;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 3px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(var(--signal-cue-rgb), 0.48);
+    border-left: 2.5px solid var(--signal-cue);
+    background: rgba(var(--signal-cue-rgb), 0.12);
+    color: var(--signal-cue-text);
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
+    border-color: rgba(var(--signal-cue-rgb), 0.52);
+    background: rgba(var(--signal-cue-rgb), 0.10);
+}
 /* Hand-authored documentation cards (2026-12-06): styled strictly via the palette's kind.document and hasDocs tokens
    with an inset edge stripe (preserving 1 px uniform border width for layout-lab card geometry) and a quiet Document label. */
 .node-card.local-file-document {

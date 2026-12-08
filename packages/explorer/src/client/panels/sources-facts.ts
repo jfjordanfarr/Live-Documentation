@@ -19,7 +19,7 @@
  */
 
 import { hasReader, isUnsupported } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { entryWords, lineSpansWords, type Entry } from "@live-documentation/engine/live-docs/document";
+import { entryWords, lineSpansWords, type Entry, type LineSpan } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { leftUnlinkedByReason, type LeftUnlinkedReason } from "@live-documentation/engine/live-docs/leftUnlinked";
@@ -328,18 +328,81 @@ export const UNSUPPORTED_SENTENCE = (kind: string): string => `Live Documentatio
  */
 export const SHOW_UNSUPPORTED_FILES = "Show Unsupported Files";
 
+/** The suffix `unreadLinesWords` appends when a reader read none of a file. */
+const WHOLE_FILE_SUFFIX = " (the whole file)";
+
+/** Normalized unread-line summary shared by 2D cards, Search tooltips, and the Detail Panel. */
+interface UnreadSummary {
+  spansText: string;
+  singleLine: boolean;
+  whole: boolean;
+}
+
+/** Normalizes either a preformatted `ExplorerNodePayload.unreadLines` string or structured `LineSpan[]` + `unreadWhole`. */
+function parseUnreadSummary(unreadLines: string | readonly LineSpan[] | undefined, unreadWhole?: boolean): UnreadSummary | null {
+  if (!unreadLines) return null;
+  if (typeof unreadLines === "string") {
+    const trimmed = unreadLines.trim();
+    if (!trimmed) return null;
+    const hasWholeSuffix = trimmed.endsWith(WHOLE_FILE_SUFFIX);
+    const whole = unreadWhole === true || hasWholeSuffix;
+    const spansText = hasWholeSuffix ? trimmed.slice(0, -WHOLE_FILE_SUFFIX.length).trim() : trimmed;
+    if (!spansText) return null;
+    return { spansText, singleLine: /^[1-9]\d*$/u.test(spansText), whole };
+  }
+  if (unreadLines.length === 0) return null;
+  return {
+    spansText: lineSpansWords(unreadLines),
+    singleLine: unreadLines.length === 1 && unreadLines[0].from === unreadLines[0].to,
+    whole: unreadWhole === true
+  };
+}
+
 /**
- * Whether a reader read a file, and when none did, why, in words: null for a file a reader read (or an image, a font or
- * a recording, which hold nothing for one), otherwise the kind no reader reads yet: "Live Documentation cannot read .yml
- * files yet." The one answer for every surface that asks (the card, the cells, the search and the walk above), taken
- * from the file's doc, whose archetype says `unsupported` ({@link isUnsupported}), never from its path (2026-12-04; until
- * then each surface asked the engine's rule of extensions, which a plain XML schema, an `.xsd` the reader of typed
- * DataSets reads nothing of, answered wrongly). The kind is named by the file's extension, or by its name for a file
- * without one; where a reader reads other files of that extension, the sentence says "this kind of" it: "Live
- * Documentation cannot read this kind of .xsd file yet."
+ * Concise visible parse-error label for a 2D card whose reader hit parse errors (`unreadLines`):
+ * e.g. `"Parse error · line 12"` or `"Parse error · lines 1-3 (the whole file)"`; null when read whole.
  */
-export function unsupportedReason(file: { readonly codePath: string; readonly archetype?: string } | undefined): string | null {
+export function parseErrorCardLabel(unreadLines: string | readonly LineSpan[] | undefined, unreadWhole?: boolean): string | null {
+  const summary = parseUnreadSummary(unreadLines, unreadWhole);
+  if (!summary) return null;
+  const noun = summary.singleLine ? "line" : "lines";
+  return summary.whole
+    ? `Parse error · ${noun} ${summary.spansText}${WHOLE_FILE_SUFFIX}`
+    : `Parse error · ${noun} ${summary.spansText}`;
+}
+
+/**
+ * Plain-English parse-error explanation shared by 2D card tooltips/ARIA, Search tooltips/ARIA, and the Detail Panel:
+ * distinguishes whole-file parse failures from partly-read files and uses singular/plural `line`/`lines`.
+ */
+export function parseErrorDetailText(unreadLines: string | readonly LineSpan[] | undefined, unreadWhole?: boolean): string | null {
+  const summary = parseUnreadSummary(unreadLines, unreadWhole);
+  if (!summary) return null;
+  const noun = summary.singleLine ? "line" : "lines";
+  return summary.whole
+    ? `Parse error: Live Documentation could not read ${noun} ${summary.spansText}${WHOLE_FILE_SUFFIX}.`
+    : `Parse error on ${noun} ${summary.spansText}: symbols and connections from unread lines may be missing.`;
+}
+
+/**
+ * Whether a reader read a file whole, and when it did not, why, in words: null for a file read whole (or an image,
+ * font or recording, which hold nothing for one); a parse-error explanation when the doc carries `unreadLines`;
+ * otherwise the kind no reader reads yet: `"Live Documentation cannot read .yml files yet."` or
+ * `"Live Documentation cannot read this kind of .xsd file yet."`. The one answer for every surface that asks
+ * (the card, hidden-cell pickers, Search and Detail Panel), taken from the file's doc (`archetype: "unsupported"`
+ * via {@link isUnsupported}, plus `unreadLines` when present), never guessed from its path alone.
+ */
+export function unsupportedReason(
+  file: {
+    readonly codePath: string;
+    readonly archetype?: string;
+    readonly unreadLines?: string | readonly LineSpan[];
+    readonly unreadWhole?: boolean;
+  } | undefined
+): string | null {
   if (!file || !isUnsupported(file)) return null;
+  const parseError = parseErrorDetailText(file.unreadLines, file.unreadWhole);
+  if (parseError !== null) return parseError;
   const name = file.codePath.slice(file.codePath.lastIndexOf("/") + 1);
   const dot = name.lastIndexOf(".");
   const extension = dot > 0 ? name.slice(dot).toLowerCase() : "";

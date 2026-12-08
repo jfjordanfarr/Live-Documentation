@@ -574,7 +574,10 @@ export function exploreBranches(
     const kind = rawKind === "related-doc" ? "document" : rawKind;
     const displayPath = filePathOf(file);
     const name = displayPath.slice(displayPath.lastIndexOf("/") + 1);
-    if (kind === UNSUPPORTED_KIND) return { name, kind };
+    if (kind === UNSUPPORTED_KIND) {
+      const unreadLines = byId.get(file)?.unreadLines;
+      return unreadLines ? { name, kind, unreadLines } : { name, kind };
+    }
     const marble = fileShares(file, kind, counts);
     return { name, kind, ...(marble.offers || marble.uses ? { marble } : null) };
   };

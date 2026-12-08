@@ -12,7 +12,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { parseLiveDoc } from "@live-documentation/engine/live-docs/document";
+import { parseLiveDoc, UNSUPPORTED_NOTE } from "@live-documentation/engine/live-docs/document";
 import { readScan } from "@live-documentation/stored-form";
 
 import { generateLiveDocs } from "./generator";
@@ -37,11 +37,21 @@ describe("a file whose reader could not read some of its lines", () => {
 
     expect(result.unreadLines).toEqual([{ sourcePath: "LoggingEvent.cs", lines: [{ from: 2, to: 2 }] }]);
     const doc = readFileSync(path.join(workspace, ".live-documentation", "source", "LoggingEvent.cs.md"), "utf8");
+    expect(doc).toContain("- Archetype: unsupported\n");
     expect(doc).toContain("- Unread Lines: 2\n");
-    expect(parseLiveDoc(doc).unreadLines).toEqual([{ from: 2, to: 2 }]);
-    expect(readFileSync(path.join(workspace, ".live-documentation", "source", "Level.cs.md"), "utf8")).not.toContain("Unread Lines");
+    expect(doc).not.toContain(UNSUPPORTED_NOTE);
+    const parsed = parseLiveDoc(doc);
+    expect(parsed.archetype).toBe("unsupported");
+    expect(parsed.unreadLines).toEqual([{ from: 2, to: 2 }]);
+    expect(parsed.symbols.map((symbol) => symbol.name)).toContain("LoggingEvent");
+    const wholeDoc = readFileSync(path.join(workspace, ".live-documentation", "source", "Level.cs.md"), "utf8");
+    expect(wholeDoc).toContain("- Archetype: implementation\n");
+    expect(wholeDoc).not.toContain("Unread Lines");
     const read = await readScan(result.storedFormBytes!);
     if (!read.ok) throw new Error(read.reason);
-    expect(read.value.files.map((file) => [file.codePath, file.unreadLines])).toEqual([["Level.cs", undefined], ["LoggingEvent.cs", [{ from: 2, to: 2 }]]]);
+    expect(read.value.files.map((file) => [file.codePath, file.archetype, file.unreadLines])).toEqual([
+      ["Level.cs", "implementation", undefined],
+      ["LoggingEvent.cs", "unsupported", [{ from: 2, to: 2 }]]
+    ]);
   });
 });

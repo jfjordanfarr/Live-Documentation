@@ -2,12 +2,12 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: test
+- Archetype: unsupported
 - Code Path: `tests/integration/fixtures/powershell-wires/tests/Tools.Tests.ps1`
 - Entry: program
 - Unread Lines: 2
 - File Bytes: 668
-- Generated At: 2026-12-07T05:04:58.177Z
+- Generated At: 2026-12-08T04:51:36.351Z
 
 ## Authored
 ### Purpose

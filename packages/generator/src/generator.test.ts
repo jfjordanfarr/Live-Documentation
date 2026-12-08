@@ -268,12 +268,14 @@ describe("generateLiveDocs and files no reader handles", () => {
     expect(await archetypeOf("logo.png")).toBe("asset");
   });
 
-  it("says a file its reader read none of, after its unread lines, as a fact apart from a kind no reader reads", async () => {
+  it("classifies a file its reader read none of as unsupported with unreadWhole, without the no-reader authored note", async () => {
     await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
     const doc = await fs.readFile(docOf("settings/broken.json"), "utf8");
-    expect(doc).toContain("- Archetype: implementation\n");
+    expect(doc).toContain("- Archetype: unsupported\n");
     expect(doc).toContain("- Unread Lines: 1-3 (the whole file)\n");
-    expect(parseLiveDoc(doc)).toMatchObject({ unreadLines: [{ from: 1, to: 3 }], unreadWhole: true });
+    expect(await notesOf("settings/broken.json")).toContain("_Pending notes_");
+    expect(await notesOf("settings/broken.json")).not.toContain(UNSUPPORTED_NOTE);
+    expect(parseLiveDoc(doc)).toMatchObject({ archetype: "unsupported", unreadLines: [{ from: 1, to: 3 }], unreadWhole: true });
   });
 
   it("writes the note once, so that what an author makes of it stays", async () => {

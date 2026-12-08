@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import type { ExplorerNodePayload } from "../../../shared/types";
 import {
   createJoinedCounts,
+  createNodeCard,
   describeJoinedCounts,
   formatOpeningBadge,
   formatRuntimeEntryBadge,
   isSymbolDoorway,
-  partitionRuntimeEntries
+  partitionRuntimeEntries,
+  type CardContext
 } from "./card-factory";
 
 describe("doorway symbol predicate and badge formatting", () => {
@@ -184,5 +187,166 @@ describe("folder connected-files wording", () => {
     } finally {
       (globalThis as unknown as { document: Document }).document = prev;
     }
+  });
+});
+
+describe("unsupported and partly-read 2D card rendering", () => {
+  class FakeDomElement {
+    className = "";
+    type = "";
+    title = "";
+    innerHTML = "";
+    tabIndex = 0;
+    dataset: Record<string, string> = {};
+    children: Array<FakeDomElement | string> = [];
+    attrs = new Map<string, string>();
+    constructor(public tagName: string) {}
+    get classList() {
+      const classes = (): string[] => this.className.split(/\s+/u).filter(Boolean);
+      const write = (list: string[]): void => { this.className = list.join(" "); };
+      return {
+        add: (...names: string[]) => {
+          const set = new Set(classes());
+          for (const n of names) set.add(n);
+          write([...set]);
+        },
+        toggle: (name: string, force?: boolean) => {
+          const set = new Set(classes());
+          const on = force ?? !set.has(name);
+          if (on) set.add(name);
+          else set.delete(name);
+          write([...set]);
+          return on;
+        },
+        contains: (name: string) => classes().includes(name)
+      };
+    }
+    setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
+    getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+    append(...nodes: Array<FakeDomElement | string>): void { this.children.push(...nodes); }
+    replaceChildren(...nodes: Array<FakeDomElement | string>): void { this.children = [...nodes]; }
+    appendChild<T extends FakeDomElement | string>(node: T): T { this.children.push(node); return node; }
+    addEventListener(): void {}
+    get textContent(): string {
+      return this.children.map(child => (typeof child === "string" ? child : child.textContent)).join("");
+    }
+    set textContent(value: string) { this.children = [value]; }
+    findAll(predicate: (el: FakeDomElement) => boolean): FakeDomElement[] {
+      const out: FakeDomElement[] = [];
+      if (predicate(this)) out.push(this);
+      for (const child of this.children) {
+        if (child instanceof FakeDomElement) out.push(...child.findAll(predicate));
+      }
+      return out;
+    }
+  }
+
+  function buildCard(node: ExplorerNodePayload): FakeDomElement {
+    const prev = globalThis.document;
+    (globalThis as unknown as {
+      document: { createElement(tag: string): FakeDomElement; createTextNode(text: string): string };
+    }).document = {
+      createElement: (tag: string) => new FakeDomElement(tag),
+      createTextNode: (text: string) => text
+    };
+    const context: CardContext = {
+      presentation: () => ({
+        subject: false,
+        retained: false,
+        filePinned: false,
+        expanded: false,
+        showTests: false,
+        symbolOrder: "appearance",
+        testBacking: [],
+        docBacking: [],
+        isPinned: () => false,
+        isDirectlyPinned: () => false
+      }),
+      registerAnchor: () => {},
+      closeNode: () => {},
+      unpinNode: () => {},
+      openDirectory: () => {},
+      recenterNode: () => {},
+      togglePinnedSymbol: () => {},
+      inspectNode: () => {},
+      readNode: () => {},
+      showNodeActions: () => {},
+      showDirectoryActions: () => {},
+      highlightSymbolConnections: () => {},
+      clearSymbolHighlight: () => {},
+      focusTypeTarget: () => {}
+    };
+    try {
+      return createNodeCard(context, node, "center") as unknown as FakeDomElement;
+    } finally {
+      (globalThis as unknown as { document: Document }).document = prev;
+    }
+  }
+
+  const baseNode = (overrides: Partial<ExplorerNodePayload>): ExplorerNodePayload => ({
+    id: "App/LineSeparatorDirective.cs",
+    name: "LineSeparatorDirective.cs",
+    codePath: "App/LineSeparatorDirective.cs",
+    codeRelativePath: "App/LineSeparatorDirective.cs",
+    docPath: ".mdmd/layer-4/App/LineSeparatorDirective.cs.mdmd.md",
+    docRelativePath: ".mdmd/layer-4/App/LineSeparatorDirective.cs.mdmd.md",
+    archetype: "unsupported",
+    dependencies: [],
+    dependents: [],
+    missingDependencies: [],
+    publicSymbols: [],
+    ...overrides
+  });
+
+  it("renders a crisp parse-error note while preserving validly parsed symbols and Internals on partly-read cards", () => {
+    const card = buildCard(baseNode({
+      unreadLines: "12",
+      publicSymbols: ["LineSeparatorDirective", "Run"]
+    }));
+    expect(card.classList.contains("local-file-unsupported")).toBe(true);
+    const notes = card.findAll(el => el.classList.contains("local-unsupported"));
+    expect(notes).toHaveLength(1);
+    expect(notes[0].classList.contains("local-parse-error")).toBe(true);
+    expect(notes[0].getAttribute("role")).toBe("note");
+    expect(notes[0].textContent).toBe("Parse error · line 12");
+    expect(notes[0].title).toBe("Parse error on line 12: symbols and connections from unread lines may be missing.");
+    expect(notes[0].getAttribute("aria-label")).toBe(notes[0].title);
+    expect(card.textContent).not.toContain("Not supported yet");
+    expect(card.textContent).not.toContain("No public symbols");
+    const rows = card.findAll(el => el.classList.contains("symbol-row")).map(el => el.dataset.symbol);
+    expect(rows).toEqual(["LineSeparatorDirective", "Run", "__internals__"]);
+  });
+
+  it("renders a whole-file parse-error note without Not supported yet or No public symbols", () => {
+    const card = buildCard(baseNode({
+      id: "settings/broken.json",
+      name: "broken.json",
+      codePath: "settings/broken.json",
+      codeRelativePath: "settings/broken.json",
+      unreadLines: "1-3 (the whole file)"
+    }));
+    expect(card.classList.contains("local-file-unsupported")).toBe(true);
+    const notes = card.findAll(el => el.classList.contains("local-parse-error"));
+    expect(notes).toHaveLength(1);
+    expect(notes[0].textContent).toBe("Parse error · lines 1-3 (the whole file)");
+    expect(notes[0].title).toBe("Parse error: Live Documentation could not read lines 1-3 (the whole file).");
+    expect(card.textContent).not.toContain("Not supported yet");
+    expect(card.textContent).not.toContain("No public symbols");
+  });
+
+  it("keeps plain Not supported yet wording for files with no reader", () => {
+    const card = buildCard(baseNode({
+      id: ".github/workflows/ci.yml",
+      name: "ci.yml",
+      codePath: ".github/workflows/ci.yml",
+      codeRelativePath: ".github/workflows/ci.yml"
+    }));
+    expect(card.classList.contains("local-file-unsupported")).toBe(true);
+    const notes = card.findAll(el => el.classList.contains("local-unsupported"));
+    expect(notes).toHaveLength(1);
+    expect(notes[0].classList.contains("local-parse-error")).toBe(false);
+    expect(notes[0].textContent).toBe("Not supported yet");
+    expect(notes[0].title).toBe("Live Documentation cannot read .yml files yet.");
+    expect(notes[0].getAttribute("aria-label")).toBe("Not supported yet. Live Documentation cannot read .yml files yet.");
   });
 });

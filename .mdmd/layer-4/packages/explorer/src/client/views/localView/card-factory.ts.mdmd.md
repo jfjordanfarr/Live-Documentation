@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- File Bytes: 93201
-- Generated At: 2026-12-08T04:17:15.003Z
+- File Bytes: 94171
+- Generated At: 2026-12-08T04:51:33.899Z
 
 ## Authored
 ### Purpose
@@ -294,6 +294,8 @@ while keeping open air outside the cluster free for the directory handle beneath
 - [`palette.MASK_KEEP`](../../palette.ts.mdmd.md#symbol-mask_keep)
 - [`sources-facts.NOT_SUPPORTED_YET`](../../panels/sources-facts.ts.mdmd.md#symbol-not_supported_yet)
 - [`sources-facts.UNSUPPORTED_COUNT`](../../panels/sources-facts.ts.mdmd.md#symbol-unsupported_count)
+- [`sources-facts.parseErrorCardLabel`](../../panels/sources-facts.ts.mdmd.md#symbol-parseerrorcardlabel)
+- [`sources-facts.parseErrorDetailText`](../../panels/sources-facts.ts.mdmd.md#symbol-parseerrordetailtext)
 - [`sources-facts.unsupportedReason`](../../panels/sources-facts.ts.mdmd.md#symbol-unsupportedreason)
 - [`types.DocBackingEntry`](../../types.ts.mdmd.md#symbol-docbackingentry) (type-only)
 - [`types.SymbolOrder`](../../types.ts.mdmd.md#symbol-symbolorder) (type-only)

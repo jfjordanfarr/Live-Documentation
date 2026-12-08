@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { renderSymbolBlocks, type SymbolBlock } from "@live-documentation/engine/live-docs/document";
 
-import { inspectedSymbolHtml } from "./detailPanel";
+import { inspectedSymbolHtml, unreadLinesRow } from "./detailPanel";
 import { renderMarkdown } from "./markdown";
 
 const link = (href: string, text: string): string => `<a data-href="${href}">${text}</a>`;
@@ -58,5 +58,34 @@ describe("the inspected symbol in the reader", () => {
     expect(html).toContain("Opening: <code>GET alive</code> (route)");
     expect(html).toContain("Opening: <code>HEAD alive</code> (route)");
     expect(html).toContain("Contract: <code>{urn:example}IHealth</code> (service-contract)");
+  });
+});
+
+describe("the unread-lines parse-error callout in the detail panel", () => {
+  it("renders nothing for files read whole", () => {
+    expect(unreadLinesRow({ codePath: "src/app.ts", archetype: "implementation" })).toBe("");
+  });
+
+  it("renders a parse-error callout with line spans and truthful explanation for partly-read files", () => {
+    const html = unreadLinesRow({
+      codePath: "App/Procedures/LineSeparatorDirective.cs",
+      archetype: "unsupported",
+      unreadLines: "12"
+    });
+    expect(html).toContain('class="metadata-row unread-lines-row"');
+    expect(html).toContain('<span class="path-label">Unread lines:</span>');
+    expect(html).toContain('<code class="unread-lines-value">12</code>');
+    expect(html).toContain("Parse error on line 12: symbols and connections from unread lines may be missing.");
+  });
+
+  it("renders whole-file parse failures without falsely claiming no reader exists", () => {
+    const html = unreadLinesRow({
+      codePath: "settings/broken.json",
+      archetype: "unsupported",
+      unreadLines: "1-3 (the whole file)"
+    });
+    expect(html).toContain('<code class="unread-lines-value">1-3 (the whole file)</code>');
+    expect(html).toContain("Parse error: Live Documentation could not read lines 1-3 (the whole file).");
+    expect(html).not.toContain("cannot read this kind");
   });
 });

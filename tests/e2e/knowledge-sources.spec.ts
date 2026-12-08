@@ -53,14 +53,14 @@ const TEXT = [
 interface IndexEntry { reason: string }
 interface IndexFile { codePath: string; archetype?: string; entries: IndexEntry[]; inbound: string[]; outbound: string[]; symbols: { name: string; slug?: string }[]; edges: { to?: string; toSymbol?: string }[]; unreadLines?: { from: number; to: number }[]; unreadWhole?: true }
 
-/** Whether a file's doc says no reader read it: its archetype, written here again. */
-const unsupported = (file: IndexFile): boolean => file.archetype === "unsupported";
-
 /** Whether a file's doc says its reader could not read some of its lines: partly read, neither reached nor unreachable (2026-12-04). */
-const partly = (file: IndexFile): boolean => !unsupported(file) && (file.unreadLines?.length ?? 0) > 0 && file.unreadWhole !== true;
+const partly = (file: IndexFile): boolean => (file.unreadLines?.length ?? 0) > 0 && file.unreadWhole !== true;
 
 /** Whether a file's doc says its reader read none of it: not read, apart from the partly read (2026-12-04). */
-const notRead = (file: IndexFile): boolean => !unsupported(file) && (file.unreadLines?.length ?? 0) > 0 && file.unreadWhole === true;
+const notRead = (file: IndexFile): boolean => (file.unreadLines?.length ?? 0) > 0 && file.unreadWhole === true;
+
+/** Whether a file's doc says no reader read it (excluding partly-read / whole-unread files partitioned above). */
+const unsupported = (file: IndexFile): boolean => file.archetype === "unsupported" && (file.unreadLines?.length ?? 0) === 0;
 
 /** A file's unread lines in words, written here again: each run as its first and last line joined by a hyphen, or the one line. */
 const linesWords = (file: IndexFile): string => (file.unreadLines ?? []).map(run => (run.from === run.to ? `${run.from}` : `${run.from}-${run.to}`)).join(", ");
@@ -264,8 +264,10 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
       const partlyFile = expected.partlyRead[0];
       await unreachable.locator(`[data-list="partly-read"] .sources-file[data-node-id="${partlyFile.codePath}"]`).click();
       await expect(page.locator("#detail-body .path-value")).toHaveText(partlyFile.codePath);
+      await expect(page.locator("#detail-body .archetype-label")).toHaveText("unsupported");
       await expect(page.locator("#detail-body .unread-lines-row .path-label")).toHaveText("Unread lines:");
       await expect(page.locator("#detail-body .unread-lines-value")).toHaveText(linesWords(partlyFile));
+      await expect(page.locator("#detail-body .unread-lines-detail")).toContainText("Parse error on ");
     }
   });
 

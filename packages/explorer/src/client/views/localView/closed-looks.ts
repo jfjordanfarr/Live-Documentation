@@ -19,7 +19,7 @@
  * A file as a cell stands for it: its own name, which the cell says on hover, its kind (its archetype, as the 3D map
  * colours a file), and its marble's two shares (2026-11-17), which tint the cell where the marbles are drawn.
  */
-export interface ClosedFile { name: string; kind: string; marble?: CellMarble; /** Under the hub trial, joined to the pins: its cell is told from the rest, which fade. */ joined?: boolean }
+export interface ClosedFile { name: string; kind: string; marble?: CellMarble; /** Under the hub trial, joined to the pins: its cell is told from the rest, which fade. */ joined?: boolean; /** Preformatted unread-line summary carried from the node payload so picker tooltips name parse errors honestly. */ unreadLines?: string }
 
 /** A marble's two shares as a cell carries them: the offering colour's and the using colour's. */
 export interface CellMarble { offers: number; uses: number }

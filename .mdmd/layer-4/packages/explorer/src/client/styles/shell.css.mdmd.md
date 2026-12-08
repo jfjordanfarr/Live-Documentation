@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/shell.css`
-- File Bytes: 48856
-- Generated At: 2026-12-07T05:04:53.264Z
+- File Bytes: 49992
+- Generated At: 2026-12-08T04:51:33.201Z
 
 ## Authored
 ### Purpose

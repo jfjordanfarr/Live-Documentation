@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.test.ts`
-- File Bytes: 7668
-- Generated At: 2026-12-08T04:17:14.977Z
+- File Bytes: 14612
+- Generated At: 2026-12-08T04:57:02.311Z
 
 ## Authored
 ### Purpose
@@ -22,11 +22,14 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`card-factory.CardContext`](./card-factory.ts.mdmd.md#symbol-cardcontext) (type-only)
 - [`card-factory.createJoinedCounts`](./card-factory.ts.mdmd.md#symbol-createjoinedcounts)
+- [`card-factory.createNodeCard`](./card-factory.ts.mdmd.md#symbol-createnodecard)
 - [`card-factory.describeJoinedCounts`](./card-factory.ts.mdmd.md#symbol-describejoinedcounts)
 - [`card-factory.formatOpeningBadge`](./card-factory.ts.mdmd.md#symbol-formatopeningbadge)
 - [`card-factory.formatRuntimeEntryBadge`](./card-factory.ts.mdmd.md#symbol-formatruntimeentrybadge)
 - [`card-factory.isSymbolDoorway`](./card-factory.ts.mdmd.md#symbol-issymboldoorway)
 - [`card-factory.partitionRuntimeEntries`](./card-factory.ts.mdmd.md#symbol-partitionruntimeentries)
+- [`types.ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

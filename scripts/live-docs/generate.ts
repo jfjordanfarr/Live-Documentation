@@ -212,15 +212,19 @@ function usage(): string {
 
 /**
  * The kinds of the unsupported files among `records`, those whose doc's archetype says no reader read them
- * ({@link isUnsupported}), with how many of each, most first: so that a person learns what the map does not cover,
+ * ({@link isUnsupported}) excluding files with `unreadLines` (which are reported apart under `Partly read` /
+ * `Not read`), with how many of each, most first: so that a person learns what the map does not cover,
  * where each such doc says it only for itself. A kind is the extension, of any case, as first spelled
  * (`.SqlDataProvider`), or the whole name of a file without one (`Dockerfile`, `.gitignore`). Pictures, fonts and
  * recordings are not among them: they hold nothing a reader could find.
  */
-function unsupportedKinds(records: LiveDocGeneratorResult["files"]): Array<{ kind: string; count: number }> {
+function unsupportedKinds(
+  records: LiveDocGeneratorResult["files"],
+  withUnreadLines: ReadonlySet<string> = new Set()
+): Array<{ kind: string; count: number }> {
   const kinds = new Map<string, { kind: string; count: number }>();
   for (const { sourcePath, archetype } of records) {
-    if (!isUnsupported({ archetype })) {
+    if (!isUnsupported({ archetype }) || withUnreadLines.has(sourcePath)) {
       continue;
     }
     const name = sourcePath.slice(sourcePath.lastIndexOf("/") + 1);
@@ -403,7 +407,11 @@ async function main(): Promise<void> {
     console.log(`[live-docs] ${deleteVerb} ${deletedLayer4Docs.length} Live Doc(s): ${listed.join(", ")}${suffix}`);
   }
 
-  const unsupported = unsupportedKinds(layer4Result.files.filter((record) => record.change !== "skipped"));
+  const unreadPaths = new Set(layer4Result.unreadLines.map(({ sourcePath }) => sourcePath));
+  const unsupported = unsupportedKinds(
+    layer4Result.files.filter((record) => record.change !== "skipped"),
+    unreadPaths
+  );
   if (unsupported.length > 0) {
     console.log(`[live-docs] Unsupported, so their docs hold no symbols or links: ${unsupported.map(({ kind, count }) => `${count} ${kind}`).join(", ")}.`);
   }

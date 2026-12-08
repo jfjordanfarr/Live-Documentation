@@ -196,21 +196,24 @@ export interface Reachability {
   /** The files of the graph that no path from a start reaches, in path order, but for those not read whole. */
   unreachable: string[];
   /**
-   * The files no path from a start reaches that no reader read, their docs'
-   * archetype `unsupported` ({@link isUnsupported}), in path order: whatever
-   * wires them is unknown, so they are neither reached nor unreachable.
+   * The files no path from a start reaches that no reader read (their docs'
+   * archetype `unsupported` via {@link isUnsupported} with no `unreadLines`),
+   * in path order: whatever wires them is unknown, so they are neither reached
+   * nor unreachable. Mutually exclusive with `partlyRead` and `notRead`.
    */
   unsupported: string[];
   /**
    * The files no path from a start reaches whose reader could not read some of
-   * their lines (`unreadLines`), in path order: an unread line may declare what
-   * another file uses, so they too are neither reached nor unreachable (since
-   * 2026-12-04). Apart from `unsupported`, which no reader read, and from `notRead`.
+   * their lines (`unreadLines` without `unreadWhole`), in path order: an unread
+   * line may declare what another file uses, so they too are neither reached nor
+   * unreachable (since 2026-12-04). Checked before `isUnsupported` so partly-read
+   * files carrying `archetype: "unsupported"` partition cleanly without double-counting.
    */
   partlyRead: string[];
   /**
-   * The files no path from a start reaches whose reader read none of their lines (`unreadWhole`), in path order: of a
-   * kind a reader reads, so not unsupported, and read not at all, so not partly read (2026-12-04).
+   * The files no path from a start reaches whose reader read none of their lines
+   * (`unreadLines` with `unreadWhole`), in path order: checked before `isUnsupported`
+   * so whole-file parse failures partition apart from `partlyRead` and `unsupported`.
    */
   notRead: string[];
   /** The files that only a path from a test reaches, in path order; empty when the starts were given. */
@@ -246,10 +249,10 @@ export function reachability(
   const reached = [...fromAll].map(([codePath, hops]) => ({ codePath, hops })).sort((a, b) => a.hops - b.hops || compare(a.codePath, b.codePath));
   const startSet = new Set(startPaths);
   const unreached = files.filter((id) => !startSet.has(id) && !fromAll.has(id));
-  const unsupported = unreached.filter((id) => isUnsupported(graph.files[id]));
-  const withUnreadLines = unreached.filter((id) => !isUnsupported(graph.files[id]) && (graph.files[id].unreadLines?.length ?? 0) > 0);
+  const withUnreadLines = unreached.filter((id) => (graph.files[id].unreadLines?.length ?? 0) > 0);
   const notRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole === true);
   const partlyRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole !== true);
+  const unsupported = unreached.filter((id) => isUnsupported(graph.files[id]) && (graph.files[id].unreadLines?.length ?? 0) === 0);
   const apart = new Set([...unsupported, ...withUnreadLines]);
   const unreachable = unreached.filter((id) => !apart.has(id));
   let testsOnly: string[] = [];

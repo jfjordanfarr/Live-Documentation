@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { explorerGraphOf } from "../../shared/graph";
-import { leftOutWords, NOT_READ, PARTLY_READ, scanLeftOutWords, sourcesFacts as factsWithTotal, symbolCount, unsupportedReason, type SourcesFactsOptions } from "./sources-facts";
+import {
+  leftOutWords,
+  NOT_READ,
+  parseErrorCardLabel,
+  parseErrorDetailText,
+  PARTLY_READ,
+  scanLeftOutWords,
+  sourcesFacts as factsWithTotal,
+  symbolCount,
+  unsupportedReason,
+  type SourcesFactsOptions
+} from "./sources-facts";
 
 type LiveDocGraph = Parameters<typeof factsWithTotal>[0];
 type GraphFile = LiveDocGraph["files"][string];
@@ -207,14 +218,16 @@ describe("what nothing references", () => {
 });
 
 describe("a file its reader read none of", () => {
-  it("is listed apart, as not read, with its lines, and neither partly read nor unreachable (2026-12-04)", () => {
-    const broken = { ...file("settings/broken.json", "implementation", [], []), unreadLines: [{ from: 1, to: 3 }], unreadWhole: true as const };
-    const proxy = { ...file("Proxy.cs", "implementation", [], []), unreadLines: [{ from: 4, to: 9 }] };
+  it("is listed apart, as not read, with its lines, mutually exclusive with partly read, unsupported, and unreachable", () => {
+    const broken = { ...file("settings/broken.json", "unsupported", [], []), unreadLines: [{ from: 1, to: 3 }], unreadWhole: true as const };
+    const proxy = { ...file("Proxy.cs", "unsupported", [], []), unreadLines: [{ from: 4, to: 9 }] };
     const graph = { ...SAMPLE, files: { ...SAMPLE.files, [broken.codePath]: broken, [proxy.codePath]: proxy } };
     const { reach } = factsWithTotal(graph, { references: 0 });
-    expect(reach.notRead).toEqual([{ path: "settings/broken.json", archetype: "implementation", lines: "1-3" }]);
-    expect(reach.partlyRead).toEqual([{ path: "Proxy.cs", archetype: "implementation", lines: "4-9" }]);
+    expect(reach.notRead).toEqual([{ path: "settings/broken.json", archetype: "unsupported", lines: "1-3" }]);
+    expect(reach.partlyRead).toEqual([{ path: "Proxy.cs", archetype: "unsupported", lines: "4-9" }]);
+    expect(reach.unsupported).toEqual([{ path: "deploy.sh", archetype: "unsupported" }]);
     expect(reach.unreachable.map(entry => entry.path)).not.toContain("settings/broken.json");
+    expect(reach.unreachable.map(entry => entry.path)).not.toContain("Proxy.cs");
     expect([NOT_READ, PARTLY_READ]).toEqual(["Not read", "Partly read"]);
   });
 });
@@ -238,6 +251,25 @@ describe("whether a file was read", () => {
     expect(unsupportedReason(said("Service/Contracts.xsd", "unsupported"))).toBe("Live Documentation cannot read this kind of .xsd file yet.");
     expect(unsupportedReason(said("Web/Data/help.config", "unsupported"))).toBe("Live Documentation cannot read this kind of .config file yet.");
     expect(unsupportedReason(said("tests/fixture.yml", "test"))).toBeNull();
+  });
+
+  it("reports parse errors honestly with singular/plural lines for partly-read and whole-file unread files", () => {
+    expect(unsupportedReason({ codePath: "App/LineSeparatorDirective.cs", archetype: "unsupported", unreadLines: "12" }))
+      .toBe("Parse error on line 12: symbols and connections from unread lines may be missing.");
+    expect(unsupportedReason({ codePath: "App/Proxy.cs", archetype: "unsupported", unreadLines: [{ from: 3, to: 40 }, { from: 52, to: 52 }] }))
+      .toBe("Parse error on lines 3-40, 52: symbols and connections from unread lines may be missing.");
+    expect(unsupportedReason({ codePath: "settings/broken.json", archetype: "unsupported", unreadLines: "1-3 (the whole file)" }))
+      .toBe("Parse error: Live Documentation could not read lines 1-3 (the whole file).");
+    expect(unsupportedReason({ codePath: "settings/one.json", archetype: "unsupported", unreadLines: [{ from: 1, to: 1 }], unreadWhole: true }))
+      .toBe("Parse error: Live Documentation could not read line 1 (the whole file).");
+
+    expect(parseErrorCardLabel("12")).toBe("Parse error · line 12");
+    expect(parseErrorCardLabel("4-9")).toBe("Parse error · lines 4-9");
+    expect(parseErrorCardLabel("1 (the whole file)")).toBe("Parse error · line 1 (the whole file)");
+    expect(parseErrorCardLabel("1-3 (the whole file)")).toBe("Parse error · lines 1-3 (the whole file)");
+    expect(parseErrorCardLabel([{ from: 2, to: 2 }])).toBe("Parse error · line 2");
+    expect(parseErrorCardLabel(undefined)).toBeNull();
+    expect(parseErrorDetailText(undefined)).toBeNull();
   });
 
   it("answers as the walk of the panel lists a file no reader read", () => {

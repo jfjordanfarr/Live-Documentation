@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/sources-facts.test.ts`
-- File Bytes: 16471
-- Generated At: 2026-12-07T05:04:52.915Z
+- File Bytes: 18304
+- Generated At: 2026-12-08T04:51:32.991Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,8 @@ _No public symbols detected_
 - [`sources-facts.PARTLY_READ`](./sources-facts.ts.mdmd.md#symbol-partly_read)
 - [`sources-facts.SourcesFactsOptions`](./sources-facts.ts.mdmd.md#symbol-sourcesfactsoptions) (type-only)
 - [`sources-facts.leftOutWords`](./sources-facts.ts.mdmd.md#symbol-leftoutwords)
+- [`sources-facts.parseErrorCardLabel`](./sources-facts.ts.mdmd.md#symbol-parseerrorcardlabel)
+- [`sources-facts.parseErrorDetailText`](./sources-facts.ts.mdmd.md#symbol-parseerrordetailtext)
 - [`sources-facts.scanLeftOutWords`](./sources-facts.ts.mdmd.md#symbol-scanleftoutwords)
 - [`sources-facts.sourcesFacts`](./sources-facts.ts.mdmd.md#symbol-sourcesfacts-function)
 - [`sources-facts.symbolCount`](./sources-facts.ts.mdmd.md#symbol-symbolcount)
