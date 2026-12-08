@@ -141,7 +141,9 @@ const PAGE_GRAMMARS = {
  */
 const PAGE_HOST = {
   read: async (target) => tree.read(target),
-  head: async (target, bytes) => tree.read(target).subarray(0, bytes),
+  // The page already holds every file's bytes in memory and `FileHost.head` permits returning the whole file
+  // (`workspaceReads` clamps binary sniffing to `test.bytes`), avoiding a second read on >8 KB unsupported text files.
+  head: async (target) => tree.read(target),
   size: async (target) => {
     const raw = tree.bytes(target);
     if (raw === undefined) throw Object.assign(new Error(`ENOENT: ${target}`), { code: "ENOENT" });

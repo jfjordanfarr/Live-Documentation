@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/workspaceFiles.test.ts`
-- File Bytes: 8155
-- Generated At: 2026-12-07T05:04:52.492Z
+- File Bytes: 19674
+- Generated At: 2026-12-08T03:24:09.024Z
 
 ## Authored
 ### Purpose
@@ -22,9 +22,12 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`archetype.BINARY_SNIFF_BYTES`](../live-docs/archetype.ts.mdmd.md#symbol-binary_sniff_bytes)
+- [`archetype.isBinaryContent`](../live-docs/archetype.ts.mdmd.md#symbol-isbinarycontent)
 - [`sourceText.readSourceReading`](./sourceText.ts.mdmd.md#symbol-readsourcereading)
 - [`sourceText.readSourceText`](./sourceText.ts.mdmd.md#symbol-readsourcetext)
 - [`workspaceFiles.FileHost`](./workspaceFiles.ts.mdmd.md#symbol-filehost) (type-only)
+- [`workspaceFiles.canonicalTextBytes`](./workspaceFiles.ts.mdmd.md#symbol-canonicaltextbytes)
 - [`workspaceFiles.getDiskFallback`](./workspaceFiles.ts.mdmd.md#symbol-getdiskfallback)
 - [`workspaceFiles.setDiskFallback`](./workspaceFiles.ts.mdmd.md#symbol-setdiskfallback)
 - [`workspaceFiles.workspaceReads`](./workspaceFiles.ts.mdmd.md#symbol-workspacereads-function)

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
-- File Bytes: 15032
-- Generated At: 2026-12-07T05:04:52.497Z
+- File Bytes: 19667
+- Generated At: 2026-12-08T03:24:09.031Z
 
 ## Authored
 ### Purpose
@@ -152,21 +152,31 @@ A run's reads: each file read once through the host, decoded once, and kept for 
 
 #### `BinaryTest` {#symbol-binarytest}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L207)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L212)
 
 ##### `BinaryTest` — Summary
 The run's one test of whether a file is binary, over its first `bytes` bytes (`isBinaryContent` in `archetype.ts`).
 
 #### `ReadsWatch` {#symbol-readswatch}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L213)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L218)
 
 ##### `ReadsWatch` — Summary
 What a run's reads tell of themselves as they go.
 
+#### `canonicalTextBytes` {#symbol-canonicaltextbytes}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L247)
+
+##### `canonicalTextBytes` — Summary
+Canonical LF-normalized byte length of a non-binary text file: subtracts the carriage-return byte(s) of every CRLF
+line break so LF and CRLF checkouts of the same text file produce identical `fileBytes` across operating systems.
+Respects UTF-32/UTF-16 BOMs and unmarked UTF-16 within `sniffBytes` (matching `isBinaryContent` in `archetype.ts`),
+subtracting 4 bytes per UTF-32 CRLF, 2 bytes per UTF-16 CRLF, and 1 byte per single-byte/UTF-8 CRLF (`0x0d 0x0a`).
+
 #### `workspaceReads (function)` {#symbol-workspacereads-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L236)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L331)
 - Returns: [`WorkspaceReads`](#symbol-workspacereads-interface)
 - Parameters: `test`: [`BinaryTest`](#symbol-binarytest); `watch`: [`ReadsWatch`](#symbol-readswatch)
 
@@ -186,6 +196,7 @@ WebsitePanel (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
 ### Dependencies
 - [`sourceText.SourceTextReading`](./sourceText.ts.mdmd.md#symbol-sourcetextreading) (type-only)
 - [`sourceText.decodeSourceText`](./sourceText.ts.mdmd.md#symbol-decodesourcetext)
+- [`sourceText.unmarkedUtf16`](./sourceText.ts.mdmd.md#symbol-unmarkedutf16)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

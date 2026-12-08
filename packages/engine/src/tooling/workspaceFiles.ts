@@ -22,7 +22,7 @@
  *
  * @module
  */
-import { decodeSourceText, type SourceTextReading } from "./sourceText";
+import { decodeSourceText, unmarkedUtf16, type SourceTextReading } from "./sourceText";
 
 /** A folder's immediate entries, by name, sorted: its files (links to files included), its real subfolders, and any links to folders. */
 export interface FolderEntries {
@@ -199,7 +199,12 @@ export interface WorkspaceReads {
   readingOf(absolutePath: string): Promise<SourceTextReading>;
   /** Whether a file is binary, by the run's test of its first bytes: from its whole read when it was read whole. */
   isBinary(absolutePath: string): Promise<boolean>;
-  /** A file's size in bytes: from its whole read when already read whole (zero extra I/O), else from `host.size`. */
+  /**
+   * A file's canonical byte length: raw bytes for binary files, LF-normalized bytes (subtracting CRLF carriage-return
+   * bytes) for non-binary text files so LF and CRLF checkouts produce identical facts across operating systems.
+   * Answered from the whole read when already read whole (zero extra I/O), else from `host.size` and `host.head`
+   * (with a transient uncached `host.read` only for non-binary unread files larger than the head window).
+   */
   sizeOf?(absolutePath: string): Promise<number | undefined>;
 }
 
@@ -215,11 +220,101 @@ export interface ReadsWatch {
   onFirstRead?: (absolutePath: string) => void;
 }
 
-/** What one whole read of a file kept: its reading, whether its first bytes are binary, and its byte length. */
+/** What one whole read of a file kept: its reading, whether its first bytes are binary, and its canonical byte length. */
 interface Kept {
   reading: SourceTextReading;
   binary: boolean;
   size: number;
+}
+
+/**
+ * Scalar summary of a file's first bytes from `host.head`: never holds the `Uint8Array` itself (keeping 8 KB heads
+ * pinned 56 MB of 243 live on WebsitePanel until 2026-12-04). When `!binary` and the file's raw size equals `headLen`,
+ * `headSize` is already the whole file's canonical LF-normalized byte length with zero extra I/O.
+ */
+interface HeadProbe {
+  binary: boolean;
+  headLen: number;
+  headSize: number;
+}
+
+/**
+ * Canonical LF-normalized byte length of a non-binary text file: subtracts the carriage-return byte(s) of every CRLF
+ * line break so LF and CRLF checkouts of the same text file produce identical `fileBytes` across operating systems.
+ * Respects UTF-32/UTF-16 BOMs and unmarked UTF-16 within `sniffBytes` (matching `isBinaryContent` in `archetype.ts`),
+ * subtracting 4 bytes per UTF-32 CRLF, 2 bytes per UTF-16 CRLF, and 1 byte per single-byte/UTF-8 CRLF (`0x0d 0x0a`).
+ */
+export function canonicalTextBytes(bytes: Uint8Array, sniffBytes: number): number {
+  const len = bytes.byteLength;
+  if (len < 2) return len;
+
+  const [a, b, c, d] = bytes;
+  // UTF-32BE BOM (00 00 FE FF)
+  if (len >= 4 && a === 0 && b === 0 && c === 0xfe && d === 0xff) {
+    let crlf = 0;
+    for (let i = 4; i + 7 < len; i += 4) {
+      if (
+        bytes[i] === 0 && bytes[i + 1] === 0 && bytes[i + 2] === 0 && bytes[i + 3] === 0x0d &&
+        bytes[i + 4] === 0 && bytes[i + 5] === 0 && bytes[i + 6] === 0 && bytes[i + 7] === 0x0a
+      ) {
+        crlf += 1;
+      }
+    }
+    return len - crlf * 4;
+  }
+  // UTF-32LE BOM (FF FE 00 00)
+  if (len >= 4 && a === 0xff && b === 0xfe && c === 0 && d === 0) {
+    let crlf = 0;
+    for (let i = 4; i + 7 < len; i += 4) {
+      if (
+        bytes[i] === 0x0d && bytes[i + 1] === 0 && bytes[i + 2] === 0 && bytes[i + 3] === 0 &&
+        bytes[i + 4] === 0x0a && bytes[i + 5] === 0 && bytes[i + 6] === 0 && bytes[i + 7] === 0
+      ) {
+        crlf += 1;
+      }
+    }
+    return len - crlf * 4;
+  }
+  // UTF-16LE / UTF-16BE (BOM or unmarked within the sniff window)
+  let utf16: "utf-16le" | "utf-16be" | undefined;
+  let start = 0;
+  if (a === 0xff && b === 0xfe) {
+    utf16 = "utf-16le";
+    start = 2;
+  } else if (a === 0xfe && b === 0xff) {
+    utf16 = "utf-16be";
+    start = 2;
+  } else {
+    const sniffLen = Math.min(len, sniffBytes);
+    utf16 = unmarkedUtf16(bytes.subarray(0, sniffLen - (sniffLen % 2)));
+  }
+  if (utf16 === "utf-16le") {
+    let crlf = 0;
+    for (let i = start; i + 3 < len; i += 2) {
+      if (bytes[i] === 0x0d && bytes[i + 1] === 0 && bytes[i + 2] === 0x0a && bytes[i + 3] === 0) {
+        crlf += 1;
+      }
+    }
+    return len - crlf * 2;
+  }
+  if (utf16 === "utf-16be") {
+    let crlf = 0;
+    for (let i = start; i + 3 < len; i += 2) {
+      if (bytes[i] === 0 && bytes[i + 1] === 0x0d && bytes[i + 2] === 0 && bytes[i + 3] === 0x0a) {
+        crlf += 1;
+      }
+    }
+    return len - crlf * 2;
+  }
+
+  // UTF-8 (with or without BOM), ASCII, Windows-1252
+  let crlf = 0;
+  for (let i = 0; i + 1 < len; i += 1) {
+    if (bytes[i] === 0x0d && bytes[i + 1] === 0x0a) {
+      crlf += 1;
+    }
+  }
+  return len - crlf;
 }
 
 /**
@@ -235,13 +330,20 @@ interface Kept {
  */
 export function workspaceReads(host: Pick<FileHost, "read" | "head" | "size">, test: BinaryTest, watch: ReadsWatch = {}): WorkspaceReads {
   const whole = new Map<string, Promise<Kept>>();
-  const tested = new Map<string, Promise<boolean>>();
+  const tested = new Map<string, Promise<HeadProbe>>();
   const sized = new Map<string, Promise<number>>();
   const readWhole = (absolutePath: string): Promise<Kept> => {
     let kept = whole.get(absolutePath);
     if (kept === undefined) {
       watch.onFirstRead?.(absolutePath);
-      kept = host.read(absolutePath).then((bytes) => ({ reading: decodeSourceText(bytes), binary: test.isBinary(bytes.subarray(0, test.bytes)), size: bytes.byteLength }));
+      kept = host.read(absolutePath).then((bytes) => {
+        const binary = test.isBinary(bytes.subarray(0, test.bytes));
+        return {
+          reading: decodeSourceText(bytes),
+          binary,
+          size: binary ? bytes.byteLength : canonicalTextBytes(bytes, test.bytes)
+        };
+      });
       const reading = kept;
       whole.set(absolutePath, reading);
       // A failure is the asker's alone; the next to ask reads again.
@@ -251,27 +353,48 @@ export function workspaceReads(host: Pick<FileHost, "read" | "head" | "size">, t
     }
     return kept;
   };
+  const probeHead = (absolutePath: string): Promise<HeadProbe> => {
+    let probe = tested.get(absolutePath);
+    if (probe === undefined) {
+      probe = host.head(absolutePath, test.bytes).then((head) => {
+        const binary = test.isBinary(head.subarray(0, test.bytes));
+        return {
+          binary,
+          headLen: head.byteLength,
+          headSize: binary ? head.byteLength : canonicalTextBytes(head, test.bytes)
+        };
+      });
+      const asked = probe;
+      tested.set(absolutePath, asked);
+      asked.then(undefined, () => {
+        if (tested.get(absolutePath) === asked) tested.delete(absolutePath);
+      });
+    }
+    return probe;
+  };
   return {
     readingOf: async (absolutePath) => (await readWhole(absolutePath)).reading,
     isBinary: async (absolutePath) => {
       if (whole.has(absolutePath)) return (await readWhole(absolutePath)).binary;
-      let answer = tested.get(absolutePath);
-      if (answer === undefined) {
-        answer = host.head(absolutePath, test.bytes).then((head) => test.isBinary(head));
-        const asked = answer;
-        tested.set(absolutePath, asked);
-        asked.then(undefined, () => {
-          if (tested.get(absolutePath) === asked) tested.delete(absolutePath);
-        });
-      }
-      return answer;
+      return (await probeHead(absolutePath)).binary;
     },
     sizeOf: async (absolutePath) => {
       if (whole.has(absolutePath)) return (await readWhole(absolutePath)).size;
       if (!host.size) return undefined;
       let known = sized.get(absolutePath);
       if (known === undefined) {
-        known = host.size(absolutePath);
+        known = (async () => {
+          const rawSize = await host.size!(absolutePath);
+          if (rawSize === 0) return 0;
+          const probe = await probeHead(absolutePath);
+          if (probe.binary) return rawSize;
+          if (rawSize === probe.headLen) return probe.headSize;
+          // Non-binary unread file larger than the head window: read transiently without retaining in `whole`
+          // so CRLF pairs past the head window are counted without pinning unread file bytes in memory.
+          const bytes = await host.read(absolutePath);
+          const binary = test.isBinary(bytes.subarray(0, test.bytes));
+          return binary ? bytes.byteLength : canonicalTextBytes(bytes, test.bytes);
+        })();
         const asked = known;
         sized.set(absolutePath, asked);
         asked.then(undefined, () => {
