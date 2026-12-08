@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/src/storedForm.ts`
 - Entry: module of [`packages/stored-form/package.json`](../package.json.mdmd.md)
-- File Bytes: 110616
-- Generated At: 2026-12-08T16:03:33.314Z
+- File Bytes: 113723
+- Generated At: 2026-12-08T16:37:01.110Z
 
 ## Authored
 ### Purpose
@@ -385,7 +385,7 @@ documentation references), returns `#${toSymbol}`. Otherwise returns a POSIX rel
 
 #### `GraphView` {#symbol-graphview}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2313)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2391)
 - Extends: [`Location`](#symbol-location)
 
 ##### `GraphView` — Summary
@@ -393,7 +393,7 @@ The graph of a scan, each file's part built only when it is asked for.
 
 #### `graphViewOf` {#symbol-graphviewof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2326)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2404)
 - Returns: [`GraphView`](#symbol-graphview)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 
@@ -405,7 +405,7 @@ rest wait until it is asked for. A target lands on a file when that target path 
 
 #### `graphOf` {#symbol-graphof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2483)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2570)
 - Returns: [`Graph`](#symbol-graph)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 

@@ -2289,9 +2289,9 @@ function encodeLinkPath(p: string): string {
  */
 export function docLinkOf(location: Location, fromCodePath: string, toCodePath: string, toSymbol?: string, bareSelf = false): string {
   if (bareSelf && toCodePath === fromCodePath && toSymbol !== undefined) return `#${toSymbol}`;
-  const fromParts = docPathOf(location, fromCodePath).split("/");
-  fromParts.pop();
-  const toParts = docPathOf(location, toCodePath).split("/");
+  const fromSlash = fromCodePath.lastIndexOf("/");
+  const fromParts = fromSlash === -1 ? [] : fromCodePath.slice(0, fromSlash).split("/");
+  const toParts = `${toCodePath}${location.extension}`.split("/");
   let common = 0;
   while (common < fromParts.length && common < toParts.length - 1 && fromParts[common] === toParts[common]) common += 1;
   const up = fromParts.length - common;
@@ -2301,9 +2301,87 @@ export function docLinkOf(location: Location, fromCodePath: string, toCodePath: 
   return toSymbol !== undefined ? `${encoded}#${toSymbol}` : encoded;
 }
 
-function plainType(t: StoredType, location: Location, fromCodePath: string): Record<string, unknown> {
+type LinkDeriver = (fromIndex: number, fromCodePath: string, toCodePath: string, toSymbol: string | undefined, bareSelf: boolean) => string;
+
+/**
+ * Derives relative Markdown links for a scan's graph in O(1) for same-folder targets and O(directory depth)
+ * integer segment comparisons across folders, avoiding O(path length × edges) repeated prefix walks and allocations
+ * while keeping cache memory bounded.
+ */
+function createLinkDeriver(location: Location, paths: readonly string[], index: Map<string, number>): LinkDeriver {
+  const dirMap = new Map<string, number>();
+  const segMap = new Map<string, number>();
+  const dirSegIds: number[][] = [];
+  const encodedSegs: string[] = [];
+  const fileDir = new Int32Array(paths.length).fill(-1);
+  const fileBase: (string | undefined)[] = new Array(paths.length);
+  const relDirCache = new Map<string, string>();
+  const ext = location.extension;
+
+  const internDir = (dir: string): number => {
+    let id = dirMap.get(dir);
+    if (id !== undefined) return id;
+    id = dirSegIds.length;
+    dirMap.set(dir, id);
+    if (dir === "") {
+      dirSegIds.push([]);
+      return id;
+    }
+    const ids: number[] = [];
+    for (const seg of dir.split("/")) {
+      let sid = segMap.get(seg);
+      if (sid === undefined) {
+        sid = encodedSegs.length;
+        segMap.set(seg, sid);
+        encodedSegs.push(encodeLinkPath(seg));
+      }
+      ids.push(sid);
+    }
+    dirSegIds.push(ids);
+    return id;
+  };
+
+  const ensureFile = (i: number): void => {
+    if (fileDir[i] !== -1) return;
+    const p = paths[i];
+    const slash = p.lastIndexOf("/");
+    const dir = slash === -1 ? "" : p.slice(0, slash);
+    const base = slash === -1 ? p : p.slice(slash + 1);
+    fileDir[i] = internDir(dir);
+    fileBase[i] = encodeLinkPath(`${base}${ext}`);
+  };
+
+  const relPrefix = (fromDirId: number, toDirId: number): string => {
+    if (fromDirId === toDirId) return "./";
+    const key = `${fromDirId}\0${toDirId}`;
+    const cached = relDirCache.get(key);
+    if (cached !== undefined) return cached;
+    const a = dirSegIds[fromDirId];
+    const b = dirSegIds[toDirId];
+    let common = 0;
+    const limit = Math.min(a.length, b.length);
+    while (common < limit && a[common] === b[common]) common += 1;
+    const up = a.length - common;
+    let out = up > 0 ? "../".repeat(up) : "./";
+    for (let k = common; k < b.length; k += 1) out += `${encodedSegs[b[k]]}/`;
+    if (relDirCache.size < 4096) relDirCache.set(key, out);
+    return out;
+  };
+
+  return (fromIndex, fromCodePath, toCodePath, toSymbol, bareSelf) => {
+    if (bareSelf && toCodePath === fromCodePath && toSymbol !== undefined) return `#${toSymbol}`;
+    const toIndex = index.get(toCodePath);
+    if (toIndex === undefined) return docLinkOf(location, fromCodePath, toCodePath, toSymbol, bareSelf);
+    ensureFile(fromIndex);
+    ensureFile(toIndex);
+    const baseLink = `${relPrefix(fileDir[fromIndex], fileDir[toIndex])}${fileBase[toIndex]!}`;
+    return toSymbol !== undefined ? `${baseLink}#${toSymbol}` : baseLink;
+  };
+}
+
+function plainType(t: StoredType, link: string | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = { name: t.name };
-  if (t.to !== undefined) out.link = docLinkOf(location, fromCodePath, t.to, t.toSymbol, true);
+  if (link !== undefined) out.link = link;
   if (t.array) out.array = true;
   if (t.promise) out.promise = true;
   return out;
@@ -2342,6 +2420,7 @@ export function graphViewOf(scan: Scan): GraphView {
     });
   }
   const built = new Map<string, GraphFile>();
+  const deriveLink = createLinkDeriver(scan.head.location, paths, index);
   const { root, baseLayer, extension } = scan.head.location;
   return {
     root,
@@ -2354,7 +2433,7 @@ export function graphViewOf(scan: Scan): GraphView {
       let file = built.get(path);
       if (file === undefined) {
         const named = documentedBy.get(i);
-        file = graphFileOf(scan.files[i], scan.head.location, index, paths, inbound[i].map((j) => paths[j]), named && named.map((j) => paths[j]));
+        file = graphFileOf(scan.files[i], i, scan.head.location, index, paths, deriveLink, inbound[i].map((j) => paths[j]), named && named.map((j) => paths[j]));
         built.set(path, file);
       }
       return file;
@@ -2393,12 +2472,15 @@ function numbered(targets: (string | undefined)[], self: string, index: Map<stri
 }
 
 /** One file's part of the graph, given the scan's paths by number and what the other files say of it. */
-function graphFileOf(f: StoredFile, location: Location, index: Map<string, number>, paths: readonly string[], inbound: string[], documentedBy: string[] | undefined): GraphFile {
+function graphFileOf(f: StoredFile, fileIndex: number, location: Location, index: Map<string, number>, paths: readonly string[], deriveLink: LinkDeriver, inbound: string[], documentedBy: string[] | undefined): GraphFile {
   const edges: GraphEdge[] = [];
+  const dependencies: unknown[] = [];
   for (const d of f.dependencies) {
     const edge: GraphEdge = { kind: d.qualifiers.includes("re-export") ? "re-export" : "import", label: d.label };
+    let link: string | undefined;
     if (d.to !== undefined) {
-      edge.link = docLinkOf(location, f.codePath, d.to, d.toSymbol, false);
+      link = deriveLink(fileIndex, f.codePath, d.to, d.toSymbol, false);
+      edge.link = link;
       if (index.has(d.to)) {
         edge.to = d.to;
         if (d.toSymbol !== undefined) edge.toSymbol = d.toSymbol;
@@ -2410,11 +2492,19 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
     const opening = d.to === undefined ? d.qualifiers.find((q) => KEPT_NAME_KINDS.has(q)) : undefined;
     if (opening) edge.opening = opening;
     edges.push(edge);
+    dependencies.push(
+      link !== undefined
+        ? { label: d.label, link, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) }
+        : { label: d.label, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) }
+    );
   }
+  const symbols: unknown[] = [];
+  const documentation: DocumentationEdge[] = [];
   for (const s of f.symbols) {
-    const push = (t: StoredType, kind: EdgeKind, parameter?: string): void => {
-      if (t.to === undefined) return;
-      const edge: GraphEdge = { kind, label: t.name, link: docLinkOf(location, f.codePath, t.to, t.toSymbol, true) };
+    const mapType = (t: StoredType, kind: EdgeKind, parameter?: string): Record<string, unknown> => {
+      if (t.to === undefined) return plainType(t, undefined);
+      const link = deriveLink(fileIndex, f.codePath, t.to, t.toSymbol, true);
+      const edge: GraphEdge = { kind, label: t.name, link };
       if (index.has(t.to)) {
         edge.to = t.to;
         if (t.toSymbol !== undefined) edge.toSymbol = t.toSymbol;
@@ -2422,13 +2512,32 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
       if (s.slug !== undefined) edge.from = s.slug;
       if (parameter !== undefined) edge.parameter = parameter;
       edges.push(edge);
+      return plainType(t, link);
     };
-    for (const r of s.references) {
-      if (r.role === "Parameters") {
-        for (const p of r.parameters) for (const t of p.types) push(t, "parameter", p.name);
-      } else {
-        for (const t of r.types) push(t, REFERENCE_KIND[r.role]);
-      }
+    const references = s.references.map((r) =>
+      r.role === "Parameters"
+        ? { role: r.role, parameters: r.parameters.map((p) => ({ name: p.name, types: p.types.map((t) => mapType(t, "parameter", p.name)) })) }
+        : { role: r.role, types: r.types.map((t) => mapType(t, REFERENCE_KIND[r.role])) }
+    );
+    symbols.push({
+      name: s.name,
+      slug: s.slug,
+      kind: s.kind,
+      flags: s.flags,
+      references,
+      sections: s.sections,
+      source: s.source,
+      ...(s.openings !== undefined ? { openings: s.openings } : {}),
+      ...(s.contracts !== undefined ? { contracts: s.contracts } : {})
+    });
+    // The documentation's references that land on a scanned file: a relation of its own, never an edge or a wire.
+    for (const d of s.documentation) {
+      if (d.to === undefined || !index.has(d.to)) continue;
+      const reference: DocumentationEdge = { label: d.name, link: deriveLink(fileIndex, f.codePath, d.to, d.toSymbol, true), to: d.to };
+      if (d.element !== undefined) reference.element = d.element;
+      if (d.toSymbol !== undefined) reference.toSymbol = d.toSymbol;
+      if (s.slug !== undefined) reference.from = s.slug;
+      documentation.push(reference);
     }
   }
   const outbound = numbered(edges.map((e) => e.to), f.codePath, index).map((i) => paths[i]);
@@ -2441,18 +2550,8 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
     ...(f.fileBytes !== undefined ? { fileBytes: f.fileBytes } : {}),
     generatedAt: f.generatedAt,
     authored: f.authored,
-    symbols: f.symbols.map((s) => ({
-      name: s.name,
-      slug: s.slug,
-      kind: s.kind,
-      flags: s.flags,
-      references: s.references.map((r) => (r.role === "Parameters" ? { role: r.role, parameters: r.parameters.map((p) => ({ name: p.name, types: p.types.map((t) => plainType(t, location, f.codePath)) })) } : { role: r.role, types: r.types.map((t) => plainType(t, location, f.codePath)) })),
-      sections: s.sections,
-      source: s.source,
-      ...(s.openings !== undefined ? { openings: s.openings } : {}),
-      ...(s.contracts !== undefined ? { contracts: s.contracts } : {})
-    })),
-    dependencies: f.dependencies.map((d) => (d.to !== undefined ? { label: d.label, link: docLinkOf(location, f.codePath, d.to, d.toSymbol, false), qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) } : { label: d.label, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) })),
+    symbols,
+    dependencies,
     citedBy: f.citedBy,
     reExports: f.reExports,
     ...(f.unreadLines !== undefined ? { unreadLines: f.unreadLines } : {}),
@@ -2462,18 +2561,6 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
     outbound,
     inbound
   };
-  // The documentation's references that land on a scanned file: a relation of its own, never an edge or a wire.
-  const documentation: DocumentationEdge[] = [];
-  for (const s of f.symbols) {
-    for (const d of s.documentation) {
-      if (d.to === undefined || !index.has(d.to)) continue;
-      const reference: DocumentationEdge = { label: d.name, link: docLinkOf(location, f.codePath, d.to, d.toSymbol, true), to: d.to };
-      if (d.element !== undefined) reference.element = d.element;
-      if (d.toSymbol !== undefined) reference.toSymbol = d.toSymbol;
-      if (s.slug !== undefined) reference.from = s.slug;
-      documentation.push(reference);
-    }
-  }
   if (documentation.length > 0) file.documentation = documentation;
   if (documentedBy !== undefined) file.documentedBy = documentedBy;
   return file;
