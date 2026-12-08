@@ -174,3 +174,69 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
   expect(graphiteMoon, "Graphite Vivid + World Map Moon differs from Graphite Vivid + World Map Sun").not.toBe(graphiteSun);
   expect(graphiteMoon, "Graphite Vivid Moon differs from Paper Moon").not.toBe(paperMoon);
 });
+
+test("2D runtime entry doorways match 3D: CLI commands and program entries glow while build-time module exports stay unlit", async ({ page }) => {
+  const cliFile = "scripts/live-docs/generate.ts";
+  const programFile = "scripts/oracle/PlSqlEmitter.java";
+  const moduleLib = "tests/integration/fixtures/entry-points/workspace/src/lib.ts";
+  const moduleStored = "packages/stored-form/src/storedForm.ts";
+
+  await page.addInitScript(({ key, value, worldKey }) => {
+    localStorage.setItem(key, value);
+    localStorage.setItem(worldKey, "light");
+  }, {
+    key: PERSISTED_UI_KEY,
+    value: JSON.stringify({
+      version: PERSISTED_UI_VERSION,
+      tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } }
+    }),
+    worldKey: WORLD_THEME_STORAGE_KEY
+  });
+
+  const repoUrl = `/?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    selectedNodeId: cliFile,
+    pinSet: {
+      entries: [
+        { nodeId: cliFile, symbol: "*" },
+        { nodeId: programFile, symbol: "*" },
+        { nodeId: moduleLib, symbol: "*" },
+        { nodeId: moduleStored, symbol: "*" }
+      ]
+    }
+  })}`;
+
+  await page.goto(repoUrl);
+  await page.locator("#map-container .node-card").first().waitFor();
+  await localMapSettled(page);
+
+  // 1. CLI command entry (file-level): card wears .card-doorway top beam + compact .card-doorway-badge.
+  const cliCard = page.locator(`.node-card[data-id="${cliFile}"]`);
+  await expect(cliCard).toHaveClass(/\bcard-doorway\b/u);
+  await expect(cliCard).toHaveAttribute("data-doorway", "true");
+  await expect(cliCard).toHaveAttribute("data-doorway-kind", "command");
+  const cliBadge = cliCard.locator(".card-doorway-badge");
+  await expect(cliBadge).toBeVisible();
+  await expect(cliBadge.locator(".card-doorway-badge__label")).toHaveText("CLI · live-docs:generate");
+  const cliBox = await cliCard.boundingBox();
+  const badgeBox = await cliBadge.boundingBox();
+  expect(badgeBox!.width, "card doorway badge stays strictly inside the card without inflating width").toBeLessThanOrEqual(cliBox!.width);
+
+  // 2. Symbol-matched program entry (`PlSqlEmitter.java` -> `main`): lights the `main` symbol row directly, NOT a duplicate card badge.
+  const progCard = page.locator(`.node-card[data-id="${programFile}"]`);
+  await expect(progCard).not.toHaveClass(/\bcard-doorway\b/u);
+  const mainRow = progCard.locator(`.symbol-row[data-symbol="main"]`);
+  await expect(mainRow).toHaveClass(/\bsymbol-doorway\b/u);
+  await expect(mainRow.locator(".symbol-doorway-badge__label")).toHaveText("program");
+
+  // 3. Build-time module exports (`lib.ts` and `storedForm.ts`): NEVER wear runtime doorway styling in 2D!
+  for (const modId of [moduleLib, moduleStored]) {
+    const modCard = page.locator(`.node-card[data-id="${modId}"]`);
+    await expect(modCard, modId).toBeVisible();
+    await expect(modCard, `${modId} must not wear .card-doorway`).not.toHaveClass(/\bcard-doorway\b/u);
+    await expect(modCard.locator(".card-doorway-badge"), `${modId} card badge`).toHaveCount(0);
+    await expect(modCard.locator(".symbol-doorway"), `${modId} symbol doorways`).toHaveCount(0);
+  }
+});

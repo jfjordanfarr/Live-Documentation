@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphCamera.test.ts`
-- File Bytes: 12168
-- Generated At: 2026-12-07T22:16:45.846Z
+- File Bytes: 13296
+- Generated At: 2026-12-08T04:17:14.281Z
 
 ## Authored
 ### Purpose

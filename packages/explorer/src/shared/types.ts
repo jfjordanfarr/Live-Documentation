@@ -100,13 +100,17 @@ export interface ExplorerPublicSymbol {
 /**
  * Canonical non-tooling entry point carried from a file's Live Doc (`Entry:` lines).
  *
- * Keeps external entry doors that are not already represented as symbol openings (`declared`, `module`,
- * `command`, `program`), while excluding `tooling` (manifests and compiler/runner configs) and `opening`
- * (which already travels on {@link ExplorerNodePayload.publicSymbolsExtended}).
+ * Keeps entry points not already represented as symbol openings: runtime execution entries
+ * (`declared`, `command`, `program` — sunlit World Map exterior doors in both 2D and 3D) and
+ * build-time library export surfaces (`module` — retained for graph/reachability consumers, NOT
+ * exterior runtime doorways). Excludes `tooling` (manifests/configs) and `opening` (already
+ * threaded on {@link ExplorerNodePayload.publicSymbolsExtended}).
  */
 export interface ExplorerEntryPoint {
     reason: "declared" | "module" | "command" | "program";
     command?: string;
+    /** Optional public symbol name targeted by this entry point (e.g., `main` for a `program` entry). */
+    symbol?: string;
 }
 
 /**

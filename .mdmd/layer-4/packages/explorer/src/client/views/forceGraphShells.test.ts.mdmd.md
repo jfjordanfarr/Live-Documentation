@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.test.ts`
-- File Bytes: 72784
-- Generated At: 2026-12-07T05:04:53.766Z
+- File Bytes: 78712
+- Generated At: 2026-12-08T04:17:14.580Z
 
 ## Authored
 ### Purpose

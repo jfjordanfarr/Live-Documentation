@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/local.css`
-- File Bytes: 103340
-- Generated At: 2026-12-07T05:04:53.252Z
+- File Bytes: 107136
+- Generated At: 2026-12-08T04:17:14.155Z
 
 ## Authored
 ### Purpose

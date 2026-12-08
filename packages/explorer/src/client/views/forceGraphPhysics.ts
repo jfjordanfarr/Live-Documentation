@@ -71,12 +71,31 @@ export interface FieldLift {
 }
 
 /**
- * Per-sphere apical/basal vertical polarity and outward radial X-Z reverse-gravity for 3D Flow (2026-12-07).
+ * One conservative directed vertical ordering hinge on a code dependency (`up` uses `down`, 2026-12-08):
+ * smooth C^1 one-sided quadratic potential `U = 0.5 * strength * max(0, height - (y_up - y_down))^2`.
+ * Vanishes identically once `up` stands at least `height` above `down`, so dependency chains stack
+ * monotonically upward into an emergent tree without ever stretching a wire past its spring rest length.
+ */
+export interface FieldDirectedEdge {
+  up: number;
+  down: number;
+  /** Desired minimum vertical step `h_e >= 0` (`y_up - y_down >= height`), typically a fraction of spring rest length. */
+  height: number;
+  /** Hinge stiffness `k_e >= 0`. */
+  strength: number;
+}
+
+/**
+ * Per-sphere apical/basal vertical polarity, per-edge directed vertical ordering hinges, and outward radial
+ * X-Z reverse-gravity for 3D Flow (2026-12-07; revised 2026-12-08).
  *
- * All three terms are strictly conservative scalar potentials centered per connected component:
+ * All four terms are strictly conservative scalar potentials centered per connected component:
  * - Internal Y-gravity scaling (`gravityYScale` / per-component `gravityYScales` in `(0, 1]`) relaxes vertical
  *   compression inside multi-layer connected components while keeping tiny satellites and inter-component translation
  *   gravity isotropic (preserving spherical Kuiper belts and preventing 1D vertical collapse on small pairs).
+ * - Per-edge directed vertical ordering hinges (`directedEdges`): smooth C^1 one-sided potential
+ *   `0.5 * k_e * max(0, h_e - (y_up - y_down))^2` on directed code edges (`up` uses `down`), with exact zero net
+ *   force (`+k*q` on `up`, `-k*q` on `down`), exact Hessian bound `2 * k_e`, and zero force once `y_up - y_down >= h_e`.
  * - Weighted harmonic layer potential over polarized nodes `P_c = { i in c : vertical[i] != 0 }`:
  *   `U_vert = 0.5 * sum_c sum_{i in P_c} k_i * ((y_i - yBar_{P_c}) - H_i * vertical[i])^2`
  *   with `k_i = verticalStiffness * w_i * s_i * |vertical[i]|`. Neutral spheres (`vertical[i] = 0`, such as unit tests,
@@ -114,6 +133,10 @@ export interface FieldPolarity {
   outwardRadii?: Float64Array;
   /** Optional per-sphere outward stiffness multiplier `>= 0`, one per sphere; defaults to `1`. */
   outwardWeights?: Float64Array;
+  /** Optional conservative per-edge directed vertical ordering hinges (`up` stands above `down`). */
+  directedEdges?: readonly FieldDirectedEdge[];
+  /** Optional inter-component vertical buoyancy stiffness across multi-node components (defaults to `0`). */
+  componentBuoyancyStiffness?: number;
 }
 
 /** The field's constants, read from the tuning. */
@@ -276,6 +299,21 @@ export class SpatialField {
       if (polarity.outwardWeights && (polarity.outwardWeights.length !== radii.length || !polarity.outwardWeights.every(value => Number.isFinite(value) && value >= 0))) {
         throw new Error("Per-sphere outward polarity weights must be finite and nonnegative, one per sphere.");
       }
+      if (polarity.directedEdges) {
+        for (const edge of polarity.directedEdges) {
+          if (!(Number.isInteger(edge.up) && edge.up >= 0 && edge.up < radii.length
+            && Number.isInteger(edge.down) && edge.down >= 0 && edge.down < radii.length
+            && edge.up !== edge.down)) {
+            throw new Error("A directed vertical hinge needs two distinct valid sphere indices.");
+          }
+          if (!(Number.isFinite(edge.height) && edge.height >= 0 && Number.isFinite(edge.strength) && edge.strength >= 0)) {
+            throw new Error("A directed vertical hinge needs finite nonnegative height and strength.");
+          }
+        }
+      }
+      if (polarity.componentBuoyancyStiffness !== undefined && !(Number.isFinite(polarity.componentBuoyancyStiffness) && polarity.componentBuoyancyStiffness >= 0)) {
+        throw new Error("Component buoyancy stiffness must be finite and nonnegative.");
+      }
     }
     for (const value of [settings.charge, settings.gravity, settings.collisionGap, settings.collisionStiffness, settings.tether, settings.approximation]) {
       if (!(Number.isFinite(value) && value >= 0)) throw new Error("The field's constants must be finite and nonnegative.");
@@ -396,6 +434,24 @@ export class SpatialField {
       const a2 = (ax * ax + ay * ay + az * az) / (line * line), b2 = (bx * bx + by * by + bz * bz) / (line * line), bend = 2 * Math.abs(q) / line;
       const d2 = ((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2) / (line * line);
       scratch.stiffness[lift.m] += lift.strength * (b2 + bend); scratch.stiffness[lift.h] += lift.strength * (d2 + 2 * bend); scratch.stiffness[lift.p] += lift.strength * (a2 + bend);
+    }
+    // Directed vertical ordering hinges (2026-12-08): smooth C^1 one-sided quadratic potential
+    // `0.5 * strength * max(0, height - (y_up - y_down))^2`, zero net force, exact Hessian bound `2 * strength`.
+    const directedEdges = this.polarity?.directedEdges;
+    if (directedEdges) {
+      for (const edge of directedEdges) {
+        if (!(edge.strength > 0 && edge.height > 0)) continue;
+        const uY = 3 * edge.up + 1, dY = 3 * edge.down + 1;
+        const q = edge.height - (x[uY] - x[dY]);
+        if (q <= 0) continue;
+        if (measureEnergy) energy += 0.5 * edge.strength * q * q;
+        const fy = edge.strength * q;
+        out[uY] += fy;
+        out[dY] -= fy;
+        const curv = 2 * edge.strength;
+        scratch.stiffness[edge.up] += curv;
+        scratch.stiffness[edge.down] += curv;
+      }
     }
     const { charge, collisionStiffness } = this.settings;
     const range = this.settings.chargeRange > 0 ? this.settings.chargeRange : Infinity;
@@ -665,7 +721,74 @@ export class SpatialField {
       const oRadius = polarity.outwardRadius;
       const oRadii = polarity.outwardRadii;
       const oWeights = polarity.outwardWeights;
-      for (const group of this.groups()) {
+      const groups = this.groups();
+      // Inter-component vertical buoyancy (2026-12-08): when explicitly enabled (`componentBuoyancyStiffness > 0`)
+      // on multi-node components (`group.length >= 2`), anchor each polarized component's gravity-weighted Y
+      // centroid relative to the scene center by its mean polarity `pBar_c`. Single-node isolates and neutral
+      // nodes (`vertical[i] === 0`) remain strictly untouched; strictly conservative, exact global zero net force,
+      // and 0% internal wire stretch.
+      const buoyStiff = polarity.componentBuoyancyStiffness ?? 0;
+      if (buoyStiff > 0 && vSpan > 0 && groups.length >= 2) {
+        const compList: Array<{ polarized: number[]; weight: number; yBar: number; pBar: number; k: number }> = [];
+        let totalW = 0;
+        let sceneY = 0;
+        for (const group of groups) {
+          if (group.length < 2) continue;
+          let wSum = 0;
+          let ySum = 0;
+          let pSum = 0;
+          const polarized: number[] = [];
+          for (const i of group) {
+            const pi = polarity.vertical[i];
+            if (pi === 0) continue;
+            const w = gWeight ? gWeight[i] : 1;
+            if (!(w > 0)) continue;
+            polarized.push(i);
+            wSum += w;
+            ySum += w * x[3 * i + 1];
+            pSum += w * pi;
+          }
+          if (polarized.length === 0 || !(wSum > 0)) continue;
+          const yBar = ySum / wSum;
+          const pBar = pSum / wSum;
+          const k = buoyStiff * wSum * Math.abs(pBar);
+          compList.push({ polarized, weight: wSum, yBar, pBar, k });
+          totalW += wSum;
+          sceneY += ySum;
+        }
+        if (compList.length >= 2 && totalW > 0) {
+          sceneY /= totalW;
+          let sumG = 0;
+          let sumK = 0;
+          const gVals = new Float64Array(compList.length);
+          for (let c = 0; c < compList.length; c++) {
+            const comp = compList[c];
+            if (!(comp.k > 0)) continue;
+            const err = (comp.yBar - sceneY) - vSpan * comp.pBar;
+            if (measureEnergy) energy += 0.5 * comp.k * err * err;
+            const gc = -comp.k * err;
+            gVals[c] = gc;
+            sumG += gc;
+            sumK += comp.k;
+          }
+          if (sumK > 0) {
+            const meanShift = sumG / totalW;
+            const globalCurv = sumK / totalW;
+            for (let c = 0; c < compList.length; c++) {
+              const comp = compList[c];
+              const accel = gVals[c] / comp.weight - meanShift;
+              const curv = comp.k / comp.weight + globalCurv;
+              for (const i of comp.polarized) {
+                const w = gWeight ? gWeight[i] : 1;
+                out[3 * i + 1] += accel * w;
+                const perMass = (curv * w) / (this.mass ? this.mass[i] : 1);
+                if (perMass > polarityStiffness) polarityStiffness = perMass;
+              }
+            }
+          }
+        }
+      }
+      for (const group of groups) {
         if (group.length < 2) continue;
         const invN = 1 / group.length;
         if (vStiff > 0) {

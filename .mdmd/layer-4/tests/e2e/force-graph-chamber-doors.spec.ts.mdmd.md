@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-chamber-doors.spec.ts`
-- File Bytes: 13164
-- Generated At: 2026-12-07T22:16:48.540Z
+- File Bytes: 16006
+- Generated At: 2026-12-08T04:17:16.859Z
 
 ## Authored
 ### Purpose

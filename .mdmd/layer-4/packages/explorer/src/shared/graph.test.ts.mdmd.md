@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/shared/graph.test.ts`
-- File Bytes: 11422
-- Generated At: 2026-12-07T19:31:21.451Z
+- File Bytes: 12354
+- Generated At: 2026-12-08T04:17:15.622Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,11 @@ _No public symbols detected_
 - [`document.parseLiveDoc`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-parselivedoc)
 - [`document.renderLiveDoc`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
 - [`graph.deriveLiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-derivelivedocgraph)
+- [`graph.RUNTIME_ENTRY_REASONS`](./graph.ts.mdmd.md#symbol-runtime_entry_reasons)
 - [`graph.documentedReferences`](./graph.ts.mdmd.md#symbol-documentedreferences)
 - [`graph.explorerGraphOf`](./graph.ts.mdmd.md#symbol-explorergraphof)
+- [`graph.hasExternalRuntimeDoorway`](./graph.ts.mdmd.md#symbol-hasexternalruntimedoorway)
+- [`graph.isSymbolOpeningDoorway`](./graph.ts.mdmd.md#symbol-issymbolopeningdoorway)
+- [`graph.runtimeEntriesOf`](./graph.ts.mdmd.md#symbol-runtimeentriesof)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

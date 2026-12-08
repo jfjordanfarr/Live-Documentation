@@ -24,9 +24,15 @@
 
 import { Color, Vector3, Vector4 } from "three";
 
-import { OPENING_KINDS, SQL_OBJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
-
+import {
+  hasExternalRuntimeDoorway,
+  type DoorwayCandidateEntry,
+  type DoorwayCandidateNode,
+  type DoorwayCandidateSymbol
+} from "../../shared/graph";
 import { channels, groundKey, type Palette } from "../palette";
+
+export type { DoorwayCandidateEntry, DoorwayCandidateNode, DoorwayCandidateSymbol };
 
 /** Whether the World Map sky above the 3D Local Map shines daytime sunlight or nighttime moonlight. */
 export type WorldSky = "sun" | "moon";
@@ -40,30 +46,9 @@ export const MAX_CLUSTER_LIGHTS = 6;
 /** Minimum sphere opacity required to emit cluster bounce light; dimmed spheres never emit. */
 export const CLUSTER_EMIT_OPACITY_FLOOR = 0.35;
 
-/** Canonical non-tooling entry point reasons that expose an exterior doorway into a scanned repository. */
-const CANONICAL_ENTRY_REASONS: ReadonlySet<string> = new Set(["command", "declared", "module", "program"]);
-
 /** Translate the document's `data-world-sky` attribute (`"dark"` vs. `"light"`/absent) into a `WorldSky`. */
 export function worldSkyFromDataset(value: string | undefined | null): WorldSky {
   return value === "dark" ? "moon" : "sun";
-}
-
-/** Minimal symbol shape checked for external World Map doorways. */
-export interface DoorwayCandidateSymbol {
-  kind?: string;
-  openings?: readonly unknown[];
-}
-
-/** Minimal canonical entry shape checked for external doorways (CLI commands, declared programs, package entries). */
-export interface DoorwayCandidateEntry {
-  reason?: string;
-  command?: string;
-}
-
-/** Minimal node shape checked for external World Map doorways. */
-export interface DoorwayCandidateNode {
-  publicSymbolsExtended?: readonly DoorwayCandidateSymbol[];
-  entries?: readonly DoorwayCandidateEntry[];
 }
 
 /** Context options for {@link hasExternalDoorway}. */
@@ -73,9 +58,9 @@ export interface ExternalDoorwayOptions {
 }
 
 /**
- * Whether a node carries at least one external World Map doorway:
- * - Non-SQL `openings` (`route`, hosted `service-contract`, hosted `address`, or non-SQL attached openings).
- * - Canonical non-tooling `entries` (`reason` in `"command" | "declared" | "module" | "program"`).
+ * Whether a node carries at least one exterior runtime World Map doorway (shared single-source predicate):
+ * - Non-SQL served `openings` (`route`, hosted `service-contract`, hosted `address`, or non-SQL attached openings).
+ * - Runtime execution `entries` (`reason` in `"command" | "program" | "declared"` — never build-time `"module"` exports).
  * - Database objects (`SQL_OBJECT_KINDS`: tables, views, procedures, functions, sequences, SQL types) return `false`
  *   in regular service/library rooms because SQL foundations sit at the basal floor, EXCEPT when `roomShape === "drum"`
  *   (inside a database drum piece, its SQL tables/procedures ARE that drum's exterior openings).
@@ -84,44 +69,7 @@ export function hasExternalDoorway(
   node: DoorwayCandidateNode | undefined,
   options?: ExternalDoorwayOptions
 ): boolean {
-  if (!node) return false;
-  const includeSql = options?.roomShape === "drum";
-  const symbols = node.publicSymbolsExtended;
-  if (symbols?.length) {
-    for (let i = 0; i < symbols.length; i++) {
-      const symbol = symbols[i];
-      if (symbol.openings !== undefined && symbol.openings.length > 0) {
-        for (let j = 0; j < symbol.openings.length; j++) {
-          const opening = symbol.openings[j];
-          const openingKind = typeof opening === "object" && opening !== null && "kind" in opening
-            ? (opening as { kind?: unknown }).kind
-            : undefined;
-          if (typeof openingKind === "string" && SQL_OBJECT_KINDS.has(openingKind)) {
-            if (includeSql) return true;
-            continue;
-          }
-          return true;
-        }
-      }
-      if (symbol.kind !== undefined && OPENING_KINDS.has(symbol.kind)) {
-        if (SQL_OBJECT_KINDS.has(symbol.kind)) {
-          if (includeSql) return true;
-        } else {
-          return true;
-        }
-      }
-    }
-  }
-  const entries = node.entries;
-  if (entries?.length) {
-    for (let i = 0; i < entries.length; i++) {
-      const reason = entries[i]?.reason;
-      if (reason !== undefined && CANONICAL_ENTRY_REASONS.has(reason)) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return hasExternalRuntimeDoorway(node, { includeSql: options?.roomShape === "drum" });
 }
 
 /** Blend two `#rrggbb` palette colours in sRGB space and return a `#rrggbb` string. */

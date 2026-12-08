@@ -402,6 +402,13 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   /** Read the camera position, or place the camera and its target together. */
   cameraPosition(position?: CameraPoint, target?: CameraPoint): CameraPoint | this {
     if (!position || !target) return { x: this.eye.position.x, y: this.eye.position.y, z: this.eye.position.z };
+    // Clear residual OrbitControls damping inertia (sphericalDelta / panOffset / scale) before placing
+    // the camera programmatically so prior orbit momentum never fights wheel zoom or focus motions.
+    if (this.orbit.enableDamping) {
+      this.orbit.enableDamping = false;
+      this.orbit.update();
+      this.orbit.enableDamping = true;
+    }
     this.eye.position.set(position.x, position.y, position.z); this.orbit.target.set(target.x, target.y, target.z);
     this.eye.lookAt(this.orbit.target); this.eye.updateMatrixWorld(); return this;
   }

@@ -169,6 +169,22 @@ describe("wheel zoom", () => {
     expect(wheelZoomCamera({ x: 0, y: 0, z: 30000 }, origin, origin, -120).camera.z).toBeLessThan(30000);
     expect(wheelZoomCamera(origin, origin, origin, -120)).toEqual({ camera: origin, target: origin });
   });
+
+  it("keeps the orbit target strictly anchored along the camera-to-target ray when zooming after panning away from a focused node", () => {
+    const pannedTarget = { x: 240, y: -35, z: 120 };
+    let camera = { x: 420, y: 85, z: 380 };
+    const initialDir = new Vector3(camera.x - pannedTarget.x, camera.y - pannedTarget.y, camera.z - pannedTarget.z).normalize();
+    for (const delta of [240, 240, 240, -180, -180, 120]) {
+      const beforeDist = Math.hypot(camera.x - pannedTarget.x, camera.y - pannedTarget.y, camera.z - pannedTarget.z);
+      const next = wheelZoomCamera(camera, pannedTarget, pannedTarget, delta);
+      expect(next.target).toEqual(pannedTarget);
+      const afterDir = new Vector3(next.camera.x - pannedTarget.x, next.camera.y - pannedTarget.y, next.camera.z - pannedTarget.z).normalize();
+      expect(afterDir.distanceTo(initialDir)).toBeLessThan(1e-12);
+      const afterDist = Math.hypot(next.camera.x - pannedTarget.x, next.camera.y - pannedTarget.y, next.camera.z - pannedTarget.z);
+      expect(Math.sign(afterDist - beforeDist)).toBe(Math.sign(delta));
+      camera = next.camera;
+    }
+  });
 });
 
 

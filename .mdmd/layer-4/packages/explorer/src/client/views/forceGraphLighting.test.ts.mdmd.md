@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphLighting.test.ts`
-- File Bytes: 10036
-- Generated At: 2026-12-07T19:31:20.211Z
+- File Bytes: 10426
+- Generated At: 2026-12-08T04:17:14.418Z
 
 ## Authored
 ### Purpose

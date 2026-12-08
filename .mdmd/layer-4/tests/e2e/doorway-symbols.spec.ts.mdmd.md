@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/doorway-symbols.spec.ts`
-- File Bytes: 10175
-- Generated At: 2026-12-07T05:04:56.750Z
+- File Bytes: 13337
+- Generated At: 2026-12-08T04:17:16.804Z
 
 ## Authored
 ### Purpose

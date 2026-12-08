@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- File Bytes: 36664
-- Generated At: 2026-12-07T22:16:47.319Z
+- File Bytes: 36660
+- Generated At: 2026-12-08T04:17:15.660Z
 
 ## Authored
 ### Purpose

@@ -1056,3 +1056,117 @@ describe("Scan-root Flow emergent Leiden community chambers and frosted-marble v
     }
   });
 });
+
+describe("door-bearing inner bag bubbling inside 3D shells (2026-12-08)", () => {
+  it("bubbles door-bearing files and multi-level door-bearing inner bags to the upper outer rim while keeping basal bags low, zero-overlap, deterministic, and compact", () => {
+    // Nested directory tree: 3 pure basal folders + 1 large door-bearing folder holding 1 runtime door and 3 helpers.
+    // Even though `api` is the largest sub-bag, bubbling places it on the upper/outer sunlit rim rather than burying it at (0,0,0).
+    const files: StartableNode[] = [
+      file("svc/api/Controller.cs", 12), // runtime doorway
+      file("svc/api/Mapper.cs", 4),
+      file("svc/api/Validator.cs", 4),
+      file("svc/api/Filter.cs", 4),
+      file("svc/data/TableA.sql", 2),
+      file("svc/data/TableB.sql", 2),
+      file("svc/models/DtoA.cs", 2),
+      file("svc/models/DtoB.cs", 2),
+      file("svc/util/Hash.cs", 2),
+      file("svc/util/Clock.cs", 2)
+    ];
+    const priorityOf = (f: StartableNode): number => {
+      if (f.id === "svc/api/Controller.cs") return 1;
+      if (f.id.startsWith("svc/data/") || f.id.startsWith("svc/models/")) return -0.75;
+      return -0.2;
+    };
+
+    const baseline = bodyShape("shell:svc", files, tuning, undefined, "svc");
+    const bubbled = bodyShape("shell:svc", files, tuning, undefined, "svc", priorityOf);
+    const shuffled = bodyShape("shell:svc", [...files].reverse(), tuning, undefined, "svc", priorityOf);
+
+    // 100% deterministic and invariant to input array order.
+    expect(shuffled).toEqual(bubbled);
+
+    // Compactness: bubbling does not inflate bounding radius unreasonably.
+    expect(bubbled.radius!).toBeLessThan(baseline.radius! * 1.25);
+
+    // Top-level inner bags: `svc/api` (holding 1 runtime door) bubbles clearly above pure basal `svc/data` & `svc/models`.
+    const topBags = new Map((bubbled.outline ?? []).map(u => [u.id, u]));
+    const apiBag = topBags.get("svc/api")!;
+    const dataBag = topBags.get("svc/data")!;
+    const modelsBag = topBags.get("svc/models")!;
+    expect(apiBag.y).toBeGreaterThan(dataBag.y);
+    expect(apiBag.y).toBeGreaterThan(modelsBag.y);
+    expect(apiBag.y).toBeGreaterThan(0);
+
+    // Inside `svc/api`, `Controller.cs` itself sits near the upper rim of its parent bag.
+    const byMember = new Map(bubbled.members.map(m => [m.id, m]));
+    const ctrl = byMember.get("svc/api/Controller.cs")!;
+    const meanOtherY = files
+      .filter(f => f.id !== "svc/api/Controller.cs")
+      .reduce((sum, f) => sum + byMember.get(f.id)!.y, 0) / (files.length - 1);
+    expect(ctrl.y).toBeGreaterThan(meanOtherY);
+
+    // Zero overlaps across top-level inner bags and across every file member.
+    const { gap } = bodyGaps(tuning);
+    const topList = bubbled.outline ?? [];
+    for (let i = 0; i < topList.length; i++) {
+      for (let j = i + 1; j < topList.length; j++) {
+        const d = Math.hypot(topList[i].x - topList[j].x, topList[i].y - topList[j].y, topList[i].z - topList[j].z);
+        expect(d).toBeGreaterThanOrEqual(topList[i].radius + topList[j].radius + gap - 1e-2 * Math.max(gap, 1e-3) - 1e-6);
+      }
+    }
+  });
+
+  it("bubbles door-bearing sub-communities inside communityBodyShape and large-N (> PAIRWISE) packBall shells", () => {
+    // 1. Emergent community with 3 sub-communities: one holds a doorway, two are basal.
+    const commFiles: StartableNode[] = [
+      file("entry/cli.ts", 6),
+      file("entry/args.ts", 3),
+      file("entry/run.ts", 3),
+      file("core/types.ts", 5),
+      file("core/schema.ts", 5),
+      file("core/constants.ts", 4),
+      file("db/store.ts", 4),
+      file("db/index.ts", 4),
+      file("db/codec.ts", 4)
+    ];
+    const subs = [
+      { id: "sub:entry", hub: "entry/cli.ts", name: "cli.ts", files: ["entry/cli.ts", "entry/args.ts", "entry/run.ts"] },
+      { id: "sub:core", hub: "core/types.ts", name: "types.ts", files: ["core/types.ts", "core/schema.ts", "core/constants.ts"] },
+      { id: "sub:db", hub: "db/store.ts", name: "store.ts", files: ["db/store.ts", "db/index.ts", "db/codec.ts"] }
+    ];
+    const shape = communityBodyShape("comm:test", commFiles, subs, tuning, f =>
+      f.id === "entry/cli.ts" ? 1 : f.id.startsWith("entry/") ? 0.1 : -0.7
+    );
+    const outById = new Map((shape.outline ?? []).map(u => [u.id, u]));
+    expect(outById.get("sub:entry")!.y).toBeGreaterThan(outById.get("sub:core")!.y);
+    expect(outById.get("sub:entry")!.y).toBeGreaterThan(outById.get("sub:db")!.y);
+
+    // 2. Large-N (> 48 PAIRWISE) packBall: 60 units (6 doors, 24 basal, 30 mid) maintain zero overlap and bubble doors up & out.
+    const many = Array.from({ length: 60 }, (_, i) => ({
+      id: `n${String(i).padStart(2, "0")}`,
+      radius: 4 + (i % 3),
+      priority: i < 6 ? 1 : i < 30 ? -0.75 : 0
+    }));
+    const packed = packBall(many, 2);
+    const rev = packBall([...many].reverse(), 2);
+    expect(packed.extent).toBeCloseTo(rev.extent, 10);
+    for (const u of many) expect(rev.places.get(u.id)).toEqual(packed.places.get(u.id));
+
+    const doorUnits = many.slice(0, 6).map(u => packed.places.get(u.id)!);
+    const basalUnits = many.slice(6, 30).map(u => packed.places.get(u.id)!);
+    const meanY = (pts: ReadonlyArray<{ y: number }>): number => pts.reduce((s, p) => s + p.y, 0) / pts.length;
+    const meanR = (pts: ReadonlyArray<{ x: number; y: number; z: number }>): number =>
+      pts.reduce((s, p) => s + Math.hypot(p.x, p.y, p.z), 0) / pts.length;
+    expect(meanY(doorUnits)).toBeGreaterThan(meanY(basalUnits) + 10);
+    expect(meanR(doorUnits)).toBeGreaterThan(meanR(basalUnits));
+    for (let i = 0; i < many.length; i++) {
+      const a = packed.places.get(many[i].id)!;
+      for (let j = i + 1; j < many.length; j++) {
+        const b = packed.places.get(many[j].id)!;
+        const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+        expect(d).toBeGreaterThanOrEqual(many[i].radius + many[j].radius + 2 - 0.05);
+      }
+    }
+  });
+});

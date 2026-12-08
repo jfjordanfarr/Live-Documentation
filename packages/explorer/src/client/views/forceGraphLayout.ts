@@ -1,8 +1,8 @@
 import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-3d";
 
-import type { ForceGraphTuning, SpatialLayout } from "../types";
+import { isCodeArchetype, type ForceGraphTuning, type SpatialLayout } from "../types";
 import { nodeScaleValue, type NodeScaleReference } from "./forceGraphNodeScale";
-import { diagonalOf, SpatialField, SpatialMotion, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
+import { diagonalOf, SpatialField, SpatialMotion, type FieldDirectedEdge, type FieldPolarity, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
 import {
   characteristicFieldRadius,
   DEFAULT_DOOR_PULL,
@@ -53,6 +53,10 @@ export interface SpatialLink<N extends SpatialNode = SpatialNode> {
   source: string | N;
   target: string | N;
   count: number;
+  /** References where `source` uses `target` when carried on a `FileConnection` or bundled shell wire. */
+  forward?: number;
+  /** References where `target` uses `source` when carried on a `FileConnection` or bundled shell wire. */
+  backward?: number;
   /** Containment remains a separate structural relationship in reports. */
   kind?: string;
   /**
@@ -594,22 +598,61 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
     // while presets (`gentle`, `hyphae`, `outward`) modulate radial gain via `ps.outwardStrength`.
     const presetOutwardMul = ps.outwardStrength > 0 ? ps.outwardStrength : 1;
     const effectiveDoorPull = doorPull > 0 ? doorPull * presetOutwardMul : 0;
-    const active = ps.verticalStrength > 0 || effectiveDoorPull > 0 || ps.gravityYScale < 1;
+    const directedActive = ps.directedStrength > 0 && ps.directedRiseFraction > 0;
+    const active = ps.verticalStrength > 0 || directedActive || effectiveDoorPull > 0 || ps.gravityYScale < 1;
     if (active) {
       const vertical = new Float64Array(nodes.length);
       const outward = new Float64Array(nodes.length);
+      const nodePolarities = Array.from<SpatialNodePolarity | undefined>({ length: nodes.length });
       let anySignal = false;
       for (let i = 0; i < nodes.length; i++) {
         const p = polarity.of(nodes[i]);
+        nodePolarities[i] = p;
         if (!p) continue;
         vertical[i] = p.vertical;
         outward[i] = p.outward;
         if (p.vertical !== 0 || p.outward > 0) anySignal = true;
       }
+      // Build conservative per-edge directed vertical ordering hinges (`up` uses `down`) on directed code
+      // springs so dependency chains stack naturally upward without ever stretching wires past rest length.
+      const directedEdges: FieldDirectedEdge[] = [];
+      if (directedActive) {
+        const isCodeOrShell = (node: N): boolean =>
+          node.shellFiles !== undefined || (node.directoryPath === undefined && isCodeArchetype(node.archetype));
+        for (let i = 0; i < springs.length; i++) {
+          const link = pulling[i];
+          if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") continue;
+          const s = springs[i];
+          if (!(s.strength > 0 && s.rest > 0)) continue;
+          if (!isCodeOrShell(nodes[s.a]) || !isCodeOrShell(nodes[s.b])) continue;
+          const fwd = link.forward !== undefined || link.backward !== undefined
+            ? Math.max(0, link.forward ?? 0)
+            : Math.max(0, link.count ?? 1);
+          const bwd = link.forward !== undefined || link.backward !== undefined
+            ? Math.max(0, link.backward ?? 0)
+            : 0;
+          const total = fwd + bwd;
+          const diff = fwd - bwd;
+          if (!(total > 0) || diff === 0) continue;
+          const asymmetry = Math.abs(diff) / total;
+          if (asymmetry < 0.05) continue;
+          const up = diff > 0 ? s.a : s.b;
+          const down = diff > 0 ? s.b : s.a;
+          // Build-foundation manifests/configs (`.sln`, `.csproj`, `package.json`, `Web.config`) declare build
+          // structure and must never push themselves upward above runtime code or other foundations.
+          if (nodePolarities[up]?.buildFoundation) continue;
+          directedEdges.push({
+            up,
+            down,
+            height: s.rest * ps.directedRiseFraction,
+            strength: s.strength * ps.directedStrength * asymmetry
+          });
+        }
+        if (directedEdges.length > 0) anySignal = true;
+      }
       if (anySignal) {
         // Compute per-component characteristic radii and incident spring loads so tiny satellite fixtures
-        // never inherit a giant main component's span, while high-fan-in trunks and high-fan-out doors keep
-        // spring-competitive authority against their incident links.
+        // never inherit a giant main component's span, while keeping vertical anchors spring-respecting.
         const n = nodes.length;
         const parent = Uint32Array.from({ length: n }, (_, i) => i);
         const root = (idx: number): number => {
@@ -631,7 +674,7 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
           if (list) list.push(i); else comps.set(r, [i]);
         }
         const springScale = Math.max(0.05, tuning.linkStrength * Math.max(0.5, tuning.coupling));
-        const baseOutSpring = 0.28 * springScale;
+        const baseOutSpring = 0.24 * springScale;
         const baseOutGravity = 3.0 * tuning.gravity;
         const baseOutSum = baseOutSpring + baseOutGravity;
         const outwardCoeff = effectiveDoorPull > 0 ? effectiveDoorPull * baseOutSum : 0;
@@ -668,7 +711,7 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
           const presetRadiusScale = 1 + (ps.outwardRadiusScale - 1) * outRadiusRamp;
           const compOutRadius = Math.max(
             40,
-            rComp * (1.20 + 0.32 * Math.min(doorPull, MAX_DOOR_PULL) * outRadiusRamp) * presetRadiusScale
+            rComp * (1.10 + 0.12 * Math.min(doorPull, MAX_DOOR_PULL) * outRadiusRamp) * presetRadiusScale
           );
           for (const i of group) {
             verticalSpans[i] = compSpan;
@@ -679,13 +722,13 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
             // (contact stiffness 3.0); tempering polarity weights on soft shells keeps shell-shell contacts clear while
             // still spreading doorway communities strongly toward the perimeter.
             const shellScale = (filesOf(nodes[i], i) ?? 1) >= 2 ? 0.35 : 1;
-            // Cancel gravityWeight on the spring term so SpatialField's `gW * weight` scales gravity competition
-            // by `gW` and spring competition directly by `springLoad[i]` without over-stiffening weighted macro shells.
+            // Calm spring-respecting vertical weight: never overpower incident code springs (directed hinges carry
+            // local tier ordering while this gentle global field anchors basal foundations and lifts runtime doors).
             verticalWeights[i] = gW > 0
-              ? shellScale * vertStrengthRamp * (1 + (2.0 * springLoad[i]) / gW)
+              ? shellScale * vertStrengthRamp * (1 + 0.25 * Math.log1p(springLoad[i] / gW))
               : 0;
             outwardWeights[i] = gW > 0
-              ? shellScale * outStrengthRamp * (baseOutGravity + (baseOutSpring / gW) * (1 + 1.0 * springLoad[i])) / baseOutSum
+              ? shellScale * outStrengthRamp * (baseOutGravity + (baseOutSpring / gW) * (1 + 0.35 * springLoad[i])) / baseOutSum
               : 0;
           }
           if (effectiveFiles >= largestFiles) {
@@ -706,7 +749,9 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
           outwardCoeff,
           outwardRadius: primaryOutwardRadius,
           outwardRadii,
-          outwardWeights
+          outwardWeights,
+          ...(directedEdges.length > 0 ? { directedEdges } : {}),
+          ...(ps.verticalStrength > 0 ? { componentBuoyancyStiffness: 1.4 * ps.verticalStrength * tuning.gravity } : {})
         };
       }
     }

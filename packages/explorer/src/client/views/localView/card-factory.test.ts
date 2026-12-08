@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { createJoinedCounts, describeJoinedCounts, formatOpeningBadge, isSymbolDoorway } from "./card-factory";
+import {
+  createJoinedCounts,
+  describeJoinedCounts,
+  formatOpeningBadge,
+  formatRuntimeEntryBadge,
+  isSymbolDoorway,
+  partitionRuntimeEntries
+} from "./card-factory";
 
 describe("doorway symbol predicate and badge formatting", () => {
   it("marks symbols with attached openings or OPENING_KINDS as doorways, never shared contracts without openings", () => {
@@ -69,6 +76,58 @@ describe("doorway symbol predicate and badge formatting", () => {
     });
 
     expect(formatOpeningBadge({ kind: "interface" })).toBeNull();
+  });
+
+  it("formats runtime entries (command, program, declared) while excluding build-time module exports and partitioning symbol-matched entries", () => {
+    expect(formatRuntimeEntryBadge([{ reason: "module" }])).toBeNull();
+    expect(formatRuntimeEntryBadge(undefined)).toBeNull();
+
+    expect(formatRuntimeEntryBadge([{ reason: "command", command: "live-docs:generate" }])).toEqual({
+      primary: "CLI · live-docs:generate",
+      extra: 0,
+      extraLabel: "",
+      tooltip: "Runtime entry:\nCLI command: live-docs:generate",
+      kind: "command"
+    });
+
+    expect(formatRuntimeEntryBadge([
+      { reason: "command", command: "e2e:bundles" },
+      { reason: "command", command: "test:e2e" },
+      { reason: "module" }
+    ])).toEqual({
+      primary: "CLI · e2e:bundles",
+      extra: 1,
+      extraLabel: "+1 more",
+      tooltip: "Runtime entries (2):\nCLI command: e2e:bundles\nCLI command: test:e2e",
+      kind: "command"
+    });
+
+    expect(formatRuntimeEntryBadge([{ reason: "declared" }])).toEqual({
+      primary: "Entry",
+      extra: 0,
+      extraLabel: "",
+      tooltip: "Runtime entry:\nDeclared runtime entry",
+      kind: "declared"
+    });
+
+    expect(formatRuntimeEntryBadge([{ reason: "program", symbol: "main" }], true)).toEqual({
+      primary: "program",
+      extra: 0,
+      extraLabel: "",
+      tooltip: "Runtime entry:\nProgram entry (main)",
+      kind: "program"
+    });
+
+    const partitioned = partitionRuntimeEntries({
+      publicSymbols: ["PlSqlEmitter", "main"],
+      entries: [
+        { reason: "program", symbol: "main" },
+        { reason: "command", command: "oracle:plsql" },
+        { reason: "module" }
+      ]
+    });
+    expect([...partitioned.bySymbol.keys()]).toEqual(["main"]);
+    expect(partitioned.fileLevel).toEqual([{ reason: "command", command: "oracle:plsql" }]);
   });
 });
 

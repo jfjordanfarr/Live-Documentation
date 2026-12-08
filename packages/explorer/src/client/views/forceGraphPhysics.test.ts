@@ -1160,7 +1160,7 @@ describe("3D Flow apical/basal polarity and outward radial X-Z pull (2026-12-07)
     // Neutral tests (4 and 7) feel IDENTICALLY ZERO vertical polarity force despite strong apical/basal imbalance!
     expect(fIso[3 * 4 + 1] - fBase[3 * 4 + 1]).toBe(0);
     expect(fIso[3 * 7 + 1] - fBase[3 * 7 + 1]).toBe(0);
-    // Polarized nodes still conserve exact zero net vertical force per component.
+    // Polarized nodes still conserve exact zero net vertical force per component when component buoyancy is disabled.
     for (const comp of [[0, 1, 2, 3, 4], [5, 6, 7]]) {
       let sumY = 0;
       for (const i of comp) sumY += fIso[3 * i + 1] - fBase[3 * i + 1];
@@ -1196,6 +1196,98 @@ describe("3D Flow apical/basal polarity and outward radial X-Z pull (2026-12-07)
     expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, gravityYScales: Float64Array.from([0, 1]) })).toThrow("vertical gravity scales");
     expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outwardRadii: Float64Array.from([0, 50]) })).toThrow("outward polarity radii");
     expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, outwardWeights: Float64Array.from([-1, 1]) })).toThrow("outward polarity weights");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, directedEdges: [{ up: 0, down: 0, height: 10, strength: 0.2 }] })).toThrow("directed vertical hinge");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, directedEdges: [{ up: 0, down: 1, height: -5, strength: 0.2 }] })).toThrow("directed vertical hinge");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, undefined, undefined, undefined, { ...valid, directedEdges: [{ up: 0, down: 1, height: 10, strength: -0.1 }] })).toThrow("directed vertical hinge");
+  });
+
+  it("enforces exact energy conservation (< 1e-5), zero net force, and one-sided cutoff for directed vertical ordering hinges and inter-component buoyancy", () => {
+    // Two components: a 3-node runtime chain (0 -> 1 -> 2) and a 2-node basal build-manifest cluster (3, 4).
+    const radii = Float64Array.from([4, 4, 4, 4, 4]);
+    const springs: FieldSpring[] = [
+      { a: 0, b: 1, rest: 40, strength: 0.3 },
+      { a: 1, b: 2, rest: 40, strength: 0.3 },
+      { a: 3, b: 4, rest: 30, strength: 0.3 }
+    ];
+    // Edge (0 -> 1) is violated (y0 - y1 = -10 < 20); edge (1 -> 2) is already satisfied (y1 - y2 = 30 > 20 -> zero hinge force!).
+    // Build cluster (3, 4) starts inverted above runtime chain (y ≈ +80) to test inter-component buoyancy.
+    const x = Float64Array.from([
+      10, -5, 5,
+      -5, 5, -10,
+      0, -25, 12,
+      40, 82, 0,
+      55, 78, 8
+    ]);
+    const polarity: FieldPolarity = {
+      vertical: Float64Array.from([0.9, 0.1, -0.7, -0.85, -0.85]),
+      outward: Float64Array.from([0.9, 0, 0, 0, 0]),
+      verticalStiffness: 0.04,
+      verticalSpan: 90,
+      gravityYScale: 0.85,
+      outwardCoeff: 0.2,
+      outwardRadius: 110,
+      componentBuoyancyStiffness: 0.05,
+      directedEdges: [
+        { up: 0, down: 1, height: 20, strength: 0.45 },
+        { up: 1, down: 2, height: 20, strength: 0.45 }
+      ]
+    };
+    const mass = Float64Array.from([1, 2, 1, 1.5, 1]);
+    const gWeight = Float64Array.from([1.2, 1.0, 1.3, 0.9, 1.1]);
+    const field = new SpatialField(
+      radii,
+      springs,
+      { charge: 40, chargeRange: 0, approximation: 0, gravity: 0.015, componentSeparation: 0.2, collisionGap: 2, collisionStiffness: 3, tether: 0 },
+      PARTING,
+      undefined,
+      mass,
+      undefined,
+      undefined,
+      gWeight,
+      polarity
+    );
+    const force = new Float64Array(x.length);
+    field.forces(x, force);
+
+    const h = 1e-5;
+    for (let k = 0; k < x.length; k++) {
+      const plus = Float64Array.from(x), minus = Float64Array.from(x);
+      plus[k] += h; minus[k] -= h;
+      const ePlus = field.forces(plus, new Float64Array(x.length)).energy;
+      const eMinus = field.forces(minus, new Float64Array(x.length)).energy;
+      expect(Math.abs(force[k] - -(ePlus - eMinus) / (2 * h)), `coord=${k}`).toBeLessThan(1e-5);
+    }
+
+    // Isolate pure directedEdges: violated edge (0 -> 1) pushes 0 up and 1 down equally; satisfied edge (1 -> 2) exerts identically 0.
+    const hingeOnly = new SpatialField(
+      radii,
+      [],
+      { charge: 0, chargeRange: 0, approximation: 0, gravity: 0, collisionGap: 0, collisionStiffness: 0, tether: 0 },
+      PARTING,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        vertical: new Float64Array(5),
+        outward: new Float64Array(5),
+        verticalStiffness: 0,
+        verticalSpan: 0,
+        gravityYScale: 1,
+        outwardCoeff: 0,
+        outwardRadius: 50,
+        directedEdges: polarity.directedEdges
+      }
+    );
+    const fHinge = new Float64Array(x.length);
+    const rHinge = hingeOnly.forces(x, fHinge);
+    // q = 20 - (-5 - 5) = 30; strength = 0.45 -> fy = 13.5, E = 0.5 * 0.45 * 900 = 202.5
+    expect(fHinge[1]).toBeCloseTo(13.5, 10);
+    expect(fHinge[4]).toBeCloseTo(-13.5, 10);
+    expect(fHinge[7]).toBe(0);
+    expect(rHinge.energy).toBeCloseTo(202.5, 10);
+    expect(rHinge.stiffness).toBeCloseTo(0.9, 10);
   });
 
   it("enforces exact energy conservation (< 1e-5), smooth origin behavior, wall cutoff, and bounded curvature for perimeter-envelope door pull", () => {

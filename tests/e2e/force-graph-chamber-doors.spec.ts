@@ -210,7 +210,7 @@ test("settled Terrarium chamber options and live Door Pull slider visibly spread
   expect(await chamberSelect.locator("option").evaluateAll(opts => opts.map(o => (o as HTMLOptionElement).value))).toEqual(["terrarium", "off"]);
 
   const doorPull = page.locator("#tuning-force-door-pull");
-  await expect(doorPull).toHaveValue("1.5");
+  await expect(doorPull).toHaveValue("4");
 
   await doorPull.evaluate((el) => {
     const input = el as HTMLInputElement;
@@ -290,5 +290,65 @@ test("Terrarium wall doors hover with an Outside tooltip and click straight back
   const noBoardState = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.scene.userData.spatialChamber!.getState());
   expect(noBoardState.interactive).toBe(false);
   await expect(page.locator(".spatial-door-tooltip")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("wheel zoom after right-drag panning away from a focused sphere stays strictly on the view ray without flinging the orbit pivot", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(String(err)));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+
+  await observeGraph(page);
+  await page.goto("/samples/estate/?view=local&mode=3d&layout=flow&node=Gateway/Controllers/PaymentsController.cs");
+  await waitSpatialAtRest(page);
+
+  const canvasBox = (await page.locator("#graph-svg canvas").boundingBox())!;
+  const cx = canvasBox.x + canvasBox.width * 0.52;
+  const cy = canvasBox.y + canvasBox.height * 0.5;
+
+  // Pan off-center with a real right-button drag so the orbit target moves well away from the focused sphere.
+  await page.mouse.move(cx, cy);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(cx + 180, cy - 90, { steps: 10 });
+  await page.mouse.up({ button: "right" });
+  await page.waitForTimeout(450);
+
+  const readCameraRay = () => page.evaluate(() => {
+    const { camera } = (window as unknown as ChamberSceneWindow).renderedGraph!;
+    camera.updateMatrixWorld();
+    const e = camera.matrixWorld.elements;
+    return {
+      pos: [camera.position.x, camera.position.y, camera.position.z] as [number, number, number],
+      look: [-e[8], -e[9], -e[10]] as [number, number, number]
+    };
+  });
+
+  const beforeWheel = await readCameraRay();
+  // Zoom out repeatedly, then back in: motion must stay parallel to the camera's own look ray (target anchored).
+  await page.mouse.move(cx, cy);
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.wheel(0, 180);
+    await page.waitForTimeout(80);
+  }
+  await page.waitForTimeout(400);
+  const afterOut = await readCameraRay();
+
+  const dPos = [
+    afterOut.pos[0] - beforeWheel.pos[0],
+    afterOut.pos[1] - beforeWheel.pos[1],
+    afterOut.pos[2] - beforeWheel.pos[2]
+  ];
+  const dist = Math.hypot(dPos[0], dPos[1], dPos[2]);
+  expect(dist, "wheel out moves the camera noticeably backward").toBeGreaterThan(25);
+  const lookLen = Math.hypot(beforeWheel.look[0], beforeWheel.look[1], beforeWheel.look[2]) || 1;
+  const align = (dPos[0] * beforeWheel.look[0] + dPos[1] * beforeWheel.look[1] + dPos[2] * beforeWheel.look[2]) / (dist * lookLen);
+  // Moving straight backward along the view ray yields dot(dPos/|dPos|, look) ≈ -1 (zero lateral pivot fling!).
+  expect(align, "camera recedes strictly along its current view ray without lateral pivot drift").toBeLessThan(-0.99);
+  const lookDrift = Math.hypot(
+    afterOut.look[0] - beforeWheel.look[0],
+    afterOut.look[1] - beforeWheel.look[1],
+    afterOut.look[2] - beforeWheel.look[2]
+  );
+  expect(lookDrift, "viewing direction stays rock-steady during wheel zoom").toBeLessThan(0.02);
   expect(errors).toEqual([]);
 });

@@ -47,13 +47,16 @@ describe("3D spatial perspective lighting (2026-12-07)", () => {
     // Attached SQL openings also respect roomShape.
     expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "class", openings: [{ name: "dbo.Payments", kind: "table" }] }] })).toBe(false);
     expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "class", openings: [{ name: "dbo.Payments", kind: "table" }] }] }, { roomShape: "drum" })).toBe(true);
-    // Canonical non-tooling entries light up as doorways; tooling/test entries do not.
-    for (const reason of ["command", "declared", "module", "program"]) {
+    // Runtime execution entries light up as doorways; build-time module exports and tooling/test entries do not.
+    for (const reason of ["command", "declared", "program"]) {
       expect(hasExternalDoorway({ entries: [{ reason, command: "live-docs" }] }), `entry ${reason}`).toBe(true);
     }
-    for (const reason of ["tooling", "test", "config", ""]) {
+    for (const reason of ["module", "tooling", "test", "config", ""]) {
       expect(hasExternalDoorway({ entries: [{ reason }] }), `non-door entry ${reason}`).toBe(false);
     }
+    // Pure SQL scripts stay basal outside a database drum even if declared as entries.
+    expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "table" }], entries: [{ reason: "declared" }] })).toBe(false);
+    expect(hasExternalDoorway({ publicSymbolsExtended: [{ kind: "table" }], entries: [{ reason: "declared" }] }, { roomShape: "drum" })).toBe(true);
   });
 
   it("derives valid, distinct sun and moon light rigs from every palette without assuming hues", () => {

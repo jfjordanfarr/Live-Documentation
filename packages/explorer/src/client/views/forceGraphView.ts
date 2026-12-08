@@ -2147,7 +2147,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (wrapping()) {
       const tuning = { ...state.tuning.forceGraph }, sizes = JSON.stringify([tuning.nodeSize, tuning.symbolScale]);
       const byId = new Map(data.nodes.map(node => [node.id, node]));
-      const keyOf = (files: readonly string[]): string => `${sizes}\0${files.map(file => `${file}\u0001${byId.has(file) ? symbolCountOf(byId.get(file)!) : 0}`).join("\0")}`;
+      const packTag = state.spatialLayout === "flow" ? `flow:${activeChamberShape}` : "structure";
+      const keyOf = (files: readonly string[]): string => `${packTag}\0${sizes}\0${files.map(file => `${file}\u0001${byId.has(file) ? symbolCountOf(byId.get(file)!) : 0}`).join("\0")}`;
       const named: Array<{ id: string; key: string; files: readonly string[]; centre?: string; directory?: string; subCommunities?: readonly EmergentCommunityShell["subCommunities"][number][] }> = [];
       let held: ReturnType<typeof shellPicture> | null = null, heldCells: StructureCell[] = [], lone: ReturnType<typeof structureCells>["lone"] = [];
       let heldCommunities: ReturnType<typeof communityPicture> | null = null;
@@ -2234,6 +2235,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // the field (2026-11-07, third round): what fits in the frame's budget at once, the rest a few bubbles a frame while
       // the picture waits, as it stands, and this render returns. A bubble a pop releases is the shell of its directory
       // packed as the popped body packed it, so a pop waits for nothing.
+      const flowPriorityOf = state.spatialLayout === "flow"
+        ? (file: SpatialGraphNode): number => {
+            if (doorwayFileIds.has(file.id)) return 1;
+            const p = baseFilePolarities.get(file.id);
+            return p ? Math.max(-0.85, Math.min(0.45, p.vertical * 0.7)) : 0;
+          }
+        : undefined;
       const next = new Map<string, BodyBuilding>();
       for (const body of named) {
         if (bodies.has(body.key) || next.has(body.key)) continue;
@@ -2244,8 +2252,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         const resolvedFiles = body.files.flatMap(file => byId.get(file) ?? []);
         next.set(body.key, packing.get(body.key) ?? (body.subCommunities
-          ? communityBodySteps(body.id, resolvedFiles, body.subCommunities, tuning)
-          : bodySteps(body.id, resolvedFiles, tuning, body.centre, body.directory)));
+          ? communityBodySteps(body.id, resolvedFiles, body.subCommunities, tuning, flowPriorityOf)
+          : bodySteps(body.id, resolvedFiles, tuning, body.centre, body.directory, flowPriorityOf)));
       }
       packing = next;
       releasedBodies = new Map();
@@ -3515,11 +3523,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       event.preventDefault(); event.stopPropagation();
       const camera = forceGraphInstance.camera();
       const controls = forceGraphInstance.controls() as { target: Vector3 };
-      const node = focusedId ? nodeCache.get(focusedId) : null;
-      const point = node && Number.isFinite(node.x) ? new Vector3(node.x, node.y, node.z) : controls.target;
       const previous = zoomMotion;
       const delta = wheelPixels(event.deltaY, event.deltaMode, container.clientHeight);
-      const next = wheelZoomCamera(previous?.to ?? camera.position, previous?.toTarget ?? controls.target, point, delta);
+      // Zoom smoothly along the camera-to-orbit-target ray so panning/orbiting away from an off-center
+      // focused node never flings `controls.target` exponentially away from the user's current pivot.
+      const pivot = previous?.toTarget ?? controls.target;
+      const next = wheelZoomCamera(previous?.to ?? camera.position, pivot, pivot, delta);
       interrupt();
       zoomMotion = { started: performance.now(), from: camera.position.clone(), fromTarget: controls.target.clone(),
         to: next.camera, toTarget: next.target };

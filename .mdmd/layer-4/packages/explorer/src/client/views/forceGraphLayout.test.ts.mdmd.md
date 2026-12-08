@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.test.ts`
-- File Bytes: 102133
-- Generated At: 2026-12-07T22:16:45.965Z
+- File Bytes: 104990
+- Generated At: 2026-12-08T04:17:14.381Z
 
 ## Authored
 ### Purpose

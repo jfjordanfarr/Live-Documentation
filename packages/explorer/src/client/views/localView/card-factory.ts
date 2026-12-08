@@ -8,9 +8,8 @@
  * @module card-factory
  */
 
-import { OPENING_KINDS } from "@live-documentation/engine/live-docs/openings";
-
-import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerSymbolBinding, ExplorerTypeReference } from "../../../shared/types";
+import { isSymbolOpeningDoorway, runtimeEntriesOf } from "../../../shared/graph";
+import type { ExplorerEntryPoint, ExplorerNodePayload, ExplorerPublicSymbol, ExplorerSymbolBinding, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
 import { filePathOf, isRelatedDocId } from "../../graph-helpers";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
@@ -76,8 +75,16 @@ export interface CardContext {
  * on a service class). Shared-library `contracts` without `openings` are NOT doorways.
  */
 export function isSymbolDoorway(symbol: Pick<ExplorerPublicSymbol, "kind" | "openings"> | undefined): boolean {
-  if (!symbol) return false;
-  return (symbol.kind !== undefined && OPENING_KINDS.has(symbol.kind)) || (symbol.openings?.length ?? 0) > 0;
+  return isSymbolOpeningDoorway(symbol, true);
+}
+
+/** Structured doorway badge summary shared by symbol openings, symbol-level runtime entries, and file-level runtime entries. */
+export interface DoorwayBadgeInfo {
+  primary: string;
+  extra: number;
+  extraLabel: string;
+  tooltip: string;
+  kind: string;
 }
 
 /** Formats one external binding concisely for the compact doorway badge while preserving full details in tooltips. */
@@ -92,7 +99,7 @@ function formatOpeningDisplay(binding: ExplorerSymbolBinding): string {
 /** Summary badge content for a doorway symbol row, or null when the symbol is not a doorway. */
 export function formatOpeningBadge(
   symbol: Pick<ExplorerPublicSymbol, "kind" | "openings"> | undefined
-): { primary: string; extra: number; extraLabel: string; tooltip: string; kind: string } | null {
+): DoorwayBadgeInfo | null {
   if (!symbol || !isSymbolDoorway(symbol)) return null;
   if (symbol.openings && symbol.openings.length > 0) {
     const primary = formatOpeningDisplay(symbol.openings[0]);
@@ -111,6 +118,69 @@ export function formatOpeningBadge(
     tooltip: `External ${kind} opening`,
     kind
   };
+}
+
+/** Format one canonical runtime entry point (`command`, `program`, `declared`) for a compact badge label and tooltip line. */
+function formatSingleRuntimeEntry(entry: ExplorerEntryPoint, symbolScoped: boolean): { label: string; detail: string } {
+  if (entry.reason === "command") {
+    return {
+      label: entry.command ? `CLI · ${entry.command}` : "CLI",
+      detail: entry.command ? `CLI command: ${entry.command}` : "CLI command entry"
+    };
+  }
+  if (entry.reason === "program") {
+    return {
+      label: symbolScoped ? "program" : "Entry · program",
+      detail: entry.symbol ? `Program entry (${entry.symbol})` : "Program entry"
+    };
+  }
+  return {
+    label: symbolScoped ? "entry" : "Entry",
+    detail: entry.symbol ? `Declared runtime entry (${entry.symbol})` : "Declared runtime entry"
+  };
+}
+
+/**
+ * Summary badge content for runtime execution entries (`command`, `program`, `declared`), or `null` when none exist.
+ * Excludes build-time `"module"` exports so 2D matches 3D's runtime-doorway classification 1-to-1.
+ */
+export function formatRuntimeEntryBadge(
+  entries: readonly ExplorerEntryPoint[] | undefined,
+  symbolScoped = false
+): DoorwayBadgeInfo | null {
+  const runtime = runtimeEntriesOf(entries);
+  if (runtime.length === 0) return null;
+  const formatted = runtime.map(entry => formatSingleRuntimeEntry(entry, symbolScoped));
+  const primary = formatted[0].label;
+  const extra = runtime.length - 1;
+  const extraLabel = extra > 0 ? `+${extra} more` : "";
+  const heading = runtime.length === 1 ? "Runtime entry:" : `Runtime entries (${runtime.length}):`;
+  const tooltip = `${heading}\n${formatted.map(item => item.detail).join("\n")}`;
+  return { primary, extra, extraLabel, tooltip, kind: runtime[0].reason };
+}
+
+/**
+ * Partition a file's runtime entries (`command`, `program`, `declared`) into symbol-matched entries
+ * (which light up their matching public symbol row) and unmatched file-level entries (which light up the card).
+ */
+export function partitionRuntimeEntries(
+  node: Pick<ExplorerNodePayload, "publicSymbols" | "entries">
+): { bySymbol: Map<string, ExplorerEntryPoint[]>; fileLevel: ExplorerEntryPoint[] } {
+  const bySymbol = new Map<string, ExplorerEntryPoint[]>();
+  const fileLevel: ExplorerEntryPoint[] = [];
+  const runtime = runtimeEntriesOf(node.entries);
+  if (runtime.length === 0) return { bySymbol, fileLevel };
+  const publicSet = new Set(node.publicSymbols ?? []);
+  for (const entry of runtime) {
+    if (entry.symbol && publicSet.has(entry.symbol)) {
+      const list = bySymbol.get(entry.symbol);
+      if (list) list.push(entry);
+      else bySymbol.set(entry.symbol, [entry]);
+    } else {
+      fileLevel.push(entry);
+    }
+  }
+  return { bySymbol, fileLevel };
 }
 
 /** The Pin glyph, a pushpin, in a 24-unit box: the card's Pin, a row's Pin and the card's reveal of its connections outside the view. */
@@ -304,7 +374,32 @@ export function createNodeCard(
   setSeamedText(pathElement, node.codeRelativePath);
   card.appendChild(pathElement);
 
-  card.appendChild(createSymbolSection(context, presentation, node, columnRole));
+  const partitionedEntries = partitionRuntimeEntries(node);
+  const cardDoorwayInfo = formatRuntimeEntryBadge(partitionedEntries.fileLevel, false);
+  if (cardDoorwayInfo) {
+    card.classList.add("card-doorway");
+    card.dataset.doorway = "true";
+    card.dataset.doorwayKind = cardDoorwayInfo.kind;
+    card.title = `${card.title}\n${cardDoorwayInfo.tooltip}`;
+    const badge = document.createElement("div");
+    badge.className = "card-doorway-badge";
+    badge.title = cardDoorwayInfo.tooltip;
+    badge.setAttribute("aria-label", cardDoorwayInfo.tooltip.replace(/\n/gu, "; "));
+    badge.innerHTML = `<svg class="card-doorway-badge__icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DOORWAY_GLYPH}"/></svg>`;
+    const primaryText = document.createElement("span");
+    primaryText.className = "card-doorway-badge__label";
+    primaryText.textContent = cardDoorwayInfo.primary;
+    badge.append(primaryText);
+    if (cardDoorwayInfo.extraLabel) {
+      const extra = document.createElement("span");
+      extra.className = "card-doorway-badge__more";
+      extra.textContent = cardDoorwayInfo.extraLabel;
+      badge.append(extra);
+    }
+    card.appendChild(badge);
+  }
+
+  card.appendChild(createSymbolSection(context, presentation, node, columnRole, partitionedEntries.bySymbol));
 
   // A card whose file tests use wears the tests' ring whatever the sidebar's switches say (the owner, 2026-11-27: "those
   // rings are exactly what should make the user _want_ to enable 'Show Tests' ... The test-backed and doc-backed nodes
@@ -1378,7 +1473,8 @@ function createSymbolSection(
   context: CardContext,
   presentation: CardPresentation,
   node: ExplorerNodePayload,
-  columnRole: ColumnRole
+  columnRole: ColumnRole,
+  symbolEntries?: ReadonlyMap<string, readonly ExplorerEntryPoint[]>
 ): HTMLElement {
   const wrapper = document.createElement("div");
   wrapper.className = "node-symbols";
@@ -1426,7 +1522,13 @@ function createSymbolSection(
     const extended = extendedByName.get(symbol);
     const typeRefs = extended?.typeReferences;
     const hasTypeRefs = typeRefs && typeRefs.length > 0;
-    const doorwayInfo = formatOpeningBadge(extended);
+    const openingDoorway = formatOpeningBadge(extended);
+    const entryDoorway = formatRuntimeEntryBadge(symbolEntries?.get(symbol), true);
+    const doorwayInfo = openingDoorway
+      ? (entryDoorway
+        ? { ...openingDoorway, tooltip: `${openingDoorway.tooltip}\n${entryDoorway.tooltip}` }
+        : openingDoorway)
+      : entryDoorway;
 
     // Wrapper element for hover targeting (uses display: contents to preserve grid layout)
     const symbolRow = document.createElement("div");

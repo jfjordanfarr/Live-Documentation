@@ -23,11 +23,14 @@
 
 import {
   ADDRESS_KIND,
+  isToolingFile,
+  MANIFEST_KINDS,
   ROUTE_KIND,
   SERVICE_CONTRACT_KIND,
   SQL_OBJECT_KINDS
 } from "@live-documentation/engine/live-docs/openings";
 
+import { RUNTIME_ENTRY_REASONS } from "../../shared/graph";
 import type { ExplorerEntryPoint, ExplorerPublicSymbol } from "../../shared/types";
 import { isCodeArchetype } from "../types";
 
@@ -35,27 +38,33 @@ import { isCodeArchetype } from "../types";
 export interface SpatialNodePolarity {
   /** Signed vertical polarity in `[-1, +1]`: `+1` apical crown/doors, `-1` basal floor/foundations, `0` neutral. */
   vertical: number;
-  /** Outward radial `X-Z` weight in `[0, 1]`: strongest on World Map doorways and top entry consumers. */
+  /** Outward radial `X-Z` weight in `[0, 1]`: strongest on World Map runtime doorways. */
   outward: number;
-  /** Direct exterior doorway weight in `[0, 1]` (`1` route/service-contract, `0.85` command/program/declared entry, `0.65` address, `0.55` module entry, `0` none). */
+  /** Direct exterior runtime doorway weight in `[0, 1]` (`1` route/service-contract, `0.85` command/program/declared entry, `0.65` address, `0` none/module/SQL). */
   door: number;
+  /** True for build-time manifests, solutions, projects, and non-hosting tooling configs anchored basally beneath runtime code. */
+  buildFoundation?: boolean;
 }
 
-/** Named 3D Flow polarity profile presets compared during the 2026-12-07 polarity sweep. */
+/** Named 3D Flow polarity profile presets compared during the 2026-12-07/08 polarity sweeps. */
 export type FlowPolarityPreset = "off" | "gentle" | "hyphae" | "outward";
 
 /** Default continuous Door Pull multiplier for 3D Flow perimeter tug (`0` disables outward door pull). */
-export const DEFAULT_DOOR_PULL = 1.5;
+export const DEFAULT_DOOR_PULL = 4;
 
 /** Maximum continuous Door Pull multiplier exposed by the Explorer tuning control. */
 export const MAX_DOOR_PULL = 6;
 
 /** Dimensionless force parameters governing 3D Flow apical/basal stratification and outward doorway pull. */
 export interface FlowPolaritySettings {
-  /** Harmonic vertical layer stiffness relative to `gravity`; zero disables vertical polarity. */
+  /** Calm harmonic vertical layer stiffness relative to `gravity`; zero disables global vertical polarity. */
   verticalStrength: number;
   /** Target apical/basal half-height `H` as a multiple of the graph's natural packing radius `R_nat`. */
   verticalSpan: number;
+  /** Per-edge directed vertical ordering hinge stiffness relative to each pulling spring's strength; zero disables edge ordering. */
+  directedStrength: number;
+  /** Per-edge desired vertical rise `h_e` as a fraction of each directed spring's rest length (e.g. `0.45`). */
+  directedRiseFraction: number;
   /** Internal `Y`-axis gravity multiplier in `(0, 1]`; mildly below `1` opens vertical headroom without cigar buckling. */
   gravityYScale: number;
   /** Outward `X-Z` doorway perimeter pull preset multiplier (`0` in `off` defers to `doorPull` when nonzero). */
@@ -68,10 +77,10 @@ export interface FlowPolaritySettings {
 
 /** Concrete parameter presets for baseline (`off`) and the three explored 3D Flow polarity regimes. */
 export const FLOW_POLARITY_PRESETS: Readonly<Record<FlowPolarityPreset, FlowPolaritySettings>> = {
-  off: { verticalStrength: 0, verticalSpan: 0, gravityYScale: 1, outwardStrength: 0, outwardRadiusScale: 1 },
-  gentle: { verticalStrength: 3.4, verticalSpan: 1.05, gravityYScale: 0.82, outwardStrength: 0.8, outwardRadiusScale: 1.0 },
-  hyphae: { verticalStrength: 7.5, verticalSpan: 1.55, gravityYScale: 0.6, outwardStrength: 1.0, outwardRadiusScale: 1.06 },
-  outward: { verticalStrength: 2.0, verticalSpan: 0.55, gravityYScale: 0.94, outwardStrength: 1.55, outwardRadiusScale: 1.25 }
+  off: { verticalStrength: 0, verticalSpan: 0, directedStrength: 0, directedRiseFraction: 0, gravityYScale: 1, outwardStrength: 0, outwardRadiusScale: 1 },
+  gentle: { verticalStrength: 2.0, verticalSpan: 0.72, directedStrength: 1.1, directedRiseFraction: 0.46, gravityYScale: 0.88, outwardStrength: 0.85, outwardRadiusScale: 1.0 },
+  hyphae: { verticalStrength: 3.0, verticalSpan: 0.92, directedStrength: 1.85, directedRiseFraction: 0.56, gravityYScale: 0.78, outwardStrength: 1.0, outwardRadiusScale: 1.04 },
+  outward: { verticalStrength: 1.2, verticalSpan: 0.45, directedStrength: 0.55, directedRiseFraction: 0.36, gravityYScale: 0.94, outwardStrength: 1.25, outwardRadiusScale: 1.12 }
 };
 
 /** Neutral zero-polarity profile shared by directory hubs, isolates, tests, docs, and Structure mode. */
@@ -109,7 +118,7 @@ export interface PolarityShellInput {
 }
 
 const PRIMARY_EXTERIOR_DOOR_KINDS: ReadonlySet<string> = new Set([ROUTE_KIND, SERVICE_CONTRACT_KIND]);
-const PRIMARY_ENTRY_REASONS: ReadonlySet<string> = new Set(["command", "program", "declared"]);
+const SOLUTION_OR_PROJECT_FILE = /\.(?:slnx?|[a-z0-9]+proj)$/iu;
 const SPRING_RANK_LAMBDA = 0.25;
 const SPRING_RANK_ITERATIONS = 40;
 const MIN_RMS_SCALE = 0.75;
@@ -121,15 +130,45 @@ const endpointId = (end: string | { id: string }): string => (typeof end === "st
 const isReferenceEdge = (kind: string | undefined): boolean =>
   kind !== "containment" && kind !== "related-doc" && kind !== "cited-by";
 
+/** Whether a file declares SQL database symbols (`SQL_OBJECT_KINDS`). */
+function hasSqlObjectSymbol(symbols: readonly ExplorerPublicSymbol[] | undefined): boolean {
+  if (!symbols?.length) return false;
+  for (const symbol of symbols) {
+    if (symbol.kind !== undefined && SQL_OBJECT_KINDS.has(symbol.kind)) return true;
+    for (const opening of symbol.openings ?? []) {
+      if (SQL_OBJECT_KINDS.has(opening.kind)) return true;
+    }
+  }
+  return false;
+}
+
 /**
- * Exterior doorway weight for a file's documented symbols and canonical non-tooling entry points (`0`..`1`).
+ * Whether a file is a build-time manifest, solution, project, or non-hosting tooling config
+ * (`.sln`, `.slnx`, `.*proj`, `package.json`, `Cargo.toml`, `pyproject.toml`, `pom.xml`, `Web.config`, etc.).
+ *
+ * Files hosting an actual exterior runtime doorway (`door > 0`, e.g., `App.config` with a hosted WCF `address`)
+ * are never demoted as build foundations.
+ */
+export function isBuildFoundationNode(
+  node: Pick<PolarityNodeInput, "id" | "publicSymbolsExtended" | "entries">,
+  door = exteriorDoorWeight(node.publicSymbolsExtended, node.entries)
+): boolean {
+  if (door > 0) return false;
+  if (isToolingFile(node.id) || SOLUTION_OR_PROJECT_FILE.test(node.id)) return true;
+  if (node.publicSymbolsExtended?.some(symbol => symbol.kind !== undefined && MANIFEST_KINDS.has(symbol.kind))) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Exterior runtime doorway weight for a file's documented symbols and canonical runtime entry points (`0`..`1`).
  *
  * - True non-SQL served external openings (`route`, hosted `service-contract`, or other non-SQL `openings`): `1.0`
- * - Canonical non-tooling user/app entry doors (`command`, `program`, `declared`): `0.85`
+ * - Canonical runtime execution entry doors (`command`, `program`, `declared`): `0.85`
  * - Hosted `address` endpoint bindings: `0.65`
- * - Canonical package library `module` entry surfaces: `0.55`
- * - Database objects (`SQL_OBJECT_KINDS`: tables, views, procedures, functions, sequences, SQL types) and
- *   unhosted shared-library `contracts`: `0` (basal foundations).
+ * - Build-time library `module` exports (`package.json` `main`/`exports`, `src/lib.rs`, `.psm1`), unhosted
+ *   shared-library `contracts`, and SQL database objects (`SQL_OBJECT_KINDS`): `0` (NOT exterior runtime doors).
  */
 export function exteriorDoorWeight(
   symbols: readonly ExplorerPublicSymbol[] | undefined,
@@ -155,8 +194,7 @@ export function exteriorDoorWeight(
   }
   if (entries?.length && !(weight === 0 && hasSqlSymbol)) {
     for (const entry of entries) {
-      if (PRIMARY_ENTRY_REASONS.has(entry.reason)) weight = Math.max(weight, 0.85);
-      else if (entry.reason === "module") weight = Math.max(weight, 0.55);
+      if (RUNTIME_ENTRY_REASONS.has(entry.reason)) weight = Math.max(weight, 0.85);
     }
   }
   return weight;
@@ -219,23 +257,40 @@ export function computeFilePolarities(
   if (n === 0) return new Map();
 
   const indexOf = new Map<string, number>();
-  for (let i = 0; i < n; i++) indexOf.set(codeNodes[i].id, i);
+  const doors = new Float64Array(n);
+  const buildFoundation = new Uint8Array(n);
+  const sqlFoundation = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const node = codeNodes[i];
+    indexOf.set(node.id, i);
+    const d = exteriorDoorWeight(node.publicSymbolsExtended, node.entries);
+    doors[i] = d;
+    if (isBuildFoundationNode(node, d)) buildFoundation[i] = 1;
+    else if (d === 0 && hasSqlObjectSymbol(node.publicSymbolsExtended)) sqlFoundation[i] = 1;
+  }
 
   // Deduplicate/accumulate directed code edges so ordering and duplicate raw links cannot skew weights.
+  // Edges originating from build-time manifests/solutions/configs (e.g., `Estate.sln -> *.csproj` or
+  // `Web.config -> IPaymentHub.cs`) declare build structure and must not push manifests above runtime code.
   const directed = new Map<string, { from: number; to: number; refs: number }>();
   const addDirected = (from: number, to: number, refs: number): void => {
-    if (from === to || !(refs > 0)) return;
+    if (from === to || !(refs > 0) || buildFoundation[from]) return;
     const key = `${from}\0${to}`;
     const existing = directed.get(key);
     if (existing) existing.refs += refs;
     else directed.set(key, { from, to, refs });
   };
+  const anyEdge = new Uint8Array(n);
   for (const link of links) {
     if (!isReferenceEdge(link.kind)) continue;
     const s = indexOf.get(endpointId(link.source));
     const t = indexOf.get(endpointId(link.target));
     if (s === undefined || t === undefined || s === t) continue;
     const { forward, backward } = directedRefs(link);
+    if (forward > 0 || backward > 0) {
+      anyEdge[s] = 1;
+      anyEdge[t] = 1;
+    }
     if (forward > 0) addDirected(s, t, forward);
     if (backward > 0) addDirected(t, s, backward);
   }
@@ -265,9 +320,20 @@ export function computeFilePolarities(
   const result = new Map<string, SpatialNodePolarity>();
   for (let u = 0; u < n; u++) {
     const node = codeNodes[u];
-    const door = exteriorDoorWeight(node.publicSymbolsExtended, node.entries);
+    const door = doors[u];
+    const isBuild = buildFoundation[u] === 1;
+    const isSql = sqlFoundation[u] === 1;
     const totalDeg = inDeg[u] + outDeg[u];
-    if (totalDeg === 0 && door === 0) continue;
+    if (totalDeg === 0 && door === 0 && !(isBuild && anyEdge[u])) continue;
+
+    if (isBuild) {
+      // Build-time manifests, solutions, projects, and non-hosting configs anchor solidly at the basal floor
+      // beneath runtime code (matching the World Map's `stands on` foundation hierarchy).
+      const rankNorm = totalDeg > 0 ? Math.tanh(height[u] / (1.35 * rms)) : -0.5;
+      const vertical = clamp(Math.min(-0.8, rankNorm - 0.35), -1, -0.8);
+      result.set(node.id, { vertical, outward: 0, door: 0, buildFoundation: true });
+      continue;
+    }
 
     const rankNorm = totalDeg > 0 ? Math.tanh(height[u] / (1.35 * rms)) : 0;
     // Smooth local fan-in/fan-out balance in [-1, +1]: ensures shared foundational sinks (types, configs,
@@ -281,19 +347,23 @@ export function computeFilePolarities(
       : rankNorm * 0.82;
     const topoVertical = clamp(rawTopo, -1, 1);
 
-    const vertical = door >= 0.65
-      ? clamp(Math.max(topoVertical, 0.55 * door + 0.45 * Math.max(0, rankNorm)) + 0.15 * door, -1, 1)
-      : door > 0
-        ? clamp(topoVertical + 0.55 * door, -1, 1)
-        : topoVertical;
+    let vertical: number;
+    if (door >= 0.65) {
+      vertical = clamp(Math.max(topoVertical, 0.55 * door + 0.45 * Math.max(0, rankNorm)) + 0.15 * door, -1, 1);
+    } else if (door > 0) {
+      vertical = clamp(topoVertical + 0.55 * door, -1, 1);
+    } else if (isSql) {
+      // SQL database objects sit firmly in the lower basal tier while keeping table < procedure ordering.
+      vertical = clamp(Math.min(topoVertical, -0.4 + 0.25 * rankNorm), -1, -0.35);
+    } else {
+      vertical = topoVertical;
+    }
 
     let outward: number;
     if (door > 0) {
       outward = clamp(0.8 * door + 0.2 * Math.max(0, rankNorm), 0, 1);
-    } else if (inDeg[u] === 0 && outDeg[u] > 0) {
-      outward = 0.48 * Math.min(1, Math.log1p(outDeg[u]) / Math.log1p(5));
-    } else if (rankNorm > 0.35 && outDeg[u] > inDeg[u]) {
-      outward = Math.min(0.32, (rankNorm - 0.35) * 0.45);
+    } else if (!isSql && inDeg[u] === 0 && outDeg[u] > 0) {
+      outward = 0.3 * Math.min(1, Math.log1p(outDeg[u]) / Math.log1p(5));
     } else {
       outward = 0;
     }
@@ -408,7 +478,7 @@ export function aggregateShellPolarities(
       ? Math.min(1, Math.sqrt(doorShare) * 1.45)
       : Math.min(1, doorShare * 8);
     const effectiveDoor = maxDoor * concentration;
-    const doorBoost = effectiveDoor > 0 ? 0.3 * effectiveDoor : 0;
+    const doorBoost = effectiveDoor > 0 ? 0.38 * effectiveDoor : 0;
 
     const vertical = hasMacroEdges && macroDeg[i] > 0
       ? clamp(0.55 * macroRank + 0.45 * meanV + doorBoost, -1, 1)

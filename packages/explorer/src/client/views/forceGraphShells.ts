@@ -327,10 +327,11 @@ export function bodyGaps(tuning: Pick<ForceGraphTuning, "collisionGap">): BodyGa
   return { gap: tuning.collisionGap, margin: tuning.collisionGap / 2 };
 }
 
-/** One sphere to pack: its id and radius. */
+/** One sphere to pack: its id, radius, and optional bubbling priority (`+1` doorway/apical -> upper outer rim, `-1` basal -> floor). */
 interface Packable {
   id: string;
   radius: number;
+  priority?: number;
 }
 
 /** Below this many units a packing places each in turn and compares every pair; above it, it relaxes a spiral, through a grid. */
@@ -351,18 +352,27 @@ const DIRECTIONS: ReadonlyArray<Placed> = Array.from({ length: 64 }, (_, i) => {
  * order. Returns each sphere's place and the radius from the origin that holds them all.
  */
 export function packBall(units: readonly Packable[], gap: number, centre?: string): { places: Map<string, Placed>; extent: number } {
-  const order = [...units].sort((a, b) => (a.id === centre ? -1 : b.id === centre ? 1 : 0) || b.radius - a.radius
-    || seededFraction(a.id) - seededFraction(b.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const hasPriority = units.some(unit => unit.priority !== undefined && unit.priority !== 0);
+  const doorTier = (unit: Packable): number => ((unit.priority ?? 0) >= 0.5 ? 1 : 0);
+  const order = [...units].sort((a, b) =>
+    (a.id === centre ? -1 : b.id === centre ? 1 : 0)
+    || (hasPriority ? doorTier(a) - doorTier(b) : 0)
+    || b.radius - a.radius
+    || seededFraction(a.id) - seededFraction(b.id)
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
   const n = order.length;
   const x = new Float64Array(n), y = new Float64Array(n), z = new Float64Array(n), r = Float64Array.from(order.map(unit => unit.radius));
+  const prio = hasPriority ? Float64Array.from(order.map(unit => unit.priority ?? 0)) : null;
   const fixed = order.map(unit => unit.id === centre);
   let volume = 0;
   for (const radius of r) volume += (radius + gap / 2) ** 3;
   const start = Math.cbrt(volume / 0.5);
   if (n <= PAIRWISE) {
-    // Few spheres, often of very different sizes: each, the largest first, stands touching one already placed where it
-    // reaches least far from the middle of the first two, so that small spheres fill the waist beside large ones rather
-    // than a shell around them.
+    // Few spheres, often of very different sizes: each, the largest first (or non-door core before door-bearing
+    // units when bubbling priorities are supplied), stands touching one already placed where it reaches least far
+    // from the middle of the first two — biased toward the upper outer sunlit rim for door-bearing units and toward
+    // the lower floor for basal units.
     let mx = 0, my = 0, mz = 0;
     // Only a placed sphere nearer sphere j than a place's distance from j and that sphere's clearance together can block
     // the place (2026-11-07, third round), so that a place is tested against a handful of neighbours rather than every
@@ -380,11 +390,18 @@ export function packBall(units: readonly Packable[], gap: number, centre?: strin
         }
       }
       nearFrom[i] = count;
+      const pi = prio ? prio[i] : 0;
       let best = -1, bx = 0, by = 0, bz = 0;
       for (let j = 0; j < i; j++) for (let k = 0; k < DIRECTIONS.length; k++) {
         const d = DIRECTIONS[k], reach = r[j] + r[i] + gap;
         const cx = x[j] + d.x * reach, cy = y[j] + d.y * reach, cz = z[j] + d.z * reach;
-        const score = Math.sqrt((cx - mx) ** 2 + (cy - my) ** 2 + (cz - mz) ** 2) + r[i];
+        const dist = Math.sqrt((cx - mx) ** 2 + (cy - my) ** 2 + (cz - mz) ** 2);
+        const dy = cy - my;
+        const score = pi === 0
+          ? dist + r[i]
+          : (i === 1 && prio && prio[0] < 0 && pi < 0)
+            ? dist + r[i] + 0.45 * Math.abs(dy)
+            : dist + r[i] - pi * 0.45 * dy;
         if (!(best < 0 || score < best - 1e-9)) continue;
         let clear = true;
         for (let at = nearFrom[j], end = nearFrom[j + 1]; at < end && clear; at++) {
@@ -403,7 +420,16 @@ export function packBall(units: readonly Packable[], gap: number, centre?: strin
   } else order.forEach((unit, i) => {
     if (fixed[i]) return;
     // The i-th of n along a Fibonacci spiral, at the depth the ball's volume puts the i-th sphere, turned by the id.
-    const k = i + 0.5, h = 1 - 2 * k / n, ring = Math.sqrt(Math.max(0, 1 - h * h)), turn = i * GOLDEN_ANGLE, jitter = seededDirection(unit.id);
+    // When bubbling priorities are active, door-bearing units already sit in the outer indices of `order` and bias
+    // toward the upper sunlit hemisphere while basal units bias toward the lower floor.
+    const k = i + 0.5;
+    const pi = prio ? prio[i] : 0;
+    const h = pi >= 0.5
+      ? 0.25 + 0.72 * seededFraction(unit.id)
+      : pi < -0.15
+        ? -0.97 + 0.75 * seededFraction(unit.id)
+        : 1 - 2 * k / n;
+    const ring = Math.sqrt(Math.max(0, 1 - h * h)), turn = i * GOLDEN_ANGLE, jitter = seededDirection(unit.id);
     const dx = ring * Math.cos(turn) + 0.25 * jitter.x, dy = h + 0.25 * jitter.y, dz = ring * Math.sin(turn) + 0.25 * jitter.z;
     const length = Math.hypot(dx, dy, dz) || 1, depth = start * Math.cbrt(k / n);
     x[i] = dx / length * depth; y[i] = dy / length * depth; z[i] = dz / length * depth;
@@ -496,7 +522,13 @@ export function packBall(units: readonly Packable[], gap: number, centre?: strin
     for (let pass = 0; pass < (n <= PAIRWISE ? 20 : 40); pass++) {
       middle = centreOf(middle, 16);
       const squeeze = 0.985;
-      for (let i = 0; i < n; i++) if (!fixed[i]) { x[i] = middle.x + (x[i] - middle.x) * squeeze; y[i] = middle.y + (y[i] - middle.y) * squeeze; z[i] = middle.z + (z[i] - middle.z) * squeeze; }
+      const yBias = n > PAIRWISE ? 0.005 * start : 0;
+      for (let i = 0; i < n; i++) if (!fixed[i]) {
+        const pi = prio ? prio[i] : 0;
+        x[i] = middle.x + (x[i] - middle.x) * squeeze;
+        y[i] = middle.y + (y[i] - middle.y) * squeeze + pi * yBias;
+        z[i] = middle.z + (z[i] - middle.z) * squeeze;
+      }
       separate();
     }
     for (let pass = 0; pass < 150 && separate() > 1e-2 * Math.max(gap, 1e-3); pass++);
@@ -504,8 +536,52 @@ export function packBall(units: readonly Packable[], gap: number, centre?: strin
   }
   const places = new Map<string, Placed>();
   let extent = 0;
+  // When bubbling priorities are active on an unfixed ball, rigidly rotate the settled ball so its
+  // priority dipole (`sum_i prio[i] * (pos[i] - middle)`) points straight along `+Y`: preserves every
+  // pairwise clearance and the exact bounding radius while aligning door-bearing units to the sunlit top
+  // and basal units to the floor.
+  let rotateMode: "none" | "flip" | "rodrigues" = "none";
+  let cosA = 1, sinA = 0, kx = 0, kz = 0;
+  if (prio && n > 1 && !fixed.some(Boolean)) {
+    let dx = 0, dy = 0, dz = 0;
+    for (let i = 0; i < n; i++) {
+      const p = prio[i];
+      if (p === 0) continue;
+      dx += p * (x[i] - middle.x);
+      dy += p * (y[i] - middle.y);
+      dz += p * (z[i] - middle.z);
+    }
+    const len = Math.hypot(dx, dy, dz);
+    if (len > 1e-9) {
+      const rx = dx / len, ry = dy / len, rz = dz / len;
+      sinA = Math.hypot(rx, rz);
+      cosA = ry;
+      if (sinA > 1e-9) {
+        kx = -rz / sinA;
+        kz = rx / sinA;
+        rotateMode = "rodrigues";
+      } else if (cosA < 0) {
+        rotateMode = "flip";
+      }
+    }
+  }
   order.forEach((unit, i) => {
-    const at = { x: x[i] - middle.x, y: y[i] - middle.y, z: z[i] - middle.z };
+    const px = x[i] - middle.x, py = y[i] - middle.y, pz = z[i] - middle.z;
+    let at: Placed;
+    if (rotateMode === "rodrigues") {
+      // Axis k = (kx, 0, kz), so k x p = (-kz * py, kz * px - kx * pz, kx * py) and k . p = kx * px + kz * pz.
+      const dot = kx * px + kz * pz;
+      const oneMinus = 1 - cosA;
+      at = {
+        x: px * cosA - kz * py * sinA + kx * dot * oneMinus,
+        y: py * cosA + (kz * px - kx * pz) * sinA,
+        z: pz * cosA + kx * py * sinA + kz * dot * oneMinus
+      };
+    } else if (rotateMode === "flip") {
+      at = { x: px, y: -py, z: -pz };
+    } else {
+      at = { x: px, y: py, z: pz };
+    }
     places.set(unit.id, at);
     extent = Math.max(extent, Math.hypot(at.x, at.y, at.z) + r[i]);
   });
@@ -520,15 +596,20 @@ interface BodyNode {
   /** The files it holds, one for a file. */
   files: number;
   archetype?: string;
+  /** Optional bubbling priority in `[-1, +1]` propagated bottom-up in 3D Flow. */
+  priority?: number;
+  /** Count of descendant runtime-doorway files (`priority >= 0.75`). */
+  doorFiles?: number;
   /** A bubble's units, about its centre. */
   children: Array<{ node: BodyNode; x: number; y: number; z: number }>;
 }
 
-/** A file the tree is built over: its id, radius, kind and its own directory's names. */
+/** A file the tree is built over: its id, radius, kind, optional bubbling priority, and its own directory's names. */
 interface TreeFile {
   id: string;
   radius: number;
   archetype?: string;
+  priority?: number;
   parts: readonly string[];
 }
 
@@ -556,12 +637,21 @@ function* bubbleOf(files: readonly TreeFile[], gaps: BodyGaps): Generator<void, 
   for (const file of files) depth = Math.min(depth, sharedNames(files[0].parts, file.parts));
   const directory = files[0].parts.slice(0, depth).join("/");
   const units: BodyNode[] = [], groups = new Map<string, TreeFile[]>();
+  const toFileNode = (file: TreeFile): BodyNode => ({
+    id: file.id,
+    kind: "file",
+    radius: file.radius,
+    files: 1,
+    archetype: file.archetype,
+    ...(file.priority !== undefined ? { priority: file.priority, doorFiles: file.priority >= 0.75 ? 1 : 0 } : {}),
+    children: []
+  });
   for (const file of files) {
-    if (file.parts.length === depth) units.push({ id: file.id, kind: "file", radius: file.radius, files: 1, archetype: file.archetype, children: [] });
+    if (file.parts.length === depth) units.push(toFileNode(file));
     else (groups.get(file.parts[depth]) ?? groups.set(file.parts[depth], []).get(file.parts[depth])!).push(file);
   }
   for (const group of groups.values()) {
-    units.push(group.length === 1 ? { id: group[0].id, kind: "file", radius: group[0].radius, files: 1, archetype: group[0].archetype, children: [] } : yield* bubbleOf(group, gaps));
+    units.push(group.length === 1 ? toFileNode(group[0]) : yield* bubbleOf(group, gaps));
   }
   const bubble = enclose(directory, units, gaps);
   yield;
@@ -570,7 +660,12 @@ function* bubbleOf(files: readonly TreeFile[], gaps: BodyGaps): Generator<void, 
 
 /** A bubble around these units, packed apart, its radius such that each unit's padded polyhedron stays within it. */
 function enclose(id: string, units: BodyNode[], gaps: BodyGaps, centre?: string): BodyNode {
-  const { places } = packBall(units.map(unit => ({ id: unit.id, radius: unit.radius })), gaps.gap, centre);
+  const hasPriority = units.some(unit => unit.priority !== undefined && unit.priority !== 0);
+  const { places } = packBall(
+    units.map(unit => ({ id: unit.id, radius: unit.radius, ...(unit.priority !== undefined ? { priority: unit.priority } : {}) })),
+    gaps.gap,
+    centre
+  );
   let radius = 0;
   // In id order, so that what is built from the bubble does not depend on the order its files came in.
   const children = [...units].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(node => {
@@ -578,7 +673,19 @@ function enclose(id: string, units: BodyNode[], gaps: BodyGaps, centre?: string)
     radius = Math.max(radius, Math.hypot(at.x, at.y, at.z) + node.radius + gaps.margin);
     return { node, x: at.x, y: at.y, z: at.z };
   });
-  return { id, kind: "directory", radius, files: units.reduce((sum, unit) => sum + unit.files, 0), children };
+  const totalFiles = units.reduce((sum, unit) => sum + unit.files, 0);
+  if (!hasPriority) return { id, kind: "directory", radius, files: totalFiles, children };
+  let doorFiles = 0;
+  let weightedPriority = 0;
+  for (const unit of units) {
+    doorFiles += unit.doorFiles ?? 0;
+    weightedPriority += (unit.priority ?? 0) * unit.files;
+  }
+  const meanPriority = totalFiles > 0 ? weightedPriority / totalFiles : 0;
+  const priority = doorFiles > 0
+    ? Math.min(1, 0.68 + 0.32 * Math.sqrt(doorFiles / Math.max(1, totalFiles)))
+    : meanPriority;
+  return { id, kind: "directory", radius, files: totalFiles, priority, doorFiles, children };
 }
 
 /**
@@ -601,8 +708,8 @@ export const DRAWN_FILES = 4096;
  * a bubble that would pass it drawn veiled with nothing shown inside it. Nothing depends on the order the files are given in.
  */
 export function bodyShape<N extends SpatialNode & { codeRelativePath?: string; archetype?: string }>(seed: string, files: readonly N[], tuning: ForceGraphTuning,
-  centre?: string, directory?: string): GroupShape {
-  const steps = bodySteps(seed, files, tuning, centre, directory);
+  centre?: string, directory?: string, priorityOf?: (file: N) => number): GroupShape {
+  const steps = bodySteps(seed, files, tuning, centre, directory, priorityOf);
   for (;;) {
     const step = steps.next();
     if (step.done) return step.value;
@@ -615,14 +722,29 @@ export function bodyShape<N extends SpatialNode & { codeRelativePath?: string; a
  * result is `bodyShape`'s, whatever the steps are spread over.
  */
 export function* bodySteps<N extends SpatialNode & { codeRelativePath?: string; archetype?: string }>(seed: string, files: readonly N[], tuning: ForceGraphTuning,
-  centre?: string, directory?: string): BodyBuilding {
+  centre?: string, directory?: string, priorityOf?: (file: N) => number): BodyBuilding {
   const gaps = bodyGaps(tuning);
   const tree: TreeFile[] = files.map(file => {
     const own = parentDirectory(file.codeRelativePath ?? file.id);
-    return { id: file.id, radius: spatialNodeRadius(file, tuning), archetype: file.archetype, parts: own === "" ? [] : own.split("/") };
+    const priority = priorityOf ? Math.max(-1, Math.min(1, priorityOf(file))) : undefined;
+    return {
+      id: file.id,
+      radius: spatialNodeRadius(file, tuning),
+      archetype: file.archetype,
+      ...(priority !== undefined ? { priority } : {}),
+      parts: own === "" ? [] : own.split("/")
+    };
   });
   const root = directory === undefined || tree.length < 2
-    ? enclose(seed, tree.map(file => ({ id: file.id, kind: "file" as const, radius: file.radius, files: 1, archetype: file.archetype, children: [] })), gaps, centre)
+    ? enclose(seed, tree.map(file => ({
+      id: file.id,
+      kind: "file" as const,
+      radius: file.radius,
+      files: 1,
+      archetype: file.archetype,
+      ...(file.priority !== undefined ? { priority: file.priority, doorFiles: file.priority >= 0.75 ? 1 : 0 } : {}),
+      children: []
+    })), gaps, centre)
     : yield* bubbleOf(tree, gaps);
   return assembled(seed, root, gaps, centre);
 }
@@ -637,18 +759,23 @@ export function* communityBodySteps<N extends SpatialNode & { codeRelativePath?:
   seed: string,
   files: readonly N[],
   subCommunities: readonly EmergentSubCommunityShell[],
-  tuning: ForceGraphTuning
+  tuning: ForceGraphTuning,
+  priorityOf?: (file: N) => number
 ): BodyBuilding {
   const gaps = bodyGaps(tuning);
   const byId = new Map(files.map(file => [file.id, file]));
-  const fileUnit = (file: N): BodyNode => ({
-    id: file.id,
-    kind: "file",
-    radius: spatialNodeRadius(file, tuning),
-    files: 1,
-    archetype: file.archetype,
-    children: []
-  });
+  const fileUnit = (file: N): BodyNode => {
+    const priority = priorityOf ? Math.max(-1, Math.min(1, priorityOf(file))) : undefined;
+    return {
+      id: file.id,
+      kind: "file",
+      radius: spatialNodeRadius(file, tuning),
+      files: 1,
+      archetype: file.archetype,
+      ...(priority !== undefined ? { priority, doorFiles: priority >= 0.75 ? 1 : 0 } : {}),
+      children: []
+    };
+  };
   const multiSubs = subCommunities
     .map(sub => ({ id: sub.id, resolved: sub.files.flatMap(id => byId.get(id) ?? []) }))
     .filter(entry => entry.resolved.length >= 2);
@@ -679,9 +806,10 @@ export function communityBodyShape<N extends SpatialNode & { codeRelativePath?: 
   seed: string,
   files: readonly N[],
   subCommunities: readonly EmergentSubCommunityShell[],
-  tuning: ForceGraphTuning
+  tuning: ForceGraphTuning,
+  priorityOf?: (file: N) => number
 ): GroupShape {
-  const steps = communityBodySteps(seed, files, subCommunities, tuning);
+  const steps = communityBodySteps(seed, files, subCommunities, tuning, priorityOf);
   for (;;) {
     const step = steps.next();
     if (step.done) return step.value;

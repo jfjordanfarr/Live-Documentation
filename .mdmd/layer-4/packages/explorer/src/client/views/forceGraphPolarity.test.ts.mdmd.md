@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphPolarity.test.ts`
-- File Bytes: 17186
-- Generated At: 2026-12-07T22:16:46.093Z
+- File Bytes: 20470
+- Generated At: 2026-12-08T04:17:14.503Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,6 @@ _No public symbols detected_
 - [`forceGraphPolarity.characteristicFieldRadius`](./forceGraphPolarity.ts.mdmd.md#symbol-characteristicfieldradius)
 - [`forceGraphPolarity.computeFilePolarities`](./forceGraphPolarity.ts.mdmd.md#symbol-computefilepolarities)
 - [`forceGraphPolarity.exteriorDoorWeight`](./forceGraphPolarity.ts.mdmd.md#symbol-exteriordoorweight)
+- [`forceGraphPolarity.isBuildFoundationNode`](./forceGraphPolarity.ts.mdmd.md#symbol-isbuildfoundationnode)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

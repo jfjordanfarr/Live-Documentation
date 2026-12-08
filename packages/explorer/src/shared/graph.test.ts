@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { parseLiveDoc, renderLiveDoc, type LiveDoc } from "../../../engine/src/live-docs/document";
 import { deriveLiveDocGraph } from "../../../engine/src/live-docs/graph";
-import { documentedReferences, explorerGraphOf } from "./graph";
+import {
+  documentedReferences,
+  explorerGraphOf,
+  hasExternalRuntimeDoorway,
+  isSymbolOpeningDoorway,
+  RUNTIME_ENTRY_REASONS,
+  runtimeEntriesOf
+} from "./graph";
 
 describe("documented reference multiplicity in the Explorer projection", () => {
   it("counts each documented fact once, including repeated parameters, and keeps inheritance and reciprocal imports", () => {
@@ -242,12 +249,23 @@ describe("the stats' reference total", () => {
       { reason: "command", command: "livedocs" }
     ]);
     expect(byId.get("src/client/index.ts")?.entries).toEqual([{ reason: "declared" }]);
-    expect(byId.get("src/main.go")?.entries).toEqual([{ reason: "program" }]);
+    expect(byId.get("src/main.go")?.entries).toEqual([{ reason: "program", symbol: "main" }]);
     expect(byId.get("src/lib.ts")?.entries).toEqual([{ reason: "module" }]);
 
     // Tooling, opening-only, and empty entries omit the field cleanly.
     expect("entries" in byId.get("tsconfig.json")!).toBe(false);
     expect("entries" in byId.get("Gateway/Controller.cs")!).toBe(false);
     expect("entries" in byId.get("src/helper.ts")!).toBe(false);
+
+    // Shared runtime vs build-time doorway delineation:
+    // command / program / declared are runtime doors; module exports are build-time library surfaces (NOT doorways).
+    expect([...RUNTIME_ENTRY_REASONS].sort()).toEqual(["command", "declared", "program"]);
+    expect(hasExternalRuntimeDoorway(byId.get("scripts/generate.ts"))).toBe(true);
+    expect(hasExternalRuntimeDoorway(byId.get("src/client/index.ts"))).toBe(true);
+    expect(hasExternalRuntimeDoorway(byId.get("src/main.go"))).toBe(true);
+    expect(hasExternalRuntimeDoorway(byId.get("src/lib.ts"))).toBe(false);
+    expect(runtimeEntriesOf(byId.get("src/lib.ts")?.entries)).toEqual([]);
+    expect(isSymbolOpeningDoorway({ kind: "procedure" }, false)).toBe(false);
+    expect(isSymbolOpeningDoorway({ kind: "procedure" }, true)).toBe(true);
   });
 });

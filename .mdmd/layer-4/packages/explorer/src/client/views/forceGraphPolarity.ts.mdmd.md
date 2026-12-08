@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPolarity.ts`
-- File Bytes: 21018
-- Generated At: 2026-12-07T22:16:46.101Z
+- File Bytes: 24459
+- Generated At: 2026-12-08T04:17:14.511Z
 
 ## Authored
 ### Purpose
@@ -19,91 +19,101 @@ Added on 2026-12-07 ([Turn 2](../../../../../../../AI-Agent-Workspace/AgentSessi
 ### Public Symbols
 #### `SpatialNodePolarity` {#symbol-spatialnodepolarity}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L35)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L38)
 
 ##### `SpatialNodePolarity` — Summary
 Per-node apical/basal and outward radial polarity profile for 3D Flow.
 
 #### `FlowPolarityPreset` {#symbol-flowpolaritypreset}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L45)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L50)
 
 ##### `FlowPolarityPreset` — Summary
-Named 3D Flow polarity profile presets compared during the 2026-12-07 polarity sweep.
+Named 3D Flow polarity profile presets compared during the 2026-12-07/08 polarity sweeps.
 
 #### `DEFAULT_DOOR_PULL` {#symbol-default_door_pull}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L48)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L53)
 
 ##### `DEFAULT_DOOR_PULL` — Summary
 Default continuous Door Pull multiplier for 3D Flow perimeter tug (`0` disables outward door pull).
 
 #### `MAX_DOOR_PULL` {#symbol-max_door_pull}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L51)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L56)
 
 ##### `MAX_DOOR_PULL` — Summary
 Maximum continuous Door Pull multiplier exposed by the Explorer tuning control.
 
 #### `FlowPolaritySettings` {#symbol-flowpolaritysettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L54)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L59)
 
 ##### `FlowPolaritySettings` — Summary
 Dimensionless force parameters governing 3D Flow apical/basal stratification and outward doorway pull.
 
 #### `FLOW_POLARITY_PRESETS` {#symbol-flow_polarity_presets}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L70)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L79)
 
 ##### `FLOW_POLARITY_PRESETS` — Summary
 Concrete parameter presets for baseline (`off`) and the three explored 3D Flow polarity regimes.
 
 #### `NEUTRAL_POLARITY` {#symbol-neutral_polarity}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L78)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L87)
 
 ##### `NEUTRAL_POLARITY` — Summary
 Neutral zero-polarity profile shared by directory hubs, isolates, tests, docs, and Structure mode.
 
 #### `PolarityNodeInput` {#symbol-polaritynodeinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L81)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L90)
 
 ##### `PolarityNodeInput` — Summary
 Minimal node shape read by {@link computeFilePolarities}.
 
 #### `PolarityLinkInput` {#symbol-polaritylinkinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L91)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L100)
 
 ##### `PolarityLinkInput` — Summary
 Minimal directed or bidirectional link shape read by {@link computeFilePolarities} and {@link aggregateShellPolarities}.
 
 #### `PolarityShellInput` {#symbol-polarityshellinput}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L106)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L115)
 
 ##### `PolarityShellInput` — Summary
 One macro or directory shell aggregating constituent file polarities.
 
+#### `isBuildFoundationNode` {#symbol-isbuildfoundationnode}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L152)
+
+##### `isBuildFoundationNode` — Summary
+Whether a file is a build-time manifest, solution, project, or non-hosting tooling config
+(`.sln`, `.slnx`, `.*proj`, `package.json`, `Cargo.toml`, `pyproject.toml`, `pom.xml`, `Web.config`, etc.).
+
+Files hosting an actual exterior runtime doorway (`door > 0`, e.g., `App.config` with a hosted WCF `address`)
+are never demoted as build foundations.
+
 #### `exteriorDoorWeight` {#symbol-exteriordoorweight}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L134)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L173)
 
 ##### `exteriorDoorWeight` — Summary
-Exterior doorway weight for a file's documented symbols and canonical non-tooling entry points (`0`..`1`).
+Exterior runtime doorway weight for a file's documented symbols and canonical runtime entry points (`0`..`1`).
 
 - True non-SQL served external openings (`route`, hosted `service-contract`, or other non-SQL `openings`): `1.0`
-- Canonical non-tooling user/app entry doors (`command`, `program`, `declared`): `0.85`
+- Canonical runtime execution entry doors (`command`, `program`, `declared`): `0.85`
 - Hosted `address` endpoint bindings: `0.65`
-- Canonical package library `module` entry surfaces: `0.55`
-- Database objects (`SQL_OBJECT_KINDS`: tables, views, procedures, functions, sequences, SQL types) and
-  unhosted shared-library `contracts`: `0` (basal foundations).
+- Build-time library `module` exports (`package.json` `main`/`exports`, `src/lib.rs`, `.psm1`), unhosted
+  shared-library `contracts`, and SQL database objects (`SQL_OBJECT_KINDS`): `0` (NOT exterior runtime doors).
 
 #### `computeFilePolarities` {#symbol-computefilepolarities}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L211)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L249)
 
 ##### `computeFilePolarities` — Summary
 Compute deterministic apical/basal and outward polarity for every code file in a graph.
@@ -115,7 +125,7 @@ Compute deterministic apical/basal and outward polarity for every code file in a
 
 #### `aggregateShellPolarities` {#symbol-aggregateshellpolarities}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L316)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L386)
 - Parameters: `filePolarities`: `ReadonlyMap`
 
 ##### `aggregateShellPolarities` — Summary
@@ -128,7 +138,7 @@ outward while shared core/data-model communities anchor basally.
 
 #### `characteristicFieldRadius` {#symbol-characteristicfieldradius}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L442)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPolarity.ts#L512)
 - Parameters: `radii`: `ArrayLike`
 
 ##### `characteristicFieldRadius` — Summary
@@ -143,10 +153,13 @@ outer isolates never distort the main component's vertical span or doorway shell
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`openings.ADDRESS_KIND`](../../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-address_kind)
+- [`openings.MANIFEST_KINDS`](../../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-manifest_kinds)
 - [`openings.ROUTE_KIND`](../../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-route_kind)
 - [`openings.SERVICE_CONTRACT_KIND`](../../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-service_contract_kind)
 - [`openings.SQL_OBJECT_KINDS`](../../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-sql_object_kinds)
+- [`openings.isToolingFile`](../../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-istoolingfile)
 - [`types.isCodeArchetype`](../types.ts.mdmd.md#symbol-iscodearchetype)
+- [`graph.RUNTIME_ENTRY_REASONS`](../../shared/graph.ts.mdmd.md#symbol-runtime_entry_reasons)
 - [`types.ExplorerEntryPoint`](../../shared/types.ts.mdmd.md#symbol-explorerentrypoint) (type-only)
 - [`types.ExplorerPublicSymbol`](../../shared/types.ts.mdmd.md#symbol-explorerpublicsymbol) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

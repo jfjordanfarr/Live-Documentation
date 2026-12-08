@@ -10,6 +10,7 @@
  */
 import { unreadLinesWords } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphEdge, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { OPENING_KINDS, SQL_OBJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
 
 import type {
     ExplorerDependencyReference,
@@ -37,6 +38,126 @@ const ROLE_OF_LINE = {
 } as const;
 
 const EXPLORER_ENTRY_REASONS: ReadonlySet<string> = new Set(["declared", "module", "command", "program"]);
+
+/**
+ * Runtime execution entry reasons that expose a sunlit exterior World Map doorway in BOTH 2D and 3D.
+ *
+ * Explicitly excludes `"module"` (build-time library exports such as `package.json` `main`/`exports`,
+ * `src/lib.rs`, `.psm1`) and `"tooling"` (manifests/configs), which are build-time dependency surfaces
+ * rather than exterior runtime doorways.
+ */
+export const RUNTIME_ENTRY_REASONS: ReadonlySet<string> = new Set(["command", "program", "declared"]);
+
+/** Minimal symbol shape checked for external World Map doorways. */
+export interface DoorwayCandidateSymbol {
+    kind?: string;
+    openings?: readonly unknown[];
+}
+
+/** Minimal entry point shape checked for runtime external doorways. */
+export interface DoorwayCandidateEntry {
+    reason?: string;
+    command?: string;
+    symbol?: string;
+}
+
+/** Minimal node shape checked for external World Map doorways (shared across 2D and 3D). */
+export interface DoorwayCandidateNode {
+    publicSymbolsExtended?: readonly DoorwayCandidateSymbol[];
+    entries?: readonly DoorwayCandidateEntry[];
+}
+
+/** Whether a symbol carries a SQL object kind or SQL opening (`SQL_OBJECT_KINDS`). */
+function hasSqlOpening(symbol: DoorwayCandidateSymbol): boolean {
+    if (symbol.kind !== undefined && SQL_OBJECT_KINDS.has(symbol.kind)) {
+        return true;
+    }
+    if (symbol.openings?.length) {
+        for (let i = 0; i < symbol.openings.length; i++) {
+            const opening = symbol.openings[i];
+            const kind = typeof opening === "object" && opening !== null && "kind" in opening
+                ? (opening as { kind?: unknown }).kind
+                : undefined;
+            if (typeof kind === "string" && SQL_OBJECT_KINDS.has(kind)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/**
+ * Whether a public symbol exposes a served external opening (non-SQL `route`, hosted `service-contract`,
+ * hosted `address`, plus `SQL_OBJECT_KINDS` when `includeSql` is true). Unhosted `contracts` return `false`.
+ */
+export function isSymbolOpeningDoorway(
+    symbol: DoorwayCandidateSymbol | undefined,
+    includeSql = false
+): boolean {
+    if (!symbol) return false;
+    if (symbol.openings !== undefined && symbol.openings.length > 0) {
+        for (let i = 0; i < symbol.openings.length; i++) {
+            const opening = symbol.openings[i];
+            const openingKind = typeof opening === "object" && opening !== null && "kind" in opening
+                ? (opening as { kind?: unknown }).kind
+                : undefined;
+            if (typeof openingKind === "string" && SQL_OBJECT_KINDS.has(openingKind)) {
+                if (includeSql) return true;
+                continue;
+            }
+            return true;
+        }
+    }
+    if (symbol.kind !== undefined && OPENING_KINDS.has(symbol.kind)) {
+        return includeSql || !SQL_OBJECT_KINDS.has(symbol.kind);
+    }
+    return false;
+}
+
+/** Filter a file's entries down to canonical runtime exterior doors (`command`, `program`, `declared`). */
+export function runtimeEntriesOf<E extends DoorwayCandidateEntry>(entries: readonly E[] | undefined): E[] {
+    if (!entries?.length) return [];
+    const out: E[] = [];
+    for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        if (entry?.reason !== undefined && RUNTIME_ENTRY_REASONS.has(entry.reason)) {
+            out.push(entry);
+        }
+    }
+    return out;
+}
+
+/**
+ * Canonical single-source predicate shared by 2D and 3D: whether a node exposes an exterior runtime doorway.
+ *
+ * - Served external openings (`route`, hosted `service-contract`, hosted `address`, plus `SQL_OBJECT_KINDS`
+ *   when `includeSql` is true — e.g. inside a database `"drum"` room or 2D SQL symbol rows).
+ * - Runtime execution entries (`command`, `program`, `declared`), except on pure SQL scripts outside a drum.
+ * - Build-time dependency surfaces (`module` exports, unhosted `contracts`, `tooling` manifests) return `false`.
+ */
+export function hasExternalRuntimeDoorway(
+    node: DoorwayCandidateNode | undefined,
+    options?: { includeSql?: boolean }
+): boolean {
+    if (!node) return false;
+    const includeSql = options?.includeSql === true;
+    const symbols = node.publicSymbolsExtended;
+    let hasSql = false;
+    if (symbols?.length) {
+        for (let i = 0; i < symbols.length; i++) {
+            if (isSymbolOpeningDoorway(symbols[i], includeSql)) {
+                return true;
+            }
+            if (!includeSql && hasSqlOpening(symbols[i])) {
+                hasSql = true;
+            }
+        }
+    }
+    if (hasSql && !includeSql) {
+        return false;
+    }
+    return runtimeEntriesOf(node.entries).length > 0;
+}
 
 const isReference = (edge: GraphEdge): boolean => edge.kind !== "import" && edge.kind !== "re-export";
 
@@ -291,7 +412,8 @@ function entriesOf(file: GraphFile): ExplorerEntryPoint[] {
         }
         entries.push({
             reason: entry.reason as ExplorerEntryPoint["reason"],
-            ...(entry.command !== undefined ? { command: entry.command } : {})
+            ...(entry.command !== undefined ? { command: entry.command } : {}),
+            ...(entry.symbol?.name !== undefined ? { symbol: entry.symbol.name } : {})
         });
     }
     return entries;

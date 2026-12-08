@@ -935,6 +935,112 @@ html[data-ground="light"] .symbol-doorway-badge__icon {
 html[data-ground="light"] .symbol-doorway-badge__more {
     background: rgba(var(--doorway-beam-rgb), 0.24);
 }
+/* File-level runtime doorway cards (2026-12-08): matches 3D's sunlit/moonlit doorway lighting for runtime entries
+   (`command`, `program`, `declared`) that have no matching public symbol row, using the exact same `--doorway-*`
+   sky tokens. Uses an inset top beam and top-only wash — never `::before` (test-backed ring) or `::after`
+   (doc-backed purple edge) — and `contain: inline-size` on `.card-doorway-badge` so card width never inflates. */
+.node-card.card-doorway {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(var(--doorway-wash-rgb), 0.22) 0%,
+            rgba(var(--doorway-wash-rgb), 0.08) 28px,
+            transparent 54px
+        ),
+        var(--ground-card);
+    border-color: color-mix(in srgb, var(--doorway-beam) 48%, var(--line-border));
+    box-shadow: inset 0 3.5px 0 var(--doorway-beam);
+}
+.node-card.card-doorway:hover {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(var(--doorway-wash-rgb), 0.28) 0%,
+            rgba(var(--doorway-wash-rgb), 0.11) 28px,
+            transparent 54px
+        ),
+        var(--ground-card-hover);
+    border-color: color-mix(in srgb, var(--doorway-beam) 68%, var(--line-hover));
+}
+html[data-ground="light"] .node-card.card-doorway {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(var(--doorway-wash-rgb), 0.44) 0%,
+            rgba(var(--doorway-wash-rgb), 0.16) 28px,
+            transparent 54px
+        ),
+        var(--ground-card);
+    border-color: color-mix(in srgb, var(--doorway-beam) 56%, var(--line-border));
+    box-shadow: inset 0 3.5px 0 var(--doorway-beam);
+}
+.node-card.card-doorway.file-pinned:not(.local-focus) {
+    border-color: var(--state-selected);
+    box-shadow: inset 0 3.5px 0 var(--doorway-beam), 0 0 0 2px var(--state-selected), 0 0 12px rgba(var(--state-selected-rgb), 0.22);
+}
+.node-card.card-doorway.local-focus {
+    box-shadow: inset 0 3.5px 0 var(--doorway-beam);
+}
+.node-card.local-file-document.card-doorway {
+    box-shadow: inset 3px 0 0 var(--kind-document), inset 0 3.5px 0 var(--doorway-beam);
+}
+.node-card.local-file-document.card-doorway.file-pinned:not(.local-focus) {
+    box-shadow: inset 3px 0 0 var(--kind-document), inset 0 3.5px 0 var(--doorway-beam), 0 0 0 2px var(--state-selected), 0 0 12px rgba(var(--state-selected-rgb), 0.22);
+}
+.card-doorway-badge {
+    contain: inline-size;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 17px;
+    line-height: 17px;
+    box-sizing: border-box;
+    margin: 2px 0 4px;
+    padding: 0 5px 0 4px;
+    border-radius: 3px;
+    border: 1px solid rgba(var(--doorway-beam-rgb), 0.42);
+    background: rgba(var(--doorway-wash-rgb), 0.18);
+    color: var(--doorway-text);
+    font-size: 10px;
+    font-weight: 600;
+}
+html[data-ground="light"] .card-doorway-badge {
+    border-color: rgba(var(--doorway-beam-rgb), 0.52);
+    background: rgba(var(--doorway-wash-rgb), 0.34);
+}
+.card-doorway-badge__icon {
+    flex: none;
+    color: var(--doorway-beam);
+}
+html[data-ground="light"] .card-doorway-badge__icon {
+    color: var(--doorway-text);
+}
+.card-doorway-badge__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 9.5px;
+    letter-spacing: -0.01em;
+}
+.card-doorway-badge__more {
+    flex: none;
+    margin-left: auto;
+    padding: 0 4px;
+    border-radius: 2px;
+    background: rgba(var(--doorway-beam-rgb), 0.22);
+    color: var(--doorway-text);
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+html[data-ground="light"] .card-doorway-badge__more {
+    background: rgba(var(--doorway-beam-rgb), 0.24);
+}
 /* Where a directory's cells hold files joined to the pins, the rest fade ("Fade the irrelevant rather than boosting the
    relevant"); a pointer on the line brings them back. */
 .local-handle-cells[data-joined]:not(:hover) .local-cell:not([data-joined]) { opacity: 0.25; }

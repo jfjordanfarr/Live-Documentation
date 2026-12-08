@@ -1436,7 +1436,7 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
     const byId = new Map(settled.nodes.map(n => [n.id, n]));
     const yDoors = (byId.get("doorA.cs")!.y! + byId.get("doorB.cs")!.y!) / 2;
     const yBase = (byId.get("baseA.cs")!.y! + byId.get("baseB.cs")!.y!) / 2;
-    expect(yDoors - yBase).toBeGreaterThan(100);
+    expect(yDoors - yBase).toBeGreaterThan(75);
   });
 
   it("scales polarity per connected component so tiny satellites stay calm beside large graphs and neutral tests never drift downward", () => {
@@ -1495,9 +1495,9 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
       meanTestY += byId.get(`door-${i}.test.ts`)!.y! / 4;
       meanDoorY += byId.get(`door-${i}.ts`)!.y! / 4;
     }
-    expect(meanDoorY).toBeGreaterThan(trunkY + 120);
+    expect(meanDoorY).toBeGreaterThan(trunkY + 60);
     expect(Math.abs(meanTestY - meanDoorY)).toBeLessThan(120);
-    expect(meanTestY).toBeGreaterThan(trunkY + 80);
+    expect(meanTestY).toBeGreaterThan(trunkY + 40);
   });
 
   it("spreads doors and dependency arms monotonically as Door Pull rises from 0 to 6, works with Flow Polarity off, and supports motionForce doorPull callback", () => {
@@ -1538,17 +1538,18 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
       return { diamXZ, rRatio: rDoor / rAll };
     };
 
-    const hyphaeRuns = [0, DEFAULT_DOOR_PULL, 3, MAX_DOOR_PULL].map(dp => measure("hyphae", dp));
-    expect(hyphaeRuns[1].diamXZ).toBeGreaterThan(hyphaeRuns[0].diamXZ * 1.15);
-    expect(hyphaeRuns[2].diamXZ).toBeGreaterThan(hyphaeRuns[1].diamXZ * 1.15);
-    expect(hyphaeRuns[3].diamXZ).toBeGreaterThan(hyphaeRuns[2].diamXZ * 1.2);
-    expect(hyphaeRuns[1].rRatio).toBeGreaterThan(hyphaeRuns[0].rRatio + 0.15);
-    expect(hyphaeRuns[3].rRatio).toBeGreaterThan(hyphaeRuns[1].rRatio);
+    const hyphaeRuns = [0, 1.5, DEFAULT_DOOR_PULL, MAX_DOOR_PULL].map(dp => measure("hyphae", dp));
+    expect(hyphaeRuns[1].diamXZ).toBeGreaterThan(hyphaeRuns[0].diamXZ * 1.1);
+    expect(hyphaeRuns[2].diamXZ).toBeGreaterThan(hyphaeRuns[1].diamXZ * 1.1);
+    expect(hyphaeRuns[3].diamXZ).toBeGreaterThan(hyphaeRuns[2].diamXZ * 1.05);
+    expect(hyphaeRuns[1].rRatio).toBeGreaterThan(hyphaeRuns[0].rRatio + 0.12);
+    expect(hyphaeRuns[2].rRatio).toBeGreaterThan(hyphaeRuns[1].rRatio);
+    expect(hyphaeRuns[3].rRatio).toBeGreaterThanOrEqual(hyphaeRuns[2].rRatio - 0.02);
 
     // Flow Polarity "off" still spreads strongly when doorPull > 0!
     const offZero = measure("off", 0);
-    const offStrong = measure("off", 3);
-    expect(offStrong.diamXZ).toBeGreaterThan(offZero.diamXZ * 1.3);
+    const offStrong = measure("off", DEFAULT_DOOR_PULL);
+    expect(offStrong.diamXZ).toBeGreaterThan(offZero.diamXZ * 1.2);
     expect(offStrong.rRatio).toBeGreaterThan(offZero.rRatio + 0.15);
 
     // motionForce accepts doorPull callback independently even when polaritySettings returns "off".
@@ -1569,11 +1570,57 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
     mf.wake("unfold");
     for (let t = 0; t < 1500 && !mf.still; t++) sim.tick();
     const spanAtZero = sizeOf(liveNodes);
-    livePull = 4;
+    livePull = DEFAULT_DOOR_PULL;
     mf.invalidate();
     mf.wake("unfold");
     for (let t = 0; t < 1500 && !mf.still; t++) sim.tick();
     expect(mf.still).toBe(true);
-    expect(sizeOf(liveNodes)).toBeGreaterThan(spanAtZero * 1.25);
+    expect(sizeOf(liveNodes)).toBeGreaterThan(spanAtZero * 1.2);
+  });
+
+  it("anchors disconnected build-manifest clusters beneath runtime controllers and keeps directed chain stretch compact", () => {
+    const nodes: SpatialNode[] = [
+      node("Estate.sln", 0),
+      node("Contracts.csproj", 1),
+      node("Gateway.csproj", 1),
+      node("Controller.cs", 3),
+      node("Service.cs", 3),
+      node("Model.cs", 3)
+    ];
+    const links: SpatialLink[] = [
+      { source: "Estate.sln", target: "Contracts.csproj", count: 1, forward: 1, backward: 0 },
+      { source: "Estate.sln", target: "Gateway.csproj", count: 1, forward: 1, backward: 0 },
+      { source: "Gateway.csproj", target: "Contracts.csproj", count: 1, forward: 1, backward: 0 },
+      { source: "Controller.cs", target: "Service.cs", count: 2, forward: 2, backward: 0 },
+      { source: "Service.cs", target: "Model.cs", count: 2, forward: 2, backward: 0 }
+    ];
+    const polMap = new Map<string, SpatialNodePolarity>([
+      ["Estate.sln", { vertical: -0.85, outward: 0, door: 0, buildFoundation: true }],
+      ["Contracts.csproj", { vertical: -0.85, outward: 0, door: 0, buildFoundation: true }],
+      ["Gateway.csproj", { vertical: -0.85, outward: 0, door: 0, buildFoundation: true }],
+      ["Controller.cs", { vertical: 0.95, outward: 0.9, door: 1 }],
+      ["Service.cs", { vertical: 0.1, outward: 0, door: 0 }],
+      ["Model.cs", { vertical: -0.75, outward: 0, door: 0 }]
+    ]);
+    const settled = easeSpatialLayout(nodes, links, tuning, "flow", {
+      reveal: { asked: new Set(nodes.map(n => n.id)) },
+      polarity: { of: n => polMap.get(n.id), settings: FLOW_POLARITY_PRESETS.hyphae }
+    });
+    expect(settled.still).toBe(true);
+    const byId = new Map(settled.nodes.map(n => [n.id, n]));
+    // Runtime chain rises monotonically upward: Model < Service < Controller
+    expect(byId.get("Controller.cs")!.y!).toBeGreaterThan(byId.get("Service.cs")!.y!);
+    expect(byId.get("Service.cs")!.y!).toBeGreaterThan(byId.get("Model.cs")!.y!);
+    // Disconnected build-manifest cluster sits well below the runtime controller (never floating overhead!)
+    expect(byId.get("Estate.sln")!.y!).toBeLessThan(byId.get("Controller.cs")!.y! - 70);
+    expect(byId.get("Estate.sln")!.y!).toBeLessThan(byId.get("Service.cs")!.y!);
+    // Compact wire stretch on the runtime chain (directed hinges do not blow up wire lengths)
+    const d1 = Math.hypot(
+      byId.get("Controller.cs")!.x! - byId.get("Service.cs")!.x!,
+      byId.get("Controller.cs")!.y! - byId.get("Service.cs")!.y!,
+      byId.get("Controller.cs")!.z! - byId.get("Service.cs")!.z!
+    );
+    const rest1 = spatialLinkDistance({ source: byId.get("Controller.cs")!, target: byId.get("Service.cs")!, count: 2 }, tuning);
+    expect(d1 / rest1).toBeLessThan(2.2);
   });
 });

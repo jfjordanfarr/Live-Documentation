@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.ts`
-- File Bytes: 66961
-- Generated At: 2026-12-07T22:16:46.085Z
+- File Bytes: 73056
+- Generated At: 2026-12-08T04:17:14.494Z
 
 ## Authored
 ### Purpose
@@ -70,17 +70,31 @@ picture did not rest in four minutes. Over the length at rest the stiffness is b
 constant; a line stretched past its rest lowers the members a little, one pressed shorter raises them, and a height
 meant in front of the hub stays in front of it.
 
+#### `FieldDirectedEdge` {#symbol-fielddirectededge}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L79)
+
+##### `FieldDirectedEdge` — Summary
+One conservative directed vertical ordering hinge on a code dependency (`up` uses `down`, 2026-12-08):
+smooth C^1 one-sided quadratic potential `U = 0.5 * strength * max(0, height - (y_up - y_down))^2`.
+Vanishes identically once `up` stands at least `height` above `down`, so dependency chains stack
+monotonically upward into an emergent tree without ever stretching a wire past its spring rest length.
+
 #### `FieldPolarity` {#symbol-fieldpolarity}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L92)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L111)
 
 ##### `FieldPolarity` — Summary
-Per-sphere apical/basal vertical polarity and outward radial X-Z reverse-gravity for 3D Flow (2026-12-07).
+Per-sphere apical/basal vertical polarity, per-edge directed vertical ordering hinges, and outward radial
+X-Z reverse-gravity for 3D Flow (2026-12-07; revised 2026-12-08).
 
-All three terms are strictly conservative scalar potentials centered per connected component:
+All four terms are strictly conservative scalar potentials centered per connected component:
 - Internal Y-gravity scaling (`gravityYScale` / per-component `gravityYScales` in `(0, 1]`) relaxes vertical
   compression inside multi-layer connected components while keeping tiny satellites and inter-component translation
   gravity isotropic (preserving spherical Kuiper belts and preventing 1D vertical collapse on small pairs).
+- Per-edge directed vertical ordering hinges (`directedEdges`): smooth C^1 one-sided potential
+  `0.5 * k_e * max(0, h_e - (y_up - y_down))^2` on directed code edges (`up` uses `down`), with exact zero net
+  force (`+k*q` on `up`, `-k*q` on `down`), exact Hessian bound `2 * k_e`, and zero force once `y_up - y_down >= h_e`.
 - Weighted harmonic layer potential over polarized nodes `P_c = { i in c : vertical[i] != 0 }`:
   `U_vert = 0.5 * sum_c sum_{i in P_c} k_i * ((y_i - yBar_{P_c}) - H_i * vertical[i])^2`
   with `k_i = verticalStiffness * w_i * s_i * |vertical[i]|`. Neutral spheres (`vertical[i] = 0`, such as unit tests,
@@ -95,28 +109,28 @@ All three terms are strictly conservative scalar potentials centered per connect
 
 #### `FieldSettings` {#symbol-fieldsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L120)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L143)
 
 ##### `FieldSettings` — Summary
 The field's constants, read from the tuning.
 
 #### `FieldReading` {#symbol-fieldreading}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L144)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L167)
 
 ##### `FieldReading` — Summary
 What one evaluation of the field found beside the forces.
 
 #### `PairDirection` {#symbol-pairdirection}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L155)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L178)
 
 ##### `PairDirection` — Summary
 A direction for two spheres that stand exactly together, the same on every machine (set by `forceGraphLayout.ts`).
 
 #### `FieldEvaluation` {#symbol-fieldevaluation}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L161)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L184)
 
 ##### `FieldEvaluation` — Summary
 One evaluation of the field in steps, so that its work can be spread across animation frames and the page never holds
@@ -124,7 +138,7 @@ the browser long enough to be offered its end (the owner, 2026-10-28). `forces` 
 
 #### `SpatialField` {#symbol-spatialfield}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L221)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L244)
 
 ##### `SpatialField` — Summary
 The field over spheres at fixed indices. Positions and forces are flat arrays, x, y, z per sphere. At `approximation`
@@ -137,14 +151,14 @@ spheres.
 
 #### `MotionSettings` {#symbol-motionsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L823)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L946)
 
 ##### `MotionSettings` — Summary
 The motion's constants: the step of time per tick and the drag per unit of time.
 
 #### `MotionTick` {#symbol-motiontick}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L830)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L953)
 - Extends: [`FieldReading`](#symbol-fieldreading)
 
 ##### `MotionTick` — Summary
@@ -152,7 +166,7 @@ How far one tick moved the spheres, beside the field's reading at the new positi
 
 #### `SpatialMotion` {#symbol-spatialmotion}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L862)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L985)
 
 ##### `SpatialMotion` — Summary
 Damped velocity Verlet through a field at a constant strength: half a kick, a drift, the forces at the new place, half a
@@ -172,7 +186,7 @@ are the same either way.
 
 #### `diagonalOf` {#symbol-diagonalof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L1112)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L1235)
 
 ##### `diagonalOf` — Summary
 The diagonal of the box around the spheres, the measure of the picture's size that stillness is judged against.

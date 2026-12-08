@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/reading.css`
-- File Bytes: 67470
-- Generated At: 2026-12-07T05:04:53.255Z
+- File Bytes: 67644
+- Generated At: 2026-12-08T04:17:14.159Z
 
 ## Authored
 ### Purpose

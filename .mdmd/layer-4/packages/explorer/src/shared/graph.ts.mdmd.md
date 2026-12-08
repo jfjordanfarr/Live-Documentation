@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
-- File Bytes: 12828
-- Generated At: 2026-12-07T19:31:21.456Z
+- File Bytes: 17699
+- Generated At: 2026-12-08T04:17:15.629Z
 
 ## Authored
 ### Purpose
@@ -23,9 +23,73 @@ Signature facts remain available as dependency metadata but are emitted as links
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `RUNTIME_ENTRY_REASONS` {#symbol-runtime_entry_reasons}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L49)
+- Returns: `ReadonlySet`
+
+##### `RUNTIME_ENTRY_REASONS` — Summary
+Runtime execution entry reasons that expose a sunlit exterior World Map doorway in BOTH 2D and 3D.
+
+Explicitly excludes `"module"` (build-time library exports such as `package.json` `main`/`exports`,
+`src/lib.rs`, `.psm1`) and `"tooling"` (manifests/configs), which are build-time dependency surfaces
+rather than exterior runtime doorways.
+
+#### `DoorwayCandidateSymbol` {#symbol-doorwaycandidatesymbol}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L52)
+
+##### `DoorwayCandidateSymbol` — Summary
+Minimal symbol shape checked for external World Map doorways.
+
+#### `DoorwayCandidateEntry` {#symbol-doorwaycandidateentry}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L58)
+
+##### `DoorwayCandidateEntry` — Summary
+Minimal entry point shape checked for runtime external doorways.
+
+#### `DoorwayCandidateNode` {#symbol-doorwaycandidatenode}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L65)
+
+##### `DoorwayCandidateNode` — Summary
+Minimal node shape checked for external World Map doorways (shared across 2D and 3D).
+
+#### `isSymbolOpeningDoorway` {#symbol-issymbolopeningdoorway}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L93)
+- Parameters: `symbol`: [`DoorwayCandidateSymbol`](#symbol-doorwaycandidatesymbol)
+
+##### `isSymbolOpeningDoorway` — Summary
+Whether a public symbol exposes a served external opening (non-SQL `route`, hosted `service-contract`,
+hosted `address`, plus `SQL_OBJECT_KINDS` when `includeSql` is true). Unhosted `contracts` return `false`.
+
+#### `runtimeEntriesOf` {#symbol-runtimeentriesof}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L118)
+- Returns: `E`[]
+- Constraints: [`DoorwayCandidateEntry`](#symbol-doorwaycandidateentry)
+
+##### `runtimeEntriesOf` — Summary
+Filter a file's entries down to canonical runtime exterior doors (`command`, `program`, `declared`).
+
+#### `hasExternalRuntimeDoorway` {#symbol-hasexternalruntimedoorway}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L138)
+- Parameters: `node`: [`DoorwayCandidateNode`](#symbol-doorwaycandidatenode)
+
+##### `hasExternalRuntimeDoorway` — Summary
+Canonical single-source predicate shared by 2D and 3D: whether a node exposes an exterior runtime doorway.
+
+- Served external openings (`route`, hosted `service-contract`, hosted `address`, plus `SQL_OBJECT_KINDS`
+  when `includeSql` is true — e.g. inside a database `"drum"` room or 2D SQL symbol rows).
+- Runtime execution entries (`command`, `program`, `declared`), except on pure SQL scripts outside a drum.
+- Build-time dependency surfaces (`module` exports, unhosted `contracts`, `tooling` manifests) return `false`.
+
 #### `explorerGraphOf` {#symbol-explorergraphof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L47)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L168)
 - Returns: [`ExplorerGraphPayload`](./types.ts.mdmd.md#symbol-explorergraphpayload)
 - Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -35,7 +99,7 @@ Projects the graph into the Explorer's node-and-link payload. A payload made for
 
 #### `explorerGraphInTurns` {#symbol-explorergraphinturns}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L72)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L193)
 - Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `explorerGraphInTurns` — Summary
@@ -46,14 +110,14 @@ for the next {@link explorerGraphOf} of the same graph.
 
 #### `STEPS_A_FILE` {#symbol-steps_a_file}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L92)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L213)
 
 ##### `STEPS_A_FILE` — Summary
 How many steps {@link explorerGraphSteps} takes for each file: one in each of its three passes.
 
 #### `documentedReferences` {#symbol-documentedreferences}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L235)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L356)
 
 ##### `documentedReferences` — Summary
 How many documented references the links carry between two files of the
@@ -71,6 +135,8 @@ places in the Explorer give the number differently (2026-10-30).
 - [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graph.fileAt`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-fileat)
+- [`openings.OPENING_KINDS`](../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-opening_kinds)
+- [`openings.SQL_OBJECT_KINDS`](../../../engine/src/live-docs/openings.ts.mdmd.md#symbol-sql_object_kinds)
 - [`types.ExplorerDependencyReference`](./types.ts.mdmd.md#symbol-explorerdependencyreference) (type-only)
 - [`types.ExplorerEntryPoint`](./types.ts.mdmd.md#symbol-explorerentrypoint) (type-only)
 - [`types.ExplorerGraphPayload`](./types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)

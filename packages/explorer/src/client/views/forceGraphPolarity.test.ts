@@ -7,6 +7,7 @@ import {
   DEFAULT_DOOR_PULL,
   exteriorDoorWeight,
   FLOW_POLARITY_PRESETS,
+  isBuildFoundationNode,
   MAX_DOOR_PULL,
   type PolarityLinkInput,
   type PolarityNodeInput
@@ -49,12 +50,12 @@ describe("3D Flow apical/basal polarity model (forceGraphPolarity.ts)", () => {
       // Even if tagged with an entry, pure SQL object scripts stay basal (0)
       expect(exteriorDoorWeight([{ name: "dbo.Payment", kind }], [{ reason: "declared" }]), `sql+entry:${kind}`).toBe(0);
     }
-    // Canonical non-tooling entry points: command / program / declared -> 0.85, module -> 0.55
+    // Runtime execution entries: command / program / declared -> 0.85; build-time module exports -> 0 (NOT runtime doors!)
     expect(exteriorDoorWeight(undefined, [{ reason: "command", command: "live-docs:generate" }])).toBe(0.85);
     expect(exteriorDoorWeight([], [{ reason: "program" }])).toBe(0.85);
     expect(exteriorDoorWeight([], [{ reason: "declared" }])).toBe(0.85);
-    expect(exteriorDoorWeight([], [{ reason: "module" }])).toBe(0.55);
-    // Precedence: route (1.0) > command (0.85) > address (0.65) > module (0.55)
+    expect(exteriorDoorWeight([], [{ reason: "module" }])).toBe(0);
+    // Precedence: route (1.0) > command (0.85) > address (0.65) > module (0)
     expect(
       exteriorDoorWeight(
         [{ name: "Post", kind: "method", openings: [{ name: "POST api/pay", kind: "route" }] }],
@@ -197,15 +198,63 @@ describe("3D Flow apical/basal polarity model (forceGraphPolarity.ts)", () => {
 
     expect(gen.door).toBe(0.85);
     expect(idx.door).toBe(0.85);
-    expect(mod.door).toBe(0.55);
+    // Build-time library module export is NOT an exterior runtime door and sits basally when depended upon.
+    expect(mod.door).toBe(0);
+    expect(mod.outward).toBe(0);
     expect(core.door).toBe(0);
     expect(gen.vertical).toBeGreaterThan(0.65);
     expect(idx.vertical).toBeGreaterThan(0.75);
     expect(gen.outward).toBeGreaterThan(0.65);
     expect(idx.outward).toBeGreaterThan(0.65);
     expect(core.vertical).toBeLessThan(-0.5);
-    // Pure library module entry stays clearly below app/CLI entry doors
-    expect(mod.vertical).toBeLessThan(idx.vertical - 0.3);
+    expect(mod.vertical).toBeLessThan(0);
+    expect(mod.vertical).toBeLessThan(idx.vertical - 0.8);
+  });
+
+  it("anchors build-time solutions, project manifests, and non-hosting configs basally without demoting hosted address configs", () => {
+    const nodes: PolarityNodeInput[] = [
+      file("Estate.sln"),
+      file("Contracts/Contracts.csproj", { publicSymbolsExtended: [{ name: "Contracts", kind: "library" }] }),
+      file("Gateway/Gateway.csproj", { publicSymbolsExtended: [{ name: "Gateway", kind: "library" }] }),
+      file("Gateway/Web.config"),
+      file("Hub/App.config", { publicSymbolsExtended: [{ name: "net.tcp://hub:8731/PaymentHub", kind: "address" }] }),
+      file("package.json", { publicSymbolsExtended: [{ name: "app", kind: "package" }] }),
+      file("Gateway/Controllers/PaymentsController.cs", {
+        publicSymbolsExtended: [{ name: "Post", kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] }]
+      }),
+      file("Contracts/IPaymentHub.cs")
+    ];
+    const links: PolarityLinkInput[] = [
+      { source: "Estate.sln", target: "Contracts/Contracts.csproj", forward: 1, backward: 0 },
+      { source: "Estate.sln", target: "Gateway/Gateway.csproj", forward: 1, backward: 0 },
+      { source: "Gateway/Gateway.csproj", target: "Contracts/Contracts.csproj", forward: 1, backward: 0 },
+      { source: "Gateway/Web.config", target: "Contracts/IPaymentHub.cs", forward: 1, backward: 0 },
+      { source: "Gateway/Controllers/PaymentsController.cs", target: "Contracts/IPaymentHub.cs", forward: 2, backward: 0 },
+      { source: "Gateway/Controllers/PaymentsController.cs", target: "Gateway/Web.config", forward: 1, backward: 0 },
+      { source: "Hub/App.config", target: "Contracts/IPaymentHub.cs", forward: 1, backward: 0 },
+      { source: "package.json", target: "Contracts/IPaymentHub.cs", forward: 1, backward: 0 }
+    ];
+
+    expect(isBuildFoundationNode(nodes[0])).toBe(true);
+    expect(isBuildFoundationNode(nodes[1])).toBe(true);
+    expect(isBuildFoundationNode(nodes[3])).toBe(true);
+    expect(isBuildFoundationNode(nodes[4])).toBe(false); // App.config hosting an address stays a runtime doorway!
+    expect(isBuildFoundationNode(nodes[5])).toBe(true);
+
+    const pol = computeFilePolarities(nodes, links);
+    for (const id of ["Estate.sln", "Contracts/Contracts.csproj", "Gateway/Gateway.csproj", "Gateway/Web.config", "package.json"]) {
+      const p = pol.get(id)!;
+      expect(p.buildFoundation, id).toBe(true);
+      expect(p.vertical, id).toBeLessThanOrEqual(-0.8);
+      expect(p.outward, id).toBe(0);
+      expect(p.door, id).toBe(0);
+    }
+    const appCfg = pol.get("Hub/App.config")!;
+    expect(appCfg.door).toBe(0.65);
+    expect(appCfg.vertical).toBeGreaterThan(0.4);
+    expect(appCfg.buildFoundation).toBeUndefined();
+    const ctrl = pol.get("Gateway/Controllers/PaymentsController.cs")!;
+    expect(ctrl.vertical).toBeGreaterThan(0.75);
   });
 
   it("gates shell doorway boost by doorway concentration so one stray script in a large foundation community does not invert the core", () => {
@@ -266,13 +315,16 @@ describe("3D Flow apical/basal polarity model (forceGraphPolarity.ts)", () => {
   });
 
   it("exports door pull bounds, preserves distinct preset profiles, and uses sqrt concentration for multi-door communities while gating single-entry cores", () => {
-    expect(DEFAULT_DOOR_PULL).toBe(1.5);
+    expect(DEFAULT_DOOR_PULL).toBe(4);
     expect(MAX_DOOR_PULL).toBe(6);
 
     // Presets are strictly ordered vertically (off < outward < gentle < hyphae) and radially (gentle < hyphae < outward).
     expect(FLOW_POLARITY_PRESETS.off.verticalStrength).toBe(0);
+    expect(FLOW_POLARITY_PRESETS.off.directedStrength).toBe(0);
     expect(FLOW_POLARITY_PRESETS.outward.verticalSpan).toBeLessThan(FLOW_POLARITY_PRESETS.gentle.verticalSpan);
     expect(FLOW_POLARITY_PRESETS.gentle.verticalSpan).toBeLessThan(FLOW_POLARITY_PRESETS.hyphae.verticalSpan);
+    expect(FLOW_POLARITY_PRESETS.outward.directedStrength).toBeLessThan(FLOW_POLARITY_PRESETS.gentle.directedStrength);
+    expect(FLOW_POLARITY_PRESETS.gentle.directedStrength).toBeLessThan(FLOW_POLARITY_PRESETS.hyphae.directedStrength);
     expect(FLOW_POLARITY_PRESETS.gentle.outwardStrength).toBeLessThan(FLOW_POLARITY_PRESETS.hyphae.outwardStrength);
     expect(FLOW_POLARITY_PRESETS.hyphae.outwardStrength).toBeLessThan(FLOW_POLARITY_PRESETS.outward.outwardStrength);
 

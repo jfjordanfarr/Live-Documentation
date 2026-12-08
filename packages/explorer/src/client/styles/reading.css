@@ -234,7 +234,7 @@
 /* The middle band's tier: the descriptions and the badges, and the header's path, directory line, test chips and
    counts, so that the file's name has the header's room (Turn 11); the far band's: the row's Pin, the cycle link and the
    disclosure, and every node control but More. */
-:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .symbol-doorway-badge, .node-path, .node-directory, .node-tests, .node-meta) { visibility: hidden; }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .symbol-doorway-badge, .card-doorway-badge, .node-path, .node-directory, .node-tests, .node-meta) { visibility: hidden; }
 /* A row's Pin stands through the middle band, so that a symbol can be pinned two steps out as close up (the owner,
    Turn 9: "the symbol buttons too when we can"), and folds into the row's More beyond it, whose menu pins and unpins;
    More stands on every row through the far band (Turn 17), the one held button a row keeps, which is also the phone's
@@ -271,7 +271,7 @@
 [data-overview-files] .node-card.local-slot-card { min-height: calc(var(--files-card-h, 0) * 1px); }
 [data-overview-files] .node-card.local-slot-card .node-path { padding-bottom: 0; }
 [data-overview-files] .node-card.local-slot-card > .node-symbols { padding-bottom: 0; }
-[data-overview-files] .node-card.local-slot-card > :is(.local-refold-symbols, .node-symbols-unconnected) { display: none; }
+[data-overview-files] .node-card.local-slot-card > :is(.local-refold-symbols, .node-symbols-unconnected, .card-doorway-badge) { display: none; }
 /* Extra zoom-independent room above held footer counts so "+N symbols" and "+N connections" stand clear of Internals
    and the header at the connections look's 2.2x without shrinking or colliding (2026-11-24). Padding never collapses
    with the disclosure button's 8 px top margin; on an expanded card the refold control stands between connected rows
@@ -582,17 +582,17 @@
    after the name's crossing, so that no line of a name ever lies over a row still drawn. Nothing moves where the person
    prefers reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-    [data-looks="three"] .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .node-path, .node-directory, .node-tests, .node-meta, .local-reading-slot, .local-symbol-read, .local-symbol-pin, .local-disclosure, .local-back-references, .local-file-name-text, .symbol-row > .symbol-label-wrapper, .symbol-row > .symbol-anchor) {
+    [data-looks="three"] .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .symbol-doorway-badge, .card-doorway-badge, .node-path, .node-directory, .node-tests, .node-meta, .local-reading-slot, .local-symbol-read, .local-symbol-pin, .local-disclosure, .local-back-references, .local-file-name-text, .symbol-row > .symbol-label-wrapper, .symbol-row > .symbol-anchor) {
         transition: opacity 160ms ease, visibility 0s;
     }
-    [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .node-path, .node-directory, .node-tests, .node-meta, .local-reading-slot, .local-symbol-read, .local-symbol-pin, .local-disclosure, .local-back-references, .local-file-name-text),
+    [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .symbol-doorway-badge, .card-doorway-badge, .node-path, .node-directory, .node-tests, .node-meta, .local-reading-slot, .local-symbol-read, .local-symbol-pin, .local-disclosure, .local-back-references, .local-file-name-text),
     [data-looks="three"][data-lod="overview"] .local-slot-card .symbol-row:not(.symbol-pinned-named) > :is(.symbol-label-wrapper, .symbol-anchor) {
         opacity: 0;
         transition: opacity 160ms ease, visibility 0s 160ms;
     }
     /* Outgoing reading text, paths, badges, test chips and plain titles clear quickly (80 ms) so they are gone before
        the connections look's kept descriptions, held titles and held foot counts rise into the same space (2026-12-01). */
-    [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .local-reading-slot, .node-path, .node-tests, .type-refs-indicator, .local-file-name-text) {
+    [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .local-reading-slot, .node-path, .node-tests, .type-refs-indicator, .symbol-doorway-badge, .card-doorway-badge, .local-file-name-text) {
         transition: opacity 80ms ease-out, visibility 0s 80ms;
     }
     .local-look-fading[data-looks="three"][data-look-from="connections"][data-lod="overview"] .local-slot-card .symbol-row:not(.symbol-pinned-named) > :is(.symbol-label-wrapper, .symbol-anchor) { transition: none; }

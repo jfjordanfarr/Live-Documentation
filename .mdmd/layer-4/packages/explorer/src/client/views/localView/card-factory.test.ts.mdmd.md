@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.test.ts`
-- File Bytes: 5764
-- Generated At: 2026-12-07T05:04:54.284Z
+- File Bytes: 7668
+- Generated At: 2026-12-08T04:17:14.977Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,8 @@ _No public symbols detected_
 - [`card-factory.createJoinedCounts`](./card-factory.ts.mdmd.md#symbol-createjoinedcounts)
 - [`card-factory.describeJoinedCounts`](./card-factory.ts.mdmd.md#symbol-describejoinedcounts)
 - [`card-factory.formatOpeningBadge`](./card-factory.ts.mdmd.md#symbol-formatopeningbadge)
+- [`card-factory.formatRuntimeEntryBadge`](./card-factory.ts.mdmd.md#symbol-formatruntimeentrybadge)
 - [`card-factory.isSymbolDoorway`](./card-factory.ts.mdmd.md#symbol-issymboldoorway)
+- [`card-factory.partitionRuntimeEntries`](./card-factory.ts.mdmd.md#symbol-partitionruntimeentries)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
