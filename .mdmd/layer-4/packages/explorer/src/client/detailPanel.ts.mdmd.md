@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- File Bytes: 42408
-- Generated At: 2026-12-08T22:05:36.393Z
+- File Bytes: 42540
+- Generated At: 2026-12-08T23:29:59.376Z
 
 ## Authored
 ### Purpose

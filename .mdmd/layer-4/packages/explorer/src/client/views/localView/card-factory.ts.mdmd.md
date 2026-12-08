@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- File Bytes: 94360
-- Generated At: 2026-12-08T22:05:37.793Z
+- File Bytes: 95510
+- Generated At: 2026-12-08T23:30:00.594Z
 
 ## Authored
 ### Purpose
@@ -63,28 +63,42 @@ across renders while replacing each card from current presentation values.
 ### Public Symbols
 #### `CardPresentation` {#symbol-cardpresentation}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L28)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L30)
 
 ##### `CardPresentation` — Summary
 The values a fresh card reads while it is built. The wrapper may survive a render, but its card is rebuilt.
 
+#### `displaySymbolLabel` {#symbol-displaysymbollabel}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L53)
+- Parameters: `bareCounts`: `ReadonlyMap`
+
+##### `displaySymbolLabel` — Summary
+Visible label for a symbol row on a 2D card.
+
+Strips a trailing grammar-escape suffix added by `compose.ts` (such as ` (heading)` or ` (key)` on
+a unique name that already ends in parentheses like `2. Layered Layout Pipeline (Flow)`) whenever
+the bare name is unique in the file (case-insensitively), while preserving disambiguating suffixes
+when multiple symbols share the same bare name (e.g. `Walk (interface)` vs `walk (function)` or
+`Overview (heading overload 1)` vs `Overview (heading overload 2)`).
+
 #### `hasCloseAction` {#symbol-hascloseaction}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L43)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L62)
 
 ##### `hasCloseAction` — Summary
 A card can close its own retention, subject or locally expanded symbol list.
 
 #### `CardContext` {#symbol-cardcontext}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L48)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L67)
 
 ##### `CardContext` — Summary
 Only the facts and actions a card needs; navigation targets are looked up when their event occurs.
 
 #### `isSymbolDoorway` {#symbol-issymboldoorway}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L77)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L96)
 
 ##### `isSymbolDoorway` — Summary
 Whether a public symbol row is an external doorway where light from the World Map shines into the Local Map:
@@ -94,14 +108,14 @@ on a service class). Shared-library `contracts` without `openings` are NOT doorw
 
 #### `DoorwayBadgeInfo` {#symbol-doorwaybadgeinfo}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L82)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L101)
 
 ##### `DoorwayBadgeInfo` — Summary
 Structured doorway badge summary shared by symbol openings, symbol-level runtime entries, and file-level runtime entries.
 
 #### `formatOpeningBadge` {#symbol-formatopeningbadge}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L100)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L119)
 - Returns: [`DoorwayBadgeInfo`](#symbol-doorwaybadgeinfo)
 
 ##### `formatOpeningBadge` — Summary
@@ -109,7 +123,7 @@ Summary badge content for a doorway symbol row, or null when the symbol is not a
 
 #### `formatRuntimeEntryBadge` {#symbol-formatruntimeentrybadge}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L147)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L166)
 - Returns: [`DoorwayBadgeInfo`](#symbol-doorwaybadgeinfo)
 
 ##### `formatRuntimeEntryBadge` — Summary
@@ -118,7 +132,7 @@ Excludes build-time `"module"` exports so 2D matches 3D's runtime-doorway classi
 
 #### `partitionRuntimeEntries` {#symbol-partitionruntimeentries}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L166)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L185)
 
 ##### `partitionRuntimeEntries` — Summary
 Partition a file's runtime entries (`command`, `program`, `declared`) into symbol-matched entries
@@ -126,14 +140,14 @@ Partition a file's runtime entries (`command`, `program`, `declared`) into symbo
 
 #### `PIN_GLYPH` {#symbol-pin_glyph}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L187)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L206)
 
 ##### `PIN_GLYPH` — Summary
 The Pin glyph, a pushpin, in a 24-unit box: the card's Pin, a row's Pin and the card's reveal of its connections outside the view.
 
 #### `createNodeCard` {#symbol-createnodecard}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L211)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L230)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `node`: [`ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `columnRole`: [`ColumnRole`](./types.ts.mdmd.md#symbol-columnrole)
 
 ##### `createNodeCard` — Summary
@@ -149,7 +163,7 @@ The created card element
 
 #### `createClosedDirectory` {#symbol-createcloseddirectory}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L478)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L497)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `closed`: [`ClosedDirectory`](./branches.ts.mdmd.md#symbol-closeddirectory)
 
 ##### `createClosedDirectory` — Summary
@@ -166,14 +180,14 @@ file under it is at least encasing, so no wire ever reaches a closed box.
 
 #### `JoinedControlOptions` {#symbol-joinedcontroloptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L581)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L600)
 
 ##### `JoinedControlOptions` — Summary
 Inputs for a folder's Show/Fold connected-files control.
 
 #### `describeJoinedCounts` {#symbol-describejoinedcounts}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L595)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L614)
 - Parameters: `joined`: [`JoinedCounts`](./branches.ts.mdmd.md#symbol-joinedcounts)
 
 ##### `describeJoinedCounts` — Summary
@@ -181,7 +195,7 @@ Human-readable total and side-by-side breakdown for tooltips, ARIA labels, and t
 
 #### `createJoinedCounts` {#symbol-createjoinedcounts}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L614)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L633)
 - Parameters: `options`: [`JoinedControlOptions`](#symbol-joinedcontroloptions)
 
 ##### `createJoinedCounts` — Summary
@@ -191,7 +205,7 @@ unfold/fold icon, a clear English verb (`Show` / `Fold`), role-coloured dot + co
 
 #### `openConnectedPicker` {#symbol-openconnectedpicker}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L684)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L703)
 - Parameters: `trigger`: `HTMLButtonElement`
 
 ##### `openConnectedPicker` — Summary
@@ -201,7 +215,7 @@ every connected file onto the map.
 
 #### `drawClosedSkin` {#symbol-drawclosedskin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L837)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L856)
 
 ##### `drawClosedSkin` — Summary
 Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
@@ -210,14 +224,14 @@ initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
 
 #### `TAB_LIFT` {#symbol-tab_lift}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L850)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L869)
 
 ##### `TAB_LIFT` — Summary
 How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells.
 
 #### `drawTabs` {#symbol-drawtabs}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L912)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L931)
 
 ##### `drawTabs` — Summary
 The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
@@ -227,7 +241,7 @@ rounded outline without a step (the root's decision). The same outlines clip the
 
 #### `drawHeldLooks` {#symbol-drawheldlooks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L947)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L966)
 
 ##### `drawHeldLooks` — Summary
 The far looks' drawing of a skin with cells (2026-11-13): the cells are the look's other content beside the name, so
@@ -237,14 +251,14 @@ data-cells-<look>, "left top width height scale", the width and height in held u
 
 #### `HiddenCellActions` {#symbol-hiddencellactions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1017)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1036)
 
 ##### `HiddenCellActions` — Summary
 What a handle's marks do when pressed: a file's cell pins the file, a directory's skin opens the directory.
 
 #### `createRootUnsupported` {#symbol-createrootunsupported}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1044)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1063)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents)
 
 ##### `createRootUnsupported` — Summary
@@ -262,7 +276,7 @@ control above it, and the cells' line already fades past its width and keeps its
 
 #### `createHiddenCells` {#symbol-createhiddencells}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1098)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1117)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenCells` — Summary
@@ -276,7 +290,7 @@ whole line is held at the file names' size. What the marks are and do is {@link 
 
 #### `createHiddenField` {#symbol-createhiddenfield}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1135)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1154)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenField` — Summary
@@ -288,7 +302,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1456)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1475)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.
@@ -296,6 +310,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`document.symbolName`](../../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolname)
 - [`dom.setSeamedText`](../../dom.ts.mdmd.md#symbol-setseamedtext)
 - [`graph-helpers.filePathOf`](../../graph-helpers.ts.mdmd.md#symbol-filepathof)
 - [`graph-helpers.isRelatedDocId`](../../graph-helpers.ts.mdmd.md#symbol-isrelateddocid)

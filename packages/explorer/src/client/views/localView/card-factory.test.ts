@@ -334,6 +334,40 @@ describe("unsupported and partly-read 2D card rendering", () => {
     expect(card.textContent).not.toContain("No public symbols");
   });
 
+  it("strips grammar-escape suffixes on unique parenthesized symbol labels while keeping disambiguation on collisions", () => {
+    const card = buildCard(baseNode({
+      id: ".mdmd/layer-3/explorer-2d-local-map.mdmd.md",
+      name: "explorer-2d-local-map.mdmd.md",
+      archetype: "document",
+      publicSymbols: [
+        "1. Modes: Structure and Flow (Including on Pinned Files) (heading)",
+        "2. Layered Layout Pipeline (Flow) (heading)",
+        "Overview (heading overload 1)",
+        "Overview (heading overload 2)",
+        "Walk (interface)",
+        "walk (function)"
+      ]
+    }));
+    const rows = card.findAll(el => el.classList.contains("symbol-row") && el.dataset.symbol !== "__internals__");
+    expect(rows.map(el => el.dataset.symbol)).toEqual([
+      "1. Modes: Structure and Flow (Including on Pinned Files) (heading)",
+      "2. Layered Layout Pipeline (Flow) (heading)",
+      "Overview (heading overload 1)",
+      "Overview (heading overload 2)",
+      "Walk (interface)",
+      "walk (function)"
+    ]);
+    const labels = rows.map(row => row.findAll(el => el.classList.contains("symbol-label-text"))[0]?.textContent);
+    expect(labels).toEqual([
+      "1. Modes: Structure and Flow (Including on Pinned Files)",
+      "2. Layered Layout Pipeline (Flow)",
+      "Overview (heading overload 1)",
+      "Overview (heading overload 2)",
+      "Walk (interface)",
+      "walk (function)"
+    ]);
+  });
+
   it("keeps plain Not supported yet wording for files with no reader", () => {
     const card = buildCard(baseNode({
       id: ".github/workflows/ci.yml",

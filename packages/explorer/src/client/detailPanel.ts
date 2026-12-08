@@ -763,6 +763,7 @@ function renderNodeMetadata(node: ExplorerNodePayload, generatedAt?: string): st
     `;
   }
   
+  const pathLabel = isDocumentArchetypeLike(node.archetype) || node.archetype.toLowerCase() === "asset" ? "FILE:" : "CODE:";
   return `
     <div class="metadata-row archetype-row">
       <span class="archetype-badge ${escapeHtml(archetypeClass)}">
@@ -771,7 +772,7 @@ function renderNodeMetadata(node: ExplorerNodePayload, generatedAt?: string): st
       </span>
     </div>
     <div class="metadata-row path-row">
-      <span class="path-label">CODE:</span>
+      <span class="path-label">${pathLabel}</span>
       <code class="path-value">${escapeHtml(node.codeRelativePath)}</code>
     </div>
     ${unreadLinesRow(node)}

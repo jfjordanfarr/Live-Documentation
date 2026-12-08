@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.test.ts`
-- File Bytes: 14612
-- Generated At: 2026-12-08T04:57:02.311Z
+- File Bytes: 16050
+- Generated At: 2026-12-08T23:30:00.568Z
 
 ## Authored
 ### Purpose

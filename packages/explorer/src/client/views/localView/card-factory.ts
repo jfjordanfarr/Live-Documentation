@@ -8,6 +8,8 @@
  * @module card-factory
  */
 
+import { symbolName } from "@live-documentation/engine/live-docs/document";
+
 import { isSymbolOpeningDoorway, runtimeEntriesOf } from "../../../shared/graph";
 import type { ExplorerEntryPoint, ExplorerNodePayload, ExplorerPublicSymbol, ExplorerSymbolBinding, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
@@ -37,6 +39,23 @@ export interface CardPresentation {
   /** Pressed state is read at construction; a press itself goes through the live action below. */
   isPinned(symbol: string): boolean;
   isDirectlyPinned(symbol: string): boolean;
+}
+
+/**
+ * Visible label for a symbol row on a 2D card.
+ *
+ * Strips a trailing grammar-escape suffix added by `compose.ts` (such as ` (heading)` or ` (key)` on
+ * a unique name that already ends in parentheses like `2. Layered Layout Pipeline (Flow)`) whenever
+ * the bare name is unique in the file (case-insensitively), while preserving disambiguating suffixes
+ * when multiple symbols share the same bare name (e.g. `Walk (interface)` vs `walk (function)` or
+ * `Overview (heading overload 1)` vs `Overview (heading overload 2)`).
+ */
+export function displaySymbolLabel(symbol: string, bareCounts: ReadonlyMap<string, number>): string {
+  const bare = symbolName({ name: symbol });
+  if (bare !== symbol && (bareCounts.get(bare.toLowerCase()) ?? 0) === 1) {
+    return bare;
+  }
+  return symbol;
 }
 
 /** A card can close its own retention, subject or locally expanded symbol list. */
@@ -1522,7 +1541,13 @@ function createSymbolSection(
 
   // Alphabetical order holds wherever a card is drawn; the layout order is applied by the branch renderer where there is a layout.
   const symbols = presentation.symbolOrder === "alphabetical" ? [...node.publicSymbols].sort(compareSymbolNames) : node.publicSymbols;
+  const bareCounts = new Map<string, number>();
+  for (const sym of symbols) {
+    const key = symbolName({ name: sym }).toLowerCase();
+    bareCounts.set(key, (bareCounts.get(key) ?? 0) + 1);
+  }
   symbols.forEach(symbol => {
+    const displayLabel = displaySymbolLabel(symbol, bareCounts);
     const extended = extendedByName.get(symbol);
     const typeRefs = extended?.typeReferences;
     const hasTypeRefs = typeRefs && typeRefs.length > 0;
@@ -1575,9 +1600,9 @@ function createSymbolSection(
     label.className = "symbol-label";
     const labelText = document.createElement("span");
     labelText.className = "symbol-label-text";
-    setSeamedText(labelText, symbol);
+    setSeamedText(labelText, displayLabel);
     label.append(labelText);
-    label.setAttribute("aria-label", `${symbol} in ${node.name}`);
+    label.setAttribute("aria-label", `${displayLabel} in ${node.name}`);
     if (doorwayInfo) label.setAttribute("aria-description", doorwayInfo.tooltip.replace(/\n/gu, "; "));
     label.addEventListener("click", event => { event.stopPropagation(); void context.readNode(node, symbol); });
     labelWrapper.appendChild(label);
