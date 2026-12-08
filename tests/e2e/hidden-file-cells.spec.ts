@@ -175,6 +175,7 @@ test("clicking the bundled cell cluster fans out a spacious picker; picking a fi
   test.setTimeout(240_000);
   const { context, page } = await visit(browser);
   await zoomTo(page, "far");
+  await panIntoView(page, page.locator(`.local-directory-label[data-directory="${HISTORY}"]`));
   const trigger = page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-cells .local-directory-cells-trigger:not([hidden])`).first();
   await expect(trigger).toBeVisible();
   await expect(trigger).toHaveAttribute("aria-label", new RegExp(`hidden in ${HISTORY}$`, "u"));

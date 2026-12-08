@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/hidden-file-cells.spec.ts`
-- File Bytes: 19900
-- Generated At: 2026-12-07T05:04:57.045Z
+- File Bytes: 19996
+- Generated At: 2026-12-08T18:07:44.282Z
 
 ## Authored
 ### Purpose

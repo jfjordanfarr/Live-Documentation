@@ -13,7 +13,7 @@ import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
 import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
-import { buildDocCoverageMap, buildTestCoverageMap, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById } from "./graph-helpers";
+import { buildDocCoverageMap, buildTestCoverageMap, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
 import { historicalDirectories, historicalNode } from "./history/file-identity";
 import { createHistoryControl, isHistorySequence } from "./history/history-control";
 import type { HistoryMoment } from "./history/moment";
@@ -681,8 +681,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
    * which the Local Map draws beside a pin, stay within the budget (`heldFiles`).
    */
   let wiredTo: Adjacency | null = null;
+  let wiredToWithDocs: Adjacency | null = null;
   const heldOf = (files: readonly string[], least: number): { files: string[]; total: number } => {
-    const wired = wiredTo ??= adjacencyOf(graphData.links);
+    const showDocs = state.filters.showDocs !== false;
+    const wired = showDocs
+      ? (wiredToWithDocs ??= adjacencyOf(withRelatedDocuments(graphData, relatedDocLinks).links))
+      : (wiredTo ??= adjacencyOf(graphData.links));
     return heldFiles(files.filter(file => nodesById.has(file)), file => [...wired.dependents(file), ...wired.dependencies(file)], least);
   };
 

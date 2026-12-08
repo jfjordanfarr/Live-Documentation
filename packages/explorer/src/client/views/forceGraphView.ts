@@ -855,14 +855,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (onCanvas) {
       const unchanged = pickedFrame && pickedFrame.left === frame.left && pickedFrame.top === frame.top
         && pickedFrame.width === frame.width && pickedFrame.height === frame.height
-        && camera.matrixWorld.elements.every((value, index) => value === pickedCamera[index])
-        && camera.projectionMatrix.elements.every((value, index) => value === pickedProjection[index]);
+        && camera.matrixWorld.elements.every((value, index) => Math.fround(value) === pickedCamera[index])
+        && camera.projectionMatrix.elements.every((value, index) => Math.fround(value) === pickedProjection[index]);
       if (!pointerPickNeeded && unchanged) return;
     }
     pointerPickNeeded = false;
     pickedFrame = onCanvas ? frame : null;
-    pickedCamera = camera.matrixWorld.elements.slice();
-    pickedProjection = camera.projectionMatrix.elements.slice();
+    pickedCamera = camera.matrixWorld.elements.map(Math.fround);
+    pickedProjection = camera.projectionMatrix.elements.map(Math.fround);
     const id = onCanvas ? nodeAt(at.x, at.y) ?? null
       : pointed && actionStrip?.contains(pointed) ? actionTargetId
       : pointed instanceof HTMLElement && pointed.matches(".force-graph-focus, .force-graph-label") ? pointed.dataset.nodeId ?? null : null;
@@ -1224,7 +1224,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       attentionNodes ? [...attentionNodes].sort() : null,
       hoverPartnerRoles.size ? [...hoverPartnerRoles.entries()].sort() : null,
       state.tuning.forceGraph.nodeZoomResistance, frame.x, frame.y, frame.width, frame.height,
-      camera.matrixWorld.elements.map(Math.fround), camera.projectionMatrix.elements.map(Math.fround), instance.controls().target.toArray(), obstacles]);
+      camera.matrixWorld.elements.map(Math.fround), camera.projectionMatrix.elements.map(Math.fround), instance.controls().target.toArray().map(Math.fround), obstacles]);
     if (nameState === placedNames) return;
     placedNames = nameState;
     const candidates: SpatialLabel[] = [];

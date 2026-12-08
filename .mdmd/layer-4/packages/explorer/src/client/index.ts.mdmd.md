@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- File Bytes: 149710
-- Generated At: 2026-12-07T22:16:45.357Z
+- File Bytes: 149952
+- Generated At: 2026-12-08T18:07:41.512Z
 
 ## Authored
 ### Purpose
@@ -112,6 +112,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`graph-helpers.projectRelatedDocuments`](./graph-helpers.ts.mdmd.md#symbol-projectrelateddocuments)
 - [`graph-helpers.relatedDocNodeId`](./graph-helpers.ts.mdmd.md#symbol-relateddocnodeid)
 - [`graph-helpers.resolveLinkEndpoint`](./graph-helpers.ts.mdmd.md#symbol-resolvelinkendpoint)
+- [`graph-helpers.withRelatedDocuments`](./graph-helpers.ts.mdmd.md#symbol-withrelateddocuments)
 - [`file-identity.historicalDirectories`](./history/file-identity.ts.mdmd.md#symbol-historicaldirectories)
 - [`file-identity.historicalNode`](./history/file-identity.ts.mdmd.md#symbol-historicalnode)
 - [`history-control.createHistoryControl`](./history/history-control.ts.mdmd.md#symbol-createhistorycontrol)
