@@ -11,6 +11,7 @@
 import type { TypeRef } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 import { pathTo, walk } from "@live-documentation/engine/live-docs/pathfind";
+import { readMarkdownLinks, type LinkDefinitions } from "@live-documentation/engine/tooling/markdownLinks";
 
 import type { ExplorerNodePayload } from "../../../shared/types";
 import { escapeHtml } from "../../graph-helpers";
@@ -174,10 +175,12 @@ export class CardReading {
       this.updateCard(model);
       return;
     }
-    const summary = purposeOf(file);
+    const summary = purposeSourceOf(file);
     // Only create the Purpose slot when the file actually has authored Purpose prose; unannotated files skip the empty
     // block and divider border, reserving only minimal --head-gap if a two-line file name needs room at connections look.
-    const purpose = summary ? this.block(node, summary, false) : null;
+    const purpose = summary
+      ? this.block(node, summary.text, false, summary.definitions)
+      : null;
     purpose?.element.classList.add("local-reading-purpose");
     if (purpose) card.querySelector(".node-path")?.after(purpose.element);
     // The Purpose's first line as plain text, which the connections look draws under the file's held name when it fits.
@@ -446,12 +449,12 @@ export class CardReading {
     return button;
   }
 
-  private block(node: ExplorerNodePayload, text: string, hasMore: boolean): ReadingBlock {
+  private block(node: ExplorerNodePayload, text: string, hasMore: boolean, definitions?: LinkDefinitions): ReadingBlock {
     const element = document.createElement("div"), prose = document.createElement("div");
     element.className = "local-reading-block local-reading-slot";
     element.dataset.hasMore = String(hasMore);
     prose.className = "local-reading-prose";
-    prose.innerHTML = renderMarkdown(text, { linkHandler: createReaderLinkHandler(node.docPath, this.options.links) });
+    prose.innerHTML = renderMarkdown(text, { linkHandler: createReaderLinkHandler(node.docPath, this.options.links), definitions });
     element.append(prose);
     element.addEventListener("click", event => {
       event.stopPropagation();
@@ -1236,11 +1239,18 @@ function documentSummaryOf(markdown: string | undefined): string {
   return chosen.length > 240 ? `${chosen.slice(0, 239)}…` : chosen;
 }
 
-/** Empty generated placeholders are not a file description. Falls back to the file's extracted top-level docstring when authored Purpose is absent or placeholder. */
-export function purposeOf(file: GraphFile): string {
+/** Purpose prose together with its CommonMark link reference definitions (both authored Purpose and composed description resolve relative to `docPath`). */
+function purposeSourceOf(file: GraphFile): { text: string; definitions: LinkDefinitions } | null {
   const purpose = authoredSections(file.authored).find(section => section.heading?.toLowerCase() === "purpose");
   if (purpose && !isPlaceholderPurpose(purpose)) {
-    return purpose.markdown.replace(/^###[^\n]*\n?/u, "").trim();
+    const text = purpose.markdown.replace(/^###[^\n]*\n?/u, "").trim();
+    return text ? { text, definitions: readMarkdownLinks(file.authored).definitions } : null;
   }
-  return file.description?.trim() ?? "";
+  const description = file.description?.trim() ?? "";
+  return description ? { text: description, definitions: readMarkdownLinks(description).definitions } : null;
+}
+
+/** Empty generated placeholders are not a file description. Falls back to the file's extracted top-level docstring when authored Purpose is absent or placeholder. */
+export function purposeOf(file: GraphFile): string {
+  return purposeSourceOf(file)?.text ?? "";
 }

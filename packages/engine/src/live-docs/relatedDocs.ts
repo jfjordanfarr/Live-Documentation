@@ -49,28 +49,40 @@ export function isMarkdownDocument(relativePath: string): boolean {
 }
 
 /**
- * The workspace-relative paths of the documents a doc's authored words link
- * to, each once, sorted: what the file cites.
+ * The workspace-relative paths of the documents a file's authored Live Doc words
+ * or composed top-level source description link to, each once, sorted: what the
+ * file cites. Both `authored` and `description` live in the Live Doc's relative
+ * coordinate frame (`composeDescription` rebases source-relative links to `docPath`).
  *
- * @param file - The doc: where it stands, and its authored block.
+ * @param file - The file: its doc path and authored block, plus optional code path and composed description.
  * @param location - Where the Live Docs are, so that a link to one is told from a link to a document.
  * @param exclude - Workspace-relative glob patterns of documents that are neither bundled nor linked (`bundleExclude`).
  */
-export function relatedDocsOf(file: { docPath: string; authored: string }, location: DocLocation, exclude: readonly string[] = []): string[] {
+export function relatedDocsOf(
+  file: { docPath: string; authored: string; codePath?: string; description?: string },
+  location: DocLocation,
+  exclude: readonly string[] = []
+): string[] {
   const documents = new Set<string>();
-  for (const link of markdownLinkTargets(file.authored)) {
-    if (!isMarkdownDocument(link.split("#", 2)[0])) {
-      continue;
+  const collect = (text: string): void => {
+    for (const link of markdownLinkTargets(text)) {
+      if (!isMarkdownDocument(link.split("#", 2)[0])) {
+        continue;
+      }
+      const resolved = resolveDocLink(file.docPath, link);
+      // A Live Doc is a file of the graph, wired by its own edges, not a document beside it.
+      if (resolved === undefined || resolved === file.docPath || (file.codePath !== undefined && resolved === file.codePath) || linkTarget(file.docPath, link, location)) {
+        continue;
+      }
+      if (excluded(resolved, exclude)) {
+        continue;
+      }
+      documents.add(resolved);
     }
-    const resolved = resolveDocLink(file.docPath, link);
-    // A Live Doc is a file of the graph, wired by its own edges, not a document beside it.
-    if (resolved === undefined || resolved === file.docPath || linkTarget(file.docPath, link, location)) {
-      continue;
-    }
-    if (excluded(resolved, exclude)) {
-      continue;
-    }
-    documents.add(resolved);
+  };
+  collect(file.authored);
+  if (file.description) {
+    collect(file.description);
   }
   return [...documents].sort(compare);
 }

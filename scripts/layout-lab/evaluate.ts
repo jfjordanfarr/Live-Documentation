@@ -145,9 +145,9 @@ export function layOut(capture: Capture, graph: ExplorerGraphPayload, run: Scope
   return { config, branches, scene, metrics, start, starts, unconnected };
 }
 
-/** The page's first draw over a capture, with what the cycle trials start from: the exploration, a way to explore again and the chosen picture's price. */
-function layOutStarts(capture: Capture, rawGraph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, orders?: ReadonlyMap<string, readonly string[]>):
-  Layout & { explore: (orders?: ReadonlyMap<string, readonly string[]>) => Exploration; exploration: Exploration; score: number } {
+/** Creates the lab's reusable branch explorer and unconnected-symbol state matching the Explorer's filters and folding. */
+export function createLabExplorer(capture: Capture, rawGraph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig):
+  { explore: (orders?: ReadonlyMap<string, readonly string[]>) => Exploration; unconnected: { choice: CaptureUnconnected; alone: UnconnectedSymbols } } {
   // Match LocalViewController.graph: when Show Docs is off, related-doc nodes and their links are absent from the graph.
   const graph: ExplorerGraphPayload = capture.filters?.showDocs === false
     ? {
@@ -169,6 +169,13 @@ function layOutStarts(capture: Capture, rawGraph: ExplorerGraphPayload, run: Sco
     // closed folders rank in Flow beside cards via hip pins, matching `branch-renderer.ts`'s `directoryFlow: true`.
     ...(capture.folded ? { hub: {}, directoryFlow: true } : null)
   });
+  return { explore, unconnected };
+}
+
+/** The page's first draw over a capture, with what the cycle trials start from: the exploration, a way to explore again and the chosen picture's price. */
+function layOutStarts(capture: Capture, rawGraph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, orders?: ReadonlyMap<string, readonly string[]>):
+  Layout & { explore: (orders?: ReadonlyMap<string, readonly string[]>) => Exploration; exploration: Exploration; score: number } {
+  const { explore, unconnected } = createLabExplorer(capture, rawGraph, run, config);
   const exploration = explore(orders);
   // The page's own starts and choice, with the capture's card model as the measurer; the lab has no previous picture.
   const ranked = exploration.ranking.columns.map(column => column.map(node => node.id));
@@ -235,18 +242,30 @@ function searchCycles(capture: Capture, run: ScopeRun, config: LabConfig, explor
   return { tried: walk.tried.map((trial, index) => ({ ...trial, terms: terms[index] })), firstPrice, orders: walk.picture.orders, branches: walk.picture.branches, scene: walk.picture.scene, price: walk.picture.price };
 }
 
-/** Re-solves a shown order with explicit alignment constraints, preserving its source scene and reporting the same shape price as the page. */
-export function evaluateAlignment(previous: Evaluation, capture: Capture, run: ScopeRun, alignments: readonly BoundaryAlignment[]): Evaluation {
+/** Places and scores an ordered branch graph (cycle trial, seed trial, or alignment trial) against a previous picture. */
+export function evaluateBranches(
+  previous: Evaluation,
+  capture: Capture,
+  run: ScopeRun,
+  branches: BranchGraph,
+  start: string,
+  alignments: readonly BoundaryAlignment[] = []
+): Evaluation {
   const started = performance.now();
-  const { config, branches, unconnected } = previous;
+  const { config, unconnected } = previous;
   const { scene, metrics } = placeConfiguration(capture, run, config, branches, alignments, unconnected);
   const routes = routeScene(scene, branches, capture, metrics, getDefaultTuning().bezier);
   const signals = signalsOf(branches, scene, previous.scene.tops);
   const score = pictureScore(signals, { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: 0, evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity }, config.returnCost, scene, branches);
   return {
     config, signals: measureScene(scene, branches, routes), ms: performance.now() - started, branches, scene, routes, metrics,
-    start: previous.start, starts: [{ name: previous.start, signals, score }], alignments: [...alignments], cycleSearch: previous.cycleSearch, unconnected
+    start, starts: [{ name: start, signals, score }], alignments: [...alignments], cycleSearch: previous.cycleSearch, unconnected
   };
+}
+
+/** Re-solves a shown order with explicit alignment constraints, preserving its source scene and reporting the same shape price as the page. */
+export function evaluateAlignment(previous: Evaluation, capture: Capture, run: ScopeRun, alignments: readonly BoundaryAlignment[]): Evaluation {
+  return evaluateBranches(previous, capture, run, previous.branches, previous.start, alignments);
 }
 
 /** Where the baseline layout differs from what the page showed at capture: nothing, when the model is right. */

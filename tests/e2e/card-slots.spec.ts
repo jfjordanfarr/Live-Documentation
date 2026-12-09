@@ -452,28 +452,28 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
 });
 
 test("unannotated slot cards omit the empty Purpose block and redundant directory footer while keeping two-line file names whole at connections look", async ({ page }) => {
-  const estateService = "PaymentService/PaymentService.cs";
+  const estateContext = "PaymentService/Data/PaymentsContext.cs";
   const estateModel = "PaymentService/Data/Payment.cs";
-  await page.goto(`/samples/estate${url({ selectedNodeId: estateService, pinSet: { entries: [{ nodeId: estateService, symbol: "*" }, { nodeId: estateModel, symbol: "*" }] } })}`);
-  const serviceCard = card(page, estateService);
+  await page.goto(`/samples/estate${url({ selectedNodeId: estateContext, pinSet: { entries: [{ nodeId: estateContext, symbol: "*" }, { nodeId: estateModel, symbol: "*" }] } })}`);
+  const contextCard = card(page, estateContext);
   const modelCard = card(page, estateModel);
-  await serviceCard.waitFor();
+  await contextCard.waitFor();
   await modelCard.waitFor();
   await still(page);
   // B1: No empty .local-reading-purpose box or orphaned divider border on unannotated files.
-  await expect(serviceCard.locator(".local-reading-purpose")).toHaveCount(0);
+  await expect(contextCard.locator(".local-reading-purpose")).toHaveCount(0);
   await expect(modelCard.locator(".local-reading-purpose")).toHaveCount(0);
   // B2: Redundant italic .node-directory footer is hidden on every slot card.
-  await expect(serviceCard.locator(".node-directory")).toBeHidden();
+  await expect(contextCard.locator(".node-directory")).toBeHidden();
   await expect(modelCard.locator(".node-directory")).toBeHidden();
   // Short 1-line unannotated filename reserves zero extra --head-gap.
   expect(await modelCard.evaluate(el => el.style.getPropertyValue("--head-gap"))).toBe("");
-  // Zoom out to connections look: 2-line unannotated PaymentService.cs stays whole (not truncated with ellipsis).
+  // Zoom out to connections look: 2-line unannotated PaymentsContext.cs stays whole (not truncated with ellipsis).
   for (let press = 0; press < 3; press += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
   await still(page);
   await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
-  const heldText = await serviceCard.locator(".local-file-name-held").evaluate(el => el.getAttribute("data-lines-look-connections") ?? "");
-  expect(heldText.replaceAll("\n", ""), "PaymentService.cs stays whole at connections look").toBe("PaymentService.cs");
+  const heldText = await contextCard.locator(".local-file-name-held").evaluate(el => el.getAttribute("data-lines-look-connections") ?? "");
+  expect(heldText.replaceAll("\n", ""), "PaymentsContext.cs stays whole at connections look").toBe("PaymentsContext.cs");
   expect(heldText).not.toContain("\u2026");
 });
 

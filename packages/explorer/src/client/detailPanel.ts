@@ -442,9 +442,10 @@ export function renderDocumentation(
   const hasRealPurpose = purposeSection !== undefined && !isPlaceholderPurpose(purposeSection);
   const extractedDescription = file.description?.trim() ?? "";
   const keptAbove = hasRealPurpose ? order.above : order.above.filter(section => section !== purposeSection);
+  const descriptionDefinitions = extractedDescription !== "" ? readMarkdownLinks(extractedDescription).definitions : undefined;
   const aboveHtml = keptAbove.map(section => rendered.get(section)).join("")
     + (!hasRealPurpose && extractedDescription !== ""
-      ? `<div data-reader-section="description">${renderMarkdown(`### Description\n${extractedDescription}`, { linkHandler, slugger })}</div>`
+      ? `<div data-reader-section="description">${renderMarkdown(`### Description\n${extractedDescription}`, { linkHandler, slugger, definitions: descriptionDefinitions })}</div>`
       : "");
   if (aboveHtml !== "") {
     parts.push(`<div class="doc-authored reader-prose">${aboveHtml}</div>`);

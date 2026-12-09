@@ -92,6 +92,37 @@ describe("relatedDocsOf", () => {
       "AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-20.1.SUMMARIZED.md"
     ]);
   });
+
+  it("reads CommonMark links from a composed top-level source description, resolved relative to docPath", () => {
+    const description = [
+      "Implements [the design](../../../docs/design.md#rules) and [the draft](<../../../notes/plan (draft).md>),",
+      "plus [escaped](../../../notes/plan%20\\(draft\\).md), [route](../../../app/(auth)/notes.md),",
+      "and [by reference][plan].",
+      "",
+      "[plan]: ../../../notes/plan%20(draft).md \"The plan\""
+    ].join("\n");
+    expect(
+      relatedDocsOf(
+        { docPath: ".mdmd/layer-4/src/plan.ts.mdmd.md", codePath: "src/plan.ts", authored: "", description },
+        LOCATION
+      )
+    ).toEqual(["app/(auth)/notes.md", "docs/design.md", "notes/plan (draft).md"]);
+  });
+
+  it("deduplicates and excludes live docs, self, and bundleExclude entries found in description", () => {
+    const description = [
+      "See [self](../../../src/guide.md), [doc](other.ts.mdmd.md),",
+      "[excluded](../../../AI-Agent-Workspace/notes.md), and [shared](../../../docs/design.md)."
+    ].join("\n");
+    const authored = "Also [shared](../../../docs/design.md).";
+    expect(
+      relatedDocsOf(
+        { docPath: ".mdmd/layer-4/src/guide.md.mdmd.md", codePath: "src/guide.md", authored, description },
+        LOCATION,
+        ["AI-Agent-Workspace/**"]
+      )
+    ).toEqual(["docs/design.md"]);
+  });
 });
 
 describe("citingDocuments", () => {

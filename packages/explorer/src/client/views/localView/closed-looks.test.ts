@@ -145,6 +145,28 @@ describe("the skin with cells", () => {
     expect(fieldBands({ width: 120, height: CELLS.cell - 1 })).toEqual([]);
     expect(cellField({ files: files(3), subdirectories: [] }, [])).toEqual({ cells: [], skins: [], veils: [] });
   });
+
+  it("fills a veiled single-row skin with descendant cells when a subdirectory holds only deeper folders", () => {
+    const nestedOnly: NestedContents = {
+      name: "skills",
+      files: [],
+      subdirectories: [
+        { name: "live-documentation", files: files(2, "document"), subdirectories: [], total: 2 }
+      ],
+      total: 2
+    };
+    const singleRow = fieldBands({ width: 120, height: SKIN_HEIGHT + 0.5 });
+    const field = cellField({ files: [], subdirectories: [nestedOnly] }, singleRow);
+    expect(field.skins).toHaveLength(1);
+    const skin = field.skins[0]!;
+    expect(skin.veiled).toBe(true);
+    expect(skin.skins).toEqual([]);
+    expect(skin.cells).toHaveLength(2);
+    expect(skin.cells.map(c => c.kind)).toEqual(["document", "document"]);
+    expect(skin.cells.every(c => c.name === undefined)).toBe(true);
+    expect(allCells(field)).toHaveLength(2);
+    expect(inside(field, { width: 120, height: SKIN_HEIGHT + 0.5 })).toBe(true);
+  });
 });
 
 describe("the marks in a handle's line, in place of the count (the Hidden Files trial, 2026-11-17)", () => {

@@ -1,3 +1,9 @@
+/*
+ * Implements the on-premises WCF payment service for posting new account charges
+ * through the database stored procedure and retrieving persisted payment records
+ * by identifier through the Entity Framework payments context.
+ */
+
 using Estate.Contracts;
 using Estate.Payments.Data;
 

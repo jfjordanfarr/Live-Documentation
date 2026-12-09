@@ -8,11 +8,13 @@
 import type { LocalMapTuning } from "../../packages/explorer/src/client/types";
 import { alignmentCandidates } from "../../packages/explorer/src/client/views/localView/branch-alignments";
 import type { BoundaryAlignment } from "../../packages/explorer/src/client/views/localView/branch-placement";
-import { pictureScore, signalsOf, type StartCosts, type StartSignals } from "../../packages/explorer/src/client/views/localView/branch-restarts";
+import { candidateStarts, pictureScore, signalsOf, startOrder, type StartCosts, type StartSignals } from "../../packages/explorer/src/client/views/localView/branch-restarts";
 import { beginSearch, judgeAlignment, judgeStart, nextTrialKind, type SearchState } from "../../packages/explorer/src/client/views/localView/branch-search";
+import { orderExploration } from "../../packages/explorer/src/client/views/localView/branches";
+import { cycleOrdersOf, nextCycleTrial, standingOrders } from "../../packages/explorer/src/client/views/localView/cycle-trials";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import type { Capture } from "./capture";
-import { evaluate, evaluateAlignment, type Evaluation, type LabConfig } from "./evaluate";
+import { createLabExplorer, evaluate, evaluateAlignment, evaluateBranches, type Evaluation, type LabConfig } from "./evaluate";
 import type { ScopeRun } from "./scopes";
 
 /**
@@ -24,7 +26,7 @@ export type RefinementSettings = Pick<LocalMapTuning, "searchStarts" | "searchPa
 
 /** One priced trial, including unsuccessful trials so the complete search can be inspected. */
 export interface RefinementTrial {
-  kind: "seed" | "alignment";
+  kind: "cycle" | "seed" | "alignment";
   seed: number | null;
   start: string;
   alignments: readonly BoundaryAlignment[];
@@ -44,18 +46,25 @@ export interface Refinement {
   settings: RefinementSettings;
   state: SearchState;
   trials: RefinementTrial[];
+  cycleTried: number;
+  cycleAdopted: number;
   alignmentTried: number;
   alignmentAdopted: number;
 }
 
-/** Runs the same finite seed budget and alignment neighborhoods as the page, using the capture's measurements. */
+/** Runs the same finite cycle, seed, and alignment competition as the page, using the capture's measurements. */
 export function refine(capture: Capture, graph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, settings: RefinementSettings): Refinement {
   const initial = evaluate(capture, graph, run, config);
+  const { explore } = createLabExplorer(capture, graph, run, config);
+  let standingExploration = explore();
   const costs: StartCosts = { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: settings.churnCost,
     evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity };
   const from = config.orderSeed !== null ? 1 : Math.max(0, Math.floor(config.orderStarts)) + 1;
   const to = config.orderSeed !== null ? 0 : from - 1 + Math.max(0, Math.floor(settings.searchStarts));
   const alignmentEnabled = to >= from && settings.searchPatience > 0 && costs.steps > 0;
+  const cyclesEnabled = to >= from;
+  const cycleOrders = cycleOrdersOf(standingExploration.ranking.cycles);
+  let cycleNext = 0, cycleTried = 0, cycleAdopted = 0;
   let shown = initial;
   // Every picture is priced as the page prices it, by `pictureScore`: its ranking's two terms belong to the price the
   // command reports (`state.shown`) whether or not a cycle offers another order.
@@ -65,14 +74,41 @@ export function refine(capture: Capture, graph: ExplorerGraphPayload, run: Scope
   let preferAlignment = true;
   const trials: RefinementTrial[] = [];
   for (;;) {
-    // The page's cycle trials are `evaluate`'s cycle search; the refinement walks the seeds and joins of one ranking.
-    const kind = nextTrialKind(state, alignmentIndex < alignments.length, preferAlignment);
-    if (!kind || kind === "cycle") break;
+    // Match `branch-renderer.ts`: try alternative cycle orders first (they reshape the ranking columns), then interleave seeds and alignment joins on the standing exploration.
+    const nextCycle = cyclesEnabled ? nextCycleTrial(cycleOrders, standingOrders(standingExploration.ranking.cycles), cycleNext) : null;
+    const kind = nextTrialKind(state, alignmentIndex < alignments.length, preferAlignment, nextCycle !== null);
+    if (!kind) break;
+    if (kind === "cycle") {
+      cycleNext = nextCycle!.next;
+      cycleTried++;
+      const orders = standingOrders(standingExploration.ranking.cycles);
+      orders.set(nextCycle!.trial.key, nextCycle!.trial.order);
+      const trialExploration = explore(orders);
+      const ranked = trialExploration.ranking.columns.map(column => column.map(node => node.id));
+      const starts = candidateStarts(0, null, shown.scene.tops, ranked);
+      const branches = orderExploration(trialExploration, { sweeps: config.orderSweeps, ...startOrder(starts[starts.length - 1]) });
+      const candidate = evaluateBranches(shown, capture, run, branches, `cycle ${cycleTried}`);
+      const signals = signalsOf(candidate.branches, candidate.scene, shown.scene.tops);
+      const score = pictureScore(signals, costs, config.returnCost, candidate.scene, candidate.branches);
+      const base = pictureScore(signals, { ...costs, churn: 0 }, config.returnCost, candidate.scene, candidate.branches);
+      const gain = state.shown - score;
+      const judged = judgeAlignment(state, score, base);
+      state = judged.state;
+      trials.push({ kind: "cycle", seed: null, start: candidate.start, alignments: candidate.alignments, signals, score, base, adopted: judged.adopt, gain });
+      if (judged.adopt) {
+        cycleAdopted++;
+        shown = candidate;
+        standingExploration = trialExploration;
+        alignments = alignmentEnabled ? alignmentCandidates(shown.scene) : [];
+        alignmentIndex = 0;
+      }
+      continue;
+    }
     preferAlignment = kind === "seed";
     const seed = state.next;
     const candidate = kind === "alignment"
       ? evaluateAlignment(shown, capture, run, alignments[alignmentIndex++])
-      : { ...evaluate(capture, graph, run, { ...config, orderSeed: seed, orderStarts: 0 }), config };
+      : evaluateBranches(shown, capture, run, orderExploration(standingExploration, { sweeps: config.orderSweeps, seed }), `seed ${seed}`);
     if (kind === "alignment") alignmentTried++;
     const signals = signalsOf(candidate.branches, candidate.scene, shown.scene.tops);
     const score = pictureScore(signals, costs, config.returnCost, candidate.scene, candidate.branches);
@@ -88,7 +124,7 @@ export function refine(capture: Capture, graph: ExplorerGraphPayload, run: Scope
       alignmentIndex = 0;
     }
   }
-  return { initial, final: shown, costs, settings, state, trials, alignmentTried, alignmentAdopted };
+  return { initial, final: shown, costs, settings, state, trials, cycleTried, cycleAdopted, alignmentTried, alignmentAdopted };
 }
 
 /** Serializable metrics and geometry of a picture, with enough ownership and column context to inspect its shape. */
@@ -105,7 +141,7 @@ export function refinementJson(result: Refinement, run: ScopeRun, capture: Captu
   return JSON.stringify({
     run: { bundle: run.bundle, scopeName: run.scopeName, subject: run.subject, files: run.scope }, capturedAt: capture.capturedAt,
     config: result.initial.config, settings: result.settings, costs: result.costs, initial: pictureOf(result.initial), final: pictureOf(result.final),
-    state: result.state, alignmentTried: result.alignmentTried, alignmentAdopted: result.alignmentAdopted, trials: result.trials
+    state: result.state, cycleTried: result.cycleTried, cycleAdopted: result.cycleAdopted, alignmentTried: result.alignmentTried, alignmentAdopted: result.alignmentAdopted, trials: result.trials
   });
 }
 

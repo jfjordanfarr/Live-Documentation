@@ -196,18 +196,19 @@ test("the reader lists each dependency once, although a symbol's signature names
 });
 
 test("a real bundled section link uses its canonical punctuation-bearing anchor through reload and Back", async ({ page }) => {
-  const source = "packages/engine/src/config/liveDocumentationConfig.ts";
-  const path = "AI-Agent-Workspace/AgentSessionHistory/2025/11/Summarized/2025-11-08.SUMMARIZED.md";
-  const fragment = "turn-19-config--schema-hardening-lines-3561-3760";
+  const source = ".mdmd/layer-3/membrane-map.mdmd.md";
+  const targetDoc = ".mdmd/layer-3/architectural-decisions.mdmd.md";
+  const symbol = "The Local Map's Many-File Layout: Ordered, Threaded, Honest About Cycles (Recorded 2026-10-05) (heading)";
+  const fragment = "the-local-maps-many-file-layout-ordered-threaded-honest-about-cycles-recorded-2026-10-05";
   await page.goto(`/?s=${compressSnapshot({
     ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: source,
     inspection: { kind: "file", nodeId: source }
   })}`);
-  await page.locator(`#detail-body a.bundled-doc-link[data-doc-path="${path}"]`).first().click();
-  const target = { kind: "bundled-doc", path, fragment };
+  await page.locator(`#detail-body a.node-link[data-node-id="${targetDoc}"][data-symbol="${symbol}"]`).first().click();
+  const target = { kind: "file", nodeId: targetDoc, symbol };
   expect(snapshot(page)).toMatchObject({ selectedNodeId: source, inspection: target, pinSet: { entries: [] } });
   const heading = page.locator(`#detail-body #${fragment}`);
-  await expect(heading).toContainText("Turn 19: Config & Schema Hardening");
+  await expect(heading).toContainText("The Local Map's Many-File Layout");
   const atSection = async () => Math.abs((await heading.boundingBox())!.y - (await page.locator("#detail-body").boundingBox())!.y);
   await expect.poll(atSection).toBeLessThan(2);
   await expect(heading).toBeInViewport({ ratio: 1 });
@@ -221,69 +222,69 @@ test("a real bundled section link uses its canonical punctuation-bearing anchor 
   expect(snapshot(page).selectedNodeId).toBe(source);
 });
 
-test("a file's evidence reads Purpose, then its facts, then Notes, and a jump list at its top reaches each section", async ({ page }) => {
-  // generator.ts's Notes run to about 4,100 characters; they stood between Purpose and the symbols until 2026-10-30
+test("a file's evidence reads Description, then its facts, and a jump list at its top reaches each section", async ({ page }) => {
   const source = "packages/generator/src/generator.ts";
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: source, inspection: { kind: "file", nodeId: source } })}`);
   const body = page.locator("#detail-body");
-  const purpose = body.locator("h3#purpose");
+  const description = body.locator("h3#description");
   const symbols = body.locator('[data-reader-section="symbols"]');
-  const notes = body.locator("h3#notes");
-  await expect(notes).toBeAttached();
-  const top = async (locator: typeof purpose) => (await locator.boundingBox())!.y;
-  expect(await top(purpose), "Purpose stands above the symbols").toBeLessThan(await top(symbols));
-  expect(await top(symbols), "the symbols stand above Notes").toBeLessThan(await top(notes));
-  for (const section of ["dependencies", "dependents", "cited-by"]) {
-    const facts = body.locator(`[data-reader-section="${section}"]`);
-    if (await facts.count()) expect(await top(facts), `${section} stands above Notes`).toBeLessThan(await top(notes));
-  }
+  const dependencies = body.locator('[data-reader-section="dependencies"]');
+  const dependents = body.locator('[data-reader-section="dependents"]');
+  const citedBy = body.locator('[data-reader-section="cited-by"]');
+  await expect(description).toBeVisible();
+  await expect(dependents).toBeAttached();
+  const top = async (locator: typeof description) => (await locator.boundingBox())!.y;
+  expect(await top(description), "Description stands above Public Symbols").toBeLessThan(await top(symbols));
+  expect(await top(symbols), "Public Symbols stands above Dependencies").toBeLessThan(await top(dependencies));
+  expect(await top(dependencies), "Dependencies stands above Dependents").toBeLessThan(await top(dependents));
+  if (await citedBy.count()) expect(await top(dependents), "Dependents stands above Cited By").toBeLessThan(await top(citedBy));
 
   // The jump list names the sections shown, in the order shown, by their own names
   const jumps = body.locator(".reader-jumps .reader-jump");
   const named = await body.locator("[data-reader-section]").evaluateAll(sections => sections.map(section =>
     section.querySelector(":scope > :is(h1, h2, h3, h4, h5, h6, .detail-label)")?.textContent?.trim()));
   await expect(jumps).toHaveText(named as string[]);
-  expect(named[0]).toBe("Purpose");
-  expect(named.at(-1)).toBe("Notes");
+  expect(named[0]).toBe("Description");
   expect(named).toContain("Public Symbols");
+  expect(named).toContain("Dependencies");
+  expect(named).toContain("Dependents");
+  expect(named.at(-1)).toBe("Cited By");
   expect(await top(body.locator(".reader-jumps")), "the jump list stands at the top").toBeLessThan(await top(body.locator(".archetype-row")));
 
-  // Notes keep their words and their provenance links
-  expect(await body.locator(".doc-authored--after li").count()).toBeGreaterThan(3);
-  expect(await body.locator(".doc-authored--after a.bundled-doc-link").count(), "the Notes' provenance links are links").toBeGreaterThan(0);
-
-  // The Notes link scrolls the reader, and only the reader, to the Notes heading
+  // The Dependents jump link scrolls the reader, and only the reader, to the Dependents section and focuses its label
+  const dependentsLabel = dependents.locator(":scope > .detail-label");
   const pageScroll = await page.evaluate(() => [window.scrollX, window.scrollY, document.documentElement.scrollTop]);
-  expect(await notes.evaluate(heading => { const box = heading.getBoundingClientRect(), panel = document.querySelector("#detail-body")!.getBoundingClientRect(); return box.top >= panel.top && box.bottom <= panel.bottom; }),
-    "Notes start out of the panel's view").toBe(false);
-  await jumps.filter({ hasText: /^Notes$/u }).click();
-  const atNotes = async () => Math.abs(await top(notes) - (await body.boundingBox())!.y);
-  await expect.poll(atNotes).toBeLessThan(2);
-  await expect(notes).toBeInViewport({ ratio: 1 });
-  await expect(notes).toBeFocused();
+  expect(await dependentsLabel.evaluate(label => { const box = label.getBoundingClientRect(), panel = document.querySelector("#detail-body")!.getBoundingClientRect(); return box.top >= panel.top && box.bottom <= panel.bottom; }),
+    "Dependents starts out of the panel's view").toBe(false);
+  await jumps.filter({ hasText: /^Dependents$/u }).click();
+  const atDependents = async () => Math.abs(await top(dependents) - (await body.boundingBox())!.y);
+  await expect.poll(atDependents).toBeLessThan(2);
+  await expect(dependentsLabel).toBeInViewport({ ratio: 1 });
+  await expect(dependentsLabel).toBeFocused();
   expect(await page.evaluate(() => [window.scrollX, window.scrollY, document.documentElement.scrollTop])).toEqual(pageScroll);
   await jumps.filter({ hasText: /^Public Symbols$/u }).click();
   await expect.poll(async () => Math.abs(await top(symbols) - (await body.boundingBox())!.y)).toBeLessThan(2);
   await expect(symbols.locator(":scope > .detail-label")).toBeInViewport({ ratio: 1 });
 });
 
-test("a bundled document reads like a Live Doc's authored words: their text size and colour, and no link in the browser's own colour", async ({ page }) => {
-  const source = "packages/engine/src/config/liveDocumentationConfig.ts";
-  const path = "AI-Agent-Workspace/AgentSessionHistory/2025/11/Summarized/2025-11-08.SUMMARIZED.md";
+test("a bundled document reads like a file's description prose: their text size and colour, and no link in the browser's own colour", async ({ page }) => {
+  const source = "packages/explorer/src/client/palette.ts";
+  const visualFoundations = ".mdmd/layer-2/design-system/visual-foundations.mdmd.md";
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "sources", inspection: { kind: "file", nodeId: source } })}`);
   const prose = (selector: string) => page.locator(selector).first().evaluate(element => {
     const style = getComputedStyle(element);
     return { fontSize: style.fontSize, color: style.color, lineHeight: style.lineHeight };
   });
   const authored = await prose("#detail-body .doc-authored p");
-  await page.locator(`#detail-body a.bundled-doc-link[data-doc-path="${path}"]`).first().click();
-  await expect(page.locator("#detail-title")).toHaveText("2025-11-08.SUMMARIZED.md");
-  expect(await prose("#detail-body p"), "a bundled document's paragraphs are the authored sections'").toEqual(authored);
+  await page.locator(`#detail-body a.node-link[data-node-id="${visualFoundations}"]`).first().click();
+  await expect(page.locator("#detail-title")).toHaveText("visual-foundations.mdmd.md");
+  expect(await prose("#detail-body .doc-authored p"), "a scanned document's paragraphs match description prose").toEqual(authored);
   // Before 2026-10-21 a bundled document matched no rule: 16 px text and links in the browser's rgb(0, 0, 238) on the dark panel.
-  // The decisions log, which many Live Docs link, carries links of every kind the reader draws.
+  // The decisions log carries links of every kind the reader draws.
   const decisions = ".mdmd/layer-3/architectural-decisions.mdmd.md";
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "sources", inspection: { kind: "bundled-doc", path: decisions } })}`);
   await expect(page.locator("#detail-title")).toHaveText("architectural-decisions.mdmd.md");
+  expect(await prose("#detail-body p"), "a bundled document's paragraphs match description prose").toEqual(authored);
   const links = await page.locator("#detail-body a").evaluateAll(anchors => {
     const bare = document.createElement("a");
     bare.href = "#";

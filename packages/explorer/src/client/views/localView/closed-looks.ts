@@ -114,19 +114,21 @@ export function fieldBands(room: CellRoom): Band[] {
 const rowWidth = (count: number): number => (count ? count * CELLS.cell + (count - 1) * CELLS.gap : 0);
 
 /** A skin as planned before it is placed: its size and what it shows, laid out from its own left edge. */
-interface Plan { width: number; height: number; cells: ClosedFile[]; inner: Array<{ sub: NestedContents; plan: Plan }>; veiled: boolean }
+interface Plan { width: number; height: number; cells: ClosedFile[]; inner: Array<{ sub: NestedContents; plan: Plan }>; veiled: boolean; directCells: boolean }
 
 /**
  * A directory inside, as a skin no wider than `most`: the skins of the directories inside it first, where `depth` allows
- * a skin to hold skins, then its own files' cells in a row, each as many as the caps and the width allow. It is veiled
- * when it shows fewer than it holds. A skin is never narrower than one cell with its padding, so a directory with no
- * file directly in it is an empty skin.
+ * a skin to hold skins, then its own files' cells in a row, each as many as the caps and the width allow. Where depth or
+ * width leaves no inner skins and the directory holds only deeper subdirectories, representative descendant cells fill
+ * the veiled skin so a nested-only directory still draws cells rather than an empty pill. A skin is never narrower than
+ * one cell with its padding.
  */
 function planSkin(sub: NestedContents, depth: number, most: number): Plan {
   const { cell, gap, pad, mostDeep, mostSkins } = CELLS;
   const inner: Plan["inner"] = [];
   if (depth > 1) for (const deeper of sub.subdirectories.slice(0, mostSkins)) inner.push({ sub: deeper, plan: planSkin(deeper, depth - 1, Infinity) });
   let cells = sub.files.slice(0, depth > 1 ? CELLS.most : mostDeep);
+  let directCells = true;
   const width = (): number => {
     const parts = [...inner.map(each => each.plan.width), ...(cells.length ? [rowWidth(cells.length)] : [])];
     return 2 * pad + Math.max(cell, parts.reduce((sum, part) => sum + part, 0) + Math.max(0, parts.length - 1) * gap);
@@ -134,9 +136,14 @@ function planSkin(sub: NestedContents, depth: number, most: number): Plan {
   // Narrowed to the width it may have: its cells give way first, down to one, then the skins inside it, then the last cell.
   while (width() > most + 1e-6 && cells.length > 1) cells = cells.slice(0, -1);
   while (width() > most + 1e-6 && inner.length) inner.pop();
-  const veiled = cells.length < sub.files.length || inner.length < sub.subdirectories.length
+  if (!inner.length && !cells.length && sub.subdirectories.length > 0) {
+    cells = filesUnder(sub).slice(0, depth > 1 ? CELLS.most : mostDeep);
+    directCells = false;
+    while (width() > most + 1e-6 && cells.length > 1) cells = cells.slice(0, -1);
+  }
+  const veiled = !directCells || cells.length < sub.files.length || inner.length < sub.subdirectories.length
     || inner.reduce((sum, each) => sum + each.sub.total, cells.length) < sub.total;
-  return { width: width(), height: inner.length ? BAND_HEIGHT : SKIN_HEIGHT, cells: [...cells], inner, veiled };
+  return { width: width(), height: inner.length ? BAND_HEIGHT : SKIN_HEIGHT, cells: [...cells], inner, veiled, directCells };
 }
 
 /** A planned skin placed with its left edge at x and its middle at the line given. */
@@ -150,7 +157,7 @@ function placeSkin(sub: NestedContents, plan: Plan, x: number, middle: number): 
     at += each.plan.width + gap;
   }
   for (const file of plan.cells) {
-    skin.cells.push({ x: at + cell / 2, y: middle, r: cell / 2, kind: file.kind, name: file.name, ...cellMarks(file) });
+    skin.cells.push({ x: at + cell / 2, y: middle, r: cell / 2, kind: file.kind, ...(plan.directCells ? { name: file.name } : null), ...cellMarks(file) });
     at += cell + gap;
   }
   return skin;

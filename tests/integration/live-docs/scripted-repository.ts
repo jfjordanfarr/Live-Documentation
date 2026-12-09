@@ -75,7 +75,12 @@ export function renderAll(models: Model[]): string {
 }
 `;
 
-const MAIN = (imports: string[], body: string): string => `${imports.join("\n")}
+const MAIN = (imports: string[], body: string, design = true): string => `/**
+ * Runs the app${design ? ", as [the design](../../docs/design.md) lays out" : ""}.
+ *
+ * Its later form is in [the plan](../../docs/later.md).
+ */
+${imports.join("\n")}
 
 /** Runs the app. */
 export function main(): string {
@@ -280,7 +285,8 @@ export const SCRIPT: ScriptedCommit[] = [
           `import { render } from "./screen";`,
           `import { huge } from "../../lib/huge";`
         ],
-        `render(makeModel("new")) + clamp(huge(), 0, 10)`
+        `render(makeModel("new")) + clamp(huge(), 0, 10)`,
+        false
       )
     }
   },
