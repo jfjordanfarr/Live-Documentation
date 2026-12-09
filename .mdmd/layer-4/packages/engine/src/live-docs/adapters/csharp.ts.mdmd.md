@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- File Bytes: 234030
-- Generated At: 2026-12-08T22:05:35.219Z
+- File Bytes: 243562
+- Generated At: 2026-12-09T00:01:19.648Z
 
 ## Authored
 ### Purpose
@@ -119,14 +119,14 @@ the C# compiler's own binding on any folder.
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2833)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3101)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `VARIABLE_OR_TYPE_REASON` {#symbol-variable_or_type_reason}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2843)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3111)
 
 ##### `VARIABLE_OR_TYPE_REASON` — Summary
 Why a name with a type of its name in reach has no link: the file also declares a variable of that name, and the
@@ -135,28 +135,28 @@ work out a variable's scope).
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3777)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4044)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `AsmxService` {#symbol-asmxservice}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3827)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4094)
 
 ##### `AsmxService` — Summary
 What one `.asmx` file's `WebService` directive names, and what the scan made of it ({@link asmxServicesOf}).
 
 #### `ASMX_REASONS` {#symbol-asmx_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3839)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4106)
 
 ##### `ASMX_REASONS` — Summary
 Why the class an `.asmx` names gives no door.
 
 #### `asmxServicesOf` {#symbol-asmxservicesof}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3927)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4194)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `asmxServicesOf` — Summary
@@ -166,21 +166,21 @@ ASP.NET reader of the `.asmx` itself; read once per run, as the C# reader's own 
 
 #### `SvcService` {#symbol-svcservice}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3938)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4205)
 
 ##### `SvcService` — Summary
 What one `.svc` file's `ServiceHost` directive names, and what the scan made of it ({@link svcServicesOf}).
 
 #### `WCF_SERVICE_REASONS` {#symbol-wcf_service_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3950)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4217)
 
 ##### `WCF_SERVICE_REASONS` — Summary
 Why a WCF service a host names gives no door.
 
 #### `svcServicesOf` {#symbol-svcservicesof}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4079)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4346)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `svcServicesOf` — Summary
@@ -190,7 +190,7 @@ once per run, as the C# reader's own WCF doors are.
 
 #### `wcfServiceContracts` {#symbol-wcfservicecontracts}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4090)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4357)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `wcfServiceContracts` — Summary
@@ -200,7 +200,7 @@ Resolves a WCF `<endpoint contract="…">` name written in a `.config` file to t
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4113)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4380)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -210,7 +210,7 @@ the notice's reason where the scan declares the name and none is given.
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4143)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L4410)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary
@@ -222,8 +222,10 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 - [`aspnet.readDirectives`](./aspnet.ts.mdmd.md#symbol-readdirectives)
 - [`aspnet.resolveDirectivePath`](./aspnet.ts.mdmd.md#symbol-resolvedirectivepath)
 - [`csharp.dependencies.ConfigReference`](./csharp.dependencies.ts.mdmd.md#symbol-configreference) (type-only)
+- [`csharp.dependencies.DynamicFileFacts`](./csharp.dependencies.ts.mdmd.md#symbol-dynamicfilefacts) (type-only)
 - [`csharp.dependencies.ResolvedTypeTarget`](./csharp.dependencies.ts.mdmd.md#symbol-resolvedtypetarget) (type-only)
-- [`csharp.dependencies.extractDynamicDependencies`](./csharp.dependencies.ts.mdmd.md#symbol-extractdynamicdependencies)
+- [`csharp.dependencies.extractDynamicFacts`](./csharp.dependencies.ts.mdmd.md#symbol-extractdynamicfacts)
+- [`csharp.dependencies.resolveDynamicDependencies`](./csharp.dependencies.ts.mdmd.md#symbol-resolvedynamicdependencies)
 - [`csharp.minimalApis.ComposedEndpoint`](./csharp.minimalApis.ts.mdmd.md#symbol-composedendpoint) (type-only)
 - [`csharp.minimalApis.ComposedHub`](./csharp.minimalApis.ts.mdmd.md#symbol-composedhub) (type-only)
 - [`csharp.minimalApis.EndpointFacts`](./csharp.minimalApis.ts.mdmd.md#symbol-endpointfacts) (type-only)
@@ -280,8 +282,8 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 - [`openings.sqlStringObjects`](../openings.ts.mdmd.md#symbol-sqlstringobjects-function)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
+- [`extractionCache.FactCodec`](../../tooling/extractionCache.ts.mdmd.md#symbol-factcodec) (type-only)
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
-- [`sourceText.SourceReads`](../../tooling/sourceText.ts.mdmd.md#symbol-sourcereads) (type-only)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 - [`sourceText.throwIfMachineFailure`](../../tooling/sourceText.ts.mdmd.md#symbol-throwifmachinefailure)
 - [`workspaceFiles.requireDiskFallback`](../../tooling/workspaceFiles.ts.mdmd.md#symbol-requirediskfallback)

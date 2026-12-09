@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/index.ts`
-- File Bytes: 6064
-- Generated At: 2026-12-08T22:05:35.337Z
+- File Bytes: 6266
+- Generated At: 2026-12-09T00:01:19.688Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,7 @@ Owns the shared language-adapter registry and `analyzeWithLanguageAdapters`, let
 ### Public Symbols
 #### `WorkspaceFileIndex` {#symbol-workspacefileindex}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L46)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L47)
 - Returns: [`LiveDocumentationArchetype`](../../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationarchetype)
 
 ##### `WorkspaceFileIndex` — Summary
@@ -43,7 +43,7 @@ object: what a reader keeps of a run is kept by it (a `WeakMap` keyed by it).
 
 #### `LanguageAdapter` {#symbol-languageadapter}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L62)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L65)
 
 ##### `LanguageAdapter` — Summary
 Contract for a language-specific source analyser.
@@ -57,14 +57,14 @@ the first whose `extensions` include its extension.
 
 #### `LANGUAGE_ADAPTERS` {#symbol-language_adapters}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L92)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L95)
 
 ##### `LANGUAGE_ADAPTERS` — Summary
 Every language adapter, in the order they are asked: the first whose file names include a file's name reads it, else the first whose extensions include its extension.
 
 #### `analyzeWithLanguageAdapters` {#symbol-analyzewithlanguageadapters}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L128)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L131)
 
 ##### `analyzeWithLanguageAdapters` — Summary
 Attempts to analyse a source file using the configured language adapters.
@@ -109,6 +109,7 @@ Analyzer output when an adapter reads the file by its name or its extension, oth
 - [`core.WorkspaceSymbolIndex`](../core.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`graph.DocLocation`](../graph.ts.mdmd.md#symbol-doclocation) (type-only)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
+- [`extractionCache.RunExtractionCache`](../../tooling/extractionCache.ts.mdmd.md#symbol-runextractioncache) (type-only)
 - [`workspaceFiles.WorkspaceReads`](../../tooling/workspaceFiles.ts.mdmd.md#symbol-workspacereads-interface) (type-only)
 - [`WorkspaceListing`](../../tooling/workspaceListing.ts.mdmd.md#symbol-workspacelisting-interface) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

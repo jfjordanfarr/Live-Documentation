@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
-- File Bytes: 19667
-- Generated At: 2026-12-08T22:05:36.330Z
+- File Bytes: 21696
+- Generated At: 2026-12-09T00:01:19.949Z
 
 ## Authored
 ### Purpose
@@ -48,28 +48,28 @@ Nothing here reads a disk: the host does.
 ### Public Symbols
 #### `FolderEntries` {#symbol-folderentries}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L28)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L29)
 
 ##### `FolderEntries` — Summary
 A folder's immediate entries, by name, sorted: its files (links to files included), its real subfolders, and any links to folders.
 
 #### `PathKind` {#symbol-pathkind}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L36)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L37)
 
 ##### `PathKind` — Summary
 What lies at a path: a file, or a folder.
 
 #### `FolderChildren` {#symbol-folderchildren}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L39)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L40)
 
 ##### `FolderChildren` — Summary
 A folder's entries by name: its files, and its folders.
 
 #### `DiskFallback` {#symbol-diskfallback}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L50)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L51)
 
 ##### `DiskFallback` — Summary
 Process-level disk fallback registered by Node entry points (`registerNodeDiskFallback` in `nodeHost.ts`) for
@@ -79,7 +79,7 @@ standalone CLI/oracle tools). Browser scans never register a disk fallback and n
 
 #### `setDiskFallback` {#symbol-setdiskfallback}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L68)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L69)
 - Parameters: `fallback`: [`DiskFallback`](#symbol-diskfallback)
 
 ##### `setDiskFallback` — Summary
@@ -87,7 +87,7 @@ Registers (or clears) the standalone disk fallback used when a reader is called 
 
 #### `getDiskFallback` {#symbol-getdiskfallback}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L73)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L74)
 - Returns: [`DiskFallback`](#symbol-diskfallback)
 
 ##### `getDiskFallback` — Summary
@@ -95,7 +95,7 @@ Returns the currently registered {@link DiskFallback}, if any.
 
 #### `requireDiskFallback` {#symbol-requirediskfallback}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L78)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L79)
 - Returns: [`DiskFallback`](#symbol-diskfallback)
 
 ##### `requireDiskFallback` — Summary
@@ -103,42 +103,42 @@ Returns the active {@link DiskFallback} or throws a clear diagnostic telling the
 
 #### `GrammarHost` {#symbol-grammarhost}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L89)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L90)
 
 ##### `GrammarHost` — Summary
 Provides the tree-sitter WebAssembly runtime and compiled language grammars as raw bytes.
 
 #### `GitIgnoreAnswer` {#symbol-gitignoreanswer}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L97)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L98)
 
 ##### `GitIgnoreAnswer` — Summary
 What git says of a list of paths: which it ignores, which it cannot judge, and which lie in no repository.
 
 #### `GitIgnores` {#symbol-gitignores}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L115)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L116)
 
 ##### `GitIgnores` — Summary
 Git's word on what it ignores in a workspace, from one listing.
 
 #### `GitUnanswered` {#symbol-gitunanswered}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L127)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L128)
 
 ##### `GitUnanswered` — Summary
 Why git gave no listing of what it ignores in a folder that lies in a repository.
 
 #### `GitHost` {#symbol-githost}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L133)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L134)
 
 ##### `GitHost` — Summary
 Optional version-control port supplied by hosts that can run git (such as Node); omitted in browser pages.
 
 #### `OutputSink` {#symbol-outputsink}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L146)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L147)
 
 ##### `OutputSink` — Summary
 Host port for reading, listing, writing, and pruning generated Live Docs and the derived graph index
@@ -147,7 +147,7 @@ in a browser page, backed by an in-memory map without touching any `node:fs` sta
 
 #### `ScansAboveFn` {#symbol-scansabovefn}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L163)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L164)
 
 ##### `ScansAboveFn` — Summary
 Checks ancestor folders above `workspaceRoot` for outer scans. Returns the outer scan folders when the host can
@@ -155,7 +155,7 @@ inspect ancestors (Node), or `undefined` when the host cannot see above the work
 
 #### `FileHost` {#symbol-filehost}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L177)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L178)
 
 ##### `FileHost` — Summary
 What runs the engine gives it of a workspace: a file's bytes, its first bytes, a folder's entries, and optional
@@ -166,30 +166,37 @@ The engine runs on a thread of its own wherever it runs: Node's, or a worker's i
 a page's offered a `pause` that the engine called between one file and the next; one file's read still held the page
 for seconds, so the page's scan moved to a worker and the turns went.
 
+#### `SourceReadingMeta` {#symbol-sourcereadingmeta}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L202)
+
+##### `SourceReadingMeta` — Summary
+Scalar reading metadata for one file read whole through {@link WorkspaceReads}.
+
 #### `WorkspaceReads (interface)` {#symbol-workspacereads-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L197)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L213)
 
 ##### `WorkspaceReads (interface)` — Summary
 A run's reads: each file read once through the host, decoded once, and kept for the run.
 
 #### `BinaryTest` {#symbol-binarytest}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L212)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L230)
 
 ##### `BinaryTest` — Summary
 The run's one test of whether a file is binary, over its first `bytes` bytes (`isBinaryContent` in `archetype.ts`).
 
 #### `ReadsWatch` {#symbol-readswatch}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L218)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L236)
 
 ##### `ReadsWatch` — Summary
 What a run's reads tell of themselves as they go.
 
 #### `canonicalTextBytes` {#symbol-canonicaltextbytes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L247)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L269)
 
 ##### `canonicalTextBytes` — Summary
 Canonical LF-normalized byte length of a non-binary text file: subtracts the carriage-return byte(s) of every CRLF
@@ -199,7 +206,7 @@ subtracting 4 bytes per UTF-32 CRLF, 2 bytes per UTF-16 CRLF, and 1 byte per sin
 
 #### `workspaceReads (function)` {#symbol-workspacereads-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L331)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L353)
 - Returns: [`WorkspaceReads`](#symbol-workspacereads-interface)
 - Parameters: `test`: [`BinaryTest`](#symbol-binarytest); `watch`: [`ReadsWatch`](#symbol-readswatch)
 
@@ -217,6 +224,7 @@ WebsitePanel (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`extractionCache.ExtractionCacheStore`](./extractionCache.ts.mdmd.md#symbol-extractioncachestore) (type-only)
 - [`sourceText.SourceTextReading`](./sourceText.ts.mdmd.md#symbol-sourcetextreading) (type-only)
 - [`sourceText.decodeSourceText`](./sourceText.ts.mdmd.md#symbol-decodesourcetext)
 - [`sourceText.unmarkedUtf16`](./sourceText.ts.mdmd.md#symbol-unmarkedutf16)

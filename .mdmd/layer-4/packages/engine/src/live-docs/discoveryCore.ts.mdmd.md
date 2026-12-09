@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/discoveryCore.ts`
-- File Bytes: 35240
-- Generated At: 2026-12-08T22:05:35.759Z
+- File Bytes: 35088
+- Generated At: 2026-12-09T00:01:19.795Z
 
 ## Authored
 ### Purpose
@@ -32,28 +32,28 @@ importing `node:child_process`, `node:process`, `gitIgnored.ts`, `gitUtils.ts`, 
 ### Public Symbols
 #### `DiscoverWithHostOptions` {#symbol-discoverwithhostoptions}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L47)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L45)
 
 ##### `DiscoverWithHostOptions` — Summary
 Options for discovering target source files and workspace documents through an explicit {@link FileHost}.
 
 #### `DiscoverOptions` {#symbol-discoveroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L73)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L71)
 
 ##### `DiscoverOptions` — Summary
 Options for discovering target source files and workspace documents (Node defaults `host` when omitted).
 
 #### `DiscoveredTargets` {#symbol-discoveredtargets}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L79)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L77)
 
 ##### `DiscoveredTargets` — Summary
 Result of {@link discoverWorkspaceTargetFilesWithHost}: the kept files and a predicate answering whether a path was left out.
 
 #### `docsRootWithin` {#symbol-docsrootwithin}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L255)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L254)
 - Parameters: `config`: [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig)
 
 ##### `docsRootWithin` — Summary
@@ -64,7 +64,7 @@ itself, or somewhere outside it.
 
 #### `discoverWorkspaceTargetFilesWithHost` {#symbol-discoverworkspacetargetfileswithhost}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L268)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L267)
 - Parameters: `options`: [`DiscoverWithHostOptions`](#symbol-discoverwithhostoptions)
 
 ##### `discoverWorkspaceTargetFilesWithHost` — Summary
@@ -74,7 +74,7 @@ explicit `options.leaveOut` list.
 
 #### `discoverTargetFilesWithHost` {#symbol-discovertargetfileswithhost}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L301)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L300)
 - Parameters: `options`: [`DiscoverWithHostOptions`](#symbol-discoverwithhostoptions)
 
 ##### `discoverTargetFilesWithHost` — Summary
@@ -83,7 +83,7 @@ returning only the sorted absolute paths.
 
 #### `discoverDocumentsWithHost` {#symbol-discoverdocumentswithhost}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L311)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L310)
 
 ##### `discoverDocumentsWithHost` — Summary
 Discovers the workspace's prose documents ({@link isDocument}) using an explicit {@link FileHost},
@@ -94,7 +94,7 @@ Workspace-relative paths with forward slashes, sorted.
 
 #### `inWorkspaceOrder` {#symbol-inworkspaceorder}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L464)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L463)
 - Returns: `T`[]
 - Parameters: `files`: `T`[]
 
@@ -106,14 +106,14 @@ the one in which files register their symbols, so it must not depend on the plat
 
 #### `WorkspaceIndexes` {#symbol-workspaceindexes}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L519)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L518)
 
 ##### `WorkspaceIndexes` — Summary
 The indexes the first pass builds: the symbols every file publishes, the files manifests declare as entries, and what readers say exists for the tests.
 
 #### `buildWorkspaceIndexes` {#symbol-buildworkspaceindexes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L565)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L564)
 
 ##### `buildWorkspaceIndexes` — Summary
 Builds the workspace-wide indexes for cross-Live-Doc resolution in one pass
@@ -169,9 +169,8 @@ re-exports it, with no mark and no warning.
 - [`coreTypes.WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`coreTypes.WorkspaceTestIndex`](./coreTypes.ts.mdmd.md#symbol-workspacetestindex) (type-only)
 - [`dependencies.augmentWithReExportedSymbols`](./dependencies.ts.mdmd.md#symbol-augmentwithreexportedsymbols)
-- [`dependencies.collectDependencies`](./dependencies.ts.mdmd.md#symbol-collectdependencies)
-- [`symbolExtraction.collectExportedSymbols`](./symbolExtraction.ts.mdmd.md#symbol-collectexportedsymbols)
-- [`symbolExtraction.inferScriptKind`](./symbolExtraction.ts.mdmd.md#symbol-inferscriptkind)
+- [`tsFileFacts.getTsFileFacts`](./tsFileFacts.ts.mdmd.md#symbol-gettsfilefacts)
+- [`tsFileFacts.resolveTsDependencies`](./tsFileFacts.ts.mdmd.md#symbol-resolvetsdependencies)
 - [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)
 - [`LeaveOut`](../tooling/leaveOut.ts.mdmd.md#symbol-leaveout-interface) (type-only)
 - [`leaveOut.LeaveOutInput`](../tooling/leaveOut.ts.mdmd.md#symbol-leaveoutinput) (type-only)
@@ -179,7 +178,6 @@ re-exports it, with no mark and no warning.
 - [`leaveOut`](../tooling/leaveOut.ts.mdmd.md#symbol-leaveout-function)
 - [`pathUtils.normalizeWorkspacePath`](../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.decodeSourceText`](../tooling/sourceText.ts.mdmd.md#symbol-decodesourcetext)
-- [`sourceText.readSourceText`](../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 - [`sourceText.throwIfMachineFailure`](../tooling/sourceText.ts.mdmd.md#symbol-throwifmachinefailure)
 - [`workspaceFiles.FileHost`](../tooling/workspaceFiles.ts.mdmd.md#symbol-filehost) (type-only)
 - [`workspaceFiles.GitIgnoreAnswer`](../tooling/workspaceFiles.ts.mdmd.md#symbol-gitignoreanswer) (type-only)
@@ -189,5 +187,4 @@ re-exports it, with no mark and no warning.
 - [`workspaceWalk.UnreadableFolder`](../tooling/workspaceWalk.ts.mdmd.md#symbol-unreadablefolder) (type-only)
 - [`workspaceWalk.WalkedFile`](../tooling/workspaceWalk.ts.mdmd.md#symbol-walkedfile) (type-only)
 - [`workspaceWalk.walkWorkspace`](../tooling/workspaceWalk.ts.mdmd.md#symbol-walkworkspace)
-- `typescript` - `ts`
 <!-- LIVE-DOC:END Dependencies -->

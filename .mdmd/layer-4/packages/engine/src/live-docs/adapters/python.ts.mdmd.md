@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/python.ts`
-- File Bytes: 29365
-- Generated At: 2026-12-08T20:42:21.713Z
+- File Bytes: 30557
+- Generated At: 2026-12-09T00:01:19.732Z
 
 ## Authored
 ### Purpose
@@ -52,7 +52,7 @@ comment, is not.
 ### Public Symbols
 #### `pythonAdapter` {#symbol-pythonadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.ts#L652)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.ts#L688)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `pythonAdapter` — Summary
@@ -76,6 +76,7 @@ Language adapter for Python (`.py`): tree-sitter symbols, import resolution that
 - [`coreTypes.LineSpan`](../coreTypes.ts.mdmd.md#symbol-linespan) (type-only)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
+- [`extractionCache.FactCodec`](../../tooling/extractionCache.ts.mdmd.md#symbol-factcodec) (type-only)
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.SourceReads`](../../tooling/sourceText.ts.mdmd.md#symbol-sourcereads) (type-only)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)

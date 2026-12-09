@@ -72,6 +72,8 @@ reports/
 .mdmd/index.json
 # The history command's cache and sequence, derived from this clone's history; never committed
 .mdmd/history/
+# The per-file extraction cache derived locally by live-docs:generate; never committed
+.mdmd/cache/
 
 
 # The layout lab's captures of the page are rebuilt in seconds and weigh hundreds of kilobytes each; the runs' reports are the records.

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/summarizeChange.ts`
-- File Bytes: 24693
-- Generated At: 2026-12-08T22:05:38.628Z
+- File Bytes: 24711
+- Generated At: 2026-12-09T00:22:37.588Z
 
 ## Authored
 ### Purpose
@@ -107,7 +107,7 @@ committed on another day was removed by the generator, so that it never stands i
 
 #### `withoutTree` {#symbol-withouttree}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L153)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L154)
 
 ##### `withoutTree` — Summary
 A reason with every mention of the tree's folder taken out, so that it reads the same whichever worker and folder made
@@ -118,7 +118,7 @@ an overflow's wording, is the runtime's and its platform's, not ours.
 
 #### `treeOptions` {#symbol-treeoptions}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L177)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L178)
 - Returns: [`WorkingTreeOptions`](../../../engine/src/live-docs/history/versionControl.ts.mdmd.md#symbol-workingtreeoptions)
 - Parameters: `configuration`: [`LiveDocumentationConfig`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig)
 
@@ -140,7 +140,7 @@ lay in `regenerate.ts`, whose process wrote every tree.
 
 #### `standingFiles` {#symbol-standingfiles}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L218)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L219)
 - Parameters: `unwritten`: `ReadonlyArray`
 
 ##### `standingFiles` — Summary
@@ -157,14 +157,14 @@ the disk was asked here (`stat`, then `isFile`).
 
 #### `WorkerTask` {#symbol-workertask}
 - Type: type
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L253)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L254)
 
 ##### `WorkerTask` — Summary
 What the history command asks of a worker: one change summarized, its tree written or brought forward by the worker.
 
 #### `WorkerReport` {#symbol-workerreport}
 - Type: interface
-- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L256)
+- Source: [source](../../../../../../packages/generator/src/history/summarizeChange.ts#L257)
 
 ##### `WorkerReport` — Summary
 What a worker answers for each task.

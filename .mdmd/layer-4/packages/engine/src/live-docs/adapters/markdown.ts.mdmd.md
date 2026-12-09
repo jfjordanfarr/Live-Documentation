@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/markdown.ts`
-- File Bytes: 36055
-- Generated At: 2026-12-08T21:32:46.720Z
+- File Bytes: 37983
+- Generated At: 2026-12-09T00:03:26.131Z
 
 ## Authored
 ### Purpose
@@ -38,7 +38,7 @@ filesystem imports so the browser scanning page bundles it cleanly.
 ### Public Symbols
 #### `markdownAdapter` {#symbol-markdownadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/markdown.ts#L841)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/markdown.ts#L964)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `markdownAdapter` — Summary

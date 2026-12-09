@@ -828,6 +828,129 @@ function resolveWorkspaceLinkTarget(
 }
 
 // ============================================================================
+// Pure Per-File Extraction & Per-Run Memoization
+// ============================================================================
+
+interface RawMarkdownLink {
+  readonly path: string;
+  readonly fragment?: string;
+}
+
+interface MarkdownFileFacts {
+  readonly description?: string;
+  readonly symbols: PublicSymbolEntry[];
+  readonly rawLinks: RawMarkdownLink[];
+}
+
+const MARKDOWN_RUN_CACHE = new WeakMap<WorkspaceFileIndex, Map<string, Promise<MarkdownFileFacts>>>();
+
+function extractMarkdownFacts(raw: string): MarkdownFileFacts {
+  const structure = parseDocumentStructure(raw);
+  const reading = readMarkdownLinks(structure.linkScanText);
+  const definitions = reading.definitions;
+
+  // 1. Extract headings as public symbols with exact GitHub anchor slugs.
+  const slugger = createSlugger();
+  const symbols: PublicSymbolEntry[] = [];
+  let firstLeadingH1: string | undefined;
+  let sawNonH1 = false;
+
+  for (let index = 0; index < structure.headings.length; index += 1) {
+    const heading = structure.headings[index];
+    const displayName = renderHeadingDisplayName(heading.rawText, definitions);
+    if (!displayName) continue;
+
+    const headingSlug = slugger.slug(slugText(heading.rawText));
+    if (firstLeadingH1 === undefined && !sawNonH1) {
+      if (heading.level === 1) {
+        firstLeadingH1 = displayName;
+      } else {
+        sawNonH1 = true;
+      }
+    }
+
+    const nextHeadingStart = index + 1 < structure.headings.length
+      ? structure.headings[index + 1].startIndex
+      : structure.lines.length;
+    const summary = extractLeadingProse(structure, definitions, heading.endIndex + 1, nextHeadingStart, {
+      allowLeadingH1: false,
+      linkMode: "strip-all"
+    });
+
+    const entry: PublicSymbolEntry = {
+      name: displayName,
+      kind: "heading",
+      location: { line: heading.line, character: 1 },
+      ...(headingSlug !== "" ? { qualifiedName: headingSlug } : {}),
+      ...(summary !== undefined ? { documentation: { source: "markdown", summary } } : {})
+    };
+    symbols.push(entry);
+  }
+
+  // 2. Extract file-level description (opening prose paragraph, falling back to leading H1).
+  const openingProse = extractLeadingProse(structure, definitions, structure.bodyStartLine, structure.lines.length, {
+    allowLeadingH1: true,
+    linkMode: "strip-references"
+  });
+  const description = openingProse ?? firstLeadingH1;
+
+  // 3. Collect pure per-file candidate links (workspace resolution runs fresh on every scan).
+  const rawLinks: RawMarkdownLink[] = [];
+  for (const link of reading.links) {
+    if (link.kind === "autolink") continue;
+    const destination = link.destination.trim();
+    if (!destination || EXTERNAL_SCHEME.test(destination) || destination.startsWith("//")) {
+      continue;
+    }
+
+    const parsed = linkPath(destination);
+    if (!parsed.path || WINDOWS_DRIVE.test(parsed.path)) {
+      continue;
+    }
+
+    rawLinks.push(parsed.fragment !== undefined ? { path: parsed.path, fragment: parsed.fragment } : { path: parsed.path });
+  }
+
+  return {
+    ...(description !== undefined ? { description } : {}),
+    symbols,
+    rawLinks
+  };
+}
+
+function getMarkdownFacts(
+  absolutePath: string,
+  sourcePath: string,
+  fileIndex: WorkspaceFileIndex | undefined
+): Promise<MarkdownFileFacts> {
+  const compute = async (): Promise<MarkdownFileFacts> => {
+    const extract = async (): Promise<MarkdownFileFacts> => extractMarkdownFacts(await readSourceText(absolutePath, fileIndex));
+    return fileIndex?.extractionCache
+      ? fileIndex.extractionCache.getOrExtract(sourcePath, absolutePath, "markdown", extract)
+      : extract();
+  };
+
+  if (!fileIndex) {
+    return compute();
+  }
+  let perRun = MARKDOWN_RUN_CACHE.get(fileIndex);
+  if (!perRun) {
+    perRun = new Map();
+    MARKDOWN_RUN_CACHE.set(fileIndex, perRun);
+  }
+  let pending = perRun.get(sourcePath);
+  if (!pending) {
+    const cacheMap = perRun;
+    pending = compute().catch((error) => {
+      cacheMap.delete(sourcePath);
+      throw error;
+    });
+    perRun.set(sourcePath, pending);
+  }
+  return pending;
+}
+
+// ============================================================================
 // Adapter Export
 // ============================================================================
 
@@ -843,74 +966,15 @@ export const markdownAdapter: LanguageAdapter = {
   extensions: [".md", ".markdown"],
 
   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
-    const raw = await readSourceText(absolutePath, fileIndex);
-    const structure = parseDocumentStructure(raw);
-    const reading = readMarkdownLinks(structure.linkScanText);
-    const definitions = reading.definitions;
-
-    // 1. Extract headings as public symbols with exact GitHub anchor slugs.
-    const slugger = createSlugger();
-    const symbols: PublicSymbolEntry[] = [];
-    let firstLeadingH1: string | undefined;
-    let sawNonH1 = false;
-
-    for (let index = 0; index < structure.headings.length; index += 1) {
-      const heading = structure.headings[index];
-      const displayName = renderHeadingDisplayName(heading.rawText, definitions);
-      if (!displayName) continue;
-
-      const headingSlug = slugger.slug(slugText(heading.rawText));
-      if (firstLeadingH1 === undefined && !sawNonH1) {
-        if (heading.level === 1) {
-          firstLeadingH1 = displayName;
-        } else {
-          sawNonH1 = true;
-        }
-      }
-
-      const nextHeadingStart = index + 1 < structure.headings.length
-        ? structure.headings[index + 1].startIndex
-        : structure.lines.length;
-      const summary = extractLeadingProse(structure, definitions, heading.endIndex + 1, nextHeadingStart, {
-        allowLeadingH1: false,
-        linkMode: "strip-all"
-      });
-
-      const entry: PublicSymbolEntry = {
-        name: displayName,
-        kind: "heading",
-        location: { line: heading.line, character: 1 },
-        ...(headingSlug !== "" ? { qualifiedName: headingSlug } : {}),
-        ...(summary !== undefined ? { documentation: { source: "markdown", summary } } : {})
-      };
-      symbols.push(entry);
-    }
-
-    // 2. Extract file-level description (opening prose paragraph, falling back to leading H1).
-    const openingProse = extractLeadingProse(structure, definitions, structure.bodyStartLine, structure.lines.length, {
-      allowLeadingH1: true,
-      linkMode: "strip-references"
-    });
-    const description = openingProse ?? firstLeadingH1;
-
-    // 3. Extract and resolve CommonMark links to workspace files and `#anchor` symbol targets.
     const sourcePath = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
+    const facts = await getMarkdownFacts(absolutePath, sourcePath, fileIndex);
+
+    // Resolve CommonMark links fresh against current workspace files and `#anchor` symbol targets.
     const sourceDir = path.posix.dirname(sourcePath);
     const buckets = new Map<string, { symbols: Set<string>; symbolTargets: Record<string, string> }>();
 
-    for (const link of reading.links) {
-      if (link.kind === "autolink") continue;
-      const destination = link.destination.trim();
-      if (!destination || EXTERNAL_SCHEME.test(destination) || destination.startsWith("//")) {
-        continue;
-      }
-
-      const parsed = linkPath(destination);
-      if (!parsed.path || WINDOWS_DRIVE.test(parsed.path)) {
-        continue;
-      }
-
-      const candidatePath = normalizeLinkCandidate(parsed.path, sourceDir);
+    for (const rawLink of facts.rawLinks) {
+      const candidatePath = normalizeLinkCandidate(rawLink.path, sourceDir);
       if (!candidatePath || candidatePath === sourcePath) {
         continue;
       }
@@ -926,7 +990,7 @@ export const markdownAdapter: LanguageAdapter = {
         buckets.set(resolvedPath, bucket);
       }
 
-      const fragment = parsed.fragment;
+      const fragment = rawLink.fragment;
       if (fragment && !GITHUB_LINE_ANCHOR.test(fragment) && symbolIndex !== undefined) {
         const matched = resolveTargetFragment(symbolIndex, resolvedPath, fragment);
         if (matched !== undefined) {
@@ -956,8 +1020,8 @@ export const markdownAdapter: LanguageAdapter = {
       });
 
     return {
-      ...(description !== undefined ? { description } : {}),
-      symbols,
+      ...(facts.description !== undefined ? { description: facts.description } : {}),
+      symbols: [...facts.symbols],
       dependencies
     };
   }

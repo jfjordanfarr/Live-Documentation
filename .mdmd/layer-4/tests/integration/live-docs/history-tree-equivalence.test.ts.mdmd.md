@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/history-tree-equivalence.test.ts`
-- File Bytes: 6881
-- Generated At: 2026-12-08T22:05:41.048Z
+- File Bytes: 6895
+- Generated At: 2026-12-09T00:22:38.486Z
 
 ## Authored
 ### Purpose

@@ -24,7 +24,7 @@ const JQUERY_VERBS: ReadonlyMap<string, string> = new Map([["get", "GET"], ["pos
 const FILE_EXTENSION = /\.[a-z0-9]{1,5}$/iu;
 
 /** A route call found in the script: its method, when known, and the URL as text with `{}` for computed parts. */
-interface RouteCall {
+export interface RouteCall {
   method?: string;
   url: string;
 }
@@ -43,7 +43,22 @@ export function inferRouteDependencies(params: {
   fileIndex?: WorkspaceFileIndex;
   symbolIndex: WorkspaceSymbolIndex;
 }): DependencyEntry[] {
-  const calls = collectRouteCalls(params.sourceFile);
+  return resolveRouteDependenciesFromCalls({
+    calls: collectRouteCalls(params.sourceFile),
+    sourcePath: params.sourcePath,
+    fileIndex: params.fileIndex,
+    symbolIndex: params.symbolIndex
+  });
+}
+
+/** Resolves previously extracted route calls against the current workspace's symbol index and home manifests. */
+export function resolveRouteDependenciesFromCalls(params: {
+  calls: readonly RouteCall[];
+  sourcePath: string;
+  fileIndex?: WorkspaceFileIndex;
+  symbolIndex: WorkspaceSymbolIndex;
+}): DependencyEntry[] {
+  const { calls } = params;
   if (calls.length === 0) {
     return [];
   }

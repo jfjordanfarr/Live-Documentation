@@ -24,6 +24,7 @@
 import { goSyntax } from "../../languages";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
+import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
@@ -433,11 +434,80 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
   factsRun = fileIndex;
 }
 
-async function fileFacts(absolutePath: string, reads: SourceReads | undefined): Promise<FileFacts> {
+interface PackedGoFacts {
+  unreadLines: LineSpan[];
+  packageName: string;
+  imports: GoImport[];
+  declarations: Declared[];
+  declaredNames: string[];
+  hasInit: boolean;
+  localSets: string[][];
+  uses: Array<{ head?: string; name: string; l: number }>;
+}
+
+const GO_FACTS_CODEC: FactCodec<FileFacts> = {
+  pack(facts): PackedGoFacts {
+    const localSets: string[][] = [[]];
+    const indexBySet = new Map<Set<string>, number>([[NO_LOCALS, 0]]);
+    const uses = facts.uses.map((use) => {
+      let idx = indexBySet.get(use.locals);
+      if (idx === undefined) {
+        if (use.locals.size === 0) {
+          idx = 0;
+        } else {
+          idx = localSets.length;
+          localSets.push(Array.from(use.locals));
+        }
+        indexBySet.set(use.locals, idx);
+      }
+      return use.head !== undefined ? { head: use.head, name: use.name, l: idx } : { name: use.name, l: idx };
+    });
+    return {
+      unreadLines: facts.unreadLines,
+      packageName: facts.packageName,
+      imports: facts.imports,
+      declarations: facts.declarations,
+      declaredNames: Array.from(facts.declaredNames),
+      hasInit: facts.hasInit,
+      localSets,
+      uses
+    };
+  },
+  unpack(raw): FileFacts {
+    const packed = raw as PackedGoFacts;
+    const sets = packed.localSets.map((items) => (items.length === 0 ? NO_LOCALS : new Set(items)));
+    return {
+      unreadLines: packed.unreadLines,
+      packageName: packed.packageName,
+      imports: packed.imports,
+      declarations: packed.declarations,
+      declaredNames: new Set(packed.declaredNames),
+      hasInit: packed.hasInit,
+      uses: packed.uses.map((use) => ({
+        ...(use.head !== undefined ? { head: use.head } : {}),
+        name: use.name,
+        locals: sets[use.l] ?? NO_LOCALS
+      }))
+    };
+  }
+};
+
+async function fileFacts(absolutePath: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<FileFacts> {
   const cached = factsCache.get(absolutePath);
   if (cached) return cached;
-  const content = await readSourceText(absolutePath, reads);
-  const facts   = await readTree("go", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
+  const extract = async (): Promise<FileFacts> => {
+    const content = await readSourceText(absolutePath, fileIndex);
+    return readTree("go", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
+  };
+  const facts = fileIndex?.extractionCache
+    ? await fileIndex.extractionCache.getOrExtract(
+        normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)),
+        absolutePath,
+        "go",
+        extract,
+        GO_FACTS_CODEC
+      )
+    : await extract();
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -469,7 +539,7 @@ async function buildPackageTable(workspaceRoot: string, fileIndex: WorkspaceFile
   for (const file of await listGoFiles(workspaceRoot, fileIndex)) {
     let facts: FileFacts;
     try {
-      facts = await fileFacts(path.join(workspaceRoot, file), fileIndex);
+      facts = await fileFacts(path.join(workspaceRoot, file), workspaceRoot, fileIndex);
     } catch (error) {
       throwIfMachineFailure(error);
       continue;
@@ -641,7 +711,7 @@ export const goAdapter: LanguageAdapter = {
   extensions: [".go"],
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
-    const facts    = await fileFacts(absolutePath, fileIndex);
+    const facts    = await fileFacts(absolutePath, workspaceRoot, fileIndex);
     const table    = await packageTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const result: SourceAnalysisResult = {

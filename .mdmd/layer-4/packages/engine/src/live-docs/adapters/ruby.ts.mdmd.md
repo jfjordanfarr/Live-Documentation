@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/ruby.ts`
-- File Bytes: 25300
-- Generated At: 2026-12-07T05:04:51.313Z
+- File Bytes: 27312
+- Generated At: 2026-12-09T00:03:26.160Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,7 @@ Provides the Ruby analyzer that maps YARD-style line and block comments, mixins,
 ### Public Symbols
 #### `rubyAdapter` {#symbol-rubyadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/ruby.ts#L68)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/ruby.ts#L125)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `rubyAdapter` — Summary
@@ -38,6 +38,7 @@ the guard, the data and the heredocs alone for the symbols, whose documentation 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`index.LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter) (type-only)
+- [`index.WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
 - [`treeSitter.COMMENT_NODES`](./treeSitter.ts.mdmd.md#symbol-comment_nodes)
 - [`treeSitter.rangesOf`](./treeSitter.ts.mdmd.md#symbol-rangesof)
 - [`treeSitter.readTree`](./treeSitter.ts.mdmd.md#symbol-readtree)
@@ -54,6 +55,7 @@ the guard, the data and the heredocs alone for the symbols, whose documentation 
 - [`core.TypeReference`](../core.ts.mdmd.md#symbol-typereference) (type-only)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
+- [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 - [`workspaceProbes.ListedFiles`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles) (type-only)
 - [`workspaceProbes.pathKind`](../../tooling/workspaceProbes.ts.mdmd.md#symbol-pathkind)

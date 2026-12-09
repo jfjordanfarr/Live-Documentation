@@ -43,6 +43,66 @@ export interface ResolvedTypeTarget {
 /** Resolves a simple or qualified type name to the workspace files that declare it. */
 export type TypeResolver = (typeName: string) => ResolvedTypeTarget[];
 
+/** Per-file configuration, reflection and Hangfire names read from one C# file's comment-stripped text. */
+export interface DynamicFileFacts {
+  appSettingsKeys:          string[];
+  configurationIndexerKeys: string[];
+  reflectionTypeNames:      string[];
+  hangfireTargets:          string[];
+}
+
+/** Extracts the pure per-file dynamic dependency candidates from comment-stripped C# text. */
+export function extractDynamicFacts(content: string): DynamicFileFacts {
+  return {
+    appSettingsKeys:          Array.from(collectConfigKeys(APP_SETTINGS_PATTERN, content)),
+    configurationIndexerKeys: Array.from(collectConfigurationIndexerKeys(content)),
+    reflectionTypeNames:      Array.from(new Set<string>([
+      ...collectConfigKeys(TYPE_GET_TYPE_PATTERN, content),
+      ...collectTypeNameLiterals(content),
+      ...collectQualifiedTypeLiterals(content)
+    ])),
+    hangfireTargets:          Array.from(collectHangfireTargets(content))
+  };
+}
+
+/** Resolves pre-extracted dynamic dependency facts against the current workspace files and type table. */
+export function resolveDynamicDependencies(params: {
+  facts:            DynamicFileFacts;
+  /** The C# file's workspace-relative path. */
+  thisFile:         string;
+  fileIndex:        WorkspaceFileIndex | undefined;
+  configReferences: ConfigReference[];
+  /** A type named as text, which reflection loads by its full name (`"Ns.Type"`, `"Ns.Type, Assembly"`). */
+  resolveType:      TypeResolver;
+  /** A type named in code (a job's type argument), bound as the compiler binds it; `resolveType` where not given. */
+  resolveCodeType?: TypeResolver;
+}): DependencyEntry[] {
+  const { facts, thisFile, fileIndex, configReferences, resolveType } = params;
+  const resolveCodeType = params.resolveCodeType ?? resolveType;
+  const dependencies: DependencyEntry[] = [];
+
+  const configNames = new Set<string>(facts.appSettingsKeys);
+  for (const reference of configReferences) configNames.add(reference.name);
+  if (configNames.size > 0) {
+    const configPath = locateNearestFile(thisFile, DOTNET_CONFIG_FILES, fileIndex);
+    if (configPath) {
+      dependencies.push({ specifier: configPath, resolvedPath: configPath, symbols: Array.from(configNames).sort(), kind: "import" });
+    }
+  }
+
+  if (facts.configurationIndexerKeys.length > 0) {
+    const appsettingsPath = locateNearestFile(thisFile, APPSETTINGS_FILES, fileIndex);
+    if (appsettingsPath) {
+      dependencies.push({ specifier: appsettingsPath, resolvedPath: appsettingsPath, symbols: [...facts.configurationIndexerKeys].sort(), kind: "import" });
+    }
+  }
+
+  dependencies.push(...resolveReflectionTargets(facts.reflectionTypeNames, resolveType));
+  dependencies.push(...resolveReflectionTargets(facts.hangfireTargets, resolveCodeType));
+
+  return dependencies;
+}
+
 /** Extracts the configuration, reflection and Hangfire dependencies of one C# file. */
 export function extractDynamicDependencies(params: {
   /** The file's text, its comments written over. */
@@ -56,36 +116,14 @@ export function extractDynamicDependencies(params: {
   /** A type named in code (a job's type argument), bound as the compiler binds it; `resolveType` where not given. */
   resolveCodeType?: TypeResolver;
 }): DependencyEntry[] {
-  const { content, thisFile, fileIndex, configReferences, resolveType } = params;
-  const resolveCodeType = params.resolveCodeType ?? resolveType;
-  const dependencies: DependencyEntry[] = [];
-
-  const configNames = collectConfigKeys(APP_SETTINGS_PATTERN, content);
-  for (const reference of configReferences) configNames.add(reference.name);
-  if (configNames.size > 0) {
-    const configPath = locateNearestFile(thisFile, DOTNET_CONFIG_FILES, fileIndex);
-    if (configPath) {
-      dependencies.push({ specifier: configPath, resolvedPath: configPath, symbols: Array.from(configNames).sort(), kind: "import" });
-    }
-  }
-
-  const configurationKeys = collectConfigurationIndexerKeys(content);
-  if (configurationKeys.size > 0) {
-    const appsettingsPath = locateNearestFile(thisFile, APPSETTINGS_FILES, fileIndex);
-    if (appsettingsPath) {
-      dependencies.push({ specifier: appsettingsPath, resolvedPath: appsettingsPath, symbols: Array.from(configurationKeys).sort(), kind: "import" });
-    }
-  }
-
-  const typeNames = new Set<string>([
-    ...collectConfigKeys(TYPE_GET_TYPE_PATTERN, content),
-    ...collectTypeNameLiterals(content),
-    ...collectQualifiedTypeLiterals(content)
-  ]);
-  dependencies.push(...resolveReflectionTargets(Array.from(typeNames), resolveType));
-  dependencies.push(...resolveReflectionTargets(Array.from(collectHangfireTargets(content)), resolveCodeType));
-
-  return dependencies;
+  return resolveDynamicDependencies({
+    facts:            extractDynamicFacts(params.content),
+    thisFile:         params.thisFile,
+    fileIndex:        params.fileIndex,
+    configReferences: params.configReferences,
+    resolveType:      params.resolveType,
+    resolveCodeType:  params.resolveCodeType
+  });
 }
 
 /** Type names qualified by their assembly in string literals (`"DotNetNuke.Common.Globals, DotNetNuke"`), written as `Name, Assembly`. */

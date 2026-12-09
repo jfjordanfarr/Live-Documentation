@@ -68,10 +68,17 @@ export const TREE_DEPTH = 400;
 export type ProcessMark = "deep" | "unmapped" | "runtime";
 
 const marks = new Set<ProcessMark>();
+const markCounts: Record<ProcessMark, number> = { deep: 0, unmapped: 0, runtime: 0 };
 
 /** Marks the process: what it derives from now on may depend on its past. */
 export function markProcess(reason: ProcessMark): void {
   marks.add(reason);
+  markCounts[reason] += 1;
+}
+
+/** How many times `markProcess(reason)` has been called in this process (used to detect per-file triggers even after an earlier file marked the process). */
+export function processMarkCount(reason: ProcessMark): number {
+  return markCounts[reason];
 }
 
 /** Every reason the process was marked for, in a fixed order; none when it was not. */

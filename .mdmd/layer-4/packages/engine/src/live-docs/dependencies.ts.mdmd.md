@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/dependencies.ts`
-- File Bytes: 21723
-- Generated At: 2026-12-08T20:42:21.928Z
+- File Bytes: 24246
+- Generated At: 2026-12-09T00:01:19.787Z
 
 ## Authored
 ### Purpose
@@ -31,9 +31,34 @@ source files and resolving module specifiers to workspace-relative paths.
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `RawTsDependency` {#symbol-rawtsdependency}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L34)
+
+##### `RawTsDependency` — Summary
+Pure per-file TypeScript/JavaScript import or export dependency before workspace specifier resolution.
+
+#### `collectRawDependencies` {#symbol-collectrawdependencies}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L49)
+- Returns: [`RawTsDependency`](#symbol-rawtsdependency)[]
+- Parameters: `sourceFile`: `ts.SourceFile`
+
+##### `collectRawDependencies` — Summary
+Extracts raw import, re-export, and string-literal dynamic `import(...)` declarations from one parsed
+TypeScript/JavaScript source file without consulting any other workspace file.
+
+#### `resolveTsDependencies` {#symbol-resolvetsdependencies}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L124)
+- Parameters: `files`: [`ListedFiles`](../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles)
+
+##### `resolveTsDependencies` — Summary
+Resolves raw per-file TypeScript/JavaScript dependencies against the current workspace listing.
+
 #### `collectDependencies` {#symbol-collectdependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L50)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L167)
 
 ##### `collectDependencies` — Summary
 Enumerates import and export dependencies declared within a TypeScript source file.
@@ -58,7 +83,7 @@ A sorted list of dependency entries describing specifiers and imported symbols.
 
 #### `mergeDependencyEntries` {#symbol-mergedependencyentries}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L198)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L247)
 - Returns: [`DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
 - Parameters: `base`: [`DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry)[]; `extras`: [`DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
 
@@ -74,7 +99,7 @@ A merged, sorted dependency list
 
 #### `resolveDependency` {#symbol-resolvedependency}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L296)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L345)
 - Parameters: `files`: [`ListedFiles`](../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles)
 
 ##### `resolveDependency` — Summary
@@ -93,14 +118,14 @@ The normalised relative path when resolution succeeds, otherwise `undefined`.
 
 #### `shouldInferDomDependencies` {#symbol-shouldinferdomdependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L437)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L486)
 
 ##### `shouldInferDomDependencies` — Summary
 Checks if DOM dependency inference should run for a file type.
 
 #### `augmentWithReExportedSymbols` {#symbol-augmentwithreexportedsymbols}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L461)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L510)
 
 ##### `augmentWithReExportedSymbols` — Summary
 Augments symbol list with re-exported symbols from star exports.
@@ -124,6 +149,7 @@ Object containing augmented symbols and re-export info
 - [`coreConstants.SUPPORTED_SCRIPT_EXTENSIONS`](./coreConstants.ts.mdmd.md#symbol-supported_script_extensions)
 - [`coreConstants.TYPESCRIPT_SOURCES_FOR`](./coreConstants.ts.mdmd.md#symbol-typescript_sources_for)
 - [`coreTypes.DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry) (type-only)
+- [`coreTypes.LocationInfo`](./coreTypes.ts.mdmd.md#symbol-locationinfo) (type-only)
 - [`coreTypes.PublicSymbolEntry`](./coreTypes.ts.mdmd.md#symbol-publicsymbolentry) (type-only)
 - [`coreTypes.ReExportedSymbolInfo`](./coreTypes.ts.mdmd.md#symbol-reexportedsymbolinfo) (type-only)
 - [`coreUtils.displayDependencyKey`](./coreUtils.ts.mdmd.md#symbol-displaydependencykey)

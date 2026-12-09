@@ -30,6 +30,7 @@
 import { pythonSyntax } from "../../languages";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
+import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads } from "../../tooling/sourceText";
 import { folderChildren, type ListedFiles } from "../../tooling/workspaceProbes";
@@ -405,11 +406,46 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
   factsRun = fileIndex;
 }
 
-async function moduleFacts(absolutePath: string, reads: (SourceReads & ListedFiles) | undefined): Promise<ModuleFacts> {
+type PackedPythonFacts = Omit<ModuleFacts, "boundNames" | "identifiers"> & {
+  boundNames: string[];
+  identifiers: string[];
+};
+
+const PYTHON_FACTS_CODEC: FactCodec<ModuleFacts> = {
+  pack: (facts): PackedPythonFacts => ({
+    ...facts,
+    boundNames: Array.from(facts.boundNames),
+    identifiers: Array.from(facts.identifiers)
+  }),
+  unpack: (raw): ModuleFacts => {
+    const packed = raw as PackedPythonFacts;
+    return {
+      ...packed,
+      boundNames: new Set(packed.boundNames),
+      identifiers: new Set(packed.identifiers)
+    };
+  }
+};
+
+type PythonReads = SourceReads & ListedFiles & Partial<Pick<WorkspaceFileIndex, "extractionCache">>;
+
+async function moduleFacts(absolutePath: string, workspaceRoot: string, reads: PythonReads | undefined): Promise<ModuleFacts> {
   const cached = factsCache.get(absolutePath);
   if (cached) return cached;
-  const facts = readSourceText(absolutePath, reads).then(extractFacts);
+  const extract = (): Promise<ModuleFacts> => readSourceText(absolutePath, reads).then(extractFacts);
+  const facts = reads?.extractionCache
+    ? reads.extractionCache.getOrExtract(
+        normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)),
+        absolutePath,
+        "python",
+        extract,
+        PYTHON_FACTS_CODEC
+      )
+    : extract();
   factsCache.set(absolutePath, facts);
+  facts.then(undefined, () => {
+    if (factsCache.get(absolutePath) === facts) factsCache.delete(absolutePath);
+  });
   return facts;
 }
 
@@ -472,18 +508,18 @@ interface Origin {
 }
 
 /** The public names of a module: `__all__` when it says, else every bound name without a leading underscore. */
-async function publicNames(moduleFile: string, reads: (SourceReads & ListedFiles) | undefined): Promise<Set<string>> {
-  const facts = await moduleFacts(moduleFile, reads);
+async function publicNames(moduleFile: string, workspaceRoot: string, reads: PythonReads | undefined): Promise<Set<string>> {
+  const facts = await moduleFacts(moduleFile, workspaceRoot, reads);
   return new Set(facts.all ?? Array.from(facts.boundNames).filter((name) => !name.startsWith("_")));
 }
 
 /** Where `name`, as exported by `moduleFile`, is defined: the module itself, a submodule, or the file a re-export leads to. */
-async function originOf(moduleFile: string, name: string, workspaceRoot: string, reads: (SourceReads & ListedFiles) | undefined, seen = new Set<string>()): Promise<Origin | undefined> {
+async function originOf(moduleFile: string, name: string, workspaceRoot: string, reads: PythonReads | undefined, seen = new Set<string>()): Promise<Origin | undefined> {
   const key = `${moduleFile}|${name}`;
   if (seen.has(key)) return undefined;
   seen.add(key);
 
-  const facts = await moduleFacts(moduleFile, reads);
+  const facts = await moduleFacts(moduleFile, workspaceRoot, reads);
   if (facts.boundNames.has(name) && facts.declarations.some((declared) => declared.name === name)) {
     return { file: moduleFile, name };
   }
@@ -509,7 +545,7 @@ async function originOf(moduleFile: string, name: string, workspaceRoot: string,
   for (const entry of facts.imports) {
     if (!entry.wildcard) continue;
     const target = resolveModule(entry, moduleFile, workspaceRoot, reads);
-    if (!target || !(await publicNames(target, reads)).has(name)) continue;
+    if (!target || !(await publicNames(target, workspaceRoot, reads)).has(name)) continue;
     const origin = await originOf(target, name, workspaceRoot, reads, seen);
     if (origin) return origin;
   }
@@ -574,7 +610,7 @@ async function toDependencies(
   facts: ModuleFacts,
   absolutePath: string,
   workspaceRoot: string,
-  reads: (SourceReads & ListedFiles) | undefined
+  reads: PythonReads | undefined
 ): Promise<{ dependencies: DependencyEntry[]; bindings: Map<string, ModuleBinding> }> {
   const byFile   = new Map<string, { specifier?: string; symbols: Set<string> }>();
   const external = new Map<string, Set<string>>();
@@ -617,7 +653,7 @@ async function toDependencies(
       }
     }
     if (entry.wildcard) {
-      for (const name of await publicNames(moduleFile, reads)) {
+      for (const name of await publicNames(moduleFile, workspaceRoot, reads)) {
         if (facts.identifiers.has(name)) linkOrigin(await originOf(moduleFile, name, workspaceRoot, reads));
       }
     }
@@ -654,7 +690,7 @@ export const pythonAdapter: LanguageAdapter = {
   extensions: [".py"],
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
-    const facts = await moduleFacts(absolutePath, fileIndex);
+    const facts = await moduleFacts(absolutePath, workspaceRoot, fileIndex);
     const { dependencies, bindings } = await toDependencies(facts, absolutePath, workspaceRoot, fileIndex);
     const symbols = toSymbols(facts, bindings);
     const result: SourceAnalysisResult = facts.mainGuard ? { symbols, dependencies, program: {} } : { symbols, dependencies };

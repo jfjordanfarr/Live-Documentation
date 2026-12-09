@@ -18,6 +18,7 @@ import { type ListedFiles, pathKind } from "../tooling/workspaceProbes";
 import { MODULE_RESOLUTION_EXTENSIONS, SUPPORTED_SCRIPT_EXTENSIONS, TYPESCRIPT_SOURCES_FOR } from "./coreConstants";
 import type {
   DependencyEntry,
+  LocationInfo,
   PublicSymbolEntry,
   ReExportedSymbolInfo
 } from "./coreTypes";
@@ -28,6 +29,122 @@ import { typeScriptBeyondDepth } from "./typeScriptDepth";
 // ============================================================================
 // Dependency Collection
 // ============================================================================
+
+/** Pure per-file TypeScript/JavaScript import or export dependency before workspace specifier resolution. */
+export interface RawTsDependency {
+  specifier: string;
+  symbols: string[];
+  kind: "import" | "export";
+  isTypeOnly?: boolean;
+  typeOnlySymbols?: string[];
+  reExportAll?: boolean;
+  location?: LocationInfo;
+  symbolTargets?: Record<string, string>;
+}
+
+/**
+ * Extracts raw import, re-export, and string-literal dynamic `import(...)` declarations from one parsed
+ * TypeScript/JavaScript source file without consulting any other workspace file.
+ */
+export function collectRawDependencies(sourceFile: ts.SourceFile): RawTsDependency[] {
+  const raw: RawTsDependency[] = [];
+
+  for (const statement of sourceFile.statements) {
+    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+      const specifier = statement.moduleSpecifier.text;
+      const symbols = extractImportNames(statement.importClause);
+      const typeOnlySymbols = typedImportNames(statement.importClause);
+      const isTypeOnly = statement.importClause
+        ? statement.importClause.isTypeOnly || (symbols.length > 0 && typeOnlySymbols.length === symbols.length)
+        : undefined;
+      raw.push({
+        specifier,
+        symbols,
+        kind: "import",
+        ...(isTypeOnly !== undefined ? { isTypeOnly } : {}),
+        ...(typeOnlySymbols.length > 0 ? { typeOnlySymbols } : {}),
+        location: getNodeLocation(statement, sourceFile)
+      });
+      continue;
+    }
+
+    if (
+      ts.isExportDeclaration(statement) &&
+      statement.moduleSpecifier &&
+      ts.isStringLiteral(statement.moduleSpecifier)
+    ) {
+      const specifier = statement.moduleSpecifier.text;
+      const symbolTargets: Record<string, string> = {};
+      const typeOnlySymbols: string[] = [];
+      const symbols =
+        statement.exportClause && ts.isNamedExports(statement.exportClause)
+          ? statement.exportClause.elements.map((element) => {
+              const exportedName = element.name.text;
+              const originalName = element.propertyName?.text ?? exportedName;
+              symbolTargets[exportedName] = originalName;
+              if (statement.isTypeOnly || element.isTypeOnly) typeOnlySymbols.push(exportedName);
+              return exportedName;
+            })
+          : [];
+      const exportIsTypeOnly = Boolean(
+        statement.isTypeOnly ||
+          (statement.exportClause &&
+            ts.isNamedExports(statement.exportClause) &&
+            statement.exportClause.elements.length > 0 &&
+            statement.exportClause.elements.every((element) => element.isTypeOnly))
+      );
+      raw.push({
+        specifier,
+        symbols,
+        kind: "export",
+        isTypeOnly: exportIsTypeOnly,
+        ...(typeOnlySymbols.length > 0 ? { typeOnlySymbols } : {}),
+        reExportAll: !statement.exportClause,
+        location: getNodeLocation(statement, sourceFile),
+        ...(Object.keys(symbolTargets).length > 0 ? { symbolTargets } : {})
+      });
+    }
+  }
+
+  for (const call of dynamicImports(sourceFile)) {
+    raw.push({
+      specifier: call.specifier.text,
+      symbols: [],
+      kind: "import",
+      location: getNodeLocation(call.node, sourceFile)
+    });
+  }
+
+  return raw;
+}
+
+/**
+ * Resolves raw per-file TypeScript/JavaScript dependencies against the current workspace listing.
+ */
+export async function resolveTsDependencies(
+  rawDependencies: readonly RawTsDependency[],
+  absolutePath: string,
+  workspaceRoot: string,
+  files?: ListedFiles
+): Promise<DependencyEntry[]> {
+  const entries: DependencyEntry[] = [];
+  for (const raw of rawDependencies) {
+    const resolvedPath = await resolveDependency(raw.specifier, absolutePath, workspaceRoot, files);
+    entries.push({
+      specifier: raw.specifier,
+      resolvedPath,
+      symbols: [...raw.symbols],
+      kind: raw.kind,
+      ...(raw.isTypeOnly !== undefined ? { isTypeOnly: raw.isTypeOnly } : {}),
+      ...(raw.typeOnlySymbols ? { typeOnlySymbols: [...raw.typeOnlySymbols] } : {}),
+      ...(raw.reExportAll !== undefined ? { reExportAll: raw.reExportAll } : {}),
+      ...(raw.location ? { location: { ...raw.location } } : {}),
+      ...(raw.symbolTargets ? { symbolTargets: { ...raw.symbolTargets } } : {})
+    });
+  }
+  entries.sort((a, b) => compareText(displayDependencyKey(a), displayDependencyKey(b)));
+  return entries;
+}
 
 /**
  * Enumerates import and export dependencies declared within a TypeScript source file.
@@ -53,80 +170,12 @@ export async function collectDependencies(params: {
   workspaceRoot: string;
   files?: ListedFiles;
 }): Promise<DependencyEntry[]> {
-  const entries: DependencyEntry[] = [];
-
-  for (const statement of params.sourceFile.statements) {
-    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
-      const specifier = statement.moduleSpecifier.text;
-      const symbols = extractImportNames(statement.importClause);
-      const resolvedPath = await resolveDependency(specifier, params.absolutePath, params.workspaceRoot, params.files);
-      const typeOnlySymbols = typedImportNames(statement.importClause);
-      entries.push({
-        specifier,
-        resolvedPath,
-        symbols,
-        kind: "import",
-        isTypeOnly: statement.importClause ? statement.importClause.isTypeOnly || (symbols.length > 0 && typeOnlySymbols.length === symbols.length) : undefined,
-        ...(typeOnlySymbols.length > 0 ? { typeOnlySymbols } : {}),
-        location: getNodeLocation(statement, params.sourceFile)
-      });
-      continue;
-    }
-
-    if (
-      ts.isExportDeclaration(statement) &&
-      statement.moduleSpecifier &&
-      ts.isStringLiteral(statement.moduleSpecifier)
-    ) {
-      const specifier = statement.moduleSpecifier.text;
-      const symbolTargets: Record<string, string> = {};
-      const typeOnlySymbols: string[] = [];
-      const symbols =
-        statement.exportClause && ts.isNamedExports(statement.exportClause)
-          ? statement.exportClause.elements.map((element) => {
-              const exportedName = element.name.text;
-              const originalName = element.propertyName?.text ?? exportedName;
-              symbolTargets[exportedName] = originalName;
-              if (statement.isTypeOnly || element.isTypeOnly) typeOnlySymbols.push(exportedName);
-              return exportedName;
-            })
-          : [];
-      const resolvedPath = await resolveDependency(specifier, params.absolutePath, params.workspaceRoot, params.files);
-      const exportIsTypeOnly = Boolean(
-        statement.isTypeOnly ||
-          (statement.exportClause &&
-            ts.isNamedExports(statement.exportClause) &&
-            statement.exportClause.elements.length > 0 &&
-            statement.exportClause.elements.every((element) => element.isTypeOnly))
-      );
-      entries.push({
-        specifier,
-        resolvedPath,
-        symbols,
-        kind: "export",
-        isTypeOnly: exportIsTypeOnly,
-        ...(typeOnlySymbols.length > 0 ? { typeOnlySymbols } : {}),
-        reExportAll: !statement.exportClause,
-        location: getNodeLocation(statement, params.sourceFile),
-        symbolTargets: Object.keys(symbolTargets).length > 0 ? symbolTargets : undefined
-      });
-    }
-  }
-
-  for (const call of dynamicImports(params.sourceFile)) {
-    const specifier = call.specifier.text;
-    const resolvedPath = await resolveDependency(specifier, params.absolutePath, params.workspaceRoot, params.files);
-    entries.push({
-      specifier,
-      resolvedPath,
-      symbols: [],
-      kind: "import",
-      location: getNodeLocation(call.node, params.sourceFile)
-    });
-  }
-
-  entries.sort((a, b) => compareText(displayDependencyKey(a), displayDependencyKey(b)));
-  return entries;
+  return resolveTsDependencies(
+    collectRawDependencies(params.sourceFile),
+    params.absolutePath,
+    params.workspaceRoot,
+    params.files
+  );
 }
 
 /** Every `import("literal")` call in the file, in source order. */
@@ -465,6 +514,8 @@ export async function augmentWithReExportedSymbols(params: {
   existingSymbols: PublicSymbolEntry[];
   /** The run's reads, so that a provider behind `export *` is read through the run's one read of it. */
   reads?: SourceReads & ListedFiles;
+  /** Optional shared per-file TypeScript fact provider so providers behind `export *` are never re-parsed. */
+  factsOf?: (absolutePath: string) => Promise<{ symbols: PublicSymbolEntry[]; rawDependencies: RawTsDependency[] }>;
 }): Promise<{ symbols: PublicSymbolEntry[]; reExports: ReExportedSymbolInfo[] }> {
   if (!params.dependencies.some((entry) => entry.reExportAll)) {
     return { symbols: params.existingSymbols, reExports: [] };
@@ -475,7 +526,8 @@ export async function augmentWithReExportedSymbols(params: {
     workspaceRoot: params.workspaceRoot,
     dependencies: params.dependencies,
     existingSymbols: params.existingSymbols,
-    reads: params.reads
+    reads: params.reads,
+    factsOf: params.factsOf
   });
 
   if (reExports.length === 0) {
@@ -495,6 +547,7 @@ async function collectReExportStarSymbols(params: {
   dependencies: DependencyEntry[];
   existingSymbols: PublicSymbolEntry[];
   reads?: SourceReads & ListedFiles;
+  factsOf?: (absolutePath: string) => Promise<{ symbols: PublicSymbolEntry[]; rawDependencies: RawTsDependency[] }>;
 }): Promise<ReExportedSymbolInfo[]> {
   const results: ReExportedSymbolInfo[] = [];
   const seen = new Set(params.existingSymbols.map((entry) => entry.name));
@@ -510,7 +563,8 @@ async function collectReExportStarSymbols(params: {
       workspaceRoot: params.workspaceRoot,
       cache,
       stack,
-      reads: params.reads
+      reads: params.reads,
+      factsOf: params.factsOf
     });
 
     if (!exportedSymbols.length) {
@@ -542,6 +596,7 @@ async function gatherExportedSymbolsFromFile(params: {
   cache: Map<string, PublicSymbolEntry[]>;
   stack: Set<string>;
   reads?: SourceReads & ListedFiles;
+  factsOf?: (absolutePath: string) => Promise<{ symbols: PublicSymbolEntry[]; rawDependencies: RawTsDependency[] }>;
 }): Promise<PublicSymbolEntry[]> {
   const normalized = path.resolve(params.absolutePath);
 
@@ -562,36 +617,51 @@ async function gatherExportedSymbolsFromFile(params: {
     return [];
   }
 
-  let content: string;
-  try {
-    content = await readSourceText(normalized, params.reads);
-  } catch (error) {
-    // A file that cannot be read is read as exporting nothing, but a failure of the machine's (too many open files, a
-    // file Windows holds) is no property of the file and is thrown, so that no summary is made with it (`processMark.ts`).
-    throwIfMachineFailure(error);
-    params.stack.delete(normalized);
-    params.cache.set(normalized, []);
-    return [];
+  let directSymbols: PublicSymbolEntry[];
+  let dependencies: DependencyEntry[];
+  if (params.factsOf) {
+    try {
+      const facts = await params.factsOf(normalized);
+      directSymbols = facts.symbols;
+      dependencies = await resolveTsDependencies(facts.rawDependencies, normalized, params.workspaceRoot, params.reads);
+    } catch (error) {
+      throwIfMachineFailure(error);
+      params.stack.delete(normalized);
+      params.cache.set(normalized, []);
+      return [];
+    }
+  } else {
+    let content: string;
+    try {
+      content = await readSourceText(normalized, params.reads);
+    } catch (error) {
+      // A file that cannot be read is read as exporting nothing, but a failure of the machine's (too many open files, a
+      // file Windows holds) is no property of the file and is thrown, so that no summary is made with it (`processMark.ts`).
+      throwIfMachineFailure(error);
+      params.stack.delete(normalized);
+      params.cache.set(normalized, []);
+      return [];
+    }
+
+    const scriptKind = inferScriptKind(extension);
+    const sourceFile = ts.createSourceFile(
+      normalized,
+      content,
+      ts.ScriptTarget.Latest,
+      true,
+      scriptKind
+    );
+    // A provider behind `export *` may be a file the analysis pass never parses (one the configuration excludes, say).
+    typeScriptBeyondDepth(sourceFile);
+
+    directSymbols = collectExportedSymbols(sourceFile);
+    dependencies = await collectDependencies({
+      sourceFile,
+      absolutePath: normalized,
+      workspaceRoot: params.workspaceRoot,
+      files: params.reads
+    });
   }
-
-  const scriptKind = inferScriptKind(extension);
-  const sourceFile = ts.createSourceFile(
-    normalized,
-    content,
-    ts.ScriptTarget.Latest,
-    true,
-    scriptKind
-  );
-  // A provider behind `export *` may be a file the analysis pass never parses (one the configuration excludes, say).
-  typeScriptBeyondDepth(sourceFile);
-
-  const directSymbols = collectExportedSymbols(sourceFile);
-  const dependencies = await collectDependencies({
-    sourceFile,
-    absolutePath: normalized,
-    workspaceRoot: params.workspaceRoot,
-    files: params.reads
-  });
 
   const aggregated: PublicSymbolEntry[] = [...directSymbols];
 
@@ -606,7 +676,8 @@ async function gatherExportedSymbolsFromFile(params: {
       workspaceRoot: params.workspaceRoot,
       cache: params.cache,
       stack: params.stack,
-      reads: params.reads
+      reads: params.reads,
+      factsOf: params.factsOf
     });
 
     for (const entry of nested) {

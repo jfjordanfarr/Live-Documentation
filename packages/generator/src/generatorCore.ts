@@ -68,10 +68,26 @@ import { markProcess } from "@live-documentation/engine/live-docs/processMark";
 import { citingDocuments, isMarkdownDocument, type DocumentText } from "@live-documentation/engine/live-docs/relatedDocs";
 import { analyzeSourceFile as defaultAnalyzeSourceFile } from "@live-documentation/engine/live-docs/sourceAnalysis";
 import path from "@live-documentation/engine/tooling/enginePath";
+import {
+  RunExtractionCache,
+  sha256Hex,
+  type CachedFileMeta,
+  type ExtractionCacheStats,
+  type ExtractionCacheStore,
+  type SerializedExtractionCache
+} from "@live-documentation/engine/tooling/extractionCache";
 import { leaveOut, type LeaveOutInput } from "@live-documentation/engine/tooling/leaveOut";
 import { NAME_FAILURES, normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documentation/engine/tooling/pathUtils";
 import { readSourceReading, readSourceText, type SourceTextReading } from "@live-documentation/engine/tooling/sourceText";
-import { type FileHost, type OutputSink, type WorkspaceReads, workspaceReads } from "@live-documentation/engine/tooling/workspaceFiles";
+import {
+  type FileHost,
+  type FolderEntries,
+  type GitIgnores,
+  type GitUnanswered,
+  type OutputSink,
+  type WorkspaceReads,
+  workspaceReads
+} from "@live-documentation/engine/tooling/workspaceFiles";
 import { workspaceListing } from "@live-documentation/engine/tooling/workspaceListing";
 import type { LeftOut } from "@live-documentation/stored-form";
 
@@ -133,6 +149,14 @@ export interface GenerateLiveDocsOptions {
   storedForm?: StoredFormOutputOptions;
   /** Optional per-document hook called with each mapped file's structured `LiveDoc` and workspace-relative `docPath`. */
   onDocument?: (doc: LiveDoc, docPath: string) => void | Promise<void>;
+  /**
+   * Controls the persistent per-file extraction cache (Path 1).
+   * - `undefined` / `true`: enabled (under Node's default host, persisted at `<root>/cache/extraction-v1.json`).
+   * - `false`: disabled; forces a fresh uncached scan and writes nothing to the cache.
+   * - `string`: custom cache file path (resolved against `workspaceRoot` under Node).
+   * - {@link ExtractionCacheStore}: custom host persistence store (e.g. IndexedDB or in-memory test store).
+   */
+  cache?: boolean | string | ExtractionCacheStore;
 }
 
 /** Options for {@link runLiveDocs}: requires an explicit {@link FileHost} and pulls in no Node defaults. */
@@ -181,6 +205,8 @@ export interface LiveDocGeneratorResult {
   unreadLines: Array<{ sourcePath: string; lines: LineSpan[]; whole?: true }>;
   /** Compact binary stored-form bytes produced when `options.storedForm` is provided. */
   storedFormBytes?: Uint8Array;
+  /** Per-file extraction cache validation and hit/miss counters when caching was active for this run. */
+  cacheStats?: ExtractionCacheStats;
 }
 
 /** The files the one reading step read as UTF-16 or as Windows-1252, and those it did not read as text, by source path. */
@@ -233,7 +259,8 @@ export async function runLiveDocs(
   const analyzeSource = options.analyze ?? defaultAnalyzeSourceFile;
 
   const includeSet = new Set<string>((options.include ?? []).map((entry) => normalizeWorkspacePath(entry)));
-  const host = options.host;
+  const runStartedAtMs = Date.now();
+  const host = memoizeHostForRun(options.host);
   const skipMarkdownOutput = options.storedForm?.skipMarkdownOutput === true;
   const output = host.output;
   if (!skipMarkdownOutput && !output) {
@@ -242,6 +269,12 @@ export async function runLiveDocs(
   if (host.grammars) {
     setGrammarHost(host.grammars);
   }
+  const cacheStore: ExtractionCacheStore | undefined =
+    options.cache === false
+      ? undefined
+      : typeof options.cache === "object" && options.cache !== null
+        ? options.cache
+        : host.cache;
   // The first pass's count is the files whose text has been taken in, a file counted once whichever asks for it first:
   // the index pass going file by file, or a reader's table built over every file of its language on its first file
   // (C#'s types, PowerShell's workspace), which until 2026-12-03 read thousands of files under a count that stood still.
@@ -251,7 +284,31 @@ export async function runLiveDocs(
     indexing.seen.add(absolutePath);
     options.onProgress?.({ phase: "indexing", done: indexing.seen.size, total: indexing.total, currentFile: normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)) });
   };
-  const reads = workspaceReads(host, { bytes: BINARY_SNIFF_BYTES, isBinary: isBinaryContent }, options.onProgress ? { onFirstRead: takenIn } : {});
+  const reads = workspaceReads(
+    host,
+    { bytes: BINARY_SNIFF_BYTES, isBinary: isBinaryContent },
+    {
+      ...(options.onProgress ? { onFirstRead: takenIn } : {}),
+      ...(cacheStore ? { hashBytes: cacheStore.hashBytes ?? sha256Hex } : {})
+    }
+  );
+  let extractionCache: RunExtractionCache | undefined;
+  if (cacheStore) {
+    let loaded: SerializedExtractionCache | undefined;
+    try {
+      loaded = await cacheStore.load();
+    } catch (error) {
+      logger.warn(`Could not load extraction cache: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    const statHost = host.stat ? (absolutePath: string) => host.stat!(absolutePath) : undefined;
+    extractionCache = new RunExtractionCache({
+      toolKey: cacheStore.toolKey,
+      loaded,
+      stat: statHost,
+      reads,
+      runStartedAtMs
+    });
+  }
 
   // A scan never lies inside another scan: say so when this one would, either way round, and write the docs all the
   // same, for the generator warns and the estate reader refuses (the World Map's first ticket, 2026-10-09). A host
@@ -313,7 +370,8 @@ export async function runLiveDocs(
     new Set(keptPaths),
     {
       archetypeOf: (file: string) => resolveArchetype(file, normalizedConfig, false, gathered.tests),
-      docLocation: normalizedConfig
+      docLocation: normalizedConfig,
+      ...(extractionCache ? { extractionCache } : {})
     },
     reads,
     workspaceListing(workspaceRoot, keptPaths)
@@ -420,15 +478,32 @@ export async function runLiveDocs(
       // A file whose reading threw in the index pass is one this run could not map, though it reads here.
       if (unindexed.has(absoluteSourcePath)) throw unindexed.get(absoluteSourcePath);
       // Which rule of the one reading step reads the file's text, counted for the run's last lines, where a reader reads it;
-      // read before the binary test, so that the test is answered from that read and asks the host nothing more.
-      if (hasReader(normalizedSourcePath)) {
-        noteReading(readings, normalizedSourcePath, await readSourceReading(absoluteSourcePath, fileIndex));
+      // on a validated cache stat hit, reading metadata (`encoding`, `binary`, `fileBytes`) is answered without re-reading bytes.
+      const fileHasReader = hasReader(normalizedSourcePath);
+      const cachedMeta = extractionCache
+        ? await extractionCache.getMeta(
+            normalizedSourcePath,
+            absoluteSourcePath,
+            fileHasReader ? undefined : { maxUnreadRawBytes: 16 * 1024 * 1024 }
+          )
+        : undefined;
+      if (fileHasReader) {
+        if (cachedMeta) {
+          noteReadingMeta(readings, normalizedSourcePath, cachedMeta);
+        } else {
+          noteReading(readings, normalizedSourcePath, await readSourceReading(absoluteSourcePath, fileIndex));
+        }
       }
-      const binary = await reads.isBinary(absoluteSourcePath);
+      const binary = cachedMeta ? cachedMeta.binary : await reads.isBinary(absoluteSourcePath);
 
       // The one place every reader's answer passes before anything is written: a path the scan's rules leave out is not
-      // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`).
-      const reading = withholdLeftOutPaths(await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex), normalizedSourcePath, isLeftOut);
+      // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`). Files whose analysis referenced a left-out path
+      // are also withheld from the persisted extraction cache so no left-out path name is ever written to disk.
+      const rawReading = await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex);
+      const reading = withholdLeftOutPaths(rawReading, normalizedSourcePath, isLeftOut);
+      if (reading !== rawReading) {
+        extractionCache?.dropEntry(normalizedSourcePath);
+      }
       // A file its kind's reader found is none of the files it reads is unsupported, and nothing of the reading is drawn
       // or said. A file whose reader hit parse errors (`unreadLines`, whether partly read or unread whole) also takes the
       // `unsupported` archetype so maps and filters surface it honestly, while keeping every validly parsed fact from the
@@ -436,7 +511,7 @@ export async function runLiveDocs(
       const hasUnreadLines = reading.unreadLines !== undefined && reading.unreadLines.length > 0;
       const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true || hasUnreadLines);
       const analysis: SourceAnalysisResult = reading.unsupported === true || binary ? { symbols: [], dependencies: [] } : reading;
-      const fileBytes = await reads.sizeOf?.(absoluteSourcePath);
+      const fileBytes = cachedMeta ? cachedMeta.fileBytes : await reads.sizeOf?.(absoluteSourcePath);
       const docPaths = resolveLiveDocPaths(
         workspaceRoot,
         normalizedConfig,
@@ -588,6 +663,24 @@ export async function runLiveDocs(
     options.onProgress?.({ phase: "writing", done: 1, total: 1 });
   }
 
+  let cacheStats: ExtractionCacheStats | undefined;
+  if (extractionCache) {
+    cacheStats = extractionCache.stats();
+    if (cacheStore && !options.dryRun) {
+      if (includeSet.size === 0 && !options.changedOnly) {
+        extractionCache.prune(new Set(keptPaths));
+      }
+      try {
+        await cacheStore.save(extractionCache.serialize());
+      } catch (error) {
+        logger.warn(`Could not save extraction cache: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    logger.info(
+      `Extraction cache: ${cacheStats.hits} hit(s), ${cacheStats.misses} miss(es) (${cacheStats.statHits} stat, ${cacheStats.hashHits} hash)`
+    );
+  }
+
   return {
     processed: targetFiles.length,
     written,
@@ -600,7 +693,8 @@ export async function runLiveDocs(
     readings,
     notices: [...notices].map(([reason, subjects]) => ({ reason, subjects })),
     unreadLines,
-    ...(storedFormBytes !== undefined ? { storedFormBytes } : {})
+    ...(storedFormBytes !== undefined ? { storedFormBytes } : {}),
+    ...(cacheStats !== undefined ? { cacheStats } : {})
   };
 }
 
@@ -622,6 +716,89 @@ function noteReading(readings: SourceReadings, sourcePath: string, reading: Sour
   } else if (reading.encoding.startsWith("utf-16")) {
     readings.utf16.push(sourcePath);
   }
+}
+
+/** Records encoding statistics from validated cached reading metadata without re-reading file bytes. */
+function noteReadingMeta(readings: SourceReadings, sourcePath: string, meta: CachedFileMeta): void {
+  if (meta.encoding === "unread") {
+    readings.unread.push({ sourcePath, reason: meta.unreadReason ?? "not readable as text" });
+  } else if (meta.encoding === "windows-1252") {
+    readings.windows1252.push(sourcePath);
+  } else if (meta.encoding.startsWith("utf-16")) {
+    readings.utf16.push(sourcePath);
+  }
+}
+
+/**
+ * Per-run memoization wrapper over `host.entries` and `host.git.ignores` / `ignoresCase` / `liesInNoRepository`
+ * so `scansWithin`, `discoverWorkspaceTargetFilesWithHost`, `discoverTargetFilesWithHost`, and `readMarkdownDocuments`
+ * share one directory walk and one git ignore listing instead of repeating them.
+ */
+function memoizeHostForRun(baseHost: FileHost): FileHost {
+  const entriesCache = new Map<string, Promise<FolderEntries>>();
+  const memoizedEntries = (absoluteFolder: string): Promise<FolderEntries> => {
+    let pending = entriesCache.get(absoluteFolder);
+    if (pending === undefined) {
+      pending = baseHost.entries(absoluteFolder);
+      const tracked = pending;
+      entriesCache.set(absoluteFolder, tracked);
+      // Drop rejected folder reads so downstream discovery receives the exact error if `scansWithin` swallowed it.
+      tracked.then(undefined, () => {
+        if (entriesCache.get(absoluteFolder) === tracked) {
+          entriesCache.delete(absoluteFolder);
+        }
+      });
+    }
+    return pending;
+  };
+
+  const baseGit = baseHost.git;
+  if (!baseGit) {
+    return { ...baseHost, entries: memoizedEntries };
+  }
+
+  const ignoresCache = new Map<string, { result: GitIgnores | null; unanswered?: GitUnanswered }>();
+  const ignoresCaseCache = new Map<string, boolean>();
+  const noRepoCache = new Map<string, boolean>();
+
+  return {
+    ...baseHost,
+    entries: memoizedEntries,
+    git: {
+      ...baseGit,
+      ignores(workspaceRoot: string, unanswered?: (why: GitUnanswered) => void): GitIgnores | null {
+        let cached = ignoresCache.get(workspaceRoot);
+        if (cached === undefined) {
+          let captured: GitUnanswered | undefined;
+          const result = baseGit.ignores(workspaceRoot, (why) => {
+            captured = why;
+          });
+          cached = captured !== undefined ? { result, unanswered: captured } : { result };
+          ignoresCache.set(workspaceRoot, cached);
+        }
+        if (cached.unanswered !== undefined) {
+          unanswered?.(cached.unanswered);
+        }
+        return cached.result;
+      },
+      ignoresCase(workspaceRoot: string): boolean {
+        let cached = ignoresCaseCache.get(workspaceRoot);
+        if (cached === undefined) {
+          cached = baseGit.ignoresCase(workspaceRoot);
+          ignoresCaseCache.set(workspaceRoot, cached);
+        }
+        return cached;
+      },
+      liesInNoRepository(folder: string): boolean {
+        let cached = noRepoCache.get(folder);
+        if (cached === undefined) {
+          cached = baseGit.liesInNoRepository(folder);
+          noRepoCache.set(folder, cached);
+        }
+        return cached;
+      }
+    }
+  };
 }
 
 /**

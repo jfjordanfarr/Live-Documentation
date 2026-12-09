@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sourceAnalysis.ts`
-- File Bytes: 7506
-- Generated At: 2026-12-08T22:05:36.134Z
+- File Bytes: 7802
+- Generated At: 2026-12-09T00:01:19.889Z
 
 ## Authored
 ### Purpose
@@ -32,7 +32,7 @@ to extract symbols and dependencies for Live Documentation generation.
 ### Public Symbols
 #### `analyzeSourceFile` {#symbol-analyzesourcefile}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/sourceAnalysis.ts#L68)
+- Source: [source](../../../../../../packages/engine/src/live-docs/sourceAnalysis.ts#L67)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./adapters/index.ts.mdmd.md#symbol-workspacefileindex); `symbolIndex`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `analyzeSourceFile` — Summary
@@ -72,20 +72,16 @@ if (analysis.symbols.length === 0) {
 - [`coreTypes.SourceNotice`](./coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`coreTypes.WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`dependencies.augmentWithReExportedSymbols`](./dependencies.ts.mdmd.md#symbol-augmentwithreexportedsymbols)
-- [`dependencies.collectDependencies`](./dependencies.ts.mdmd.md#symbol-collectdependencies)
 - [`dependencies.mergeDependencyEntries`](./dependencies.ts.mdmd.md#symbol-mergedependencyentries)
 - [`dependencies.shouldInferDomDependencies`](./dependencies.ts.mdmd.md#symbol-shouldinferdomdependencies)
 - [`fileDescription.extractFileDescription`](./fileDescription.ts.mdmd.md#symbol-extractfiledescription)
-- [`fileDescription.extractTsFileDescription`](./fileDescription.ts.mdmd.md#symbol-extracttsfiledescription)
 - [`fileDescription.supportsFileDescription`](./fileDescription.ts.mdmd.md#symbol-supportsfiledescription)
-- [`dom.inferDomDependencies`](./heuristics/dom.ts.mdmd.md#symbol-inferdomdependencies)
-- [`routes.inferRouteDependencies`](./heuristics/routes.ts.mdmd.md#symbol-inferroutedependencies)
-- [`symbolExtraction.collectExportedSymbols`](./symbolExtraction.ts.mdmd.md#symbol-collectexportedsymbols)
-- [`symbolExtraction.inferScriptKind`](./symbolExtraction.ts.mdmd.md#symbol-inferscriptkind)
-- [`typeScriptDepth.typeScriptBeyondDepth`](./typeScriptDepth.ts.mdmd.md#symbol-typescriptbeyonddepth)
+- [`tsFileFacts.getTsFileFacts`](./tsFileFacts.ts.mdmd.md#symbol-gettsfilefacts)
+- [`tsFileFacts.resolveDomDependenciesFromSelectors`](./tsFileFacts.ts.mdmd.md#symbol-resolvedomdependenciesfromselectors)
+- [`tsFileFacts.resolveRouteDependenciesFromCalls`](./tsFileFacts.ts.mdmd.md#symbol-resolveroutedependenciesfromcalls)
+- [`tsFileFacts.resolveTsDependencies`](./tsFileFacts.ts.mdmd.md#symbol-resolvetsdependencies)
 - [`compareText`](../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)
 - [`pathUtils.normalizeWorkspacePath`](../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.readSourceText`](../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
-- `typescript` - `ts`
 <!-- LIVE-DOC:END Dependencies -->

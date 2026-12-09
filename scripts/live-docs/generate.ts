@@ -36,6 +36,8 @@ interface ParsedArgs {
   dryRun: boolean;
   check: boolean;
   changedOnly: boolean;
+  cacheFile?: string;
+  noCache: boolean;
   /** Whether `--verbose` asks for the subjects of what the readers left undrawn, after each reason's count. */
   verbose: boolean;
 }
@@ -54,6 +56,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     dryRun: false,
     check: false,
     changedOnly: false,
+    noCache: false,
     verbose: false
   };
 
@@ -153,6 +156,16 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--cache": {
+        parsed.cacheFile = optionValue(argv, ++index, current);
+        break;
+      }
+
+      case "--no-cache": {
+        parsed.noCache = true;
+        break;
+      }
+
       default: {
         if (current.startsWith("-")) {
           throw new UsageError(`${current} is not an option.`);
@@ -173,6 +186,9 @@ function parseArgs(argv: string[]): ParsedArgs {
     }
     if (parsed.storedFormOnly && parsed.storedFormFile === undefined) {
       throw new UsageError("--stored-form-only requires --stored-form <file>.");
+    }
+    if (parsed.noCache && parsed.cacheFile !== undefined) {
+      throw new UsageError("Use either --cache <file> or --no-cache, not both.");
     }
   }
 
@@ -201,6 +217,8 @@ function usage(): string {
     `  --dry-run                 Report what would change; write nothing.\n` +
     `  --check                   Exit 1 when docs would be created, changed or deleted; write nothing.\n` +
     `  --changed                 Only the files git reports as changed.\n` +
+    `  --cache <file>            Read and write the per-file extraction cache at <file>.\n` +
+    `  --no-cache                Ignore and do not write the per-file extraction cache.\n` +
     `  --verbose                 After each reason a reader gave for what it left undrawn, list the subjects.\n` +
     `  -v, --version             Print the generator's version.\n` +
     `  -h, --help                Print this help.\n` +
@@ -357,7 +375,8 @@ async function main(): Promise<void> {
     changedOnly: args.changedOnly,
     include: includePatterns,
     ...(leaveOutOption !== undefined ? { leaveOut: leaveOutOption } : {}),
-    ...(storedFormOption !== undefined ? { storedForm: storedFormOption } : {})
+    ...(storedFormOption !== undefined ? { storedForm: storedFormOption } : {}),
+    ...(args.noCache ? { cache: false } : args.cacheFile !== undefined ? { cache: typedPath(args.cacheFile) } : {})
   });
 
   if (args.storedFormFile !== undefined && layer4Result.storedFormBytes !== undefined) {

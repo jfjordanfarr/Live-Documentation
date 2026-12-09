@@ -11,7 +11,9 @@
 import * as fs from "node:fs/promises";
 import path from "node:path";
 
+import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { analyzeSourceFile } from "@live-documentation/engine/live-docs/core";
+import type { ExtractionCacheStore } from "@live-documentation/engine/tooling/extractionCache";
 import { gitIgnored } from "@live-documentation/engine/tooling/gitIgnored";
 import { NODE_GIT_HOST } from "@live-documentation/engine/tooling/nodeGitHost";
 import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
@@ -31,6 +33,9 @@ import {
   type SourceReadings,
   type StoredFormOutputOptions
 } from "./generatorCore";
+import { computeExtractionToolKey, createNodeExtractionCacheStore } from "./nodeExtractionCache";
+
+export { computeExtractionToolKey, createNodeExtractionCacheStore };
 
 export type {
   GenerateLiveDocsOptions,
@@ -68,16 +73,46 @@ export async function generateLiveDocs(
 ): Promise<LiveDocGeneratorResult> {
   registerNodeDiskFallback();
   const workspaceRoot = path.resolve(options.workspaceRoot);
+  const normalizedConfig = normalizeLiveDocumentationConfig(options.config);
   const baseHost = options.host ?? NODE_FILE_HOST;
   const skipMarkdownOutput = options.storedForm?.skipMarkdownOutput === true;
+  const defaultCachePath = path.join(workspaceRoot, normalizedConfig.root, "cache", "extraction-v1.json");
+  let cacheStore: ExtractionCacheStore | undefined;
+  if (options.cache === false) {
+    cacheStore = undefined;
+  } else if (typeof options.cache === "object" && options.cache !== null) {
+    cacheStore = options.cache;
+  } else if (typeof options.cache === "string") {
+    cacheStore = createNodeExtractionCacheStore(path.resolve(workspaceRoot, options.cache));
+  } else if (options.cache === true) {
+    cacheStore = baseHost.cache ?? createNodeExtractionCacheStore(defaultCachePath);
+  } else if (baseHost.cache) {
+    cacheStore = baseHost.cache;
+  } else if (!options.host) {
+    // Under `--stored-form-only`, never create a new `<root>/cache/` folder inside an untouched workspace that has no
+    // Live Documentation config or output folder of its own (so scanning a stranger's folder writes nothing into it).
+    const writeWorkspaceCache = !skipMarkdownOutput
+      || await pathExists(path.join(workspaceRoot, ".live-docs.config.json"))
+      || await pathExists(path.join(workspaceRoot, normalizedConfig.root));
+    if (writeWorkspaceCache) {
+      cacheStore = createNodeExtractionCacheStore(defaultCachePath);
+    }
+  }
   const host: FileHost = {
     ...baseHost,
     grammars: baseHost.grammars ?? NODE_GRAMMAR_HOST,
     git: options.host && "git" in options.host ? options.host.git : NODE_GIT_HOST,
     scansAbove: options.host && "scansAbove" in options.host ? options.host.scansAbove : nodeScansAbove,
-    output: skipMarkdownOutput ? baseHost.output : (baseHost.output ?? createNodeOutputSink(baseHost))
+    output: skipMarkdownOutput ? baseHost.output : (baseHost.output ?? createNodeOutputSink(baseHost)),
+    cache: cacheStore
   };
-  return runLiveDocs({ ...options, workspaceRoot, host, analyze: analyzeSourceFile });
+  return runLiveDocs({
+    ...options,
+    workspaceRoot,
+    host,
+    cache: cacheStore ?? false,
+    analyze: analyzeSourceFile
+  });
 }
 
 /** The ancestor folders that are scans of their own: a docs root or a configuration file of this tool above the workspace. */
@@ -98,6 +133,17 @@ async function nodeScansAbove(
     current = path.dirname(current);
   }
   return found;
+}
+
+/** Whether a file or folder exists on disk; machine failures propagate rather than answering false. */
+async function pathExists(candidate: string): Promise<boolean> {
+  try {
+    await fs.stat(candidate);
+    return true;
+  } catch (error) {
+    throwIfMachineFailure(error);
+    return false;
+  }
 }
 
 /** Whether a folder above the workspace is a scan of its own; a probe that fails for a cause of the machine's stops the run rather than read as no scan (since 2026-11-20). */

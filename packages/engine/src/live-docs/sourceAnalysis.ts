@@ -8,8 +8,6 @@
  * @module
  */
 
-import ts from "typescript";
-
 import { compareText } from "../tooling/compareText";
 import path from "../tooling/enginePath";
 import { normalizeWorkspacePath } from "../tooling/pathUtils";
@@ -18,16 +16,17 @@ import { analyzeWithLanguageAdapters, type WorkspaceFileIndex } from "./adapters
 import { SUPPORTED_SCRIPT_EXTENSIONS } from "./coreConstants";
 import type { DependencyEntry, SourceAnalysisResult, SourceNotice, PublicSymbolEntry, WorkspaceSymbolIndex } from "./coreTypes";
 import {
-  collectDependencies,
   mergeDependencyEntries,
   shouldInferDomDependencies,
   augmentWithReExportedSymbols
 } from "./dependencies";
-import { extractFileDescription, extractTsFileDescription, supportsFileDescription } from "./fileDescription";
-import { inferDomDependencies } from "./heuristics/dom";
-import { inferRouteDependencies } from "./heuristics/routes";
-import { inferScriptKind, collectExportedSymbols } from "./symbolExtraction";
-import { typeScriptBeyondDepth } from "./typeScriptDepth";
+import { extractFileDescription, supportsFileDescription } from "./fileDescription";
+import {
+  getTsFileFacts,
+  resolveDomDependenciesFromSelectors,
+  resolveRouteDependenciesFromCalls,
+  resolveTsDependencies
+} from "./tsFileFacts";
 
 // ============================================================================
 // Constants
@@ -82,8 +81,21 @@ export async function analyzeSourceFile(
 
   if (adapterResult) {
     if (!adapterResult.unsupported && adapterResult.description === undefined && supportsFileDescription(absolutePath)) {
+      const relativePath = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
+      const cachedMeta = fileIndex?.extractionCache
+        ? await fileIndex.extractionCache.getMeta(relativePath, absolutePath)
+        : undefined;
+      if (cachedMeta?.descriptionChecked) {
+        if (cachedMeta.description !== undefined) {
+          return { ...adapterResult, description: cachedMeta.description };
+        }
+        return adapterResult;
+      }
       const content = await readSourceText(absolutePath, fileIndex);
       const description = extractFileDescription(content, absolutePath);
+      if (fileIndex?.extractionCache) {
+        await fileIndex.extractionCache.setDescription(relativePath, absolutePath, description);
+      }
       if (description !== undefined) {
         return { ...adapterResult, description };
       }
@@ -95,39 +107,30 @@ export async function analyzeSourceFile(
     return EMPTY_ANALYSIS_RESULT;
   }
 
-  const content = await readSourceText(absolutePath, fileIndex);
-  const scriptKind = inferScriptKind(extension);
-  const sourceFile = ts.createSourceFile(
-    absolutePath,
-    content,
-    ts.ScriptTarget.Latest,
-    true,
-    scriptKind
-  );
-  // Measured before any walk of ours, so that a file a fresh process might not read marks the process (`processMark.ts`).
-  typeScriptBeyondDepth(sourceFile);
+  const facts = await getTsFileFacts(absolutePath, workspaceRoot, fileIndex);
 
-  const directSymbols = collectExportedSymbols(sourceFile);
-  let dependencies = await collectDependencies({
-    sourceFile,
+  let dependencies = await resolveTsDependencies(
+    facts.rawDependencies,
     absolutePath,
     workspaceRoot,
-    files: fileIndex
-  });
+    fileIndex
+  );
 
   if (shouldInferDomDependencies(extension)) {
-    const domDependencies = await inferDomDependencies({
-      absolutePath,
-      workspaceRoot,
-      sourceFile,
-      fileIndex
-    });
-    if (domDependencies.length > 0) {
-      dependencies = mergeDependencyEntries(dependencies, domDependencies);
+    if (facts.domSelectors && facts.domSelectors.length > 0) {
+      const domDependencies = await resolveDomDependenciesFromSelectors({
+        selectors: facts.domSelectors,
+        absolutePath,
+        workspaceRoot,
+        fileIndex
+      });
+      if (domDependencies.length > 0) {
+        dependencies = mergeDependencyEntries(dependencies, domDependencies);
+      }
     }
-    if (symbolIndex) {
-      const routeDependencies = inferRouteDependencies({
-        sourceFile,
+    if (symbolIndex && facts.routeCalls && facts.routeCalls.length > 0) {
+      const routeDependencies = resolveRouteDependenciesFromCalls({
+        calls: facts.routeCalls,
         sourcePath: normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)),
         fileIndex,
         symbolIndex
@@ -142,11 +145,12 @@ export async function analyzeSourceFile(
     sourceAbsolute: absolutePath,
     workspaceRoot,
     dependencies,
-    existingSymbols: directSymbols,
-    reads: fileIndex
+    existingSymbols: facts.symbols,
+    reads: fileIndex,
+    factsOf: (target) => getTsFileFacts(target, workspaceRoot, fileIndex)
   });
 
-  const description = extractTsFileDescription(sourceFile);
+  const description = facts.description;
   const notices = unreadPathNotices(dependencies);
   return {
     ...(description !== undefined ? { description } : {}),

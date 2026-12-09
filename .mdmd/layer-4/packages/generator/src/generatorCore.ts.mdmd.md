@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- File Bytes: 44104
-- Generated At: 2026-12-08T22:32:18.014Z
+- File Bytes: 50842
+- Generated At: 2026-12-09T00:22:37.571Z
 
 ## Authored
 ### Purpose
@@ -38,42 +38,42 @@ Node callers use `generateLiveDocs` in `generator.ts`, which supplies Node's def
 ### Public Symbols
 #### `ScanProgressEvent` {#symbol-scanprogressevent}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L81)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L97)
 
 ##### `ScanProgressEvent` — Summary
 Live progress event emitted during {@link runLiveDocs} across listing, indexing, reading/analyzing, and writing.
 
 #### `StoredFormOutputOptions` {#symbol-storedformoutputoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L88)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L104)
 
 ##### `StoredFormOutputOptions` — Summary
 Options for emitting structured scan facts in the compact binary stored form (`@live-documentation/stored-form`).
 
 #### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L103)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L119)
 
 ##### `GenerateLiveDocsOptions` — Summary
 Options for the Node-defaulted generator entry point (`generateLiveDocs`).
 
 #### `RunLiveDocsOptions` {#symbol-runlivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L139)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L163)
 
 ##### `RunLiveDocsOptions` — Summary
 Options for {@link runLiveDocs}: requires an explicit {@link FileHost} and pulls in no Node defaults.
 
 #### `LiveDocGeneratorLogger` {#symbol-livedocgeneratorlogger}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L147)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L171)
 
 ##### `LiveDocGeneratorLogger` — Summary
 Logger interface accepted by the Live Documentation generator.
 
 #### `LiveDocGeneratorResult` {#symbol-livedocgeneratorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L159)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L183)
 
 ##### `LiveDocGeneratorResult` — Summary
 Summary returned by {@link runLiveDocs} and `generateLiveDocs` after processing all target files.
@@ -83,28 +83,28 @@ the `files` array gives per-file detail for dry-run previews and CI checks.
 
 #### `SourceReadings` {#symbol-sourcereadings}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L187)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L213)
 
 ##### `SourceReadings` — Summary
 The files the one reading step read as UTF-16 or as Windows-1252, and those it did not read as text, by source path.
 
 #### `LiveDocWriteKind` {#symbol-livedocwritekind}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L194)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L220)
 
 ##### `LiveDocWriteKind` — Summary
 How a target file's Live Doc changed during a run.
 
 #### `LiveDocWriteRecord` {#symbol-livedocwriterecord}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L197)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L223)
 
 ##### `LiveDocWriteRecord` — Summary
 Per-file outcome record emitted by the generator.
 
 #### `scanMarkers` {#symbol-scanmarkers}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L212)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L238)
 
 ##### `scanMarkers` — Summary
 What makes a folder a scan of its own, by names alone: a docs root (`<root>/<baseLayer>`) or a configuration file of
@@ -112,7 +112,7 @@ this tool in it, named once for the search above the workspace and the search be
 
 #### `runLiveDocs` {#symbol-runlivedocs}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L226)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L252)
 - Parameters: `options`: [`RunLiveDocsOptions`](#symbol-runlivedocsoptions)
 
 ##### `runLiveDocs` — Summary
@@ -171,6 +171,12 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 - [`relatedDocs.isMarkdownDocument`](../../engine/src/live-docs/relatedDocs.ts.mdmd.md#symbol-ismarkdowndocument)
 - [`sourceAnalysis.analyzeSourceFile`](../../engine/src/live-docs/sourceAnalysis.ts.mdmd.md#symbol-analyzesourcefile)
 - [`enginePath.path`](../../engine/src/tooling/enginePath.ts.mdmd.md)
+- [`extractionCache.CachedFileMeta`](../../engine/src/tooling/extractionCache.ts.mdmd.md#symbol-cachedfilemeta) (type-only)
+- [`extractionCache.ExtractionCacheStats`](../../engine/src/tooling/extractionCache.ts.mdmd.md#symbol-extractioncachestats) (type-only)
+- [`extractionCache.ExtractionCacheStore`](../../engine/src/tooling/extractionCache.ts.mdmd.md#symbol-extractioncachestore) (type-only)
+- [`extractionCache.RunExtractionCache`](../../engine/src/tooling/extractionCache.ts.mdmd.md#symbol-runextractioncache)
+- [`extractionCache.SerializedExtractionCache`](../../engine/src/tooling/extractionCache.ts.mdmd.md#symbol-serializedextractioncache) (type-only)
+- [`extractionCache.sha256Hex`](../../engine/src/tooling/extractionCache.ts.mdmd.md#symbol-sha256hex)
 - [`leaveOut.LeaveOutInput`](../../engine/src/tooling/leaveOut.ts.mdmd.md#symbol-leaveoutinput) (type-only)
 - [`leaveOut`](../../engine/src/tooling/leaveOut.ts.mdmd.md#symbol-leaveout-function)
 - [`pathUtils.NAME_FAILURES`](../../engine/src/tooling/pathUtils.ts.mdmd.md#symbol-name_failures)
@@ -180,6 +186,9 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 - [`sourceText.readSourceReading`](../../engine/src/tooling/sourceText.ts.mdmd.md#symbol-readsourcereading)
 - [`sourceText.readSourceText`](../../engine/src/tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 - [`workspaceFiles.FileHost`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-filehost) (type-only)
+- [`workspaceFiles.FolderEntries`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-folderentries) (type-only)
+- [`workspaceFiles.GitIgnores`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-gitignores) (type-only)
+- [`workspaceFiles.GitUnanswered`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-gitunanswered) (type-only)
 - [`workspaceFiles.OutputSink`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-outputsink) (type-only)
 - [`workspaceFiles.WorkspaceReads`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-workspacereads-interface) (type-only)
 - [`workspaceFiles.workspaceReads`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-workspacereads-function)

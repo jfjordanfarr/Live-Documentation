@@ -75,8 +75,9 @@
  */
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
+import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
-import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
+import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import type {
   DependencyEntry,
@@ -112,7 +113,13 @@ import {
   type SqlObjectName
 } from "../openings";
 import { readDirectives, resolveDirectivePath } from "./aspnet";
-import { extractDynamicDependencies, type ConfigReference, type ResolvedTypeTarget } from "./csharp.dependencies";
+import {
+  extractDynamicFacts,
+  resolveDynamicDependencies,
+  type ConfigReference,
+  type DynamicFileFacts,
+  type ResolvedTypeTarget
+} from "./csharp.dependencies";
 import { composeEndpoints, readEndpointFacts, type ComposedEndpoint, type ComposedHub, type EndpointFacts } from "./csharp.minimalApis";
 import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
@@ -505,12 +512,10 @@ interface FileFacts {
   tableUses:      Array<StringUse & { kinds?: ReadonlySet<string>; linqAttribute?: string[] }>;
   /** The program's entry point: top-level statements, or a static `Main`. Top-level statements are the entry even beside a `Main`, as they are to the compiler. */
   program?:       ProgramEntry;
-  /** Where the file's comments lie (`rangesOf`), so that the patterns of `csharp.dependencies` read the text with them written over. */
-  comments:       number[];
+  /** Configuration, reflection and Hangfire candidates read from the file's comment-stripped text (`csharp.dependencies`). */
+  dynamic:        DynamicFileFacts;
   /** The lines the grammar could not read (`unreadLines`), which the file's doc names. */
   unreadLines:    LineSpan[];
-  /** The lines, counted from 0, the reader wrote over to read a conditional section in one branch (`withoutSplitSections`). */
-  writtenLines:   number[];
   /** The plain strings that may be a stored procedure's name, by the by-name rule (`procedureNamePlaces`). */
   procedureNames: string[];
   /** Of them, those standing where the code says outright that it runs a procedure (all but the constants' values). */
@@ -1536,9 +1541,8 @@ class FileExtractor {
     routeUses:      [],
     sqlUses:        [],
     tableUses:      [],
-    comments:       [],
+    dynamic:        { appSettingsKeys: [], configurationIndexerKeys: [], reflectionTypeNames: [], hangfireTargets: [] },
     unreadLines:    [],
-    writtenLines:   [],
     procedureNames: [],
     procedureCommands: [],
     constantStrings: [],
@@ -2444,19 +2448,6 @@ function withoutFalseSections(text: string): string {
 }
 
 /**
- * The text a file's syntax tree is read from, given the lines {@link withoutSplitSections} wrote over when the file's
- * facts were read (`FileFacts.writtenLines`): the one text both of the reader's reads of a file take, so that a place
- * in the tree is the same place in the text.
- */
-function readableText(text: string, writtenLines: readonly number[]): string {
-  const base = withoutFalseSections(text);
-  if (writtenLines.length === 0) return base;
-  const lines = base.split("\n");
-  for (const line of writtenLines) lines[line] = inSpaces(lines[line]);
-  return lines.join("\n");
-}
-
-/**
  * The text with each conditional section that splits a construct read in one branch alone: a section any branch
  * of which leaves a brace, a parenthesis or a bracket open, or closes one it did not open (log4net's `#if !NETCF`
  * around a `try {` whose `} finally { … }` stands in a second `#if`), or that the grammar could not read a line of
@@ -2646,30 +2637,307 @@ function codeLines(lines: readonly string[]): { startsInCode: boolean[]; after: 
   return { startsInCode, after, lowest };
 }
 
-async function fileFacts(absolutePath: string, reads: SourceReads | undefined): Promise<FileFacts> {
+interface PackedTypeReference {
+  ref:      TypeReference;
+  written?: { chain: string[]; arities?: number[] };
+}
+
+interface PackedNameUse {
+  chain:    string[];
+  scope:    number;
+  arities?: number[];
+  value?:   true;
+}
+
+interface PackedStringUse {
+  parts: StringPart[];
+  scope: number;
+}
+
+interface PackedConfigUse extends PackedStringUse {
+  kind: ConfigReference["kind"];
+}
+
+interface PackedRouteUse extends PackedStringUse {
+  method?: string;
+  client?: string | true;
+}
+
+interface PackedTableUse extends PackedStringUse {
+  kinds?:         string[];
+  linqAttribute?: string[];
+}
+
+interface PackedDeclaredMember {
+  name:            string;
+  kind:            string;
+  line:            number;
+  character:       number;
+  documentation?:  SymbolDocumentation;
+  typeReferences?: PackedTypeReference[];
+  published:       boolean;
+  parameterTypes?: string[];
+  typeParameters?: string[];
+  docScope:        number;
+}
+
+interface PackedDeclaredType extends Omit<DeclaredType, "typeReferences" | "members" | "bases" | "docScope"> {
+  typeReferences: PackedTypeReference[];
+  members:        PackedDeclaredMember[];
+  bases:          PackedNameUse[];
+  docScope:       number;
+}
+
+interface PackedCSharpFacts {
+  scopes:            Scope[];
+  usings:            string[];
+  globalUsings:      string[];
+  usingsIn:          Array<[string, string[]]>;
+  aliases:           Array<[string, { chain: string[]; arities?: number[] }]>;
+  namespaces:        string[];
+  types:             PackedDeclaredType[];
+  nameUses:          PackedNameUse[];
+  peerMemberUses:    PackedNameUse[];
+  configUses:        PackedConfigUse[];
+  routeUses:         PackedRouteUse[];
+  httpClients?:      Array<[string, number]>;
+  sqlUses:           PackedStringUse[];
+  tableUses:         PackedTableUse[];
+  program?:          ProgramEntry;
+  dynamic:           DynamicFileFacts;
+  unreadLines:       LineSpan[];
+  procedureNames:    string[];
+  procedureCommands: string[];
+  constantStrings:   string[];
+  contractUses:      string[];
+  ownConstants:      Array<[string, { partial: boolean; constants: Array<[string, string]> } | null]>;
+  declarations:      Array<[string, number]>;
+  variables:         Array<[string, DeclaredVariable]>;
+  endpoints:         EndpointFacts;
+}
+
+const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
+  pack(facts: FileFacts): PackedCSharpFacts {
+    const scopes: Scope[] = [];
+    const scopeIds = new Map<Scope, number>();
+    const packScope = (scope: Scope): number => {
+      const existing = scopeIds.get(scope);
+      if (existing !== undefined) return existing;
+      const id = scopes.length;
+      scopes.push(scope);
+      scopeIds.set(scope, id);
+      return id;
+    };
+    const packTypeRef = (ref: TypeReference): PackedTypeReference => {
+      const written = writtenTypeNames.get(ref);
+      return written ? { ref, written } : { ref };
+    };
+    const packNameUse = (use: NameUse): PackedNameUse => ({
+      chain: use.chain,
+      scope: packScope(use.scope),
+      ...(use.arities !== undefined ? { arities: use.arities } : {}),
+      ...(use.value !== undefined ? { value: use.value } : {})
+    });
+    const packMember = (member: DeclaredMember): PackedDeclaredMember => ({
+      name: member.name,
+      kind: member.kind,
+      line: member.line,
+      character: member.character,
+      ...(member.documentation !== undefined ? { documentation: member.documentation } : {}),
+      ...(member.typeReferences !== undefined ? { typeReferences: member.typeReferences.map(packTypeRef) } : {}),
+      published: member.published,
+      ...(member.parameterTypes !== undefined ? { parameterTypes: member.parameterTypes } : {}),
+      ...(member.typeParameters !== undefined ? { typeParameters: member.typeParameters } : {}),
+      docScope: packScope(member.docScope)
+    });
+    const packType = (type: DeclaredType): PackedDeclaredType => ({
+      ...type,
+      typeReferences: type.typeReferences.map(packTypeRef),
+      members: type.members.map(packMember),
+      bases: type.bases.map(packNameUse),
+      docScope: packScope(type.docScope)
+    });
+
+    const types = facts.types.map(packType);
+    const nameUses = facts.nameUses.map(packNameUse);
+    const peerMemberUses = facts.peerMemberUses.map(packNameUse);
+    const configUses: PackedConfigUse[] = facts.configUses.map((u) => ({
+      kind: u.kind,
+      parts: u.parts,
+      scope: packScope(u.scope)
+    }));
+    const routeUses: PackedRouteUse[] = facts.routeUses.map((u) => ({
+      parts: u.parts,
+      scope: packScope(u.scope),
+      ...(u.method !== undefined ? { method: u.method } : {}),
+      ...(u.client !== undefined ? { client: u.client } : {})
+    }));
+    const sqlUses: PackedStringUse[] = facts.sqlUses.map((u) => ({
+      parts: u.parts,
+      scope: packScope(u.scope)
+    }));
+    const tableUses: PackedTableUse[] = facts.tableUses.map((u) => ({
+      parts: u.parts,
+      scope: packScope(u.scope),
+      ...(u.kinds !== undefined ? { kinds: Array.from(u.kinds) } : {}),
+      ...(u.linqAttribute !== undefined ? { linqAttribute: u.linqAttribute } : {})
+    }));
+
+    return {
+      scopes,
+      usings: facts.usings,
+      globalUsings: facts.globalUsings,
+      usingsIn: Array.from(facts.usingsIn.entries()),
+      aliases: Array.from(facts.aliases.entries()),
+      namespaces: Array.from(facts.namespaces),
+      types,
+      nameUses,
+      peerMemberUses,
+      configUses,
+      routeUses,
+      ...(facts.httpClients !== undefined ? { httpClients: Array.from(facts.httpClients.entries()) } : {}),
+      sqlUses,
+      tableUses,
+      ...(facts.program !== undefined ? { program: facts.program } : {}),
+      dynamic: facts.dynamic,
+      unreadLines: facts.unreadLines,
+      procedureNames: facts.procedureNames,
+      procedureCommands: facts.procedureCommands,
+      constantStrings: facts.constantStrings,
+      contractUses: facts.contractUses,
+      ownConstants: Array.from(facts.ownConstants.entries(), ([key, value]) => [
+        key,
+        value ? { partial: value.partial, constants: Array.from(value.constants.entries()) } : null
+      ]),
+      declarations: Array.from(facts.declarations.entries()),
+      variables: Array.from(facts.variables.entries()),
+      endpoints: facts.endpoints
+    };
+  },
+  unpack(raw: unknown): FileFacts {
+    const packed = raw as PackedCSharpFacts;
+    const scopes = packed.scopes;
+    const unpackScope = (id: number): Scope => scopes[id];
+    const unpackTypeRef = (entry: PackedTypeReference): TypeReference => {
+      const ref: TypeReference = { ...entry.ref };
+      if (entry.written) writtenTypeNames.set(ref, entry.written);
+      return ref;
+    };
+    const unpackNameUse = (use: PackedNameUse): NameUse => ({
+      chain: use.chain,
+      scope: unpackScope(use.scope),
+      ...(use.arities !== undefined ? { arities: use.arities } : {}),
+      ...(use.value !== undefined ? { value: use.value } : {})
+    });
+    const unpackMember = (member: PackedDeclaredMember): DeclaredMember => ({
+      name: member.name,
+      kind: member.kind,
+      line: member.line,
+      character: member.character,
+      ...(member.documentation !== undefined ? { documentation: member.documentation } : {}),
+      ...(member.typeReferences !== undefined ? { typeReferences: member.typeReferences.map(unpackTypeRef) } : {}),
+      published: member.published,
+      ...(member.parameterTypes !== undefined ? { parameterTypes: member.parameterTypes } : {}),
+      ...(member.typeParameters !== undefined ? { typeParameters: member.typeParameters } : {}),
+      docScope: unpackScope(member.docScope)
+    });
+    const unpackType = (type: PackedDeclaredType): DeclaredType => ({
+      ...type,
+      typeReferences: type.typeReferences.map(unpackTypeRef),
+      members: type.members.map(unpackMember),
+      bases: type.bases.map(unpackNameUse),
+      docScope: unpackScope(type.docScope)
+    });
+
+    return {
+      usings: packed.usings,
+      globalUsings: packed.globalUsings,
+      usingsIn: new Map(packed.usingsIn),
+      aliases: new Map(packed.aliases),
+      namespaces: new Set(packed.namespaces),
+      types: packed.types.map(unpackType),
+      nameUses: packed.nameUses.map(unpackNameUse),
+      peerMemberUses: packed.peerMemberUses.map(unpackNameUse),
+      configUses: packed.configUses.map((u) => ({
+        kind: u.kind,
+        parts: u.parts,
+        scope: unpackScope(u.scope)
+      })),
+      routeUses: packed.routeUses.map((u) => ({
+        parts: u.parts,
+        scope: unpackScope(u.scope),
+        ...(u.method !== undefined ? { method: u.method } : {}),
+        ...(u.client !== undefined ? { client: u.client } : {})
+      })),
+      ...(packed.httpClients !== undefined ? { httpClients: new Map(packed.httpClients) } : {}),
+      sqlUses: packed.sqlUses.map((u) => ({
+        parts: u.parts,
+        scope: unpackScope(u.scope)
+      })),
+      tableUses: packed.tableUses.map((u) => ({
+        parts: u.parts,
+        scope: unpackScope(u.scope),
+        ...(u.kinds !== undefined ? { kinds: new Set(u.kinds) } : {}),
+        ...(u.linqAttribute !== undefined ? { linqAttribute: u.linqAttribute } : {})
+      })),
+      ...(packed.program !== undefined ? { program: packed.program } : {}),
+      dynamic: packed.dynamic,
+      unreadLines: packed.unreadLines,
+      procedureNames: packed.procedureNames,
+      procedureCommands: packed.procedureCommands,
+      constantStrings: packed.constantStrings,
+      contractUses: packed.contractUses,
+      ownConstants: new Map(
+        packed.ownConstants.map(([key, value]) => [
+          key,
+          value ? { partial: value.partial, constants: new Map(value.constants) } : null
+        ])
+      ),
+      declarations: new Map(packed.declarations),
+      variables: new Map(packed.variables),
+      endpoints: packed.endpoints
+    };
+  }
+};
+
+async function fileFacts(absolutePath: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<FileFacts> {
   const cached = factsCache.get(absolutePath);
   if (cached) {
     return cached;
   }
-  const text = withoutFalseSections(await readSourceText(absolutePath, reads));
-  let readable = withoutSplitSections(text);
-  // The lines the grammar itself could not read, apart from those the reader wrote over.
-  let grammarUnread: LineSpan[] = [];
-  const read = (): Promise<FileFacts> => readTree("c-sharp", readable.text, (root) => {
-    const places = procedureNamePlaces(root);
-    grammarUnread = unreadLines(root);
-    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: joinedSpans(grammarUnread, readable.unread), writtenLines: readable.written, procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), variables: fileVariables(root), httpClients: httpClientNames(root), endpoints: readEndpointFacts(root) };
-  });
-  let facts = await read();
-  // A conditional section the grammar could not read a line of is read again in one branch.
-  if (grammarUnread.length > 0 && CONDITIONAL_DIRECTIVE_ANYWHERE.test(text)) {
-    const errors = grammarUnread;
-    const again  = withoutSplitSections(text, (from, to) => errors.some((span) => span.from <= to && span.to >= from));
-    if (again.written.length > readable.written.length) {
-      readable = again;
-      facts = await read();
+  const extract = async (): Promise<FileFacts> => {
+    const text = withoutFalseSections(await readSourceText(absolutePath, fileIndex));
+    let readable = withoutSplitSections(text);
+    // The lines the grammar itself could not read, apart from those the reader wrote over.
+    let grammarUnread: LineSpan[] = [];
+    const read = (): Promise<FileFacts> => readTree("c-sharp", readable.text, (root) => {
+      const places = procedureNamePlaces(root);
+      grammarUnread = unreadLines(root);
+      const dynamic = extractDynamicFacts(writtenOver(readable.text, rangesOf(root)));
+      return { ...new FileExtractor().extract(root), dynamic, unreadLines: joinedSpans(grammarUnread, readable.unread), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), variables: fileVariables(root), httpClients: httpClientNames(root), endpoints: readEndpointFacts(root) };
+    });
+    let facts = await read();
+    // A conditional section the grammar could not read a line of is read again in one branch.
+    if (grammarUnread.length > 0 && CONDITIONAL_DIRECTIVE_ANYWHERE.test(text)) {
+      const errors = grammarUnread;
+      const again  = withoutSplitSections(text, (from, to) => errors.some((span) => span.from <= to && span.to >= from));
+      if (again.written.length > readable.written.length) {
+        readable = again;
+        facts = await read();
+      }
     }
-  }
+    return facts;
+  };
+  const extractionCache = fileIndex?.extractionCache;
+  const facts = extractionCache
+    ? await extractionCache.getOrExtract(
+        normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)),
+        absolutePath,
+        "csharp",
+        extract,
+        CSHARP_FACTS_CODEC
+      )
+    : await extract();
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -2737,7 +3005,7 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
   for (const file of await listCSharpFiles(workspaceRoot, fileIndex)) {
     let facts: FileFacts;
     try {
-      facts = await fileFacts(path.join(workspaceRoot, file), fileIndex);
+      facts = await fileFacts(path.join(workspaceRoot, file), workspaceRoot, fileIndex);
     } catch (error) {
       throwIfMachineFailure(error);
       continue;
@@ -3524,7 +3792,6 @@ function isWorkspaceNamespace(namespace: string, table: TypeTable): boolean {
 function toDependencies(
   facts: FileFacts,
   thisFile: string,
-  content: string,
   table: TypeTable,
   reach: ProjectReach,
   fileIndex: WorkspaceFileIndex | undefined,
@@ -3613,8 +3880,8 @@ function toDependencies(
     return Array.from(targets.values());
   };
 
-  // The patterns run over the text with its comments written over, so that a commented-out key, type or job is not read.
-  const dynamic = extractDynamicDependencies({ content: writtenOver(content, facts.comments), thisFile, fileIndex, configReferences, resolveType: resolveText, resolveCodeType: resolveCode });
+  // The patterns ran over the text with its comments written over, so that a commented-out key, type or job is not read.
+  const dynamic = resolveDynamicDependencies({ facts: facts.dynamic, thisFile, fileIndex, configReferences, resolveType: resolveText, resolveCodeType: resolveCode });
   for (const entry of dynamic) {
     if (!entry.resolvedPath) continue;
     link(entry.resolvedPath);
@@ -4145,14 +4412,12 @@ export const csharpAdapter: LanguageAdapter = {
   extensions: [".cs"],
   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
-    const facts    = await fileFacts(absolutePath, fileIndex);
+    const facts    = await fileFacts(absolutePath, workspaceRoot, fileIndex);
     const table    = await typeTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
-    // The text the syntax tree was read from, its comments' places counted in it.
-    const content  = readableText(await readSourceText(absolutePath, fileIndex), facts.writtenLines);
     const reach    = await projectReach(workspaceRoot, fileIndex);
     // `resolved.notices` says why each type name left unlinked has no link, for the run to count at its end.
-    const resolved = toDependencies(facts, thisFile, content, table, reach, fileIndex, symbolIndex, await solutionIndex(workspaceRoot, fileIndex));
+    const resolved = toDependencies(facts, thisFile, table, reach, fileIndex, symbolIndex, await solutionIndex(workspaceRoot, fileIndex));
     // A documentation reference is resolved as a name in code is, from the file with what its project sees.
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);

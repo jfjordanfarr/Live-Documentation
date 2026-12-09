@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/nodeHost.ts`
-- File Bytes: 6646
-- Generated At: 2026-12-08T22:05:36.299Z
+- File Bytes: 6988
+- Generated At: 2026-12-09T00:01:19.940Z
 
 ## Authored
 ### Purpose
@@ -51,9 +51,16 @@ The first `bytes` of a file, for the content's say on what the file is; fewer wh
 ##### `readFileSize` — Summary
 A file's size in bytes, from `fs.stat`, without reading its contents.
 
+#### `readFileStat` {#symbol-readfilestat}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L46)
+
+##### `readFileStat` — Summary
+A file's raw byte size and modification time (ms since epoch), from `fs.stat`, without reading its contents.
+
 #### `listFolderEntries` {#symbol-listfolderentries}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L50)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L56)
 
 ##### `listFolderEntries` — Summary
 A folder's immediate files and subfolders on the disk, sorted by name. Symbolic links are inspected with `stat`: a
@@ -62,7 +69,7 @@ passes through a file is skipped, and a failure of the machine's (permission den
 
 #### `listFilesOnDisk` {#symbol-listfilesondisk}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L81)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L87)
 - Parameters: `ignoredFolders`: `ReadonlySet`
 
 ##### `listFilesOnDisk` — Summary
@@ -71,7 +78,7 @@ name, sorted. Used only when a language reader is called standalone without a ru
 
 #### `kindOnDisk` {#symbol-kindondisk}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L116)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L122)
 - Returns: [`PathKind`](./workspaceFiles.ts.mdmd.md#symbol-pathkind)
 
 ##### `kindOnDisk` — Summary
@@ -81,7 +88,7 @@ as a reader's own tests call it (`pathKind` in `workspaceProbes.ts`).
 
 #### `childrenOnDisk` {#symbol-childrenondisk}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L127)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L133)
 - Returns: [`FolderChildren`](./workspaceFiles.ts.mdmd.md#symbol-folderchildren)
 
 ##### `childrenOnDisk` — Summary
@@ -89,7 +96,7 @@ A folder's files and folders on the disk, by name, links followed; nothing when 
 
 #### `NODE_FILE_HOST` {#symbol-node_file_host}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L140)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L146)
 - Returns: [`FileHost`](./workspaceFiles.ts.mdmd.md#symbol-filehost)
 
 ##### `NODE_FILE_HOST` — Summary
@@ -97,7 +104,7 @@ The disk, as Node reads it.
 
 #### `NODE_DISK_FALLBACK` {#symbol-node_disk_fallback}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L143)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L149)
 - Returns: [`DiskFallback`](./workspaceFiles.ts.mdmd.md#symbol-diskfallback)
 
 ##### `NODE_DISK_FALLBACK` — Summary
@@ -105,7 +112,7 @@ Node's standalone disk fallback for readers called outside a run (Step 9 of `.md
 
 #### `registerNodeDiskFallback` {#symbol-registernodediskfallback}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L151)
+- Source: [source](../../../../../../packages/engine/src/tooling/nodeHost.ts#L157)
 
 ##### `registerNodeDiskFallback` — Summary
 Registers {@link NODE_DISK_FALLBACK} for the process so standalone Node callers and tests can invoke readers without a run's `fileIndex`.

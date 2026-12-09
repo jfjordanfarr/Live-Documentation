@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/generate.ts`
 - Entry: command `live-docs:generate` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 19426
-- Generated At: 2026-12-08T22:05:39.034Z
+- File Bytes: 20134
+- Generated At: 2026-12-09T00:22:37.705Z
 
 ## Authored
 ### Purpose

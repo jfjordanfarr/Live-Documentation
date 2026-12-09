@@ -45,8 +45,24 @@ type FileContentCache = Map<string, string | null>;
  * the raw text).
  */
 export async function inferDomDependencies(params: DomDependencyParams): Promise<DependencyEntry[]> {
-  const ids = collectSelectors(params.sourceFile);
-  if (ids.size === 0) {
+  return resolveDomDependenciesFromSelectors({
+    selectors: collectDomSelectors(params.sourceFile),
+    absolutePath: params.absolutePath,
+    workspaceRoot: params.workspaceRoot,
+    fileIndex: params.fileIndex
+  });
+}
+
+/**
+ * Resolves previously extracted DOM ID selectors against nearby markup files in the current workspace.
+ */
+export async function resolveDomDependenciesFromSelectors(params: {
+  selectors: readonly string[];
+  absolutePath: string;
+  workspaceRoot: string;
+  fileIndex?: ReadonlySet<string> & SourceReads & ListedFiles;
+}): Promise<DependencyEntry[]> {
+  if (params.selectors.length === 0) {
     return [];
   }
 
@@ -58,7 +74,7 @@ export async function inferDomDependencies(params: DomDependencyParams): Promise
     : nearbyFiles;
   const discovered = new Map<string, { entry: DependencyEntry; symbols: Set<string> }>();
 
-  for (const elementId of ids) {
+  for (const elementId of params.selectors) {
     const targets = await locateMarkupFilesForId({
       elementId,
       candidateFiles,
@@ -102,7 +118,7 @@ export async function inferDomDependencies(params: DomDependencyParams): Promise
  * `document.querySelector("#…")` after its `#`, where the argument is a string written out (a literal, or a template
  * with no substitution), `document` being the name itself or a property of that name (`window.document`).
  */
-function collectSelectors(sourceFile: ts.SourceFile): Set<string> {
+export function collectDomSelectors(sourceFile: ts.SourceFile): string[] {
   const ids = new Set<string>();
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && isDocument(node.expression.expression)) {
@@ -120,7 +136,7 @@ function collectSelectors(sourceFile: ts.SourceFile): Set<string> {
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
-  return ids;
+  return Array.from(ids);
 }
 
 function isDocument(node: ts.Expression): boolean {

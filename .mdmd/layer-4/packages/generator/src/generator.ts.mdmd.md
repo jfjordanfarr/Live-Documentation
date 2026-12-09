@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/generator.ts`
 - Entry: module of [`packages/generator/package.json`](../package.json.mdmd.md)
-- File Bytes: 5243
-- Generated At: 2026-12-08T22:05:38.525Z
+- File Bytes: 7313
+- Generated At: 2026-12-09T00:22:37.563Z
 
 ## Authored
 ### Purpose
@@ -42,33 +42,41 @@ import `runLiveDocs` from `generatorCore.ts` directly and never pull in Node's g
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
-#### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}
-- Type: type (type-only)
-- Source: [source](../../../../../packages/generator/src/generator.ts#L36)
-
-#### `LiveDocGeneratorLogger` {#symbol-livedocgeneratorlogger}
-- Type: type (type-only)
-- Source: [source](../../../../../packages/generator/src/generator.ts#L37)
-
-#### `LiveDocGeneratorResult` {#symbol-livedocgeneratorresult}
-- Type: type (type-only)
+#### `computeExtractionToolKey` {#symbol-computeextractiontoolkey}
+- Type: unknown
 - Source: [source](../../../../../packages/generator/src/generator.ts#L38)
 
-#### `ScanProgressEvent` {#symbol-scanprogressevent}
-- Type: type (type-only)
-- Source: [source](../../../../../packages/generator/src/generator.ts#L39)
+#### `createNodeExtractionCacheStore` {#symbol-createnodeextractioncachestore}
+- Type: unknown
+- Source: [source](../../../../../packages/generator/src/generator.ts#L38)
 
-#### `SourceReadings` {#symbol-sourcereadings}
-- Type: type (type-only)
-- Source: [source](../../../../../packages/generator/src/generator.ts#L40)
-
-#### `StoredFormOutputOptions` {#symbol-storedformoutputoptions}
+#### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}
 - Type: type (type-only)
 - Source: [source](../../../../../packages/generator/src/generator.ts#L41)
 
+#### `LiveDocGeneratorLogger` {#symbol-livedocgeneratorlogger}
+- Type: type (type-only)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L42)
+
+#### `LiveDocGeneratorResult` {#symbol-livedocgeneratorresult}
+- Type: type (type-only)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L43)
+
+#### `ScanProgressEvent` {#symbol-scanprogressevent}
+- Type: type (type-only)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L44)
+
+#### `SourceReadings` {#symbol-sourcereadings}
+- Type: type (type-only)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L45)
+
+#### `StoredFormOutputOptions` {#symbol-storedformoutputoptions}
+- Type: type (type-only)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L46)
+
 #### `generateLiveDocs` {#symbol-generatelivedocs}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generator.ts#L66)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L71)
 - Parameters: `options`: [`GenerateLiveDocsOptions`](./generatorCore.ts.mdmd.md#symbol-generatelivedocsoptions)
 
 ##### `generateLiveDocs` — Summary
@@ -99,7 +107,9 @@ scans (2026-11-24).
 ### Dependencies
 - `node:fs/promises`
 - `node:path` - `path`
+- [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
 - [`core.analyzeSourceFile`](../../engine/src/live-docs/core.ts.mdmd.md#symbol-analyzesourcefile)
+- [`extractionCache.ExtractionCacheStore`](../../engine/src/tooling/extractionCache.ts.mdmd.md#symbol-extractioncachestore) (type-only)
 - [`gitIgnored`](../../engine/src/tooling/gitIgnored.ts.mdmd.md#symbol-gitignored)
 - [`nodeGitHost.NODE_GIT_HOST`](../../engine/src/tooling/nodeGitHost.ts.mdmd.md#symbol-node_git_host)
 - [`nodeGrammars.NODE_GRAMMAR_HOST`](../../engine/src/tooling/nodeGrammars.ts.mdmd.md#symbol-node_grammar_host)
@@ -117,4 +127,6 @@ scans (2026-11-24).
 - [`generatorCore.StoredFormOutputOptions`](./generatorCore.ts.mdmd.md#symbol-storedformoutputoptions) (type-only)
 - [`generatorCore.runLiveDocs`](./generatorCore.ts.mdmd.md#symbol-runlivedocs)
 - [`generatorCore.scanMarkers`](./generatorCore.ts.mdmd.md#symbol-scanmarkers)
+- [`nodeExtractionCache.computeExtractionToolKey`](./nodeExtractionCache.ts.mdmd.md#symbol-computeextractiontoolkey)
+- [`nodeExtractionCache.createNodeExtractionCacheStore`](./nodeExtractionCache.ts.mdmd.md#symbol-createnodeextractioncachestore)
 <!-- LIVE-DOC:END Dependencies -->

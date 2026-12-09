@@ -112,6 +112,7 @@ export async function summarizeChange(task: SummaryTask, warn: (line: string) =>
     workspaceRoot: tree,
     config: configuration,
     keepAuthoredStaleDocs: false,
+    cache: false,
     logger: { info: () => undefined, warn, error: warn }
   });
   const failures = result.failed.map((failure) => ({ path: failure.sourcePath, reason: withoutTree(failure.reason, tree), error: failure.error }));

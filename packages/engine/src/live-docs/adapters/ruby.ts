@@ -1,5 +1,6 @@
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
+import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type {
@@ -14,7 +15,7 @@ import type {
   SymbolDocumentationParameter,
   TypeReference
 } from "../core";
-import type { LanguageAdapter } from "./index";
+import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { COMMENT_NODES, rangesOf, readTree, writtenOver } from "./treeSitter";
 
 interface PendingDocBlock {
@@ -56,6 +57,62 @@ const DATA_NODES: ReadonlySet<string> = new Set(["uninterpreted", "heredoc_body"
 /** What Ruby never runs: a comment, `#` or `=begin` … `=end`, the data after `__END__` and a heredoc's text. */
 const UNRUN_NODES: ReadonlySet<string> = new Set([...COMMENT_NODES, ...DATA_NODES]);
 
+interface RawRubyDependency {
+  kind: "require" | "mixin";
+  isRelative?: boolean;
+  specifier: string;
+}
+
+interface RubyFileFacts {
+  symbols: PublicSymbolEntry[];
+  rawDependencies: RawRubyDependency[];
+  hasMainGuard: boolean;
+}
+
+const rubyRunCache = new WeakMap<WorkspaceFileIndex, Map<string, Promise<RubyFileFacts>>>();
+
+async function extractRubyFacts(absolutePath: string, fileIndex: WorkspaceFileIndex | undefined): Promise<RubyFileFacts> {
+  const content = await readSourceText(absolutePath, fileIndex);
+  const { unrun, data } = await readTree("ruby", content, (root) => ({ unrun: rangesOf(root, UNRUN_NODES), data: rangesOf(root, DATA_NODES) }));
+  const code = writtenOver(content, unrun);
+  return {
+    symbols: extractSymbols(writtenOver(content, data)),
+    rawDependencies: extractRawDependencies(code),
+    hasMainGuard: hasMainGuard(code)
+  };
+}
+
+function getRubyFacts(
+  absolutePath: string,
+  workspaceRoot: string,
+  fileIndex: WorkspaceFileIndex | undefined
+): Promise<RubyFileFacts> {
+  const relativePath = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
+  const compute = (): Promise<RubyFileFacts> =>
+    fileIndex?.extractionCache
+      ? fileIndex.extractionCache.getOrExtract(relativePath, absolutePath, "ruby", () => extractRubyFacts(absolutePath, fileIndex))
+      : extractRubyFacts(absolutePath, fileIndex);
+
+  if (!fileIndex) {
+    return compute();
+  }
+  let perRun = rubyRunCache.get(fileIndex);
+  if (!perRun) {
+    perRun = new Map();
+    rubyRunCache.set(fileIndex, perRun);
+  }
+  let pending = perRun.get(relativePath);
+  if (!pending) {
+    const cacheMap = perRun;
+    pending = compute().catch((error) => {
+      cacheMap.delete(relativePath);
+      throw error;
+    });
+    perRun.set(relativePath, pending);
+  }
+  return pending;
+}
+
 /**
  * Language adapter for Ruby (`.rb`). Extracts classes, modules, methods, and `require`/`require_relative`
  * dependencies, and reports a file guarded by `__FILE__ == $0` as the program's entry. Its patterns run over lines;
@@ -69,12 +126,10 @@ export const rubyAdapter: LanguageAdapter = {
   id: "ruby-basic",
   extensions: [".rb"],
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
-    const content = await readSourceText(absolutePath, fileIndex);
-    const { unrun, data } = await readTree("ruby", content, (root) => ({ unrun: rangesOf(root, UNRUN_NODES), data: rangesOf(root, DATA_NODES) }));
-    const code = writtenOver(content, unrun);
-    const symbols = extractSymbols(writtenOver(content, data));
-    const dependencies = extractDependencies(code, absolutePath, workspaceRoot, fileIndex);
-    return hasMainGuard(code) ? { symbols, dependencies, program: {} } : { symbols, dependencies };
+    const facts = await getRubyFacts(absolutePath, workspaceRoot, fileIndex);
+    const dependencies = resolveRubyDependencies(facts.rawDependencies, absolutePath, workspaceRoot, fileIndex);
+    const symbols = [...facts.symbols];
+    return facts.hasMainGuard ? { symbols, dependencies, program: {} } : { symbols, dependencies };
   }
 };
 
@@ -258,24 +313,22 @@ function extractSymbols(content: string): PublicSymbolEntry[] {
   return entries;
 }
 
-function extractDependencies(content: string, absolutePath: string, workspaceRoot: string, files: ListedFiles | undefined): DependencyEntry[] {
-  const dependencies = new Map<string, DependencyEntry>();
+function extractRawDependencies(content: string): RawRubyDependency[] {
+  const dependencies = new Map<string, RawRubyDependency>();
   const lines = content.split(/\r?\n/);
-  const directory = path.dirname(absolutePath);
 
   for (const raw of lines) {
     const requireMatch = REQUIRE_PATTERN.exec(raw);
     REQUIRE_PATTERN.lastIndex = 0;
     if (requireMatch) {
       const [, , relativeKeyword, , specifier] = requireMatch;
-      const normalized = specifier;
-      const key = `require:${relativeKeyword ? "relative" : "absolute"}:${normalized}`;
+      const isRelative = Boolean(relativeKeyword);
+      const key = `require:${isRelative ? "relative" : "absolute"}:${specifier}`;
       if (!dependencies.has(key)) {
         dependencies.set(key, {
-          specifier: normalized,
-          resolvedPath: resolveRequirePath(directory, workspaceRoot, normalized, Boolean(relativeKeyword), files),
-          symbols: [],
-          kind: "import"
+          kind: "require",
+          ...(isRelative ? { isRelative: true } : {}),
+          specifier
         });
       }
       continue;
@@ -288,16 +341,32 @@ function extractDependencies(content: string, absolutePath: string, workspaceRoo
       const key = `mixin:${mixin}`;
       if (!dependencies.has(key)) {
         dependencies.set(key, {
-          specifier: mixin,
-          resolvedPath: undefined,
-          symbols: [],
-          kind: "import"
+          kind: "mixin",
+          specifier: mixin
         });
       }
     }
   }
 
-  return Array.from(dependencies.values()).sort((left, right) => compareText(left.specifier, right.specifier));
+  return Array.from(dependencies.values());
+}
+
+function resolveRubyDependencies(
+  rawDependencies: readonly RawRubyDependency[],
+  absolutePath: string,
+  workspaceRoot: string,
+  files: ListedFiles | undefined
+): DependencyEntry[] {
+  const directory = path.dirname(absolutePath);
+  const resolved: DependencyEntry[] = rawDependencies.map((entry) => ({
+    specifier: entry.specifier,
+    resolvedPath: entry.kind === "require"
+      ? resolveRequirePath(directory, workspaceRoot, entry.specifier, Boolean(entry.isRelative), files)
+      : undefined,
+    symbols: [],
+    kind: "import"
+  }));
+  return resolved.sort((left, right) => compareText(left.specifier, right.specifier));
 }
 
 /** Whether a top-level line of the code, its comments written over, is the guard that runs the file only as the program. */

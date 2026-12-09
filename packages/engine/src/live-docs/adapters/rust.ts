@@ -25,8 +25,9 @@
 import { rustSyntax } from "../../languages";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
+import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
-import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
+import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
@@ -562,11 +563,92 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
   factsRun = fileIndex;
 }
 
-async function fileFacts(absolutePath: string, reads: SourceReads | undefined): Promise<FileFacts> {
+interface PackedRustModuleFacts {
+  name?: string;
+  items: Array<[string, string]>;
+  declared: string[];
+  testDeclared: string[];
+  inline: PackedRustModuleFacts[];
+  uses: UseBinding[];
+  /** Each glob entry is either its exact index in `paths` (preserving reference identity for `globs.includes`) or raw segments. */
+  globs: Array<number | string[]>;
+  paths: string[][];
+  identifiers: string[];
+  imported: string[];
+}
+
+interface PackedRustFacts {
+  unreadLines: LineSpan[];
+  module: PackedRustModuleFacts;
+  declarations: Declared[];
+}
+
+function packRustModule(module: ModuleFacts): PackedRustModuleFacts {
+  return {
+    ...(module.name !== undefined ? { name: module.name } : {}),
+    items: Array.from(module.items.entries()),
+    declared: module.declared,
+    testDeclared: module.testDeclared,
+    inline: module.inline.map(packRustModule),
+    uses: module.uses,
+    globs: module.globs.map((glob) => {
+      const idx = module.paths.indexOf(glob);
+      return idx >= 0 ? idx : glob;
+    }),
+    paths: module.paths,
+    identifiers: Array.from(module.identifiers),
+    imported: Array.from(module.imported)
+  };
+}
+
+function unpackRustModule(packed: PackedRustModuleFacts): ModuleFacts {
+  const paths = packed.paths;
+  return {
+    ...(packed.name !== undefined ? { name: packed.name } : {}),
+    items: new Map(packed.items),
+    declared: packed.declared,
+    testDeclared: packed.testDeclared,
+    inline: packed.inline.map(unpackRustModule),
+    uses: packed.uses,
+    globs: packed.globs.map((item) => (typeof item === "number" ? paths[item] : item)),
+    paths,
+    identifiers: new Set(packed.identifiers),
+    imported: new Set(packed.imported)
+  };
+}
+
+const RUST_FACTS_CODEC: FactCodec<FileFacts> = {
+  pack: (facts): PackedRustFacts => ({
+    unreadLines: facts.unreadLines,
+    module: packRustModule(facts.module),
+    declarations: facts.declarations
+  }),
+  unpack: (raw): FileFacts => {
+    const packed = raw as PackedRustFacts;
+    return {
+      unreadLines: packed.unreadLines,
+      module: unpackRustModule(packed.module),
+      declarations: packed.declarations
+    };
+  }
+};
+
+async function fileFacts(absolutePath: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<FileFacts> {
   const cached = factsCache.get(absolutePath);
   if (cached) return cached;
-  const content = await readSourceText(absolutePath, reads);
-  const facts   = await readTree("rust", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
+  const extract = async (): Promise<FileFacts> => {
+    const content = await readSourceText(absolutePath, fileIndex);
+    return readTree("rust", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
+  };
+  const facts = fileIndex?.extractionCache
+    ? await fileIndex.extractionCache.getOrExtract(
+        normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)),
+        absolutePath,
+        "rust",
+        extract,
+        RUST_FACTS_CODEC
+      )
+    : await extract();
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -682,7 +764,7 @@ async function buildModuleTable(workspaceRoot: string, fileIndex: WorkspaceFileI
   const factsOf = async (file: string): Promise<FileFacts | undefined> => {
     if (known.has(file)) return known.get(file);
     try {
-      const facts = await fileFacts(path.join(workspaceRoot, file), fileIndex);
+      const facts = await fileFacts(path.join(workspaceRoot, file), workspaceRoot, fileIndex);
       known.set(file, facts);
       return facts;
     } catch (error) {
@@ -916,7 +998,7 @@ export const rustAdapter: LanguageAdapter = {
   extensions: [".rs"],
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
-    const facts    = await fileFacts(absolutePath, fileIndex);
+    const facts    = await fileFacts(absolutePath, workspaceRoot, fileIndex);
     const table    = await moduleTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const result: SourceAnalysisResult = {

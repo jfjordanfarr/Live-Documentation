@@ -34,6 +34,7 @@
 import { cSyntax } from "../../languages";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
+import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
 import { folderChildren, type ListedFiles } from "../../tooling/workspaceProbes";
@@ -617,14 +618,37 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
   factsRun = fileIndex;
 }
 
+type PackedCFacts = Omit<FileFacts, "identifiers"> & { identifiers: string[] };
+
+const C_FACTS_CODEC: FactCodec<FileFacts> = {
+  pack: (facts): PackedCFacts => ({ ...facts, identifiers: Array.from(facts.identifiers) }),
+  unpack: (raw): FileFacts => {
+    const packed = raw as PackedCFacts;
+    return { ...packed, identifiers: new Set(packed.identifiers) };
+  }
+};
+
 async function extractFacts(content: string, absolutePath: string): Promise<FileFacts> {
   return readTree("cpp", content, (root) => ({ ...new FileExtractor(isCppFile(absolutePath)).extract(root), unreadLines: unreadLines(root) }));
 }
 
-async function fileFacts(absolutePath: string, reads: (SourceReads & ListedFiles) | undefined): Promise<FileFacts> {
+async function fileFacts(
+  absolutePath: string,
+  workspaceRoot: string,
+  reads: (SourceReads & ListedFiles & Partial<Pick<WorkspaceFileIndex, "extractionCache">>) | undefined
+): Promise<FileFacts> {
   const cached = factsCache.get(absolutePath);
   if (cached) return cached;
-  const facts = await extractFacts(await readSourceText(absolutePath, reads), absolutePath);
+  const extract = async (): Promise<FileFacts> => extractFacts(await readSourceText(absolutePath, reads), absolutePath);
+  const facts = reads?.extractionCache
+    ? await reads.extractionCache.getOrExtract(
+        normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)),
+        absolutePath,
+        isCppFile(absolutePath) ? "cpp" : "c",
+        extract,
+        C_FACTS_CODEC
+      )
+    : await extract();
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -760,10 +784,15 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
 }
 
 /** The names the file uses that the header declares at file scope. */
-async function usedNames(facts: FileFacts, headerPath: string, reads: (SourceReads & ListedFiles) | undefined): Promise<string[]> {
+async function usedNames(
+  facts: FileFacts,
+  headerPath: string,
+  workspaceRoot: string,
+  reads: (SourceReads & ListedFiles & Partial<Pick<WorkspaceFileIndex, "extractionCache">>) | undefined
+): Promise<string[]> {
   let header: FileFacts;
   try {
-    header = await fileFacts(headerPath, reads);
+    header = await fileFacts(headerPath, workspaceRoot, reads);
   } catch (error) {
     throwIfMachineFailure(error);
     return [];
@@ -775,7 +804,13 @@ async function usedNames(facts: FileFacts, headerPath: string, reads: (SourceRea
   return Array.from(names).sort();
 }
 
-async function toDependencies(facts: FileFacts, absolutePath: string, workspaceRoot: string, strategy: IncludeStrategy, reads: (SourceReads & ListedFiles) | undefined): Promise<DependencyEntry[]> {
+async function toDependencies(
+  facts: FileFacts,
+  absolutePath: string,
+  workspaceRoot: string,
+  strategy: IncludeStrategy,
+  reads: (SourceReads & ListedFiles & Partial<Pick<WorkspaceFileIndex, "extractionCache">>) | undefined
+): Promise<DependencyEntry[]> {
   const dependencies = new Map<string, DependencyEntry>();
   for (const include of facts.includes) {
     const resolvedPath = include.system
@@ -786,11 +821,29 @@ async function toDependencies(facts: FileFacts, absolutePath: string, workspaceR
     dependencies.set(key, {
       specifier: include.specifier,
       resolvedPath,
-      symbols: resolvedPath ? await usedNames(facts, path.join(workspaceRoot, resolvedPath), reads) : [],
+      symbols: resolvedPath ? await usedNames(facts, path.join(workspaceRoot, resolvedPath), workspaceRoot, reads) : [],
       kind: "import"
     });
   }
   return Array.from(dependencies.values()).sort((left, right) => compareText(left.specifier, right.specifier));
+}
+
+async function analyzeCFacts(
+  facts: FileFacts,
+  absolutePath: string,
+  workspaceRoot: string,
+  strategy: IncludeStrategy,
+  fileIndex: (SourceReads & ListedFiles & Partial<Pick<WorkspaceFileIndex, "extractionCache">>) | undefined
+): Promise<SourceAnalysisResult> {
+  const result: SourceAnalysisResult = {
+    symbols: toSymbols(facts),
+    dependencies: await toDependencies(facts, absolutePath, workspaceRoot, strategy, fileIndex)
+  };
+  if (facts.program && PROGRAM_FILE_EXTENSIONS.has(path.extname(absolutePath).toLowerCase())) {
+    result.program = facts.program;
+  }
+  if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
+  return result;
 }
 
 /**
@@ -800,15 +853,7 @@ async function toDependencies(facts: FileFacts, absolutePath: string, workspaceR
 export async function analyzeCSource(options: { content: string; absolutePath: string; workspaceRoot: string; strategy?: IncludeStrategy; fileIndex?: SourceReads & ListedFiles }): Promise<SourceAnalysisResult> {
   const strategy = options.strategy ?? DEFAULT_INCLUDE_STRATEGY;
   const facts = await extractFacts(options.content, options.absolutePath);
-  const result: SourceAnalysisResult = {
-    symbols: toSymbols(facts),
-    dependencies: await toDependencies(facts, options.absolutePath, options.workspaceRoot, strategy, options.fileIndex)
-  };
-  if (facts.program && PROGRAM_FILE_EXTENSIONS.has(path.extname(options.absolutePath).toLowerCase())) {
-    result.program = facts.program;
-  }
-  if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
-  return result;
+  return analyzeCFacts(facts, options.absolutePath, options.workspaceRoot, strategy, options.fileIndex);
 }
 
 /** Language adapter for C and C++: tree-sitter symbols, `#include` dependencies with the names used from each header, and the program entry. */
@@ -817,7 +862,7 @@ export const cAdapter: LanguageAdapter = {
   extensions: cSyntax.extensions,
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
-    const content = await readSourceText(absolutePath, fileIndex);
-    return analyzeCSource({ content, absolutePath, workspaceRoot, fileIndex });
+    const facts = await fileFacts(absolutePath, workspaceRoot, fileIndex);
+    return analyzeCFacts(facts, absolutePath, workspaceRoot, DEFAULT_INCLUDE_STRATEGY, fileIndex);
   }
 };

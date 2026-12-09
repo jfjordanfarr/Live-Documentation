@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.dependencies.ts`
-- File Bytes: 10144
-- Generated At: 2026-12-08T20:42:21.267Z
+- File Bytes: 11834
+- Generated At: 2026-12-09T00:01:19.638Z
 
 ## Authored
 ### Purpose
@@ -58,9 +58,32 @@ A workspace file that declares the named type.
 ##### `TypeResolver` — Summary
 Resolves a simple or qualified type name to the workspace files that declare it.
 
+#### `DynamicFileFacts` {#symbol-dynamicfilefacts}
+- Type: interface
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L47)
+
+##### `DynamicFileFacts` — Summary
+Per-file configuration, reflection and Hangfire names read from one C# file's comment-stripped text.
+
+#### `extractDynamicFacts` {#symbol-extractdynamicfacts}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L55)
+- Returns: [`DynamicFileFacts`](#symbol-dynamicfilefacts)
+
+##### `extractDynamicFacts` — Summary
+Extracts the pure per-file dynamic dependency candidates from comment-stripped C# text.
+
+#### `resolveDynamicDependencies` {#symbol-resolvedynamicdependencies}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L69)
+- Returns: [`DependencyEntry`](../coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
+
+##### `resolveDynamicDependencies` — Summary
+Resolves pre-extracted dynamic dependency facts against the current workspace files and type table.
+
 #### `extractDynamicDependencies` {#symbol-extractdynamicdependencies}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L47)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L107)
 - Returns: [`DependencyEntry`](../coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
 
 ##### `extractDynamicDependencies` — Summary
@@ -68,49 +91,49 @@ Extracts the configuration, reflection and Hangfire dependencies of one C# file.
 
 #### `collectQualifiedTypeLiterals` {#symbol-collectqualifiedtypeliterals}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L92)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L130)
 
 ##### `collectQualifiedTypeLiterals` — Summary
 Type names qualified by their assembly in string literals (`"DotNetNuke.Common.Globals, DotNetNuke"`), written as `Name, Assembly`.
 
 #### `collectConfigKeys` {#symbol-collectconfigkeys}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L99)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L137)
 
 ##### `collectConfigKeys` — Summary
 Collects the first capture group of every match.
 
 #### `collectConfigurationIndexerKeys` {#symbol-collectconfigurationindexerkeys}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L111)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L149)
 
 ##### `collectConfigurationIndexerKeys` — Summary
 Keys read through an `IConfiguration` indexer, recognised by an identifier containing "config".
 
 #### `collectTypeNameLiterals` {#symbol-collecttypenameliterals}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L124)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L162)
 
 ##### `collectTypeNameLiterals` — Summary
 Dotted, capitalised names inside string literals, the shape of a type name passed to reflection.
 
 #### `collectHangfireTargets` {#symbol-collecthangfiretargets}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L141)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L179)
 
 ##### `collectHangfireTargets` — Summary
 Job types named in `BackgroundJob.Enqueue<T>`, `RecurringJob.AddOrUpdate<T>` and their instance forms.
 
 #### `collectTypeIdentifiers` {#symbol-collecttypeidentifiers}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L170)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L208)
 
 ##### `collectTypeIdentifiers` — Summary
 Variable identifiers declared with the given type name.
 
 #### `locateNearestFile` {#symbol-locatenearestfile}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L188)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L226)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `locateNearestFile` — Summary
@@ -122,7 +145,7 @@ there is no answer: Windows could not hold both, and neither is chosen.
 
 #### `resolveReflectionTargets` {#symbol-resolvereflectiontargets}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L202)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L240)
 - Returns: [`DependencyEntry`](../coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
 - Parameters: `resolveType`: [`TypeResolver`](#symbol-typeresolver)
 

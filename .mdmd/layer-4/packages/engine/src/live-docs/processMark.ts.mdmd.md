@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/processMark.ts`
-- File Bytes: 8902
-- Generated At: 2026-12-08T20:42:22.350Z
+- File Bytes: 9269
+- Generated At: 2026-12-09T00:01:19.884Z
 
 ## Authored
 ### Purpose
@@ -101,15 +101,23 @@ Why a process is marked: a file beyond {@link READING_DEPTH} or {@link TREE_DEPT
 
 #### `markProcess` {#symbol-markprocess}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L73)
+- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L74)
 - Parameters: `reason`: [`ProcessMark`](#symbol-processmark)
 
 ##### `markProcess` — Summary
 Marks the process: what it derives from now on may depend on its past.
 
+#### `processMarkCount` {#symbol-processmarkcount}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L80)
+- Parameters: `reason`: [`ProcessMark`](#symbol-processmark)
+
+##### `processMarkCount` — Summary
+How many times `markProcess(reason)` has been called in this process (used to detect per-file triggers even after an earlier file marked the process).
+
 #### `processMarks` {#symbol-processmarks}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L78)
+- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L85)
 - Returns: [`ProcessMark`](#symbol-processmark)[]
 
 ##### `processMarks` — Summary
@@ -117,7 +125,7 @@ Every reason the process was marked for, in a fixed order; none when it was not.
 
 #### `machineFailure` {#symbol-machinefailure}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L89)
+- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L96)
 
 ##### `machineFailure` — Summary
 Whether a failure is the machine's rather than the file's: a system call that failed ({@link failedCall}) for a cause
@@ -128,7 +136,7 @@ that swallows a failure to read a file lets this kind through (`throwIfMachineFa
 
 #### `failedCall` {#symbol-failedcall}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L99)
+- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L106)
 
 ##### `failedCall` — Summary
 The code of the failed system call an error is, or wraps: the first error along its chain of causes (`cause`, as a
@@ -137,7 +145,7 @@ library that wraps a failure in an error of its own keeps it) that names its `sy
 
 #### `nestingBeyondDepth` {#symbol-nestingbeyonddepth}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L117)
+- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L124)
 - Parameters: `root`: `T`; `node`: `T`
 
 ##### `nestingBeyondDepth` — Summary
@@ -150,7 +158,7 @@ value built without the stack, by `JSON.parse` (a fresh node read an array neste
 
 #### `jsonChildren` {#symbol-jsonchildren}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L136)
+- Source: [source](../../../../../../packages/engine/src/live-docs/processMark.ts#L143)
 
 ##### `jsonChildren` — Summary
 The values a parsed JSON value holds: an array's items, an object's values, nothing of a scalar.

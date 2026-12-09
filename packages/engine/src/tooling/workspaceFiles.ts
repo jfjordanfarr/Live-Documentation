@@ -22,6 +22,7 @@
  *
  * @module
  */
+import type { ExtractionCacheStore } from "./extractionCache";
 import { decodeSourceText, unmarkedUtf16, type SourceTextReading } from "./sourceText";
 
 /** A folder's immediate entries, by name, sorted: its files (links to files included), its real subfolders, and any links to folders. */
@@ -181,6 +182,8 @@ export interface FileHost {
   head(absolutePath: string, bytes: number): Promise<Uint8Array>;
   /** A file's size in bytes, without reading its contents. Optional so minimal hosts may omit it. */
   size?(absolutePath: string): Promise<number>;
+  /** A file's raw size in bytes and modification time (ms since epoch), without reading its contents. Optional so minimal hosts may omit it. */
+  stat?(absolutePath: string): Promise<{ size: number; mtimeMs: number }>;
   /** A folder's immediate files and subfolders, sorted by name. A failure is thrown as the host met it. */
   entries(absoluteFolder: string): Promise<FolderEntries>;
   /** Optional provider of tree-sitter runtime and grammar bytes. */
@@ -191,12 +194,27 @@ export interface FileHost {
   scansAbove?: ScansAboveFn;
   /** Optional output sink for generated Live Docs and the derived graph index. */
   output?: OutputSink;
+  /** Optional persistent per-file extraction cache store. */
+  cache?: ExtractionCacheStore;
+}
+
+/** Scalar reading metadata for one file read whole through {@link WorkspaceReads}. */
+export interface SourceReadingMeta {
+  binary: boolean;
+  fileBytes: number;
+  rawSize: number;
+  encoding: SourceTextReading["encoding"];
+  unreadReason?: string;
+  /** SHA-256 hex digest over the raw file bytes when `hashBytes` was configured on {@link workspaceReads}. */
+  contentHash?: string;
 }
 
 /** A run's reads: each file read once through the host, decoded once, and kept for the run. */
 export interface WorkspaceReads {
   /** A file's text as the one reading step reads it, or why it was not read as text. */
   readingOf(absolutePath: string): Promise<SourceTextReading>;
+  /** Scalar metadata (binary test, canonical `fileBytes`, raw size, encoding, optional content hash) from the one whole read of a file. */
+  readingMetaOf?(absolutePath: string): Promise<SourceReadingMeta>;
   /** Whether a file is binary, by the run's test of its first bytes: from its whole read when it was read whole. */
   isBinary(absolutePath: string): Promise<boolean>;
   /**
@@ -218,13 +236,17 @@ export interface BinaryTest {
 export interface ReadsWatch {
   /** Called when a file is first asked for whole in the run: its text is being taken in. */
   onFirstRead?: (absolutePath: string) => void;
+  /** Optional SHA-256 hex hasher invoked once per whole read (raw bytes are never retained in memory). */
+  hashBytes?: (bytes: Uint8Array) => string;
 }
 
-/** What one whole read of a file kept: its reading, whether its first bytes are binary, and its canonical byte length. */
+/** What one whole read of a file kept: its reading, whether its first bytes are binary, its canonical and raw byte lengths, and optional content hash. */
 interface Kept {
   reading: SourceTextReading;
   binary: boolean;
   size: number;
+  rawSize: number;
+  contentHash?: string;
 }
 
 /**
@@ -328,7 +350,7 @@ export function canonicalTextBytes(bytes: Uint8Array, sniffBytes: number): numbe
  * the head of, for the one question the generator asks of them: 56 MB of 243 live at the end of a scan of 8,230 files of
  * WebsitePanel (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`).
  */
-export function workspaceReads(host: Pick<FileHost, "read" | "head" | "size">, test: BinaryTest, watch: ReadsWatch = {}): WorkspaceReads {
+export function workspaceReads(host: Pick<FileHost, "read" | "head" | "size" | "stat">, test: BinaryTest, watch: ReadsWatch = {}): WorkspaceReads {
   const whole = new Map<string, Promise<Kept>>();
   const tested = new Map<string, Promise<HeadProbe>>();
   const sized = new Map<string, Promise<number>>();
@@ -338,10 +360,13 @@ export function workspaceReads(host: Pick<FileHost, "read" | "head" | "size">, t
       watch.onFirstRead?.(absolutePath);
       kept = host.read(absolutePath).then((bytes) => {
         const binary = test.isBinary(bytes.subarray(0, test.bytes));
+        const contentHash = watch.hashBytes ? watch.hashBytes(bytes) : undefined;
         return {
           reading: decodeSourceText(bytes),
           binary,
-          size: binary ? bytes.byteLength : canonicalTextBytes(bytes, test.bytes)
+          size: binary ? bytes.byteLength : canonicalTextBytes(bytes, test.bytes),
+          rawSize: bytes.byteLength,
+          ...(contentHash !== undefined ? { contentHash } : {})
         };
       });
       const reading = kept;
@@ -372,19 +397,35 @@ export function workspaceReads(host: Pick<FileHost, "read" | "head" | "size">, t
     }
     return probe;
   };
+  const rawSizeOf = host.size
+    ? (absolutePath: string) => host.size!(absolutePath)
+    : host.stat
+      ? async (absolutePath: string) => (await host.stat!(absolutePath)).size
+      : undefined;
   return {
     readingOf: async (absolutePath) => (await readWhole(absolutePath)).reading,
+    readingMetaOf: async (absolutePath) => {
+      const kept = await readWhole(absolutePath);
+      return {
+        binary: kept.binary,
+        fileBytes: kept.size,
+        rawSize: kept.rawSize,
+        encoding: kept.reading.encoding,
+        ...(kept.reading.encoding === "unread" ? { unreadReason: kept.reading.reason } : {}),
+        ...(kept.contentHash !== undefined ? { contentHash: kept.contentHash } : {})
+      };
+    },
     isBinary: async (absolutePath) => {
       if (whole.has(absolutePath)) return (await readWhole(absolutePath)).binary;
       return (await probeHead(absolutePath)).binary;
     },
     sizeOf: async (absolutePath) => {
       if (whole.has(absolutePath)) return (await readWhole(absolutePath)).size;
-      if (!host.size) return undefined;
+      if (!rawSizeOf) return undefined;
       let known = sized.get(absolutePath);
       if (known === undefined) {
         known = (async () => {
-          const rawSize = await host.size!(absolutePath);
+          const rawSize = await rawSizeOf(absolutePath);
           if (rawSize === 0) return 0;
           const probe = await probeHead(absolutePath);
           if (probe.binary) return rawSize;

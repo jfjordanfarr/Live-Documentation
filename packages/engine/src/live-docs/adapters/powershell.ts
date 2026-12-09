@@ -103,6 +103,7 @@ import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../config/liveDocumentatio
 import { powershellSyntax } from "../../languages";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
+import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { resolveArchetype } from "../archetype";
@@ -1915,7 +1916,68 @@ interface DataFacts {
   exports:    string[];
 }
 
-type TableEntry = { kind: "script"; hash: string; facts: FileFacts } | { kind: "data"; hash: string; facts: DataFacts };
+interface PackedCommentHelp {
+  synopsis?:    string;
+  description?: string;
+  parameters:   Array<[string, string]>;
+}
+
+interface PackedFunctionFact extends Omit<FunctionFact, "help"> {
+  help?: PackedCommentHelp;
+}
+
+interface PackedPowerShellFacts extends Omit<FileFacts, "functions" | "dotSources" | "moduleImports" | "usingModules"> {
+  functions:     PackedFunctionFact[];
+  dotSources:    Array<string | null>;
+  moduleImports: Array<string | null>;
+  usingModules:  Array<string | null>;
+}
+
+const PS_FACTS_CODEC: FactCodec<FileFacts> = {
+  pack(facts: FileFacts): PackedPowerShellFacts {
+    return {
+      ...facts,
+      functions: facts.functions.map(({ help, ...rest }): PackedFunctionFact => ({
+        ...rest,
+        ...(help !== undefined
+          ? {
+              help: {
+                ...(help.synopsis !== undefined ? { synopsis: help.synopsis } : {}),
+                ...(help.description !== undefined ? { description: help.description } : {}),
+                parameters: Array.from(help.parameters.entries())
+              }
+            }
+          : {})
+      })),
+      dotSources: facts.dotSources.map((w) => w ?? null),
+      moduleImports: facts.moduleImports.map((w) => w ?? null),
+      usingModules: facts.usingModules.map((w) => w ?? null)
+    };
+  },
+  unpack(raw: unknown): FileFacts {
+    const packed = raw as PackedPowerShellFacts;
+    return {
+      ...packed,
+      functions: packed.functions.map(({ help, ...rest }): FunctionFact => ({
+        ...rest,
+        ...(help !== undefined
+          ? {
+              help: {
+                ...(help.synopsis !== undefined ? { synopsis: help.synopsis } : {}),
+                ...(help.description !== undefined ? { description: help.description } : {}),
+                parameters: new Map(help.parameters)
+              }
+            }
+          : {})
+      })),
+      dotSources: packed.dotSources.map((w) => (w === null ? undefined : w)),
+      moduleImports: packed.moduleImports.map((w) => (w === null ? undefined : w)),
+      usingModules: packed.usingModules.map((w) => (w === null ? undefined : w))
+    };
+  }
+};
+
+type TableEntry = { kind: "script"; hash?: string; facts: FileFacts } | { kind: "data"; hash?: string; facts: DataFacts };
 
 /**
  * Every PowerShell file of a workspace, read once: its facts, which the
@@ -1963,10 +2025,34 @@ async function buildWorkspace(workspaceRoot: string, files: WorkspaceFileIndex):
     const extension = path.posix.extname(file).toLowerCase();
     if (!extensions.has(extension)) continue;
     try {
-      const content = await readSourceText(path.join(workspaceRoot, file), files);
-      workspace.entries.set(file, extension === ".psd1"
-        ? { kind: "data", hash: digest(content), facts: await extractDataFacts(content) }
-        : { kind: "script", hash: digest(content), facts: await extractFacts(content) });
+      const absolutePath = path.join(workspaceRoot, file);
+      const cache = files.extractionCache;
+      if (extension === ".psd1") {
+        if (cache) {
+          const facts = await cache.getOrExtract(
+            file,
+            absolutePath,
+            "powershell-data",
+            async () => extractDataFacts(await readSourceText(absolutePath, files))
+          );
+          workspace.entries.set(file, { kind: "data", facts });
+        } else {
+          const content = await readSourceText(absolutePath, files);
+          workspace.entries.set(file, { kind: "data", hash: digest(content), facts: await extractDataFacts(content) });
+        }
+      } else if (cache) {
+        const facts = await cache.getOrExtract(
+          file,
+          absolutePath,
+          "powershell",
+          async () => extractFacts(await readSourceText(absolutePath, files)),
+          PS_FACTS_CODEC
+        );
+        workspace.entries.set(file, { kind: "script", facts });
+      } else {
+        const content = await readSourceText(absolutePath, files);
+        workspace.entries.set(file, { kind: "script", hash: digest(content), facts: await extractFacts(content) });
+      }
     } catch (error) {
       // A failure of the machine's is thrown on, to the generator's catch, which names it. A file that cannot be read
       // or parsed for a cause of its own defines and loads nothing here; its own analysis reports what it can.
@@ -2238,6 +2324,26 @@ function analyzeDataFile(facts: DataFacts, sourcePath: string, files: WorkspaceF
 // The adapter
 // ---------------------------------------------------------------------------
 
+function analyzeEntry(
+  entry: TableEntry,
+  sourcePath: string,
+  extension: string,
+  fileIndex: WorkspaceFileIndex | undefined,
+  workspace: Workspace | undefined,
+  symbolIndex: WorkspaceSymbolIndex | undefined
+): SourceAnalysisResult {
+  if (entry.kind === "data") return analyzeDataFile(entry.facts, sourcePath, fileIndex, workspace);
+  const facts = entry.facts;
+  const { dependencies, notices } = toDependencies(facts, sourcePath, fileIndex, workspace);
+  dependencies.push(...sqlDependencies(facts, sourcePath, symbolIndex, notices));
+  const result: SourceAnalysisResult = { symbols: toSymbols(facts), dependencies };
+  if (notices.length > 0) result.notices = notices;
+  // A script is what PowerShell runs, so a `.ps1` is the program's entry unless running it would do nothing: a library, there to be dot-sourced. A module is not.
+  if (extension === ".ps1" && !facts.library) result.program = {};
+  if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
+  return result;
+}
+
 /**
  * Analyzes one PowerShell file from its text, without the generator: a
  * script's or module's published functions, classes and enums, its
@@ -2250,16 +2356,7 @@ export async function analyzePowerShellSource(options: { content: string; absolu
   const extension  = path.extname(options.absolutePath).toLowerCase();
   const workspace  = options.fileIndex ? await workspaceOf(options.workspaceRoot, options.fileIndex) : undefined;
   const entry      = await admit(workspace, sourcePath, extension, options.content);
-  if (entry.kind === "data") return analyzeDataFile(entry.facts, sourcePath, options.fileIndex, workspace);
-  const facts  = entry.facts;
-  const { dependencies, notices } = toDependencies(facts, sourcePath, options.fileIndex, workspace);
-  dependencies.push(...sqlDependencies(facts, sourcePath, options.symbolIndex, notices));
-  const result: SourceAnalysisResult = { symbols: toSymbols(facts), dependencies };
-  if (notices.length > 0) result.notices = notices;
-  // A script is what PowerShell runs, so a `.ps1` is the program's entry unless running it would do nothing: a library, there to be dot-sourced. A module is not.
-  if (extension === ".ps1" && !facts.library) result.program = {};
-  if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
-  return result;
+  return analyzeEntry(entry, sourcePath, extension, options.fileIndex, workspace, options.symbolIndex);
 }
 
 /**
@@ -2304,7 +2401,7 @@ function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: Work
 async function admit(workspace: Workspace | undefined, sourcePath: string, extension: string, content: string): Promise<TableEntry> {
   const hash  = digest(content);
   const known = workspace?.entries.get(sourcePath);
-  if (known?.hash === hash) return known;
+  if (known?.hash !== undefined && known.hash === hash) return known;
   const entry: TableEntry = extension === ".psd1"
     ? { kind: "data", hash, facts: await extractDataFacts(content) }
     : { kind: "script", hash, facts: await extractFacts(content) };
@@ -2325,6 +2422,15 @@ export const powershellAdapter: LanguageAdapter = {
   id: "powershell-basic",
   extensions: powershellSyntax.extensions,
   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
+    if (fileIndex) {
+      const sourcePath = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
+      const extension  = path.extname(absolutePath).toLowerCase();
+      const workspace  = await workspaceOf(workspaceRoot, fileIndex);
+      const known      = workspace.entries.get(sourcePath);
+      if (known) {
+        return analyzeEntry(known, sourcePath, extension, fileIndex, workspace, symbolIndex);
+      }
+    }
     const content = await readSourceText(absolutePath, fileIndex);
     return analyzePowerShellSource({ content, absolutePath, workspaceRoot, fileIndex, symbolIndex });
   }

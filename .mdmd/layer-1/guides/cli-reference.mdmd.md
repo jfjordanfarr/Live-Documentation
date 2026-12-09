@@ -73,6 +73,8 @@ npm run live-docs:generate -- --workspace <folder> --leave-out .live-docs-leave-
 | `--dry-run` | Report differences without writing files (exits `0`) |
 | `--check` | Report differences without writing files and exit `1` on drift |
 | `--changed` | Regenerate only Git-modified source files using full workspace context (requires Git) |
+| `--cache <file>` | Read and write the local per-file extraction cache at `<file>` (useful with `--stored-form-only` outside the scanned folder) |
+| `--no-cache` | Ignore and do not write the local per-file extraction cache at `<root>/cache/` |
 | `--verbose` | After each reader notice summary, list the affected subjects |
 | `-v, --version` | Print the generator's version |
 
@@ -82,6 +84,7 @@ npm run live-docs:generate -- --workspace <folder> --leave-out .live-docs-leave-
 - **Inside a Git repository (without `--leave-out`):** Git's own ignore verdict (`git ls-files --others --ignored --exclude-standard --directory`) governs every file, including nested `.gitignore`, sparse-checkout excludes, `.git/info/exclude`, and global excludes; tracked files are never left out. Submodules and nested Git repositories are judged by their own Git instance. Symlinked directories and repositories whose Git refuses to answer fall back to that folder's own `.gitignore` with a warning.
 - **Outside a Git repository:** only the folder's root `.gitignore` and `exclude` apply, while nested folders containing `.git` are still asked directly.
 - **Unreadable folders:** skipped if ignored by Git or fully covered by `exclude`; otherwise the run stops and names the folder, OS error, and remediation options.
+- **Per-file extraction cache:** scans persist pure per-file syntax facts and reading metadata in `<root>/cache/extraction-v1.json` (self-ignored via `<root>/cache/.gitignore`, never committed, and never written during `--dry-run`, `--check`, or `--no-cache`). Cross-file resolution always runs fresh across the whole current workspace, and entries are invalidated automatically by tool fingerprint, file size/mtime (with a 2-second racy-mtime guard), and SHA-256 content hash without requiring Git.
 
 **End-of-run coverage report:**
 

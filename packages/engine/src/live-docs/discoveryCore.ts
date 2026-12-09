@@ -12,13 +12,11 @@
  * @module
  */
 
-import ts from "typescript";
-
 import type { LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import path from "../tooling/enginePath";
 import { fromGitignores, leaveOut, type LeaveOut, type LeaveOutInput } from "../tooling/leaveOut";
 import { normalizeWorkspacePath } from "../tooling/pathUtils";
-import { decodeSourceText, readSourceText, throwIfMachineFailure } from "../tooling/sourceText";
+import { decodeSourceText, throwIfMachineFailure } from "../tooling/sourceText";
 import type { FileHost, GitIgnoreAnswer, GitIgnores, GitUnanswered, WorkspaceReads } from "../tooling/workspaceFiles";
 import { walkWorkspace, type UnreadableFolder, type WalkedFile } from "../tooling/workspaceWalk";
 import { analyzeWithLanguageAdapters, type WorkspaceFileIndex } from "./adapters";
@@ -36,8 +34,8 @@ import type {
   WorkspaceSymbolIndex,
   WorkspaceTestIndex
 } from "./coreTypes";
-import { collectDependencies, augmentWithReExportedSymbols } from "./dependencies";
-import { inferScriptKind, collectExportedSymbols } from "./symbolExtraction";
+import { augmentWithReExportedSymbols } from "./dependencies";
+import { getTsFileFacts, resolveTsDependencies } from "./tsFileFacts";
 
 // ============================================================================
 // Discovery Options
@@ -197,7 +195,7 @@ interface GeneratedOutputs {
 }
 
 /**
- * The generated output folders (`<docsRoot>/<baseLayer>`, `<docsRoot>/history`) and index file
+ * The generated output folders (`<docsRoot>/<baseLayer>`, `<docsRoot>/history`, `<docsRoot>/cache`) and index file
  * (`<docsRoot>/index.json`) inside the workspace, excluding only generated outputs so hand-authored
  * Markdown files in sibling layers (such as `.mdmd/layer-1..3/`) are discovered as first-class documents.
  */
@@ -208,9 +206,10 @@ function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConf
   }
   const baseLayer = normalizeWorkspacePath(path.join(docsRoot, config.baseLayer));
   const historyDir = normalizeWorkspacePath(path.join(docsRoot, "history"));
+  const cacheDir = normalizeWorkspacePath(path.join(docsRoot, "cache"));
   const indexFile = normalizeWorkspacePath(path.join(docsRoot, "index.json"));
   return {
-    folders: [...new Set([baseLayer, historyDir])],
+    folders: [...new Set([baseLayer, historyDir, cacheDir])],
     files: [indexFile]
   };
 }
@@ -609,21 +608,13 @@ export async function buildWorkspaceIndexes(options: {
     try {
       const ext = path.extname(absolutePath).toLowerCase();
 
-      // Process JavaScript/TypeScript files with the built-in TypeScript parser
+      // Process JavaScript/TypeScript files with the built-in TypeScript parser (single cached per-file pass)
       if (SUPPORTED_SCRIPT_EXTENSIONS.has(ext)) {
-        const content = await readSourceText(absolutePath, options.fileIndex);
-        const scriptKind = inferScriptKind(ext);
-        const sourceFile = ts.createSourceFile(
-          absolutePath,
-          content,
-          ts.ScriptTarget.Latest,
-          true,
-          scriptKind
-        );
-        symbols = collectExportedSymbols(sourceFile);
+        const facts = await getTsFileFacts(absolutePath, options.workspaceRoot, options.fileIndex);
+        symbols = facts.symbols;
         // Preserve providers named by export syntax; bare star exports also publish the peer resolver's anchors.
-        if (sourceFile.statements.some((statement) => ts.isExportDeclaration(statement) && statement.moduleSpecifier)) {
-          exportDependencies = (await collectDependencies({ sourceFile, absolutePath, workspaceRoot: options.workspaceRoot, files: options.fileIndex }))
+        if (facts.hasExportWithSpecifier) {
+          exportDependencies = (await resolveTsDependencies(facts.rawDependencies, absolutePath, options.workspaceRoot, options.fileIndex))
             .filter(dependency => dependency.kind === "export");
           if (exportDependencies.some(dependency => dependency.reExportAll)) {
             ({ reExports } = await augmentWithReExportedSymbols({
@@ -631,7 +622,8 @@ export async function buildWorkspaceIndexes(options: {
               workspaceRoot: options.workspaceRoot,
               dependencies: exportDependencies,
               existingSymbols: symbols,
-              reads: options.fileIndex
+              reads: options.fileIndex,
+              factsOf: (target) => getTsFileFacts(target, options.workspaceRoot, options.fileIndex)
             }));
           }
         }

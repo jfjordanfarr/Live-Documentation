@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/dom.ts`
-- File Bytes: 8900
-- Generated At: 2026-12-07T05:04:51.783Z
+- File Bytes: 9476
+- Generated At: 2026-12-09T00:01:19.816Z
 
 ## Authored
 ### Purpose
@@ -35,6 +35,23 @@ the script's syntax tree and the ids from the markup with its comments
 written over, so that neither is read inside a comment (the comment guard
 of 2026-11-21, `commentGuard.test.ts`; until then both were patterns over
 the raw text).
+
+#### `resolveDomDependenciesFromSelectors` {#symbol-resolvedomdependenciesfromselectors}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/dom.ts#L59)
+
+##### `resolveDomDependenciesFromSelectors` — Summary
+Resolves previously extracted DOM ID selectors against nearby markup files in the current workspace.
+
+#### `collectDomSelectors` {#symbol-collectdomselectors}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/dom.ts#L121)
+- Parameters: `sourceFile`: `ts.SourceFile`
+
+##### `collectDomSelectors` — Summary
+The ids the script asks the document for: the argument of each `document.getElementById(…)`, and of each
+`document.querySelector("#…")` after its `#`, where the argument is a string written out (a literal, or a template
+with no substitution), `document` being the name itself or a property of that name (`window.document`).
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

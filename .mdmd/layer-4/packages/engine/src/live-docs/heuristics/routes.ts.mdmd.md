@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.ts`
-- File Bytes: 9474
-- Generated At: 2026-12-08T22:05:35.873Z
+- File Bytes: 9984
+- Generated At: 2026-12-09T00:01:19.820Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,13 @@ a door to something outside.
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `RouteCall` {#symbol-routecall}
+- Type: interface
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L27)
+
+##### `RouteCall` — Summary
+A route call found in the script: its method, when known, and the URL as text with `{}` for computed parts.
+
 #### `inferRouteDependencies` {#symbol-inferroutedependencies}
 - Type: function
 - Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L40)
@@ -44,10 +51,18 @@ Finds the route calls in a script and resolves each to the file that serves it.
 - `params.sourcePath`: Its workspace-relative path, to tell home from away.
 - `params.symbolIndex`: The symbol index, which holds every served route.
 
+#### `resolveRouteDependenciesFromCalls` {#symbol-resolveroutedependenciesfromcalls}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L55)
+- Returns: [`DependencyEntry`](../coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
+
+##### `resolveRouteDependenciesFromCalls` — Summary
+Resolves previously extracted route calls against the current workspace's symbol index and home manifests.
+
 #### `collectRouteCalls` {#symbol-collectroutecalls}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L93)
-- Returns: `RouteCall`[]
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L108)
+- Returns: [`RouteCall`](#symbol-routecall)[]
 - Parameters: `sourceFile`: `ts.SourceFile`
 
 ##### `collectRouteCalls` — Summary

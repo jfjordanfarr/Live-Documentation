@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/c.ts`
-- File Bytes: 34472
-- Generated At: 2026-12-08T22:05:35.060Z
+- File Bytes: 35879
+- Generated At: 2026-12-09T00:01:19.629Z
 
 ## Authored
 ### Purpose
@@ -58,7 +58,7 @@ The program's entry point is a definition of `main`, `wmain`, `WinMain` or
 ### Public Symbols
 #### `IncludeStrategy` {#symbol-includestrategy}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L643)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L667)
 
 ##### `IncludeStrategy` — Summary
 Where a quoted include is looked for, the compiler's `-I` flags being
@@ -69,7 +69,7 @@ first, a greedy rule that can pick a decoy.
 
 #### `DEFAULT_INCLUDE_STRATEGY` {#symbol-default_include_strategy}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L646)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L670)
 - Returns: [`IncludeStrategy`](#symbol-includestrategy)
 
 ##### `DEFAULT_INCLUDE_STRATEGY` — Summary
@@ -77,7 +77,7 @@ The strategy the adapter resolves includes with: the one that matched the compil
 
 #### `resolveInclude` {#symbol-resolveinclude}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L732)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L756)
 
 ##### `resolveInclude` — Summary
 The workspace-relative path, with forward slashes, of the file a quoted
@@ -86,7 +86,7 @@ workspace. A specifier without an extension is also tried with `.h`.
 
 #### `analyzeCSource` {#symbol-analyzecsource}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L800)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L853)
 
 ##### `analyzeCSource` — Summary
 Analyzes one C or C++ file from its text, without the generator: its
@@ -94,7 +94,7 @@ symbols, its includes resolved under the strategy, and its program entry.
 
 #### `cAdapter` {#symbol-cadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L815)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/c.ts#L860)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `cAdapter` — Summary
@@ -119,6 +119,7 @@ Language adapter for C and C++: tree-sitter symbols, `#include` dependencies wit
 - [`coreTypes.ProgramEntry`](../coreTypes.ts.mdmd.md#symbol-programentry) (type-only)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
+- [`extractionCache.FactCodec`](../../tooling/extractionCache.ts.mdmd.md#symbol-factcodec) (type-only)
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)
 - [`sourceText.SourceReads`](../../tooling/sourceText.ts.mdmd.md#symbol-sourcereads) (type-only)
 - [`sourceText.readSourceText`](../../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)

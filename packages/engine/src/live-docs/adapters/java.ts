@@ -22,7 +22,7 @@ import { javaSyntax } from "../../languages";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
-import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
+import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
 import type { LineSpan, ProgramEntry } from "../coreTypes";
@@ -504,11 +504,16 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
   factsRun = fileIndex;
 }
 
-async function fileFacts(absolutePath: string, reads: SourceReads | undefined): Promise<FileFacts> {
+async function fileFacts(absolutePath: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<FileFacts> {
   const cached = factsCache.get(absolutePath);
   if (cached) return cached;
-  const content = await readSourceText(absolutePath, reads);
-  const facts   = await readTree("java", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
+  const extract = async (): Promise<FileFacts> => {
+    const content = await readSourceText(absolutePath, fileIndex);
+    return readTree("java", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
+  };
+  const facts = fileIndex?.extractionCache
+    ? await fileIndex.extractionCache.getOrExtract(normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)), absolutePath, "java", extract)
+    : await extract();
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -555,7 +560,7 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
   for (const file of await listJavaFiles(workspaceRoot, fileIndex)) {
     let facts: FileFacts;
     try {
-      facts = await fileFacts(path.join(workspaceRoot, file), fileIndex);
+      facts = await fileFacts(path.join(workspaceRoot, file), workspaceRoot, fileIndex);
     } catch (error) {
       throwIfMachineFailure(error);
       continue;
@@ -695,7 +700,7 @@ export const javaAdapter: LanguageAdapter = {
   extensions: [".java"],
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
-    const facts    = await fileFacts(absolutePath, fileIndex);
+    const facts    = await fileFacts(absolutePath, workspaceRoot, fileIndex);
     const table    = await typeTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const result: SourceAnalysisResult = {

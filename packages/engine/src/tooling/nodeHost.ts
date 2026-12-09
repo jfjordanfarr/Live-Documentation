@@ -42,6 +42,12 @@ export async function readFileSize(absolutePath: string): Promise<number> {
   return stats.size;
 }
 
+/** A file's raw byte size and modification time (ms since epoch), from `fs.stat`, without reading its contents. */
+export async function readFileStat(absolutePath: string): Promise<{ size: number; mtimeMs: number }> {
+  const stats = await fs.stat(absolutePath);
+  return { size: stats.size, mtimeMs: stats.mtimeMs };
+}
+
 /**
  * A folder's immediate files and subfolders on the disk, sorted by name. Symbolic links are inspected with `stat`: a
  * link to a file joins `files`, a link to a folder joins `linkedFolders`, a link whose target is absent, loops or
@@ -137,7 +143,7 @@ export function childrenOnDisk(absoluteFolder: string): FolderChildren | undefin
 }
 
 /** The disk, as Node reads it. */
-export const NODE_FILE_HOST: FileHost = { read: readFileBytes, head: readFileHead, size: readFileSize, entries: listFolderEntries };
+export const NODE_FILE_HOST: FileHost = { read: readFileBytes, head: readFileHead, size: readFileSize, stat: readFileStat, entries: listFolderEntries };
 
 /** Node's standalone disk fallback for readers called outside a run (Step 9 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`). */
 export const NODE_DISK_FALLBACK: DiskFallback = {
