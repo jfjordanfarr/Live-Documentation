@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/find-orphans.ts`
 - Entry: command `live-docs:orphans` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 7006
-- Generated At: 2026-12-07T05:04:55.875Z
+- File Bytes: 7319
+- Generated At: 2026-12-09T00:46:57.106Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,16 @@ Since 2026-11-12 its usage names the npm script, `npm run live-docs:orphans`, an
 Since 2026-11-19 ([the Windows and command-line probe's second leg](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/windows-and-cli/README.md#second-leg-november-19)) a doc's source is read by the doc grammar's own reader, `parseLiveDoc`, and no longer by a pattern of its own over the `Code Path` line, so that a code path the writer writes in its quoted form, a JSON string where the plain form would not read back, is checked as the path it names; an independent review found this command among the readers that went round the grammar. A doc the reader refuses is still mapped from where it lies, as before, by the `.md` suffix alone.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Finds Live Docs whose source file no longer exists (`npm run live-docs:orphans`)
+and exits `1` when any orphan is found.
+
+Reads each doc's target path through `parseLiveDoc` (so quoted paths decode
+faithfully) and falls back to the doc's mirror-relative path if the file
+fails to parse.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

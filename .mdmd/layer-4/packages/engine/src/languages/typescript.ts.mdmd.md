@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/typescript.ts`
-- File Bytes: 1500
-- Generated At: 2026-12-08T20:42:21.192Z
+- File Bytes: 1473
+- Generated At: 2026-12-09T00:46:56.341Z
 
 ## Authored
 ### Purpose
@@ -17,18 +17,16 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-TypeScript/JavaScript Language Syntax Configuration
-
-Provides comment delimiters, string delimiters (including template
-literals), and framework type filtering for TypeScript and JavaScript
-source files.
+Syntax metadata for TypeScript and JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`,
+`.mjs`, `.cjs`): comment and template-literal delimiters plus built-in
+primitive and boxed type names, used for code-fence language lookup.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `typescriptSyntax` {#symbol-typescriptsyntax}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/languages/typescript.ts#L45)
+- Source: [source](../../../../../../packages/engine/src/languages/typescript.ts#L41)
 
 ##### `typescriptSyntax` — Summary
 TypeScript/JavaScript language syntax configuration.

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/c.ts`
-- File Bytes: 1767
-- Generated At: 2026-12-08T20:42:21.152Z
+- File Bytes: 1730
+- Generated At: 2026-12-09T00:46:56.323Z
 
 ## Authored
 ### Purpose
@@ -18,18 +18,16 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-C/C++ Language Syntax Configuration
-
-Provides comment delimiters, string delimiters, and framework type
-filtering for C and C++ source files.  Uses the default C-style
-comment stripper from {@link createLanguageSyntax}.
+Syntax metadata for C and C++ (`.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`,
+`.hh`, `.hxx`, `.inl`): built-in types and qualifiers plus the canonical
+extension list shared by `cAdapter` and test-file archetype rules.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `cSyntax` {#symbol-csyntax}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/languages/c.ts#L49)
+- Source: [source](../../../../../../packages/engine/src/languages/c.ts#L45)
 
 ##### `cSyntax` — Summary
 C/C++ language syntax configuration.

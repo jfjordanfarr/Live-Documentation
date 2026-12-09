@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/archetype.ts`
-- File Bytes: 18799
-- Generated At: 2026-12-08T22:05:35.605Z
+- File Bytes: 19033
+- Generated At: 2026-12-09T00:46:56.435Z
 
 ## Authored
 ### Purpose
@@ -29,27 +29,30 @@ Archetype classification for Live Documentation. Determines which archetype (`im
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Archetype resolution for Live Documentation.
+Classifies each workspace file into its Live Doc archetype (`asset`,
+`document`, `unsupported`, `test`, or `implementation`) and provides the
+binary-content sniff and glob matcher that classification relies on.
 
-This module determines which archetype (implementation, test or asset)
-applies to a given source file: a configuration override first, then the
-file's content (a binary file is an asset, wherever it lies), then the rule of
-tests of the file's own language ({@link TEST_RULES}), read within a sample
-root as it would be outside one.
+Precedence is strict: explicit `archetypeOverrides` win first, then binary
+content (`asset`, treating UTF-16/UTF-32 as text), Markdown files (`document`,
+even inside `tests/`), unread or partly-read files (`unsupported`), and
+finally per-language test rules (`TEST_RULES` plus reader facts for .NET test
+projects, Rust `#[cfg(test)]` modules, and tSQLt test classes) evaluated
+relative to any enclosing `sampleRoots`.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `BINARY_SNIFF_BYTES` {#symbol-binary_sniff_bytes}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L37)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L36)
 
 ##### `BINARY_SNIFF_BYTES` — Summary
 How much of a file's head {@link isBinaryContent} reads: git's own window for the same question.
 
 #### `isBinaryContent` {#symbol-isbinarycontent}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L49)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L48)
 
 ##### `isBinaryContent` — Summary
 True when a file's content is binary: a NUL byte within its first
@@ -63,14 +66,14 @@ is not read today, since discovery admits no archive.
 
 #### `TEST_RULES` {#symbol-test_rules}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L117)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L116)
 
 ##### `TEST_RULES` — Summary
 Each language's rule of tests, from its runner's default and its layout; the runners' words are in the guard and the record.
 
 #### `resolveArchetype` {#symbol-resolvearchetype}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L233)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L232)
 - Returns: [`LiveDocumentationArchetype`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationarchetype)
 - Parameters: `config`: [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig); `tests`: [`WorkspaceTestIndex`](./coreTypes.ts.mdmd.md#symbol-workspacetestindex)
 
@@ -123,7 +126,7 @@ const archetype = resolveArchetype("packages/app/src/main.test.ts", config);
 
 #### `testOrImplementation` {#symbol-testorimplementation}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L269)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L268)
 - Parameters: `config`: [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig); `tests`: [`WorkspaceTestIndex`](./coreTypes.ts.mdmd.md#symbol-workspacetestindex)
 
 ##### `testOrImplementation` — Summary
@@ -135,7 +138,7 @@ the archetype says `unsupported` first.
 
 #### `hasMeaningfulAuthoredContent` {#symbol-hasmeaningfulauthoredcontent}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L304)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L303)
 
 ##### `hasMeaningfulAuthoredContent` — Summary
 Checks whether an authored markdown block carries information beyond the default placeholders and the note a doc of a file no reader handles starts with.
@@ -148,7 +151,7 @@ Checks whether an authored markdown block carries information beyond the default
 
 #### `matchesPathPattern` {#symbol-matchespathpattern}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L334)
+- Source: [source](../../../../../../packages/engine/src/live-docs/archetype.ts#L333)
 
 ##### `matchesPathPattern` — Summary
 True when a workspace-relative path matches a configuration pattern: a path

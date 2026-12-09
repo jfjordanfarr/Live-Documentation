@@ -1,12 +1,11 @@
 /**
- * JSDoc documentation extraction for Live Documentation.
+ * Parses JSDoc and TSDoc comments attached to a TypeScript AST node into a
+ * normalized `SymbolDocumentation` structure.
  *
- * @remarks
- * This module extracts structured documentation from JSDoc/TSDoc comments
- * attached to TypeScript nodes. It normalizes tags, handles edge cases,
- * and produces a consistent SymbolDocumentation structure.
- *
- * @module
+ * Maps standard tags (`@param`, `@returns`/`@return`, `@template`,
+ * `@throws`/`@exception`, `@see`/`@link`, `@example`, `@remarks`), splits
+ * fenced code examples, deduplicates cross-references, and preserves unknown
+ * or `@deprecated` tags in `rawFragments`.
  */
 
 import ts from "typescript";

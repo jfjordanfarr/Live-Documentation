@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/slopcop/config.ts`
-- File Bytes: 9701
-- Generated At: 2026-12-07T05:04:56.452Z
+- File Bytes: 10067
+- Generated At: 2026-12-09T00:46:57.237Z
 
 ## Authored
 ### Purpose
@@ -17,11 +17,22 @@ Centralises SlopCop configuration parsing so the markdown, asset, and symbol aud
 - `CONFIG_FILE_NAME` remains fixed so `npm run slopcop:*` commands and `safe-to-commit.mjs` can rely on workspace-relative resolution, with `--config` allowing targeted regression tests.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Loads and normalizes `slopcop.config.json` and merges global and per-section
+globs, ignore regexes, and root directories for the markdown, asset, and
+symbol audits.
+
+Missing default config returns `{}` so unconfigured workspaces fall back to
+built-in defaults, whereas an explicit `--config` path that does not exist
+throws immediately.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SeveritySetting` {#symbol-severitysetting}
 - Type: type
-- Source: [source](../../../../scripts/slopcop/config.ts#L11)
+- Source: [source](../../../../scripts/slopcop/config.ts#L21)
 
 ##### `SeveritySetting` — Summary
 Tri-state severity for SlopCop diagnostic rules.
@@ -32,7 +43,7 @@ Tri-state severity for SlopCop diagnostic rules.
 
 #### `SlopcopConfigSection` {#symbol-slopcopconfigsection}
 - Type: interface
-- Source: [source](../../../../scripts/slopcop/config.ts#L17)
+- Source: [source](../../../../scripts/slopcop/config.ts#L27)
 
 ##### `SlopcopConfigSection` — Summary
 Shared configuration applicable to any SlopCop audit section
@@ -40,7 +51,7 @@ Shared configuration applicable to any SlopCop audit section
 
 #### `SlopcopSymbolConfig` {#symbol-slopcopsymbolconfig}
 - Type: interface
-- Source: [source](../../../../scripts/slopcop/config.ts#L32)
+- Source: [source](../../../../scripts/slopcop/config.ts#L42)
 - Extends: [`SlopcopConfigSection`](#symbol-slopcopconfigsection)
 
 ##### `SlopcopSymbolConfig` — Summary
@@ -49,7 +60,7 @@ severity knobs for duplicate headings and missing anchors.
 
 #### `SlopcopConfig` {#symbol-slopcopconfig}
 - Type: interface
-- Source: [source](../../../../scripts/slopcop/config.ts#L49)
+- Source: [source](../../../../scripts/slopcop/config.ts#L59)
 
 ##### `SlopcopConfig` — Summary
 Top-level SlopCop configuration, typically loaded from `slopcop.config.json`
@@ -61,14 +72,14 @@ markdown link, asset reference, and symbol anchor audits respectively.
 
 #### `CONFIG_FILE_NAME` {#symbol-config_file_name}
 - Type: const
-- Source: [source](../../../../scripts/slopcop/config.ts#L67)
+- Source: [source](../../../../scripts/slopcop/config.ts#L77)
 
 ##### `CONFIG_FILE_NAME` — Summary
 Default filename for the SlopCop configuration file.
 
 #### `loadSlopcopConfig` {#symbol-loadslopcopconfig}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/config.ts#L81)
+- Source: [source](../../../../scripts/slopcop/config.ts#L91)
 - Returns: [`SlopcopConfig`](#symbol-slopcopconfig)
 
 ##### `loadSlopcopConfig` — Summary
@@ -84,7 +95,7 @@ is absent; throws if an explicit override path is missing.
 
 #### `resolveIgnoreGlobs` {#symbol-resolveignoreglobs}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/config.ts#L112)
+- Source: [source](../../../../scripts/slopcop/config.ts#L122)
 - Parameters: `config`: [`SlopcopConfig`](#symbol-slopcopconfig); `section`: `SectionKey`
 
 ##### `resolveIgnoreGlobs` — Summary
@@ -100,7 +111,7 @@ Combined array of ignore glob patterns.
 
 #### `resolveIncludeGlobs` {#symbol-resolveincludeglobs}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/config.ts#L131)
+- Source: [source](../../../../scripts/slopcop/config.ts#L141)
 - Parameters: `config`: [`SlopcopConfig`](#symbol-slopcopconfig); `section`: `SectionKey`
 
 ##### `resolveIncludeGlobs` — Summary
@@ -117,7 +128,7 @@ Array of include glob patterns.
 
 #### `compileIgnorePatterns` {#symbol-compileignorepatterns}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/config.ts#L153)
+- Source: [source](../../../../scripts/slopcop/config.ts#L163)
 - Parameters: `config`: [`SlopcopConfig`](#symbol-slopcopconfig); `section`: `SectionKey`
 
 ##### `compileIgnorePatterns` — Summary
@@ -135,7 +146,7 @@ Array of compiled RegExp ignore patterns.
 
 #### `resolveRootDirectories` {#symbol-resolverootdirectories}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/config.ts#L188)
+- Source: [source](../../../../scripts/slopcop/config.ts#L198)
 - Parameters: `config`: [`SlopcopConfig`](#symbol-slopcopconfig); `section`: `SectionKey`
 
 ##### `resolveRootDirectories` — Summary

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/documentationLinks.ts`
-- File Bytes: 20870
-- Generated At: 2026-12-07T05:04:55.606Z
+- File Bytes: 21117
+- Generated At: 2026-12-09T00:46:57.047Z
 
 ## Authored
 ### Purpose
@@ -16,11 +16,21 @@ Supplies the shared engine that parses Live Doc anchors, maps code files to docu
 - Powers `npm run docs:links:enforce` and the `safe:commit` gate, with follow-up runs on November 3 and beyond confirming zero violations once anchors were repaired.[AI-Agent-Workspace/AgentSessionHistory/2025/11/2025-11-03/2025-11-03.md]
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Parses `live-docs:code` (and legacy `mdmd:code`) markers in Markdown docs,
+maps each cited source file to its heading anchor, and checks or auto-fixes
+matching breadcrumb comments at the top of those source files.
+
+When a code file appears under multiple anchors, prefers an anchor that also
+links back to the code file.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DocumentationRule` {#symbol-documentationrule}
 - Type: interface
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L25)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L33)
 
 ##### `DocumentationRule` — Summary
 Declares a bidirectional mapping between documentation files and code files.
@@ -31,7 +41,7 @@ verify that breadcrumb comments exist in source files.
 
 #### `DEFAULT_RULES` {#symbol-default_rules}
 - Type: const
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L41)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L49)
 - Returns: [`DocumentationRule`](#symbol-documentationrule)[]
 
 ##### `DEFAULT_RULES` — Summary
@@ -43,7 +53,7 @@ MDMD-convention layout (`.mdmd/layer-4/`) used by this workspace.
 
 #### `DocumentationAnchorSummary` {#symbol-documentationanchorsummary}
 - Type: interface
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L60)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L68)
 
 ##### `DocumentationAnchorSummary` — Summary
 Parsed heading anchor within a documentation file, enriched with
@@ -51,7 +61,7 @@ the code paths it covers and backlinks it contains.
 
 #### `DocumentationDocumentAnchors` {#symbol-documentationdocumentanchors}
 - Type: interface
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L84)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L92)
 - Extends: `ParsedDocumentationAnchors`
 
 ##### `DocumentationDocumentAnchors` — Summary
@@ -59,7 +69,7 @@ A parsed documentation file's anchors annotated with the rule that produced them
 
 #### `ResolvedDocumentationTarget` {#symbol-resolveddocumentationtarget}
 - Type: interface
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L92)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L100)
 
 ##### `ResolvedDocumentationTarget` — Summary
 A fully resolved mapping from a code file to the documentation section
@@ -67,42 +77,42 @@ that describes it, including backlink status.
 
 #### `DocumentationTargetMap` {#symbol-documentationtargetmap}
 - Type: type
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L110)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L118)
 
 ##### `DocumentationTargetMap` — Summary
 Maps workspace-relative code file paths to their resolved documentation targets.
 
 #### `ParseDocumentationAnchorsOptions` {#symbol-parsedocumentationanchorsoptions}
 - Type: interface
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L113)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L121)
 
 ##### `ParseDocumentationAnchorsOptions` — Summary
 Options for {@link parseDocumentationAnchors}.
 
 #### `DocumentationLinkViolation` {#symbol-documentationlinkviolation}
 - Type: interface
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L123)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L131)
 
 ##### `DocumentationLinkViolation` — Summary
 A single violation detected by the documentation-link enforcement pass.
 
 #### `DocumentationLinkEnforcementResult` {#symbol-documentationlinkenforcementresult}
 - Type: interface
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L151)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L159)
 
 ##### `DocumentationLinkEnforcementResult` — Summary
 Aggregate result from a documentation-link enforcement run.
 
 #### `RunDocumentationLinkEnforcementOptions` {#symbol-rundocumentationlinkenforcementoptions}
 - Type: interface
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L163)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L171)
 
 ##### `RunDocumentationLinkEnforcementOptions` — Summary
 Options for {@link runDocumentationLinkEnforcement}.
 
 #### `parseDocumentationAnchors` {#symbol-parsedocumentationanchors}
 - Type: function
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L182)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L190)
 - Returns: `ParsedDocumentationAnchors`
 - Parameters: `_unnamed_`: [`ParseDocumentationAnchorsOptions`](#symbol-parsedocumentationanchorsoptions)
 
@@ -119,7 +129,7 @@ Parsed anchors with code paths and backlinks.
 
 #### `resolveCodeToDocumentationMap` {#symbol-resolvecodetodocumentationmap}
 - Type: function
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L250)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L258)
 - Returns: [`DocumentationTargetMap`](#symbol-documentationtargetmap)
 - Parameters: `documents`: [`DocumentationDocumentAnchors`](#symbol-documentationdocumentanchors)[]; `targetMap`: [`DocumentationTargetMap`](#symbol-documentationtargetmap)
 
@@ -138,7 +148,7 @@ The (mutated) target map.
 
 #### `formatDocumentationLinkComment` {#symbol-formatdocumentationlinkcomment}
 - Type: function
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L295)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L303)
 - Parameters: `target`: [`ResolvedDocumentationTarget`](#symbol-resolveddocumentationtarget)
 
 ##### `formatDocumentationLinkComment` — Summary
@@ -159,7 +169,7 @@ Formatted comment string (e.g. `// Live Documentation: path.mdmd.md#slug`).
 
 #### `runDocumentationLinkEnforcement` {#symbol-rundocumentationlinkenforcement}
 - Type: function
-- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L318)
+- Source: [source](../../../../scripts/doc-tools/documentationLinks.ts#L326)
 - Returns: [`DocumentationLinkEnforcementResult`](#symbol-documentationlinkenforcementresult)
 - Parameters: `options`: [`RunDocumentationLinkEnforcementOptions`](#symbol-rundocumentationlinkenforcementoptions)
 

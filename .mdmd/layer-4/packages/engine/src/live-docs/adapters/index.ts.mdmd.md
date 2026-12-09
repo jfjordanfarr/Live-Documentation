@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/index.ts`
-- File Bytes: 6266
-- Generated At: 2026-12-09T00:01:19.688Z
+- File Bytes: 6737
+- Generated At: 2026-12-09T00:46:56.388Z
 
 ## Authored
 ### Purpose
@@ -18,11 +18,23 @@ Owns the shared language-adapter registry and `analyzeWithLanguageAdapters`, let
 - An adapter may also name exact `fileNames`, matched before any extension (2026-10-16, with the manifest adapters, [Turn 3 of the October 16 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-16/2026-10-16.1.record.md#turn-3)): `Cargo.toml`, `pyproject.toml`, `go.mod` and `pom.xml` are known by their names, since their extensions are shared by files that are not manifests. A name is matched exactly, so `cargo.toml` is not read. `index.test.ts` holds the names to the configuration's `LIVE_DOCUMENTATION_SOURCE_FILE_NAMES`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Dispatches non-TypeScript source files to their matching language adapter and
+defines the `LanguageAdapter` and `WorkspaceFileIndex` contracts every adapter
+shares.
+
+Exact `fileNames` (such as `Cargo.toml` or `pom.xml`) match before file
+extensions so generic formats like `.toml` or `.xml` are not claimed wholesale.
+`WorkspaceFileIndex` carries one run's file reads and listing, and serves as a
+per-run `WeakMap` key for adapter caches.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WorkspaceFileIndex` {#symbol-workspacefileindex}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L47)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L58)
 - Returns: [`LiveDocumentationArchetype`](../../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationarchetype)
 
 ##### `WorkspaceFileIndex` — Summary
@@ -43,7 +55,7 @@ object: what a reader keeps of a run is kept by it (a `WeakMap` keyed by it).
 
 #### `LanguageAdapter` {#symbol-languageadapter}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L65)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L76)
 
 ##### `LanguageAdapter` — Summary
 Contract for a language-specific source analyser.
@@ -57,14 +69,14 @@ the first whose `extensions` include its extension.
 
 #### `LANGUAGE_ADAPTERS` {#symbol-language_adapters}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L95)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L106)
 
 ##### `LANGUAGE_ADAPTERS` — Summary
 Every language adapter, in the order they are asked: the first whose file names include a file's name reads it, else the first whose extensions include its extension.
 
 #### `analyzeWithLanguageAdapters` {#symbol-analyzewithlanguageadapters}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L131)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L142)
 
 ##### `analyzeWithLanguageAdapters` — Summary
 Attempts to analyse a source file using the configured language adapters.

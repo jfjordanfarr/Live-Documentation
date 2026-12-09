@@ -1,4 +1,13 @@
 #!/usr/bin/env node
+/**
+ * Runs the code-quality half of the commit gate (`npm run verify`) in fixed
+ * order: ESLint, package builds, test type-checking, Vitest unit and integration
+ * suites, and documentation-link enforcement.
+ *
+ * Invokes `tsc.js` directly via `process.execPath` so test type-checking runs
+ * without spawning a platform shell.
+ */
+
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 

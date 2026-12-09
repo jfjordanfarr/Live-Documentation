@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- File Bytes: 50842
-- Generated At: 2026-12-09T00:22:37.571Z
+- File Bytes: 50283
+- Generated At: 2026-12-09T00:46:57.001Z
 
 ## Authored
 ### Purpose
@@ -18,62 +18,57 @@ Runs the complete Live Documentation generation pipeline (`runLiveDocs`) over an
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Pure host-driven Live Documentation generator core.
+Runs the full Live Documentation generation pipeline (`runLiveDocs`) over an
+explicit `FileHost` without importing Node's filesystem, git, or grammar
+loaders—so the browser scanning page and CLI share one implementation.
 
-Written 2026-11-24 for Steps 6, 7 & 8 of the road to one engine for a page and a command line
-(`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Runs the full generation pipeline over an explicit
-{@link FileHost} without importing `node:fs`, `node:fs/promises`, or Node's disk, grammar, output, or git wrappers:
-- generated Live Docs and the derived graph index are read, listed, written, and pruned through `host.output`;
-- markdown documents for `Cited By` are read through `host.read`;
-- grammars are registered from `host.grammars` when supplied;
-- git ignore listings and `--changed` status come from `host.git` when supplied, otherwise falling back cleanly
-  to the root `.gitignore` (through `leaveOut.ts`) or an explicit `options.leaveOut` list;
-- ancestor scan checks come from `host.scansAbove` when supplied; when absent or returning `undefined` (as in a
-  browser page), the run warns once rather than guessing.
-
-Node callers use `generateLiveDocs` in `generator.ts`, which supplies Node's default hosts and delegates here.
+Builds workspace-wide file, symbol, entry, and `Cited By` indexes even for
+`--changed` or `--include` subsets, verifies every rendered doc through
+`parseLiveDoc` before writing, rewrites docs only when rendered content
+changes, and records per-file failures instead of aborting the scan. Node
+callers go through `generateLiveDocs` in `generator.ts`.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ScanProgressEvent` {#symbol-scanprogressevent}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L97)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L89)
 
 ##### `ScanProgressEvent` — Summary
 Live progress event emitted during {@link runLiveDocs} across listing, indexing, reading/analyzing, and writing.
 
 #### `StoredFormOutputOptions` {#symbol-storedformoutputoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L104)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L96)
 
 ##### `StoredFormOutputOptions` — Summary
 Options for emitting structured scan facts in the compact binary stored form (`@live-documentation/stored-form`).
 
 #### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L119)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L111)
 
 ##### `GenerateLiveDocsOptions` — Summary
 Options for the Node-defaulted generator entry point (`generateLiveDocs`).
 
 #### `RunLiveDocsOptions` {#symbol-runlivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L163)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L155)
 
 ##### `RunLiveDocsOptions` — Summary
 Options for {@link runLiveDocs}: requires an explicit {@link FileHost} and pulls in no Node defaults.
 
 #### `LiveDocGeneratorLogger` {#symbol-livedocgeneratorlogger}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L171)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L163)
 
 ##### `LiveDocGeneratorLogger` — Summary
 Logger interface accepted by the Live Documentation generator.
 
 #### `LiveDocGeneratorResult` {#symbol-livedocgeneratorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L183)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L175)
 
 ##### `LiveDocGeneratorResult` — Summary
 Summary returned by {@link runLiveDocs} and `generateLiveDocs` after processing all target files.
@@ -83,28 +78,28 @@ the `files` array gives per-file detail for dry-run previews and CI checks.
 
 #### `SourceReadings` {#symbol-sourcereadings}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L213)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L205)
 
 ##### `SourceReadings` — Summary
 The files the one reading step read as UTF-16 or as Windows-1252, and those it did not read as text, by source path.
 
 #### `LiveDocWriteKind` {#symbol-livedocwritekind}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L220)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L212)
 
 ##### `LiveDocWriteKind` — Summary
 How a target file's Live Doc changed during a run.
 
 #### `LiveDocWriteRecord` {#symbol-livedocwriterecord}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L223)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L215)
 
 ##### `LiveDocWriteRecord` — Summary
 Per-file outcome record emitted by the generator.
 
 #### `scanMarkers` {#symbol-scanmarkers}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L238)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L230)
 
 ##### `scanMarkers` — Summary
 What makes a folder a scan of its own, by names alone: a docs root (`<root>/<baseLayer>`) or a configuration file of
@@ -112,7 +107,7 @@ this tool in it, named once for the search above the workspace and the search be
 
 #### `runLiveDocs` {#symbol-runlivedocs}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L252)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L244)
 - Parameters: `options`: [`RunLiveDocsOptions`](#symbol-runlivedocsoptions)
 
 ##### `runLiveDocs` — Summary

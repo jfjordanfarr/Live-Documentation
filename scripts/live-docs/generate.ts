@@ -1,4 +1,13 @@
 #!/usr/bin/env node
+/**
+ * Generates Live Docs, the derived graph index, and optional `.fpk` stored-form
+ * packs (`npm run live-docs:generate`), or checks mirror freshness under `--check`.
+ *
+ * Resolves workspace configuration and `--leave-out` / `--cache` flags, verifies
+ * any written `.fpk` through `readScan`, and reports unsupported file kinds,
+ * non-UTF-8 reads, unread lines, and machine vs. tool failures separately.
+ */
+
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";

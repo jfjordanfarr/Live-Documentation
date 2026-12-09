@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/jsDoc.ts`
-- File Bytes: 10686
-- Generated At: 2026-12-08T20:42:22.276Z
+- File Bytes: 10782
+- Generated At: 2026-12-09T00:46:56.521Z
 
 ## Authored
 ### Purpose
@@ -21,18 +21,20 @@ JSDoc/TSDoc documentation extraction for Live Documentation. Parses JSDoc commen
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-JSDoc documentation extraction for Live Documentation.
+Parses JSDoc and TSDoc comments attached to a TypeScript AST node into a
+normalized `SymbolDocumentation` structure.
 
-This module extracts structured documentation from JSDoc/TSDoc comments
-attached to TypeScript nodes. It normalizes tags, handles edge cases,
-and produces a consistent SymbolDocumentation structure.
+Maps standard tags (`@param`, `@returns`/`@return`, `@template`,
+`@throws`/`@exception`, `@see`/`@link`, `@example`, `@remarks`), splits
+fenced code examples, deduplicates cross-references, and preserves unknown
+or `@deprecated` tags in `rawFragments`.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `extractJsDocDocumentation` {#symbol-extractjsdocdocumentation}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/jsDoc.ts#L42)
+- Source: [source](../../../../../../packages/engine/src/live-docs/jsDoc.ts#L41)
 - Returns: [`SymbolDocumentation`](./coreTypes.ts.mdmd.md#symbol-symboldocumentation)
 - Parameters: `node`: `ts.Node`
 

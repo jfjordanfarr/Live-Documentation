@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/ruby.ts`
-- File Bytes: 2198
-- Generated At: 2026-12-08T20:42:21.184Z
+- File Bytes: 2296
+- Generated At: 2026-12-09T00:46:56.335Z
 
 ## Authored
 ### Purpose
@@ -17,18 +17,19 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Ruby Language Syntax Configuration
+Syntax metadata for Ruby (`.rb`, `.rake`, `.gemspec`): core primitive class
+names, `#` and `=begin`/`=end` comment rules, and the extension list used by
+Ruby archetype classification.
 
-Provides comment delimiters (`#` line + `=begin…=end` block), string
-delimiters (including heredocs and interpolated strings), and framework
-type filtering for Ruby source files.
+The regex stripper is simplified and does not track `#` inside interpolated
+strings; `rubyAdapter` uses tree-sitter to blank comments and heredocs instead.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `rubySyntax` {#symbol-rubysyntax}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/languages/ruby.ts#L67)
+- Source: [source](../../../../../../packages/engine/src/languages/ruby.ts#L66)
 
 ##### `rubySyntax` — Summary
 Ruby language syntax configuration.

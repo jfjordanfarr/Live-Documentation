@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/slopcop/check-markdown-links.ts`
 - Entry: command `slopcop:markdown` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 5887
-- Generated At: 2026-12-08T22:05:39.461Z
+- File Bytes: 6196
+- Generated At: 2026-12-09T00:46:57.234Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,15 @@ Scans markdown and MDMD files for broken relative links so Live Docs, specs, and
 - Since 2026-11-20 its files come from [`auditedFiles`](./auditedFiles.ts.mdmd.md), which does not read the folders git ignores whole: in the main checkout the same 1,695 files and findings in 1.8 s instead of 16.9 s ([the probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Command-line runner (`npm run slopcop:markdown`) that audits Markdown and
+MDMD files for broken local links using `slopcop.config.json`.
+
+Discovers files through `auditedFiles` (pruning gitignored trees) and exits
+`0` when clean, `3` when broken links exist, or `4` on runtime failure.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

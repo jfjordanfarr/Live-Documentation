@@ -1,10 +1,9 @@
 /**
- * Language Syntax Registry
+ * Maps language IDs, file extensions, and file paths to their `LanguageSyntax`
+ * definitions and re-exports the registered language configs.
  *
- * Central registry for language-specific syntax configurations.
- * Used by adapters, heuristics, and tree-sitter integration.
- *
- * @module languages
+ * Used by `compose.ts` to pick Markdown code-fence languages and by adapters
+ * that read shared extension lists or built-in type filters.
  */
 
 import { cSyntax } from "./c";

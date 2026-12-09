@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/enforce-documentation-links.ts`
 - Entry: command `docs:links:enforce` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 12157
-- Generated At: 2026-12-07T05:04:55.616Z
+- File Bytes: 12387
+- Generated At: 2026-12-09T00:46:57.049Z
 
 ## Authored
 ### Purpose
@@ -17,18 +17,27 @@ Provide the CLI entry point for documentation-link enforcement so `npm run docs:
 - Exported `runCli` on 2025-11-05 so graph audits and other callers could consume it programmatically while keeping exit codes stable across the toolchain ([API hardening](../../../../AI-Agent-Workspace/AgentSessionHistory/2025/11/Summarized/2025-11-05.SUMMARIZED.md#L70-L86)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Command-line runner (`npm run docs:links:enforce`) that audits or `--fix`es
+source-file breadcrumb comments declared by `live-docs:code` doc markers.
+
+Exits `0` when all links match, `3` when violations are found, and `4` on
+invalid flags or workspace errors so callers can tell violations from crashes.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `EXIT_CODES` {#symbol-exit_codes}
 - Type: const
-- Source: [source](../../../../scripts/doc-tools/enforce-documentation-links.ts#L34)
+- Source: [source](../../../../scripts/doc-tools/enforce-documentation-links.ts#L41)
 
 ##### `EXIT_CODES` — Summary
 Numeric exit codes used by the documentation-link enforcement CLI.
 
 #### `runCli` {#symbol-runcli}
 - Type: function
-- Source: [source](../../../../scripts/doc-tools/enforce-documentation-links.ts#L49)
+- Source: [source](../../../../scripts/doc-tools/enforce-documentation-links.ts#L56)
 
 ##### `runCli` — Summary
 CLI entry point for the documentation-link enforcement tool.

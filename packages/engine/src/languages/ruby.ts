@@ -1,11 +1,10 @@
 /**
- * Ruby Language Syntax Configuration
+ * Syntax metadata for Ruby (`.rb`, `.rake`, `.gemspec`): core primitive class
+ * names, `#` and `=begin`/`=end` comment rules, and the extension list used by
+ * Ruby archetype classification.
  *
- * Provides comment delimiters (`#` line + `=begin…=end` block), string
- * delimiters (including heredocs and interpolated strings), and framework
- * type filtering for Ruby source files.
- *
- * @module languages/ruby
+ * The regex stripper is simplified and does not track `#` inside interpolated
+ * strings; `rubyAdapter` uses tree-sitter to blank comments and heredocs instead.
  */
 
 import { createLanguageSyntax } from "./syntax";

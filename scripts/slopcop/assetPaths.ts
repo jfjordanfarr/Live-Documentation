@@ -1,3 +1,12 @@
+/**
+ * Scans HTML and CSS files for local asset references (`src`, `href`, `srcset`,
+ * `poster`, and CSS `url(...)`) whose target files are missing on disk.
+ *
+ * Skips external URLs, `data:` URIs, fragments, and configured ignore patterns.
+ * The `url(` pattern requires a token boundary before `url` so JS calls like
+ * `URL.revokeObjectURL(...)` in inline scripts are never misread as CSS paths.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 

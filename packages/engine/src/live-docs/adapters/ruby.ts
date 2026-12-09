@@ -1,3 +1,13 @@
+/**
+ * Extracts classes, modules, methods, `attr_*` properties, YARD docs,
+ * `require`/`require_relative` dependencies, and `__FILE__ == $0` program guards
+ * from Ruby (`.rb`) files.
+ *
+ * Uses the Ruby tree-sitter grammar to blank comments, `__END__` payloads, and
+ * heredoc bodies before line patterns run—preserving comments only on the symbol
+ * pass so YARD docblocks still attach to their declarations.
+ */
+
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";

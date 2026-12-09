@@ -1,16 +1,11 @@
 /**
- * Language Syntax Interface
+ * Shared `LanguageSyntax` contract and `createLanguageSyntax` factory describing
+ * each language's ID, file extensions, built-in framework-type filter, and
+ * regex comment stripper.
  *
- * Provides a common interface for language-specific syntax processing utilities.
- * This interface is designed to be async-compatible from the ground up, enabling
- * future tree-sitter WASM integration without breaking changes.
- *
- * Used by:
- * - LanguageAdapters (production Live Docs generation)
- * - FallbackHeuristics (benchmark inference)
- * - Tree-sitter integration (future runtime union)
- *
- * @module languages/syntax
+ * `createLanguageSyntax` defaults to coarse C-style line and block comment
+ * stripping unless a language supplies an override; adapters that need
+ * syntax-aware stripping parse via tree-sitter instead.
  */
 
 /**

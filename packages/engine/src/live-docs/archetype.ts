@@ -1,16 +1,15 @@
 /**
- * Archetype resolution for Live Documentation.
+ * Classifies each workspace file into its Live Doc archetype (`asset`,
+ * `document`, `unsupported`, `test`, or `implementation`) and provides the
+ * binary-content sniff and glob matcher that classification relies on.
  *
- * @remarks
- * This module determines which archetype (implementation, test or asset)
- * applies to a given source file: a configuration override first, then the
- * file's content (a binary file is an asset, wherever it lies), then the rule of
- * tests of the file's own language ({@link TEST_RULES}), read within a sample
- * root as it would be outside one.
- *
- * @module
+ * Precedence is strict: explicit `archetypeOverrides` win first, then binary
+ * content (`asset`, treating UTF-16/UTF-32 as text), Markdown files (`document`,
+ * even inside `tests/`), unread or partly-read files (`unsupported`), and
+ * finally per-language test rules (`TEST_RULES` plus reader facts for .NET test
+ * projects, Rust `#[cfg(test)]` modules, and tSQLt test classes) evaluated
+ * relative to any enclosing `sampleRoots`.
  */
-
 
 import {
   DOCUMENT_ARCHETYPE,

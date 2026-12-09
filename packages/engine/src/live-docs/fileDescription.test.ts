@@ -158,6 +158,13 @@ export const VALUE: number = "x";
 `;
       expect(extractFileDescription(withTsExpectError, "ts-err.ts")).toBeUndefined();
 
+      const withLiveDocPragma = `// Live Documentation: .mdmd/layer-4/example.ts.mdmd.md
+
+/** Docs for exported type only. */
+export type SlugDialect = "github" | "gitlab";
+`;
+      expect(extractFileDescription(withLiveDocPragma, "pragma.ts")).toBeUndefined();
+
       // An earlier comment separated by a blank line IS still extracted even when the declaration has its own doc.
       const fileAndDecl = `/**
  * File-level summary for widgets.
@@ -176,8 +183,8 @@ export interface Widget { id: string; }
 
       const coreTypesDesc = extractFileDescription(readRepo("packages/engine/src/live-docs/coreTypes.ts"), "packages/engine/src/live-docs/coreTypes.ts");
       expect(coreTypesDesc).toBeDefined();
-      expect(coreTypesDesc).toContain("Core type definitions for Live Documentation analysis.");
-      expect(coreTypesDesc).toContain("This module contains all interfaces and type aliases");
+      expect(coreTypesDesc).toContain("Shared data shapes passed between source analyzers");
+      expect(coreTypesDesc).toContain("SourceAnalysisResult");
       expect(coreTypesDesc).not.toContain("@module");
       expect(coreTypesDesc).not.toContain("@remarks");
 
@@ -196,13 +203,13 @@ export interface Widget { id: string; }
         extractFileDescription(readRepo("packages/explorer/src/shared/types.ts"), "packages/explorer/src/shared/types.ts")
       ).toBeUndefined();
 
-      // Line 1 is a `// Live Documentation:` pragma, followed by JSDoc directly on `export type LiveDocumentationSlugDialect`.
-      expect(
-        extractFileDescription(
-          readRepo("packages/engine/src/config/liveDocumentationConfig.ts"),
-          "packages/engine/src/config/liveDocumentationConfig.ts"
-        )
-      ).toBeUndefined();
+      const liveConfigDesc = extractFileDescription(
+        readRepo("packages/engine/src/config/liveDocumentationConfig.ts"),
+        "packages/engine/src/config/liveDocumentationConfig.ts"
+      );
+      expect(liveConfigDesc).toBeDefined();
+      expect(liveConfigDesc).toContain("Configuration schema, defaults, and byte parser");
+      expect(liveConfigDesc).not.toContain("Live Documentation:");
     });
   });
 

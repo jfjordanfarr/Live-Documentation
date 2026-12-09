@@ -1,11 +1,8 @@
 /**
- * C# Language Syntax Configuration
+ * Syntax metadata for C# (`.cs`): comment and verbatim/raw string delimiters
+ * plus a conservative set of C# primitive, BCL, and `Task`/`Nullable` names.
  *
- * Provides comment delimiters (including XML doc `///`), string delimiters
- * (including verbatim `@"` and raw `"""` literals), and framework type
- * filtering for C# source files.
- *
- * @module languages/csharp
+ * Supplies the `.cs` extension list used by `.NET` archetype classification.
  */
 
 import { createLanguageSyntax } from "./syntax";

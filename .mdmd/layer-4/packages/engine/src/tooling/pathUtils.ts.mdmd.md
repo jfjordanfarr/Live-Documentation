@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/pathUtils.ts`
-- File Bytes: 1849
-- Generated At: 2026-12-07T05:04:52.470Z
+- File Bytes: 2212
+- Generated At: 2026-12-09T00:46:56.578Z
 
 ## Authored
 ### Purpose
@@ -18,11 +18,21 @@ Turns a path the machine spells its own way (`C:\work\Shop\Order.cs`) into the o
 - The file URIs went on 2026-11-22, the second step of [the road to one engine for a page and a command line](../../../../../layer-3/engine-and-hosts.mdmd.md#6-the-road): their one caller, the generator, made a URL of each file's path and read the path back only to take it relative, and a page has no `node:url` to do it with. The relative path is now taken directly, and the check that the engine runs in a page lost its stand-in for `node:url`.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Converts OS paths into forward-slash workspace-relative strings and lists
+filesystem error codes (`NAME_FAILURES`) that signal an unrepresentable path
+rather than a machine fault.
+
+Stays free of `node:*` and TypeScript imports so both browser bundles and the
+lightweight history CLI can import it without dragging in heavy dependencies.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `toWorkspaceRelativePath` {#symbol-toworkspacerelativepath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/pathUtils.ts#L9)
+- Source: [source](../../../../../../packages/engine/src/tooling/pathUtils.ts#L18)
 
 ##### `toWorkspaceRelativePath` — Summary
 A file's path relative to the workspace, with forward slashes, or undefined when it lies outside the workspace or is
@@ -32,14 +42,14 @@ URL of the path and read the path back from it before taking it relative, which 
 
 #### `normalizeWorkspacePath` {#symbol-normalizeworkspacepath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/pathUtils.ts#L21)
+- Source: [source](../../../../../../packages/engine/src/tooling/pathUtils.ts#L30)
 
 ##### `normalizeWorkspacePath` — Summary
 Normalise a path so directory separators are POSIX-style.
 
 #### `NAME_FAILURES` {#symbol-name_failures}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/tooling/pathUtils.ts#L33)
+- Source: [source](../../../../../../packages/engine/src/tooling/pathUtils.ts#L42)
 - Returns: `ReadonlySet`
 
 ##### `NAME_FAILURES` — Summary

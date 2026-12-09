@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/generate.ts`
 - Entry: command `live-docs:generate` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 20134
-- Generated At: 2026-12-09T00:22:37.705Z
+- File Bytes: 20548
+- Generated At: 2026-12-09T00:46:57.108Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,16 @@ CLI entry point that applies workspace configuration, resolves include/changed f
 - Since 2026-11-20 a file the run could not map for a cause of the machine's (`machineFailure` in [processMark.ts](../../packages/engine/src/live-docs/processMark.ts.mdmd.md): a permission refused, too many open files, a full disk) is named apart, under a line that says the file, or something it needs, could not be read and the run went on without it, with the system's reason; the line that calls the fault Live Documentation's, not the file's, stays for the rest, which until then it said of every such file. `generate-cli.test.ts` holds both lines.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Generates Live Docs, the derived graph index, and optional `.fpk` stored-form
+packs (`npm run live-docs:generate`), or checks mirror freshness under `--check`.
+
+Resolves workspace configuration and `--leave-out` / `--cache` flags, verifies
+any written `.fpk` through `readScan`, and reports unsupported file kinds,
+non-UTF-8 reads, unread lines, and machine vs. tool failures separately.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

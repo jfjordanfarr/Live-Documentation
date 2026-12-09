@@ -6,8 +6,8 @@
 - Code Path: `scripts/safe-to-commit.mjs`
 - Entry: command `ci-check` of [`package.json`](../package.json.mdmd.md)
 - Entry: command `safe:commit` of [`package.json`](../package.json.mdmd.md)
-- File Bytes: 3452
-- Generated At: 2026-12-08T22:05:39.438Z
+- File Bytes: 3843
+- Generated At: 2026-12-09T00:46:57.228Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,16 @@ Runs the Live Docs pipeline before verification, so tests and audits read the in
 - Since 2026-10-18 the step runners come from `steps.mjs`, shared with `verify.mjs`; this script keeps only the gate's order and the git status verdict.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pre-commit and CI gate (`npm run safe:commit`, `npm run ci-check`) that runs
+the Live Docs pipeline, verification suite, all three SlopCop audits, optional
+`--e2e` browser tests, and a final `git status` summary.
+
+`--check-live-docs` switches generation to non-mutating freshness checking so
+CI tests the committed mirror as-is, independent of `--skip-git-status`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

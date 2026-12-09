@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/index.ts`
-- File Bytes: 3131
-- Generated At: 2026-12-08T20:42:21.171Z
+- File Bytes: 3235
+- Generated At: 2026-12-09T00:46:56.328Z
 
 ## Authored
 ### Purpose
@@ -17,49 +17,50 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Language Syntax Registry
+Maps language IDs, file extensions, and file paths to their `LanguageSyntax`
+definitions and re-exports the registered language configs.
 
-Central registry for language-specific syntax configurations.
-Used by adapters, heuristics, and tree-sitter integration.
+Used by `compose.ts` to pick Markdown code-fence languages and by adapters
+that read shared extension lists or built-in type filters.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `cSyntax` {#symbol-csyntax}
 - Type: unknown
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L21)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L20)
 
 #### `csharpSyntax` {#symbol-csharpsyntax}
 - Type: unknown
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L22)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L21)
 
 #### `goSyntax` {#symbol-gosyntax}
 - Type: unknown
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L23)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L22)
 
 #### `javaSyntax` {#symbol-javasyntax}
 - Type: unknown
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L24)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L23)
 
 #### `powershellSyntax` {#symbol-powershellsyntax}
 - Type: unknown
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L25)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L24)
 
 #### `pythonSyntax` {#symbol-pythonsyntax}
 - Type: unknown
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L26)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L25)
 
 #### `rustSyntax` {#symbol-rustsyntax}
 - Type: unknown
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L27)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L26)
 
 #### `typescriptSyntax` {#symbol-typescriptsyntax}
 - Type: unknown
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L28)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L27)
 
 #### `getSyntaxById` {#symbol-getsyntaxbyid}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L68)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L67)
 - Returns: [`LanguageSyntax`](./syntax.ts.mdmd.md#symbol-languagesyntax)
 
 ##### `getSyntaxById` — Summary
@@ -73,7 +74,7 @@ The syntax configuration, or undefined if not found
 
 #### `getSyntaxByExtension` {#symbol-getsyntaxbyextension}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L78)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L77)
 - Returns: [`LanguageSyntax`](./syntax.ts.mdmd.md#symbol-languagesyntax)
 
 ##### `getSyntaxByExtension` — Summary
@@ -87,7 +88,7 @@ The syntax configuration, or undefined if not found
 
 #### `getSyntaxByPath` {#symbol-getsyntaxbypath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L88)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L87)
 - Returns: [`LanguageSyntax`](./syntax.ts.mdmd.md#symbol-languagesyntax)
 
 ##### `getSyntaxByPath` — Summary
@@ -101,7 +102,7 @@ The syntax configuration, or undefined if not found
 
 #### `isLanguageSupported` {#symbol-islanguagesupported}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L98)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L97)
 
 ##### `isLanguageSupported` — Summary
 Checks if a language is supported.
@@ -111,7 +112,7 @@ Checks if a language is supported.
 
 #### `isExtensionSupported` {#symbol-isextensionsupported}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L107)
+- Source: [source](../../../../../../packages/engine/src/languages/index.ts#L106)
 
 ##### `isExtensionSupported` — Summary
 Checks if a file extension is supported.

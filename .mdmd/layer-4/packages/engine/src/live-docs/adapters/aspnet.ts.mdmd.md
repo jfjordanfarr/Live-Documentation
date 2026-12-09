@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/aspnet.ts`
-- File Bytes: 25512
-- Generated At: 2026-12-08T22:05:35.038Z
+- File Bytes: 26165
+- Generated At: 2026-12-09T00:46:56.343Z
 
 ## Authored
 ### Purpose
@@ -24,11 +24,25 @@ Surfaces script and code-behind dependencies for ASP.NET markup assets so the LD
 - Since 2026-12-04 ([the census](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md), asked for in [the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)) *a page, user control or master page is joined to the service its server ScriptManager names by `Path`, and to the script it names by `Path` alone, resolved as a directive's path is* (`resolveScriptManagerReferences`): an `<asp:ServiceReference>` is the page's word that its script calls that service through the proxy ASP.NET AJAX makes of it, an `<asp:ScriptReference>` a script it loads. As ASP.NET's reference source gives it (read by an independent review the same day): a script reference with a `Name` or a debug `ScriptMode` may be fetched as `….debug.js`, and one in a `CompositeScript` with a `Path` of its own is not fetched, so neither is read; a reference counts only inside a ScriptManager or proxy marked `runat="server"`, outside server comments, code blocks and server scripts; an HTML comment hides no server control, so a reference inside one is read; a path the server writes is not. The census of eight legacy repositories found thirteen calls from script to an ASMX method, page method or generic handler, one of them fixed by the text and already joined, so those doors were not built; and 21 such references, 8 of WebsitePanel's skins to `TaskManager.asmx`, 8 of Appleseed's masters to `PortalService.asmx`, 5 of BugNET's pages to its scripts, each held as an expected line of the standing run before the reader read them.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Extracts dependencies, element IDs, and hosted service endpoints from Web Forms
+(`.aspx`, `.ascx`, `.master`, `.ashx`, `.asmx`, `.asax`, `.svc`) and Razor
+(`.cshtml`, `.razor`) markup.
+
+Resolves directives, `<script src>`, and server `ScriptManager` paths against
+the workspace file index rather than probing disk: `~/` maps to the owning web
+project (or `wwwroot` for ASP.NET Core apps), while ambiguous multi-project or
+site-root (`/`) paths stay unlinked with a notice. Server and HTML comments are
+blanked before reading scripts or IDs, except for directives, which ASP.NET
+evaluates even inside HTML comments.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `aspNetMarkupAdapter` {#symbol-aspnetmarkupadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L68)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L81)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `aspNetMarkupAdapter` — Summary
@@ -43,7 +57,7 @@ symbols are element ids, server controls and plain HTML alike.
 
 #### `withoutMarkupComments` {#symbol-withoutmarkupcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L155)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L168)
 
 ##### `withoutMarkupComments` — Summary
 The markup with every comment written over in spaces, its line breaks kept, so that positions keep: first the
@@ -55,7 +69,7 @@ literal text to it ({@link readDirectives}).
 
 #### `markupWithoutComments` {#symbol-markupwithoutcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L177)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L190)
 
 ##### `markupWithoutComments` — Summary
 A markup file's text with its comments written over, by its kind: Web Forms' and Razor's markup by
@@ -64,14 +78,14 @@ not read itself, as the DOM heuristic looks for an element's id.
 
 #### `Directive` {#symbol-directive}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L234)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L247)
 
 ##### `Directive` — Summary
 One `<%@ … %>` directive: its name, lowercased, and its attributes by lowercased name.
 
 #### `readDirectives` {#symbol-readdirectives}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L240)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L253)
 - Returns: [`Directive`](#symbol-directive)[]
 
 ##### `readDirectives` — Summary
@@ -79,21 +93,21 @@ The directives of a markup file, by Microsoft's documented syntax; a directive w
 
 #### `DIRECTIVE_REASONS` {#symbol-directive_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L359)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L372)
 
 ##### `DIRECTIVE_REASONS` — Summary
 Why a directive's path has no link.
 
 #### `DirectivePath` {#symbol-directivepath}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L367)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L380)
 
 ##### `DirectivePath` — Summary
 A directive's path, resolved to a workspace file or left unlinked for a reason.
 
 #### `resolveDirectivePath` {#symbol-resolvedirectivepath}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L392)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L405)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveDirectivePath` — Summary

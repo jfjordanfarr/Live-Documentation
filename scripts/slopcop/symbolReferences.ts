@@ -1,3 +1,14 @@
+/**
+ * Detects duplicate heading slugs and broken `#anchor` links across Markdown
+ * files using GitHub-compatible slugging, CommonMark fence rules, and HTML
+ * `id`/`name` anchor targets.
+ *
+ * Cross-file links into unaudited Markdown files (such as ignored session
+ * archives) still load the target's headings on demand so broken anchors fail
+ * rather than passing silently. GitHub line citations (`#L12`, `#L12-L40`) are
+ * checked against the target file's line count instead of its heading list.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 

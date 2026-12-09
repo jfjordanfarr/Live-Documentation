@@ -1,4 +1,13 @@
-// Live Documentation: .live-documentation/source/packages/engine/src/config/liveDocumentationConfig.md
+/**
+ * Configuration schema, defaults, and byte parser for `.live-docs.config.json`,
+ * along with the extension and filename tables that tell supported source files,
+ * media assets, and unsupported files apart.
+ *
+ * Defaults scan the entire workspace into `.live-documentation/source` rather
+ * than hardcoding this repository's `.mdmd` layout. `parseLiveDocumentationConfigBytes`
+ * decodes UTF-8/UTF-16 byte-order marks from raw bytes instead of reading disk
+ * so browser bundles can import config helpers without Node's filesystem.
+ */
 
 /**
  * Dialect used to generate header-anchor slugs in Live Doc markdown.

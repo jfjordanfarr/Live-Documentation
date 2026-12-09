@@ -1,11 +1,7 @@
 /**
- * C/C++ Language Syntax Configuration
- *
- * Provides comment delimiters, string delimiters, and framework type
- * filtering for C and C++ source files.  Uses the default C-style
- * comment stripper from {@link createLanguageSyntax}.
- *
- * @module languages/c
+ * Syntax metadata for C and C++ (`.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`,
+ * `.hh`, `.hxx`, `.inl`): built-in types and qualifiers plus the canonical
+ * extension list shared by `cAdapter` and test-file archetype rules.
  */
 
 import { createLanguageSyntax } from "./syntax";

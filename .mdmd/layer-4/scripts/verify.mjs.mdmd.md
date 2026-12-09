@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/verify.mjs`
 - Entry: command `verify` of [`package.json`](../package.json.mdmd.md)
-- File Bytes: 916
-- Generated At: 2026-12-07T05:04:56.484Z
+- File Bytes: 1251
+- Generated At: 2026-12-09T00:46:57.247Z
 
 ## Authored
 ### Purpose
@@ -18,6 +18,16 @@ Runs the verification half of the pre-commit gate in a fixed order: ESLint, `tsc
 - Since 2026-10-18 the step runners come from `steps.mjs`, shared with `safe-to-commit.mjs`, which spawns npm through the npm that started the script when it can, and through `npm.cmd` with a shell on Windows otherwise.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Runs the code-quality half of the commit gate (`npm run verify`) in fixed
+order: ESLint, package builds, test type-checking, Vitest unit and integration
+suites, and documentation-link enforcement.
+
+Invokes `tsc.js` directly via `process.execPath` so test type-checking runs
+without spawning a platform shell.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

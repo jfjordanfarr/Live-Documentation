@@ -1,10 +1,13 @@
-import { spawnSync } from "node:child_process";
-
 /**
- * The steps of the gate's scripts, shared by `verify.mjs` and
- * `safe-to-commit.mjs`: one command run to completion with its output on this
- * console, and one npm script run that way.
+ * Shared step runners (`runStep`, `runNpmScript`, `npmInvocation`) used by
+ * `verify.mjs`, `safe-to-commit.mjs`, and real-repository scan scripts.
+ *
+ * Invokes `npm` directly through `process.env.npm_execpath` without a shell
+ * whenever it points to a `.js` entry, falling back to `npm.cmd` with a shell
+ * on Windows otherwise.
  */
+
+import { spawnSync } from "node:child_process";
 
 const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
 

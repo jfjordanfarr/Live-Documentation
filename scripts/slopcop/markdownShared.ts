@@ -1,4 +1,13 @@
 /**
+ * Shared Markdown scanning primitives for SlopCop and documentation-link tools:
+ * CommonMark fence detection, code masking, reference-link definitions, link
+ * target cleanup, and byte-offset to line/column lookup.
+ *
+ * `maskCode` replaces fenced blocks and inline code spans with equal-length
+ * spaces so character offsets into masked text stay valid in the original file.
+ */
+
+/**
  * A markdown reference-link definition (`[id]: url`) parsed from file content.
  */
 export interface ReferenceDefinition {

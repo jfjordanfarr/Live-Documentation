@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/go.ts`
-- File Bytes: 3570
-- Generated At: 2026-12-08T20:42:21.161Z
+- File Bytes: 3438
+- Generated At: 2026-12-09T00:46:56.325Z
 
 ## Authored
 ### Purpose
@@ -17,19 +17,16 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Go Language Syntax Configuration
-
-Provides comment delimiters, string delimiters, framework type filtering,
-and a string-aware comment stripper for Go source files.  Unlike C-style
-languages, Go's stripper walks character-by-character to avoid stripping
-comment-like sequences inside string literals.
+Syntax metadata for Go (`.go`): built-in types, functions, and constants
+filtered out by `goAdapter`, plus a character-by-character comment stripper
+that preserves double-quoted and raw backtick strings.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `goSyntax` {#symbol-gosyntax}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/languages/go.ts#L127)
+- Source: [source](../../../../../../packages/engine/src/languages/go.ts#L122)
 
 ##### `goSyntax` — Summary
 Go language syntax configuration.

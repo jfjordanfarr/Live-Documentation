@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/slopcop/check-asset-paths.ts`
 - Entry: command `slopcop:assets` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 6230
-- Generated At: 2026-12-08T22:05:39.457Z
+- File Bytes: 6549
+- Generated At: 2026-12-09T00:46:57.232Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,15 @@ Audits HTML/CSS assets for broken relative references (images, scripts, styles) 
 - Since 2026-11-20 its files come from [`auditedFiles`](./auditedFiles.ts.mdmd.md), which does not read the folders git ignores whole: in the main checkout the same 21 files and findings in 0.4 s instead of 2.5 s ([the probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Command-line runner (`npm run slopcop:assets`) that audits HTML and CSS files
+for missing local asset references using `slopcop.config.json`.
+
+Discovers files through `auditedFiles` (pruning gitignored trees) and exits
+`0` when clean, `3` when broken references exist, or `4` on runtime failure.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

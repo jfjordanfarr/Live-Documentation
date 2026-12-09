@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/ruby.ts`
-- File Bytes: 27312
-- Generated At: 2026-12-09T00:03:26.160Z
+- File Bytes: 27731
+- Generated At: 2026-12-09T00:46:56.419Z
 
 ## Authored
 ### Purpose
@@ -18,11 +18,22 @@ Provides the Ruby analyzer that maps YARD-style line and block comments, mixins,
 - Since the evening of 2026-11-21 a heredoc's text is written over with the comments, the grammar's own `heredoc_body`, so a `require_relative`, a `def`, a mixin or the program's guard written in one is none ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Extracts classes, modules, methods, `attr_*` properties, YARD docs,
+`require`/`require_relative` dependencies, and `__FILE__ == $0` program guards
+from Ruby (`.rb`) files.
+
+Uses the Ruby tree-sitter grammar to blank comments, `__END__` payloads, and
+heredoc bodies before line patterns run—preserving comments only on the symbol
+pass so YARD docblocks still attach to their declarations.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `rubyAdapter` {#symbol-rubyadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/ruby.ts#L125)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/ruby.ts#L135)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `rubyAdapter` — Summary

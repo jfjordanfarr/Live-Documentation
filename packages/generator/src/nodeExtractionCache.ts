@@ -1,17 +1,15 @@
 /**
- * Node.js disk persistence and Git-free tool-identity fingerprinting for the Path 1 per-file extraction cache.
+ * Node.js disk persistence (atomic temp-file rename, corrupt-file recovery,
+ * self-ignoring `cache/.gitignore`) and Git-free tool-identity fingerprinting
+ * for the per-file extraction cache.
  *
- * @remarks
- * Lives exclusively in `packages/generator` (never imported by `packages/engine` or `generatorCore.ts`) so the
- * browser scanning page bundles zero `node:*` modules.
- *
- * The tool key hashes the cache schema version, the Node Unicode runtime version, the compiled/source code of
- * `@live-documentation/engine`, `@live-documentation/generator`, and `@live-documentation/stored-form`, and all
- * compiled tree-sitter `.wasm` grammars. It never invokes Git, so cache invalidation works identically in CI,
- * TFS, extracted tarballs, and local Git repositories.
- *
- * @module
+ * Lives in `packages/generator` rather than `packages/engine` or `generatorCore.ts`
+ * so browser bundles never pull in `node:*` modules. The tool fingerprint hashes
+ * the cache format version, Node Unicode runtime, engine/generator/stored-form
+ * code, and `.wasm` grammars without invoking Git—so invalidation works alike in
+ * CI, TFS, extracted tarballs, and local Git checkouts.
  */
+
 import * as crypto from "node:crypto";
 import * as fsSync from "node:fs";
 import * as fs from "node:fs/promises";

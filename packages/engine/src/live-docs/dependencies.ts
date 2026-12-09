@@ -1,11 +1,12 @@
 /**
- * Dependency collection and resolution for Live Documentation.
+ * Extracts static imports, re-exports, and string-literal dynamic `import()`
+ * calls from TypeScript/JavaScript ASTs, resolves specifiers to workspace files,
+ * and expands bare `export *` chains into re-exported symbol anchors.
  *
- * @remarks
- * This module handles extracting import/export dependencies from TypeScript
- * source files and resolving module specifiers to workspace-relative paths.
- *
- * @module
+ * Resolves relative paths and workspace aliases against the scan's file listing
+ * (leaving excluded files unlinked as written) and keeps bare `export * from`
+ * distinct from `export * as Name from` so namespace exports never flatten
+ * their provider's members.
  */
 
 import ts from "typescript";

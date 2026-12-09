@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/csharp.ts`
-- File Bytes: 1694
-- Generated At: 2026-12-08T20:42:21.158Z
+- File Bytes: 1679
+- Generated At: 2026-12-09T00:46:56.324Z
 
 ## Authored
 ### Purpose
@@ -17,18 +17,17 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-C# Language Syntax Configuration
+Syntax metadata for C# (`.cs`): comment and verbatim/raw string delimiters
+plus a conservative set of C# primitive, BCL, and `Task`/`Nullable` names.
 
-Provides comment delimiters (including XML doc `///`), string delimiters
-(including verbatim `@"` and raw `"""` literals), and framework type
-filtering for C# source files.
+Supplies the `.cs` extension list used by `.NET` archetype classification.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `csharpSyntax` {#symbol-csharpsyntax}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/languages/csharp.ts#L49)
+- Source: [source](../../../../../../packages/engine/src/languages/csharp.ts#L46)
 
 ##### `csharpSyntax` — Summary
 C# language syntax configuration.

@@ -1,11 +1,12 @@
 /**
- * TypeScript AST symbol extraction for Live Documentation.
+ * Extracts exported declarations (or top-level globals in classic browser
+ * scripts) and their signature type references from a parsed TypeScript AST
+ * without requiring a full compiler program.
  *
- * @remarks
- * This module extracts exported symbols from TypeScript source files,
- * including their type references for cross-Live-Doc linking.
- *
- * @module
+ * Resolves each type reference's lexical binding—type parameters, local
+ * declarations, imports, or module globals—so cross-doc links target proven
+ * declarations instead of matching unrelated same-name types, and marks
+ * `export { ... }` / `export * as Name` entries as re-exports.
  */
 
 import ts from "typescript";

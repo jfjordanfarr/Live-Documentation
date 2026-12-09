@@ -1,12 +1,11 @@
 /**
- * Python docstring parsing utilities for Live Documentation.
+ * Parses Python symbol docstrings written in reStructuredText (`:param:`),
+ * NumPy (underlined headers), or Google (`Args:`, `Returns:`) style into a
+ * normalized `SymbolDocumentation` object.
  *
- * Extracts structured documentation from Python docstrings in multiple formats:
- * - reStructuredText (`:param:`, `:returns:`, `:raises:`, etc.)
- * - Google style (`Args:`, `Returns:`, `Raises:`, etc.)
- * - NumPy style (underlined section headers)
- *
- * @module python.docstring
+ * Pulls the opening summary sentence first, then runs reST, NumPy, and Google
+ * extractors in sequence over the remaining lines, accumulating into a shared
+ * state before normalizing `>>>` interactive examples and leftover remarks.
  */
 
 import type {

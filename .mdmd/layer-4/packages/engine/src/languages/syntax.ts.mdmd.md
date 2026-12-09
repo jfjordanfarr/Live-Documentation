@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/syntax.ts`
-- File Bytes: 8027
-- Generated At: 2026-12-08T20:42:21.189Z
+- File Bytes: 7959
+- Generated At: 2026-12-09T00:46:56.339Z
 
 ## Authored
 ### Purpose
@@ -17,23 +17,20 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Language Syntax Interface
+Shared `LanguageSyntax` contract and `createLanguageSyntax` factory describing
+each language's ID, file extensions, built-in framework-type filter, and
+regex comment stripper.
 
-Provides a common interface for language-specific syntax processing utilities.
-This interface is designed to be async-compatible from the ground up, enabling
-future tree-sitter WASM integration without breaking changes.
-
-Used by:
-- LanguageAdapters (production Live Docs generation)
-- FallbackHeuristics (benchmark inference)
-- Tree-sitter integration (future runtime union)
+`createLanguageSyntax` defaults to coarse C-style line and block comment
+stripping unless a language supplies an override; adapters that need
+syntax-aware stripping parse via tree-sitter instead.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `CommentDelimiters` {#symbol-commentdelimiters}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L20)
+- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L15)
 
 ##### `CommentDelimiters` — Summary
 Comment delimiter configuration for a language.
@@ -41,14 +38,14 @@ Used for both regex-based stripping and tree-sitter traversal hints.
 
 #### `StringDelimiters` {#symbol-stringdelimiters}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L30)
+- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L25)
 
 ##### `StringDelimiters` — Summary
 String literal delimiter configuration for a language.
 
 #### `LanguageSyntax` {#symbol-languagesyntax}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L44)
+- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L39)
 
 ##### `LanguageSyntax` — Summary
 Language syntax configuration and utilities.
@@ -59,7 +56,7 @@ WASM integration in the future.
 
 #### `LanguageSyntaxConfig` {#symbol-languagesyntaxconfig}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L109)
+- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L104)
 
 ##### `LanguageSyntaxConfig` — Summary
 Declarative configuration for creating a {@link LanguageSyntax} via
@@ -72,7 +69,7 @@ correct for C, C#, Java, TypeScript, and Rust.
 
 #### `stripCStyleComments` {#symbol-stripcstylecomments}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L140)
+- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L135)
 
 ##### `stripCStyleComments` — Summary
 Strips C-style comments from source code.
@@ -91,7 +88,7 @@ for C, C#, Java, TypeScript, and Rust.
 
 #### `createLanguageSyntax` {#symbol-createlanguagesyntax}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L161)
+- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L156)
 - Returns: [`LanguageSyntax`](#symbol-languagesyntax)
 - Parameters: `config`: [`LanguageSyntaxConfig`](#symbol-languagesyntaxconfig)
 
@@ -115,7 +112,7 @@ A fully conformant {@link LanguageSyntax} object
 
 #### `createSyncStripper` {#symbol-createsyncstripper}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L191)
+- Source: [source](../../../../../../packages/engine/src/languages/syntax.ts#L186)
 - Parameters: `syntax`: [`LanguageSyntax`](#symbol-languagesyntax)
 
 ##### `createSyncStripper` — Summary

@@ -1,4 +1,14 @@
 #!/usr/bin/env node
+/**
+ * Validates every staged Live Doc against the grammar, rejects absolute links,
+ * warns on placeholder authored sections, and flags disconnected code files
+ * (`npm run live-docs:lint`).
+ *
+ * Files are checked in deterministic path order and connectivity runs only when
+ * every doc parses, using the engine's `fileGroups` so lint, `inspect`, and the
+ * Explorer report the same island set.
+ */
+
 import { glob } from "glob";
 import * as fs from "node:fs/promises";
 import path from "node:path";

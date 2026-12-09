@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/powershell.ts`
-- File Bytes: 2145
-- Generated At: 2026-12-08T20:42:21.178Z
+- File Bytes: 2276
+- Generated At: 2026-12-09T00:46:56.332Z
 
 ## Authored
 ### Purpose
@@ -18,18 +18,19 @@ PowerShell's entry in the language registry: its id, which names a file's langua
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-PowerShell Language Syntax Configuration
+Syntax metadata for PowerShell (`.ps1`, `.psm1`, `.psd1`): supplies the
+canonical extension list registered by `powershellAdapter` and archetype rules,
+alongside `#` / `<# ... #>` comment delimiters and common .NET type accelerators.
 
-Provides comment delimiters (`#` line + `<# … #>` block), string
-delimiters (including here-strings `@'…'@`), and framework type
-filtering for PowerShell source files.
+The regex comment stripper here is coarse (it does not skip `#` inside strings);
+production analysis parses comments via tree-sitter instead.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `powershellSyntax` {#symbol-powershellsyntax}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/languages/powershell.ts#L63)
+- Source: [source](../../../../../../packages/engine/src/languages/powershell.ts#L62)
 
 ##### `powershellSyntax` — Summary
 PowerShell language syntax configuration.

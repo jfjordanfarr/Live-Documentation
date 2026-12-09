@@ -1,3 +1,12 @@
+/**
+ * Finds broken local Markdown links, image paths, and undefined reference labels
+ * in a single file, returning 1-based line and column diagnostics.
+ *
+ * Parses links through the engine's CommonMark reader (`readMarkdownLinks` /
+ * `linkPath`) so code blocks and inline code spans are ignored and percent-encoded
+ * characters like `%23` and `%3F` decode cleanly before disk lookup.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 

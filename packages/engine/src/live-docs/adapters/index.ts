@@ -1,3 +1,14 @@
+/**
+ * Dispatches non-TypeScript source files to their matching language adapter and
+ * defines the `LanguageAdapter` and `WorkspaceFileIndex` contracts every adapter
+ * shares.
+ *
+ * Exact `fileNames` (such as `Cargo.toml` or `pom.xml`) match before file
+ * extensions so generic formats like `.toml` or `.xml` are not claimed wholesale.
+ * `WorkspaceFileIndex` carries one run's file reads and listing, and serves as a
+ * per-run `WeakMap` key for adapter caches.
+ */
+
 import type { LiveDocumentationArchetype } from "../../config/liveDocumentationConfig";
 import path from "../../tooling/enginePath";
 import type { RunExtractionCache } from "../../tooling/extractionCache";

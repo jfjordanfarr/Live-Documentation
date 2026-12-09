@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/rust.ts`
-- File Bytes: 1555
-- Generated At: 2026-12-08T20:42:21.186Z
+- File Bytes: 1495
+- Generated At: 2026-12-09T00:46:56.337Z
 
 ## Authored
 ### Purpose
@@ -17,18 +17,16 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Rust Language Syntax Configuration
-
-Provides comment delimiters (including `///` and `//!` doc comments),
-string delimiters (including raw `r"` / `r#"` literals), and framework
-type filtering for Rust source files.
+Syntax metadata for Rust (`.rs`): doc-comment and raw-string delimiters plus
+the primitive and prelude type set (`Option`, `Result`, `Vec`, `String`,
+`Self`) filtered out by `rustAdapter`.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `rustSyntax` {#symbol-rustsyntax}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/languages/rust.ts#L51)
+- Source: [source](../../../../../../packages/engine/src/languages/rust.ts#L47)
 
 ##### `rustSyntax` — Summary
 Rust language syntax configuration.

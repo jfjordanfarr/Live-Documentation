@@ -1,12 +1,7 @@
 /**
- * Go Language Syntax Configuration
- *
- * Provides comment delimiters, string delimiters, framework type filtering,
- * and a string-aware comment stripper for Go source files.  Unlike C-style
- * languages, Go's stripper walks character-by-character to avoid stripping
- * comment-like sequences inside string literals.
- *
- * @module languages/go
+ * Syntax metadata for Go (`.go`): built-in types, functions, and constants
+ * filtered out by `goAdapter`, plus a character-by-character comment stripper
+ * that preserves double-quoted and raw backtick strings.
  */
 
 import { createLanguageSyntax } from "./syntax";

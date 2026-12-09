@@ -1,3 +1,13 @@
+/**
+ * Loads and normalizes `slopcop.config.json` and merges global and per-section
+ * globs, ignore regexes, and root directories for the markdown, asset, and
+ * symbol audits.
+ *
+ * Missing default config returns `{}` so unconfigured workspaces fall back to
+ * built-in defaults, whereas an explicit `--config` path that does not exist
+ * throws immediately.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 

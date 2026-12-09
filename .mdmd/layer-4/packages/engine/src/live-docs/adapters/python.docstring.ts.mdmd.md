@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/python.docstring.ts`
-- File Bytes: 23837
-- Generated At: 2026-12-08T20:42:21.686Z
+- File Bytes: 23926
+- Generated At: 2026-12-09T00:46:56.412Z
 
 ## Authored
 ### Purpose
@@ -20,19 +20,20 @@ Parses Python docstrings into structured `SymbolDocumentation` objects, supporti
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Python docstring parsing utilities for Live Documentation.
+Parses Python symbol docstrings written in reStructuredText (`:param:`),
+NumPy (underlined headers), or Google (`Args:`, `Returns:`) style into a
+normalized `SymbolDocumentation` object.
 
-Extracts structured documentation from Python docstrings in multiple formats:
-- reStructuredText (`:param:`, `:returns:`, `:raises:`, etc.)
-- Google style (`Args:`, `Returns:`, `Raises:`, etc.)
-- NumPy style (underlined section headers)
+Pulls the opening summary sentence first, then runs reST, NumPy, and Google
+extractors in sequence over the remaining lines, accumulating into a shared
+state before normalizing `>>>` interactive examples and leftover remarks.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MutableDocstringState` {#symbol-mutabledocstringstate}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L26)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L25)
 
 ##### `MutableDocstringState` — Summary
 Mutable state accumulated during docstring parsing.
@@ -40,7 +41,7 @@ Used internally to collect documentation fragments before final assembly.
 
 #### `createEmptyDocstringState` {#symbol-createemptydocstringstate}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L41)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L40)
 - Returns: [`MutableDocstringState`](#symbol-mutabledocstringstate)
 
 ##### `createEmptyDocstringState` — Summary
@@ -48,7 +49,7 @@ Creates an empty mutable docstring state for accumulating parsed content.
 
 #### `parseDocstring` {#symbol-parsedocstring}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L64)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L63)
 - Returns: [`SymbolDocumentation`](../coreTypes.ts.mdmd.md#symbol-symboldocumentation)
 
 ##### `parseDocstring` — Summary
@@ -65,7 +66,7 @@ Structured documentation object
 
 #### `extractDocstringSummary` {#symbol-extractdocstringsummary}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L166)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L165)
 
 ##### `extractDocstringSummary` — Summary
 Extracts the summary paragraph from docstring lines.
@@ -80,7 +81,7 @@ Object with summary text and remaining lines
 
 #### `parseRestFields` {#symbol-parserestfields}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L206)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L205)
 - Parameters: `mutable`: [`MutableDocstringState`](#symbol-mutabledocstringstate)
 
 ##### `parseRestFields` — Summary
@@ -95,21 +96,21 @@ Lines that weren't consumed by reST field parsing
 
 #### `detectGoogleSections` {#symbol-detectgooglesections}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L338)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L337)
 
 ##### `detectGoogleSections` — Summary
 Detects whether lines contain Google-style section headers.
 
 #### `detectNumpySections` {#symbol-detectnumpysections}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L345)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L344)
 
 ##### `detectNumpySections` — Summary
 Detects whether lines contain NumPy-style underlined section headers.
 
 #### `parseGoogleSections` {#symbol-parsegooglesections}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L359)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L358)
 - Parameters: `mutable`: [`MutableDocstringState`](#symbol-mutabledocstringstate)
 
 ##### `parseGoogleSections` — Summary
@@ -117,7 +118,7 @@ Parses Google-style docstring sections (`Args:`, `Returns:`, etc.).
 
 #### `parseNumpySections` {#symbol-parsenumpysections}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L444)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L443)
 - Parameters: `mutable`: [`MutableDocstringState`](#symbol-mutabledocstringstate)
 
 ##### `parseNumpySections` — Summary
@@ -125,28 +126,28 @@ Parses NumPy-style docstring sections (underlined headers).
 
 #### `collectIndentedBlock` {#symbol-collectindentedblock}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L516)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L515)
 
 ##### `collectIndentedBlock` — Summary
 Collects lines that are indented relative to a starting position.
 
 #### `collectGoogleBlock` {#symbol-collectgoogleblock}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L540)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L539)
 
 ##### `collectGoogleBlock` — Summary
 Collects a Google-style section block (indented content until next section).
 
 #### `collectNumpyBlock` {#symbol-collectnumpyblock}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L567)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L566)
 
 ##### `collectNumpyBlock` — Summary
 Collects a NumPy-style section block (content until next underlined header).
 
 #### `parseGoogleParameters` {#symbol-parsegoogleparameters}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L595)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L594)
 - Parameters: `mutable`: [`MutableDocstringState`](#symbol-mutabledocstringstate)
 
 ##### `parseGoogleParameters` — Summary
@@ -154,21 +155,21 @@ Parses Google-style parameter entries from indented lines.
 
 #### `parseGoogleReturns` {#symbol-parsegooglereturns}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L611)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L610)
 
 ##### `parseGoogleReturns` — Summary
 Parses Google-style return value entries.
 
 #### `parseGoogleExceptions` {#symbol-parsegoogleexceptions}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L627)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L626)
 
 ##### `parseGoogleExceptions` — Summary
 Parses Google-style exception entries.
 
 #### `parseNumpyParameters` {#symbol-parsenumpyparameters}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L645)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L644)
 - Parameters: `mutable`: [`MutableDocstringState`](#symbol-mutabledocstringstate)
 
 ##### `parseNumpyParameters` — Summary
@@ -176,21 +177,21 @@ Parses NumPy-style parameter entries.
 
 #### `parseNumpyReturns` {#symbol-parsenumpyreturns}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L661)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L660)
 
 ##### `parseNumpyReturns` — Summary
 Parses NumPy-style return value entries.
 
 #### `parseNumpyExceptions` {#symbol-parsenumpyexceptions}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L677)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L676)
 
 ##### `parseNumpyExceptions` — Summary
 Parses NumPy-style exception entries.
 
 #### `parseIndentedEntries` {#symbol-parseindentedentries}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L692)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L691)
 
 ##### `parseIndentedEntries` — Summary
 Parses indented entries in Google-style format.
@@ -198,14 +199,14 @@ Each entry has format: `name (type): description`
 
 #### `parseNumpyEntries` {#symbol-parsenumpyentries}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L751)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L750)
 
 ##### `parseNumpyEntries` — Summary
 Parses NumPy-style entries (name on one line, description indented below).
 
 #### `normalizeExample` {#symbol-normalizeexample}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L808)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L807)
 - Returns: [`SymbolDocumentationExample`](../coreTypes.ts.mdmd.md#symbol-symboldocumentationexample)
 
 ##### `normalizeExample` — Summary
@@ -213,21 +214,21 @@ Normalizes a Python example block, detecting `>>>` interactive sessions.
 
 #### `joinParagraphs` {#symbol-joinparagraphs}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L853)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L852)
 
 ##### `joinParagraphs` — Summary
 Joins paragraph chunks with double newlines, trimming trailing whitespace.
 
 #### `detectMinimumIndent` {#symbol-detectminimumindent}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L863)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L862)
 
 ##### `detectMinimumIndent` — Summary
 Detects the minimum indentation level among non-empty lines.
 
 #### `ensureParameter` {#symbol-ensureparameter}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L884)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L883)
 - Parameters: `mutable`: [`MutableDocstringState`](#symbol-mutabledocstringstate)
 
 ##### `ensureParameter` — Summary
@@ -235,14 +236,14 @@ Ensures a parameter entry exists in the mutable state.
 
 #### `ensureException` {#symbol-ensureexception}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L900)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L899)
 
 ##### `ensureException` — Summary
 Ensures an exception entry exists in the bucket.
 
 #### `capitalize` {#symbol-capitalize}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L916)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/python.docstring.ts#L915)
 
 ##### `capitalize` — Summary
 Capitalizes the first character of a string.

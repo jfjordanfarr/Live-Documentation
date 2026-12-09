@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/reading-model.ts`
-- File Bytes: 2097
-- Generated At: 2026-12-07T05:04:55.763Z
+- File Bytes: 2462
+- Generated At: 2026-12-09T00:46:57.080Z
 
 ## Authored
 ### Purpose
@@ -19,18 +19,28 @@ Introduced during the [November 4 portrait integration](../../../../AI-Agent-Wor
 The whitespace-preserving path uses Pretext’s prepared pre-wrap text; ordinary mixed-font prose uses rich-inline flow. Code indentation and blank lines are asserted against the supplied text, then its captured model is held to a separately rendered narrower page. See the [integration record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/2026-11-04.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Reflows serialized Pretext reading-block captures at arbitrary widths outside
+a browser so the layout lab can measure Explorer card text heights offline.
+
+Handles both whitespace-preserving code blocks (`pre`) and mixed-font inline
+prose (`inline`), collapsing vertical margins and clipping bounded sections
+with their overflow indicator.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ReadingFlow` {#symbol-readingflow}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/reading-model.ts#L5)
+- Source: [source](../../../../scripts/layout-lab/reading-model.ts#L14)
 
 ##### `ReadingFlow` — Summary
 A normal-flow reading box, with independently prepared mixed-font text and the stylesheet's spacing.
 
 #### `readingHeight` {#symbol-readingheight}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/reading-model.ts#L17)
+- Source: [source](../../../../scripts/layout-lab/reading-model.ts#L26)
 - Parameters: `flow`: [`ReadingFlow`](#symbol-readingflow)
 
 ##### `readingHeight` — Summary

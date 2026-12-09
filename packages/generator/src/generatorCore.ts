@@ -1,21 +1,13 @@
 /**
- * Pure host-driven Live Documentation generator core.
+ * Runs the full Live Documentation generation pipeline (`runLiveDocs`) over an
+ * explicit `FileHost` without importing Node's filesystem, git, or grammar
+ * loaders—so the browser scanning page and CLI share one implementation.
  *
- * @remarks
- * Written 2026-11-24 for Steps 6, 7 & 8 of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Runs the full generation pipeline over an explicit
- * {@link FileHost} without importing `node:fs`, `node:fs/promises`, or Node's disk, grammar, output, or git wrappers:
- * - generated Live Docs and the derived graph index are read, listed, written, and pruned through `host.output`;
- * - markdown documents for `Cited By` are read through `host.read`;
- * - grammars are registered from `host.grammars` when supplied;
- * - git ignore listings and `--changed` status come from `host.git` when supplied, otherwise falling back cleanly
- *   to the root `.gitignore` (through `leaveOut.ts`) or an explicit `options.leaveOut` list;
- * - ancestor scan checks come from `host.scansAbove` when supplied; when absent or returning `undefined` (as in a
- *   browser page), the run warns once rather than guessing.
- *
- * Node callers use `generateLiveDocs` in `generator.ts`, which supplies Node's default hosts and delegates here.
- *
- * @module
+ * Builds workspace-wide file, symbol, entry, and `Cited By` indexes even for
+ * `--changed` or `--include` subsets, verifies every rendered doc through
+ * `parseLiveDoc` before writing, rewrites docs only when rendered content
+ * changes, and records per-file failures instead of aborting the scan. Node
+ * callers go through `generateLiveDocs` in `generator.ts`.
  */
 
 import {

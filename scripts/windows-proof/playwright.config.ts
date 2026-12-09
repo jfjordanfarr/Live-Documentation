@@ -1,27 +1,19 @@
+/**
+ * Playwright config for the Windows proof browser leg (`.github/workflows/windows.yml`),
+ * opening the scanning page directly from disk without a dev server in each
+ * browser listed in `WINDOWS_PROOF_BROWSERS` (`chromium`, `msedge`).
+ *
+ * Each browser registers two scoped projects (`__dirname` and `tests/e2e`) and
+ * never sets `testDir` to the repository root: Playwright scans `testDir`
+ * ignoring `.gitignore`, so rooting at the repo walked `node_modules`, `dist`,
+ * and worktrees on every test listing. Runs with a single worker because specs
+ * write per-browser digests; `page-scan.spec.ts` runs only in the first browser
+ * because it compares one engine with itself.
+ */
+
 import { defineConfig, devices } from "@playwright/test";
 import path from "node:path";
 
-/**
- * The browser leg of the proof on Windows (`.github/workflows/windows.yml`): the scanning page opened from disk, with
- * no server, in each browser the run names. Chromium is Playwright's own; `msedge` is the machine's installed Edge,
- * the browser of the showing, and is named only where Edge is installed (`WINDOWS_PROOF_BROWSERS=chromium,msedge`).
- *
- * Three files of cases: this folder's own (`scanning-page.spec.ts`: roads, line endings and a long path, one stored
- * form); the suite's walk of the page (`tests/e2e/scanner-page.spec.ts`: leave-out, scan, 2D and 3D, the saved copies
- * reopened); and, in the first browser named only, the check that the engine in a page writes what Node writes
- * (`tests/e2e/page-scan.spec.ts`, over every sample folder), which compares one engine with itself and gains nothing
- * from a second browser of the same engine.
- *
- *   npx playwright test --config scripts/windows-proof/playwright.config.ts
- *
- * One worker: a runner has few cores, and the cases write their digests into one file per browser.
- *
- * Each browser is two projects, because a project searches one folder: one of the browser's own name for this
- * folder's cases, which write their digests under that name, and one for the suite's files. The search is never the
- * repository's root. A folder named as `testDir` is searched whole, whatever `.gitignore` says, so from the root every
- * listing walked `node_modules`, `dist` and each builder's worktree: 58 s to list 64 cases on 2026-12-04, and an
- * editor's Playwright extension, which lists again at every change it sees, held a core for as long as builders wrote.
- */
 const REPO = path.resolve(__dirname, "..", "..");
 const SUITE = path.join(REPO, "tests", "e2e");
 const browsers = (process.env.WINDOWS_PROOF_BROWSERS ?? "chromium").split(",").map((name) => name.trim()).filter(Boolean);

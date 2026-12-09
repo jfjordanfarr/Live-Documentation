@@ -1,11 +1,12 @@
 /**
- * Git-related utilities for Live Documentation.
+ * Queries Git for working-tree changes (`detectChangedFiles`) to power
+ * `--changed` generation, and wraps Node's `execFile` in a Promise
+ * (`execFileAsync`) with configurable buffer size and environment overrides.
  *
- * @remarks
- * These utilities support the `--changed` flag in the generator CLI,
- * detecting which files have been modified in the git working tree.
- *
- * @module
+ * Reads NUL-delimited `git status --porcelain=v1 -z` output, stripping the
+ * repository prefix for nested workspaces and keeping both destination and
+ * origin paths on renames so stale Live Docs get removed. Fails loudly when Git
+ * cannot report status instead of treating an error as a clean tree.
  */
 
 import { execFile } from "node:child_process";

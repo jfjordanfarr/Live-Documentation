@@ -1,11 +1,7 @@
 /**
- * Rust Language Syntax Configuration
- *
- * Provides comment delimiters (including `///` and `//!` doc comments),
- * string delimiters (including raw `r"` / `r#"` literals), and framework
- * type filtering for Rust source files.
- *
- * @module languages/rust
+ * Syntax metadata for Rust (`.rs`): doc-comment and raw-string delimiters plus
+ * the primitive and prelude type set (`Option`, `Result`, `Vec`, `String`,
+ * `Self`) filtered out by `rustAdapter`.
  */
 
 import { createLanguageSyntax } from "./syntax";

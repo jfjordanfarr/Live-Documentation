@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/dom.ts`
-- File Bytes: 9476
-- Generated At: 2026-12-09T00:01:19.816Z
+- File Bytes: 9968
+- Generated At: 2026-12-09T00:46:56.483Z
 
 ## Authored
 ### Purpose
@@ -18,11 +18,23 @@ Infers markup dependencies for scripts that query the DOM by element id, connect
 - Since 2026-11-21 ([the comment guard](../adapters/commentGuard.test.ts.mdmd.md)) the calls are read from the script's syntax tree, as `routes.ts` reads its calls, and the markup's ids from its text with its comments written over (`markupWithoutComments` in `aspnet.ts`): until then both were patterns over the raw text, and a call or an element in a comment was read. On DNN one link is gone, `vbscript.js` to `index.html`, whose call is in the file's usage comment.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Links scripts that call `document.getElementById` or
+`document.querySelector("#...")` with literal IDs to nearby HTML, Web Forms,
+and Razor files that declare those IDs.
+
+Reads calls from the TypeScript AST and strips comments from candidate markup
+so commented-out examples never emit edges. Search stays bounded to nearby
+parent and view directories, and generator runs filter candidates through
+`fileIndex` so excluded or gitignored pages cannot be linked.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `inferDomDependencies` {#symbol-inferdomdependencies}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/dom.ts#L47)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/dom.ts#L58)
 - Parameters: `params`: `DomDependencyParams`
 
 ##### `inferDomDependencies` — Summary
@@ -38,14 +50,14 @@ the raw text).
 
 #### `resolveDomDependenciesFromSelectors` {#symbol-resolvedomdependenciesfromselectors}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/dom.ts#L59)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/dom.ts#L70)
 
 ##### `resolveDomDependenciesFromSelectors` — Summary
 Resolves previously extracted DOM ID selectors against nearby markup files in the current workspace.
 
 #### `collectDomSelectors` {#symbol-collectdomselectors}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/dom.ts#L121)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/dom.ts#L132)
 - Parameters: `sourceFile`: `ts.SourceFile`
 
 ##### `collectDomSelectors` — Summary

@@ -1,3 +1,16 @@
+/**
+ * Extracts dependencies, element IDs, and hosted service endpoints from Web Forms
+ * (`.aspx`, `.ascx`, `.master`, `.ashx`, `.asmx`, `.asax`, `.svc`) and Razor
+ * (`.cshtml`, `.razor`) markup.
+ *
+ * Resolves directives, `<script src>`, and server `ScriptManager` paths against
+ * the workspace file index rather than probing disk: `~/` maps to the owning web
+ * project (or `wwwroot` for ASP.NET Core apps), while ambiguous multi-project or
+ * site-root (`/`) paths stay unlinked with a notice. Server and HTML comments are
+ * blanked before reading scripts or IDs, except for directives, which ASP.NET
+ * evaluates even inside HTML comments.
+ */
+
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";

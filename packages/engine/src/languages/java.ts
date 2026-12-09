@@ -1,11 +1,7 @@
 /**
- * Java Language Syntax Configuration
- *
- * Provides comment delimiters (including Javadoc), string
- * delimiters (including text blocks), and framework type filtering
- * for Java source files.
- *
- * @module languages/java
+ * Syntax metadata for Java (`.java`): comment and text-block delimiters plus the
+ * primitive and boxed type set filtered out of cross-file type references by
+ * `javaAdapter`.
  */
 
 import { createLanguageSyntax } from "./syntax";

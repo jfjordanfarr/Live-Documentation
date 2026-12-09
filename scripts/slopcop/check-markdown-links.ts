@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+/**
+ * Command-line runner (`npm run slopcop:markdown`) that audits Markdown and
+ * MDMD files for broken local links using `slopcop.config.json`.
+ *
+ * Discovers files through `auditedFiles` (pruning gitignored trees) and exits
+ * `0` when clean, `3` when broken links exist, or `4` on runtime failure.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";

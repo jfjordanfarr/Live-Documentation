@@ -1,15 +1,12 @@
 /**
- * Pure on-demand Markdown Live Doc export from compact binary stored-form scans
- * (`@live-documentation/stored-form`).
+ * Exports decoded binary stored-form scans (`@live-documentation/stored-form`)
+ * back into canonical Live Doc Markdown on demand, verifying every rendered doc
+ * through `parseLiveDoc`.
  *
- * @remarks
- * Imports zero Node modules so both the CLI (`scripts/live-docs/export-markdown.ts`) and the
- * single-file browser scanning page can export canonical Live Doc Markdown directly from a
- * decoded {@link StoredFile} without Node stand-ins. Also enforces all Section 9 filesystem
- * path-safety guarantees from `.mdmd/layer-3/stored-form.mdmd.md` before any bytes are written
- * to disk.
- *
- * @module
+ * Imports no `node:*` modules so both the CLI (`export-markdown.ts`) and the
+ * browser scanning page share one exporter. `checkExportPaths` rejects traversal,
+ * colons, Windows reserved device names, and case or Unicode NFC/NFD collisions
+ * before anything is written to disk.
  */
 
 import {

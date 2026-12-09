@@ -1,4 +1,12 @@
-// Live Documentation: .mdmd/layer-4/tooling/documentationLinkBridge.mdmd.md#implementation-surface
+/**
+ * Parses `live-docs:code` (and legacy `mdmd:code`) markers in Markdown docs,
+ * maps each cited source file to its heading anchor, and checks or auto-fixes
+ * matching breadcrumb comments at the top of those source files.
+ *
+ * When a code file appears under multiple anchors, prefers an anchor that also
+ * links back to the code file.
+ */
+
 import { globSync } from "glob";
 import fs from "node:fs";
 import path from "node:path";

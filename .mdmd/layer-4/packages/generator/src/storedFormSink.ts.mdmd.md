@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/storedFormSink.ts`
-- File Bytes: 17612
-- Generated At: 2026-12-08T20:42:24.945Z
+- File Bytes: 17519
+- Generated At: 2026-12-09T00:46:57.025Z
 
 ## Authored
 ### Purpose
@@ -17,19 +17,20 @@ Added on `day/2026-11-25` (Turn 4, Track 3; see `2026-11-25.1.record.md`). Used 
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Structured-fact sink turning generated {@link LiveDoc} values into compact binary stored-form scans
-(`@live-documentation/stored-form`).
+Converts generated `LiveDoc` records directly into compact binary stored-form
+scans (`@live-documentation/stored-form`) in canonical UTF-8 path order
+without round-tripping through Markdown text.
 
-Engine Step 6 Part 2 (`.mdmd/layer-3/engine-and-hosts.mdmd.md`): lets both the browser scanning page and CLI
-emit the stored form directly from structured {@link LiveDoc} facts without round-tripping through markdown text.
-Pure of any Node imports so `tests/page-scan/build-page.mjs` bundles it with zero Node stand-ins.
+Imports no `node:*` modules so browser scanning pages bundle it without Node
+stand-ins, and sanitizes relative links to reject URI schemes, backslashes,
+control characters, and bidi controls.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `sanitizeStoredLink` {#symbol-sanitizestoredlink}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L73)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L71)
 
 ##### `sanitizeStoredLink` — Summary
 Validates a relative link for storage in `@live-documentation/stored-form`.
@@ -40,7 +41,7 @@ otherwise returns `undefined` so callers omit it cleanly.
 
 #### `liveDocToStoredFile` {#symbol-livedoctostoredfile}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L210)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L208)
 - Returns: `StoredFile`
 - Parameters: `doc`: [`LiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedoc); `location`: [`DocLocation`](../../engine/src/live-docs/graph.ts.mdmd.md#symbol-doclocation)
 
@@ -55,21 +56,21 @@ never receives an invalid link.
 
 #### `StoredFormCollectorOptions` {#symbol-storedformcollectoroptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L314)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L312)
 
 ##### `StoredFormCollectorOptions` — Summary
 Options accepted by {@link createStoredFormCollector}.
 
 #### `StoredFormCollectorResult` {#symbol-storedformcollectorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L326)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L324)
 
 ##### `StoredFormCollectorResult` — Summary
 Output returned by {@link StoredFormCollector.finish}.
 
 #### `StoredFormCollector` {#symbol-storedformcollector}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L335)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L333)
 
 ##### `StoredFormCollector` — Summary
 Collects generated {@link LiveDoc} or {@link StoredFile} records in any order and writes them in strict UTF-8
@@ -77,7 +78,7 @@ Collects generated {@link LiveDoc} or {@link StoredFile} records in any order an
 
 #### `createStoredFormCollector` {#symbol-createstoredformcollector}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L363)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L361)
 - Returns: [`StoredFormCollector`](#symbol-storedformcollector)
 - Parameters: `head`: `ScanHead`; `options`: [`StoredFormCollectorOptions`](#symbol-storedformcollectoroptions)
 

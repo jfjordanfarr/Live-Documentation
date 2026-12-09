@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/lint.ts`
 - Entry: command `live-docs:lint` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 11301
-- Generated At: 2026-12-08T22:32:18.602Z
+- File Bytes: 11703
+- Generated At: 2026-12-09T00:46:57.126Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,17 @@ Since 2026-11-02 the connectivity warning's islands are the files the engine's `
 Since 2026-11-12 the configuration is the file `--config` names, else the workspace's own `.live-docs.config.json`, else the defaults, by `readConfiguration` in [cli.ts](cli.ts.mdmd.md); it read only the file given, and the npm script passed this repository's, so `--workspace <folder>` checked another folder under this repository's layout. A refused argument is one line with the command that lists the options, and `-h` prints the usage.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Validates every staged Live Doc against the grammar, rejects absolute links,
+warns on placeholder authored sections, and flags disconnected code files
+(`npm run live-docs:lint`).
+
+Files are checked in deterministic path order and connectivity runs only when
+every doc parses, using the engine's `fileGroups` so lint, `inspect`, and the
+Explorer report the same island set.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

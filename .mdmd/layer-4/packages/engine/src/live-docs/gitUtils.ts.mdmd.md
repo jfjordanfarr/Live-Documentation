@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/gitUtils.ts`
-- File Bytes: 3911
-- Generated At: 2026-12-08T20:42:22.062Z
+- File Bytes: 4218
+- Generated At: 2026-12-09T00:46:56.477Z
 
 ## Authored
 ### Purpose
@@ -23,17 +23,21 @@ Git-related utilities for Live Documentation: the files git marks as changed, fo
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Git-related utilities for Live Documentation.
+Queries Git for working-tree changes (`detectChangedFiles`) to power
+`--changed` generation, and wraps Node's `execFile` in a Promise
+(`execFileAsync`) with configurable buffer size and environment overrides.
 
-These utilities support the `--changed` flag in the generator CLI,
-detecting which files have been modified in the git working tree.
+Reads NUL-delimited `git status --porcelain=v1 -z` output, stripping the
+repository prefix for nested workspaces and keeping both destination and
+origin paths on renames so stale Live Docs get removed. Fails loudly when Git
+cannot report status instead of treating an error as a clean tree.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `detectChangedFiles` {#symbol-detectchangedfiles}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/gitUtils.ts#L22)
+- Source: [source](../../../../../../packages/engine/src/live-docs/gitUtils.ts#L23)
 
 ##### `detectChangedFiles` — Summary
 Detects files changed in the git working tree, including both paths of a rename.
@@ -49,7 +53,7 @@ Set of workspace-relative paths that have changes
 
 #### `execFileAsync` {#symbol-execfileasync}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/gitUtils.ts#L71)
+- Source: [source](../../../../../../packages/engine/src/live-docs/gitUtils.ts#L72)
 
 ##### `execFileAsync` — Summary
 Promise wrapper for Node.js execFile.

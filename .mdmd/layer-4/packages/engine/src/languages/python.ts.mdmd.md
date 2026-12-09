@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/languages/python.ts`
-- File Bytes: 3793
-- Generated At: 2026-12-08T20:42:21.181Z
+- File Bytes: 3726
+- Generated At: 2026-12-09T00:46:56.333Z
 
 ## Authored
 ### Purpose
@@ -17,18 +17,16 @@ Origin: [2026-01-29.1.md](../../../../../../AI-Agent-Workspace/AgentSessionHisto
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Python Language Syntax Configuration
-
-Provides comment delimiters, string delimiters (including docstrings,
-raw strings, and f-strings), framework type filtering, and a
-string-aware `#` comment stripper for Python source files.
+Syntax metadata for Python (`.py`, `.pyw`): built-in type and constant names
+filtered out by `pythonAdapter`, plus a line-by-line `#` comment stripper that
+tracks quoted and triple-quoted strings.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `pythonSyntax` {#symbol-pythonsyntax}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/languages/python.ts#L125)
+- Source: [source](../../../../../../packages/engine/src/languages/python.ts#L121)
 
 ##### `pythonSyntax` — Summary
 Python language syntax configuration.

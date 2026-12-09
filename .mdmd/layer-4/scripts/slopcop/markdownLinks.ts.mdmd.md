@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/slopcop/markdownLinks.ts`
-- File Bytes: 3500
-- Generated At: 2026-12-07T05:04:56.460Z
+- File Bytes: 3894
+- Generated At: 2026-12-09T00:46:57.240Z
 
 ## Authored
 ### Purpose
@@ -17,25 +17,35 @@ Detects broken local markdown links for the SlopCop markdown audit by walking in
 - Since 2026-11-19 it reads links by CommonMark's rule, the one the engine counts a doc's links by and the Explorer renders them by ([markdownLinks.ts](../../packages/engine/src/tooling/markdownLinks.ts.mdmd.md); [the probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/markdown-link-targets/README.md)), in place of a pattern that ended a target at its first `)`, and resolves a target by the rule's `linkPath`, which percent-decodes after the fragment and query are set apart; `decodeURI` had left `%23` and `%3F` encoded, so a link to a file named with `#` or `?` was called broken. A reference to a label no definition names is still reported, as the rule gives them. Over the 1,633 files the audit scans here it checks the same 22,631 paths as before and reports nothing, as before.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Finds broken local Markdown links, image paths, and undefined reference labels
+in a single file, returning 1-based line and column diagnostics.
+
+Parses links through the engine's CommonMark reader (`readMarkdownLinks` /
+`linkPath`) so code blocks and inline code spans are ignored and percent-encoded
+characters like `%23` and `%3F` decode cleanly before disk lookup.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MarkdownLinkIssue` {#symbol-markdownlinkissue}
 - Type: interface
-- Source: [source](../../../../scripts/slopcop/markdownLinks.ts#L9)
+- Source: [source](../../../../scripts/slopcop/markdownLinks.ts#L18)
 
 ##### `MarkdownLinkIssue` — Summary
 A broken link detected in a markdown file.
 
 #### `MarkdownLinkAuditOptions` {#symbol-markdownlinkauditoptions}
 - Type: interface
-- Source: [source](../../../../scripts/slopcop/markdownLinks.ts#L18)
+- Source: [source](../../../../scripts/slopcop/markdownLinks.ts#L27)
 
 ##### `MarkdownLinkAuditOptions` — Summary
 Configuration for scanning markdown files for broken local links.
 
 #### `findBrokenMarkdownLinks` {#symbol-findbrokenmarkdownlinks}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/markdownLinks.ts#L35)
+- Source: [source](../../../../scripts/slopcop/markdownLinks.ts#L44)
 - Returns: [`MarkdownLinkIssue`](#symbol-markdownlinkissue)[]
 - Parameters: `options`: [`MarkdownLinkAuditOptions`](#symbol-markdownlinkauditoptions)
 

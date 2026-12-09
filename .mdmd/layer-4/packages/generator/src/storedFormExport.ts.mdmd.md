@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/storedFormExport.ts`
-- File Bytes: 17273
-- Generated At: 2026-12-08T20:42:24.927Z
+- File Bytes: 17208
+- Generated At: 2026-12-09T00:46:57.021Z
 
 ## Authored
 ### Purpose
@@ -17,42 +17,42 @@ Added on `day/2026-12-08` as part of graduating `.fpk` to the base substrate wit
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Pure on-demand Markdown Live Doc export from compact binary stored-form scans
-(`@live-documentation/stored-form`).
+Exports decoded binary stored-form scans (`@live-documentation/stored-form`)
+back into canonical Live Doc Markdown on demand, verifying every rendered doc
+through `parseLiveDoc`.
 
-Imports zero Node modules so both the CLI (`scripts/live-docs/export-markdown.ts`) and the
-single-file browser scanning page can export canonical Live Doc Markdown directly from a
-decoded {@link StoredFile} without Node stand-ins. Also enforces all Section 9 filesystem
-path-safety guarantees from `.mdmd/layer-3/stored-form.mdmd.md` before any bytes are written
-to disk.
+Imports no `node:*` modules so both the CLI (`export-markdown.ts`) and the
+browser scanning page share one exporter. `checkExportPaths` rejects traversal,
+colons, Windows reserved device names, and case or Unicode NFC/NFD collisions
+before anything is written to disk.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ExportPathEntry` {#symbol-exportpathentry}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L41)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L38)
 
 ##### `ExportPathEntry` — Summary
 Mapping from a scanned source path to its validated exported document path.
 
 #### `ExportPathIssue` {#symbol-exportpathissue}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L49)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L46)
 
 ##### `ExportPathIssue` — Summary
 One path-safety violation discovered before writing exported Live Docs to disk.
 
 #### `ExportPathCheckResult` {#symbol-exportpathcheckresult}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L59)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L56)
 
 ##### `ExportPathCheckResult` — Summary
 Outcome of checking a batch of export paths against Section 9 disk-safety guarantees.
 
 #### `storedFileToLiveDoc` {#symbol-storedfiletolivedoc}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L227)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L224)
 - Returns: [`LiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-livedoc)
 - Parameters: `file`: `StoredFile`; `location`: `Location`
 
@@ -65,7 +65,7 @@ for dependencies and type references are derived deterministically via {@link do
 
 #### `renderStoredFileMarkdown` {#symbol-renderstoredfilemarkdown}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L265)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L262)
 - Parameters: `file`: `StoredFile`; `location`: `Location`
 
 ##### `renderStoredFileMarkdown` — Summary
@@ -77,7 +77,7 @@ readability through {@link parseLiveDoc}.
 
 #### `validateExportLocation` {#symbol-validateexportlocation}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L283)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L280)
 - Parameters: `location`: `Location`
 
 ##### `validateExportLocation` — Summary
@@ -89,7 +89,7 @@ Returns a human-readable refusal message when invalid, or `undefined` when valid
 
 #### `checkExportPaths` {#symbol-checkexportpaths}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L332)
+- Source: [source](../../../../../packages/generator/src/storedFormExport.ts#L329)
 - Returns: [`ExportPathCheckResult`](#symbol-exportpathcheckresult)
 - Parameters: `location`: `Location`
 

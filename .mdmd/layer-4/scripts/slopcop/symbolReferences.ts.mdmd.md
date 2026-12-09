@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/slopcop/symbolReferences.ts`
-- File Bytes: 16745
-- Generated At: 2026-12-07T05:04:56.476Z
+- File Bytes: 17253
+- Generated At: 2026-12-09T00:46:57.243Z
 
 ## Authored
 ### Purpose
@@ -18,11 +18,23 @@ Implements the shared detector SlopCop uses to spot duplicate heading slugs and 
 - A review of that change the same day found the edges it had left: a citation of lines counted the empty line after a final line break as a line, so `#L4` held in a file of three; a citation with columns (`#L12C3`), which GitHub writes, was looked for as a heading; `#L0` held; an anchor written in HTML (`<a id>`, `<a name>`), which the 2025 transcripts use, was not a target; a fence closed on a line with words after its run; and a link written inside code was checked as a link. Each is mended, with a unit case that failed before.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Detects duplicate heading slugs and broken `#anchor` links across Markdown
+files using GitHub-compatible slugging, CommonMark fence rules, and HTML
+`id`/`name` anchor targets.
+
+Cross-file links into unaudited Markdown files (such as ignored session
+archives) still load the target's headings on demand so broken anchors fail
+rather than passing silently. GitHub line citations (`#L12`, `#L12-L40`) are
+checked against the target file's line count instead of its heading list.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SymbolIssueKind` {#symbol-symbolissuekind}
 - Type: type
-- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L23)
+- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L34)
 
 ##### `SymbolIssueKind` — Summary
 The category of issue found during symbol/anchor auditing.
@@ -32,14 +44,14 @@ The category of issue found during symbol/anchor auditing.
 
 #### `SymbolIssueSeverity` {#symbol-symbolissueseverity}
 - Type: type
-- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L26)
+- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L37)
 
 ##### `SymbolIssueSeverity` — Summary
 Severity level for a symbol audit issue.
 
 #### `SymbolRuleSetting` {#symbol-symbolrulesetting}
 - Type: type
-- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L29)
+- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L40)
 - Returns: [`SymbolIssueSeverity`](#symbol-symbolissueseverity)
 
 ##### `SymbolRuleSetting` — Summary
@@ -47,7 +59,7 @@ Tri-state rule setting: `"off"` disables the check entirely.
 
 #### `SymbolReferenceIssue` {#symbol-symbolreferenceissue}
 - Type: interface
-- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L37)
+- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L48)
 
 ##### `SymbolReferenceIssue` — Summary
 A single issue discovered by {@link findSymbolReferenceAnomalies}.
@@ -57,7 +69,7 @@ diagnostics with file path, line/column, and actionable message.
 
 #### `SymbolAuditOptions` {#symbol-symbolauditoptions}
 - Type: interface
-- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L56)
+- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L67)
 
 ##### `SymbolAuditOptions` — Summary
 Options for {@link findSymbolReferenceAnomalies}.
@@ -68,7 +80,7 @@ Options for {@link findSymbolReferenceAnomalies}.
 
 #### `findSymbolReferenceAnomalies` {#symbol-findsymbolreferenceanomalies}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L132)
+- Source: [source](../../../../scripts/slopcop/symbolReferences.ts#L143)
 - Returns: [`SymbolReferenceIssue`](#symbol-symbolreferenceissue)[]
 - Parameters: `options`: [`SymbolAuditOptions`](#symbol-symbolauditoptions)
 

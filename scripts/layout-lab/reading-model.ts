@@ -1,3 +1,12 @@
+/**
+ * Reflows serialized Pretext reading-block captures at arbitrary widths outside
+ * a browser so the layout lab can measure Explorer card text heights offline.
+ *
+ * Handles both whitespace-preserving code blocks (`pre`) and mixed-font inline
+ * prose (`inline`), collapsing vertical margins and clipping bounded sections
+ * with their overflow indicator.
+ */
+
 import { layout, type PreparedTextWithSegments } from "@chenglou/pretext";
 import { measureRichInlineStats, type PreparedRichInline } from "@chenglou/pretext/rich-inline";
 

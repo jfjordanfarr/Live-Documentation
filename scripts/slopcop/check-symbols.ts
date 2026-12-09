@@ -1,4 +1,13 @@
 #!/usr/bin/env node
+/**
+ * Command-line runner (`npm run slopcop:symbols`) that audits Markdown heading
+ * slugs for duplicates and broken `#anchor` links when `symbols.enabled` is true
+ * in `slopcop.config.json`.
+ *
+ * Exits `0` when clean or disabled, `3` when issues are found, or `4` on
+ * runtime failure.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";

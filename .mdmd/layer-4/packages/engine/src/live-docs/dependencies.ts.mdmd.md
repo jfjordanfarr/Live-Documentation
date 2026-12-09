@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/dependencies.ts`
-- File Bytes: 24246
-- Generated At: 2026-12-09T00:01:19.787Z
+- File Bytes: 24498
+- Generated At: 2026-12-09T00:46:56.460Z
 
 ## Authored
 ### Purpose
@@ -23,24 +23,28 @@ Dependency collection and resolution for Live Documentation. Extracts import/exp
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Dependency collection and resolution for Live Documentation.
+Extracts static imports, re-exports, and string-literal dynamic `import()`
+calls from TypeScript/JavaScript ASTs, resolves specifiers to workspace files,
+and expands bare `export *` chains into re-exported symbol anchors.
 
-This module handles extracting import/export dependencies from TypeScript
-source files and resolving module specifiers to workspace-relative paths.
+Resolves relative paths and workspace aliases against the scan's file listing
+(leaving excluded files unlinked as written) and keeps bare `export * from`
+distinct from `export * as Name from` so namespace exports never flatten
+their provider's members.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RawTsDependency` {#symbol-rawtsdependency}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L34)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L35)
 
 ##### `RawTsDependency` — Summary
 Pure per-file TypeScript/JavaScript import or export dependency before workspace specifier resolution.
 
 #### `collectRawDependencies` {#symbol-collectrawdependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L49)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L50)
 - Returns: [`RawTsDependency`](#symbol-rawtsdependency)[]
 - Parameters: `sourceFile`: `ts.SourceFile`
 
@@ -50,7 +54,7 @@ TypeScript/JavaScript source file without consulting any other workspace file.
 
 #### `resolveTsDependencies` {#symbol-resolvetsdependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L124)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L125)
 - Parameters: `files`: [`ListedFiles`](../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles)
 
 ##### `resolveTsDependencies` — Summary
@@ -58,7 +62,7 @@ Resolves raw per-file TypeScript/JavaScript dependencies against the current wor
 
 #### `collectDependencies` {#symbol-collectdependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L167)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L168)
 
 ##### `collectDependencies` — Summary
 Enumerates import and export dependencies declared within a TypeScript source file.
@@ -83,7 +87,7 @@ A sorted list of dependency entries describing specifiers and imported symbols.
 
 #### `mergeDependencyEntries` {#symbol-mergedependencyentries}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L247)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L248)
 - Returns: [`DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
 - Parameters: `base`: [`DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry)[]; `extras`: [`DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
 
@@ -99,7 +103,7 @@ A merged, sorted dependency list
 
 #### `resolveDependency` {#symbol-resolvedependency}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L345)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L346)
 - Parameters: `files`: [`ListedFiles`](../tooling/workspaceProbes.ts.mdmd.md#symbol-listedfiles)
 
 ##### `resolveDependency` — Summary
@@ -118,14 +122,14 @@ The normalised relative path when resolution succeeds, otherwise `undefined`.
 
 #### `shouldInferDomDependencies` {#symbol-shouldinferdomdependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L486)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L487)
 
 ##### `shouldInferDomDependencies` — Summary
 Checks if DOM dependency inference should run for a file type.
 
 #### `augmentWithReExportedSymbols` {#symbol-augmentwithreexportedsymbols}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L510)
+- Source: [source](../../../../../../packages/engine/src/live-docs/dependencies.ts#L511)
 
 ##### `augmentWithReExportedSymbols` — Summary
 Augments symbol list with re-exported symbols from star exports.

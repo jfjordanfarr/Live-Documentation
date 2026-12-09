@@ -1,11 +1,7 @@
 /**
- * Python Language Syntax Configuration
- *
- * Provides comment delimiters, string delimiters (including docstrings,
- * raw strings, and f-strings), framework type filtering, and a
- * string-aware `#` comment stripper for Python source files.
- *
- * @module languages/python
+ * Syntax metadata for Python (`.py`, `.pyw`): built-in type and constant names
+ * filtered out by `pythonAdapter`, plus a line-by-line `#` comment stripper that
+ * tracks quoted and triple-quoted strings.
  */
 
 import { createLanguageSyntax } from "./syntax";

@@ -1,3 +1,14 @@
+/**
+ * Links scripts that call `document.getElementById` or
+ * `document.querySelector("#...")` with literal IDs to nearby HTML, Web Forms,
+ * and Razor files that declare those IDs.
+ *
+ * Reads calls from the TypeScript AST and strips comments from candidate markup
+ * so commented-out examples never emit edges. Search stays bounded to nearby
+ * parent and view directories, and generator runs filter candidates through
+ * `fileIndex` so excluded or gitignored pages cannot be linked.
+ */
+
 import ts from "typescript";
 
 import path from "../../tooling/enginePath";

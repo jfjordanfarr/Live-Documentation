@@ -1,11 +1,7 @@
 /**
- * TypeScript/JavaScript Language Syntax Configuration
- *
- * Provides comment delimiters, string delimiters (including template
- * literals), and framework type filtering for TypeScript and JavaScript
- * source files.
- *
- * @module languages/typescript
+ * Syntax metadata for TypeScript and JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`,
+ * `.mjs`, `.cjs`): comment and template-literal delimiters plus built-in
+ * primitive and boxed type names, used for code-fence language lookup.
  */
 
 import { createLanguageSyntax } from "./syntax";

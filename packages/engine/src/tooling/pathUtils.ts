@@ -1,3 +1,12 @@
+/**
+ * Converts OS paths into forward-slash workspace-relative strings and lists
+ * filesystem error codes (`NAME_FAILURES`) that signal an unrepresentable path
+ * rather than a machine fault.
+ *
+ * Stays free of `node:*` and TypeScript imports so both browser bundles and the
+ * lightweight history CLI can import it without dragging in heavy dependencies.
+ */
+
 import path from "./enginePath";
 
 /**

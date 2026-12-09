@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/nodeExtractionCache.ts`
-- File Bytes: 7979
-- Generated At: 2026-12-09T00:10:13.165Z
+- File Bytes: 7862
+- Generated At: 2026-12-09T00:46:57.016Z
 
 ## Authored
 ### Purpose
@@ -17,22 +17,22 @@ Added on 2026-12-08 inside `packages/generator` so `packages/engine` and `genera
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Node.js disk persistence and Git-free tool-identity fingerprinting for the Path 1 per-file extraction cache.
+Node.js disk persistence (atomic temp-file rename, corrupt-file recovery,
+self-ignoring `cache/.gitignore`) and Git-free tool-identity fingerprinting
+for the per-file extraction cache.
 
-Lives exclusively in `packages/generator` (never imported by `packages/engine` or `generatorCore.ts`) so the
-browser scanning page bundles zero `node:*` modules.
-
-The tool key hashes the cache schema version, the Node Unicode runtime version, the compiled/source code of
-`@live-documentation/engine`, `@live-documentation/generator`, and `@live-documentation/stored-form`, and all
-compiled tree-sitter `.wasm` grammars. It never invokes Git, so cache invalidation works identically in CI,
-TFS, extracted tarballs, and local Git repositories.
+Lives in `packages/generator` rather than `packages/engine` or `generatorCore.ts`
+so browser bundles never pull in `node:*` modules. The tool fingerprint hashes
+the cache format version, Node Unicode runtime, engine/generator/stored-form
+code, and `.wasm` grammars without invoking Git—so invalidation works alike in
+CI, TFS, extracted tarballs, and local Git checkouts.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `computeExtractionToolKey` {#symbol-computeextractiontoolkey}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/nodeExtractionCache.ts#L112)
+- Source: [source](../../../../../packages/generator/src/nodeExtractionCache.ts#L110)
 
 ##### `computeExtractionToolKey` — Summary
 Computes a deterministic, Git-free fingerprint of the active Live Documentation extraction code, grammars,
@@ -40,21 +40,21 @@ cache format version, and Node Unicode runtime. Cached once per process.
 
 #### `nodeSha256Hex` {#symbol-nodesha256hex}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/nodeExtractionCache.ts#L145)
+- Source: [source](../../../../../packages/generator/src/nodeExtractionCache.ts#L143)
 
 ##### `nodeSha256Hex` — Summary
 Node.js SHA-256 hex digest over raw bytes using `node:crypto`.
 
 #### `NodeExtractionCacheStoreOptions` {#symbol-nodeextractioncachestoreoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/nodeExtractionCache.ts#L150)
+- Source: [source](../../../../../packages/generator/src/nodeExtractionCache.ts#L148)
 
 ##### `NodeExtractionCacheStoreOptions` — Summary
 Options for {@link createNodeExtractionCacheStore}.
 
 #### `createNodeExtractionCacheStore` {#symbol-createnodeextractioncachestore}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/nodeExtractionCache.ts#L160)
+- Source: [source](../../../../../packages/generator/src/nodeExtractionCache.ts#L158)
 - Returns: [`ExtractionCacheStore`](../../engine/src/tooling/extractionCache.ts.mdmd.md#symbol-extractioncachestore)
 - Parameters: `options`: [`NodeExtractionCacheStoreOptions`](#symbol-nodeextractioncachestoreoptions)
 

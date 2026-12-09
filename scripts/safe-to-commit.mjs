@@ -1,4 +1,13 @@
 #!/usr/bin/env node
+/**
+ * Pre-commit and CI gate (`npm run safe:commit`, `npm run ci-check`) that runs
+ * the Live Docs pipeline, verification suite, all three SlopCop audits, optional
+ * `--e2e` browser tests, and a final `git status` summary.
+ *
+ * `--check-live-docs` switches generation to non-mutating freshness checking so
+ * CI tests the committed mirror as-is, independent of `--skip-git-status`.
+ */
+
 import { spawnSync } from 'node:child_process';
 
 import { runNpmScript } from './steps.mjs';

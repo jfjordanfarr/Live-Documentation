@@ -1,12 +1,11 @@
 /**
- * Core type definitions for Live Documentation analysis.
+ * Shared data shapes passed between source analyzers, the workspace symbol and
+ * entry indexes, Markdown renderers, and the stored-form writer.
  *
- * @remarks
- * This module contains all interfaces and type aliases used across the
- * Live Documentation system. These types describe symbols, dependencies,
- * type references, documentation structures, and analysis results.
- *
- * @module
+ * Covers per-file analysis output (`SourceAnalysisResult`), exported symbols
+ * with lexical `TypeReference` bindings (`bound`, `global`, `local`, `import`),
+ * dependencies (including `reExportAll` vs. namespace exports and contract or
+ * config basis), structured doc comments, and program or manifest entries.
  */
 
 import type { LineSpan, SymbolBinding } from "./document";

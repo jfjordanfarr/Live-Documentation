@@ -1,5 +1,12 @@
 #!/usr/bin/env node
-// Live Documentation: .mdmd/layer-4/tooling/documentationLinkCli.mdmd.md#implementation-surface
+/**
+ * Command-line runner (`npm run docs:links:enforce`) that audits or `--fix`es
+ * source-file breadcrumb comments declared by `live-docs:code` doc markers.
+ *
+ * Exits `0` when all links match, `3` when violations are found, and `4` on
+ * invalid flags or workspace errors so callers can tell violations from crashes.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";

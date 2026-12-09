@@ -1,11 +1,10 @@
 /**
- * PowerShell Language Syntax Configuration
+ * Syntax metadata for PowerShell (`.ps1`, `.psm1`, `.psd1`): supplies the
+ * canonical extension list registered by `powershellAdapter` and archetype rules,
+ * alongside `#` / `<# ... #>` comment delimiters and common .NET type accelerators.
  *
- * Provides comment delimiters (`#` line + `<# … #>` block), string
- * delimiters (including here-strings `@'…'@`), and framework type
- * filtering for PowerShell source files.
- *
- * @module languages/powershell
+ * The regex comment stripper here is coarse (it does not skip `#` inside strings);
+ * production analysis parses comments via tree-sitter instead.
  */
 
 import { createLanguageSyntax } from "./syntax";

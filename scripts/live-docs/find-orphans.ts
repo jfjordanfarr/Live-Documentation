@@ -1,4 +1,13 @@
 #!/usr/bin/env node
+/**
+ * Finds Live Docs whose source file no longer exists (`npm run live-docs:orphans`)
+ * and exits `1` when any orphan is found.
+ *
+ * Reads each doc's target path through `parseLiveDoc` (so quoted paths decode
+ * faithfully) and falls back to the doc's mirror-relative path if the file
+ * fails to parse.
+ */
+
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";

@@ -1,4 +1,14 @@
 #!/usr/bin/env node
+/**
+ * Runs `live-docs:generate` to completion and then `live-docs:lint` in sequence
+ * (`npm run livedocs`), forwarding generator flags and passing only config flags
+ * on to lint.
+ *
+ * Each stage spawns as a child process from the caller's working directory so
+ * relative `--workspace` / `--config` paths resolve where the user ran the
+ * command and lint never reads half-written output.
+ */
+
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";

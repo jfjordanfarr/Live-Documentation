@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/coreUtils.ts`
-- File Bytes: 11008
-- Generated At: 2026-12-08T20:42:21.915Z
+- File Bytes: 11226
+- Generated At: 2026-12-09T00:46:56.457Z
 
 ## Authored
 ### Purpose
@@ -24,18 +24,20 @@ Stateless utility functions for Live Documentation generation. Provides helpers 
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Utility functions for Live Documentation generation.
+Pure formatting, slugging, TypeScript AST modifier, and origin-preference
+ranking helpers shared across analyzers and Live Doc renderers.
 
-These are small, stateless helper functions used throughout the
-Live Documentation system for formatting, path manipulation,
-and AST node inspection.
+`createSymbolSlug` guarantees every symbol name—even punctuation-only names
+like `$` or lone surrogates—maps to a unique `symbol-` anchor via hex-tilde
+encoding. `createProximityAwareComparator` prefers origin files over barrels
+and breaks ties deterministically by path so Windows and Linux match.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `formatSourceLink` {#symbol-formatsourcelink}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L31)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L30)
 
 ##### `formatSourceLink` — Summary
 Formats a source link with line number anchor.
@@ -50,7 +52,7 @@ A relative path with #L{line} anchor
 
 #### `formatRelativePathFromDoc` {#symbol-formatrelativepathfromdoc}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L43)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L42)
 
 ##### `formatRelativePathFromDoc` — Summary
 Formats a relative path from a doc directory to a target file.
@@ -64,7 +66,7 @@ A relative path, always starting with "./" or "../"
 
 #### `createSymbolSlug` {#symbol-createsymbolslug}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L75)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L74)
 
 ##### `createSymbolSlug` — Summary
 Creates a slug for a symbol name suitable for markdown anchors.
@@ -91,7 +93,7 @@ A slug like "symbol-myfunction"
 
 #### `toModuleLabel` {#symbol-tomodulelabel}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L90)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L89)
 
 ##### `toModuleLabel` — Summary
 Extracts a module label from a workspace-relative path.
@@ -104,7 +106,7 @@ Base name without extension, e.g., "core"
 
 #### `formatDependencyQualifier` {#symbol-formatdependencyqualifier}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L108)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L107)
 - Parameters: `dependency`: [`DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry)
 
 ##### `formatDependencyQualifier` — Summary
@@ -118,7 +120,7 @@ A qualifier string like " (re-export, type-only)" or empty string
 
 #### `resolveExportAssignmentName` {#symbol-resolveexportassignmentname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L132)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L131)
 - Parameters: `expression`: `ts.Expression`
 
 ##### `resolveExportAssignmentName` — Summary
@@ -132,7 +134,7 @@ The resolved name, or "default" for anonymous expressions
 
 #### `hasExportModifier` {#symbol-hasexportmodifier}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L145)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L144)
 - Parameters: `node`: `ts.Node`
 
 ##### `hasExportModifier` — Summary
@@ -140,7 +142,7 @@ Checks if a node has the `export` modifier.
 
 #### `hasDefaultModifier` {#symbol-hasdefaultmodifier}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L156)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L155)
 - Parameters: `node`: `ts.Node`
 
 ##### `hasDefaultModifier` — Summary
@@ -148,7 +150,7 @@ Checks if a node has the `default` modifier.
 
 #### `getNodeLocation` {#symbol-getnodelocation}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L167)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L166)
 - Returns: [`LocationInfo`](./coreTypes.ts.mdmd.md#symbol-locationinfo)
 - Parameters: `node`: `ts.Node`; `sourceFile`: `ts.SourceFile`
 
@@ -157,7 +159,7 @@ Gets the source location (1-indexed line and character) of a node.
 
 #### `displayDependencyKey` {#symbol-displaydependencykey}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L182)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L181)
 - Parameters: `entry`: [`DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry)
 
 ##### `displayDependencyKey` — Summary
@@ -171,7 +173,7 @@ The resolved path if available, otherwise the specifier
 
 #### `isBarrelFilePath` {#symbol-isbarrelfilepath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L220)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L219)
 
 ##### `isBarrelFilePath` — Summary
 Determines if a file path represents a barrel/index file.
@@ -200,7 +202,7 @@ isBarrelFilePath("lib/mod.ts");                 // true
 
 #### `compareSymbolLocationsPreferOrigin` {#symbol-comparesymbollocationspreferorigin}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L242)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L241)
 
 ##### `compareSymbolLocationsPreferOrigin` — Summary
 Sorts symbol locations to prefer non-barrel files over barrel files.
@@ -223,7 +225,7 @@ Negative if a should come first, positive if b should come first
 
 #### `commonDirectoryPrefixLength` {#symbol-commondirectoryprefixlength}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L264)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L263)
 
 ##### `commonDirectoryPrefixLength` — Summary
 Counts the number of shared leading directory segments between two paths.
@@ -231,7 +233,7 @@ Used for proximity-based symbol resolution.
 
 #### `createProximityAwareComparator` {#symbol-createproximityawarecomparator}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L283)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreUtils.ts#L282)
 
 ##### `createProximityAwareComparator` — Summary
 Creates a comparator that ranks symbol locations by proximity to a reference path.

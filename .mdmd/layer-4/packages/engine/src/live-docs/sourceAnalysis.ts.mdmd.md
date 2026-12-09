@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sourceAnalysis.ts`
-- File Bytes: 7802
-- Generated At: 2026-12-09T00:01:19.889Z
+- File Bytes: 8035
+- Generated At: 2026-12-09T00:46:56.537Z
 
 ## Authored
 ### Purpose
@@ -22,10 +22,13 @@ Main entry point for analyzing source files to extract symbols and dependencies 
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Source file analysis for Live Documentation.
+Orchestrates single-file analysis (`analyzeSourceFile`): dispatches to
+polyglot language adapters first, then falls back to cached single-pass
+TypeScript/JavaScript analysis with DOM, route, and `export *` expansion.
 
-This module provides the main entry point for analyzing source files
-to extract symbols and dependencies for Live Documentation generation.
+Attaches extracted file descriptions (reusing the extraction cache when
+available), records notices for unresolved relative imports, and returns an
+empty result for file extensions no adapter or script parser handles.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->

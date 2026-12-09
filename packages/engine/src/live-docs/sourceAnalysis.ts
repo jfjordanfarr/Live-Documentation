@@ -1,11 +1,11 @@
 /**
- * Source file analysis for Live Documentation.
+ * Orchestrates single-file analysis (`analyzeSourceFile`): dispatches to
+ * polyglot language adapters first, then falls back to cached single-pass
+ * TypeScript/JavaScript analysis with DOM, route, and `export *` expansion.
  *
- * @remarks
- * This module provides the main entry point for analyzing source files
- * to extract symbols and dependencies for Live Documentation generation.
- *
- * @module
+ * Attaches extracted file descriptions (reusing the extraction cache when
+ * available), records notices for unresolved relative imports, and returns an
+ * empty result for file extensions no adapter or script parser handles.
  */
 
 import { compareText } from "../tooling/compareText";

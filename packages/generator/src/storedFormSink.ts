@@ -1,13 +1,11 @@
 /**
- * Structured-fact sink turning generated {@link LiveDoc} values into compact binary stored-form scans
- * (`@live-documentation/stored-form`).
+ * Converts generated `LiveDoc` records directly into compact binary stored-form
+ * scans (`@live-documentation/stored-form`) in canonical UTF-8 path order
+ * without round-tripping through Markdown text.
  *
- * @remarks
- * Engine Step 6 Part 2 (`.mdmd/layer-3/engine-and-hosts.mdmd.md`): lets both the browser scanning page and CLI
- * emit the stored form directly from structured {@link LiveDoc} facts without round-tripping through markdown text.
- * Pure of any Node imports so `tests/page-scan/build-page.mjs` bundles it with zero Node stand-ins.
- *
- * @module
+ * Imports no `node:*` modules so browser scanning pages bundle it without Node
+ * stand-ins, and sanitizes relative links to reject URI schemes, backslashes,
+ * control characters, and bidi controls.
  */
 
 import {

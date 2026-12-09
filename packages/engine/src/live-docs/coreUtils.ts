@@ -1,12 +1,11 @@
 /**
- * Utility functions for Live Documentation generation.
+ * Pure formatting, slugging, TypeScript AST modifier, and origin-preference
+ * ranking helpers shared across analyzers and Live Doc renderers.
  *
- * @remarks
- * These are small, stateless helper functions used throughout the
- * Live Documentation system for formatting, path manipulation,
- * and AST node inspection.
- *
- * @module
+ * `createSymbolSlug` guarantees every symbol name—even punctuation-only names
+ * like `$` or lone surrogates—maps to a unique `symbol-` anchor via hex-tilde
+ * encoding. `createProximityAwareComparator` prefers origin files over barrels
+ * and breaks ties deterministically by path so Windows and Linux match.
  */
 
 import ts from "typescript";

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/slopcop/markdownShared.ts`
-- File Bytes: 5508
-- Generated At: 2026-12-07T05:04:56.465Z
+- File Bytes: 5895
+- Generated At: 2026-12-09T00:46:57.241Z
 
 ## Authored
 ### Purpose
@@ -19,18 +19,28 @@ Packages the Markdown parsing primitives (reference extraction, line/column math
 - Since 2026-11-18 the fences are found once, by `fencedLines`, for `maskCode` and the symbol audit's headings alike. Before, each held its own copy of one pattern, and both closed a block on a line of three backticks followed by a language name inside it, which CommonMark reads as part of the block, so a heading after it was taken for a real one.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Shared Markdown scanning primitives for SlopCop and documentation-link tools:
+CommonMark fence detection, code masking, reference-link definitions, link
+target cleanup, and byte-offset to line/column lookup.
+
+`maskCode` replaces fenced blocks and inline code spans with equal-length
+spaces so character offsets into masked text stay valid in the original file.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ReferenceDefinition` {#symbol-referencedefinition}
 - Type: interface
-- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L4)
+- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L13)
 
 ##### `ReferenceDefinition` — Summary
 A markdown reference-link definition (`[id]: url`) parsed from file content.
 
 #### `extractReferenceDefinitions` {#symbol-extractreferencedefinitions}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L17)
+- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L26)
 
 ##### `extractReferenceDefinitions` — Summary
 Parses all reference-link definitions (`[id]: url`) from markdown content.
@@ -43,7 +53,7 @@ Map from lowercased reference identifier to its definition.
 
 #### `maskCode` {#symbol-maskcode}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L46)
+- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L55)
 
 ##### `maskCode` — Summary
 The content with every fenced code block and inline code span replaced by
@@ -54,14 +64,14 @@ by {@link fencedLines}, as the symbol audit finds them.
 
 #### `maskCodeSpans` {#symbol-maskcodespans}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L53)
+- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L62)
 
 ##### `maskCodeSpans` — Summary
 A line with each inline code span replaced by spaces of the same length.
 
 #### `fencedLines` {#symbol-fencedlines}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L68)
+- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L77)
 
 ##### `fencedLines` — Summary
 For each line, whether it belongs to a fenced code block: its opening line,
@@ -74,7 +84,7 @@ never closed runs to the end of the document.
 
 #### `computeLineStarts` {#symbol-computelinestarts}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L98)
+- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L107)
 
 ##### `computeLineStarts` — Summary
 Computes a sorted array of byte offsets where each line begins.
@@ -89,7 +99,7 @@ Array of 0-based byte offsets for each line start.
 
 #### `toLineAndColumn` {#symbol-tolineandcolumn}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L118)
+- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L127)
 
 ##### `toLineAndColumn` — Summary
 Converts a 0-based byte offset to a 1-based line and column number
@@ -104,7 +114,7 @@ using a precomputed line-start array.
 
 #### `parseLinkTarget` {#symbol-parselinktarget}
 - Type: function
-- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L148)
+- Source: [source](../../../../scripts/slopcop/markdownShared.ts#L157)
 
 ##### `parseLinkTarget` — Summary
 Extracts the URL portion from a raw markdown link target string,

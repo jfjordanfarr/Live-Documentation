@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/slopcop/check-symbols.ts`
 - Entry: command `slopcop:symbols` of [`package.json`](../../package.json.mdmd.md)
-- File Bytes: 7485
-- Generated At: 2026-12-08T22:05:39.466Z
+- File Bytes: 7782
+- Generated At: 2026-12-09T00:46:57.236Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,16 @@ Validates markdown symbol anchors across the workspace, flagging duplicate headi
 - Since 2026-11-20 its files come from [`auditedFiles`](./auditedFiles.ts.mdmd.md), which does not read the folders git ignores whole: in the main checkout the same 1,692 files and findings in 1.9 s instead of 19.0 s ([the probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/README.md)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Command-line runner (`npm run slopcop:symbols`) that audits Markdown heading
+slugs for duplicates and broken `#anchor` links when `symbols.enabled` is true
+in `slopcop.config.json`.
+
+Exits `0` when clean or disabled, `3` when issues are found, or `4` on
+runtime failure.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

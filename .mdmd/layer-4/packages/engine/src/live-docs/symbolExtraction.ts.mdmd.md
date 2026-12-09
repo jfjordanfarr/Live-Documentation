@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/symbolExtraction.ts`
-- File Bytes: 29574
-- Generated At: 2026-12-08T20:42:22.379Z
+- File Bytes: 29843
+- Generated At: 2026-12-09T00:46:56.542Z
 
 ## Authored
 ### Purpose
@@ -25,17 +25,21 @@ TypeScript AST symbol extraction for Live Documentation. Walks the AST of TypeSc
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-TypeScript AST symbol extraction for Live Documentation.
+Extracts exported declarations (or top-level globals in classic browser
+scripts) and their signature type references from a parsed TypeScript AST
+without requiring a full compiler program.
 
-This module extracts exported symbols from TypeScript source files,
-including their type references for cross-Live-Doc linking.
+Resolves each type reference's lexical binding—type parameters, local
+declarations, imports, or module globals—so cross-doc links target proven
+declarations instead of matching unrelated same-name types, and marks
+`export { ... }` / `export * as Name` entries as re-exports.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `inferScriptKind` {#symbol-inferscriptkind}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/symbolExtraction.ts#L34)
+- Source: [source](../../../../../../packages/engine/src/live-docs/symbolExtraction.ts#L35)
 - Returns: `ts.ScriptKind`
 
 ##### `inferScriptKind` — Summary
@@ -49,7 +53,7 @@ The appropriate ScriptKind for parsing
 
 #### `collectExportedSymbols` {#symbol-collectexportedsymbols}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/symbolExtraction.ts#L64)
+- Source: [source](../../../../../../packages/engine/src/live-docs/symbolExtraction.ts#L65)
 - Returns: [`PublicSymbolEntry`](./coreTypes.ts.mdmd.md#symbol-publicsymbolentry)[]
 - Parameters: `sourceFile`: `ts.SourceFile`
 
