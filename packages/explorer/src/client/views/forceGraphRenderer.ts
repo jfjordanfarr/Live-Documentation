@@ -14,7 +14,7 @@ import { activePalette } from "../palette";
 import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
-import { SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
+import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
 import { createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type WorldSky } from "./forceGraphLighting";
@@ -44,6 +44,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private readonly eye = new PerspectiveCamera(50, 1, .1, 125000);
   private readonly gpu = new WebGLRenderer({ antialias: true, alpha: true });
   private readonly orbit: OrbitControls;
+  private readonly orbitStepper: OrbitStepper;
   private readonly buffers: ReturnType<typeof createSpatialBuffers<N, L>>;
   private readonly chamber: SpatialChamber;
   private chamberInteractive = false;
@@ -139,6 +140,9 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.orbit.minDistance = .1;
     this.orbit.maxDistance = 50000;
     this.orbit.update();
+    this.orbitStepper = new OrbitStepper(this.orbit);
+    this.orbit.addEventListener("start", () => { this.orbitStepper.onStart(); });
+    this.orbit.addEventListener("end", () => { this.orbitStepper.onEnd(); });
     this.tooltip = document.createElement("div"); this.tooltip.className = "spatial-wire-tooltip"; this.tooltip.hidden = true;
     this.tooltip.setAttribute("role", "tooltip"); this.wrapper.append(this.tooltip);
     this.width(container.clientWidth); this.height(container.clientHeight);
@@ -177,7 +181,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       if (this.middleDollyPointerId === event.pointerId) this.endMiddleDolly();
       if (this.drag?.pointerId === event.pointerId) this.endDrag();
     };
-    const onBlur = (): void => { this.endMiddleDolly(); this.endDrag(); };
+    const onBlur = (): void => { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); };
     this.gpu.domElement.addEventListener("pointerup", end);
     this.gpu.domElement.addEventListener("pointercancel", end);
     this.gpu.domElement.addEventListener("lostpointercapture", end);
@@ -220,7 +224,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** Hidden views release captured nodes and suspend camera input until the view is shown again. */
   setActive(active: boolean): void {
-    if (!active) { this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); }
+    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); }
     this.orbit.enabled = active && !this.drag;
   }
 
@@ -413,21 +417,19 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     if (!position || !target) return { x: this.eye.position.x, y: this.eye.position.y, z: this.eye.position.z };
     // Clear residual OrbitControls damping inertia (sphericalDelta / panOffset / scale) before placing
     // the camera programmatically so prior orbit momentum never fights wheel zoom or focus motions.
-    if (this.orbit.enableDamping) {
-      this.orbit.enableDamping = false;
-      this.orbit.update();
-      this.orbit.enableDamping = true;
-    }
+    this.orbitStepper.flushDamping();
     this.eye.position.set(position.x, position.y, position.z); this.orbit.target.set(target.x, target.y, target.z);
-    this.eye.lookAt(this.orbit.target); this.eye.updateMatrixWorld(); return this;
+    this.eye.lookAt(this.orbit.target); this.eye.updateMatrixWorld();
+    this.orbitStepper.sync();
+    return this;
   }
   /** Project graph coordinates into canvas-relative CSS pixels. */
   graph2ScreenCoords(x: number, y: number, z: number): { x: number; y: number } {
     this.point.set(x, y, z).project(this.eye);
     return { x: (this.point.x + 1) * this.viewWidth / 2, y: (1 - this.point.y) * this.viewHeight / 2 };
   }
-  /** Advance pending pointer navigation and its damping. */
-  updateControls(): void { this.orbit.update(); }
+  /** Advance pending pointer navigation and its damping, skipping idle spherical round-trips once settled. */
+  updateControls(): void { this.orbitStepper.step(); }
 
   /** Draw only a changed uploaded picture; scene traversal stays constant in the number of graph elements. */
   draw(revision: number): void {

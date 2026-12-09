@@ -27,6 +27,7 @@ const SUBJECT = "Contracts/IPaymentService.cs";
 async function subjectBehindShell(page: Page): Promise<string> {
   await page.goto(`${ESTATE}?view=local&mode=3d&node=${encodeURIComponent(SUBJECT)}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
+  await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-building", /./, { timeout: 25_000 });
   const subject = (await renderedNodes(page)).find(node => node.id === SUBJECT)!;
   const shell = await page.evaluate(({ at }) => {
     const observed = (window as unknown as { renderedGraph: { scene: { getObjectByName(name: string): { userData: { spatialWrappers: { ranges: Array<{ seed: string; x: number; y: number; z: number; radius: number }> } } } };

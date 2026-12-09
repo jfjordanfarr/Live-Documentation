@@ -154,8 +154,11 @@ test("packing changes keep the selected file in place through 2D and 3D motion",
 });
 
 test("instant continuing layouts redraw the actual wires onto their pins", async ({ page }) => {
+  // Start from the ranked order alone (`orderStarts: 0`) with no minimum gain threshold (`searchLeastGain: 0`),
+  // matching `local-map-row-motion.spec.ts` and `local-map-simplicity.spec.ts`, so the continuing search adopts an
+  // instant (`moveMs: 0`) layout improvement after first paint instead of settling on the initial 8-start draw.
   await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); },
-    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 0, membraneEvenness: 1, membraneSimplicity: 100, rowLevelness: 0 } } }) });
+    { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 0, orderStarts: 0, searchLeastGain: 0, membraneEvenness: 1, membraneSimplicity: 100, rowLevelness: 0 } } }) });
   const scope = DECK_SCOPES.find(run => run.bundle === "estate" && run.scopeName === "five files")!;
   await page.goto(localRetainUrl(scope.base, scope.scope));
   await page.locator(".local-placed").waitFor();

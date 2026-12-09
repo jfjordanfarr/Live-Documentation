@@ -1,10 +1,12 @@
 import { PerspectiveCamera, Vector3 } from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { describe, expect, it } from "vitest";
 
 import {
   cornerPanelInsets,
   focusedCameraPosition,
   frameCameraSpheres,
+  OrbitStepper,
   screenAnchorTranslation,
   SPATIAL_MAX_POLAR_ANGLE,
   SPATIAL_MIN_POLAR_ANGLE,
@@ -235,5 +237,100 @@ describe("World-Map-matched upright 3D camera limits and resting pose (2026-12-0
     const offset = spatialRestCameraPosition(500, { x: 100, y: -40, z: 200 });
     expect(Math.hypot(offset.x - 100, offset.y + 40, offset.z - 200)).toBeCloseTo(500, 6);
     expect(offset.y).toBeCloseTo(-40 + 250, 6);
+  });
+});
+
+describe("OrbitStepper idle spherical round-trip guard", () => {
+  it("parks an idle camera after an external move even on a period-2 OrbitControls spherical limit cycle", () => {
+    const camera = new PerspectiveCamera(50, 1.6, 0.1, 125000);
+    const orbit = new OrbitControls(camera);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.12;
+    orbit.minPolarAngle = SPATIAL_MIN_POLAR_ANGLE;
+    orbit.maxPolarAngle = SPATIAL_MAX_POLAR_ANGLE;
+    // Witness pose where raw repeated `OrbitControls.update()` oscillates `camera.matrixWorld.elements`
+    // (including `Math.fround(matrixWorld.elements[1])` by ±5.55e-17) every frame forever.
+    const target = new Vector3(6.453599642634464, 11.89841326619784, 8.258699277511864);
+    const placed = new Vector3(-111.10296306944294, 158.8020597317854, -58.59655790883305);
+    orbit.target.copy(target);
+    camera.position.copy(placed);
+    for (let i = 0; i < 10; i++) orbit.update();
+    camera.updateMatrixWorld();
+    const rawA = camera.matrixWorld.elements.map(Math.fround);
+    orbit.update();
+    camera.updateMatrixWorld();
+    const rawB = camera.matrixWorld.elements.map(Math.fround);
+    expect(rawA.every((value, i) => value === rawB[i]), "witness oscillates under raw OrbitControls.update()").toBe(false);
+
+    // Under OrbitStepper, an external camera placement runs `orbit.update()` once to aim and clamp, then rests bit-identically.
+    const stepper = new OrbitStepper(orbit);
+    // Start from another position so `placed` arrives as an external move, just as a caller mutating `camera.position` does.
+    camera.position.set(0, 100, 300);
+    stepper.sync();
+    camera.position.copy(placed);
+    expect(stepper.step()).toBe(true);
+    camera.updateMatrixWorld();
+    const settled = camera.matrixWorld.elements.slice();
+    for (let i = 0; i < 30; i++) {
+      expect(stepper.step()).toBe(false);
+      camera.updateMatrixWorld();
+      expect(camera.matrixWorld.elements).toEqual(settled);
+    }
+  });
+
+  it("advances damping after gesture release, flushes the sub-threshold tail, and then stops updating", () => {
+    const camera = new PerspectiveCamera(50, 1.6, 0.1, 125000);
+    const orbit = new OrbitControls(camera);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.12;
+    orbit.minPolarAngle = SPATIAL_MIN_POLAR_ANGLE;
+    orbit.maxPolarAngle = SPATIAL_MAX_POLAR_ANGLE;
+    camera.position.set(100, 120, 200);
+    orbit.update();
+    const stepper = new OrbitStepper(orbit);
+    expect(stepper.step()).toBe(false);
+
+    // Simulate a gesture injecting orbit rotation inertia, then releasing.
+    stepper.onStart();
+    orbit.rotateLeft(0.25);
+    expect(stepper.step()).toBe(true);
+    stepper.onEnd();
+
+    let steps = 0;
+    const before = camera.position.clone();
+    while (steps < 200 && stepper.step()) steps++;
+    expect(steps).toBeGreaterThan(10);
+    expect(steps).toBeLessThan(200);
+    expect(camera.position.distanceTo(before)).toBeGreaterThan(5);
+    expect(orbit.enableDamping).toBe(true);
+
+    // Once settled, further frames do not call `orbit.update()` and keep the camera bit-for-bit still.
+    camera.updateMatrixWorld();
+    const frozen = camera.matrixWorld.elements.slice();
+    for (let i = 0; i < 20; i++) {
+      expect(stepper.step()).toBe(false);
+      camera.updateMatrixWorld();
+      expect(camera.matrixWorld.elements).toEqual(frozen);
+    }
+  });
+
+  it("keeps advancing while a drag is held even during sub-threshold slow steps", () => {
+    const camera = new PerspectiveCamera(50, 1.6, 0.1, 125000);
+    const orbit = new OrbitControls(camera);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.12;
+    camera.position.set(0, 100, 200);
+    orbit.update();
+    const stepper = new OrbitStepper(orbit);
+
+    stepper.onStart();
+    for (let i = 0; i < 25; i++) {
+      expect(stepper.step()).toBe(true);
+    }
+    stepper.cancelDrag();
+    let tail = 0;
+    while (tail < 50 && stepper.step()) tail++;
+    expect(tail).toBe(12);
+    expect(stepper.step()).toBe(false);
   });
 });

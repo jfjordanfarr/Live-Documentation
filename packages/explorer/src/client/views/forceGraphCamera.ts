@@ -148,3 +148,98 @@ export function screenAnchorTranslation(camera: Camera, point: CameraPoint, anch
   const wanted = new Vector3(anchor.x * 2 - 1, 1 - anchor.y * 2, projected.z).unproject(camera);
   return original.sub(wanted);
 }
+
+/**
+ * Consecutive sub-threshold `OrbitControls.update()` frames after gesture release before
+ * flushing microscopic residual damping inertia and parking idle spherical round-trips.
+ * At `dampingFactor = 0.12`, 12 quiet frames absorb `1 - 0.88^12 ≈ 78%` of any remaining
+ * tail while keeping total unapplied motion below `3e-4` world units / radians.
+ */
+const ORBIT_SETTLE_FRAMES = 12;
+
+/** Minimal `OrbitControls` surface needed to advance damping without idle spherical round-trip jitter. */
+export interface OrbitControlLike {
+  readonly object: { readonly position: Vector3 };
+  readonly target: Vector3;
+  enableDamping: boolean;
+  autoRotate: boolean;
+  update(): boolean;
+}
+
+/**
+ * Advances `OrbitControls` while dragging, damping, auto-rotating, or after an external
+ * camera/target move, and skips redundant `update()` calls once the camera is at rest.
+ *
+ * Three.js `OrbitControls.update()` unconditionally round-trips `position - target` through
+ * spherical coordinates (`atan2`/`acos` then `sin`/`cos`), which can trap an idle camera in a
+ * period-2 IEEE-754 limit cycle (`±1 ULP`, flipping near-zero `matrixWorld` entries even at
+ * Float32 upload precision and keeping draw-on-change rendering forever).
+ */
+export class OrbitStepper {
+  private dragging = false;
+  private damping = false;
+  private quietFrames = 0;
+  private readonly lastPosition = new Vector3(NaN, NaN, NaN);
+  private readonly lastTarget = new Vector3(NaN, NaN, NaN);
+
+  constructor(private readonly orbit: OrbitControlLike) {
+    this.sync();
+  }
+
+  /** Record that the user started an orbit, pan, dolly, or wheel gesture. */
+  onStart(): void {
+    this.dragging = true;
+    this.damping = true;
+    this.quietFrames = 0;
+  }
+
+  /** Record that the user released the gesture; damping continues until motion settles. */
+  onEnd(): void {
+    this.dragging = false;
+    this.damping = true;
+    this.quietFrames = 0;
+  }
+
+  /** Stop active drag tracking (e.g. on blur or deactivation) while letting residual damping settle when active again. */
+  cancelDrag(): void {
+    this.dragging = false;
+  }
+
+  /** Snapshot the current camera and target after programmatic placement, clearing pending damping state. */
+  sync(): void {
+    this.damping = false;
+    this.quietFrames = 0;
+    this.lastPosition.copy(this.orbit.object.position);
+    this.lastTarget.copy(this.orbit.target);
+  }
+
+  /** Flush any residual damping inertia without changing `enableDamping`. */
+  flushDamping(): void {
+    if (this.orbit.enableDamping) {
+      this.orbit.enableDamping = false;
+      this.orbit.update();
+      this.orbit.enableDamping = true;
+    }
+    this.damping = false;
+    this.quietFrames = 0;
+  }
+
+  /** Advance controls for one frame; returns true when `orbit.update()` ran. */
+  step(): boolean {
+    const moved = !this.lastPosition.equals(this.orbit.object.position) || !this.lastTarget.equals(this.orbit.target);
+    if (!this.dragging && !this.damping && !this.orbit.autoRotate && !moved) return false;
+    const changed = this.orbit.update();
+    if (this.dragging) {
+      this.quietFrames = 0;
+    } else if (this.damping) {
+      if (changed) {
+        this.quietFrames = 0;
+      } else if (++this.quietFrames >= ORBIT_SETTLE_FRAMES) {
+        this.flushDamping();
+      }
+    }
+    this.lastPosition.copy(this.orbit.object.position);
+    this.lastTarget.copy(this.orbit.target);
+    return true;
+  }
+}
