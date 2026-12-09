@@ -12,7 +12,7 @@
  * @module
  */
 
-import type { LiveDocumentationConfig } from "../config/liveDocumentationConfig";
+import { STORED_FORM_FILENAME, type LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import path from "../tooling/enginePath";
 import { fromGitignores, leaveOut, type LeaveOut, type LeaveOutInput } from "../tooling/leaveOut";
 import { normalizeWorkspacePath } from "../tooling/pathUtils";
@@ -195,9 +195,9 @@ interface GeneratedOutputs {
 }
 
 /**
- * The generated output folders (`<docsRoot>/<baseLayer>`, `<docsRoot>/history`, `<docsRoot>/cache`) and index file
- * (`<docsRoot>/index.json`) inside the workspace, excluding only generated outputs so hand-authored
- * Markdown files in sibling layers (such as `.mdmd/layer-1..3/`) are discovered as first-class documents.
+ * The generated output folders (`<docsRoot>/<baseLayer>`, `<docsRoot>/history`, `<docsRoot>/cache`) and generated files
+ * (`<docsRoot>/scan.fpk`, `<docsRoot>/index.json`) inside the workspace, excluding only generated outputs so
+ * hand-authored Markdown files in sibling layers (such as `.mdmd/layer-1..3/`) are discovered as first-class documents.
  */
 function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConfig): GeneratedOutputs {
   const docsRoot = docsRootWithin(workspaceRoot, config);
@@ -208,9 +208,10 @@ function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConf
   const historyDir = normalizeWorkspacePath(path.join(docsRoot, "history"));
   const cacheDir = normalizeWorkspacePath(path.join(docsRoot, "cache"));
   const indexFile = normalizeWorkspacePath(path.join(docsRoot, "index.json"));
+  const scanFile = normalizeWorkspacePath(path.join(docsRoot, STORED_FORM_FILENAME));
   return {
     folders: [...new Set([baseLayer, historyDir, cacheDir])],
-    files: [indexFile]
+    files: [scanFile, indexFile]
   };
 }
 

@@ -10,7 +10,7 @@
  *   with `getAsFileSystemHandle` + `webkitGetAsEntry` fallback, and `<input type="file" webkitdirectory>`) plus
  *   opening a saved `.fpk` scan directly.
  * - Drives leave-out selection from `@live-documentation/engine/tooling/leaveOutModel` (`createLeaveOutSession`),
- *   runs `runLiveDocs` from `@live-documentation/generator/generatorCore` with `storedForm.skipMarkdownOutput: true` in a
+ *   runs `runLiveDocs` from `@live-documentation/generator/generatorCore` in a
  *   worker made from the page's verified worker block (`scan-worker-entry.ts`, `worker-block.ts`), verifies the emitted
  *   bytes via `hydrateStoredScan`, and hands off to the Explorer.
  *

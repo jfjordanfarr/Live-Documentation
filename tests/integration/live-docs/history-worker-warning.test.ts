@@ -49,9 +49,9 @@ describe("a real worker over a file the generator cannot map", () => {
   it("warns of the file, by its path and the reason, which names no path of the worker's tree", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "unmapped-"));
     const config = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
-    // A name the disk holds, whose doc's name it does not (`<name>.mdmd.md` is longer than 255 bytes).
-    const long = `src/${"n".repeat(247)}.ts`;
-    const [commit] = buildRepository(repository, [{ message: "A long name", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, [long]: "export const x = 1;\n", "src/a.ts": "export const a = 1;\n" } }]);
+    // A deeply nested expression whose parse overflows TypeScript's call stack: unmapped by the generator.
+    const deep = "src/deep.ts";
+    const [commit] = buildRepository(repository, [{ message: "A deeply nested file", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, [deep]: `export const deep = ${"[".repeat(2000)}1${"]".repeat(2000)};\n`, "src/a.ts": "export const a = 1;\n" } }]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
     const cache = fs.mkdtempSync(path.join(privateTemporary, "cache-"));
     const task: WorkerTask = {
@@ -65,10 +65,10 @@ describe("a real worker over a file the generator cannot map", () => {
     try {
       const report = await worker.summarize(task);
       expect(report.published).toBe(true);
-      expect(report.unmapped.map(({ path: file }) => file)).toEqual([long]);
+      expect(report.unmapped.map(({ path: file }) => file)).toEqual([deep]);
       const warnings = report.warned.filter((line) => line.startsWith("could not map "));
-      expect(warnings).toEqual([`could not map ${long}: ${report.unmapped[0].reason}`]);
-      expect(report.unmapped[0].reason).toMatch(/^ENAMETOOLONG/u);
+      expect(warnings).toEqual([`could not map ${deep}: ${report.unmapped[0].reason}`]);
+      expect(report.unmapped[0].reason).toBe("Maximum call stack size exceeded");
       expect(warnings[0]).not.toContain(privateTemporary);
     } finally {
       worker.end();

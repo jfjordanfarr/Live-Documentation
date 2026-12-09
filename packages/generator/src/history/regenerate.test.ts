@@ -36,7 +36,7 @@ describe("a commit's tree as the history writes it, emptying the images and reco
       "archive/clip.webm": "not a recording\n",
       "archive/picture.png": "not read\n",
       "archive/sub/.live-docs.config.json": "{}\n",
-      "archive/other/.mdmd/layer-4/x.ts.mdmd.md": "# x\n"
+      "archive/other/.mdmd/scan.fpk": "scan\n"
     };
     for (const [file, text] of Object.entries(files)) {
       await fs.mkdir(path.dirname(path.join(repository, file)), { recursive: true });
@@ -337,7 +337,7 @@ describe("a worker's summary", () => {
     try {
       const tree = path.join(scratch, "tree");
       await fs.mkdir(path.join(tree, "src"), { recursive: true });
-      await fs.writeFile(path.join(tree, "src", "m.py"), "import os\n");
+      await fs.writeFile(path.join(tree, "src", "m.py"), "def greet():\n    \"\"\"Greets.\"\"\"\n    return 1\n");
       execFileSync("git", ["init", "--quiet", "-b", "main"], { cwd: tree, env: isolated });
       execFileSync("git", ["add", "--all"], { cwd: tree, env: isolated });
       const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4" });

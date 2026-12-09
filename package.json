@@ -42,7 +42,6 @@
     "e2e:bundles": "node ./scripts/e2e-bundles.mjs",
     "verify": "node ./scripts/verify.mjs",
     "safe:commit": "node ./scripts/safe-to-commit.mjs",
-    "docs:links:enforce": "tsx --tsconfig ./tsconfig.base.json scripts/doc-tools/enforce-documentation-links.ts",
     "slopcop:markdown": "tsx --tsconfig ./tsconfig.base.json scripts/slopcop/check-markdown-links.ts",
     "slopcop:assets": "tsx --tsconfig ./tsconfig.base.json scripts/slopcop/check-asset-paths.ts",
     "slopcop:symbols": "tsx --tsconfig ./tsconfig.base.json scripts/slopcop/check-symbols.ts",
@@ -75,11 +74,10 @@
     "proof:windows:facts": "tsx --tsconfig ./tsconfig.base.json scripts/windows-proof/facts.ts",
     "proof:windows:compare": "tsx --tsconfig ./tsconfig.base.json scripts/windows-proof/compare.ts",
     "proof:windows:real-verdict": "tsx --tsconfig ./tsconfig.base.json scripts/windows-proof/real-verdict.ts",
-    "live-docs:orphans": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/find-orphans.ts",
     "contact:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/contact-sheet/contact-sheet.ts",
     "layout:lab": "tsx --tsconfig ./tsconfig.base.json scripts/layout-lab/lab.ts",
     "motion:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/motion-sheet/motion-sheet.ts",
-    "ci-check": "node ./scripts/safe-to-commit.mjs --skip-git-status --check-live-docs",
+    "ci-check": "node ./scripts/safe-to-commit.mjs --skip-git-status",
     "ci:status": "node ./scripts/ci-status.mjs"
   },
   "devDependencies": {

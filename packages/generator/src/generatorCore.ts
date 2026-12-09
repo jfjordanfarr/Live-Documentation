@@ -4,10 +4,10 @@
  * loaders—so the browser scanning page and CLI share one implementation.
  *
  * Builds workspace-wide file, symbol, entry, and `Cited By` indexes even for
- * `--changed` or `--include` subsets, verifies every rendered doc through
- * `parseLiveDoc` before writing, rewrites docs only when rendered content
- * changes, and records per-file failures instead of aborting the scan. Node
- * callers go through `generateLiveDocs` in `generator.ts`.
+ * `--changed` or `--include` subsets, emits structured scan facts directly into
+ * the compact binary stored form (`@live-documentation/stored-form`), and
+ * records per-file failures instead of aborting the scan. Node callers go
+ * through `generateLiveDocs` in `generator.ts`.
  */
 
 import {
@@ -15,11 +15,12 @@ import {
   type LiveDocumentationConfig,
   noReaderHandles,
   normalizeLiveDocumentationConfig,
+  STORED_FORM_FILENAME,
   UNSUPPORTED_ARCHETYPE
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { WorkspaceFileIndex } from "@live-documentation/engine/live-docs/adapters";
 import { setGrammarHost } from "@live-documentation/engine/live-docs/adapters/treeSitter";
-import { BINARY_SNIFF_BYTES, hasMeaningfulAuthoredContent, isBinaryContent, resolveArchetype } from "@live-documentation/engine/live-docs/archetype";
+import { BINARY_SNIFF_BYTES, isBinaryContent, resolveArchetype } from "@live-documentation/engine/live-docs/archetype";
 import {
   composeCitedBy,
   composeDependencies,
@@ -45,16 +46,11 @@ import {
 } from "@live-documentation/engine/live-docs/discoveryCore";
 import {
   DEFAULT_AUTHORED_BLOCK,
-  LiveDocSyntaxError,
   UNSUPPORTED_AUTHORED_BLOCK,
-  authoredBlockOf,
   everyLineUnread,
-  parseLiveDoc,
-  renderLiveDoc,
   type LineSpan,
   type LiveDoc
 } from "@live-documentation/engine/live-docs/document";
-import { readLiveDocGraphWithHost, writeLiveDocGraphWithHost } from "@live-documentation/engine/live-docs/graphFilesCore";
 import { connectionsToLeftOut, LEFT_OUT_NOTICE, withholdLeftOutPaths } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { markProcess } from "@live-documentation/engine/live-docs/processMark";
 import { citingDocuments, isMarkdownDocument, type DocumentText } from "@live-documentation/engine/live-docs/relatedDocs";
@@ -69,14 +65,13 @@ import {
   type SerializedExtractionCache
 } from "@live-documentation/engine/tooling/extractionCache";
 import { leaveOut, type LeaveOutInput } from "@live-documentation/engine/tooling/leaveOut";
-import { NAME_FAILURES, normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documentation/engine/tooling/pathUtils";
+import { normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documentation/engine/tooling/pathUtils";
 import { readSourceReading, readSourceText, type SourceTextReading } from "@live-documentation/engine/tooling/sourceText";
 import {
   type FileHost,
   type FolderEntries,
   type GitIgnores,
   type GitUnanswered,
-  type OutputSink,
   type WorkspaceReads,
   workspaceReads
 } from "@live-documentation/engine/tooling/workspaceFiles";
@@ -94,15 +89,10 @@ export type ScanProgressEvent =
 
 /** Options for emitting structured scan facts in the compact binary stored form (`@live-documentation/stored-form`). */
 export interface StoredFormOutputOptions {
-  /** Scanner identity recorded in the stored-form head (for example `"live-documentation 0.0.0"`). */
-  scanner: string;
+  /** Scanner identity recorded in the stored-form head (defaults to `"live-documentation"`). */
+  scanner?: string;
   /** Optional summary of files/folders left out by the scan, recorded in the stored-form head. */
   leftOut?: LeftOut[];
-  /**
-   * When true, skips reading/writing markdown Live Docs, pruning stale markdown docs, and writing `index.json`
-   * through `host.output` (allowing `host.output` to be omitted entirely, as in the browser scanning page).
-   */
-  skipMarkdownOutput?: boolean;
   /** Optional streaming callback handed each framed chunk of stored-form bytes as the writer emits it. */
   onBytes?: (bytes: Uint8Array) => void | Promise<void>;
 }
@@ -115,13 +105,13 @@ export interface GenerateLiveDocsOptions {
   changedOnly?: boolean;
   include?: string[];
   logger?: LiveDocGeneratorLogger;
-  now?: () => Date;
   /**
-   * Whether a stale doc, one whose source this run does not document, is kept when it holds authored words. True for
-   * a person's workspace, so that no written words vanish unread; the history's lens passes false, since a past
-   * commit's mirror kept in place must give exactly the files this run documents (2026-10-20).
+   * Where `generateLiveDocs` writes the compact binary stored form on disk:
+   * - `undefined`: `<workspaceRoot>/<root>/scan.fpk` (default).
+   * - `string`: custom file path (resolved against `workspaceRoot` when relative).
+   * - `false`: skip writing `.fpk` to disk (in-memory callers receive `storedFormBytes`).
    */
-  keepAuthoredStaleDocs?: boolean;
+  storedFormPath?: string | false;
   /**
    * What the scan reads the workspace's files and lists its folders through: the disk, by Node, unless another host is
    * handed, as the check that the engine runs in a page hands one over the folder a person picked (2026-11-22).
@@ -135,8 +125,8 @@ export interface GenerateLiveDocsOptions {
   /** Optional live progress callback across listing, indexing, reading/analyzing, and writing phases. */
   onProgress?: (event: ScanProgressEvent) => void;
   /**
-   * Optional structured-fact stored-form output (`@live-documentation/stored-form`). When provided, every mapped
-   * file's structured `LiveDoc` facts are written into the compact binary format returned on `storedFormBytes`.
+   * Optional metadata and streaming callback for the compact binary stored form (`@live-documentation/stored-form`).
+   * Every scan always emits `storedFormBytes`.
    */
   storedForm?: StoredFormOutputOptions;
   /** Optional per-document hook called with each mapped file's structured `LiveDoc` and workspace-relative `docPath`. */
@@ -152,7 +142,7 @@ export interface GenerateLiveDocsOptions {
 }
 
 /** Options for {@link runLiveDocs}: requires an explicit {@link FileHost} and pulls in no Node defaults. */
-export interface RunLiveDocsOptions extends Omit<GenerateLiveDocsOptions, "host"> {
+export interface RunLiveDocsOptions extends Omit<GenerateLiveDocsOptions, "host" | "storedFormPath"> {
   /** The host supplying file reads, folder listings, and optional grammars, git, and ancestor scan ports. */
   host: FileHost;
   /** Optional source analyzer hook (defaults to `analyzeSourceFile` from `sourceAnalysis.ts`). */
@@ -168,19 +158,12 @@ export interface LiveDocGeneratorLogger {
 
 /**
  * Summary returned by {@link runLiveDocs} and `generateLiveDocs` after processing all target files.
- *
- * The caller uses `written` and `deleted` counts for progress reporting, while
- * the `files` array gives per-file detail for dry-run previews and CI checks.
  */
 export interface LiveDocGeneratorResult {
   processed: number;
   written: number;
   skipped: number;
   files: LiveDocWriteRecord[];
-  deleted: number;
-  deletedFiles: string[];
-  /** Workspace-relative path of the graph index written after the run; absent on a dry run. */
-  index?: string;
   /**
    * The files the run could not map, by source path, with the reason and the error itself, whose stack the command
    * prints under `--stack`: skipped, while the run went on (2026-11-19).
@@ -189,14 +172,16 @@ export interface LiveDocGeneratorResult {
   /** Which files a rule other than UTF-8 read, and which were not read as text at all, by the one reading step. */
   readings: SourceReadings;
   /**
-   * What the docs written say their files left unlinked (each doc's `Left Unlinked` section, and its lines to files the
+   * What the scan says its files left unlinked (each file's `Left Unlinked` section, and its lines to files the
    * scan left out), a reason at a time in the order first met, each subject as `<source path>: <subject>`.
    */
   notices: Array<{ reason: string; subjects: string[] }>;
-  /** The files whose docs say their reader could not read some of their lines (`LiveDoc.unreadLines`), in the order read, with those lines. */
+  /** The files whose scan says their reader could not read some of their lines (`LiveDoc.unreadLines`), in the order read, with those lines. */
   unreadLines: Array<{ sourcePath: string; lines: LineSpan[]; whole?: true }>;
-  /** Compact binary stored-form bytes produced when `options.storedForm` is provided. */
-  storedFormBytes?: Uint8Array;
+  /** Compact binary stored-form bytes produced by this scan. */
+  storedFormBytes: Uint8Array;
+  /** Resolved path of the stored-form `.fpk` file written to disk; absent on dry runs or when `storedFormPath: false`. */
+  storedFormPath?: string;
   /** Per-file extraction cache validation and hit/miss counters when caching was active for this run. */
   cacheStats?: ExtractionCacheStats;
 }
@@ -208,27 +193,33 @@ export interface SourceReadings {
   unread: Array<{ sourcePath: string; reason: string }>;
 }
 
-/** How a target file's Live Doc changed during a run. */
-export type LiveDocWriteKind = "created" | "updated" | "unchanged" | "skipped";
+/** How a target file was handled during a run. */
+export type LiveDocWriteKind = "mapped" | "skipped";
 
 /** Per-file outcome record emitted by the generator. */
 export interface LiveDocWriteRecord {
   sourcePath: string;
   docPath: string;
   change: LiveDocWriteKind;
-  /** The archetype its doc says; absent for a file the run skipped. */
+  /** The archetype its scan record says; absent for a file the run skipped. */
   archetype?: string;
 }
 
 /** This tool's configuration file, whose presence makes a folder a scan of its own. */
 const CONFIGURATION_FILE = ".live-docs.config.json";
 
+/** Default scanner identity written into the stored-form head when callers omit `options.storedForm.scanner`. */
+const DEFAULT_SCANNER = "live-documentation";
+
 /**
- * What makes a folder a scan of its own, by names alone: a docs root (`<root>/<baseLayer>`) or a configuration file of
- * this tool in it, named once for the search above the workspace and the search below it ({@link scansWithin}).
+ * What makes a folder a scan of its own, by names alone: a stored-form scan (`<root>/scan.fpk`) or a configuration
+ * file of this tool in it, named once for the search above the workspace and the search below it ({@link scansWithin}).
  */
-export function scanMarkers(config: Pick<LiveDocumentationConfig, "root" | "baseLayer">): { docsRoot: string; configurationFile: string } {
-  return { docsRoot: normalizeWorkspacePath(path.join(config.root, config.baseLayer)), configurationFile: CONFIGURATION_FILE };
+export function scanMarkers(config: Pick<LiveDocumentationConfig, "root">): { scanFile: string; configurationFile: string } {
+  return {
+    scanFile: normalizeWorkspacePath(path.join(config.root, STORED_FORM_FILENAME)),
+    configurationFile: CONFIGURATION_FILE
+  };
 }
 
 const DEFAULT_LOGGER: LiveDocGeneratorLogger = {
@@ -239,7 +230,7 @@ const DEFAULT_LOGGER: LiveDocGeneratorLogger = {
 
 /**
  * Pure host-driven Live Documentation generation pipeline: discovers files through `options.host`, analyses each for
- * public symbols and dependencies, renders deterministic markdown docs, prunes stale docs, and derives the graph index.
+ * public symbols and dependencies, and emits every mapped file's structured facts into the compact binary stored form.
  */
 export async function runLiveDocs(
   options: RunLiveDocsOptions
@@ -247,17 +238,11 @@ export async function runLiveDocs(
   const logger = options.logger ?? DEFAULT_LOGGER;
   const normalizedConfig = normalizeLiveDocumentationConfig(options.config);
   const workspaceRoot = path.resolve(options.workspaceRoot);
-  const now = options.now ?? (() => new Date());
   const analyzeSource = options.analyze ?? defaultAnalyzeSourceFile;
 
   const includeSet = new Set<string>((options.include ?? []).map((entry) => normalizeWorkspacePath(entry)));
   const runStartedAtMs = Date.now();
   const host = memoizeHostForRun(options.host);
-  const skipMarkdownOutput = options.storedForm?.skipMarkdownOutput === true;
-  const output = host.output;
-  if (!skipMarkdownOutput && !output) {
-    throw new Error(`Cannot run Live Documentation in ${workspaceRoot}: host.output is required.`);
-  }
   if (host.grammars) {
     setGrammarHost(host.grammars);
   }
@@ -302,7 +287,7 @@ export async function runLiveDocs(
     });
   }
 
-  // A scan never lies inside another scan: say so when this one would, either way round, and write the docs all the
+  // A scan never lies inside another scan: say so when this one would, either way round, and write the scan all the
   // same, for the generator warns and the estate reader refuses (the World Map's first ticket, 2026-10-09). A host
   // that cannot inspect folders above the workspace (a browser page) answers `undefined`, and the run says so once
   // without guessing (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 4).
@@ -311,11 +296,11 @@ export async function runLiveDocs(
     logger.warn("Whether this folder lies inside another scan cannot be seen from a page.");
   } else {
     for (const outer of outerScans) {
-      logger.warn(`This folder lies inside the scan at ${outer}. Its docs are written all the same, but a scan never lies inside another: a board that names both reads only the scan at ${outer}.`);
+      logger.warn(`This folder lies inside the scan at ${outer}. Its scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan at ${outer}.`);
     }
   }
   for (const inner of await scansWithin(workspaceRoot, normalizedConfig, host, options.leaveOut)) {
-    logger.warn(`A scan lies inside this folder at ${inner}. This folder's docs are written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder.`);
+    logger.warn(`A scan lies inside this folder at ${inner}. This folder's scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder.`);
   }
 
   const { files: workspaceFiles, isLeftOut } = await discoverWorkspaceTargetFilesWithHost({
@@ -334,7 +319,7 @@ export async function runLiveDocs(
     : workspaceFiles;
   // An explicit include may name a source outside the configured globs. It is
   // still part of the workspace context for this run, but only included files
-  // are rendered.
+  // are emitted into the scan.
   const allTargetFiles = includeSet.size > 0
     ? inWorkspaceOrder([...new Set([...workspaceFiles, ...includedFiles])].map((file) => ({ file, relative: normalizeWorkspacePath(path.relative(workspaceRoot, file)) }))).map(({ file }) => file)
     : workspaceFiles;
@@ -346,17 +331,7 @@ export async function runLiveDocs(
     changedPaths = await host.git.changedFiles(workspaceRoot);
   }
 
-  // Resolution requires every discovered file, even when only a few are regenerated. The index also answers each
-  // path's archetype under this run's configuration, so that a reader telling a test from working code reads the
-  // workspace's overrides and sample roots, as the docs' `Archetype` lines do (2026-11-19, the PowerShell probe), and,
-  // once the first pass has gathered them, the readers' facts of which files exist for the tests (2026-11-21).
-  // It also carries the run's reads (`workspaceFiles.ts`): every reader, every table a reader builds from many files,
-  // the binary test and the count of how each file was decoded take a file's bytes from one read of the run, through
-  // the host (2026-11-22; before, each file was read three to five times).
   const gathered: { tests?: WorkspaceTestIndex } = {};
-  // And it answers a reader's probes, what lies at a path and what a folder holds, from the listing of the kept files
-  // alone, so that no reader sees a file the scan leaves out (2026-11-22, `workspaceListing.ts`). Whether an unresolved
-  // path might be one the scan's rules leave out is asked once, after the reader, by `withholdLeftOutPaths` below.
   const keptPaths = allTargetFiles.map((absPath) => normalizeWorkspacePath(path.relative(workspaceRoot, absPath)));
   const fileIndex: WorkspaceFileIndex = Object.assign(
     new Set(keptPaths),
@@ -390,7 +365,7 @@ export async function runLiveDocs(
   gathered.tests = tests;
   logger.info(`Built symbol index with ${symbolIndex.size} unique symbol names and an entry index with ${entryIndex.size} declared files`);
 
-  // The documents that cite each file, for legacy `Cited By` sections when Markdown documents are outside `fileIndex`
+  // The documents that cite each file, for `Cited By` when Markdown documents are outside `fileIndex`
   // (e.g. narrowed globs). Scanned Markdown files already carry first-class edges in the graph and are never re-read.
   const citedByIndex = normalizedConfig.citedBy
     ? citingDocuments(await readMarkdownDocuments(workspaceRoot, normalizedConfig, host, reads, fileIndex, options.leaveOut, (message) => logger.warn(message)), fileIndex, normalizedConfig, normalizedConfig.bundleExclude)
@@ -410,9 +385,6 @@ export async function runLiveDocs(
   const unreadLines: LiveDocGeneratorResult["unreadLines"] = [];
   let written = 0;
   let skipped = 0;
-  const generatedDocPaths = new Set(allTargetFiles.map((absolute) =>
-    resolveLiveDocPaths(workspaceRoot, normalizedConfig, normalizeWorkspacePath(path.relative(workspaceRoot, absolute)), normalizedConfig.extension).relative
-  ));
 
   const liveDocsRootAbsolute = path.resolve(
     workspaceRoot,
@@ -423,23 +395,21 @@ export async function runLiveDocs(
 
   // The stored form is told every path this run will hand it, so that it writes each file's facts as soon as the files
   // before it in its order have come, rather than holding every file's facts to the end (2026-12-04, `storedFormSink.ts`).
-  const collector = options.storedForm
-    ? createStoredFormCollector({
-        location: {
-          root: normalizeStoredFolder(normalizedConfig.root),
-          baseLayer: normalizeStoredFolder(normalizedConfig.baseLayer),
-          extension: normalizedConfig.extension
-        },
-        scanner: options.storedForm.scanner,
-        leftOut: options.storedForm.leftOut ?? []
-      }, {
-        paths: targetFiles.flatMap((absolute) => {
-          const relative = toWorkspaceRelativePath(absolute, workspaceRoot);
-          return relative ? [normalizeWorkspacePath(relative)] : [];
-        }),
-        ...(options.storedForm.onBytes ? { onBytes: options.storedForm.onBytes } : {})
-      })
-    : undefined;
+  const collector = createStoredFormCollector({
+    location: {
+      root: normalizeStoredFolder(normalizedConfig.root),
+      baseLayer: normalizeStoredFolder(normalizedConfig.baseLayer),
+      extension: normalizedConfig.extension
+    },
+    scanner: options.storedForm?.scanner ?? DEFAULT_SCANNER,
+    leftOut: options.storedForm?.leftOut ?? []
+  }, {
+    paths: targetFiles.flatMap((absolute) => {
+      const relative = toWorkspaceRelativePath(absolute, workspaceRoot);
+      return relative ? [normalizeWorkspacePath(relative)] : [];
+    }),
+    ...(options.storedForm?.onBytes ? { onBytes: options.storedForm.onBytes } : {})
+  });
 
   const totalTargets = targetFiles.length;
   let processedTargets = 0;
@@ -464,8 +434,7 @@ export async function runLiveDocs(
     }
 
     const normalizedSourcePath = normalizeWorkspacePath(relativeSourcePath);
-    // A file that cannot be mapped, because it cannot be read or because the doc written for it is one the grammar's
-    // own reader refuses, is skipped and named by its source path, and the run goes on (2026-11-19).
+    // A file that cannot be mapped is skipped and named by its source path, and the run goes on (2026-11-19).
     try {
       // A file whose reading threw in the index pass is one this run could not map, though it reads here.
       if (unindexed.has(absoluteSourcePath)) throw unindexed.get(absoluteSourcePath);
@@ -512,10 +481,6 @@ export async function runLiveDocs(
       );
       const noReader = reading.unsupported === true || noReaderHandles(normalizedSourcePath);
       const defaultAuthored = archetype === UNSUPPORTED_ARCHETYPE && noReader ? UNSUPPORTED_AUTHORED_BLOCK : DEFAULT_AUTHORED_BLOCK;
-      const existingContent = !skipMarkdownOutput && output ? await output.readText(docPaths.absolute) : undefined;
-      const existing = readExisting(existingContent, defaultAuthored);
-      const timestampNow = now().toISOString();
-      const initialGeneratedAt = existing.generatedAt ?? timestampNow;
 
       const generated = composeGenerated({
         analysis,
@@ -533,73 +498,29 @@ export async function runLiveDocs(
       // A file its reader read none of, every line that holds anything unread, is said so beside its lines.
       const unreadWhole = generated.unreadLines !== undefined && everyLineUnread(await readSourceText(absoluteSourcePath, fileIndex), generated.unreadLines);
 
-      const buildDoc = (generatedAt: string | undefined): LiveDoc => ({
+      // No clock timestamp is written into the stored form so two scans of the same sources produce identical bytes.
+      const doc: LiveDoc = {
         codePath: normalizedSourcePath,
         layer: 4,
         archetype,
         ...(fileBytes !== undefined ? { fileBytes } : {}),
-        ...(generatedAt !== undefined ? { generatedAt } : {}),
-        authored: existing.authored,
+        authored: defaultAuthored,
         ...generated,
         ...(unreadWhole ? { unreadWhole: true as const } : {})
+      };
+
+      await options.onDocument?.(doc, docPaths.relative);
+      await collector.add(doc, docPaths.relative);
+      results.push({
+        sourcePath: normalizedSourcePath,
+        docPath: docPaths.relative,
+        change: "mapped",
+        archetype
       });
+      written += 1;
 
-      if (skipMarkdownOutput) {
-        // No earlier doc says when this file's doc last changed, and the clock of this reading says nothing of the file:
-        // until 2026-12-03 it was written here, to the millisecond, and two scans of one folder were two different
-        // stored forms. Where no earlier doc gives a time, the file carries none (the stored form allows that).
-        const doc = buildDoc(existing.generatedAt);
-        await options.onDocument?.(doc, docPaths.relative);
-        await collector?.add(doc, docPaths.relative);
-        results.push({
-          sourcePath: normalizedSourcePath,
-          docPath: docPaths.relative,
-          change: "created",
-          archetype
-        });
-        written += 1;
-      } else {
-        let doc = buildDoc(initialGeneratedAt);
-        let rendered = renderLiveDoc(doc);
-        let change = classifyChange(existingContent, rendered);
-
-        if (change !== "unchanged" && existing.generatedAt) {
-          if (timestampNow !== initialGeneratedAt) {
-            doc = buildDoc(timestampNow);
-            rendered = renderLiveDoc(doc);
-            change = classifyChange(existingContent, rendered);
-          }
-        }
-
-        // Read back by the grammar's own reader before it is written: a doc the reader refuses would stop every later read.
-        try {
-          parseLiveDoc(rendered);
-        } catch (error) {
-          throw error instanceof LiveDocSyntaxError ? new Error(`Live Documentation wrote a doc for it that its own reader refuses: ${error.message}`, { cause: error }) : error;
-        }
-
-        await options.onDocument?.(doc, docPaths.relative);
-        await collector?.add(doc, docPaths.relative);
-
-        results.push({
-          sourcePath: normalizedSourcePath,
-          docPath: docPaths.relative,
-          change,
-          archetype
-        });
-
-        if (change === "unchanged") {
-          skipped += 1;
-        } else if (options.dryRun) {
-          written += 1;
-        } else {
-          await output!.writeText(docPaths.absolute, rendered);
-          written += 1;
-        }
-      }
       if (generated.unreadLines !== undefined) unreadLines.push({ sourcePath: normalizedSourcePath, lines: generated.unreadLines, ...(unreadWhole ? { whole: true as const } : {}) });
-      // What the doc says its file left unlinked, counted a reason across files for the run's last lines, from the doc
-      // and nothing else, so that the command line and every page that reads the docs say the same (2026-12-04).
+      // What the scan says its file left unlinked, counted a reason across files for the run's last lines.
       const said = (reason: string, subject: string): void => {
         const subjects = notices.get(reason);
         if (subjects === undefined) notices.set(reason, [`${normalizedSourcePath}: ${subject}`]);
@@ -612,48 +533,17 @@ export async function runLiveDocs(
       // where a fresh one would not, or the other way round (`processMark.ts`).
       markProcess("unmapped");
       failed.push({ sourcePath: normalizedSourcePath, reason: error instanceof Error ? error.message : String(error), error });
-      await collector?.pass(normalizedSourcePath);
-      if (!skipMarkdownOutput && output) {
-        const docAbsolutePath = resolveLiveDocPaths(workspaceRoot, normalizedConfig, normalizedSourcePath, docExtension).absolute;
-        // Where no stale doc is kept for its words (the history's scratch tree), no doc written on another day stands in
-        // for a file this run could not map; a person's workspace keeps it, for its words, and the command says so.
-        if (options.keepAuthoredStaleDocs === false && !options.dryRun) await removeDocOfUnmapped(docAbsolutePath, output);
-        else await removeRefusedDoc(docAbsolutePath, options.dryRun ?? false, output);
-      }
+      await collector.pass(normalizedSourcePath);
     } finally {
       processedTargets += 1;
       options.onProgress?.({ phase: "reading", done: processedTargets, total: totalTargets, currentFile: normalizedSourcePath });
     }
   }
 
-  let deletedFiles: string[] = [];
-  const shouldPrune = includeSet.size === 0;
-  if (!skipMarkdownOutput && output && shouldPrune) {
-    deletedFiles = await pruneStaleLiveDocs({
-      workspaceRoot,
-      config: normalizedConfig,
-      preservedDocPaths: generatedDocPaths,
-      candidateSourcePaths: changedPaths,
-      dryRun: options.dryRun ?? false,
-      keepAuthored: options.keepAuthoredStaleDocs ?? true,
-      output,
-      logger
-    });
-  }
-
-  let index: string | undefined;
-  if (!skipMarkdownOutput && output && !options.dryRun) {
-    index = await writeLiveDocGraphWithHost(await readLiveDocGraphWithHost({ workspaceRoot, config: normalizedConfig, output }), workspaceRoot, output);
-    logger.info(`Wrote the graph index to ${index}`);
-  }
-
-  let storedFormBytes: Uint8Array | undefined;
-  if (collector) {
-    const finished = await collector.finish(options.onProgress ? (done, total) => options.onProgress?.({ phase: "writing", done, total }) : undefined);
-    storedFormBytes = finished.bytes;
-  } else if (!skipMarkdownOutput && !options.dryRun) {
-    options.onProgress?.({ phase: "writing", done: 1, total: 1 });
-  }
+  const finished = await collector.finish(
+    options.onProgress ? (done, total) => options.onProgress?.({ phase: "writing", done, total }) : undefined
+  );
+  const storedFormBytes = finished.bytes;
 
   let cacheStats: ExtractionCacheStats | undefined;
   if (extractionCache) {
@@ -678,14 +568,11 @@ export async function runLiveDocs(
     written,
     skipped,
     files: results,
-    deleted: deletedFiles.length,
-    deletedFiles,
-    index,
     failed,
     readings,
     notices: [...notices].map(([reason, subjects]) => ({ reason, subjects })),
     unreadLines,
-    ...(storedFormBytes !== undefined ? { storedFormBytes } : {}),
+    storedFormBytes,
     ...(cacheStats !== undefined ? { cacheStats } : {})
   };
 }
@@ -793,48 +680,6 @@ function memoizeHostForRun(baseHost: FileHost): FileHost {
   };
 }
 
-/**
- * Removes the doc of a file this run could not map when the grammar's reader refuses it and it holds no words of a
- * person's: the leftover of an earlier run that stopped on that file, which would otherwise stop the index's read.
- * A doc the reader reads, or one that holds authored words, is left as it is.
- */
-async function removeRefusedDoc(docAbsolutePath: string, dryRun: boolean, output: OutputSink): Promise<void> {
-  if (dryRun) {
-    return;
-  }
-  // A doc path the disk cannot hold as a file (too long, or a directory standing at the doc path) holds no doc:
-  // the file is named as one that could not be mapped, and the run goes on (until 2026-11-20 ENAMETOOLONG stopped
-  // the whole run; on Windows EISDIR did too when a folder stood where a doc goes).
-  const text = await output.readText(docAbsolutePath).catch((error: unknown) => {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code !== undefined && NAME_FAILURES.has(code)) return undefined;
-    throw error;
-  });
-  if (text === undefined) {
-    return;
-  }
-  try {
-    parseLiveDoc(text);
-  } catch (error) {
-    if (error instanceof LiveDocSyntaxError && !hasMeaningfulAuthoredContent(authoredBlockOf(text))) {
-      await output.removeFile(docAbsolutePath);
-    }
-  }
-}
-
-/**
- * Removes the doc of a file this run could not map, where no stale doc is kept for its words: a doc written on another
- * day must not stand in for it. A doc path the disk cannot hold as a file holds no doc, so there is nothing to remove.
- */
-async function removeDocOfUnmapped(docAbsolutePath: string, output: OutputSink): Promise<void> {
-  try {
-    await output.removeFile(docAbsolutePath);
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === undefined || (!NAME_FAILURES.has(code) && code !== "ERR_FS_EISDIR")) throw error;
-  }
-}
-
 /** UTF-8 decoder keeping any leading byte-order mark intact, matching Node's `fs.readFile(..., "utf8")` byte-for-byte. */
 const utf8KeepingBom = new TextDecoder("utf-8", { ignoreBOM: true });
 
@@ -863,7 +708,7 @@ async function scansWithin(
   host: FileHost,
   leaveOutInput?: LeaveOutInput
 ): Promise<string[]> {
-  const { docsRoot, configurationFile } = scanMarkers(config);
+  const { scanFile, configurationFile } = scanMarkers(config);
   const rootFolder = normalizeWorkspacePath(config.root);
   const decider = leaveOutInput ? leaveOut({ ...leaveOutInput, ownOutput: [...(leaveOutInput.ownOutput ?? []), rootFolder] }) : undefined;
   const prunedFolders = decider ? undefined : host.git?.ignores(workspaceRoot)?.folders;
@@ -877,17 +722,22 @@ async function scansWithin(
     } catch {
       return;
     }
-    if (relativeFolder !== "" && entries.files.includes(configurationFile)) {
-      matches.push(`${relativeFolder}/${configurationFile}`);
+    if (relativeFolder !== "") {
+      if (entries.files.includes(configurationFile)) {
+        matches.push(`${relativeFolder}/${configurationFile}`);
+      }
+      if (entries.files.includes(STORED_FORM_FILENAME)) {
+        const candidate = `${relativeFolder}/${STORED_FORM_FILENAME}`;
+        if (candidate.endsWith(`/${scanFile}`)) {
+          matches.push(candidate);
+        }
+      }
     }
     for (const folder of entries.folders) {
       if (folder === "node_modules" || folder === ".git") continue;
       const childRelative = relativeFolder === "" ? folder : `${relativeFolder}/${folder}`;
       if (childRelative === rootFolder || childRelative.startsWith(`${rootFolder}/`)) continue;
       if (decider?.folder(childRelative).prunable || prunedFolders?.has(childRelative)) continue;
-      if (childRelative.endsWith(`/${docsRoot}`)) {
-        matches.push(childRelative);
-      }
       await visit(childRelative);
     }
   };
@@ -896,16 +746,16 @@ async function scansWithin(
     await visit("");
   }
   if (matches.length === 0) return [];
-  // What git ignores is never part of the map (the owner, 2026-10-19), so a docs root or a configuration there, as in
+  // What git ignores is never part of the map (the owner, 2026-10-19), so a scan or configuration there, as in
   // another agent's worktree, makes no scan; without git, every one counts.
   const ignored = decider ? null : (host.git?.ignored(workspaceRoot, matches) ?? null);
   const folders = new Set<string>();
   for (const relative of matches) {
-    const isDocsMarker = relative.endsWith(`/${docsRoot}`);
-    if (decider ? !(isDocsMarker ? decider.folder(relative).kept : decider.file(relative).kept) : ignored?.has(relative)) {
+    const isScanMarker = relative.endsWith(`/${scanFile}`);
+    if (decider ? !decider.file(relative).kept : ignored?.has(relative)) {
       continue;
     }
-    const folder = isDocsMarker ? relative.slice(0, -docsRoot.length).replace(/\/$/u, "") : path.posix.dirname(relative);
+    const folder = isScanMarker ? relative.slice(0, -scanFile.length).replace(/\/$/u, "") : path.posix.dirname(relative);
     if (folder !== "" && folder !== ".") {
       folders.add(folder);
     }
@@ -931,59 +781,7 @@ function resolveLiveDocPaths(
   };
 }
 
-async function pruneStaleLiveDocs(args: {
-  workspaceRoot: string;
-  config: LiveDocumentationConfig;
-  preservedDocPaths: Set<string>;
-  candidateSourcePaths?: Set<string>;
-  dryRun: boolean;
-  keepAuthored: boolean;
-  output: OutputSink;
-  logger: LiveDocGeneratorLogger;
-}): Promise<string[]> {
-  const baseLayerRoot = path.resolve(args.workspaceRoot, args.config.root, args.config.baseLayer);
-  const exists = await args.output.hasDirectory(baseLayerRoot);
-  if (!exists) {
-    return [];
-  }
-
-  const files = await args.output.listFiles(baseLayerRoot, args.config.extension);
-  const removed: string[] = [];
-
-  for (const absolute of files) {
-    const workspaceRelative = normalizeWorkspacePath(path.relative(args.workspaceRoot, absolute));
-    if (args.candidateSourcePaths) {
-      const sourcePath = normalizeWorkspacePath(path.relative(baseLayerRoot, absolute)).slice(0, -args.config.extension.length);
-      if (!args.candidateSourcePaths.has(sourcePath)) continue;
-    }
-    if (args.preservedDocPaths.has(workspaceRelative)) {
-      continue;
-    }
-
-    const content = await args.output.readText(absolute);
-    if (content === undefined) {
-      continue;
-    }
-    if (args.keepAuthored && hasMeaningfulAuthoredContent(authoredBlockOf(content))) {
-      args.logger.info(`Preserving ${workspaceRelative} (authored content detected)`);
-      continue;
-    }
-
-    removed.push(workspaceRelative);
-
-    if (args.dryRun) {
-      args.logger.info(`(dry-run) Would delete stale Live Doc ${workspaceRelative}`);
-      continue;
-    }
-
-    await args.output.removeFile(absolute, baseLayerRoot);
-    args.logger.info(`Deleted stale Live Doc ${workspaceRelative}`);
-  }
-
-  return removed;
-}
-
-/** Composes the generated parts of a doc from its source analysis and the documents that cite it: the Entry lines and the sections. */
+/** Composes the generated parts of a file's scan facts from its source analysis and citing documents. */
 function composeGenerated(params: {
   analysis: SourceAnalysisResult;
   docAbsolutePath: string;
@@ -1059,41 +857,4 @@ function composeGenerated(params: {
     ...(citedBy.length > 0 ? { citedBy } : {}),
     ...(reExports.length > 0 ? { reExports } : {})
   };
-}
-
-/**
- * What a run keeps of the doc already on disk: its authored block and its timestamp.
- *
- * A doc the grammar refuses, written before the grammar or by hand, still keeps
- * both; everything generated is replaced on this run anyway. A new doc starts
- * with `fresh`: the pending placeholders, or for a file no reader handles the
- * note saying so. The note is written once, when the doc is made, and is the
- * author's to keep or revise from then on.
- */
-function readExisting(text: string | undefined, fresh: string): { authored: string; generatedAt?: string } {
-  if (!text) {
-    return { authored: fresh };
-  }
-  try {
-    const doc = parseLiveDoc(text);
-    return { authored: doc.authored, generatedAt: doc.generatedAt };
-  } catch (error) {
-    if (!(error instanceof LiveDocSyntaxError)) {
-      throw error;
-    }
-    const generatedAt = /^- Generated At:\s*(.+)$/mu.exec(text)?.[1].trim();
-    return { authored: authoredBlockOf(text), generatedAt: generatedAt || undefined };
-  }
-}
-
-function classifyChange(existingContent: string | undefined, rendered: string): LiveDocWriteKind {
-  if (!existingContent) {
-    return "created";
-  }
-
-  // A doc checked out with CRLF line endings, as Git for Windows does by default, saved with CR alone, or given a
-  // byte-order mark, as Windows PowerShell 5.1 gives any file that passes through it, is the doc written with LF and no
-  // mark: the reader reads them alike, so neither a check nor a run calls it changed or rewrites it for those alone. A
-  // doc the generator writes is written with LF and no mark.
-  return existingContent.replace(/^\ufeff/u, "").replace(/\r\n?/gu, "\n") === rendered ? "unchanged" : "updated";
 }

@@ -29,7 +29,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { parseLiveDoc, renderLiveDoc } from "../../../packages/engine/src/live-docs/document";
+import { readScan } from "@live-documentation/stored-form";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
@@ -55,8 +55,7 @@ const commands: Array<[string, string]> = [
   ["live-docs:board", "board.ts"],
   ["live-docs:visualize", "visualize-static.ts"],
   ["live-docs:visualize:estate", "visualize-sample.ts"],
-  ["live-docs:visualize:history-sample", "visualize-history-sample.ts"],
-  ["live-docs:orphans", "find-orphans.ts"]
+  ["live-docs:visualize:history-sample", "visualize-history-sample.ts"]
 ];
 
 /** The smallest board the grammar accepts: one thing, from the workspace's `src`. */
@@ -69,24 +68,13 @@ const MDMD = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
  * `mine` and a configuration beside it; `other` is another repository with a configuration of its own and a folder
  * `src/deep` inside it; `bare` has no configuration, nor has any folder above it, and holds a folder `sub`.
  */
-const at = { own: "", given: "", mapped: "", boarded: "", unboarded: "", stand: "", other: "", bare: "", unsupported: "", broken: "", repository: "", noGit: "", orphans: "", encodings: "", failing: "" };
+const at = { own: "", given: "", mapped: "", boarded: "", unboarded: "", stand: "", other: "", bare: "", unsupported: "", broken: "", repository: "", repoOut: "", noGit: "", encodings: "", failing: "" };
 
 /** A file the run cannot open, refused by the machine's permissions, which a person running as root is not refused. */
 const LOCKED = "src/locked.py";
 const CAN_LOCK = process.platform !== "win32" && process.getuid?.() !== 0;
-/** A name the disk holds, whose doc's name it does not (`<name>.mdmd.md` is longer than 255 bytes): a fault of the tool's. */
-const LONG = `src/${"n".repeat(247)}.ts`;
-/** On Windows libuv maps a >255-char lookup to ENOENT (skipped by --dry-run), so place a folder where the doc goes (EISDIR, also a name failure). */
-const DOC_IS_FOLDER = "src/doc-is-a-folder.ts";
-const UNMAPPABLE = process.platform === "win32" ? DOC_IS_FOLDER : LONG;
-
-/**
- * The code paths of the orphans workspace's docs, each written by the engine's own writer: an ordinary file, a file
- * whose name begins with a quotation mark, which a writer may write in a quoted form, both present, and one gone.
- * Linux and macOS allow the quotation mark in a name; Windows does not, so the case is skipped there.
- */
-const QUOTED = "\"quoted.ts";
-const ORPHAN_SOURCES = ["src/a.ts", ...(process.platform === "win32" ? [] : [QUOTED])];
+/** A deeply nested expression whose parse overflows TypeScript's call stack: a fault of the tool's, not the machine's. */
+const UNMAPPABLE = "src/deep.ts";
 
 /** Each case's run, by the case's name. */
 const runs = new Map<string, Run>();
@@ -129,34 +117,13 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(at.encodings, "src", "wide.py"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("def wide():\r\n    pass\r\n", "utf16le")]));
   fs.writeFileSync(path.join(at.encodings, "src", "ansi.py"), Buffer.from([...Buffer.from("# caf"), 0xe9, ...Buffer.from("\r\ndef ansi():\r\n    pass\r\n")]));
   fs.writeFileSync(path.join(at.encodings, "src", "noise.py"), Buffer.from([0x64, 0x65, 0x66, 0x00, 0x01, 0xff, 0x00]));
-  // A file the machine will not let the run read, and one whose doc's path the disk cannot hold as a file.
+  // A file the machine will not let the run read, and one whose parse overflows the stack (a fault of the tool's).
   at.failing = makeWorkspace(MDMD);
-  fs.writeFileSync(path.join(at.failing, UNMAPPABLE), "export const x = 1;\n", "utf8");
-  // The doc's folder stands, as after a first run, so that the doc's own path is what the disk refuses.
-  fs.mkdirSync(path.join(at.failing, ".mdmd", "layer-4", "src"), { recursive: true });
-  if (process.platform === "win32") {
-    fs.mkdirSync(path.join(at.failing, ".mdmd", "layer-4", `${DOC_IS_FOLDER}.mdmd.md`));
-  }
+  fs.writeFileSync(path.join(at.failing, UNMAPPABLE), `export const deep = ${"[".repeat(2000)}1${"]".repeat(2000)};\n`, "utf8");
   if (CAN_LOCK) {
     fs.writeFileSync(path.join(at.failing, LOCKED), "def locked():\n    pass\n", "utf8");
     fs.chmodSync(path.join(at.failing, LOCKED), 0o000);
   }
-  at.orphans = makeWorkspace({});
-  for (const codePath of [...ORPHAN_SOURCES, "src/gone.ts"]) {
-    if (codePath !== "src/a.ts" && codePath !== "src/gone.ts") {
-      fs.writeFileSync(path.join(at.orphans, codePath), "export const q = 1;\n", "utf8");
-    }
-    const doc = path.join(at.orphans, ".live-documentation", "source", `${codePath}.md`);
-    fs.mkdirSync(path.dirname(doc), { recursive: true });
-    fs.writeFileSync(doc, renderLiveDoc({ codePath, layer: 4, archetype: "implementation", entries: [], authored: "### Purpose\nA file.\n\n### Notes\nNone.", symbols: [], dependencies: [] }), "utf8");
-  }
-  // A doc the reader refuses, away from its source's place: its `Code Path` line, in a code span as the writer writes it,
-  // still names the source, which stands.
-  fs.writeFileSync(path.join(at.orphans, "src", "kept.ts"), "export const kept = 1;\n", "utf8");
-  const refused = path.join(at.orphans, ".live-documentation", "source", "moved", "kept.ts.md");
-  fs.mkdirSync(path.dirname(refused), { recursive: true });
-  const written = renderLiveDoc({ codePath: "src/kept.ts", layer: 4, archetype: "implementation", entries: [], authored: "### Purpose\nA file.\n\n### Notes\nNone.", symbols: [], dependencies: [] });
-  fs.writeFileSync(refused, written.replace("## Generated\n", "## Generated\nnot a line of the grammar\n"), "utf8");
   // A configuration cut short, the failure every command meets first.
   at.broken = makeWorkspace({});
   fs.writeFileSync(path.join(at.broken, ".live-docs.config.json"), "{ \"root\": ", "utf8");
@@ -167,6 +134,8 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(at.repository, "src", ".gitignore"), "bin/\n", "utf8");
   fs.mkdirSync(path.join(at.repository, "src", "bin"));
   fs.writeFileSync(path.join(at.repository, "src", "bin", "App.dll.config"), "<configuration />\n", "utf8");
+  at.repoOut = fs.mkdtempSync(path.join(os.tmpdir(), "generate-cli-repo-out-"));
+  workspaces.push(at.repoOut);
   at.noGit = fs.mkdtempSync(path.join(os.tmpdir(), "generate-cli-no-git-"));
   workspaces.push(at.noGit);
   fs.symlinkSync(process.execPath, path.join(at.noGit, path.basename(process.execPath)));
@@ -197,11 +166,10 @@ beforeAll(async () => {
     // The configuration is named first, so that a run that took the paths from this checkout would stop before writing.
     recordNpm("npm from elsewhere", at.stand, "live-docs:generate", ["--config", "standing.json", "--workspace", "mine"]),
     record("generate, unsupported kinds", "generate.ts", ["--workspace", at.unsupported, "--dry-run"]),
-    record("orphans", "find-orphans.ts", ["--workspace", at.orphans]),
     record("generate, encodings", "generate.ts", ["--workspace", at.encodings, "--dry-run"]),
     record("generate, failing files", "generate.ts", ["--workspace", at.failing, "--dry-run"]),
-    record("generate, a repository", "generate.ts", ["--workspace", at.repository, "--dry-run"]),
-    record("generate, a repository without git", "generate.ts", ["--workspace", at.repository, "--dry-run"], { PATH: at.noGit }),
+    record("generate, a repository", "generate.ts", ["--workspace", at.repository, "--stored-form", path.join(at.repoOut, "with-git.fpk"), "--no-cache"]),
+    record("generate, a repository without git", "generate.ts", ["--workspace", at.repository, "--stored-form", path.join(at.repoOut, "without-git.fpk"), "--no-cache"], { PATH: at.noGit }),
     record("lint, failing", "lint.ts", ["--workspace", at.broken]),
     record("lint, failing, with the stack", "lint.ts", ["--workspace", at.broken, "--stack"]),
     record("generate, mistyped", "generate.ts", ["--workspace", path.join(at.stand, "mien")]),
@@ -230,14 +198,15 @@ describe("live-docs:generate --workspace", () => {
   it("reads the workspace's own configuration when none is given", () => {
     const result = ran("generate own");
     expect(result.status, result.stderr).toBe(0);
-    expect(fs.existsSync(path.join(at.own, ".mdmd", "layer-4", "src", "a.ts.mdmd.md"))).toBe(true);
+    expect(fs.existsSync(path.join(at.own, ".mdmd", "scan.fpk"))).toBe(true);
+    expect(fs.existsSync(path.join(at.own, ".mdmd", "layer-4"))).toBe(false);
     expect(fs.existsSync(path.join(at.own, ".live-documentation"))).toBe(false);
   });
 
   it("reads the configuration given over the workspace's own", () => {
     const result = ran("generate given");
     expect(result.status, result.stderr).toBe(0);
-    expect(fs.existsSync(path.join(at.given, "docs", "mirror", "src", "a.ts.md"))).toBe(true);
+    expect(fs.existsSync(path.join(at.given, "docs", "scan.fpk"))).toBe(true);
     expect(fs.existsSync(path.join(at.given, ".mdmd"))).toBe(false);
   });
 });
@@ -246,7 +215,7 @@ describe("the folder a person runs a command from", () => {
   it("is where a relative --workspace and --config are taken from, though npm runs the script in this checkout", () => {
     const result = ran("npm from elsewhere");
     expect(result.status, result.stderr).toBe(0);
-    expect(fs.existsSync(path.join(at.stand, "mine", "docs", "mirror", "src", "a.ts.md"))).toBe(true);
+    expect(fs.existsSync(path.join(at.stand, "mine", "docs", "scan.fpk"))).toBe(true);
     expect(fs.existsSync(path.join(repoRoot, "mine"))).toBe(false);
   });
 
@@ -263,7 +232,7 @@ describe("the folder a person runs a command from", () => {
       const result = ran(name);
       expect(result.status, `${name}: ${result.stderr}`).toBe(0);
       expect(result.stdout, name).toContain("Base layer processed 3 file(s) (dry-run)");
-      expect(result.stdout, name).toContain("docs/mirror/src/deep/b.ts.md");
+      expect(result.stdout, name).toContain(`Would write stored form to ${path.join(at.other, "docs", "scan.fpk")}`);
     }
     expect(ran("npm in another repository").stdout).not.toContain("the nearest folder above");
     expect(ran("npm in a folder of another repository").stdout).toContain(`[live-docs] Mapping ${at.other}, the nearest folder above ${path.join(at.other, "src", "deep")} that holds a .live-docs.config.json.`);
@@ -273,7 +242,7 @@ describe("the folder a person runs a command from", () => {
     const result = ran("npm in a folder with no configuration above");
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain("Base layer processed 1 file(s) (dry-run)");
-    expect(result.stdout).toContain("Would create 1 Live Doc(s): .live-documentation/source/c.ts.md");
+    expect(result.stdout).toContain(`Would write stored form to ${path.join(at.bare, "sub", ".live-documentation", "scan.fpk")}`);
   });
 });
 
@@ -292,17 +261,25 @@ describe("a command that fails", () => {
 });
 
 describe("what git ignores", () => {
-  it("is asked of git in a repository, which leaves the build output a nested ignore file names out", () => {
+  it("is asked of git in a repository, which leaves the build output a nested ignore file names out", async () => {
     const result = ran("generate, a repository");
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).not.toContain("bin/App.dll.config");
+    const decoded = await readScan(new Uint8Array(fs.readFileSync(path.join(at.repoOut, "with-git.fpk"))));
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      expect(decoded.value.files.map((file) => file.codePath)).not.toContain("src/bin/App.dll.config");
+    }
     expect(`${result.stdout}${result.stderr}`).not.toContain(".gitignore is read");
   });
 
-  it("is said to be read from the workspace's .gitignore alone when git cannot be asked, and what that lets in", () => {
+  it("is said to be read from the workspace's .gitignore alone when git cannot be asked, and what that lets in", async () => {
     const result = ran("generate, a repository without git");
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("src/bin/App.dll.config");
+    const decoded = await readScan(new Uint8Array(fs.readFileSync(path.join(at.repoOut, "without-git.fpk"))));
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      expect(decoded.value.files.map((file) => file.codePath)).toContain("src/bin/App.dll.config");
+    }
     expect(result.stderr).toContain(`[live-docs] git could not be asked what it ignores in ${at.repository}`);
     expect(result.stderr).toContain(`only ${path.join(at.repository, ".gitignore")} is read`);
   });
@@ -318,7 +295,7 @@ describe("a file the run could not map", () => {
   it("is said to be the tool's fault, and one the machine would not let the run read is said apart, with the system's reason", () => {
     const result = ran("generate, failing files");
     expect(result.status).toBe(1);
-    const reason = process.platform === "win32" ? "EISDIR: illegal operation on a directory" : "ENAMETOOLONG: name too long";
+    const reason = "Maximum call stack size exceeded";
     const tools = `[live-docs] Could not map 1 file; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's "exclude".\n  ${UNMAPPABLE}: ${reason}`;
     expect(result.stderr).toContain(tools);
     if (!CAN_LOCK) return;
@@ -336,21 +313,6 @@ describe("the rule that read each file's text", () => {
     expect(result.stdout).toContain("[live-docs] 1 file read as UTF-16: src/wide.py.\n");
     expect(result.stdout).toContain("[live-docs] 1 file read as Windows-1252, since it is not UTF-8: src/ansi.py.\n");
     expect(result.stderr).toContain("[live-docs] 1 file not read, since its bytes are not text in UTF-8, UTF-16 or Windows-1252: src/noise.py (it holds zero bytes");
-  });
-});
-
-describe("live-docs:orphans", () => {
-  it("reads each doc's source as the doc grammar's reader reads it, and lists only the doc whose source is gone", () => {
-    // The reader's answer for each doc, whichever form the writer gave its code path, is what the command must check.
-    for (const codePath of ORPHAN_SOURCES) {
-      const text = fs.readFileSync(path.join(at.orphans, ".live-documentation", "source", `${codePath}.md`), "utf8");
-      expect(parseLiveDoc(text).codePath).toBe(codePath);
-    }
-    // The refused doc's `Code Path` line is read by its pattern, so it is no orphan though it lies away from its source.
-    expect(() => parseLiveDoc(fs.readFileSync(path.join(at.orphans, ".live-documentation", "source", "moved", "kept.ts.md"), "utf8"))).toThrow();
-    const result = ran("orphans");
-    expect(result.status).toBe(1);
-    expect(result.stderr).toBe("Found 1 orphan live documentation file(s):\n - .live-documentation/source/src/gone.ts.md (expected code path: src/gone.ts)\n");
   });
 });
 

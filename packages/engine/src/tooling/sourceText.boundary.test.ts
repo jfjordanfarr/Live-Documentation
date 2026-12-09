@@ -54,8 +54,6 @@ const READS = new Set([
 const ALLOWED: Record<string, string> = {
   "packages/generator/src/generatorCore.ts › runLiveDocs":
     "The per-file catch every other hands to: it names the file in `failed`, with the error, by which a person's run says why and a history worker publishes nothing.",
-  "packages/engine/src/tooling/nodeOutputSink.ts › cleanupEmptyParents":
-    "Tidying after a pruned doc: no doc and no fact is read from an empty folder, a run stopped here would pass on a second try with nothing mended (the doc is gone, the folder never visited again), and on Windows a folder another program holds is ordinary. Any failure leaves the folder.",
   "packages/engine/src/live-docs/discoveryCore.ts › buildWorkspaceIndexes":
     "The index pass keeps the failure for the file (`unmapped`), and the per-file pass throws it again into the per-file catch (`unindexed` in `generatorCore.ts`).",
   "packages/engine/src/live-docs/history/textStore.ts › putTexts":

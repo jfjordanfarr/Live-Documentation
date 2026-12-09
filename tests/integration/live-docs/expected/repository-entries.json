@@ -76,9 +76,6 @@
     "scripts/contact-sheet/contact-sheet.ts": [
       "command contact:sheet of package.json"
     ],
-    "scripts/doc-tools/enforce-documentation-links.ts": [
-      "command docs:links:enforce of package.json"
-    ],
     "scripts/e2e-bundles.mjs": [
       "command e2e:bundles of package.json",
       "command test:e2e of package.json"
@@ -97,9 +94,6 @@
     ],
     "scripts/live-docs/export-markdown.ts": [
       "command live-docs:export-markdown of package.json"
-    ],
-    "scripts/live-docs/find-orphans.ts": [
-      "command live-docs:orphans of package.json"
     ],
     "scripts/live-docs/generate.ts": [
       "command live-docs:generate of package.json"

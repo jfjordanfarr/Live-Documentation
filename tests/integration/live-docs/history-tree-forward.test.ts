@@ -30,7 +30,6 @@ afterAll(() => {
 });
 
 const quiet = { info: (): undefined => undefined, warn: (): undefined => undefined, error: (): undefined => undefined };
-const now = (): Date => new Date(0);
 
 /** Every entry under a folder, by its path relative to it: a folder, or a file with its executable bit and the hash of its bytes. */
 function snapshot(folder: string): Map<string, string> {
@@ -160,7 +159,7 @@ describe("a tree brought forward from one change to another, against the tree wr
     let generated = 0;
     const { forward, clashes } = await holdAlong(repository, changes, configuration, async (tree) => {
       const before = outsideDocsRoot(tree.root);
-      await generateLiveDocs({ workspaceRoot: tree.root, config: configuration, keepAuthoredStaleDocs: false, logger: quiet, now });
+      await generateLiveDocs({ workspaceRoot: tree.root, config: configuration, logger: quiet });
       expect(outsideDocsRoot(tree.root), `${tree.root}: the files outside the docs root, after the generator ran`).toEqual(before);
       generated += 1;
     });

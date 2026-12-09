@@ -65,8 +65,6 @@ interface ParsedArgs {
   fromStoredForm?: string;
   configPath?: string;
   root?: string;
-  baseLayer?: string;
-  extension?: string;
   from?: string;
   to?: string;
   reachable: boolean;
@@ -104,8 +102,8 @@ async function main(): Promise<void> {
     throw new UsageError("--from-stored-form reads a single stored-form scan and cannot be combined with --at or --between.");
   }
 
-  if (args.fromStoredForm !== undefined && (args.root !== undefined || args.baseLayer !== undefined || args.extension !== undefined)) {
-    throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root, --base-layer or --extension.");
+  if (args.fromStoredForm !== undefined && args.root !== undefined) {
+    throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
   }
 
   if (args.groups && (args.communities || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
@@ -150,9 +148,7 @@ async function main(): Promise<void> {
     configInput = normalizeLiveDocumentationConfig({
       ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
       ...configFileInput,
-      root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
-      baseLayer: args.baseLayer ?? configFileInput.baseLayer ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
-      extension: args.extension ?? configFileInput.extension ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
+      root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root
     });
 
     if (args.at !== undefined || args.between !== undefined) {
@@ -493,16 +489,6 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
-      case "--base-layer": {
-        parsed.baseLayer = optionValue(argv, ++index, current);
-        break;
-      }
-
-      case "--extension": {
-        parsed.extension = optionValue(argv, ++index, current);
-        break;
-      }
-
       case "--from": {
         parsed.from = optionValue(argv, ++index, current);
         break;
@@ -609,11 +595,9 @@ function usage(): string {
     `                           deleted, renamed and resized, wires added and removed. From the shape alone.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-docs.config.json; else the current directory).\n` +
-    `  --from-stored-form <file>  Read the graph from a stored-form (.fpk) scan file instead of markdown docs.\n` +
-    `                           Cannot be combined with --at, --between, --root, --base-layer or --extension.\n` +
+    `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
+    `                           Cannot be combined with --at, --between or --root.\n` +
     `  --root <path>            In place of the configuration's root.\n` +
-    `  --base-layer <name>      In place of the configuration's baseLayer.\n` +
-    `  --extension <suffix>     In place of the configuration's extension.\n` +
     `  -v, --version            Print the engine's version.\n` +
     `  -h, --help               Print this help.\n` +
     `\nSymbol Reference Syntax:\n` +

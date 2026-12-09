@@ -54,8 +54,6 @@ export interface LinkArgs extends LinkRequest {
   fromStoredForm?: string;
   configPath?: string;
   root?: string;
-  baseLayer?: string;
-  extension?: string;
   /** The address the query is printed after, as `http://localhost:8766`; none prints the path and query alone. */
   base?: string;
 }
@@ -87,8 +85,6 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--from-stored-form": parsed.fromStoredForm = optionValue(args, ++index, current); break;
       case "--config": parsed.configPath = optionValue(args, ++index, current); break;
       case "--root": parsed.root = optionValue(args, ++index, current); break;
-      case "--base-layer": parsed.baseLayer = optionValue(args, ++index, current); break;
-      case "--extension": parsed.extension = optionValue(args, ++index, current); break;
       case "--pin": retained.push({ kind: "pin", typed: optionValue(args, ++index, current) }); break;
       case "--open": retained.push({ kind: "open", typed: optionValue(args, ++index, current) }); break;
       case "--pop": popped.push(optionValue(args, ++index, current)); break;
@@ -125,8 +121,8 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   parsed.retained = retained;
   parsed.popped = popped;
   if (openConnected.length) parsed.openConnected = openConnected;
-  if (!parsed.help && !parsed.version && parsed.fromStoredForm !== undefined && (parsed.root !== undefined || parsed.baseLayer !== undefined || parsed.extension !== undefined)) {
-    throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root, --base-layer or --extension.");
+  if (!parsed.help && !parsed.version && parsed.fromStoredForm !== undefined && parsed.root !== undefined) {
+    throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
   }
   return parsed;
 }

@@ -59,6 +59,7 @@ const FILES = [
   ".gitignore",
   ".live-documentation/index.json",
   ".live-documentation/notes.md",
+  ".live-documentation/scan.fpk",
   ".live-documentation/source/helper.ts",
   ".live-documentation/source/readme.md",
   "CHANGELOG",
@@ -194,6 +195,7 @@ describe("discoverTargetFiles", () => {
     for (const root of ["docs/ld", "./docs/ld/", path.join(workspace, "docs", "ld")]) {
       const files = await discover({ root });
       expect(files, root).toContain(".live-documentation/index.json");
+      expect(files, root).toContain(".live-documentation/scan.fpk");
       expect(files, root).toContain(".live-documentation/source/helper.ts");
       expect(files, root).not.toContain("docs/ld/index.json");
     }

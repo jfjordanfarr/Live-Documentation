@@ -154,7 +154,7 @@ export function serveScan(scope: WorkerScope, run: typeof runLiveDocs): void {
           workspaceRoot: message.workspaceRoot,
           host,
           leaveOut: { list: message.list, ignoreCase: message.ignoreCase, ownOutput: message.ownOutput },
-          storedForm: { scanner: message.scanner, leftOut: message.leftOut, skipMarkdownOutput: true },
+          storedForm: { scanner: message.scanner, leftOut: message.leftOut },
           logger: { info: () => undefined, warn: () => undefined, error: () => undefined },
           onProgress: (progress) => scope.postMessage({ kind: "progress", event: progress })
         });

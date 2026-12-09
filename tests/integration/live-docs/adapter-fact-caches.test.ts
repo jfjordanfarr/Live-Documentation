@@ -13,6 +13,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "../../../packages/engine/src/live-docs/graph";
+import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 
 const privateTemporary = fs.mkdtempSync(path.join(os.tmpdir(), "fc-"));
@@ -35,9 +36,9 @@ function writeOver(folder: string, files: Record<string, string>, held: readonly
 async function generatedGraph(folder: string): Promise<LiveDocGraph["files"]> {
   const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
   const quiet = (): undefined => undefined;
-  const result = await generateLiveDocs({ workspaceRoot: folder, config: configuration, keepAuthoredStaleDocs: false, logger: { info: quiet, warn: quiet, error: quiet } });
+  const result = await generateLiveDocs({ workspaceRoot: folder, config: configuration, logger: { info: quiet, warn: quiet, error: quiet } });
   expect(result.failed).toEqual([]);
-  const graph = JSON.parse(fs.readFileSync(path.join(folder, result.index!), "utf8"), (key, value: unknown) => (key === "generatedAt" ? undefined : value)) as LiveDocGraph;
+  const graph = await readLiveDocGraph({ workspaceRoot: folder, config: configuration });
   return graph.files;
 }
 

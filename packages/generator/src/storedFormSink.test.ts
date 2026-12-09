@@ -7,13 +7,12 @@ import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/con
 import type { WorkspaceFileIndex } from "@live-documentation/engine/live-docs/adapters";
 import { composeDependencies, composeSymbolBlocks, computePublicSymbolHeadingInfo } from "@live-documentation/engine/live-docs/compose";
 import { buildWorkspaceIndexes } from "@live-documentation/engine/live-docs/discovery";
-import { LINKS_SECTION, type LiveDoc } from "@live-documentation/engine/live-docs/document";
-import { readLiveDocGraphWithHost } from "@live-documentation/engine/live-docs/graphFilesCore";
+import { LINKS_SECTION, parseLiveDoc, renderLiveDoc, type LiveDoc } from "@live-documentation/engine/live-docs/document";
+import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { analyzeSourceFile } from "@live-documentation/engine/live-docs/sourceAnalysis";
-import enginePath from "@live-documentation/engine/tooling/enginePath";
 import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
-import type { FileHost, OutputSink } from "@live-documentation/engine/tooling/workspaceFiles";
+import type { FileHost } from "@live-documentation/engine/tooling/workspaceFiles";
 import { comparePaths, graphOf, readScan, type ScanHead } from "@live-documentation/stored-form";
 
 import { runLiveDocs, type ScanProgressEvent } from "./generatorCore";
@@ -23,37 +22,6 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const ESTATE_ROOT = path.join(REPO_ROOT, "tests", "integration", "programs", "csharp", "estate");
 
 const LOCATION = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
-
-function createMemoryOutputSink(): OutputSink {
-  const written = new Map<string, string>();
-  const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-  return {
-    async readText(absPath: string) {
-      return written.get(enginePath.resolve(absPath));
-    },
-    async writeText(absPath: string, content: string) {
-      written.set(enginePath.resolve(absPath), content);
-    },
-    async removeFile(absPath: string) {
-      written.delete(enginePath.resolve(absPath));
-    },
-    async hasDirectory(absPath: string) {
-      const prefix = `${enginePath.resolve(absPath)}/`;
-      for (const file of written.keys()) {
-        if (file.startsWith(prefix)) return true;
-      }
-      return false;
-    },
-    async listFiles(baseLayerRoot: string, extension: string) {
-      const prefix = `${enginePath.resolve(baseLayerRoot)}/`;
-      const out: string[] = [];
-      for (const file of written.keys()) {
-        if (file.startsWith(prefix) && file.endsWith(extension)) out.push(file);
-      }
-      return out.sort(byCodeUnit);
-    }
-  };
-}
 
 describe("sanitizeStoredLink", () => {
   it("keeps valid relative links and omits empty, absolute, backslash, bidi, or URI-scheme links", () => {
@@ -470,8 +438,7 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
 });
 
 describe("runLiveDocs with storedForm + live progress on the estate fixture", () => {
-  it("produces stored-form bytes whose graph matches markdown Live Docs identically and emits live progress", async () => {
-    const fixedNow = (): Date => new Date("2026-11-25T00:00:00.000Z");
+  it("produces stored-form bytes whose graph matches rendered Live Docs identically and emits live progress", async () => {
     const config = normalizeLiveDocumentationConfig({
       root: ".live-documentation",
       baseLayer: "source",
@@ -480,8 +447,9 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
     });
     const silentLogger = { info: () => undefined, warn: () => undefined, error: () => undefined };
 
-    // 1. Run structured-fact storedForm scan WITHOUT host.output (just like the browser scanning page).
+    // 1. Run structured-fact storedForm scan over a pure FileHost (just like the browser scanning page).
     const events: ScanProgressEvent[] = [];
+    const directDocs: Array<{ docPath: string; doc: LiveDoc }> = [];
     const hostWithoutOutput: FileHost = {
       read: NODE_FILE_HOST.read,
       head: NODE_FILE_HOST.head,
@@ -493,11 +461,12 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
       workspaceRoot: ESTATE_ROOT,
       config,
       host: hostWithoutOutput,
-      now: fixedNow,
       logger: silentLogger,
       storedForm: {
-        scanner: "live-documentation 0.0.0",
-        skipMarkdownOutput: true
+        scanner: "live-documentation 0.0.0"
+      },
+      onDocument: (doc, docPath) => {
+        directDocs.push({ docPath, doc: parseLiveDoc(renderLiveDoc(doc)) });
       },
       onProgress: (event) => events.push(event)
     });
@@ -505,7 +474,7 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
     expect(storedRun.failed).toEqual([]);
     expect(storedRun.processed).toBeGreaterThan(20);
     expect(storedRun.storedFormBytes).toBeInstanceOf(Uint8Array);
-    expect(storedRun.storedFormBytes!.byteLength).toBeGreaterThan(100);
+    expect(storedRun.storedFormBytes.byteLength).toBeGreaterThan(100);
 
     // 2. Verify live progress events fired across listing, indexing, reading, and writing monotonically.
     const listing = events.filter((e): e is Extract<ScanProgressEvent, { phase: "listing" }> => e.phase === "listing");
@@ -542,22 +511,13 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
     expect(writing[writing.length - 1]).toEqual({ phase: "writing", done: storedRun.processed, total: storedRun.processed });
 
     // 3. Decode stored-form bytes and derive graph.
-    const decoded = await readScan(storedRun.storedFormBytes!);
+    const decoded = await readScan(storedRun.storedFormBytes);
     expect(decoded.ok).toBe(true);
     if (!decoded.ok) throw new Error(decoded.reason);
     const storedGraph = graphOf(decoded.value);
 
-    // 4. Run standard markdown Live Docs generation into an in-memory OutputSink and derive its graph.
-    const output = createMemoryOutputSink();
-    const markdownRun = await runLiveDocs({
-      workspaceRoot: ESTATE_ROOT,
-      config,
-      host: { ...hostWithoutOutput, output },
-      now: fixedNow,
-      logger: silentLogger
-    });
-    expect(markdownRun.failed).toEqual([]);
-    const markdownGraph = await readLiveDocGraphWithHost({ workspaceRoot: ESTATE_ROOT, config, output });
+    // 4. Derive reference graph directly from rendered Live Docs captured via onDocument.
+    const markdownGraph = deriveLiveDocGraph(directDocs, config);
 
     // 5. Assert 1:1 graph fidelity between storedFormBytes and markdown Live Docs.
     const storedKeys = Object.keys(storedGraph.files).sort();

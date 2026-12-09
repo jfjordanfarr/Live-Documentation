@@ -22,12 +22,15 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { beforeAll, describe, it } from "vitest";
 
+import { readScan } from "@live-documentation/stored-form";
+
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
   normalizeLiveDocumentationConfig
 } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { parseLiveDoc } from "../../../packages/engine/src/live-docs/document";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
+import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -403,28 +406,28 @@ async function generateAndExtract(fixtureConfig: RosettaFixtureConfig): Promise<
       workspaceRoot,
       config,
       changedOnly: false,
-      dryRun: false,
-      now: () => new Date("2026-01-01T00:00:00.000Z")
+      dryRun: false
     });
 
     result.processed = genResult.processed;
 
-    // Read all generated Live Docs
-    // docPath is workspace-relative; resolve against workspaceRoot
-    for (const record of genResult.files) {
-      if (record.change === "skipped") continue;
-      const absoluteDocPath = path.resolve(workspaceRoot, record.docPath);
-      const content = await fs.readFile(absoluteDocPath, "utf8");
+    const decoded = await readScan(genResult.storedFormBytes);
+    if (!decoded.ok) {
+      throw new Error(`readScan failed: ${decoded.reason}`);
+    }
+
+    for (const file of decoded.value.files) {
+      const content = renderStoredFileMarkdown(file, decoded.value.head.location);
       const extract: LiveDocExtract = {
-        sourcePath: record.sourcePath,
+        sourcePath: file.codePath,
         content,
         publicSymbolsSection: extractSection(content, "Public Symbols"),
         dependenciesSection: extractSection(content, "Dependencies")
       };
-      result.liveDocs.set(record.sourcePath, extract);
+      result.liveDocs.set(file.codePath, extract);
 
       // Classify and index by canonical node
-      const nodeId = classifyFile(record.sourcePath);
+      const nodeId = classifyFile(file.codePath);
       if (nodeId) {
         const existing = result.nodeMap.get(nodeId) ?? [];
         existing.push(extract);

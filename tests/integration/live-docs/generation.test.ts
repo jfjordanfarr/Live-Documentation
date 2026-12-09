@@ -4,20 +4,19 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
+import { graphOf, readScan } from "@live-documentation/stored-form";
+
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-  LIVE_DOCUMENTATION_FILE_EXTENSION,
-  normalizeLiveDocumentationConfig
+  normalizeLiveDocumentationConfig,
+  storedFormPath
 } from "../../../packages/engine/src/config/liveDocumentationConfig";
-import type { LiveDocGraph } from "../../../packages/engine/src/live-docs/graph";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
-
-const DEFAULT_LIVE_DOC_ROOT = DEFAULT_LIVE_DOCUMENTATION_CONFIG.root;
-const DEFAULT_LIVE_DOC_LAYER = DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer;
+import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 
 describe("Live Docs generator", () => {
-  it("preserves authored sections and produces deterministic output", async () => {
+  it("writes deterministic stored-form scans without writing Markdown mirror files", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "live-docs-generator-"));
 
     try {
@@ -39,50 +38,37 @@ describe("Live Docs generator", () => {
         "utf8"
       );
 
-      const docDir = path.join(workspaceRoot, DEFAULT_LIVE_DOC_ROOT, DEFAULT_LIVE_DOC_LAYER, "packages", "app", "src");
-      await fs.mkdir(docDir, { recursive: true });
-
-      const docPath = path.join(docDir, `example.ts${LIVE_DOCUMENTATION_FILE_EXTENSION}`);
-      await fs.writeFile(
-        docPath,
-        [
-          "# packages/app/src/example.ts",
-          "",
-          "## Metadata",
-          "- Layer: 4",
-          "- Archetype: implementation",
-          "- Code Path: packages/app/src/example.ts",
-          "- Live Doc ID: LD-implementation-packages-app-src-example-ts",
-          "",
-          "## Authored",
-          "### Description",
-          "Existing description",
-          "",
-          "### Purpose",
-          "Existing purpose",
-          "",
-          "### Notes",
-          "Existing notes",
-          "",
-          "## Generated",
-          "<!-- LIVE-DOC:BEGIN Public Symbols -->",
-          "### Public Symbols",
-          "_No data provided_",
-          "<!-- LIVE-DOC:END Public Symbols -->",
-          "",
-          "<!-- LIVE-DOC:BEGIN Dependencies -->",
-          "### Dependencies",
-          "_No data provided_",
-          "<!-- LIVE-DOC:END Dependencies -->"
-        ].join("\n"),
-        "utf8"
-      );
-
       const config = normalizeLiveDocumentationConfig({
         ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
         glob: ["packages/**/*.ts"]
       });
 
+      const firstRun = await generateLiveDocs({
+        workspaceRoot,
+        config,
+        changedOnly: false,
+        dryRun: false
+      });
+
+      const scanFile = storedFormPath(workspaceRoot, config);
+      const firstBytes = await fs.readFile(scanFile);
+      assert.strictEqual(Buffer.compare(firstBytes, Buffer.from(firstRun.storedFormBytes)), 0);
+
+      // No Markdown mirror directory is written on disk.
+      const mirrorExists = await fs
+        .stat(path.join(workspaceRoot, config.root, config.baseLayer))
+        .then(() => true, () => false);
+      assert.strictEqual(mirrorExists, false);
+
+      const decoded = await readScan(new Uint8Array(firstBytes.buffer, firstBytes.byteOffset, firstBytes.byteLength));
+      assert.strictEqual(decoded.ok, true);
+      if (!decoded.ok) return;
+
+      const exported = renderStoredFileMarkdown(decoded.value.files[0], decoded.value.head.location);
+      assert.match(exported, /### Public Symbols/);
+      assert.match(exported, /Greeter/);
+      assert.match(exported, /greet/);
+
       await generateLiveDocs({
         workspaceRoot,
         config,
@@ -90,26 +76,16 @@ describe("Live Docs generator", () => {
         dryRun: false
       });
 
-      const firstPass = await fs.readFile(docPath, "utf8");
-      assert.match(firstPass, /Existing description/);
-      assert.match(firstPass, /### Public Symbols/);
-      assert.match(firstPass, /greet/);
+      const secondBytes = await fs.readFile(scanFile);
+      assert.strictEqual(Buffer.compare(firstBytes, secondBytes), 0, "Regeneration should be byte-deterministic");
 
-      await generateLiveDocs({
-        workspaceRoot,
-        config,
-        changedOnly: false,
-        dryRun: false
-      });
-
-      const secondPass = await fs.readFile(docPath, "utf8");
-      assert.strictEqual(firstPass, secondPass, "Regeneration should be deterministic");
-
-      // The run also writes the graph index, which is the graph the docs derive to.
-      const written = JSON.parse(await fs.readFile(path.join(workspaceRoot, DEFAULT_LIVE_DOC_ROOT, "index.json"), "utf8")) as LiveDocGraph;
-      assert.deepStrictEqual(written, JSON.parse(JSON.stringify(await readLiveDocGraph({ workspaceRoot, config }))));
-      assert.deepStrictEqual(Object.keys(written.files), ["packages/app/src/example.ts"]);
-      assert.strictEqual(written.files["packages/app/src/example.ts"].authored.includes("Existing purpose"), true);
+      // Reading the workspace graph decodes `<root>/scan.fpk` directly.
+      const graph = await readLiveDocGraph({ workspaceRoot, config });
+      assert.deepStrictEqual(
+        JSON.parse(JSON.stringify(graph)),
+        JSON.parse(JSON.stringify(graphOf(decoded.value)))
+      );
+      assert.deepStrictEqual(Object.keys(graph.files), ["packages/app/src/example.ts"]);
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }

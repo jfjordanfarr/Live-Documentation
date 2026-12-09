@@ -7,10 +7,12 @@ import {
   LIVE_DOCUMENTATION_ASSET_EXTENSIONS,
   LIVE_DOCUMENTATION_DEFAULT_GLOBS,
   LIVE_DOCUMENTATION_SOURCE_EXTENSIONS,
+  STORED_FORM_FILENAME,
   hasReader,
   isDocumentArchetype,
   isMediaAsset,
-  normalizeLiveDocumentationConfig
+  normalizeLiveDocumentationConfig,
+  storedFormPath
 } from "./liveDocumentationConfig";
 
 describe("the default globs", () => {
@@ -165,5 +167,11 @@ describe("normalizeLiveDocumentationConfig", () => {
     });
 
     expect(config.extension).toBe(".md");
+  });
+
+  it("derives the canonical stored-form path under the configured root", () => {
+    expect(STORED_FORM_FILENAME).toBe("scan.fpk");
+    expect(storedFormPath("/repo", { root: ".mdmd" })).toBe("/repo/.mdmd/scan.fpk");
+    expect(storedFormPath("/repo", normalizeLiveDocumentationConfig())).toBe("/repo/.live-documentation/scan.fpk");
   });
 });

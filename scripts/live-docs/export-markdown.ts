@@ -5,10 +5,12 @@
  * for one scanned file (`--file`) or for every file in the scan into an output
  * directory (`--output`).
  *
- * Enforces every Section 9 cross-platform path-safety guarantee and verifies
- * output-directory containment before writing a single byte to disk.
+ * Defaults to the workspace's `<root>/scan.fpk` when no `.fpk` file is passed
+ * positionally or via `--from-stored-form`. Enforces every Section 9
+ * cross-platform path-safety guarantee and verifies output-directory
+ * containment before writing a single byte to disk.
  *
- * Usage: npm run live-docs:export-markdown -- --from-stored-form <file.fpk> (--file <path> | --output <dir>) [options]
+ * Usage: npm run live-docs:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]
  *
  * @module export-markdown
  */
@@ -17,6 +19,11 @@ import * as path from "node:path";
 import process from "node:process";
 
 import {
+  DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+  normalizeLiveDocumentationConfig,
+  storedFormPath
+} from "@live-documentation/engine/config/liveDocumentationConfig";
+import {
   checkExportPaths,
   renderStoredFileMarkdown,
   validateExportLocation,
@@ -24,7 +31,7 @@ import {
 } from "@live-documentation/generator/storedFormExport";
 import { comparePaths, docPathOf, type Location, type StoredFile } from "@live-documentation/stored-form";
 
-import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, runCommand, typedPath, UsageError } from "./cli";
+import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 import { resolveArtifactIdentifier } from "./inspect/resolve";
 import { configForStoredForm, readStoredFormFile, readStoredFormGraph } from "./storedFormCli";
 
@@ -32,7 +39,10 @@ interface ParsedArgs {
   help: boolean;
   version: boolean;
   json: boolean;
+  workspace?: string;
+  configPath?: string;
   fromStoredForm?: string;
+  positionalStoredForm?: string;
   file?: string;
   output?: string;
   root?: string;
@@ -69,6 +79,12 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
       case "--json":
         parsed.json = true;
         break;
+      case "--workspace":
+        parsed.workspace = once(parsed.workspace, current, optionValue(args, ++index, current));
+        break;
+      case "--config":
+        parsed.configPath = once(parsed.configPath, current, optionValue(args, ++index, current));
+        break;
       case "--from-stored-form":
         parsed.fromStoredForm = once(parsed.fromStoredForm, current, optionValue(args, ++index, current));
         break;
@@ -89,11 +105,13 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
         parsed.extension = once(parsed.extension, current, optionValue(args, ++index, current));
         break;
       default:
-        throw new UsageError(
-          current.startsWith("-")
-            ? `${current} is not an option.`
-            : `${current} is not an option; pass the stored form with --from-stored-form and a target with --file or --output.`
-        );
+        if (current.startsWith("-")) {
+          throw new UsageError(`${current} is not an option.`);
+        }
+        if (parsed.positionalStoredForm !== undefined) {
+          throw new UsageError(`${current} is a second stored-form file; pass one .fpk file.`);
+        }
+        parsed.positionalStoredForm = current;
     }
   }
 
@@ -102,12 +120,15 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
 
 function usage(): string {
   return [
-    "Usage: npm run live-docs:export-markdown -- --from-stored-form <file.fpk> (--file <path> | --output <dir>) [options]",
+    "Usage: npm run live-docs:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]",
     "",
     "Exports canonical Live Doc Markdown on demand from a compact binary stored-form (.fpk) scan.",
+    "When no <file.fpk> or --from-stored-form is given, reads the workspace's <root>/scan.fpk.",
     "",
     "Options:",
-    "  --from-stored-form <file>  Required. The stored-form (.fpk) scan file to read.",
+    "  --from-stored-form <file>  The stored-form (.fpk) scan file to read (may also be given positionally).",
+    "  --workspace <path>         Workspace root used to locate <root>/scan.fpk when no .fpk file is passed.",
+    "  --config <file>            The configuration used to locate <root>/scan.fpk when no .fpk file is passed.",
     "  --file <path>              Export a single scanned file (code path, doc path, or unique case-insensitive match).",
     "                             Prints to stdout unless --output <file> is also given.",
     "  -o, --output <path>        Without --file: export all scanned files into directory <path> under their",
@@ -121,9 +142,10 @@ function usage(): string {
     "  -h, --help                 Print this help.",
     "",
     "Examples:",
-    "  npm run live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts",
+    "  npm run live-docs:export-markdown -- --output ./exported-docs",
+    "  npm run live-docs:export-markdown -- --file src/app.ts",
+    "  npm run live-docs:export-markdown -- scan.fpk --output ./exported-docs",
     "  npm run live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md",
-    "  npm run live-docs:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs",
     "  npm run live-docs:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs --json"
   ].join("\n");
 }
@@ -158,6 +180,23 @@ function formatPathIssues(issues: readonly ExportPathIssue[]): string {
   return `refused to export ${issues.length} unsafe document path(s) before writing any file:\n${details}`;
 }
 
+async function resolveInputStoredForm(args: ParsedArgs): Promise<string> {
+  if (args.fromStoredForm !== undefined && args.positionalStoredForm !== undefined) {
+    throw new UsageError("Give either --from-stored-form <file> or a positional <file.fpk>, not both.");
+  }
+  const explicit = args.fromStoredForm ?? args.positionalStoredForm;
+  if (explicit !== undefined) {
+    return explicit;
+  }
+  const workspaceRoot = workspaceFolder(args.workspace);
+  const configInput = await readConfiguration(workspaceRoot, args.configPath);
+  const config = normalizeLiveDocumentationConfig({
+    ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+    ...configInput
+  });
+  return storedFormPath(workspaceRoot, config);
+}
+
 async function main(): Promise<void> {
   endQuietlyWhenThePipeCloses();
   const args = parseArgs(process.argv.slice(2));
@@ -172,16 +211,14 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (args.fromStoredForm === undefined) {
-    throw new UsageError("--from-stored-form <file> is required.");
-  }
-
   if (args.file === undefined && args.output === undefined) {
     throw new UsageError("Give --file <path> to export one file, or --output <dir> to export the whole scan.");
   }
 
+  const inputStoredForm = await resolveInputStoredForm(args);
+
   if (args.file !== undefined) {
-    const { scan, graph } = await readStoredFormGraph(args.fromStoredForm);
+    const { scan, graph } = await readStoredFormGraph(inputStoredForm);
     const exportLocation: Location = {
       root: args.root ?? scan.head.location.root,
       baseLayer: args.baseLayer ?? scan.head.location.baseLayer,
@@ -192,7 +229,10 @@ async function main(): Promise<void> {
       throw new UsageError(locationError);
     }
 
-    const { workspaceRoot, config } = await configForStoredForm(graph, {});
+    const { workspaceRoot, config } = await configForStoredForm(graph, {
+      workspace: args.workspace,
+      configPath: args.configPath
+    });
     const resolvedCodePath = resolveArtifactIdentifier(args.file, workspaceRoot, config, graph);
     if (resolvedCodePath === undefined) {
       throw new UsageError(`The stored form holds no file matching ${JSON.stringify(args.file)}.`);
@@ -240,7 +280,7 @@ async function main(): Promise<void> {
   }
 
   // Whole-scan directory export (--output <dir> without --file).
-  const { storedFormPath, scan } = await readStoredFormFile(args.fromStoredForm);
+  const { storedFormPath: resolvedScanPath, scan } = await readStoredFormFile(inputStoredForm);
   const codePaths = scan.files.map((file) => file.codePath);
   const exportLocation: Location = {
     root: args.root ?? scan.head.location.root,
@@ -302,7 +342,7 @@ async function main(): Promise<void> {
         {
           kind: "export-markdown",
           mode: "directory",
-          storedForm: storedFormPath,
+          storedForm: resolvedScanPath,
           outputDir,
           filesWritten: rendered.length,
           location: exportLocation
@@ -314,7 +354,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.log(`Exported ${rendered.length} Live Doc(s) from ${storedFormPath} into ${outputDir}`);
+  console.log(`Exported ${rendered.length} Live Doc(s) from ${resolvedScanPath} into ${outputDir}`);
 }
 
 runCommand("live-docs:export-markdown", main);

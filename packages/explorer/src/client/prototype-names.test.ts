@@ -7,6 +7,7 @@ import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/con
 import type { Board } from "@live-documentation/engine/live-docs/board";
 import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
 import { generateLiveDocs } from "../../../generator/src/generator";
 import { explorerGraphOf } from "../shared/graph";
@@ -34,8 +35,8 @@ beforeAll(async () => {
   const quiet = (): undefined => undefined;
   const result = await generateLiveDocs({ workspaceRoot: workspace, config, logger: { info: quiet, warn: quiet, error: quiet } });
   expect(result.failed).toEqual([]);
-  // As the page holds it: the index parsed from its JSON, its files a plain object.
-  graph = JSON.parse(fs.readFileSync(path.join(workspace, config.root, "index.json"), "utf8")) as LiveDocGraph;
+  // As the page holds it: the graph serialized to JSON and parsed back into plain objects.
+  graph = JSON.parse(JSON.stringify(await readLiveDocGraph({ workspaceRoot: workspace, config }))) as LiveDocGraph;
   expect(Object.getPrototypeOf(graph.files)).toBe(Object.prototype);
 }, 120_000);
 

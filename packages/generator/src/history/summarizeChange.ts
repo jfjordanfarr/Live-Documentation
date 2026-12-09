@@ -55,14 +55,16 @@ import { gzipSync } from "node:zlib";
 import { isMediaAsset, type LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { matchesPathPattern } from "@live-documentation/engine/live-docs/archetype";
 import { docsRootWithin } from "@live-documentation/engine/live-docs/discovery";
+import { authoredBlockOf, LiveDocSyntaxError, parseLiveDoc } from "@live-documentation/engine/live-docs/document";
 import { execFileAsync } from "@live-documentation/engine/live-docs/gitUtils";
-import { graphFilesByPath, type LiveDocGraph, withFilesByPath } from "@live-documentation/engine/live-docs/graph";
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { openGitStore } from "@live-documentation/engine/live-docs/history/git";
 import { summarizeGraph, type AuthoredReading } from "@live-documentation/engine/live-docs/history/summary";
 import { putTexts } from "@live-documentation/engine/live-docs/history/textStore";
 import type { WorkingTree, WorkingTreeOptions } from "@live-documentation/engine/live-docs/history/versionControl";
 import { machineFailure, processMarks, type ProcessMark } from "@live-documentation/engine/live-docs/processMark";
 import { relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { graphOf, readScan } from "@live-documentation/stored-form";
 
 import { generateLiveDocs } from "../generator";
 
@@ -107,11 +109,11 @@ export async function summarizeChange(task: SummaryTask, warn: (line: string) =>
   // The configuration the summary is made under (`summarizedConfiguration`), as the command hands it: with no bundle
   // exclusion, so that every linked and citing document is kept and the exclusions are applied where summaries are read.
   const { tree, configuration } = task;
-  const authored = await authoredReading(tree, configuration);
+  const { reading: authored, blocks: authoredBlocks } = await authoredReading(tree, configuration);
   const result = await generateLiveDocs({
     workspaceRoot: tree,
     config: configuration,
-    keepAuthoredStaleDocs: false,
+    storedFormPath: false,
     cache: false,
     logger: { info: () => undefined, warn, error: warn }
   });
@@ -121,13 +123,19 @@ export async function summarizeChange(task: SummaryTask, warn: (line: string) =>
   if (machine !== undefined) return { published: false, machineFailure: { path: machine.path, error: machine.reason }, unmapped };
   for (const failure of unmapped) warn(`could not map ${failure.path}: ${failure.reason}`);
   if (!publishable()) return { published: false, unmapped };
-  // A change with no file the globs match has no docs and no index: its shape is empty.
-  const indexText = result.index ? await fs.readFile(path.join(tree, result.index), "utf8") : undefined;
-  // Read back into a table that holds its files' paths alone, so that a file named as a plain object's member
-  // (`constructor`, `toString`) is no file that is not there (`withFilesByPath`, 2026-11-22).
-  const graph: LiveDocGraph = indexText
-    ? withFilesByPath(JSON.parse(indexText) as LiveDocGraph)
-    : { root: configuration.root, baseLayer: configuration.baseLayer, extension: configuration.extension, files: graphFilesByPath() };
+  const decoded = await readScan(result.storedFormBytes);
+  if (!decoded.ok) {
+    throw new Error(`generated stored form could not be read back: ${decoded.reason}`);
+  }
+  const graph = graphOf(decoded.value) as unknown as LiveDocGraph;
+  // Attach any pre-cutover committed `<root>/<baseLayer>` authored blocks from that past commit's tree so historical
+  // timelines keep their original authored words and doc links while live generation writes zero Markdown mirror files.
+  for (const file of Object.values(graph.files)) {
+    const committedAuthored = authoredBlocks.get(file.docPath);
+    if (committedAuthored !== undefined) {
+      file.authored = committedAuthored;
+    }
+  }
   const standing = await standingFiles(tree, task.unwritten ?? []);
   const { summary, texts } = summarizeGraph(graph, task.lens, task.commit, standingRelatedDocs(graph, standing, configuration), authored);
   if (task.unwritten && task.unwritten.length > 0) {
@@ -139,7 +147,7 @@ export async function summarizeChange(task: SummaryTask, warn: (line: string) =>
   await putTexts(task.textStore, texts);
   await writeInPlace(task.summaryPath, gzipSync(JSON.stringify(summary)));
   if (task.indexPath) {
-    await writeInPlace(task.indexPath, gzipSync(indexText ?? JSON.stringify(graph)));
+    await writeInPlace(task.indexPath, gzipSync(JSON.stringify(graph)));
   }
   return { published: true, unmapped };
 }
@@ -185,20 +193,37 @@ export function treeOptions(configuration: LiveDocumentationConfig, tree: string
 }
 
 /**
- * What can be read of the authored block of each doc of the mirror committed at the change, by its workspace-relative
- * path, read before the generator rewrites the mirror: a doc with an `## Authored` heading, which the generator carries
- * forward verbatim whether or not the rest of it meets today's grammar, is `read`; one without is `unread`.
+ * What can be read of the authored block of each pre-cutover doc committed at the change, by its workspace-relative
+ * path: a doc with an `## Authored` heading is `read` (and its authored text is carried into `blocks` for attachment
+ * onto the in-memory graph); one without is `unread`.
  */
-async function authoredReading(tree: string, configuration: LiveDocumentationConfig): Promise<AuthoredReading> {
+async function authoredReading(
+  tree: string,
+  configuration: LiveDocumentationConfig
+): Promise<{ reading: AuthoredReading; blocks: Map<string, string> }> {
   const pattern = path.posix.join(configuration.root, configuration.baseLayer, "**", `*${configuration.extension}`);
-  // `dot`, since a hidden file's doc lives under a hidden path segment, as `readLiveDocGraph` reads them.
+  // `dot`, since a hidden file's doc lives under a hidden path segment.
   const docs = await glob(pattern, { cwd: tree, nodir: true, dot: true, posix: true, windowsPathsNoEscape: true });
   const reading = new Map<string, "read" | "unread">();
+  const blocks = new Map<string, string>();
   for (const doc of docs) {
     const text = await fs.readFile(path.join(tree, doc), "utf8");
-    reading.set(doc, AUTHORED_HEADING.test(text) ? "read" : "unread");
+    const hasHeading = AUTHORED_HEADING.test(text);
+    reading.set(doc, hasHeading ? "read" : "unread");
+    if (hasHeading) {
+      let authored: string;
+      try {
+        authored = parseLiveDoc(text).authored;
+      } catch (error) {
+        if (!(error instanceof LiveDocSyntaxError)) {
+          throw error;
+        }
+        authored = authoredBlockOf(text);
+      }
+      blocks.set(doc, authored);
+    }
   }
-  return reading;
+  return { reading, blocks };
 }
 
 // The heading `authoredBlockOf` looks for, under which the generator carries a doc's authored words forward.

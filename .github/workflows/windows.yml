@@ -115,13 +115,13 @@ jobs:
             exit 1
           }
 
-      - name: This repository's Live Docs are what this machine writes
+      - name: This repository's scan generates, lints, and checks clean on Windows
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         run: |
-          if npm run live-docs:generate -- --check; then
-            echo "::notice title=Live Docs on Windows::npm run live-docs:generate -- --check: every Live Doc of this repository, written on Linux, is what Windows writes for the same sources."
+          if npm run livedocs && npm run live-docs:generate -- --check; then
+            echo "::notice title=Live Docs on Windows::npm run livedocs and --check passed on Windows over this repository."
           else
-            echo "::error title=Live Docs on Windows::npm run live-docs:generate -- --check found docs Windows would write differently; the step's log names them."
+            echo "::error title=Live Docs on Windows::npm run livedocs or --check failed on Windows; the step's log says why."
             exit 1
           fi
 
@@ -272,6 +272,10 @@ jobs:
       - name: Build
         id: build
         run: npm run build
+
+      - name: Generate repository scan (.mdmd/scan.fpk)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run live-docs:generate
 
       # Vitest adds its GitHub reporter in a GitHub run, so each failing case is also an annotation with its file and line.
       - name: Unit tests

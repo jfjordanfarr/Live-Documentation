@@ -15,6 +15,8 @@ import { pathToFileURL } from "node:url";
 import * as zlib from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { docPathOf, readScan } from "@live-documentation/stored-form";
+
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import type { HistorySequence } from "../../../packages/engine/src/live-docs/history/format";
@@ -30,6 +32,7 @@ import { buildStaticExplorer } from "../../../packages/explorer/src/shared/stati
 import type { StaticExplorerData } from "../../../packages/explorer/src/shared/staticExplorerData";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { computeHistory } from "../../../packages/generator/src/history/computeHistory";
+import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 import { buildRepository, CHECKED_CONFIG, CHECKED_SCRIPT, FIXTURE_GIT_ENV, git, MODEL, SCRIPT, SCRIPTED_CONFIG as CONFIG } from "./scripted-repository";
 
 /**
@@ -609,8 +612,16 @@ describe("the history over a repository that commits its mirror", () => {
     checked = fs.mkdtempSync(path.join(os.tmpdir(), "history-checked-"));
     temporary.push(checked);
     ids = buildRepository(checked, CHECKED_SCRIPT);
-    // The mirror as a person commits it: today's generator over the checkout at the head.
-    await generateLiveDocs({ workspaceRoot: checked, config: normalizeLiveDocumentationConfig(CHECKED_CONFIG), logger: { info: () => undefined, warn: () => undefined, error: () => undefined } });
+    // Export a pre-cutover Markdown mirror from the generated stored form to test `--check-head` against committed docs.
+    const checkedConfig = normalizeLiveDocumentationConfig(CHECKED_CONFIG);
+    const generated = await generateLiveDocs({ workspaceRoot: checked, config: checkedConfig, storedFormPath: false, cache: false, logger: { info: () => undefined, warn: () => undefined, error: () => undefined } });
+    const decoded = await readScan(generated.storedFormBytes);
+    if (!decoded.ok) throw new Error(decoded.reason);
+    for (const file of decoded.value.files) {
+      const target = path.join(checked, docPathOf(decoded.value.head.location, file.codePath));
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, renderStoredFileMarkdown(file, decoded.value.head.location), "utf8");
+    }
     git(checked, ["add", "--all"]);
     git(checked, ["commit", "--quiet", "-m", "Commit the mirror"], { GIT_AUTHOR_DATE: "2026-03-04T10:00:00+00:00", GIT_COMMITTER_DATE: "2026-03-04T10:00:00+00:00" });
     ids.push(git(checked, ["rev-parse", "HEAD"]).trim());

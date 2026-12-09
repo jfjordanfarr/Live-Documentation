@@ -4,15 +4,26 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, it } from "vitest";
 
+import { readScan } from "@live-documentation/stored-form";
+
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-  LIVE_DOCUMENTATION_FILE_EXTENSION,
   normalizeLiveDocumentationConfig
 } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
+import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 
-const DEFAULT_LIVE_DOC_ROOT = DEFAULT_LIVE_DOCUMENTATION_CONFIG.root;
-const DEFAULT_LIVE_DOC_LAYER = DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer;
+async function decodeRenderedDocs(bytes: Uint8Array): Promise<Map<string, string>> {
+  const parsed = await readScan(bytes);
+  if (!parsed.ok) {
+    throw new Error(`readScan failed: ${parsed.reason}`);
+  }
+  const docs = new Map<string, string>();
+  for (const file of parsed.value.files) {
+    docs.set(file.codePath, renderStoredFileMarkdown(file, parsed.value.head.location));
+  }
+  return docs;
+}
 
 describe("Live Docs polyglot fixtures", () => {
   it("generates C# docs for advanced fixture", async () => {
@@ -31,21 +42,13 @@ describe("Live Docs polyglot fixtures", () => {
         workspaceRoot,
         config,
         changedOnly: false,
-        dryRun: false,
-        now: () => new Date("2024-01-01T00:00:00.000Z")
+        dryRun: false
       });
 
       assert.ok(result.processed > 0, "Expected at least one processed source file");
 
-      const widgetRegistryDoc = path.join(
-        workspaceRoot,
-        DEFAULT_LIVE_DOC_ROOT,
-        DEFAULT_LIVE_DOC_LAYER,
-        "src",
-        "Diagnostics",
-        `WidgetRegistry.cs${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-      );
-      const widgetDocContent = await fs.readFile(widgetRegistryDoc, "utf8");
+      const docs = await decodeRenderedDocs(result.storedFormBytes);
+      const widgetDocContent = docs.get("src/Diagnostics/WidgetRegistry.cs")!;
       assert.match(widgetDocContent, /#### `WidgetRegistry`/);
       assert.match(widgetDocContent, /#### `WidgetRegisteredEventArgs \(class\)`/);
       assert.match(widgetDocContent, /- \[`BaseWidget`\]\(\.\/BaseWidget\.cs\.md#symbol-basewidget-class\)/);
@@ -165,16 +168,7 @@ describe("Live Docs polyglot fixtures", () => {
         /##### `TryRegister` — Links[\s\S]*- \[`WidgetRegistered`\]\(#symbol-widgetregistered\)/
       );
 
-      const extensionsDoc = path.join(
-        workspaceRoot,
-        DEFAULT_LIVE_DOC_ROOT,
-        DEFAULT_LIVE_DOC_LAYER,
-        "src",
-        "Diagnostics",
-        "Extensions",
-        `WidgetExtensions.cs${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-      );
-      const extensionsDocContent = await fs.readFile(extensionsDoc, "utf8");
+      const extensionsDocContent = docs.get("src/Diagnostics/Extensions/WidgetExtensions.cs")!;
       assert.match(extensionsDocContent, /#### `WidgetExtensions`/);
       assert.match(extensionsDocContent, /- \[`BaseWidget`\]\(\.\.\/BaseWidget\.cs\.md#symbol-basewidget-class\)/);
       assert.match(extensionsDocContent, /- \[`RenderContext`\]\(\.\.\/RenderContext\.cs\.md#symbol-rendercontext-class\)/);
@@ -203,25 +197,13 @@ describe("Live Docs polyglot fixtures", () => {
         workspaceRoot,
         config,
         changedOnly: false,
-        dryRun: false,
-        now: () => new Date("2024-01-01T00:00:00.000Z")
+        dryRun: false
       });
 
       assert.ok(result.processed > 0, "Expected at least one processed source file");
 
-      const appDoc = await fs.readFile(
-        path.join(
-          workspaceRoot,
-          DEFAULT_LIVE_DOC_ROOT,
-          DEFAULT_LIVE_DOC_LAYER,
-          "src",
-          "com",
-          "example",
-          "app",
-          `App.java${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-        ),
-        "utf8"
-      );
+      const docs = await decodeRenderedDocs(result.storedFormBytes);
+      const appDoc = docs.get("src/com/example/app/App.java")!;
       assert.match(appDoc, /#### `App`/);
       assert.match(appDoc, /##### `App` — Summary\s+Entry point for the reporting pipeline used by the fixture\./);
       assert.match(
@@ -250,19 +232,7 @@ describe("Live Docs polyglot fixtures", () => {
         /### Dependencies[\s\S]*\[`Reader`\]\(\.\.\/data\/Reader\.java/
       );
 
-      const readerDoc = await fs.readFile(
-        path.join(
-          workspaceRoot,
-          DEFAULT_LIVE_DOC_ROOT,
-          DEFAULT_LIVE_DOC_LAYER,
-          "src",
-          "com",
-          "example",
-          "data",
-          `Reader.java${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-        ),
-        "utf8"
-      );
+      const readerDoc = docs.get("src/com/example/data/Reader.java")!;
       assert.match(
         readerDoc,
         /##### `Reader` — Summary\s+Loads synthetic records for the fixtures\./
@@ -272,19 +242,7 @@ describe("Live Docs polyglot fixtures", () => {
         /##### `load` — Examples[\s\S]*Reader\.load\("baseline"\)/
       );
 
-      const recordDoc = await fs.readFile(
-        path.join(
-          workspaceRoot,
-          DEFAULT_LIVE_DOC_ROOT,
-          DEFAULT_LIVE_DOC_LAYER,
-          "src",
-          "com",
-          "example",
-          "model",
-          `Record.java${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-        ),
-        "utf8"
-      );
+      const recordDoc = docs.get("src/com/example/model/Record.java")!;
       assert.match(recordDoc, /#### `Record`/);
       assert.match(
         recordDoc,
@@ -295,19 +253,7 @@ describe("Live Docs polyglot fixtures", () => {
         /##### `Record` — Parameters[\s\S]*- `value`: metric value captured for the dataset/
       );
 
-      const catalogDoc = await fs.readFile(
-        path.join(
-          workspaceRoot,
-          DEFAULT_LIVE_DOC_ROOT,
-          DEFAULT_LIVE_DOC_LAYER,
-          "src",
-          "com",
-          "example",
-          "data",
-          `Catalog.java${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-        ),
-        "utf8"
-      );
+      const catalogDoc = docs.get("src/com/example/data/Catalog.java")!;
       assert.match(
         catalogDoc,
         /##### `describe` — Returns\s+Caption describing the dataset or `Unknown Dataset`/
@@ -333,31 +279,17 @@ describe("Live Docs polyglot fixtures", () => {
         workspaceRoot,
         config,
         changedOnly: false,
-        dryRun: false,
-        now: () => new Date("2024-01-01T00:00:00.000Z")
+        dryRun: false
       });
 
       assert.ok(result.processed > 0, "Expected at least one processed source file");
 
-      const mainDocPath = path.join(
-        workspaceRoot,
-        DEFAULT_LIVE_DOC_ROOT,
-        DEFAULT_LIVE_DOC_LAYER,
-        "src",
-        `main.py${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-      );
-      const mainDoc = await fs.readFile(mainDocPath, "utf8");
+      const docs = await decodeRenderedDocs(result.storedFormBytes);
+      const mainDoc = docs.get("src/main.py")!;
       assert.match(mainDoc, /#### `run`/);
       assert.match(mainDoc, /### Dependencies[\s\S]*util\.summarize_values/);
 
-      const utilDocPath = path.join(
-        workspaceRoot,
-        DEFAULT_LIVE_DOC_ROOT,
-        DEFAULT_LIVE_DOC_LAYER,
-        "src",
-        `util.py${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-      );
-      const utilDoc = await fs.readFile(utilDocPath, "utf8");
+      const utilDoc = docs.get("src/util.py")!;
       assert.match(utilDoc, /#### `summarize_values`/);
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });

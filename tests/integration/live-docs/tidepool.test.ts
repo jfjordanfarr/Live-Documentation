@@ -10,6 +10,8 @@ import { expect, it } from "vitest";
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
+import { renderStoredFileMarkdown } from "@live-documentation/generator/storedFormExport";
+import { readScan } from "@live-documentation/stored-form";
 
 import { copyFixture } from "../../../scripts/oracle/fixture";
 
@@ -20,7 +22,7 @@ it("keeps each directory's mix of kinds, and connects every asset but the test s
   const workDir = copyFixture(TIDEPOOL, "tidepool-");
   try {
     const config = normalizeLiveDocumentationConfig();
-    await generateLiveDocs({ workspaceRoot: workDir, config, logger: quiet });
+    const generated = await generateLiveDocs({ workspaceRoot: workDir, config, logger: quiet });
     const graph = await readLiveDocGraph({ workspaceRoot: workDir, config });
     const files = Object.values(graph.files);
 
@@ -49,15 +51,19 @@ it("keeps each directory's mix of kinds, and connects every asset but the test s
     const unused = files.filter(file => file.archetype === "asset" && file.inbound.length === 0).map(file => file.codePath);
     expect(unused).toEqual(["tests/snapshot.png"]);
 
-    // Show Related Docs: authored words that link to documents, carried from the sample's own authored blocks.
-    const authoredLinks = files.filter(file => /\]\([^)]*\.md\)/u.test(file.authored)).map(file => file.codePath).sort();
-    expect(authoredLinks).toEqual(["src/audio/sounds.ts", "src/creatures.ts", "src/game.ts", "src/render/canvas.ts", "src/tide.ts"]);
-    // First-class Markdown document graph edges: `docs/design.md` resolves directly to `src/pool.ts` in the graph.
+    // First-class Markdown document graph edges: `docs/design.md` resolves directly to `src/pool.ts` in the graph,
+    // without legacy `Cited By` blocks and without reading or writing `.live-documentation/source/` Markdown mirrors.
     expect(graph.files["docs/design.md"]?.archetype).toBe("document");
     expect(graph.files["docs/design.md"]?.outbound).toContain("src/pool.ts");
     expect(graph.files["src/pool.ts"]?.inbound).toContain("docs/design.md");
-    const poolDoc = fs.readFileSync(`${workDir}/.live-documentation/source/src/pool.ts.md`, "utf8");
-    expect(poolDoc).not.toContain("## Cited By");
+    expect(graph.files["src/pool.ts"]?.citedBy ?? []).toEqual([]);
+    expect(fs.existsSync(`${workDir}/.live-documentation/source/src/pool.ts.md`)).toBe(false);
+    const decoded = await readScan(generated.storedFormBytes);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      const poolStored = decoded.value.files.find(file => file.codePath === "src/pool.ts")!;
+      expect(renderStoredFileMarkdown(poolStored, decoded.value.head.location)).not.toContain("## Cited By");
+    }
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
   }

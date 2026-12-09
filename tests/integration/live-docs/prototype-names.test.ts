@@ -12,6 +12,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { graphOf, readScan } from "@live-documentation/stored-form";
+
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
@@ -55,10 +57,15 @@ describe("files named as a plain object's inherited members", () => {
     expect(graph.files.valueOf === undefined || !Object.hasOwn(graph.files, "valueOf")).toBe(true);
   });
 
-  it("are each a file of the index on disk", () => {
-    const index = JSON.parse(fs.readFileSync(path.join(workspace, config.root, "index.json"), "utf8")) as { files: Record<string, { inbound: string[] }> };
-    expect(Object.keys(index.files).sort()).toEqual([...NAMES, "refs.json"].sort());
-    for (const name of NAMES) expect(index.files[name].inbound, name).toEqual(["refs.json"]);
+  it("are each a file of the stored-form scan on disk", async () => {
+    const raw = fs.readFileSync(path.join(workspace, config.root, "scan.fpk"));
+    const read = await readScan(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    const derived = graphOf(read.value);
+    expect(Object.getPrototypeOf(derived.files)).toBeNull();
+    expect(Object.keys(derived.files).sort()).toEqual([...NAMES, "refs.json"].sort());
+    for (const name of NAMES) expect(derived.files[name].inbound, name).toEqual(["refs.json"]);
   });
 
   it("are answered by the inspect command, from them, to them and on the way between", () => {

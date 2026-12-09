@@ -32,7 +32,7 @@ export type ScanFacts = Pick<CorpusResult,
 /** The two command lines of a scan, as a stranger types them, with the folders named in angle brackets. */
 export const STRANGER_COMMANDS = [
   "npm run live-docs:leave-out -- --workspace <corpus> --use-gitignore --write <run>/leave-out.txt --json",
-  "npm run live-docs:generate -- --workspace <corpus> --leave-out <run>/leave-out.txt --stored-form <run>/scan.fpk --stored-form-only"
+  "npm run live-docs:generate -- --workspace <corpus> --leave-out <run>/leave-out.txt --stored-form <run>/scan.fpk"
 ];
 
 /** How many lines of the error stream the table keeps; a crash's trace beyond them is counted, and kept in the run folder. */
@@ -78,7 +78,7 @@ export async function scanFolder(workspace: string, options: { checkout: string;
   }
 
   const loadBefore = os.loadavg()[0];
-  const scan = await run("live-docs:generate", ["--workspace", workspace, "--leave-out", leaveOutFile, "--stored-form", storedForm, "--stored-form-only"], "generate");
+  const scan = await run("live-docs:generate", ["--workspace", workspace, "--leave-out", leaveOutFile, "--stored-form", storedForm], "generate");
   const loadAfter = os.loadavg()[0];
   const said = readGeneratorOutput(scan.stdout, scan.stderr);
   const { ending, error } = endingOf(scan, said);

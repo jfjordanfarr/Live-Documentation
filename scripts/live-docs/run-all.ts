@@ -41,9 +41,7 @@ class StageError extends Error {
 const PIPELINE_CONFIG_FLAGS = new Set([
   "--workspace",
   "--config",
-  "--root",
-  "--base-layer",
-  "--extension"
+  "--root"
 ]);
 
 function parseArgs(rawArgs: string[]): OrchestratorOptions {
@@ -103,7 +101,19 @@ function filterArgsForLint(args: string[]): string[] {
       continue;
     }
 
-    const [flagCandidate] = splitFlagAndValue(current);
+    const [flagCandidate, inlineValue] = splitFlagAndValue(current);
+    if (flagCandidate === "--stored-form") {
+      if (inlineValue !== undefined) {
+        filtered.push(`--from-stored-form=${inlineValue}`);
+      } else if (index + 1 < args.length) {
+        const possibleValue = args[index + 1];
+        if (possibleValue && !possibleValue.startsWith("-")) {
+          filtered.push("--from-stored-form", possibleValue);
+          index += 1;
+        }
+      }
+      continue;
+    }
     if (!PIPELINE_CONFIG_FLAGS.has(flagCandidate)) {
       continue;
     }
@@ -170,6 +180,7 @@ function main(): void {
     return;
   }
 
+  const isDryRun = options.generatorArgs.includes("--dry-run");
   const stages: Stage[] = [
     {
       label: "live-docs:generate",
@@ -181,7 +192,7 @@ function main(): void {
       label: "live-docs:lint",
       script: "lint.ts",
       args: lintArgs,
-      enabled: !options.skipLint
+      enabled: !options.skipLint && !isDryRun
     }
   ];
 

@@ -15,7 +15,7 @@ afterEach(() => {
     fs.rmSync(workspace, { recursive: true, force: true });
 });
 
-function workspace(): { root: string; source: string; doc: string; index: string } {
+function workspace(): { root: string; source: string; scan: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "live-docs-pipeline-"));
   temporary.push(root);
   fs.mkdirSync(path.join(root, "src"));
@@ -33,8 +33,7 @@ function workspace(): { root: string; source: string; doc: string; index: string
   return {
     root,
     source,
-    doc: path.join(root, ".live-documentation", "source", "src", "app.ts.md"),
-    index: path.join(root, ".live-documentation", "index.json"),
+    scan: path.join(root, ".live-documentation", "scan.fpk"),
   };
 }
 
@@ -50,16 +49,15 @@ function run(root: string, ...args: string[]): { status: number; stdout: string;
 
 describe("the Live Docs pipeline", () => {
   it("finishes generation before lint reads a fresh workspace", () => {
-    const { root, doc } = workspace();
+    const { root, scan } = workspace();
     const result = run(root);
     expect(result.status, result.stderr).toBe(0);
-    expect(fs.existsSync(doc)).toBe(true);
+    expect(fs.existsSync(scan)).toBe(true);
     expect(result.stdout).toContain("live-docs:lint — 1 file(s) validated");
     expect(result.stdout).toContain("Base layer processed 1 file(s)");
     expect(result.stdout.indexOf("Base layer processed 1 file(s)")).toBeLessThan(
       result.stdout.indexOf("Running live-docs:lint")
     );
-    expect(result.stdout).not.toContain("no staged Live Docs found");
   });
 
   it("stops before lint when generation fails", () => {
@@ -72,42 +70,38 @@ describe("the Live Docs pipeline", () => {
   });
 
   it("propagates lint failure", () => {
-    const { root, doc } = workspace();
-    fs.mkdirSync(path.dirname(doc), { recursive: true });
-    fs.writeFileSync(doc, "not a Live Doc\n");
+    const { root, scan } = workspace();
+    fs.mkdirSync(path.dirname(scan), { recursive: true });
+    fs.writeFileSync(scan, "not a stored-form scan\n");
     const result = run(root, "--skip-generate");
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("Running live-docs:lint");
     expect(result.stdout).not.toContain("Pipeline complete");
   });
 
-  it("checks created, changed and deleted docs without writing; dry-run remains a successful preview", () => {
-    const { root, source, doc, index } = workspace();
-    const created = run(root, "--check");
-    expect(created.status).toBe(1);
-    expect(created.stderr).toContain("1 would be created");
-    expect(fs.existsSync(doc)).toBe(false);
-    expect(fs.existsSync(index)).toBe(false);
+  it("checks missing, changed and deleted sources without writing; dry-run remains a successful preview", () => {
+    const { root, source, scan } = workspace();
+    const missing = run(root, "--check");
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("Stored form is missing");
+    expect(fs.existsSync(scan)).toBe(false);
     expect(run(root, "--dry-run").status).toBe(0);
-    expect(fs.existsSync(doc)).toBe(false);
+    expect(fs.existsSync(scan)).toBe(false);
 
     expect(run(root).status).toBe(0);
-    const originalDoc = fs.readFileSync(doc, "utf8");
-    const originalIndex = fs.readFileSync(index, "utf8");
+    const originalScan = fs.readFileSync(scan);
     expect(run(root, "--check").status).toBe(0);
 
     fs.writeFileSync(source, "export const value = 1;\nexport const extra = 2;\n");
     const changed = run(root, "--check");
     expect(changed.status).toBe(1);
-    expect(changed.stderr).toContain("1 updated");
-    expect(fs.readFileSync(doc, "utf8")).toBe(originalDoc);
-    expect(fs.readFileSync(index, "utf8")).toBe(originalIndex);
+    expect(changed.stderr).toContain("differs from source");
+    expect(fs.readFileSync(scan)).toEqual(originalScan);
 
     fs.rmSync(source);
     const deleted = run(root, "--check");
     expect(deleted.status).toBe(1);
-    expect(deleted.stderr).toContain("1 deleted");
-    expect(fs.readFileSync(doc, "utf8")).toBe(originalDoc);
-    expect(fs.readFileSync(index, "utf8")).toBe(originalIndex);
+    expect(deleted.stderr).toContain("differs from source");
+    expect(fs.readFileSync(scan)).toEqual(originalScan);
   });
 });

@@ -19,10 +19,11 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { normalizeLiveDocumentationConfig, storedFormPath } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
+import { renderStoredFileMarkdown } from "@live-documentation/generator/storedFormExport";
 import { graphOf, readScan, textOfScan } from "@live-documentation/stored-form";
 
 import { sourcesFacts } from "../../../packages/explorer/src/client/panels/sources-facts";
@@ -94,24 +95,29 @@ interface Scanned {
   graph: LiveDocGraph;
 }
 
-/** Scans the fixture at `workspace` with `generateArgs`, then asks `inspect` and the Explorer's projections of it. */
-async function scan(workspace: string, generateArgs: string[], storedForm: string): Promise<Scanned> {
-  const generated = run(GENERATE, ["--workspace", workspace, "--verbose", "--stored-form", storedForm, ...generateArgs], REPOSITORY);
+/** Scans the fixture at `workspace` with `generateArgs`, then asks `inspect`, on-demand export, and the Explorer's projections of it. */
+async function scan(workspace: string, generateArgs: string[]): Promise<Scanned> {
+  const generated = run(GENERATE, ["--workspace", workspace, "--verbose", ...generateArgs], REPOSITORY);
   expect(generated.status, generated.output).toBe(0);
   const surfaces: Record<string, string> = { "generate's output": generated.output };
-  const docs: Record<string, string> = {};
   for (const [relative, text] of Object.entries(everyFile(path.join(workspace, DOCS_ROOT)))) {
     surfaces[`${DOCS_ROOT}/${relative}`] = text;
-    docs[relative] = text;
   }
-  const bytes = fs.readFileSync(storedForm);
+  const config = normalizeLiveDocumentationConfig({});
+  const bytes = fs.readFileSync(storedFormPath(workspace, config));
   surfaces["the stored form's bytes"] = bytes.toString("latin1");
   const read = await readScan(bytes);
   if (!read.ok) throw new Error(read.reason);
   surfaces["the stored form's text"] = textOfScan(read.value);
+  const docs: Record<string, string> = {};
+  for (const file of read.value.files) {
+    const markdown = renderStoredFileMarkdown(file, read.value.head.location);
+    docs[`source/${file.codePath}.md`] = markdown;
+    surfaces[`exported/${file.codePath}.md`] = markdown;
+  }
   const fromStored = graphOf(read.value) as unknown as LiveDocGraph;
-  const graph = await readLiveDocGraph({ workspaceRoot: workspace, config: normalizeLiveDocumentationConfig({}) });
-  for (const [name, each] of [["the docs", graph], ["the stored form", fromStored]] as const) {
+  const graph = await readLiveDocGraph({ workspaceRoot: workspace, config });
+  for (const [name, each] of [["the workspace scan", graph], ["the stored form", fromStored]] as const) {
     const projected = explorerGraphOf(each);
     surfaces[`the Explorer's graph of ${name}`] = JSON.stringify(projected);
     surfaces[`Knowledge Sources of ${name}`] = JSON.stringify(sourcesFacts(each, { references: projected.stats.references }));
@@ -148,7 +154,7 @@ describe("a path the person left out of a scan is never named, only counted", ()
     writeLeftOutFixture(listed);
     const list = path.join(top, "leave-out.txt");
     fs.writeFileSync(list, LEAVE_OUT_LIST, "utf8");
-    byList = await scan(listed, ["--leave-out", list, "--ignore-case"], path.join(top, "listed.fpk"));
+    byList = await scan(listed, ["--leave-out", list, "--ignore-case"]);
 
     // The same lines as the repository's own `.gitignore`, judged by git, in a repository made on Windows.
     const repository = path.join(top, "repository");
@@ -156,7 +162,7 @@ describe("a path the person left out of a scan is never named, only counted", ()
     fs.writeFileSync(path.join(repository, ".gitignore"), LEAVE_OUT_LIST, "utf8");
     expect(git(repository, ["init", "-q", "."]).status).toBe(0);
     expect(git(repository, ["config", "core.ignorecase", "true"]).status).toBe(0);
-    byGit = await scan(repository, [], path.join(top, "repository.fpk"));
+    byGit = await scan(repository, []);
   }, 600_000);
 
   it("plants only names git itself leaves out, and keeps every kept file", () => {
@@ -174,7 +180,7 @@ describe("a path the person left out of a scan is never named, only counted", ()
   });
 
   it("writes and prints no left-out path, by a leave-out list matched without regard to case", () => {
-    expect(Object.keys(byList.docs).length).toBeGreaterThan(Object.keys(KEPT_FILES).length);
+    expect(Object.keys(byList.docs).length).toBe(Object.keys(KEPT_FILES).length);
     expect(leaks(byList.surfaces)).toEqual([]);
   });
 

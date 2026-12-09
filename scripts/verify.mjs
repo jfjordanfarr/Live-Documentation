@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Runs the code-quality half of the commit gate (`npm run verify`) in fixed
- * order: ESLint, package builds, test type-checking, Vitest unit and integration
- * suites, and documentation-link enforcement.
+ * order: ESLint, package builds, test type-checking, and Vitest unit and
+ * integration suites.
  *
  * Invokes `tsc.js` directly via `process.execPath` so test type-checking runs
  * without spawning a platform shell.
@@ -23,7 +23,6 @@ function runVerify() {
     runStep("Type-check tests", process.execPath, [tscBin, "-p", "tests/tsconfig.json"]);
     runNpmScript("Unit tests", ["run", "test:unit"]);
     runNpmScript("Integration tests", ["run", "test:integration"]);
-    runNpmScript("Documentation link enforcement", ["run", "docs:links:enforce"]);
   } catch (error) {
     console.error("\nVerification failed.");
     if (error instanceof Error) {

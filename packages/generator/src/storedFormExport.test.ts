@@ -4,13 +4,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { LINKS_SECTION, parseLiveDoc } from "@live-documentation/engine/live-docs/document";
+import { LINKS_SECTION, parseLiveDoc, renderLiveDoc, type LiveDoc } from "@live-documentation/engine/live-docs/document";
 import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { readLiveDocGraphWithHost } from "@live-documentation/engine/live-docs/graphFilesCore";
-import enginePath from "@live-documentation/engine/tooling/enginePath";
 import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
-import type { FileHost, OutputSink } from "@live-documentation/engine/tooling/workspaceFiles";
+import type { FileHost } from "@live-documentation/engine/tooling/workspaceFiles";
 import {
   docLinkOf,
   docPathOf,
@@ -34,37 +32,6 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const ESTATE_ROOT = path.join(REPO_ROOT, "tests", "integration", "programs", "csharp", "estate");
 const LOCATION: Location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
 
-function createMemoryOutputSink(): OutputSink {
-  const written = new Map<string, string>();
-  const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-  return {
-    async readText(absPath: string) {
-      return written.get(enginePath.resolve(absPath));
-    },
-    async writeText(absPath: string, content: string) {
-      written.set(enginePath.resolve(absPath), content);
-    },
-    async removeFile(absPath: string) {
-      written.delete(enginePath.resolve(absPath));
-    },
-    async hasDirectory(absPath: string) {
-      const prefix = `${enginePath.resolve(absPath)}/`;
-      for (const file of written.keys()) {
-        if (file.startsWith(prefix)) return true;
-      }
-      return false;
-    },
-    async listFiles(baseLayerRoot: string, extension: string) {
-      const prefix = `${enginePath.resolve(baseLayerRoot)}/`;
-      const out: string[] = [];
-      for (const file of written.keys()) {
-        if (file.startsWith(prefix) && file.endsWith(extension)) out.push(file);
-      }
-      return out.sort(byCodeUnit);
-    }
-  };
-}
-
 describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () => {
   it("imports zero Node built-in modules so browser bundles require no Node stand-ins", () => {
     const source = fs.readFileSync(path.join(__dirname, "storedFormExport.ts"), "utf8");
@@ -73,8 +40,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
     expect(specifiers.filter((spec) => isBuiltin(spec))).toEqual([]);
   });
 
-  it("round-trips the Estate sample from .fpk back to Markdown with 1:1 graph equality against both graphOf(scan) and Markdown generation", async () => {
-    const fixedNow = (): Date => new Date("2026-12-08T00:00:00.000Z");
+  it("round-trips the Estate sample from .fpk back to Markdown with 1:1 graph equality against both graphOf(scan) and direct LiveDoc rendering", async () => {
     const config = normalizeLiveDocumentationConfig({
       root: LOCATION.root,
       baseLayer: LOCATION.baseLayer,
@@ -90,21 +56,23 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
       grammars: NODE_GRAMMAR_HOST
     };
 
+    const directDocs: Array<{ docPath: string; doc: LiveDoc }> = [];
     const storedRun = await runLiveDocs({
       workspaceRoot: ESTATE_ROOT,
       config,
       host: hostWithoutOutput,
-      now: fixedNow,
       logger: silentLogger,
       storedForm: {
-        scanner: "live-documentation 0.0.0",
-        skipMarkdownOutput: true
+        scanner: "live-documentation 0.0.0"
+      },
+      onDocument: (doc, docPath) => {
+        directDocs.push({ docPath, doc: parseLiveDoc(renderLiveDoc(doc)) });
       }
     });
     expect(storedRun.failed).toEqual([]);
     expect(storedRun.storedFormBytes).toBeInstanceOf(Uint8Array);
 
-    const decoded = await readScan(storedRun.storedFormBytes!);
+    const decoded = await readScan(storedRun.storedFormBytes);
     expect(decoded.ok, decoded.ok ? "" : decoded.reason).toBe(true);
     if (!decoded.ok) throw new Error(decoded.reason);
 
@@ -124,20 +92,8 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
       return { docPath: docPathOf(scan.head.location, file.codePath), doc };
     });
     const exportedGraph = deriveLiveDocGraph(parsedDocs, scan.head.location);
+    const markdownGraph = deriveLiveDocGraph(directDocs, config);
 
-    // Run standard Markdown generation into memory for independent oracle comparison.
-    const output = createMemoryOutputSink();
-    const markdownRun = await runLiveDocs({
-      workspaceRoot: ESTATE_ROOT,
-      config,
-      host: { ...hostWithoutOutput, output },
-      now: fixedNow,
-      logger: silentLogger
-    });
-    expect(markdownRun.failed).toEqual([]);
-    const markdownGraph = await readLiveDocGraphWithHost({ workspaceRoot: ESTATE_ROOT, config, output });
-
-    // Strip generatedAt (skipMarkdownOutput omits generatedAt for deterministic .fpk bytes) when comparing against markdownRun.
     expect(JSON.parse(JSON.stringify(exportedGraph))).toEqual(JSON.parse(JSON.stringify(storedGraph)));
 
     const exportedKeys = Object.keys(exportedGraph.files).sort();

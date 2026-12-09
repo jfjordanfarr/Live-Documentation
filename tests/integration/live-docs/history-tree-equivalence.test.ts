@@ -59,7 +59,6 @@ function filesOf(folder: string): Map<string, string> {
 let emptiedInAll = 0;
 
 const quiet = { info: (): undefined => undefined, warn: (): undefined => undefined, error: (): undefined => undefined };
-const now = (): Date => new Date(0);
 
 describe("the history's tree, every name standing and an excluded image, font or recording empty, against the whole tree", () => {
   for (const workspace of workspaces()) {
@@ -93,7 +92,7 @@ describe("the history's tree, every name standing and an excluded image, font or
         expect(await writeStoredTree(path.join(repository, ".git"), commit, reduced, options), `${workspace} without ${folder}`).toEqual([]);
         emptiedInAll += [...filesOf(reduced).keys()].filter((file) => options.contentless!(file)).length;
         for (const root of [whole, reduced]) {
-          await generateLiveDocs({ workspaceRoot: root, config, keepAuthoredStaleDocs: false, cache: false, logger: quiet, now });
+          await generateLiveDocs({ workspaceRoot: root, config, cache: false, logger: quiet });
         }
         const docs = (root: string): Map<string, string> => filesOf(path.join(root, config.root));
         const fromWhole = docs(whole);

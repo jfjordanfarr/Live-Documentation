@@ -4,8 +4,9 @@
  * the Live Docs pipeline, verification suite, all three SlopCop audits, optional
  * `--e2e` browser tests, and a final `git status` summary.
  *
- * `--check-live-docs` switches generation to non-mutating freshness checking so
- * CI tests the committed mirror as-is, independent of `--skip-git-status`.
+ * `--check-live-docs` switches generation to non-mutating `.fpk` freshness
+ * checking without overwriting `<root>/scan.fpk`, independent of
+ * `--skip-git-status`.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -18,8 +19,8 @@ function runSafeCommitCheck() {
   const flags = parseFlags(process.argv.slice(2));
 
   try {
-    // Local runs update the mirror before tests read it. A freshness run checks
-    // the committed mirror without changing it, then tests that exact state.
+    // Local and CI runs derive a fresh `<root>/scan.fpk` and lint it before tests
+    // read it. `--check-live-docs` checks an existing scan without rewriting it.
     runNpmScript(
       flags.checkLiveDocs ? 'Live Docs freshness (non-mutating)' : 'Live Docs pipeline (generate + lint)',
       flags.checkLiveDocs ? ['run', 'livedocs', '--', '--check'] : ['run', 'livedocs']

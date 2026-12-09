@@ -7,7 +7,7 @@
  * indented code block, an HTML block, the places the rule departs from CommonMark by design.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -75,7 +75,9 @@ describe("the link rule against commonmark.js, over every markdown file of this 
     const found: typeof REGISTER = {};
     let links = 0;
     for (const file of files) {
-      const text = readFileSync(path.join(ROOT, file), "utf8");
+      const absolute = path.join(ROOT, file);
+      if (!existsSync(absolute)) continue;
+      const text = readFileSync(absolute, "utf8");
       const rule = readMarkdownLinks(text).links.map((link) => `${normalizeUri(link.destination)} ${JSON.stringify(link.title ?? "")}`);
       const reference: string[] = [];
       const walker = new Parser().parse(text).walker();

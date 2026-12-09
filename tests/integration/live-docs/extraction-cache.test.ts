@@ -4,7 +4,7 @@ import * as os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { textOf } from "@live-documentation/stored-form";
+import { readScan, textOf } from "@live-documentation/stored-form";
 
 import {
   createNodeExtractionCacheStore,
@@ -12,11 +12,11 @@ import {
   type LiveDocGeneratorLogger,
   type LiveDocGeneratorResult
 } from "../../../packages/generator/src/generator";
+import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 const GENERATE_SCRIPT = path.join(REPO_ROOT, "scripts/live-docs/generate.ts");
 const TSX_CLI = path.join(REPO_ROOT, "node_modules/tsx/dist/cli.mjs");
-const FIXED_NOW = () => new Date("2026-06-01T12:00:00.000Z");
 
 const SILENT_LOGGER: LiveDocGeneratorLogger = {
   info: () => {},
@@ -56,23 +56,22 @@ function ageAllFiles(root: string, mtimeMs: number): void {
   walk(root);
 }
 
-function readMarkdownSnapshot(workspaceRoot: string, docsRoot = ".live-documentation"): Record<string, string> {
-  const sourceDir = path.join(workspaceRoot, docsRoot, "source");
+async function renderMarkdownSnapshot(bytes: Uint8Array): Promise<Record<string, string>> {
+  const decoded = await readScan(bytes);
+  if (!decoded.ok) {
+    throw new Error(`readScan failed: ${decoded.reason}`);
+  }
   const snapshot: Record<string, string> = {};
-  if (!fs.existsSync(sourceDir)) return snapshot;
-  const walk = (dir: string): void => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-      } else if (entry.isFile()) {
-        const rel = path.relative(sourceDir, full).replace(/\\/gu, "/");
-        snapshot[rel] = fs.readFileSync(full, "utf8");
-      }
-    }
-  };
-  walk(sourceDir);
+  for (const file of decoded.value.files) {
+    snapshot[`${file.codePath}${decoded.value.head.location.extension}`] = renderStoredFileMarkdown(file, decoded.value.head.location);
+  }
   return Object.fromEntries(Object.entries(snapshot).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
+async function readMarkdownSnapshot(workspaceRoot: string, docsRoot = ".live-documentation"): Promise<Record<string, string>> {
+  const fpkPath = path.join(workspaceRoot, docsRoot, "scan.fpk");
+  if (!fs.existsSync(fpkPath)) return {};
+  return renderMarkdownSnapshot(new Uint8Array(fs.readFileSync(fpkPath)));
 }
 
 function utf16LeWithBom(text: string): Uint8Array {
@@ -101,16 +100,14 @@ async function scanWithBothOutputs(
 ): Promise<{ result: LiveDocGeneratorResult; markdown: Record<string, string> }> {
   const result = await generateLiveDocs({
     workspaceRoot,
-    now: FIXED_NOW,
     logger: SILENT_LOGGER,
     cache: options.cache,
     dryRun: options.dryRun,
     storedForm: {
-      scanner: "live-documentation-test 1.0.0",
-      skipMarkdownOutput: false
+      scanner: "live-documentation-test 1.0.0"
     }
   });
-  return { result, markdown: readMarkdownSnapshot(workspaceRoot) };
+  return { result, markdown: await renderMarkdownSnapshot(result.storedFormBytes) };
 }
 
 /** Multi-language non-Git fixture covering all cached extractors, encodings, binary assets, and parse errors. */
@@ -406,13 +403,13 @@ describe("Path 1 per-file extraction cache (non-Git equivalence oracle)", () => 
       expect(initial.cacheStats!.misses).toBeGreaterThan(0);
 
       // 1. Rename exported symbol in src/b.ts while src/a.ts stays untouched (fast stat hit!).
-      expect(readMarkdownSnapshot(workDir)["src/a.ts.md"]).toContain("./b.ts.md#symbol-greet");
+      expect((await readMarkdownSnapshot(workDir))["src/a.ts.md"]).toContain("./b.ts.md#symbol-greet");
       files["src/b.ts"] = "export function salute(): string { return \"hi\"; }\n";
       writeFiles(workDir, { "src/b.ts": files["src/b.ts"] });
       const afterRename = await verifyMatchesOracle("symbol-rename", files);
       expect(afterRename.cacheStats!.hits).toBeGreaterThanOrEqual(3); // a.ts, docs/a.md, docs/b.md all cached
       expect(afterRename.cacheStats!.misses).toBe(1); // only b.ts re-extracted
-      expect(readMarkdownSnapshot(workDir)["src/a.ts.md"]).not.toContain("#symbol-greet");
+      expect((await readMarkdownSnapshot(workDir))["src/a.ts.md"]).not.toContain("#symbol-greet");
 
       // 2. Add new file src/c.ts resolving previously unresolved import in cached src/a.ts!
       ageAllFiles(workDir, oldMtimeMs);
@@ -421,7 +418,7 @@ describe("Path 1 per-file extraction cache (non-Git equivalence oracle)", () => 
       const afterAdd = await verifyMatchesOracle("file-add", files);
       expect(afterAdd.cacheStats!.hits).toBeGreaterThanOrEqual(4);
       expect(afterAdd.cacheStats!.misses).toBe(1); // only new c.ts extracted
-      expect(readMarkdownSnapshot(workDir)["src/a.ts.md"]).toContain("./c.ts.md#symbol-extra");
+      expect((await readMarkdownSnapshot(workDir))["src/a.ts.md"]).toContain("./c.ts.md#symbol-extra");
 
       // 3. Delete src/c.ts: cached src/a.ts drops the resolved wire AND cache prunes src/c.ts!
       ageAllFiles(workDir, oldMtimeMs);
@@ -430,21 +427,21 @@ describe("Path 1 per-file extraction cache (non-Git equivalence oracle)", () => 
       const afterDelete = await verifyMatchesOracle("file-delete", files);
       expect(afterDelete.cacheStats!.misses).toBe(0);
       expect(afterDelete.cacheStats!.hits).toBeGreaterThanOrEqual(4);
-      expect(readMarkdownSnapshot(workDir)["src/a.ts.md"]).not.toContain("./c.ts.md");
+      expect((await readMarkdownSnapshot(workDir))["src/a.ts.md"]).not.toContain("./c.ts.md");
       const cacheJson = JSON.parse(
         fs.readFileSync(path.join(workDir, ".live-documentation", "cache", "extraction-v1.json"), "utf8")
       ) as { entries: Record<string, unknown> };
       expect(cacheJson.entries["src/c.ts"]).toBeUndefined();
 
       // 4. Edit Markdown heading in docs/b.md while docs/a.md stays untouched (fast stat hit!).
-      expect(readMarkdownSnapshot(workDir)["docs/a.md.md"]).toContain("./b.md.md#symbol-old-section");
+      expect((await readMarkdownSnapshot(workDir))["docs/a.md.md"]).toContain("./b.md.md#symbol-old-section");
       ageAllFiles(workDir, oldMtimeMs);
       files["docs/b.md"] = "# Guide\n\n## Renamed Section\n\nDetails here.\n";
       writeFiles(workDir, { "docs/b.md": files["docs/b.md"] });
       const afterHeading = await verifyMatchesOracle("markdown-heading-edit", files);
       expect(afterHeading.cacheStats!.misses).toBe(1); // only docs/b.md re-extracted
       expect(afterHeading.cacheStats!.hits).toBeGreaterThanOrEqual(3);
-      expect(readMarkdownSnapshot(workDir)["docs/a.md.md"]).not.toContain("#symbol-old-section");
+      expect((await readMarkdownSnapshot(workDir))["docs/a.md.md"]).not.toContain("#symbol-old-section");
     } finally {
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }
@@ -492,24 +489,24 @@ describe("Path 1 per-file extraction cache (non-Git equivalence oracle)", () => 
       await scanWithBothOutputs(dryDir, { cache: true, dryRun: true });
       expect(fs.existsSync(path.join(dryDir, ".live-documentation", "cache"))).toBe(false);
 
-      // 4. CLI --no-cache --stored-form-only writes zero files under .live-documentation/.
+      // 4. CLI --no-cache --stored-form writes zero files under .live-documentation/.
       const outFpk = path.join(tempRoot, "nocache.fpk");
       const cliRun = spawnSync(
         process.execPath,
-        [TSX_CLI, GENERATE_SCRIPT, "--workspace", noCacheDir, "--stored-form", outFpk, "--stored-form-only", "--no-cache"],
+        [TSX_CLI, GENERATE_SCRIPT, "--workspace", noCacheDir, "--stored-form", outFpk, "--no-cache"],
         { cwd: REPO_ROOT, encoding: "utf8" }
       );
       expect(cliRun.status, cliRun.stderr).toBe(0);
       expect(fs.existsSync(outFpk)).toBe(true);
       expect(fs.existsSync(path.join(noCacheDir, ".live-documentation", "cache"))).toBe(false);
 
-      // 5. CLI --cache <external-file> with --stored-form-only writes nothing into the scanned folder while warming the external cache.
+      // 5. CLI --cache <external-file> with external --stored-form writes nothing into the scanned folder while warming the external cache.
       const externalCache = path.join(tempRoot, "external-cache.json");
       const outFpkExt1 = path.join(tempRoot, "ext1.fpk");
       const outFpkExt2 = path.join(tempRoot, "ext2.fpk");
       const extCold = spawnSync(
         process.execPath,
-        [TSX_CLI, GENERATE_SCRIPT, "--workspace", dryDir, "--stored-form", outFpkExt1, "--stored-form-only", "--cache", externalCache],
+        [TSX_CLI, GENERATE_SCRIPT, "--workspace", dryDir, "--stored-form", outFpkExt1, "--cache", externalCache],
         { cwd: REPO_ROOT, encoding: "utf8" }
       );
       expect(extCold.status, extCold.stderr).toBe(0);
@@ -518,7 +515,7 @@ describe("Path 1 per-file extraction cache (non-Git equivalence oracle)", () => 
 
       const extWarm = spawnSync(
         process.execPath,
-        [TSX_CLI, GENERATE_SCRIPT, "--workspace", dryDir, "--stored-form", outFpkExt2, "--stored-form-only", "--cache", externalCache],
+        [TSX_CLI, GENERATE_SCRIPT, "--workspace", dryDir, "--stored-form", outFpkExt2, "--cache", externalCache],
         { cwd: REPO_ROOT, encoding: "utf8" }
       );
       expect(extWarm.status, extWarm.stderr).toBe(0);

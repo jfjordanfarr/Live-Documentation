@@ -54,9 +54,7 @@ async function main(): Promise<void> {
     config = normalizeLiveDocumentationConfig({
       ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
       ...configFileInput,
-      root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
-      baseLayer: args.baseLayer ?? configFileInput.baseLayer ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
-      extension: args.extension ?? configFileInput.extension ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
+      root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root
     });
     graph = await readLiveDocGraph({ workspaceRoot, config });
     if (Object.keys(graph.files).length === 0) {
@@ -105,13 +103,11 @@ function usage(): string {
     `                           { directory }), destination, popped (when any 3D bubble is popped) and display.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-docs.config.json; else the current directory).\n` +
-    `  --from-stored-form <file>  Read the graph from a stored-form (.fpk) scan file instead of markdown docs.\n` +
-    `                           Cannot be combined with --root, --base-layer or --extension.\n` +
+    `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
+    `                           Cannot be combined with --root.\n` +
     `  --config <file>          The configuration (default: the workspace's .live-docs.config.json when it\n` +
     `                           has one, else the shipped defaults).\n` +
     `  --root <path>            In place of the configuration's root.\n` +
-    `  --base-layer <name>      In place of the configuration's baseLayer.\n` +
-    `  --extension <suffix>     In place of the configuration's extension.\n` +
     `  -v, --version            Print the engine's version.\n` +
     `  -h, --help               Print this help.\n` +
     `\nExamples:\n` +

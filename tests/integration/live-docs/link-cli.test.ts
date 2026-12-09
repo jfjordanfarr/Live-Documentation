@@ -35,7 +35,7 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(workspace, ".live-docs.config.json"), JSON.stringify(CONFIG));
   await generateLiveDocs({ workspaceRoot: workspace, config: normalizeLiveDocumentationConfig(CONFIG),
     logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
-  expect(fs.existsSync(path.join(workspace, "notes", "map", `${PROCESSOR}.live.md`)), "the docs stand where the configuration puts them").toBe(true);
+  expect(fs.existsSync(path.join(workspace, "notes", "scan.fpk")), "the stored form stands where the configuration puts it").toBe(true);
 }, 120_000);
 
 afterAll(() => {

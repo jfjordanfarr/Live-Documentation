@@ -16,14 +16,17 @@ import { pathToFileURL } from "node:url";
 import * as zlib from "node:zlib";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { readScan } from "@live-documentation/stored-form";
+
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
-import type { LiveDocGraph } from "../../../packages/engine/src/live-docs/graph";
+import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import type { HistoryLens } from "../../../packages/engine/src/live-docs/history/format";
 import { summarizedConfiguration } from "../../../packages/engine/src/live-docs/history/lens";
 import { READING_DEPTH } from "../../../packages/engine/src/live-docs/processMark";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { regenerate, Scratch, summarizingEnvironment, summarizingFlags, type Worker } from "../../../packages/generator/src/history/regenerate";
 import type { WorkerReport, WorkerTask } from "../../../packages/generator/src/history/summarizeChange";
+import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 import { buildRepository, CHECKED_SCRIPT, COLLISION_SCRIPT, git, SCRIPT, SCRIPTED_CONFIG } from "./scripted-repository";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
@@ -226,9 +229,9 @@ function writeOver(folder: string, files: Record<string, string>, held: readonly
 async function generatedGraph(folder: string): Promise<Record<string, unknown>> {
   const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
   const quiet = (): undefined => undefined;
-  const result = await generateLiveDocs({ workspaceRoot: folder, config: configuration, keepAuthoredStaleDocs: false, logger: { info: quiet, warn: quiet, error: quiet } });
+  const result = await generateLiveDocs({ workspaceRoot: folder, config: configuration, logger: { info: quiet, warn: quiet, error: quiet } });
   expect(result.failed).toEqual([]);
-  const graph = JSON.parse(fs.readFileSync(path.join(folder, result.index!), "utf8")) as LiveDocGraph;
+  const graph = await readLiveDocGraph({ workspaceRoot: folder, config: configuration });
   return Object.fromEntries(Object.entries(graph.files).map(([file, doc]) => [file, { edges: doc.edges, outbound: doc.outbound, inbound: doc.inbound }]));
 }
 
@@ -482,10 +485,17 @@ describe("a file the generator cannot map", () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "unmapped-"));
     const config = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
     buildRepository(repository, [{ message: "A table", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/table.ts": "export const oldTable = [1];\n" } }]);
-    // The table's doc, committed as a person's workspace commits it.
+    // A pre-cutover Markdown doc for the table, committed as an older history commit could hold it.
     const quiet = (): undefined => undefined;
-    const generated = await generateLiveDocs({ workspaceRoot: repository, config: normalizeLiveDocumentationConfig(config), logger: { info: quiet, warn: quiet, error: quiet } });
+    const generated = await generateLiveDocs({ workspaceRoot: repository, config: normalizeLiveDocumentationConfig(config), storedFormPath: false, cache: false, logger: { info: quiet, warn: quiet, error: quiet } });
     expect(generated.failed).toEqual([]);
+    const decoded = await readScan(generated.storedFormBytes);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    const tableFile = decoded.value.files.find((file) => file.codePath === "src/table.ts")!;
+    const legacyDocPath = path.join(repository, ".mdmd", "layer-4", "src", "table.ts.mdmd.md");
+    fs.mkdirSync(path.dirname(legacyDocPath), { recursive: true });
+    fs.writeFileSync(legacyDocPath, renderStoredFileMarkdown(tableFile, decoded.value.head.location), "utf8");
     git(repository, ["add", "--all"]);
     git(repository, ["commit", "--quiet", "-m", "Its docs"], { GIT_AUTHOR_DATE: "2026-01-06T10:00:00+00:00", GIT_COMMITTER_DATE: "2026-01-06T10:00:00+00:00" });
     // The table nested beyond what a fresh process reads, renamed, and its doc not generated again.
@@ -509,24 +519,23 @@ describe("a file the generator cannot map", () => {
     }
   }, 120_000);
 
-  // The reason of a failure the disk gives names the path it failed on, which lies in the worker's own folder.
+  // The reason of a failure that names a path inside the worker's own folder has that folder scrubbed by `withoutTree`.
   it("reads the same in a summary made by any worker in any folder", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "unmapped-name-"));
     const config = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
-    // A name the disk holds, whose doc's name it does not (`<name>.mdmd.md` is longer than 255 bytes).
-    const long = `src/${"n".repeat(247)}.ts`;
-    const [commit] = buildRepository(repository, [{ message: "A long name", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, [long]: "export const x = 1;\n", "src/a.ts": "export const a = 1;\n" } }]);
+    const [commit] = buildRepository(repository, [{ message: "A bad file", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/bad.ts": "export const x = 1;\n", "src/a.ts": "export const a = 1;\n" } }]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
+    const runtime = pathToFileURL(path.join(repoRoot, "package.json")).href;
+    const pathFailure = `import { createRequire } from "node:module"; const promises = createRequire(${JSON.stringify(runtime)})("node:fs/promises"); const readFile = promises.readFile; promises.readFile = function (file, ...rest) { if (String(file).replace(/\\\\/g, "/").endsWith("src/bad.ts")) return Promise.reject(new Error(\`cannot read '\${String(file)}'\`)); return readFile.call(this, file, ...rest); };`;
     const made: string[] = [];
     for (const _worker of [0, 1]) {
       const task = workerTask(config, fs.mkdtempSync(path.join(privateTemporary, "cache-")), commit);
-      const worker = startRealWorker(store);
+      const worker = startRealWorker(store, [pathFailure]);
       try {
         const report = await worker.summarize(task);
         expect(report.published).toBe(true);
         const summary = readSummary(task);
-        expect(summary.unmapped?.map(([file]) => file)).toEqual([long]);
-        expect(summary.unmapped?.[0][1]).toMatch(/^ENAMETOOLONG/u);
+        expect(summary.unmapped).toEqual([["src/bad.ts", "cannot read 'src/bad.ts'"]]);
         made.push(summary.text);
       } finally {
         worker.end();

@@ -8,8 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-  LIVE_DOCUMENTATION_FILE_EXTENSION,
-  normalizeLiveDocumentationConfig
+  normalizeLiveDocumentationConfig,
+  STORED_FORM_FILENAME,
+  storedFormPath
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { analyzeSourceFile } from "@live-documentation/engine/live-docs/core";
 import { parseLiveDoc, UNSUPPORTED_NOTE } from "@live-documentation/engine/live-docs/document";
@@ -18,201 +19,32 @@ import { summarizeGraph } from "@live-documentation/engine/live-docs/history/sum
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
 import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
-import { NODE_OUTPUT_SINK } from "@live-documentation/engine/tooling/nodeOutputSink";
-import type { FileHost, FolderEntries, OutputSink } from "@live-documentation/engine/tooling/workspaceFiles";
+import type { FileHost, FolderEntries } from "@live-documentation/engine/tooling/workspaceFiles";
+import { graphOf, readScan } from "@live-documentation/stored-form";
 
 import { generateLiveDocs } from "./generator";
 import { runLiveDocs } from "./generatorCore";
+import { renderStoredFileMarkdown } from "./storedFormExport";
 
-describe("a source whose doc's path the disk cannot hold", () => {
-  // A name of 250 characters is a file the disk holds; its doc's name, eight characters longer, is not. Until
-  // 2026-11-20 the doc's removal after the failure read it, and that read's failure stopped the whole run.
-  it("is named as a file that could not be mapped, and the run goes on", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "generate-long-name-"));
-    try {
-      const long = `src/${"n".repeat(247)}.ts`;
-      await fs.mkdir(path.join(root, "src"), { recursive: true });
-      await fs.writeFile(path.join(root, long), "export const x = 1;\n");
-      await fs.writeFile(path.join(root, "src", "a.ts"), "export const a = 1;\n");
-      const quiet = (): undefined => undefined;
-      const result = await generateLiveDocs({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }), logger: { info: quiet, warn: quiet, error: quiet } });
-      expect(result.failed.map((failure) => failure.sourcePath)).toEqual([long]);
-      // On POSIX a >255-character filename component fails with ENAMETOOLONG; on Windows NTFS libuv maps
-      // CreateFileW's ERROR_INVALID_NAME to ENOENT (or EINVAL) when writing the Live Doc.
-      expect(result.failed[0].reason).toMatch(process.platform === "win32" ? /^(?:ENAMETOOLONG|ENOENT|EINVAL)/u : /^ENAMETOOLONG/u);
-      expect(result.files.map((file) => file.sourcePath)).toContain("src/a.ts");
-    } finally {
-      await fs.rm(root, { recursive: true, force: true });
-    }
-  });
-});
-
-describe("generateLiveDocs pruning", () => {
-  let workspaceRoot: string;
-
-  beforeEach(async () => {
-    workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-live-docs-"));
-    await fs.mkdir(path.join(workspaceRoot, "packages", "foo", "src"), { recursive: true });
-    await fs.writeFile(
-      path.join(workspaceRoot, "packages", "foo", "src", "index.ts"),
-      [
-        "export function example(): number {",
-        "  return 1;",
-        "}",
-        ""
-      ].join("\n"),
-      "utf8"
-    );
-  });
-
-  afterEach(async () => {
-    if (workspaceRoot) {
-      await fs.rm(workspaceRoot, { recursive: true, force: true });
-    }
-  });
-
-  it("prunes stale docs without authored content while preserving authored stubs", async () => {
-    const config = normalizeLiveDocumentationConfig({
-      ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-      glob: ["packages/foo/src/**/*.ts"]
-    });
-
-    const initialResult = await generateLiveDocs({
-      workspaceRoot,
-      config,
-      dryRun: false
-    });
-
-    expect(initialResult.deleted).toBe(0);
-    expect(initialResult.deletedFiles).toHaveLength(0);
-
-    const docRoot = path.join(
-      workspaceRoot,
-      DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
-      DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer
-    );
-    const orphanDocPath = path.join(
-      docRoot,
-      "packages",
-      "foo",
-      "src",
-      `orphan.ts${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-    );
-    const preserveDocPath = path.join(
-      docRoot,
-      "packages",
-      "foo",
-      "src",
-      `preserve.ts${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-    );
-
-    await fs.mkdir(path.dirname(orphanDocPath), { recursive: true });
-
-    const orphanDoc = [
-      "# `packages/foo/src/orphan.ts`",
-      "",
-      "## Metadata",
-      "- Layer: 4",
-      "- Archetype: implementation",
-      "- Code Path: `packages/foo/src/orphan.ts`",
-      "",
-      "## Authored",
-      "### Purpose",
-      "_Pending authored purpose_",
-      "",
-      "### Notes",
-      "_Pending notes_",
-      "",
-      "## Generated",
-      "<!-- LIVE-DOC:BEGIN Public Symbols -->",
-      "### Public Symbols",
-      "_No public symbols detected_",
-      "<!-- LIVE-DOC:END Public Symbols -->",
-      "",
-      "<!-- LIVE-DOC:BEGIN Dependencies -->",
-      "### Dependencies",
-      "_No dependencies documented yet_",
-      "<!-- LIVE-DOC:END Dependencies -->",
-      ""
-    ].join("\n");
-
-    const authoredDoc = [
-      "# `packages/foo/src/preserve.ts`",
-      "",
-      "## Metadata",
-      "- Layer: 4",
-      "- Archetype: implementation",
-      "- Code Path: `packages/foo/src/preserve.ts`",
-      "",
-      "## Authored",
-      "### Purpose",
-      "Meaningful purpose text",
-      "",
-      "### Notes",
-      "Meaningful notes",
-      "",
-      "## Generated",
-      "<!-- LIVE-DOC:BEGIN Public Symbols -->",
-      "### Public Symbols",
-      "_No public symbols detected_",
-      "<!-- LIVE-DOC:END Public Symbols -->",
-      "",
-      "<!-- LIVE-DOC:BEGIN Dependencies -->",
-      "### Dependencies",
-      "_No dependencies documented yet_",
-      "<!-- LIVE-DOC:END Dependencies -->",
-      ""
-    ].join("\n");
-
-    await fs.writeFile(orphanDocPath, orphanDoc, "utf8");
-    await fs.writeFile(preserveDocPath, authoredDoc, "utf8");
-
-    const infoMessages: string[] = [];
-    const warnMessages: string[] = [];
-
-    const result = await generateLiveDocs({
-      workspaceRoot,
-      config,
-      dryRun: false,
-      logger: {
-        info: (message) => infoMessages.push(message),
-        warn: (message) => warnMessages.push(message),
-        error: (message) => {
-          throw new Error(message);
-        }
-      }
-    });
-
-    expect(result.deleted).toBe(1);
-    const expectedRoot = path.join(
-      DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
-      DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
-      "packages",
-      "foo",
-      "src"
-    );
-    expect(result.deletedFiles).toContain(
-      `${expectedRoot}/orphan.ts${LIVE_DOCUMENTATION_FILE_EXTENSION}`.replace(/\\/g, "/")
-    );
-    expect(result.deletedFiles).not.toContain(
-      `${expectedRoot}/preserve.ts${LIVE_DOCUMENTATION_FILE_EXTENSION}`.replace(/\\/g, "/")
-    );
-
-    await expect(fs.stat(orphanDocPath)).rejects.toThrowError();
-    await expect(fs.stat(preserveDocPath)).resolves.toBeDefined();
-
-    expect(infoMessages.some((message) => message.includes("authored content detected"))).toBe(true);
-    expect(infoMessages.some((message) => message.includes("Deleted stale Live Doc"))).toBe(true);
-  });
-});
+/** Decodes stored-form `.fpk` bytes and renders canonical Markdown per file path. */
+async function decodeRenderedDocs(bytes: Uint8Array): Promise<Map<string, string>> {
+  const parsed = await readScan(bytes);
+  if (!parsed.ok) {
+    throw new Error(`readScan failed: ${parsed.reason}`);
+  }
+  const docs = new Map<string, string>();
+  for (const file of parsed.value.files) {
+    docs.set(file.codePath, renderStoredFileMarkdown(file, parsed.value.head.location));
+  }
+  return docs;
+}
 
 describe("generateLiveDocs and files no reader handles", () => {
   let workspaceRoot: string;
   const silent = { info: () => undefined, warn: () => undefined, error: (message: string) => { throw new Error(message); } };
-  const docOf = (source: string): string =>
-    path.join(workspaceRoot, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer, `${source}${LIVE_DOCUMENTATION_FILE_EXTENSION}`);
-  const notesOf = async (source: string): Promise<string> => {
-    const text = await fs.readFile(docOf(source), "utf8");
+  const notesOf = (docs: Map<string, string>, source: string): string => {
+    const text = docs.get(source);
+    if (text === undefined) throw new Error(`Missing rendered doc for ${source}`);
     return text.slice(text.indexOf("### Notes"), text.indexOf("## Generated"));
   };
 
@@ -242,67 +74,47 @@ describe("generateLiveDocs and files no reader handles", () => {
   });
 
   it("starts the doc of a file no reader handles with a note in its authored block, and leaves the generated regions to what was found", async () => {
-    await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
+    const result = await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
+    const docs = await decodeRenderedDocs(result.storedFormBytes);
 
     for (const unread of [".github/workflows/ci.yml", "Makefile"]) {
-      expect(await notesOf(unread), unread).toContain(UNSUPPORTED_NOTE);
-      const generated = (await fs.readFile(docOf(unread), "utf8")).split("## Generated")[1];
+      expect(notesOf(docs, unread), unread).toContain(UNSUPPORTED_NOTE);
+      const generated = docs.get(unread)!.split("## Generated")[1];
       expect(generated, unread).not.toContain("reader");
       expect(generated, unread).toContain("_No public symbols detected_");
     }
     for (const read of ["src/index.ts", "logo.png", "README.md"]) {
-      expect(await notesOf(read), read).toContain("_Pending notes_");
-      expect(await notesOf(read), read).not.toContain(UNSUPPORTED_NOTE);
+      expect(notesOf(docs, read), read).toContain("_Pending notes_");
+      expect(notesOf(docs, read), read).not.toContain(UNSUPPORTED_NOTE);
     }
-    expect(parseLiveDoc(await fs.readFile(docOf("README.md"), "utf8")).archetype).toBe("document");
-    await expect(fs.stat(docOf("LICENSE"))).rejects.toThrowError();
+    expect(parseLiveDoc(docs.get("README.md")!).archetype).toBe("document");
+    expect(docs.has("LICENSE")).toBe(false);
   });
 
   it("says in the archetype which files no reader read: a kind none handles, and a file its kind's reader found none of its own", async () => {
-    await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
-    const archetypeOf = async (file: string): Promise<string | undefined> => parseLiveDoc(await fs.readFile(docOf(file), "utf8")).archetype;
-    expect(await archetypeOf(".github/workflows/ci.yml")).toBe("unsupported");
-    expect(await archetypeOf("Makefile")).toBe("unsupported");
-    expect(await archetypeOf("Service/Contracts.xsd")).toBe("unsupported");
-    expect(await notesOf("Service/Contracts.xsd")).toContain(UNSUPPORTED_NOTE);
-    expect(await archetypeOf("Data/Orders.xsd")).toBe("implementation");
-    expect(await archetypeOf("src/index.ts")).toBe("implementation");
-    expect(await archetypeOf("logo.png")).toBe("asset");
+    const config = normalizeLiveDocumentationConfig();
+    const result = await generateLiveDocs({ workspaceRoot, config, logger: silent });
+    const docs = await decodeRenderedDocs(result.storedFormBytes);
+    const graph = await readLiveDocGraph({ workspaceRoot, config });
+    const archetypeOf = (file: string): string | undefined => graph.files[file]?.archetype;
+    expect(archetypeOf(".github/workflows/ci.yml")).toBe("unsupported");
+    expect(archetypeOf("Makefile")).toBe("unsupported");
+    expect(archetypeOf("Service/Contracts.xsd")).toBe("unsupported");
+    expect(notesOf(docs, "Service/Contracts.xsd")).toContain(UNSUPPORTED_NOTE);
+    expect(archetypeOf("Data/Orders.xsd")).toBe("implementation");
+    expect(archetypeOf("src/index.ts")).toBe("implementation");
+    expect(archetypeOf("logo.png")).toBe("asset");
   });
 
   it("classifies a file its reader read none of as unsupported with unreadWhole, without the no-reader authored note", async () => {
-    await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
-    const doc = await fs.readFile(docOf("settings/broken.json"), "utf8");
+    const result = await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
+    const docs = await decodeRenderedDocs(result.storedFormBytes);
+    const doc = docs.get("settings/broken.json")!;
     expect(doc).toContain("- Archetype: unsupported\n");
     expect(doc).toContain("- Unread Lines: 1-3 (the whole file)\n");
-    expect(await notesOf("settings/broken.json")).toContain("_Pending notes_");
-    expect(await notesOf("settings/broken.json")).not.toContain(UNSUPPORTED_NOTE);
+    expect(notesOf(docs, "settings/broken.json")).toContain("_Pending notes_");
+    expect(notesOf(docs, "settings/broken.json")).not.toContain(UNSUPPORTED_NOTE);
     expect(parseLiveDoc(doc)).toMatchObject({ archetype: "unsupported", unreadLines: [{ from: 1, to: 3 }], unreadWhole: true });
-  });
-
-  it("writes the note once, so that what an author makes of it stays", async () => {
-    const config = normalizeLiveDocumentationConfig();
-    await generateLiveDocs({ workspaceRoot, config, logger: silent });
-    const doc = docOf("Makefile");
-    const authored = (await fs.readFile(doc, "utf8")).replace(UNSUPPORTED_NOTE, "- Builds and tests the project; a reader for make would draw its wires.");
-    await fs.writeFile(doc, authored, "utf8");
-
-    await generateLiveDocs({ workspaceRoot, config, logger: silent });
-
-    const notes = await notesOf("Makefile");
-    expect(notes).toContain("a reader for make would draw its wires");
-    expect(notes).not.toContain(UNSUPPORTED_NOTE);
-  });
-
-  it("prunes a doc that holds nothing but the note once its file is gone, as it prunes the pending placeholders", async () => {
-    const config = normalizeLiveDocumentationConfig();
-    await generateLiveDocs({ workspaceRoot, config, logger: silent });
-    await fs.rm(path.join(workspaceRoot, "Makefile"));
-
-    const result = await generateLiveDocs({ workspaceRoot, config, logger: silent });
-
-    expect(result.deletedFiles).toEqual([`${DEFAULT_LIVE_DOCUMENTATION_CONFIG.root}/${DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer}/Makefile${LIVE_DOCUMENTATION_FILE_EXTENSION}`]);
-    await expect(fs.stat(docOf("Makefile"))).rejects.toThrowError();
   });
 });
 
@@ -322,8 +134,9 @@ describe("generateLiveDocs and nested scans", () => {
     await fs.rm(workspaceRoot, { recursive: true, force: true });
   });
 
-  it("warns when a scan lies inside the folder being scanned, by its docs root or its configuration file", async () => {
-    await fs.mkdir(path.join(workspaceRoot, "packages", "foo", DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer), { recursive: true });
+  it("warns when a scan lies inside the folder being scanned, by its stored-form scan or its configuration file", async () => {
+    await fs.mkdir(path.join(workspaceRoot, "packages", "foo", DEFAULT_LIVE_DOCUMENTATION_CONFIG.root), { recursive: true });
+    await fs.writeFile(path.join(workspaceRoot, "packages", "foo", DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, STORED_FORM_FILENAME), new Uint8Array());
     await fs.mkdir(path.join(workspaceRoot, "packages", "bar"), { recursive: true });
     await fs.writeFile(path.join(workspaceRoot, "packages", "bar", ".live-docs.config.json"), "{}\n", "utf8");
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["packages/foo/src/**/*.ts"] });
@@ -331,22 +144,26 @@ describe("generateLiveDocs and nested scans", () => {
     await generateLiveDocs({ workspaceRoot, config, logger });
 
     expect(warnings).toEqual([
-      "A scan lies inside this folder at packages/bar. This folder's docs are written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder.",
-      "A scan lies inside this folder at packages/foo. This folder's docs are written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder."
+      "A scan lies inside this folder at packages/bar. This folder's scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder.",
+      "A scan lies inside this folder at packages/foo. This folder's scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder."
     ]);
-    // The warning says the docs are written, and they are.
-    expect(await fs.readdir(path.join(workspaceRoot, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer, "packages", "foo", "src"))).toEqual(["index.ts.md"]);
+    // The warning says the scan is written, and it is.
+    const graph = await readLiveDocGraph({ workspaceRoot, config });
+    expect(Object.keys(graph.files)).toEqual(["packages/foo/src/index.ts"]);
   });
 
   it("warns when the folder being scanned lies inside a scan", async () => {
-    await fs.mkdir(path.join(workspaceRoot, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer), { recursive: true });
+    await fs.mkdir(path.join(workspaceRoot, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root), { recursive: true });
+    await fs.writeFile(path.join(workspaceRoot, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, STORED_FORM_FILENAME), new Uint8Array());
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"] });
+    const innerWorkspace = path.join(workspaceRoot, "packages", "foo");
 
-    await generateLiveDocs({ workspaceRoot: path.join(workspaceRoot, "packages", "foo"), config, logger });
+    await generateLiveDocs({ workspaceRoot: innerWorkspace, config, logger });
 
-    expect(warnings).toEqual([`This folder lies inside the scan at ${workspaceRoot}. Its docs are written all the same, but a scan never lies inside another: a board that names both reads only the scan at ${workspaceRoot}.`]);
-    // The warning says the docs are written, and they are.
-    expect(await fs.readdir(path.join(workspaceRoot, "packages", "foo", DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer, "src"))).toEqual(["index.ts.md"]);
+    expect(warnings).toEqual([`This folder lies inside the scan at ${workspaceRoot}. Its scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan at ${workspaceRoot}.`]);
+    // The warning says the scan is written, and it is.
+    const graph = await readLiveDocGraph({ workspaceRoot: innerWorkspace, config });
+    expect(Object.keys(graph.files)).toEqual(["src/index.ts"]);
   });
 
   it("hands its warning to the documents' walk as to the files', for a nested repository whose git refuses", async () => {
@@ -382,7 +199,7 @@ describe("generateLiveDocs and nested scans", () => {
 
     await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["packages/foo/src/**/*.ts"] }), logger });
     expect(warnings).toEqual([
-      "A scan lies inside this folder at packages/bar. This folder's docs are written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder."
+      "A scan lies inside this folder at packages/bar. This folder's scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder."
     ]);
 
     warnings.length = 0;
@@ -392,7 +209,7 @@ describe("generateLiveDocs and nested scans", () => {
 });
 
 describe("generateLiveDocs changed files", () => {
-  it("uses the whole workspace for links and entries while writing only the changed source", async () => {
+  it("uses the whole workspace for links and entries while mapping only the changed source", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-changed-"));
     const runGit = (...args: string[]) => execFileSync("git", args, { cwd: workspaceRoot });
     const config = normalizeLiveDocumentationConfig({
@@ -402,7 +219,6 @@ describe("generateLiveDocs changed files", () => {
     const app = path.join(workspaceRoot, "src", "app.ts");
     const model = path.join(workspaceRoot, "src", "model.ts");
     const other = path.join(workspaceRoot, "src", "other.ts");
-    const doc = path.join(workspaceRoot, config.root, config.baseLayer, `src/app.ts${config.extension}`);
 
     try {
       await fs.mkdir(path.dirname(app), { recursive: true });
@@ -413,11 +229,12 @@ describe("generateLiveDocs changed files", () => {
       runGit("init", "-q");
       runGit("add", "src", "package.json");
       runGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial");
-      await generateLiveDocs({ workspaceRoot, config, now: () => new Date("2026-01-01T00:00:00.000Z") });
+      await generateLiveDocs({ workspaceRoot, config });
 
       await fs.writeFile(app, "import type { Item } from './model';\nexport function start(value: Item): Item { return value; }\nimport './other';\n");
-      const changed = await generateLiveDocs({ workspaceRoot, config, changedOnly: true, now: () => new Date("2026-01-02T00:00:00.000Z") });
-      const changedDoc = await fs.readFile(doc, "utf8");
+      const changed = await generateLiveDocs({ workspaceRoot, config, changedOnly: true });
+      const changedDocs = await decodeRenderedDocs(changed.storedFormBytes);
+      const changedDoc = changedDocs.get("src/app.ts")!;
 
       expect(changed.processed).toBe(1);
       expect(changed.files.map((file) => file.sourcePath)).toEqual(["src/app.ts"]);
@@ -425,8 +242,9 @@ describe("generateLiveDocs changed files", () => {
       expect(changedDoc).toContain("Returns: [`Item`](./model.ts.md#symbol-item)");
       expect(changedDoc).toContain("Entry:");
 
-      await generateLiveDocs({ workspaceRoot, config, now: () => new Date("2026-01-02T00:00:00.000Z") });
-      expect(await fs.readFile(doc, "utf8")).toBe(changedDoc);
+      const full = await generateLiveDocs({ workspaceRoot, config });
+      const fullDocs = await decodeRenderedDocs(full.storedFormBytes);
+      expect(fullDocs.get("src/app.ts")).toBe(changedDoc);
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
@@ -438,8 +256,6 @@ describe("generateLiveDocs changed files", () => {
     const runGit = (...args: string[]) => execFileSync("git", args, { cwd: repositoryRoot });
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"] });
     const app = path.join(workspaceRoot, "src", "app.ts");
-    const doc = path.join(workspaceRoot, config.root, config.baseLayer, `src/app.ts${config.extension}`);
-    const now = () => new Date("2026-01-01T00:00:00.000Z");
 
     try {
       await fs.mkdir(path.dirname(app), { recursive: true });
@@ -449,73 +265,60 @@ describe("generateLiveDocs changed files", () => {
       runGit("init", "-q");
       runGit("-c", "core.autocrlf=false", "add", "project/src", "outside.ts");
       runGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial");
-      await generateLiveDocs({ workspaceRoot, config, now });
+      await generateLiveDocs({ workspaceRoot, config });
 
       await fs.writeFile(path.join(repositoryRoot, "outside.ts"), "export const outside = 2;\n");
-      expect((await generateLiveDocs({ workspaceRoot, config, changedOnly: true, now })).processed).toBe(0);
+      expect((await generateLiveDocs({ workspaceRoot, config, changedOnly: true })).processed).toBe(0);
 
       await fs.writeFile(app, "import type { Item } from './model';\nexport function use(value: Item): Item { return value; }\nimport './model';\n");
-      const changed = await generateLiveDocs({ workspaceRoot, config, changedOnly: true, now });
-      const changedDoc = await fs.readFile(doc, "utf8");
+      const changed = await generateLiveDocs({ workspaceRoot, config, changedOnly: true });
+      const changedDocs = await decodeRenderedDocs(changed.storedFormBytes);
+      const changedDoc = changedDocs.get("src/app.ts")!;
       expect(changed.files.map((file) => file.sourcePath)).toEqual(["src/app.ts"]);
       expect(changedDoc).toContain("Returns: [`Item`](./model.ts.md#symbol-item)");
-      await generateLiveDocs({ workspaceRoot, config, now });
-      expect(await fs.readFile(doc, "utf8")).toBe(changedDoc);
+      const full = await generateLiveDocs({ workspaceRoot, config });
+      const fullDocs = await decodeRenderedDocs(full.storedFormBytes);
+      expect(fullDocs.get("src/app.ts")).toBe(changedDoc);
     } finally {
       await fs.rm(repositoryRoot, { recursive: true, force: true });
     }
   }, 30_000);
 
-  it("prunes changed deletions and rename origins while preserving authored stale docs", async () => {
+  it("maps renamed files in changed-only mode and excludes deleted files on full regeneration", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-changed-removal-"));
     const runGit = (...args: string[]) => execFileSync("git", args, { cwd: workspaceRoot });
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"] });
-    const docPath = (source: string) => path.join(workspaceRoot, config.root, config.baseLayer, `${source}${config.extension}`);
-    const now = () => new Date("2026-01-01T00:00:00.000Z");
 
     try {
       await fs.mkdir(path.join(workspaceRoot, "src"));
       await fs.writeFile(path.join(workspaceRoot, "src", "old name.ts"), "export const one = 1;\n");
       await fs.writeFile(path.join(workspaceRoot, "src", "deleted.ts"), "export const two = 2;\n");
-      await fs.writeFile(path.join(workspaceRoot, "src", "authored.ts"), "export const retained = 4;\n");
       await fs.writeFile(path.join(workspaceRoot, "src", "untouched.ts"), "export const three = 3;\n");
       runGit("init", "-q");
       runGit("add", "src");
       runGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial");
-      await generateLiveDocs({ workspaceRoot, config, now });
+      await generateLiveDocs({ workspaceRoot, config });
 
-      const untouchedBefore = await fs.readFile(docPath("src/untouched.ts"), "utf8");
-      await fs.writeFile(docPath("src/authored.ts"), (await fs.readFile(docPath("src/authored.ts"), "utf8")).replace("_Pending authored purpose_", "A manually retained explanation."));
-      expect((await generateLiveDocs({ workspaceRoot, config, changedOnly: true, now })).processed).toBe(0);
+      expect((await generateLiveDocs({ workspaceRoot, config, changedOnly: true })).processed).toBe(0);
       runGit("mv", "src/old name.ts", "src/new name.ts");
       await fs.rm(path.join(workspaceRoot, "src", "deleted.ts"));
-      await fs.rm(path.join(workspaceRoot, "src", "authored.ts"));
-      const changed = await generateLiveDocs({ workspaceRoot, config, changedOnly: true, now });
-      const changedIndex = await fs.readFile(path.join(workspaceRoot, config.root, "index.json"), "utf8");
 
+      const changed = await generateLiveDocs({ workspaceRoot, config, changedOnly: true });
       expect(changed.files.map((file) => file.sourcePath)).toEqual(["src/new name.ts"]);
-      expect(changed.deletedFiles).toContain(`${config.root}/${config.baseLayer}/src/old name.ts${config.extension}`);
-      expect(changed.deletedFiles).toContain(`${config.root}/${config.baseLayer}/src/deleted.ts${config.extension}`);
-      expect(changed.deletedFiles).not.toContain(`${config.root}/${config.baseLayer}/src/authored.ts${config.extension}`);
-      await expect(fs.stat(docPath("src/old name.ts"))).rejects.toThrow();
-      await expect(fs.stat(docPath("src/deleted.ts"))).rejects.toThrow();
-      await expect(fs.stat(docPath("src/authored.ts"))).resolves.toBeDefined();
-      expect(await fs.readFile(docPath("src/untouched.ts"), "utf8")).toBe(untouchedBefore);
 
-      await generateLiveDocs({ workspaceRoot, config, now });
-      expect(await fs.readFile(path.join(workspaceRoot, config.root, "index.json"), "utf8")).toBe(changedIndex);
-
+      await generateLiveDocs({ workspaceRoot, config });
+      const graph = await readLiveDocGraph({ workspaceRoot, config });
+      expect(Object.keys(graph.files).sort()).toEqual(["src/new name.ts", "src/untouched.ts"]);
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
   }, 30_000);
 
-  it("prunes the last source when a changed workspace has no remaining source files", async () => {
+  it("emits an empty scan when a changed workspace has no remaining source files", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-changed-empty-"));
     const runGit = (...args: string[]) => execFileSync("git", args, { cwd: workspaceRoot });
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"] });
     const source = path.join(workspaceRoot, "src", "only.ts");
-    const doc = path.join(workspaceRoot, config.root, config.baseLayer, `src/only.ts${config.extension}`);
 
     try {
       await fs.mkdir(path.dirname(source));
@@ -524,20 +327,16 @@ describe("generateLiveDocs changed files", () => {
       runGit("add", "src");
       runGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial");
       await generateLiveDocs({ workspaceRoot, config });
-      await expect(fs.stat(doc)).resolves.toBeDefined();
+      expect(Object.keys((await readLiveDocGraph({ workspaceRoot, config })).files)).toEqual(["src/only.ts"]);
 
       await fs.rm(source);
       const changed = await generateLiveDocs({ workspaceRoot, config, changedOnly: true });
       expect(changed.processed).toBe(0);
-      expect(changed.deletedFiles).toEqual([`${config.root}/${config.baseLayer}/src/only.ts${config.extension}`]);
-      await expect(fs.stat(doc)).rejects.toThrow();
-      const index = JSON.parse(await fs.readFile(path.join(workspaceRoot, config.root, "index.json"), "utf8")) as { files: Record<string, unknown> };
-      expect(index.files).toEqual({});
+      expect((await readLiveDocGraph({ workspaceRoot, config })).files).toEqual({});
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
   }, 30_000);
-
 });
 
 describe("generateLiveDocs included files", () => {
@@ -545,8 +344,6 @@ describe("generateLiveDocs included files", () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-included-context-"));
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"] });
     const app = path.join(workspaceRoot, "src", "app.ts");
-    const doc = path.join(workspaceRoot, config.root, config.baseLayer, `src/app.ts${config.extension}`);
-    const now = () => new Date("2026-01-01T00:00:00.000Z");
 
     try {
       await fs.mkdir(path.dirname(app));
@@ -555,27 +352,26 @@ describe("generateLiveDocs included files", () => {
       const source = "import type { Item } from './model';\nexport function use(value: Item): Item { return value; }\n";
       await fs.writeFile(app, source);
       await fs.writeFile(path.join(workspaceRoot, "src", "model.ts"), "export interface Item { id: string }\n");
-      await generateLiveDocs({ workspaceRoot, config, now });
+      await generateLiveDocs({ workspaceRoot, config });
 
       await fs.writeFile(app, `${source}export const extra = true;\n`);
-      const included = await generateLiveDocs({ workspaceRoot, config, include: ["src/app.ts"], now });
-      const includedDoc = await fs.readFile(doc, "utf8");
+      const included = await generateLiveDocs({ workspaceRoot, config, include: ["src/app.ts"] });
+      const includedDoc = (await decodeRenderedDocs(included.storedFormBytes)).get("src/app.ts")!;
       expect(included.processed).toBe(1);
       expect(includedDoc).toContain("model.ts");
-      await generateLiveDocs({ workspaceRoot, config, now });
-      expect(await fs.readFile(doc, "utf8")).toBe(includedDoc);
+
+      const full = await generateLiveDocs({ workspaceRoot, config });
+      expect((await decodeRenderedDocs(full.storedFormBytes)).get("src/app.ts")).toBe(includedDoc);
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
   });
 
-  it("renders an explicitly included source outside the configured globs with workspace links", async () => {
+  it("maps an explicitly included source outside the configured globs with workspace links", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generate-included-outside-glob-"));
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"] });
     const provider = path.join(workspaceRoot, "src", "model.ts");
     const tool = path.join(workspaceRoot, "tools", "tool.ts");
-    const toolDoc = path.join(workspaceRoot, config.root, config.baseLayer, `tools/tool.ts${config.extension}`);
-    const providerDoc = path.join(workspaceRoot, config.root, config.baseLayer, `src/model.ts${config.extension}`);
 
     try {
       await fs.mkdir(path.dirname(provider));
@@ -585,8 +381,9 @@ describe("generateLiveDocs included files", () => {
 
       const included = await generateLiveDocs({ workspaceRoot, config, include: ["tools/tool.ts"] });
       expect(included.files.map((file) => file.sourcePath)).toEqual(["tools/tool.ts"]);
-      expect(await fs.readFile(toolDoc, "utf8")).toContain("Returns: [`Item`](../src/model.ts.md#symbol-item)");
-      await expect(fs.stat(providerDoc)).rejects.toThrow();
+      const docs = await decodeRenderedDocs(included.storedFormBytes);
+      expect(docs.get("tools/tool.ts")).toContain("Returns: [`Item`](../src/model.ts.md#symbol-item)");
+      expect(docs.has("src/model.ts")).toBe(false);
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
@@ -594,44 +391,41 @@ describe("generateLiveDocs included files", () => {
 });
 
 describe("full generation resolves current provider and manifest facts", () => {
-  it("keeps full docs and graph current when a provider appears and a manifest retargets", async () => {
+  it("keeps full scan and graph current when a provider appears and a manifest retargets", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "script-facts-full-"));
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts", "package.json"] });
     const app = path.join(workspaceRoot, "src", "app.ts");
     const model = path.join(workspaceRoot, "src", "model.ts");
     const manifest = path.join(workspaceRoot, "package.json");
-    const doc = (source: string) => path.join(workspaceRoot, config.root, config.baseLayer, `${source}${config.extension}`);
-    const graphPath = path.join(workspaceRoot, config.root, "index.json");
-    const now = () => new Date("2026-01-01T00:00:00.000Z");
     try {
       await fs.mkdir(path.dirname(app));
       await fs.writeFile(app, "import type { Item } from './model';\nexport function start(value: Item): Item { return value; }\n");
       await fs.writeFile(manifest, JSON.stringify({ name: "sample", main: "src/app.ts" }));
-      await generateLiveDocs({ workspaceRoot, config, now });
-      const before = await fs.readFile(doc("src/app.ts"), "utf8");
+      const first = await generateLiveDocs({ workspaceRoot, config });
+      const before = (await decodeRenderedDocs(first.storedFormBytes)).get("src/app.ts")!;
       expect(before).toContain("Entry:");
       expect(before).not.toContain("./model.ts.md#symbol-item");
-      await fs.writeFile(doc("src/app.ts"), before.replace("_Pending authored purpose_", "The app's authored purpose."));
 
       await fs.writeFile(model, "export interface Item { id: string }\n");
       await fs.writeFile(manifest, JSON.stringify({ name: "sample", main: "src/model.ts" }));
-      await generateLiveDocs({ workspaceRoot, config, now });
-      const appWithProvider = await fs.readFile(doc("src/app.ts"), "utf8");
-      const modelWithEntry = await fs.readFile(doc("src/model.ts"), "utf8");
-      expect(appWithProvider).toContain("The app's authored purpose.");
+      const second = await generateLiveDocs({ workspaceRoot, config });
+      const secondDocs = await decodeRenderedDocs(second.storedFormBytes);
+      const appWithProvider = secondDocs.get("src/app.ts")!;
+      const modelWithEntry = secondDocs.get("src/model.ts")!;
       expect(appWithProvider).toContain("Returns: [`Item`](./model.ts.md#symbol-item)");
       expect(appWithProvider).not.toContain("Entry:");
       expect(modelWithEntry).toContain("Entry:");
-      const graph = JSON.parse(await fs.readFile(graphPath, "utf8")) as { files: Record<string, { outbound: string[] }> };
+      const graph = await readLiveDocGraph({ workspaceRoot, config });
       expect(graph.files["src/app.ts"].outbound).toContain("src/model.ts");
 
       await fs.writeFile(model, "export interface Replacement { id: string }\n");
-      await generateLiveDocs({ workspaceRoot, config, now });
-      const appWithoutType = await fs.readFile(doc("src/app.ts"), "utf8");
+      const third = await generateLiveDocs({ workspaceRoot, config });
+      const appWithoutType = (await decodeRenderedDocs(third.storedFormBytes)).get("src/app.ts")!;
       expect(appWithoutType).not.toContain("./model.ts.md#symbol-item");
-      const stable = [appWithoutType, await fs.readFile(doc("src/model.ts"), "utf8"), await fs.readFile(graphPath, "utf8")];
-      expect((await generateLiveDocs({ workspaceRoot, config, now })).written).toBe(0);
-      expect([await fs.readFile(doc("src/app.ts"), "utf8"), await fs.readFile(doc("src/model.ts"), "utf8"), await fs.readFile(graphPath, "utf8")]).toEqual(stable);
+
+      const fourth = await generateLiveDocs({ workspaceRoot, config });
+      expect(fourth.storedFormBytes).toEqual(third.storedFormBytes);
+      expect(await fs.readFile(storedFormPath(workspaceRoot, config))).toEqual(Buffer.from(third.storedFormBytes));
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
@@ -641,7 +435,6 @@ describe("full generation resolves current provider and manifest facts", () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "generator-target-anchors-"));
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"] });
     const source = (name: string) => path.join(workspaceRoot, "src", name);
-    const doc = (name: string) => path.join(workspaceRoot, config.root, config.baseLayer, `src/${name}${config.extension}`);
     try {
       await fs.mkdir(path.join(workspaceRoot, "src"));
       await fs.writeFile(source("model.ts"), "export interface Item { id: string }\nexport interface Widget { id: string }\nexport const Widget = 1;\nexport default class DefaultThing {}\n");
@@ -664,13 +457,14 @@ describe("full generation resolves current provider and manifest facts", () => {
         ""
       ].join("\n"));
 
-      await generateLiveDocs({ workspaceRoot, config });
-      const consumer = await fs.readFile(doc("consumer.ts"), "utf8");
-      const star = await fs.readFile(doc("star.ts"), "utf8");
-      const namespace = await fs.readFile(doc("namespace.ts"), "utf8");
-      const outer = await fs.readFile(doc("outer.ts"), "utf8");
-      const model = await fs.readFile(doc("model.ts"), "utf8");
-      const cycle = await fs.readFile(doc("cycle-a.ts"), "utf8");
+      const result = await generateLiveDocs({ workspaceRoot, config });
+      const docs = await decodeRenderedDocs(result.storedFormBytes);
+      const consumer = docs.get("src/consumer.ts")!;
+      const star = docs.get("src/star.ts")!;
+      const namespace = docs.get("src/namespace.ts")!;
+      const outer = docs.get("src/outer.ts")!;
+      const model = docs.get("src/model.ts")!;
+      const cycle = docs.get("src/cycle-a.ts")!;
       expect(star).toContain("#### `Item` {#symbol-item}");
       expect(star).toContain("#### `Widget` {#symbol-widget}");
       expect(star).toContain("./model.ts.md#symbol-widget-interface");
@@ -706,8 +500,6 @@ describe("generateLiveDocs DOM targets", () => {
       glob: ["src/**/*.ts", "*.html"],
       exclude: ["excluded.html"]
     });
-    const appDoc = path.join(workspaceRoot, config.root, config.baseLayer, `src/app.ts${config.extension}`);
-    const now = () => new Date("2026-01-01T00:00:00.000Z");
 
     try {
       await fs.mkdir(path.join(workspaceRoot, "src"));
@@ -723,9 +515,9 @@ describe("generateLiveDocs DOM targets", () => {
       const standalone = await analyzeSourceFile(path.join(workspaceRoot, "src", "app.ts"), workspaceRoot);
       expect(standalone.dependencies.map((entry) => entry.resolvedPath).sort()).toEqual(["excluded.html", "ignored.html", "visible.html"]);
 
-      await generateLiveDocs({ workspaceRoot, config, now });
-      const before = await fs.readFile(appDoc, "utf8");
-      const graph = JSON.parse(await fs.readFile(path.join(workspaceRoot, config.root, "index.json"), "utf8")) as { files: Record<string, unknown> };
+      const first = await generateLiveDocs({ workspaceRoot, config });
+      const before = (await decodeRenderedDocs(first.storedFormBytes)).get("src/app.ts")!;
+      const graph = await readLiveDocGraph({ workspaceRoot, config });
       expect(Object.keys(graph.files)).toEqual(["src/app.ts", "visible.html"]);
       expect(before).toContain("visible.html");
       expect(before).not.toContain("ignored.html");
@@ -733,8 +525,8 @@ describe("generateLiveDocs DOM targets", () => {
 
       await fs.writeFile(path.join(workspaceRoot, "ignored.html"), '<main id="different"></main>\n');
       expect(runGit("status", "--porcelain")).toBe("");
-      await generateLiveDocs({ workspaceRoot, config, now });
-      expect(await fs.readFile(appDoc, "utf8")).toBe(before);
+      const second = await generateLiveDocs({ workspaceRoot, config });
+      expect(second.storedFormBytes).toEqual(first.storedFormBytes);
     } finally {
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
@@ -771,8 +563,6 @@ describe("generateLiveDocs changed-file status errors", () => {
 
 describe("generateLiveDocs and the documents that cite a file", () => {
   let workspaceRoot: string;
-  const docsRoot = (): string => path.join(workspaceRoot, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer);
-  const readDoc = (source: string): Promise<string> => fs.readFile(path.join(docsRoot(), `${source}${LIVE_DOCUMENTATION_FILE_EXTENSION}`), "utf8");
   const CITED_BY = /<!-- LIVE-DOC:BEGIN Cited By -->\n### Cited By\n([\s\S]*?)<!-- LIVE-DOC:END Cited By -->/u;
 
   beforeEach(async () => {
@@ -798,29 +588,31 @@ describe("generateLiveDocs and the documents that cite a file", () => {
 
   it("writes a Cited By section on each file a document links to, by its path or its doc's, outside fenced code and the bundle exclusions, and on no other", async () => {
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"], bundleExclude: ["docs/archive/**"] });
-    await generateLiveDocs({ workspaceRoot, config, dryRun: false });
+    const result = await generateLiveDocs({ workspaceRoot, config, dryRun: false });
+    const docs = await decodeRenderedDocs(result.storedFormBytes);
 
-    expect(CITED_BY.exec(await readDoc("src/model.ts"))?.[1]).toBe("- [`README.md`](../../../README.md)\n");
-    expect(CITED_BY.exec(await readDoc("src/app.ts"))?.[1]).toBe("- [`README.md`](../../../README.md)\n- [`docs/notes.md`](../../../docs/notes.md)\n");
-    const index = JSON.parse(await fs.readFile(path.join(workspaceRoot, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, "index.json"), "utf8")) as { files: Record<string, { citedBy?: unknown }> };
-    expect(index.files["src/app.ts"].citedBy).toEqual([{ label: "README.md", link: "../../../README.md" }, { label: "docs/notes.md", link: "../../../docs/notes.md" }]);
+    expect(CITED_BY.exec(docs.get("src/model.ts")!)?.[1]).toBe("- [`README.md`](../../../README.md)\n");
+    expect(CITED_BY.exec(docs.get("src/app.ts")!)?.[1]).toBe("- [`README.md`](../../../README.md)\n- [`docs/notes.md`](../../../docs/notes.md)\n");
+    const graph = await readLiveDocGraph({ workspaceRoot, config });
+    expect(graph.files["src/app.ts"].citedBy).toEqual([{ label: "README.md", link: "../../../README.md" }, { label: "docs/notes.md", link: "../../../docs/notes.md" }]);
   });
 
   it("writes no Cited By section when the configuration turns it off, and drops the section once the document's link goes", async () => {
     const off = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"], bundleExclude: ["docs/archive/**"], citedBy: false });
-    await generateLiveDocs({ workspaceRoot, config: off, dryRun: false });
-    expect(await readDoc("src/model.ts")).not.toContain("Cited By");
+    const offResult = await generateLiveDocs({ workspaceRoot, config: off, dryRun: false });
+    expect((await decodeRenderedDocs(offResult.storedFormBytes)).get("src/model.ts")).not.toContain("Cited By");
 
     const on = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"], bundleExclude: ["docs/archive/**"] });
-    await generateLiveDocs({ workspaceRoot, config: on, dryRun: false });
-    expect(await readDoc("src/model.ts")).toContain("<!-- LIVE-DOC:BEGIN Cited By -->");
+    const onResult = await generateLiveDocs({ workspaceRoot, config: on, dryRun: false });
+    expect((await decodeRenderedDocs(onResult.storedFormBytes)).get("src/model.ts")).toContain("<!-- LIVE-DOC:BEGIN Cited By -->");
 
     await fs.writeFile(path.join(workspaceRoot, "README.md"), "# The app\nNothing linked any more.\n");
-    const result = await generateLiveDocs({ workspaceRoot, config: on, dryRun: false });
-    expect(result.files.find((record) => record.sourcePath === "src/model.ts")?.change).toBe("updated");
-    expect(await readDoc("src/model.ts")).not.toContain("Cited By");
+    const afterResult = await generateLiveDocs({ workspaceRoot, config: on, dryRun: false });
+    expect(afterResult.storedFormBytes).not.toEqual(onResult.storedFormBytes);
+    const afterDocs = await decodeRenderedDocs(afterResult.storedFormBytes);
+    expect(afterDocs.get("src/model.ts")).not.toContain("Cited By");
     // The notes still cite the app, and the readme no longer does.
-    expect(CITED_BY.exec(await readDoc("src/app.ts"))?.[1]).toBe("- [`docs/notes.md`](../../../docs/notes.md)\n");
+    expect(CITED_BY.exec(afterDocs.get("src/app.ts")!)?.[1]).toBe("- [`docs/notes.md`](../../../docs/notes.md)\n");
   });
 });
 
@@ -914,25 +706,17 @@ describe("a file whose reading throws in the index pass alone", () => {
 });
 
 describe("a probe of the run's own folders that fails for a cause of the machine's", () => {
-  // Until 2026-11-20 both probes read any failure as "not there": the docs root as gone, so that no stale doc was pruned,
-  // and a folder above as no scan. Each now stops the run.
+  // Until 2026-11-20 the probe above the workspace read any failure as no scan; it now stops the run.
   const config = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
   const quiet = (): undefined => undefined;
   const logger = { info: quiet, warn: quiet, error: quiet };
   const tooMany = (syscall: string, file: string): Error => Object.assign(new Error(`EMFILE: too many open files, ${syscall} '${file}'`), { code: "EMFILE", syscall, errno: -24 });
   let root: string;
-  let staleDoc: string;
 
-  /** A workspace whose last run documented `src/gone/b.ts`, since removed, so that its doc is stale and alone in its folder. */
   beforeEach(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), "generate-probe-"));
-    await fs.mkdir(path.join(root, "src", "gone"), { recursive: true });
+    await fs.mkdir(path.join(root, "src"), { recursive: true });
     await fs.writeFile(path.join(root, "src", "a.ts"), "export const a = 1;\n");
-    await fs.writeFile(path.join(root, "src", "gone", "b.ts"), "export const b = 1;\n");
-    await generateLiveDocs({ workspaceRoot: root, config, logger });
-    await fs.rm(path.join(root, "src", "gone"), { recursive: true });
-    staleDoc = path.join(root, ".mdmd", "layer-4", "src", "gone", "b.ts.mdmd.md");
-    expect(nodeFs.existsSync(staleDoc)).toBe(true);
   });
 
   afterEach(async () => {
@@ -941,14 +725,14 @@ describe("a probe of the run's own folders that fails for a cause of the machine
     await fs.rm(root, { recursive: true, force: true });
   });
 
-  /** Fails the first call of `name` on `target` that `when` allows, as the machine would, and passes every other. */
-  const failOnce = (name: "stat" | "readdir", target: string, when: () => boolean = () => true): void => {
-    const original = nodeFs.promises[name] as (...args: unknown[]) => Promise<unknown>;
+  /** Fails the first call of `stat` on `target`, as the machine would, and passes every other. */
+  const failOnce = (target: string): void => {
+    const original = nodeFs.promises.stat as (...args: unknown[]) => Promise<unknown>;
     let armed = true;
-    vi.spyOn(nodeFs.promises, name).mockImplementation(((...args: unknown[]) => {
-      if (armed && path.resolve(String(args[0])) === path.resolve(target) && when()) {
+    vi.spyOn(nodeFs.promises, "stat").mockImplementation(((...args: unknown[]) => {
+      if (armed && path.resolve(String(args[0])) === path.resolve(target)) {
         armed = false;
-        return Promise.reject(tooMany(name, target));
+        return Promise.reject(tooMany("stat", target));
       }
       return Reflect.apply(original, nodeFs.promises, args);
     }) as never);
@@ -956,52 +740,9 @@ describe("a probe of the run's own folders that fails for a cause of the machine
     syncBuiltinESMExports();
   };
 
-  it("at the docs root before pruning is not a docs root gone: the run stops, and no doc is pruned on the guess", async () => {
-    failOnce("stat", path.join(root, ".mdmd", "layer-4"));
-    await expect(generateLiveDocs({ workspaceRoot: root, config, logger })).rejects.toThrow("EMFILE: too many open files, stat");
-    expect(nodeFs.existsSync(staleDoc)).toBe(true);
-  });
-
   it("at a folder above the workspace is not a folder without a scan: the run stops", async () => {
-    failOnce("stat", path.join(path.dirname(root), ".mdmd", "layer-4"));
+    failOnce(path.join(path.dirname(root), ".mdmd", STORED_FORM_FILENAME));
     await expect(generateLiveDocs({ workspaceRoot: root, config, logger })).rejects.toThrow("EMFILE: too many open files, stat");
-  });
-
-  // The tidying after a pruned doc is the exception: no fact is read from an empty folder, and a run stopped there would
-  // pass on a second try with nothing mended, so a failure of any kind leaves the folder (the root's ruling, 2026-11-20).
-  it("at the folder a pruned doc leaves leaves the folder: the run completes, and the stale doc is removed", async () => {
-    const left = path.dirname(staleDoc);
-    failOnce("readdir", left, () => !nodeFs.existsSync(staleDoc));
-    const result = await generateLiveDocs({ workspaceRoot: root, config, logger });
-    expect(result.deletedFiles).toEqual([".mdmd/layer-4/src/gone/b.ts.mdmd.md"]);
-    expect(nodeFs.existsSync(staleDoc)).toBe(false);
-    expect(nodeFs.existsSync(left)).toBe(true);
-  });
-});
-
-describe("a directory standing where a doc file goes (EISDIR)", () => {
-  it("records the file in failed with EISDIR and completes the rest of the run (dryRun, write, and keepAuthoredStaleDocs=false)", async () => {
-    const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "generate-doc-eisdir-"));
-    const docConfig = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
-    const silent = { info: () => undefined, warn: () => undefined, error: () => undefined };
-    try {
-      await fs.mkdir(path.join(workspace, "src"), { recursive: true });
-      await fs.writeFile(path.join(workspace, "src", "ok.ts"), "export const ok = 1;\n", "utf8");
-      await fs.writeFile(path.join(workspace, "src", "blocked.ts"), "export const blocked = 2;\n", "utf8");
-      await fs.mkdir(path.join(workspace, ".mdmd", "layer-4", "src", "blocked.ts.mdmd.md"), { recursive: true });
-
-      const dry = await generateLiveDocs({ workspaceRoot: workspace, config: docConfig, dryRun: true, logger: silent });
-      expect(dry.failed.map((entry) => entry.sourcePath)).toEqual(["src/blocked.ts"]);
-      expect(dry.failed[0].reason).toContain("EISDIR");
-      expect(machineFailure(dry.failed[0].error)).toBe(false);
-
-      const written = await generateLiveDocs({ workspaceRoot: workspace, config: docConfig, keepAuthoredStaleDocs: false, logger: silent });
-      expect(written.failed.map((entry) => entry.sourcePath)).toEqual(["src/blocked.ts"]);
-      expect(written.failed[0].reason).toContain("EISDIR");
-      expect(nodeFs.existsSync(path.join(workspace, ".mdmd", "layer-4", "src", "ok.ts.mdmd.md"))).toBe(true);
-    } finally {
-      await fs.rm(workspace, { recursive: true, force: true });
-    }
   });
 });
 
@@ -1058,7 +799,7 @@ describe("generateLiveDocs with explicit leaveOut and (left out) dependencies", 
 
       // A left-out path is never named, only counted (the owner, 2026-12-03): each becomes a line that names nothing,
       // after the named ones; a missing path no line of the list could match is named as written.
-      const docText = await fs.readFile(path.join(root, ".mdmd", "layer-4", "src", "index.ts.mdmd.md"), "utf8");
+      const docText = (await decodeRenderedDocs(result.storedFormBytes)).get("src/index.ts")!;
       expect(docText).not.toMatch(/generated|assets|logo|thing/u);
       expect(docText).toContain([
         "- `./does-not-exist` - `absent`",
@@ -1073,8 +814,8 @@ describe("generateLiveDocs with explicit leaveOut and (left out) dependencies", 
         { reason: "connections to files the scan left out, counted and not named", subjects: ["src/index.ts: a file left out", "src/index.ts: a file left out", "src/index.ts: a file left out"] }
       ]);
 
-      // The generated doc's lines parse cleanly into the graph through the same host.
-      const graph = await readLiveDocGraph({ workspaceRoot: root, config, host });
+      // The stored-form scan reads cleanly back into the graph from `<root>/scan.fpk`.
+      const graph = await readLiveDocGraph({ workspaceRoot: root, config });
       expect(graph.files["src/index.ts"].dependencies.map((dep) => [dep.label, dep.qualifiers])).toEqual([
         ["./does-not-exist", []],
         ["a file left out", ["left out"]],
@@ -1105,15 +846,14 @@ describe("runLiveDocs without git or scansAbove ports (browser host shape)", () 
         read: (file) => NODE_FILE_HOST.read(file),
         head: (file, limit) => NODE_FILE_HOST.head(file, limit),
         entries: (folder) => NODE_FILE_HOST.entries(folder),
-        grammars: NODE_GRAMMAR_HOST,
-        output: NODE_OUTPUT_SINK
+        grammars: NODE_GRAMMAR_HOST
       };
 
       const result = await runLiveDocs({ workspaceRoot: root, config, host: pageShapedHost, logger });
       expect(result.files.map((file) => file.sourcePath)).toEqual([".gitignore", "src/app.ts", "src/helper.py"]);
       expect(warnings).toEqual(["Whether this folder lies inside another scan cannot be seen from a page."]);
 
-      const pyDoc = await fs.readFile(path.join(root, ".mdmd", "layer-4", "src", "helper.py.mdmd.md"), "utf8");
+      const pyDoc = (await decodeRenderedDocs(result.storedFormBytes)).get("src/helper.py")!;
       expect(pyDoc).toContain("#### `greet`");
 
       await expect(
@@ -1124,7 +864,7 @@ describe("runLiveDocs without git or scansAbove ports (browser host shape)", () 
     }
   });
 
-  it("runs completely in memory over a pure FileHost and OutputSink with zero disk access, and requires host.output", async () => {
+  it("runs completely in memory over a pure FileHost with zero disk access, emitting compact binary storedFormBytes", async () => {
     const virtualRoot = path.resolve(path.sep, "virtual-mem-workspace");
     const encoder = new TextEncoder();
     const sourceFiles = new Map<string, Uint8Array>([
@@ -1132,46 +872,8 @@ describe("runLiveDocs without git or scansAbove ports (browser host shape)", () 
       [path.join(virtualRoot, "src", "index.ts"), encoder.encode('import { greet } from "./greeter";\nexport const hello = greet("world");\n')],
       [path.join(virtualRoot, "README.md"), encoder.encode("See [greeter](src/greeter.ts) for details.\n")]
     ]);
-    const staleDocPath = path.join(virtualRoot, ".mdmd", "layer-4", "src", "deleted.ts.mdmd.md");
-    const docs = new Map<string, string>([
-      [
-        staleDocPath,
-        [
-          "# `src/deleted.ts`",
-          "",
-          "## Purpose",
-          "",
-          "Purpose content pending.",
-          "",
-          "## Notes",
-          "",
-          "Notes content pending.",
-          ""
-        ].join("\n")
-      ]
-    ]);
     const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
     const normalize = (p: string): string => path.resolve(p);
-
-    const memorySink: OutputSink = {
-      readText: async (absolutePath) => docs.get(normalize(absolutePath)),
-      writeText: async (absolutePath, content) => {
-        docs.set(normalize(absolutePath), content);
-      },
-      removeFile: async (absolutePath) => {
-        docs.delete(normalize(absolutePath));
-      },
-      hasDirectory: async (absolutePath) => {
-        const prefix = `${normalize(absolutePath)}${path.sep}`;
-        return [...docs.keys()].some((file) => file.startsWith(prefix));
-      },
-      listFiles: async (baseLayerRoot, extension) => {
-        const prefix = `${normalize(baseLayerRoot)}${path.sep}`;
-        return [...docs.keys()]
-          .filter((file) => file.startsWith(prefix) && file.endsWith(extension))
-          .sort(byCodeUnit);
-      }
-    };
 
     const memoryHost: FileHost = {
       read: async (absolutePath) => {
@@ -1197,46 +899,40 @@ describe("runLiveDocs without git or scansAbove ports (browser host shape)", () 
         if (!matched) throw Object.assign(new Error(`ENOENT: ${absoluteFolder}`), { code: "ENOENT", syscall: "scandir" });
         return { files: [...files].sort(byCodeUnit), folders: [...folders].sort(byCodeUnit) };
       },
-      grammars: NODE_GRAMMAR_HOST,
-      output: memorySink
+      grammars: NODE_GRAMMAR_HOST
     };
 
     const config = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
     const quiet = (): undefined => undefined;
     const logger = { info: quiet, warn: quiet, error: quiet };
 
-    await expect(
-      runLiveDocs({ workspaceRoot: virtualRoot, config, host: { ...memoryHost, output: undefined }, logger })
-    ).rejects.toThrow(/host\.output is required/u);
-
     const result = await runLiveDocs({
       workspaceRoot: virtualRoot,
       config,
       host: memoryHost,
-      now: () => new Date("2026-01-01T00:00:00.000Z"),
       logger
     });
 
     expect(result.failed).toEqual([]);
     expect(result.files.map((file) => file.sourcePath)).toEqual(["README.md", "src/greeter.ts", "src/index.ts"]);
-    expect(result.deletedFiles).toEqual([".mdmd/layer-4/src/deleted.ts.mdmd.md"]);
-    expect(result.index).toBe(".mdmd/index.json");
-    expect(docs.has(staleDocPath)).toBe(false);
 
-    const greeterDoc = docs.get(path.join(virtualRoot, ".mdmd", "layer-4", "src", "greeter.ts.mdmd.md"));
+    const decoded = await readScan(result.storedFormBytes);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+
+    const docs = await decodeRenderedDocs(result.storedFormBytes);
+    const greeterDoc = docs.get("src/greeter.ts")!;
     expect(greeterDoc).toContain("#### `greet`");
     expect(greeterDoc).not.toContain("## Cited By");
 
-    const readmeDoc = docs.get(path.join(virtualRoot, ".mdmd", "layer-4", "README.md.mdmd.md"));
+    const readmeDoc = docs.get("README.md")!;
     expect(readmeDoc).toContain("- Archetype: document");
     expect(readmeDoc).toContain("greeter.ts.mdmd.md");
 
-    const indexJson = docs.get(path.join(virtualRoot, ".mdmd", "index.json"));
-    expect(indexJson).toBeDefined();
-    const parsedIndex = JSON.parse(indexJson!) as { files: Record<string, { dependencies: Array<{ link?: string }> }> };
-    expect(Object.keys(parsedIndex.files).sort()).toEqual(["README.md", "src/greeter.ts", "src/index.ts"]);
-    expect(parsedIndex.files["src/index.ts"].dependencies.some((dep) => dep.link?.includes("greeter.ts.mdmd.md"))).toBe(true);
-    expect(parsedIndex.files["README.md"].dependencies.some((dep) => dep.link?.includes("greeter.ts.mdmd.md"))).toBe(true);
+    const graph = graphOf(decoded.value);
+    expect(Object.keys(graph.files).sort()).toEqual(["README.md", "src/greeter.ts", "src/index.ts"]);
+    expect(graph.files["src/index.ts"].outbound).toContain("src/greeter.ts");
+    expect(graph.files["README.md"].outbound).toContain("src/greeter.ts");
     expect(nodeFs.existsSync(virtualRoot)).toBe(false);
   });
 });

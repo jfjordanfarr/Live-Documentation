@@ -68,7 +68,9 @@ reports/
 **/target/
 **/bin/
 
-# The derived graph index the generator writes; never committed
+# The compact binary stored-form scan derived locally by live-docs:generate; never committed
+.mdmd/scan.fpk
+# The derived graph index; never committed
 .mdmd/index.json
 # The history command's cache and sequence, derived from this clone's history; never committed
 .mdmd/history/

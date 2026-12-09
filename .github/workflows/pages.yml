@@ -81,6 +81,11 @@ jobs:
           path: .mdmd/history
           key: ${{ steps.history-cache.outputs.cache-primary-key }}
 
+      - name: Generate repository scan (.mdmd/scan.fpk)
+        env:
+          CI: "true"
+        run: npm run live-docs:generate
+
       - name: Build static explorer bundle
         env:
           CI: "true"

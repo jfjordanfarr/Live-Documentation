@@ -26,6 +26,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@live-documentation/stored-form": "file:../stored-form",
     "@vscode/tree-sitter-wasm": "^0.3.0",
     "glob": "^14.0.6",
     "ignore": "^7.0.5",

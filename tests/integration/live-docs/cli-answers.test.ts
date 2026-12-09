@@ -22,7 +22,6 @@ const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 const estateSource = path.join(repoRoot, "tests", "integration", "programs", "csharp", "estate");
 const folders: string[] = [];
 let estate = "";
-let elsewhere = "";
 let names = "";
 
 function cli(script: string, workspace: string, args: string[]): { status: number; stdout: string; stderr: string } {
@@ -47,8 +46,6 @@ async function estateCopy(config: Record<string, string>, source = estateSource)
 
 beforeAll(async () => {
   estate = await estateCopy({});
-  // A configuration that puts the docs neither where the defaults do nor where this repository does.
-  elsewhere = await estateCopy({ root: "notes", baseLayer: "mirror", extension: ".live.md" });
   // The names sample: App/Documented.cs names six files of the program only in its documentation.
   names = await estateCopy({}, path.join(repoRoot, "tests", "integration", "programs", "csharp", "names"));
 });
@@ -60,23 +57,15 @@ afterAll(() => {
 });
 
 describe("live-docs:lint", () => {
-  it("reports the same docs in the same order, the order of their paths", () => {
+  it("reports the same files in the same order, the order of their paths", () => {
     const first = cli("lint.ts", estate, []);
     const second = cli("lint.ts", estate, []);
     assert.strictEqual(first.status, 0, first.stderr);
+    assert.match(first.stdout, /live-docs:lint — \d+ file\(s\) validated/u);
     const files = first.stderr.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice(2, line.indexOf(": ")));
-    assert.ok(files.length > 20, first.stderr);
     assert.deepStrictEqual(files, [...files].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     assert.strictEqual(second.stderr, first.stderr);
-  });
-});
-
-describe("live-docs:orphans", () => {
-  it("reads the docs where the folder's configuration puts them, and names the one whose source is gone", () => {
-    fs.rmSync(path.join(elsewhere, "Hub", "ServiceRouting.cs"));
-    const result = cli("find-orphans.ts", elsewhere, []);
-    assert.strictEqual(result.status, 1, result.stdout + result.stderr);
-    assert.strictEqual(result.stderr, "Found 1 orphan live documentation file(s):\n - notes/mirror/Hub/ServiceRouting.cs.live.md (expected code path: Hub/ServiceRouting.cs)\n");
+    assert.strictEqual(second.stdout, first.stdout);
   });
 });
 

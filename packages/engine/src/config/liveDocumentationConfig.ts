@@ -9,6 +9,8 @@
  * so browser bundles can import config helpers without Node's filesystem.
  */
 
+import path from "../tooling/enginePath";
+
 /**
  * Dialect used to generate header-anchor slugs in Live Doc markdown.
  *
@@ -160,6 +162,21 @@ export const LIVE_DOCUMENTATION_DEFAULT_ROOT = ".live-documentation";
 export const LIVE_DOCUMENTATION_DEFAULT_BASE_LAYER = "source";
 /** Default file extension for generated Live Doc files (`".md"`). */
 export const LIVE_DOCUMENTATION_FILE_EXTENSION = ".md";
+/** Canonical filename for the compact binary stored-form scan under the configured docs root. */
+export const STORED_FORM_FILENAME = "scan.fpk";
+
+/**
+ * Canonical path to a workspace's stored-form scan (`<workspaceRoot>/<root>/scan.fpk`).
+ * Uses pure path arithmetic with no Node imports so browser bundles can call it too.
+ */
+export function storedFormPath(
+  workspaceRoot: string,
+  config: Pick<LiveDocumentationConfig, "root">
+): string {
+  return path.isAbsolute(config.root)
+    ? path.join(config.root, STORED_FORM_FILENAME)
+    : path.join(workspaceRoot, config.root, STORED_FORM_FILENAME);
+}
 /**
  * The extensions of every file the generator can read: the scripts the
  * built-in TypeScript parser reads, then each language adapter's files. Every

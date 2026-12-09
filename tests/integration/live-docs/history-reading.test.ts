@@ -13,14 +13,18 @@ import * as path from "node:path";
 import * as zlib from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
-import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
+import { docPathOf, readScan } from "@live-documentation/stored-form";
+
+import { normalizeLiveDocumentationConfig, type LiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
+import { parseLiveDoc } from "../../../packages/engine/src/live-docs/document";
+import { deriveLiveDocGraph, type LiveDocGraph } from "../../../packages/engine/src/live-docs/graph";
 import type { HistorySequence } from "../../../packages/engine/src/live-docs/history/format";
 import { writeStoredTree } from "../../../packages/engine/src/live-docs/history/git";
 import { momentAt, seek } from "../../../packages/engine/src/live-docs/history/sequence";
 import type { CommitSummary } from "../../../packages/engine/src/live-docs/history/summary";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { committedLiveDocGraph } from "../../../packages/generator/src/history/headCheck";
+import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 import { FIXTURE_GIT_ENV } from "./scripted-repository";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
@@ -77,6 +81,42 @@ function lastLinks(): string[] {
   return [...seek(read, read.steps.length).docLinks].map((key) => key.replace("\u0000", " -> ")).sort();
 }
 
+/** Exports a pre-cutover Markdown mirror from `generateLiveDocs`'s in-memory stored form for committed-mirror history tests. */
+async function exportCommittedMirror(workspaceRoot: string, config: LiveDocumentationConfig): Promise<void> {
+  const generated = await generateLiveDocs({
+    workspaceRoot,
+    config,
+    storedFormPath: false,
+    cache: false,
+    logger: { info: () => undefined, warn: () => undefined, error: () => undefined }
+  });
+  const decoded = await readScan(generated.storedFormBytes);
+  if (!decoded.ok) throw new Error(decoded.reason);
+  for (const file of decoded.value.files) {
+    const target = path.join(workspaceRoot, docPathOf(decoded.value.head.location, file.codePath));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, renderStoredFileMarkdown(file, decoded.value.head.location), "utf8");
+  }
+}
+
+/** Reads committed Markdown docs written out under `tree/<root>/<baseLayer>` directly through `parseLiveDoc` + `deriveLiveDocGraph`. */
+function readExportedMirrorOnDisk(tree: string, config: LiveDocumentationConfig): LiveDocGraph {
+  const baseDir = path.join(tree, config.root, config.baseLayer);
+  const parsed: Array<{ docPath: string; doc: ReturnType<typeof parseLiveDoc> }> = [];
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(config.extension)) {
+        const docPath = path.relative(tree, full).split(path.sep).join("/");
+        parsed.push({ docPath, doc: parseLiveDoc(fs.readFileSync(full, "utf8")) });
+      }
+    }
+  };
+  walk(baseDir);
+  return deriveLiveDocGraph(parsed, config);
+}
+
 beforeAll(async () => {
   repository = path.join(privateTemporary, "repository");
   fs.mkdirSync(repository);
@@ -101,12 +141,11 @@ beforeAll(async () => {
   // A document the bundle excludes that cites a file: the cache keeps the citation, the sequence leaves it out.
   write("notes/plan.md", "# Plan\n\nSee [a](../src/a.ts).\n");
   const config = normalizeLiveDocumentationConfig(CONFIG);
-  await generateLiveDocs({ workspaceRoot: repository, config, logger: { info: () => undefined, warn: () => undefined, error: () => undefined } });
+  await exportCommittedMirror(repository, config);
   // The authored words of `src/a.ts` link a linked document, a document the bundle excludes and one it keeps.
   const doc = path.join(repository, ".mdmd", "layer-4", "src", "a.ts.mdmd.md");
   const text = fs.readFileSync(doc, "utf8");
   fs.writeFileSync(doc, text.replace("### Notes\n", "### Notes\n- See [the alias](../../../docs/alias.md), [the guide](../../../docs/guide.md), [the layer-1 guide](../../layer-1/guide.md), [the day](../../../archive/day.record.md) and [what is kept](../../../archive/kept.md).\n"), "utf8");
-  await generateLiveDocs({ workspaceRoot: repository, config, logger: { info: () => undefined, warn: () => undefined, error: () => undefined } });
   git(["add", "--all"]);
   git(["commit", "--quiet", "-m", "A repository with an excluded folder, documents the bundle excludes and links"]);
   commit = git(["rev-parse", "HEAD"]);
@@ -225,7 +264,7 @@ describe("the history over a citing document whose name holds # or a percent-esc
     fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify(config)}\n`);
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     fs.writeFileSync(path.join(here, "docs", name), "# A note\n\nSee [a](../src/a.ts).\n");
-    await generateLiveDocs({ workspaceRoot: here, config: normalizeLiveDocumentationConfig(config), logger: { info: () => undefined, warn: () => undefined, error: () => undefined } });
+    await exportCommittedMirror(here, normalizeLiveDocumentationConfig(config));
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A citing document with an awkward name"]]) {
       execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV });
     }
@@ -250,7 +289,7 @@ async function mirrored(name: string, files: Record<string, string>): Promise<{ 
     fs.mkdirSync(path.dirname(path.join(here, file)), { recursive: true });
     fs.writeFileSync(path.join(here, file), text);
   }
-  await generateLiveDocs({ workspaceRoot: here, config, logger: { info: () => undefined, warn: () => undefined, error: () => undefined } });
+  await exportCommittedMirror(here, config);
   const run = (args: string[]): string => execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV, encoding: "utf8" }).trim();
   run(["init", "--quiet", "-b", "main"]);
   return { here, config, run };
@@ -286,7 +325,7 @@ describe("the committed docs read from the object store, through symbolic links"
     const tree = fs.mkdtempSync(path.join(privateTemporary, "linked-tree-"));
     // The folder that is a link is not written as one, and what is read through it is written as a copy.
     expect((await writeStoredTree(path.join(here, ".git"), commit, tree)).map((entry) => entry.path)).toEqual(["store"]);
-    const onDisk = await readLiveDocGraph({ workspaceRoot: tree, config });
+    const onDisk = readExportedMirrorOnDisk(tree, config);
     expect(Object.keys(committed.files)).toEqual(expect.arrayContaining(["src/a.ts", "src/b.ts"]));
     expect(Object.keys(committed.files).sort()).toEqual(Object.keys(onDisk.files).sort());
     for (const file of ["src/a.ts", "src/b.ts"]) expect(committed.files[file], file).toEqual(onDisk.files[file]);

@@ -52,8 +52,9 @@ function parseArgs(argv: string[]): Args {
 async function scan(folder: string): Promise<{ bytes: Uint8Array; files: number; failed: string[] }> {
   const result = await generateLiveDocs({
     workspaceRoot: folder,
+    storedFormPath: false,
     logger: { info: () => undefined, warn: () => undefined, error: () => undefined },
-    storedForm: { scanner: "windows-proof", skipMarkdownOutput: true }
+    storedForm: { scanner: "windows-proof" }
   });
   if (result.storedFormBytes === undefined) throw new Error(`the scan of ${folder} wrote no stored form`);
   return { bytes: result.storedFormBytes, files: result.processed, failed: result.failed.map((entry) => `${entry.sourcePath}: ${entry.reason}`) };

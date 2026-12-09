@@ -3,6 +3,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, expect, it } from "vitest";
 
+import { DEFAULT_LIVE_DOCUMENTATION_CONFIG, storedFormPath } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { writeScan } from "@live-documentation/stored-form";
+
 import { buildStaticExplorer } from "./staticBuilder";
 
 let scratch: string | undefined;
@@ -34,6 +37,22 @@ async function workspace(): Promise<{ root: string; output: string; assetsTemp: 
     const assetsTemp = path.join(scratch, "temporary-assets");
     await fs.mkdir(root);
     await fs.mkdir(assetsTemp);
+    const scanFile = storedFormPath(root, DEFAULT_LIVE_DOCUMENTATION_CONFIG);
+    await fs.mkdir(path.dirname(scanFile), { recursive: true });
+    const emptyScan = await writeScan({
+        head: {
+            location: {
+                root: DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
+                baseLayer: DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
+                extension: DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
+            },
+            scanner: "static-builder-test",
+            leftOut: []
+        },
+        files: []
+    });
+    if (!emptyScan.ok) throw new Error(emptyScan.reason);
+    await fs.writeFile(scanFile, emptyScan.value);
     for (const name of tempVariables) process.env[name] = assetsTemp;
     expect(path.resolve(os.tmpdir())).toBe(path.resolve(assetsTemp));
     return { root, output, assetsTemp };

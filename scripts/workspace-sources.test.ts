@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -46,7 +46,9 @@ function importedSpecifiers(): Map<string, string> {
     .filter(Boolean);
   const found = new Map<string, string>();
   for (const file of files) {
-    for (const match of readFileSync(path.join(root, file), "utf8").matchAll(importOf)) {
+    const absolute = path.join(root, file);
+    if (!existsSync(absolute)) continue;
+    for (const match of readFileSync(absolute, "utf8").matchAll(importOf)) {
       if (!found.has(match[1])) {
         found.set(match[1], file);
       }

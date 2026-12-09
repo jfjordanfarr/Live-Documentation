@@ -198,10 +198,14 @@ export interface Widget { id: string; }
       expect(detailPanelDesc).not.toContain("@file");
       expect(detailPanelDesc).not.toContain("@description");
 
-      // Leading JSDoc sits directly on `export type ExplorerLinkKind` — must NOT be extracted.
-      expect(
-        extractFileDescription(readRepo("packages/explorer/src/shared/types.ts"), "packages/explorer/src/shared/types.ts")
-      ).toBeUndefined();
+      // File-level JSDoc is separated from `export type ExplorerLinkKind`'s JSDoc — extract only the file docstring.
+      const explorerTypesDesc = extractFileDescription(
+        readRepo("packages/explorer/src/shared/types.ts"),
+        "packages/explorer/src/shared/types.ts"
+      );
+      expect(explorerTypesDesc).toBeDefined();
+      expect(explorerTypesDesc).toContain("Canonical graph payload types shared between bundle builders and Explorer");
+      expect(explorerTypesDesc).not.toContain("Discriminant for the relationship kind");
 
       const liveConfigDesc = extractFileDescription(
         readRepo("packages/engine/src/config/liveDocumentationConfig.ts"),

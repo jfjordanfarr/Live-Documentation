@@ -13,11 +13,13 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { entryWords } from "@live-documentation/engine/live-docs/document";
+import { entryWords, parseLiveDoc } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import { reachability } from "@live-documentation/engine/live-docs/pathfind";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
+import { renderStoredFileMarkdown } from "@live-documentation/generator/storedFormExport";
+import { readScan } from "@live-documentation/stored-form";
 
 const FIXTURE = path.resolve(__dirname, "../fixtures/entry-points/workspace");
 
@@ -28,11 +30,13 @@ const config = normalizeLiveDocumentationConfig({
 
 let workspace: string;
 let graph: LiveDocGraph;
+let scanBytes: Uint8Array;
 
 beforeAll(async () => {
   workspace = fs.mkdtempSync(path.join(os.tmpdir(), "entry-points-"));
   fs.cpSync(FIXTURE, workspace, { recursive: true });
-  await generateLiveDocs({ workspaceRoot: workspace, config, logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
+  const generated = await generateLiveDocs({ workspaceRoot: workspace, config, logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
+  scanBytes = generated.storedFormBytes;
   graph = await readLiveDocGraph({ workspaceRoot: workspace, config });
 });
 
@@ -55,16 +59,20 @@ describe("the Entry lines", () => {
     expect(graph.files["src/lib.test.ts"].archetype).toBe("test");
   });
 
-  it("are written in the Metadata block with the manifest linked, where the parser reads them back", () => {
-    const text = fs.readFileSync(path.join(workspace, graph.files["src/cli.ts"].docPath), "utf8");
+  it("are exported in the Metadata block with the manifest linked, where the parser reads them back", async () => {
+    const read = await readScan(scanBytes);
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    const cliFile = read.value.files.find((file) => file.codePath === "src/cli.ts")!;
+    const text = renderStoredFileMarkdown(cliFile, read.value.head.location);
     const cliBytes = fs.statSync(path.join(workspace, "src/cli.ts")).size;
     expect(text).toContain([
       "- Code Path: `src/cli.ts`",
       "- Entry: command `demo` of [`package.json`](../package.json.md)",
       "- Entry: command `start` of [`package.json`](../package.json.md)",
-      `- File Bytes: ${cliBytes}`,
-      "- Generated At: "
+      `- File Bytes: ${cliBytes}`
     ].join("\n"));
+    expect(parseLiveDoc(text).entries[0].declarer).toEqual({ label: "package.json", link: "../package.json.md" });
     expect(graph.files["src/cli.ts"].entries[0].declarer).toEqual({ label: "package.json", link: "../package.json.md" });
   });
 
