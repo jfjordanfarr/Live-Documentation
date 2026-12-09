@@ -4,7 +4,7 @@ This is the shared guide for agents in this repository. Vendor-specific instruct
 
 ## Purpose and context
 
-Live Documentation turns source files into a map of what they expose and how they connect, so a person can understand software without holding the whole system in their head. Today Markdown is the checked-in substrate while the scanning page and stored-form commands run directly on the compact binary stored form; the committed direction (2026-12-06) is graduating the stored form to base substrate with Markdown exported on demand. The Explorer and CLI are peers rendering the same canonical facts. Read [the vision](.mdmd/layer-1/vision.mdmd.md) before proposing features.
+Live Documentation turns source files into a map of what they expose and how they connect, so a person can understand software without holding the whole system in their head. Scans write one compact binary stored form (`<root>/scan.fpk`, derived and gitignored) as the sole base substrate, with Markdown exported on demand; the Explorer and CLI are peers rendering those same canonical facts. Read [the vision](.mdmd/layer-1/vision.mdmd.md) before proposing features.
 
 Who the owner is and how they work is in [owner.md](AI-Agent-Workspace/Memory/owner.md); what is decided, open and next in [direction.md](AI-Agent-Workspace/Memory/direction.md); unchosen ideas in [ideas.md](AI-Agent-Workspace/Memory/ideas.md). [The narrative](AI-Agent-Workspace/Memory/narrative.md) tells the workspace's story, and [the decisions log](.mdmd/layer-3/architectural-decisions.mdmd.md) explains consequential choices. Newer owner instructions supersede older ones. Historical certainty is evidence of what was said, not automatically a current decision.
 
@@ -67,10 +67,10 @@ This work belongs to the root agent. Subagents read their brief and the guidance
 
 ## Documentation and correctness
 
-- **One source of facts.** Everything the Explorer or CLI shows must be derivable from the Live Docs. Grow the format when it cannot carry a needed fact; never add a private side channel. Consumers read the graph derived afresh from the docs. Whatever a person can learn or do in the UI is also available through commands or exported data, and agents use those same surfaces.
-- **Generated and authored content.** Never hand-edit a `LIVE-DOC:BEGIN` … `LIVE-DOC:END` region; fix the generator. A merge conflict in a Live Doc is resolved conflict by conflict (`scripts/doc-tools/merged-live-docs.ts`), never by taking one side's file, which takes that side's authored words with it. Write authored Purpose and Notes for a new maintainer, from the file's origin in git and the chat record, citing the summary turn that explains it. If a file's purpose cannot be defended, improve or delete the code. Before deleting an authored document, carry forward what is still valid and lives nowhere else.
+- **One source of facts.** Everything the Explorer or CLI shows must be derivable from the scan stored form (`scan.fpk`). Grow the format when it cannot carry a needed fact; never add a private side channel. Consumers read the graph derived afresh from the stored form. Whatever a person can learn or do in the UI is also available through commands or exported data, and agents use those same surfaces.
+- **File descriptions and authored docs.** Explain why each source file exists in a concise, human-useful top-level comment (the card subtitle in the Explorer, never filler restating the filename). If a file's purpose cannot be defended, improve or delete the code. Before deleting an authored document, carry forward what is still valid and lives nowhere else.
 - **Current and historical.** Authored documents say which they are at the top. Current documents may cite historical ones for provenance, not depend on them for facts. Old ideas are dated history or open questions until the owner reaffirms them. Name requirements in plain words; no ID schemes. Shared memory lives in this repository, not in a vendor's private memory.
-- **Product apart from this workspace.** Read `.live-docs.config.json`; product code never hardcodes this repository's `.mdmd` root, `layer-4` or `.mdmd.md` suffix. The derived index and history caches are not committed. [The workspace guide](AI-Agent-Workspace/README.md) explains records, artifacts and local output locations.
+- **Product apart from this workspace.** Read `.live-docs.config.json`; product code never hardcodes this repository's `.mdmd` root or `.mdmd.md` suffix. Derived scans (`scan.fpk`), extraction caches and history caches are not committed. [The workspace guide](AI-Agent-Workspace/README.md) explains records, artifacts and local output locations.
 - **Causes, not gates.** Never weaken a valid threshold, exclude a troublesome path or skip a test to obtain a pass; correct a check that is wrong and show the evidence. A test that cannot fail proves nothing. Adapters are the product, independent oracles are ground truth, and nothing grades itself: never trim benchmark expectations to fit the analyzer; block only genuine framework or builtin names.
 
 ## Explorer design and verification
@@ -88,7 +88,7 @@ The devcontainer uses Linux/Bash and the Node version in [.nvmrc](.nvmrc), with 
 | Command | Use |
 | --- | --- |
 | `npm run build` | Type-check/build the stored form, the engine, the Explorer and the generator. |
-| `npm run live-docs:generate` | Regenerate the mirror and graph after source changes; commit regenerated docs with the code. |
+| `npm run live-docs:generate` | Regenerate the local `.mdmd/scan.fpk` stored form after source changes (gitignored). |
 | `npm run live-docs:visualize` | Build the static Explorer for inspection. |
 | `npm run safe:commit` | The gate without the browser: Live Docs, lint, build, unit and integration tests, audits. |
 | `npm run e2e:bundles`, then `scripts/e2e-passes.mjs` through the lane | The gate's browser stage, as Stewardship gives it. `safe:commit -- --e2e` runs the same suite outside the lane. |
