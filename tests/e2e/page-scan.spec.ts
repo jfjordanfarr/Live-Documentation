@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { textOf } from "@live-documentation/stored-form";
+
 import { copyFixture, listFixtureFiles } from "../../scripts/oracle/fixture";
 import { differencesBetween, heldToLedger, type LedgerEntry, type MultipleReadEntry, readMoreThanOnce, readsHeldToLedger } from "../page-scan/compare";
 import { FIXTURES } from "../page-scan/fixtures";
@@ -67,13 +69,23 @@ function stalePage(): string[] {
   });
 }
 
-/** Every file under a folder, relative to it, with its text. */
-function filesUnder(folder: string, leaving: ReadonlySet<string>): Record<string, string> {
+/** Every file under a folder, relative to it, with its canonical text (decoding `.fpk` stored-form files losslessly). */
+async function filesUnder(folder: string, leaving: ReadonlySet<string>): Promise<Record<string, string>> {
   const found: Record<string, string> = {};
   for (const entry of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const relative = path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/");
-    if (!leaving.has(relative)) found[relative] = fs.readFileSync(path.join(folder, relative), "utf8");
+    if (leaving.has(relative)) continue;
+    const fullPath = path.join(folder, relative);
+    if (relative.endsWith(".fpk")) {
+      const decoded = await textOf(fs.readFileSync(fullPath));
+      if (!decoded.ok) {
+        throw new Error(`Node scan produced an invalid stored form at ${relative}: ${decoded.reason}`);
+      }
+      found[relative] = decoded.value;
+    } else {
+      found[relative] = fs.readFileSync(fullPath, "utf8");
+    }
   }
   return found;
 }
@@ -114,7 +126,7 @@ test.describe("the engine in a page", () => {
         const inPage = scanned.result!;
 
         const underNode = scanUnderNode(copy);
-        const nodeWrote = filesUnder(copy, given);
+        const nodeWrote = await filesUnder(copy, given);
         const found = differencesBetween(inPage.written, nodeWrote);
 
         const reads = Object.values(inPage.reads);

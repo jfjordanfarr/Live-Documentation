@@ -91,6 +91,16 @@ export interface LinkDefinition {
   title?: string;
 }
 
+/** A link reference definition's source span in the document, for rewriters that rebase destinations in place. */
+export interface DefinitionSpan {
+  label: string;
+  destination: string;
+  /** Offsets of the destination text itself (inside `<...>` when angle-bracketed). */
+  destinationStart: number;
+  destinationEnd: number;
+  angleBracketed: boolean;
+}
+
 /** A document's link reference definitions, by their labels as {@link normalizeLabel} gives them. */
 export type LinkDefinitions = ReadonlyMap<string, LinkDefinition>;
 
@@ -104,6 +114,8 @@ export interface MarkdownLinkReading {
    */
   unresolved: Array<{ label: string; start: number; end: number }>;
   definitions: LinkDefinitions;
+  /** Source spans of every link reference definition found in the document, in order. */
+  definitionSpans: DefinitionSpan[];
 }
 
 /**
@@ -116,10 +128,19 @@ export function readMarkdownLinks(document: string): MarkdownLinkReading {
   const at = (offset: number): number => original?.[offset] ?? offset;
   const { text, blocks } = readBlocks(original ? document.replace(/\r\n?/gu, "\n") : document);
   const definitions = new Map<string, LinkDefinition>();
+  const definitionSpans: DefinitionSpan[] = [];
   const contents: Array<[number, number]> = [];
   for (const block of blocks) {
     const content = text.slice(block.start, block.end);
-    const start = block.heading ? 0 : leadingDefinitions(content, definitions);
+    const localSpans: DefinitionSpan[] = [];
+    const start = block.heading ? 0 : leadingDefinitions(content, definitions, localSpans);
+    for (const span of localSpans) {
+      definitionSpans.push({
+        ...span,
+        destinationStart: at(block.start + span.destinationStart),
+        destinationEnd: at(block.start + span.destinationEnd)
+      });
+    }
     if (start < content.length) contents.push([block.start + start, block.end]);
   }
   const links: MarkdownLink[] = [];
@@ -136,7 +157,7 @@ export function readMarkdownLinks(document: string): MarkdownLinkReading {
     }
     for (const reference of scan.unresolved) unresolved.push({ ...reference, start: at(reference.start + start), end: at(reference.end + start) });
   }
-  return { links, unresolved, definitions };
+  return { links, unresolved, definitions, definitionSpans };
 }
 
 /**
@@ -160,13 +181,18 @@ function lineEndingOffsets(document: string): number[] | undefined {
  * definitions and does not show; 0 when it begins with none. Each definition is added to `definitions` unless its
  * label is defined already, since the first definition of a label is the one that counts.
  */
-export function leadingDefinitions(paragraph: string, definitions: Map<string, LinkDefinition> = new Map()): number {
+export function leadingDefinitions(
+  paragraph: string,
+  definitions: Map<string, LinkDefinition> = new Map(),
+  spans?: DefinitionSpan[]
+): number {
   let start = 0;
   for (;;) {
     const at = skipSpace(paragraph, start, paragraph.length);
     const found = linkDefinition(paragraph, at);
     if (!found) return start;
     if (!definitions.has(found.label)) definitions.set(found.label, found.definition);
+    spans?.push(found.span);
     start = found.end;
   }
 }
@@ -297,23 +323,32 @@ function readBlocks(text: string): { text: string; blocks: Block[] } {
  * A link reference definition at `start` of a paragraph's text, `[label]: destination "title"`, ending at the end
  * of its line, or undefined when none stands there.
  */
-function linkDefinition(source: string, start: number): { label: string; definition: LinkDefinition; end: number } | undefined {
+function linkDefinition(source: string, start: number): { label: string; definition: LinkDefinition; span: DefinitionSpan; end: number } | undefined {
   const labelLength = linkLabel(source, start);
   if (labelLength === 0 || source[start + labelLength] !== ":") return undefined;
   const label = normalizeLabel(source.slice(start, start + labelLength));
   if (label === "") return undefined;
-  const destination = linkDestination(source, spaceAndOneLineEnding(source, start + labelLength + 1));
+  const destinationStart = spaceAndOneLineEnding(source, start + labelLength + 1);
+  const destination = linkDestination(source, destinationStart);
   if (!destination) return undefined;
+  const angleBracketed = source[destinationStart] === "<";
+  const span: DefinitionSpan = {
+    label,
+    destination: destination.value,
+    destinationStart: angleBracketed ? destinationStart + 1 : destinationStart,
+    destinationEnd: angleBracketed ? destination.end - 1 : destination.end,
+    angleBracketed
+  };
   const beforeTitle = destination.end;
   const atTitle = spaceAndOneLineEnding(source, beforeTitle);
   const title = atTitle > beforeTitle ? linkTitle(source, atTitle) : undefined;
   const end = title ? lineEnd(source, title.end) : undefined;
   if (title && end !== undefined) {
-    return { label, definition: { destination: destination.value, title: title.value }, end };
+    return { label, definition: { destination: destination.value, title: title.value }, span, end };
   }
   // A title that does not end its line is not one; the definition may still end at its destination.
   const untitled = lineEnd(source, beforeTitle);
-  return untitled === undefined ? undefined : { label, definition: { destination: destination.value }, end: untitled };
+  return untitled === undefined ? undefined : { label, definition: { destination: destination.value }, span, end: untitled };
 }
 
 /** Where the line ends after nothing but spaces and tabs, past its line ending; undefined when anything else follows. */

@@ -20,8 +20,8 @@ import { AT_READING_SIZE, localMapStill } from "./still-picture";
  */
 test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 
-/** Read by no reader: no extension, and no reader reads it by name. */
-const UNSUPPORTED = ".gitattributes";
+/** Read by no reader: no extension, and no reader reads it by name; cited by AGENTS.md so its card is doc-backed. */
+const UNSUPPORTED = ".nvmrc";
 /** Read by the TypeScript parser. */
 const READ = "eslint.config.js";
 /** Partly-read C# file whose reader hit a parse error on line 12 while keeping its valid symbols and SQL link. */

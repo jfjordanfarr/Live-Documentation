@@ -451,13 +451,19 @@ public class Payment {}
 `;
       expect(extractFileDescription(csharpXmlDoc, "Payment.cs")).toBeUndefined();
 
-      // Estate sample fixtures must stay free of false file descriptions.
+      // Estate sample fixtures: unannotated files stay free of false file descriptions, while PaymentService.cs carries a real file-level header comment.
       for (const rel of [
-        "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs",
+        "tests/integration/programs/csharp/estate/PaymentService/Data/PaymentsContext.cs",
         "tests/integration/programs/csharp/estate/PaymentService/Data/Payment.cs"
       ]) {
         expect(extractFileDescription(fs.readFileSync(path.join(REPO_ROOT, rel), "utf8"), rel), rel).toBeUndefined();
       }
+      expect(
+        extractFileDescription(
+          fs.readFileSync(path.join(REPO_ROOT, "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs"), "utf8"),
+          "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs"
+        )
+      ).toContain("on-premises WCF payment service");
 
       const javaHeader = `/*
  * HTTP client configuration for outbound gateway calls.
@@ -679,6 +685,28 @@ export function updateSections() {}
         "See [Turn 11](../../../../../../../AI-Agent-Workspace/record.md#turn-11), " +
         "`[literal](../not-a-link.md)`, [web](https://example.com/a), and [here](#local)."
       );
+    });
+
+    it("rebases CommonMark link reference definitions alongside inline links with parentheses and titles", () => {
+      const raw = [
+        "Drafts [angle](<../notes/plan (draft).md>), [escaped](../notes/plan%20\\(draft\\).md),",
+        "[titled](../notes/plan%20(draft).md \"The plan\"), and [by ref][plan] + [by angle][other].",
+        "",
+        "[plan]: ../notes/plan%20(draft).md \"The plan\"",
+        "[other]: <../app/(auth)/notes.md>"
+      ].join("\n");
+      const composed = composeDescription(raw, {
+        sourceDir: "/repo/src",
+        docDir: "/repo/.live-documentation/source/src",
+        workspaceRoot: "/repo"
+      });
+      expect(composed).toBe([
+        "Drafts [angle](<../../../notes/plan%20%28draft%29.md>), [escaped](../../../notes/plan%20%28draft%29.md),",
+        "[titled](../../../notes/plan%20%28draft%29.md \"The plan\"), and [by ref][plan] + [by angle][other].",
+        "",
+        "[plan]: ../../../notes/plan%20%28draft%29.md \"The plan\"",
+        "[other]: <../../../app/%28auth%29/notes.md>"
+      ].join("\n"));
     });
   });
 });

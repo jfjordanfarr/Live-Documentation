@@ -288,4 +288,18 @@ describe("first-class Markdown document rendering and anchor resolution", () => 
     expect(citedBySection).toContain('data-node-id="docs/guide.md"');
     expect(citedBySection).toContain("<code>docs/guide.md</code>");
   });
+
+  it("renders composed top-level source descriptions resolving doc-relative links with reference definitions", () => {
+    const fileWithDesc: GraphFile = {
+      ...codeFile,
+      authored: "",
+      description: "Follows [the guide](../../../docs/guide.md#error-handling) and [by ref][guide].\n\n[guide]: ../../../docs/guide.md \"The guide\""
+    };
+    const html = renderDocumentation(fileWithDesc, codeNode, context);
+    expect(html).toContain('data-reader-section="description"');
+    expect(html).toContain('data-node-id="docs/guide.md"');
+    expect(html).toContain('data-symbol="Error Handling (heading)"');
+    expect(html).toContain(">by ref</a>");
+    expect(html).not.toContain("[guide]:");
+  });
 });

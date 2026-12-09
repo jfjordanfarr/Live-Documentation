@@ -16,8 +16,11 @@ for (const searching of [false, true]) {
     test.setTimeout(60_000);
     // The searching case needs the continuing search to reorder this card's rows after first paint: starting from the
     // ranked order alone (`orderStarts: 0`) with every connected file a card (`EVERY_CARD`) lets the continuing search
-    // adopt a better row order and move described rows across one another.
-    const search = searching ? { ...EVERY_CARD, searchStarts: 32, orderStarts: 0, searchLeastGain: 0 } : { ...EVERY_CARD, searchStarts: 0 };
+    // adopt a better row order and move described rows across one another. Membrane alignment joins never change row
+    // order (`membraneSimplicity: 0` avoids spending ~22 s animating 15 boundary joins at moveMs=1500 on an 80-card graph).
+    const search = searching
+      ? { ...EVERY_CARD, searchStarts: 32, orderStarts: 0, searchLeastGain: 0, membraneSimplicity: 0 }
+      : { ...EVERY_CARD, searchStarts: 0 };
     await page.addInitScript(({ key, version, search, subject }) => {
       localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", ...search, moveMs: 1500 } } }));
       const frames: RowFrame[] = [];
@@ -31,11 +34,12 @@ for (const searching of [false, true]) {
         const card = document.querySelector<HTMLElement>(`.node-card[data-id="${subject}"]`);
         if (card) {
           const rows = [...card.querySelectorAll<HTMLElement>(".symbol-row:not(.branch-symbol-hidden)")];
+          // Read each row's text rects once per frame rather than re-reading inside the O(n^2) pair loop so rAF never starves idle search steps.
+          const rowRects = rows.map(row => [...row.querySelectorAll<HTMLElement>(".symbol-label-wrapper, .local-reading-slot:not([hidden])")]
+            .map(element => element.getBoundingClientRect()).filter(rect => rect.width && rect.height));
           let overlaps = 0, exposed = 0;
           for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
-            const text = (row: HTMLElement): DOMRect[] => [...row.querySelectorAll<HTMLElement>(".symbol-label-wrapper, .local-reading-slot:not([hidden])")]
-              .map(element => element.getBoundingClientRect()).filter(rect => rect.width && rect.height);
-            for (const a of text(rows[i])) for (const b of text(rows[j])) {
+            for (const a of rowRects[i]) for (const b of rowRects[j]) {
               const left = Math.max(0, a.left, b.left), right = Math.min(innerWidth, a.right, b.right);
               const top = Math.max(0, a.top, b.top), bottom = Math.min(innerHeight, a.bottom, b.bottom);
               if (right - left <= 1 || bottom - top <= 1) continue;

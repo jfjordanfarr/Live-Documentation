@@ -305,7 +305,8 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   await expect(page.locator("#map-container .node-card.branch-member .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(drawn);
   expect(await wires(page).count()).toBeGreaterThan(drawn);
-  await expect(box(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
+  // adapters/markdown.ts directly imports graph.ts, so adapters stands as an encasing membrane while heuristics stays closed.
+  await expect(label(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
   await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
   // No wire's end lies inside a closed box.
   const boxes = await page.locator("#map-container .local-directory-closed").evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON() as { left: number; top: number; right: number; bottom: number }));
@@ -328,7 +329,7 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
     await page.getByRole("button", { name: "Structure", exact: true }).click();
     await settled(page);
     await expect(wires(page)).toHaveCount(0);
-    await expect(box(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
+    await expect(label(page, `${LIVE_DOCS}/adapters`)).toBeVisible();
     await expect(box(page, `${LIVE_DOCS}/heuristics`)).toBeVisible();
     await page.getByRole("button", { name: "Flow", exact: true }).click();
     await settled(page);

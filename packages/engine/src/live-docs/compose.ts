@@ -612,22 +612,19 @@ function rebaseDescriptionLinks(
   text: string,
   rebase: { sourceDir: string; docDir: string; workspaceRoot: string }
 ): string {
-  const { links } = readMarkdownLinks(text);
-  if (links.length === 0) return text;
+  const { links, definitionSpans } = readMarkdownLinks(text);
+  if (links.length === 0 && definitionSpans.length === 0) return text;
 
-  const edits: Array<{ start: number; end: number; replacement: string }> = [];
-  for (const link of links) {
-    if (link.kind !== "inline") continue;
-    const dest = link.destination;
+  const rebaseDestination = (dest: string): string | undefined => {
     if (!dest || dest.startsWith("#") || dest.startsWith("/") || EXTERNAL_LINK_SCHEME.test(dest)) {
-      continue;
+      return undefined;
     }
     const parsed = linkPath(dest);
-    if (!parsed.path) continue;
+    if (!parsed.path) return undefined;
     const targetAbsolute = path.resolve(rebase.sourceDir, parsed.path);
     const relFromRoot = path.relative(rebase.workspaceRoot, targetAbsolute);
     if (relFromRoot.startsWith("..") || path.isAbsolute(relFromRoot)) {
-      continue;
+      return undefined;
     }
 
     // Preserve any query string and fragment while rebasing the path from sourceDir to docDir.
@@ -637,7 +634,14 @@ function rebaseDescriptionLinks(
     const query = queryIdx >= 0 ? beforeHash.slice(queryIdx) : "";
     const fragment = parsed.fragment ? `#${parsed.fragment}` : "";
     const rebasedDest = `${linkTo(rebase.docDir, targetAbsolute)}${query}${fragment}`;
-    if (rebasedDest === dest) continue;
+    return rebasedDest === dest ? undefined : rebasedDest;
+  };
+
+  const edits: Array<{ start: number; end: number; replacement: string }> = [];
+  for (const link of links) {
+    if (link.kind !== "inline") continue;
+    const rebasedDest = rebaseDestination(link.destination);
+    if (!rebasedDest) continue;
 
     // Locate the destination inside the inline link's `(...)` tail (after `](`).
     const parenOpen = text.indexOf("(", link.textEnd);
@@ -658,6 +662,12 @@ function rebaseDescriptionLinks(
       destEndOffset = ws >= 0 ? destStartOffset + ws : link.end - 1;
     }
     edits.push({ start: destStartOffset, end: destEndOffset, replacement: rebasedDest });
+  }
+
+  for (const span of definitionSpans) {
+    const rebasedDest = rebaseDestination(span.destination);
+    if (!rebasedDest) continue;
+    edits.push({ start: span.destinationStart, end: span.destinationEnd, replacement: rebasedDest });
   }
 
   if (edits.length === 0) return text;
