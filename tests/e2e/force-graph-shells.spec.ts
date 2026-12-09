@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
@@ -42,7 +43,7 @@ async function choose(page: Page, look: GroupWrappers, shellDepth = getDefaultTu
 /** The shells a pinned picture holds, by the page's own pure functions over the bundle, with some directories popped. */
 async function expectedShells(page: Page, base: string, pin: string, depth: number, popped: readonly string[] = []): Promise<ShellPicture> {
   const graph = await loadGraph(page, base);
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype), [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const scope = withoutUnreachedSeeds(spatialScope(data.nodes, data.links, new Set([pin]), HOPS, pulls), HOPS);
   return shellPicture({ nodes: data.nodes, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth, popped: new Set(popped),
@@ -301,7 +302,7 @@ test("shells always hold only what is one step past the picture and draw no unre
   await page.goto(entry("/", REPO_PIN));
   await expect(page.locator("#tuning-force-beyond-hops")).toHaveCount(0);
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype), [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const reached = spatialScope(data.nodes, data.links, new Set([REPO_PIN]), HOPS, pulls);
   const scope = withoutUnreachedSeeds(reached, HOPS);
@@ -368,6 +369,16 @@ test("a frontier shell calms behind an asked pin while its skin shows within it 
   }
 });
 
+/** Advance a paused fake clock in 1 ms steps until exactly one animation frame has rendered (avoiding straddling two 16 ms rAF ticks). */
+async function advanceOneFrame(page: Page): Promise<void> {
+  const before = await page.evaluate(() => (window as unknown as { renderedFrames?: number }).renderedFrames ?? 0);
+  for (let ms = 0; ms < 40; ms++) {
+    await page.clock.runFor(1);
+    const now = await page.evaluate(() => (window as unknown as { renderedFrames?: number }).renderedFrames ?? 0);
+    if (now > before) return;
+  }
+}
+
 test("a pop leaves standing at its frame what the skin showed: every unit it releases inside the skin, its bubbles as shells of their size", async ({ page }) => {
   await page.clock.install();
   const { portal, releases } = await portalShell(page);
@@ -376,7 +387,7 @@ test("a pop leaves standing at its frame what the skin showed: every unit it rel
   // The page's clock stops at the pop and goes one frame on: the frame of the pop is the page's own first after it.
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
   await page.locator(`.force-graph-label[data-node-id="${portal.id}"]`).evaluate(element => (element as HTMLElement).click());
-  await page.clock.runFor(20);
+  await advanceOneFrame(page);
   const bodies = await drawnBodies(page);
   // Born where the skin showed it, each unit has had the frame's one tick of motion, which may carry it a little.
   const tick = getDefaultTuning().forceGraph.collisionGap;
@@ -424,7 +435,7 @@ test("a shell over a chain shows every file it holds, and its pop leaves more th
   await expect(page.locator(`.force-graph-label[data-node-id="${id}"]`)).toHaveText(/ · 14$/);
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
   await page.locator(`.force-graph-label[data-node-id="${id}"]`).evaluate(element => (element as HTMLElement).click());
-  await page.clock.runFor(20);
+  await advanceOneFrame(page);
   const bodies = await drawnBodies(page);
   expect(bodies.has(`${java}/pom.xml`), "the pom stands").toBe(true);
   expect(bodies.get(`shell:${chain.id}`)?.radius, "the chain's bubble stands as a shell of its size").toBeCloseTo(chain.radius, 6);

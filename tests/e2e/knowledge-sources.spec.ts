@@ -62,16 +62,20 @@ const notRead = (file: IndexFile): boolean => (file.unreadLines?.length ?? 0) > 
 /** Whether a file's doc says no reader read it (excluding partly-read / whole-unread files partitioned above). */
 const unsupported = (file: IndexFile): boolean => file.archetype === "unsupported" && (file.unreadLines?.length ?? 0) === 0;
 
+/** Whether a file is a scanned prose document, kept apart from unreachable dead-code lists and automatic entry walks. */
+const isDocument = (file: IndexFile): boolean => file.archetype === "document";
+
 /** A file's unread lines in words, written here again: each run as its first and last line joined by a hyphen, or the one line. */
 const linesWords = (file: IndexFile): string => (file.unreadLines ?? []).map(run => (run.from === run.to ? `${run.from}` : `${run.from}-${run.to}`)).join(", ");
 interface Bundle { graph: { files: Record<string, IndexFile> }; sampleRoots?: string[] }
 
 /** A breadth-first walk of this file's own, along what each file depends on; the starts are not among the reached. */
-function reachedFrom(files: Record<string, IndexFile>, starts: readonly string[]): Map<string, number> {
+function reachedFrom(files: Record<string, IndexFile>, starts: readonly string[], traverseDocuments = true): Map<string, number> {
   const hops = new Map<string, number>(starts.map(start => [start, 0]));
   const queue = [...starts];
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     const id = queue[cursor];
+    if (!traverseDocuments && files[id] && isDocument(files[id])) continue;
     for (const next of files[id]?.outbound ?? []) {
       if (hops.has(next)) continue;
       hops.set(next, hops.get(id)! + 1);
@@ -118,18 +122,21 @@ async function expectations(page: Page, base: string) {
   const byPath = data.graph.files;
   const isTest = (file: IndexFile): boolean => file.archetype === "test";
   const entries = files.filter(file => file.entries.length > 0 || isTest(file));
-  const reached = reachedFrom(byPath, entries.map(file => file.codePath));
-  const fromCode = reachedFrom(byPath, entries.filter(file => !isTest(file)).map(file => file.codePath));
+  const reached = reachedFrom(byPath, entries.map(file => file.codePath), false);
+  const fromCode = reachedFrom(byPath, entries.filter(file => !isTest(file)).map(file => file.codePath), false);
   const startSet = new Set(entries.map(file => file.codePath));
   const unreached = files.filter(file => !startSet.has(file.codePath) && !reached.has(file.codePath));
-  const unreachable = unreached.filter(file => !unsupported(file) && !partly(file) && !notRead(file));
+  const unreachable = unreached.filter(file => !unsupported(file) && !partly(file) && !notRead(file) && !isDocument(file));
   const unsupportedFiles = unreached.filter(unsupported);
   const partlyRead = unreached.filter(partly);
   const notReadFiles = unreached.filter(notRead);
   const testsOnly = files.filter(file => reached.has(file.codePath) && !fromCode.has(file.codePath));
   const mostUsed = [...files].sort((a, b) => b.inbound.length - a.inbound.length || a.codePath.localeCompare(b.codePath))[0];
   const named = new Set<string>();
-  for (const file of files) for (const edge of file.edges) if (edge.to === mostUsed.codePath && edge.toSymbol && edge.to !== file.codePath) named.add(edge.toSymbol);
+  for (const file of files) {
+    if (isDocument(file)) continue;
+    for (const edge of file.edges) if (edge.to === mostUsed.codePath && edge.toSymbol && edge.to !== file.codePath) named.add(edge.toSymbol);
+  }
   const sampleRoots = data.sampleRoots ?? [];
   const underSample = (path: string): boolean => sampleRoots.some(root => path === root || path.startsWith(`${root}/`));
   return { files, byPath, entries, reached, unreachable, unsupported: unsupportedFiles, partlyRead, notRead: notReadFiles, testsOnly, mostUsed, mostUsedSymbolsNamed: named.size, sampleRoots, underSample, groups: groupsOf(byPath) };
@@ -279,6 +286,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     const unsupportedFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && unsupported(file)).length;
     const partlyFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && partly(file)).length;
     const notReadFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && notRead(file)).length;
+    const unreachableFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && !unsupported(file) && !partly(file) && !notRead(file) && !isDocument(file)).length;
     await open(page, base);
 
     const field = page.locator("#sources-reach-from");
@@ -292,7 +300,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     await expect(section.locator("details[data-reason]")).toHaveCount(0);
     const unreachable = page.locator('[data-section="unreachable"]');
     await expect(unreachable.locator("h2 .sources-title")).toHaveText(`Unreachable from ${chosen.codePath}`);
-    await expect(unreachable.locator("h2 .sources-count")).toHaveText((expected.files.length - 1 - reached.size - unsupportedFromChosen - partlyFromChosen - notReadFromChosen).toLocaleString());
+    await expect(unreachable.locator("h2 .sources-count")).toHaveText(unreachableFromChosen.toLocaleString());
     await expect(unreachable.locator("h3 .sources-title")).toHaveText(["Unsupported", "Partly read", ...(notReadFromChosen > 0 ? ["Not read"] : [])]);
     await expect(unreachable.locator("h3 .sources-count")).toHaveText([unsupportedFromChosen.toLocaleString(), partlyFromChosen.toLocaleString(), ...(notReadFromChosen > 0 ? [notReadFromChosen.toLocaleString()] : [])]);
 

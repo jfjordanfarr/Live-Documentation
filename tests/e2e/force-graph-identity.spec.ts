@@ -142,11 +142,12 @@ test("an unselected 3D arrival frames the estate without inventing pins", async 
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
   const frame = (await page.locator("#graph-svg canvas").boundingBox())!;
   const nodes = await renderedNodes(page);
-  // The fresh Skin start frames the root's own file and its six top-level directory cells: at the default of zero hops
-  // (since 2026-11-27) the Structure start keeps the root's children it showed at one hop, never the root alone.
+  // The fresh Skin start frames the root's own files (including scanned Markdown documents with Show Docs on) and its
+  // six top-level directory cells: at the default of zero hops (since 2026-11-27) the Structure start keeps the root's
+  // children it showed at one hop, never the root alone.
   await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   const files = nodes.filter(node => node.directory === undefined);
-  expect(files.map(node => node.id)).toEqual(["Estate.sln"]);
+  expect(files.map(node => node.id).sort()).toEqual(["Estate.sln", "README.md", "board.md"]);
   expect(nodes.filter(node => node.directory !== undefined).map(node => node.directory).sort())
     .toEqual(["", "Contracts", "Database", "Gateway", "Hub", "PaymentService", "Portal"]);
   expect(nodes.some(node => node.directory === "")).toBe(true);

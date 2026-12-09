@@ -109,10 +109,6 @@ async function readExtras(page: Page): Promise<Extras> {
       for (let layer: Element | null = element; layer; layer = layer.parentElement) list.unshift(getComputedStyle(layer).backgroundColor);
       return list;
     };
-    const tone = (selector: string) => {
-      const element = document.querySelector(selector);
-      return element ? { colour: getComputedStyle(element).color, layers: layers(element) } : null;
-    };
     const subject = "#map-container .node-card.local-focus";
     const shape = document.querySelector<SVGPathElement>("#map-container .local-membrane-shape");
     const plainCard = document.querySelector<HTMLElement>("#map-container .node-card:not(.test-backed):not(.doc-backed):not(.selected)");
@@ -126,6 +122,10 @@ async function readExtras(page: Page): Promise<Extras> {
         if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
       }
       return true;
+    };
+    const tone = (selector: string) => {
+      const element = [...document.querySelectorAll(selector)].find(shown);
+      return element ? { colour: getComputedStyle(element).color, layers: layers(element) } : null;
     };
     const colourOf = (selectors: string[]): string | null => {
       for (const selector of selectors) {
@@ -161,12 +161,14 @@ async function readExtras(page: Page): Promise<Extras> {
       if (r.width === 0) continue;
       rootColumns.set(Math.round(r.left), Math.min(rootColumns.get(Math.round(r.left)) ?? Infinity, r.top));
     }
+    // Active (visible, undimmed) symbol labels lead prose; unconnected/muted non-doorway rows deliberately sit at the WCAG AA floor.
+    const activeSymbol = `${subject} .symbol-row:not(.internals-row):is(:not(.branch-symbol-unconnected):not(.branch-symbol-muted), .symbol-doorway) .symbol-label-text`;
     return {
       rootColumns: [...rootColumns].map(([x, top]) => ({ x, top })),
       names,
       raw: {
         fileName: colourOf([`${subject} .local-file-name-held`, `${subject} .local-file-name-text`]),
-        symbolName: colourOf([`${subject} .symbol-row:not(.internals-row) .symbol-label-text`]),
+        symbolName: colourOf([activeSymbol]),
         purpose: colourOf([`${subject} .local-reading-purpose .local-reading-prose`]),
         description: colourOf([`${subject} .symbol-row .local-reading-slot[data-reading-open="true"] .local-reading-prose`])
       },
@@ -181,7 +183,7 @@ async function readExtras(page: Page): Promise<Extras> {
       lanes,
       colours: {
         fileName: tone(`${subject} .local-file-name-text`),
-        symbolName: tone(`${subject} .symbol-row:not(.internals-row) .symbol-label-text`),
+        symbolName: tone(activeSymbol),
         prose: tone(`${subject} .local-reading-purpose .local-reading-prose`),
         outline: shape && plainCard && band ? { stroke: getComputedStyle(shape).stroke, fill: getComputedStyle(shape).fill, border: getComputedStyle(plainCard).borderTopColor, layers: layers(band) } : null
       }

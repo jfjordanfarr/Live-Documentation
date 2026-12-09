@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
@@ -867,8 +868,8 @@ test("hover peeks outside the retained scope, leaving restores it, and clearing 
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   expect(currentSnapshot(page)).toMatchObject({ pinSet: { entries: [] } });
   const graph = explorerGraphOf((await (await page.request.get("/explorer-data.json")).json() as StaticExplorerData).graph);
-  // The retain link carries no filters, which its old grammar reads as tests and assets both shown: every file is in the picture.
-  const data = spatialGraphOf(graph, () => true, [], "flow");
+  // The link sets showDocs: false with all other file kinds on: every non-document file is in the picture.
+  const data = spatialGraphOf(graph, node => !isDocumentArchetypeLike(node.archetype), [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   // The start shows what a start shows: in Flow the archipelago of seeds, nothing grown (2026-11-02).
   const start = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow"), pulls);

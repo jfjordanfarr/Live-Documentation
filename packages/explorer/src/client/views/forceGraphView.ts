@@ -2418,8 +2418,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     wrapperRoom = room;
     const hasFrontier = [...scopeHops.keys()].some(atFrontier);
     const isFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !isDocumentArchetypeLike(node.archetype) && !node.id.startsWith("related:");
+    const isScannedFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !node.id.startsWith("related:");
     const isDoc = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && (isDocumentArchetypeLike(node.archetype) || node.id.startsWith("related:"));
     const totalFiles = data.nodes.filter(isFile).length;
+    const totalScannedFiles = data.nodes.filter(isScannedFile).length;
     const totalDocs = data.nodes.filter(isDoc).length;
     const docsOnly = totalFiles === 0 && totalDocs > 0;
     // Only report repository-wide group/alone counts when source files are eligible and every group is represented on screen
@@ -2529,8 +2531,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     openDeeper.setAttribute("aria-label", `Open ${deeperPath || "Scan root"}`);
     openDeeper.title = `Show every eligible file under ${deeperPath || "the scan root"}`;
     options.onShown?.(
-      docsOnly ? picture.nodes.filter(isDoc).length : picture.nodes.filter(isFile).length,
-      docsOnly ? totalDocs : totalFiles,
+      docsOnly ? picture.nodes.filter(isDoc).length : picture.nodes.filter(isScannedFile).length,
+      docsOnly ? totalDocs : totalScannedFiles,
       groupSizes ? groupSizes.filter(size => size > 1).length : undefined,
       groupSizes ? groupSizes.filter(size => size === 1).length : undefined,
       docsOnly ? "documents" : "files"

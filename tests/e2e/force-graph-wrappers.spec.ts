@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
@@ -53,7 +54,7 @@ async function expectedGroups(page: Page): Promise<{
   sizes: Map<string, number>;
 }> {
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype), [], "flow");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow"), pulls);
   const seeds = wrappedSeeds(scope.groups);
@@ -76,7 +77,7 @@ async function expectedGroups(page: Page): Promise<{
  */
 function oneStepAway(graph: ExplorerGraphPayload, id: string): { size: number; lone: string[]; bubbles: number[] } {
   const depth = getDefaultTuning().forceGraph.shellDepth;
-  const files = new Map(graph.nodes.filter(node => (node.archetype || "").toLowerCase() !== "asset").map(node => [node.id, node.codeRelativePath]));
+  const files = new Map(graph.nodes.filter(node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype)).map(node => [node.id, node.codeRelativePath]));
   const end = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
   const near = new Set<string>();
   for (const link of graph.links) {

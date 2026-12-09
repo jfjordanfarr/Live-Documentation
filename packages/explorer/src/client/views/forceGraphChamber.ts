@@ -617,7 +617,12 @@ export function computeChamberApertures(
       const dz = outLen >= centerThreshold ? outZ / outLen : skyHorizZ;
       wall = intersectChamberWall(cluster.x, cluster.z, dx, dz, bounds)
         ?? { ax: minX, az: bounds.cz, nx: 1, nz: 0, t: 0 };
-      rawY = bounds.ceilingY - bounds.height * 0.14;
+      // Seat clerestory openings cleanly in the upper wall quarter (76%–86% of room height) and strictly above their
+      // doorway cluster so light shafts always pour downward without clipping the door into the top cornice at arrival.
+      rawY = Math.max(
+        bounds.ceilingY - bounds.height * 0.24,
+        Math.min(bounds.ceilingY - bounds.height * 0.14, cluster.y + bounds.height * 0.10)
+      );
     }
 
     const ay = clampY(rawY, halfH);

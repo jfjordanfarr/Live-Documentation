@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
@@ -41,7 +42,7 @@ const parent = (path: string): string => path.includes("/") ? path.slice(0, path
  */
 function zeroHopsOf(graph: ExplorerGraphPayload, subject: { file: string } | { directory: string }) {
   const depth = getDefaultTuning().forceGraph.shellDepth;
-  const files = new Map(graph.nodes.filter(node => (node.archetype || "").toLowerCase() !== "asset").map(node => [node.id, node.codeRelativePath]));
+  const files = new Map(graph.nodes.filter(node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype)).map(node => [node.id, node.codeRelativePath]));
   const asked = "file" in subject ? new Set([subject.file]) : new Set([...files.keys()].filter(id => id.startsWith(`${subject.directory}/`)));
   const near = new Set<string>();
   for (const link of graph.links) {
@@ -131,14 +132,16 @@ for (const { name, subject, snapshot } of subjects) {
         return shown;
       };
       // When the subject has only one lone neighbour (as HUB does since 2026-12-04, after knowledge-sources.spec.ts
-      // stopped importing liveDocumentationConfig.ts), its sphere may stand behind the hub's own focus label from the
-      // initial angle; orbiting clears that occlusion so the placer still proves the lone file's name is placed on screen.
-      if (await shownLone() === 0) {
-        await page.mouse.move(640, 400);
+      // stopped importing liveDocumentationConfig.ts), its small sphere can stand behind the hub's label or one of its
+      // large directory bubbles from the initial angle; orbiting from empty canvas space clears line-of-sight occlusion
+      // so the placer still proves the lone file's name is placed on screen.
+      for (let step = 0; step < 4 && await shownLone() === 0; step++) {
+        await page.mouse.move(340, 560);
         await page.mouse.down();
-        await page.mouse.move(820, 280, { steps: 12 });
+        await page.mouse.move(540, 510, { steps: 12 });
         await page.mouse.up();
         await page.mouse.move(10, 10);
+        await page.waitForTimeout(250);
       }
       await expect.poll(shownLone, { timeout: 10_000, message: "the lone files' names are placed on screen" }).toBeGreaterThan(0);
     }
@@ -227,7 +230,7 @@ const off = (extra: Partial<UrlStateSnapshot>): string => entry({ ...extra, layo
 
 /** The scope the page draws with the wrappers Off around what was asked about, at the hops given, from the bundle alone. */
 async function offScope(page: Page, layout: SpatialLayout, asked: ReadonlySet<string>, hops: number) {
-  const data = spatialGraphOf(await loadGraph(page, "/"), node => (node.archetype || "").toLowerCase() !== "asset", [], layout);
+  const data = spatialGraphOf(await loadGraph(page, "/"), node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype), [], layout);
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, layout);
   const seeds = layout === "structure" ? structureSeeds(data.nodes, data.links, asked) : new Set(asked);
   return { data, scope: spatialScope(data.nodes, data.links, seeds, hops, pulls) };
@@ -294,7 +297,7 @@ test("with Group Wrappers Off, a directory asked about and a file in Structure d
   await page.goto(off({ openDirectories: new Set([DIRECTORY]) }));
   await settled(page);
   const graph = await loadGraph(page, "/");
-  const members = graph.nodes.filter(node => node.id.startsWith(`${DIRECTORY}/`) && (node.archetype || "").toLowerCase() !== "asset").map(node => node.id);
+  const members = graph.nodes.filter(node => node.id.startsWith(`${DIRECTORY}/`) && (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype)).map(node => node.id);
   const { scope: directory } = await offScope(page, "flow", new Set(members), 1);
   expect(directory.hops.size, "one hop reaches past the directory's own files").toBeGreaterThan(members.length);
   await expect.poll(async () => (await drawn(page)).free, { timeout: 60_000 }).toEqual([...directory.hops.keys()].sort());
@@ -315,7 +318,7 @@ test("with Group Wrappers Off, a directory asked about and a file in Structure d
  * bubble for each subdirectory of two files or more and the file of a subdirectory with one, and the folder's parent.
  */
 function oneLevelOf(graph: ExplorerGraphPayload, file: string): { free: string[]; bubbles: number[]; below: Map<string, string[]>; folder: string } {
-  const files = new Map(graph.nodes.filter(node => (node.archetype || "").toLowerCase() !== "asset").map(node => [node.id, node.codeRelativePath]));
+  const files = new Map(graph.nodes.filter(node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype)).map(node => [node.id, node.codeRelativePath]));
   const folder = parent(files.get(file)!);
   const own: string[] = [], below = new Map<string, string[]>();
   for (const [id, path] of files) {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
@@ -65,7 +66,7 @@ test("the first picture enters from the subject with its first hop, a share of t
   const whole = sizes[sizes.length - 1];
   // The first piece, by the shared scope: the subject and the files one hop from it.
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, () => true, [], "flow");
+  const data = spatialGraphOf(graph, node => !isDocumentArchetypeLike(node.archetype), [], "flow");
   const scope = spatialScope(data.nodes, data.links, new Set([subject]), 1, link => linkPulls(link, "flow"));
   const first = [...scope.hops.values()].filter(hop => hop <= 1).length;
   expect(sizes[0], "the first piece is the subject with its first hop").toBe(first);
@@ -92,7 +93,7 @@ test("a membership change keeps what is shown and brings the newcomers in pieces
   // group whose most connected file changes stands by its new seed, so a seed or two can leave as the newcomers enter.
   const graph = await loadGraph(page, "/");
   const scopeOf = (showTests: boolean): Set<string> => {
-    const data = spatialGraphOf(graph, node => showTests || (node.archetype || "").toLowerCase() !== "test", [], "flow");
+    const data = spatialGraphOf(graph, node => !isDocumentArchetypeLike(node.archetype) && (showTests || (node.archetype || "").toLowerCase() !== "test"), [], "flow");
     return new Set(spatialScope(data.nodes, data.links, new Set([subject]), 1, link => linkPulls(link, "flow")).hops.keys());
   };
   const was = scopeOf(false), is = scopeOf(true);

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
@@ -34,7 +35,7 @@ async function settled(page: Page): Promise<void> {
 /** The picture the page must show: the hops around the attention set, or around the start, over the bundle's own graph. */
 async function expected(page: Page, layout: SpatialLayout, attention: ReadonlySet<string>, hops = 1) {
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], layout);
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype), [], layout);
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, layout);
   const asked = attention.size ? attention : startOf(data.nodes, data.links, layout, pulls);
   const scope = spatialScope(data.nodes, data.links, asked, attention.size ? hops : startHops(layout), pulls);
@@ -248,7 +249,7 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   await page.goto(entry({ openDirectories: new Set(["packages/explorer/src/client/views"]) }));
   await settled(page);
   const graph = await loadGraph(page, "/");
-  const members = graph.nodes.filter(node => node.id.startsWith("packages/explorer/src/client/views/") && (node.archetype || "").toLowerCase() !== "asset").map(node => node.id);
+  const members = graph.nodes.filter(node => node.id.startsWith("packages/explorer/src/client/views/") && (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype)).map(node => node.id);
   const opened = await shown(page);
   for (const id of members) expect(opened.alpha.get(id), `${id} is in the open directory, shown whole`).toBeCloseTo(FULL, 2);
   const directory = await expected(page, "flow", new Set(members));

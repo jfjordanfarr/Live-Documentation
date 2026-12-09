@@ -163,6 +163,24 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
       expect(wallHit.isClerestory).toBe(false);
       expect(clerestoryHit.isClerestory).toBe(true);
       expect(clerestoryHit.anchor[1]).toBeGreaterThan(bounds.floorY + bounds.height * 0.65);
+      expect(clerestoryHit.anchor[1], `${shape} high clerestory stays above its cluster`).toBeGreaterThan(highCeilingDoor.y);
+
+      // A mid-room cluster whose steep sky ray exits the ceiling gets a lower-cornice upper-wall clerestory (still
+      // above the cluster and >= 75% of wall height) so isometric arrival cameras keep the wall door framed inside view.
+      const midClerestoryDoor: ChamberDoorwayPoint = {
+        x: bounds.cx + bounds.halfW * 0.35,
+        y: bounds.floorY + bounds.height * 0.42,
+        z: bounds.cz - bounds.halfD * 0.35,
+        radius: 10,
+        opacity: 0.94,
+        fileId: "svc/MidClerestory.ts"
+      };
+      const midApertures = computeChamberApertures(clusterDoorwayLoci([midClerestoryDoor], bounds), bounds, "terrarium", SKY_DIR);
+      expect(midApertures).toHaveLength(1);
+      expect(midApertures[0].isClerestory).toBe(true);
+      expect(midApertures[0].anchor[1]).toBeGreaterThan(midClerestoryDoor.y);
+      expect(midApertures[0].anchor[1]).toBeGreaterThanOrEqual(bounds.floorY + bounds.height * 0.75 - 1e-4);
+      expect(midApertures[0].anchor[1]).toBeLessThan(clerestoryHit.anchor[1]);
 
       expect(computeChamberApertures(clusters, bounds, "off", SKY_DIR)).toEqual([]);
       expect(computeChamberApertures([], bounds, "terrarium", SKY_DIR)).toEqual([]);

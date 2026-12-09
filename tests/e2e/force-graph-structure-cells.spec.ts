@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
@@ -34,7 +35,7 @@ async function choose(page: Page, look: GroupWrappers, hops: number): Promise<vo
 /** The bubbles of the Structure picture with nothing pinned and these directories opened, by the page's own pure functions. */
 async function expectedCells(page: Page, hops: number, opened: readonly string[] = [], base = "/"): Promise<ReturnType<typeof structureCells> & { shown: Set<string>; hops: ReadonlyMap<string, number>; nodes: ReturnType<typeof spatialGraphOf>["nodes"] }> {
   const graph = await loadGraph(page, base);
-  const tree = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "structure");
+  const tree = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype), [], "structure");
   const scope = spatialScope(tree.nodes, tree.links, new Set([directoryNodeId(""), ...opened.map(directoryNodeId)]), hops, link => linkPulls(link, "structure"));
   const shown = new Set(scope.hops.keys());
   return { ...structureCells(tree.nodes, tree.links, shown), shown, hops: scope.hops, nodes: tree.nodes };
