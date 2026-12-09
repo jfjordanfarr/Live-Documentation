@@ -1,3 +1,13 @@
+/**
+ * Discloses the files, directories, and references visible in a 2D Local Map
+ * scope (subject neighborhood, pins, opened directories, or explicit path) and
+ * ranks them into left-to-right dependency columns.
+ *
+ * Pure graph model: breaks cycles into candidate orders without collapsing
+ * members into one column, folds oversized hub neighborhoods past `HUB_LIMIT`
+ * into counted closed folders, and separates disclosure from start ordering.
+ */
+
 import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";

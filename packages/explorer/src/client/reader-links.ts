@@ -1,3 +1,13 @@
+/**
+ * Shared documentation link resolver used by both inline 2D card prose and the
+ * full detail reader so relative paths, symbol anchors, and re-exports resolve
+ * identically everywhere.
+ *
+ * Resolves strictly against the bundled graph and Markdown inventory, follows
+ * documented re-exports to their origin file, and renders missing local targets
+ * as unavailable spans instead of broken links.
+ */
+
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile } from "@live-documentation/engine/live-docs/graph";
 import { GitHubSlugger, slugText } from "@live-documentation/engine/tooling/githubSlugger";

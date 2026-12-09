@@ -1,12 +1,10 @@
 /**
- * Bundled Markdown
+ * Reads related Markdown files from disk, builds their folder tree for the
+ * Explorer reader and Knowledge Sources view, and drops links whose targets
+ * cannot be read so the bundle never points to missing files.
  *
- * Reads the documents the graph says the Live Docs link to (READMEs, specs,
- * design notes, chat summaries) and bundles them for the Explorer's reader
- * and its Related Docs. Which documents a doc links to is the engine's rule,
- * `relatedDocsOf`, read from the authored words the graph carries; the
- * history reads the same rule at every past commit. Until 2026-10-20 this
- * module found the links itself by scanning each doc's rendered text.
+ * Link discovery itself lives in the engine's `relatedDocsOf` so current
+ * exports and historical commits follow the same authored-link rule.
  */
 
 import * as fs from "fs/promises";

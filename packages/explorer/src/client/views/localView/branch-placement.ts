@@ -1,54 +1,14 @@
-import { rankByNetworkSimplex, type Constraint } from "./network-simplex";
-
 /**
- * Places the items of a retained Local Map exploration on the vertical axis:
- * the cards and lanes of every column, in the order the sweep chose, so that
- * the wires between pins are as short as the constraints allow, by the exact
- * method of Gansner, Koutsofios, North and Vo. The objective is the weighted
- * sum of the vertical distances between the two pins of every wire, a
- * bundle's shared run weighing its member count. The constraints are the
- * order within each column with a gap between neighbours, each directory's
- * membrane around its members with its label and padding, and sibling
- * directories that share a column standing in their rows there without
- * interleaving.
+ * Solves exact vertical coordinates for 2D Local Map cards, lanes, and
+ * directory membranes via network simplex to minimize weighted vertical wire
+ * length under column-order and containment constraints.
  *
- * A directory is a membrane: one segment per column it spans, each around
- * that column's members and the segments its subdirectories have there, at
- * its own height, so the shape follows its members from column to column
- * instead of boxing them all into one rectangle. Segments in neighbouring
- * columns overlap by at least the neck, and so stand at least that tall, so a
- * membrane is one connected shape and never crosses a sibling's. The label's
- * room is in the leftmost segment.
- *
- * A lane is a box around its slots, one per bundle, which stand in the order
- * the sweep chose, each at least its own height below the one above. A slot
- * is an item like a card, so the wires through it place it, and the lane's
- * edges follow its first and last slots at the lane's padding: a lane is as
- * tall as its wires ask and no taller, and its heavy slots do not decide
- * where its light ones go.
- *
- * Beneath the wires, every box is pulled tight around its members: a box's
- * height costs one unit against a wire's million, so no box is taller than
- * its members and the wires need, and the wires are never traded for it.
- *
- * Two shapes may be priced beside the wires, each by a weight in units of a
- * one-reference wire (the owner's ask of 2026-10-07, that a membrane be
- * rewarded for rectangularity and its cards for standing level): the
- * evenness weight charges every pixel of step between a membrane's
- * neighbouring segments, top and bottom, so that at a high weight the outline
- * is the rectangle around its members, stretched rather than moving a card
- * since a box's height is nearly free; and the levelness weight charges every
- * pixel between the tops of the k-th cards of a membrane's neighbouring
- * columns, which does move cards, the wires paying where the weight says so.
- * Both are auxiliary nodes of the same kind a wire is. At zero, neither
- * exists and the picture is the wires' alone.
- *
- * Pure-function module: no DOM. Heights, offsets and gaps are CSS pixels of
- * the unscaled page, rounded to integers; the renderer measures them before
- * placing and reads the positions back as absolute tops.
- *
- * @module branch-placement
+ * Pure DOM-free solver: models each directory as connected per-column segments
+ * overlapping by a minimum neck, optionally prices membrane evenness and card
+ * row levelness beside wire length, and supports top-aligned flow columns.
  */
+
+import { rankByNetworkSimplex, type Constraint } from "./network-simplex";
 
 /** A place on an item where a wire ends: the item and the distance from its top. */
 export interface Pin {

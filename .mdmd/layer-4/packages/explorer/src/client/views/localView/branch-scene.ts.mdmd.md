@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-scene.ts`
-- File Bytes: 23528
-- Generated At: 2026-12-07T05:04:54.147Z
+- File Bytes: 23106
+- Generated At: 2026-12-09T01:05:32.947Z
 
 ## Authored
 ### Purpose
@@ -22,18 +22,29 @@ For [the weighted boundary competition](../../../../../../../../AI-Agent-Workspa
 Since 2026-11-12 a pair line of the directory flow trial weighs as many links as it stands for, and the scene passes `fromTop` to the placement when its tuning carries it; neither is a dial, and the layout lab, whose scopes open no directory, passes neither.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Converts a ranked and ordered 2D branch graph into a complete coordinate
+scene—box hierarchy, column widths, measured card heights, lane slot lines,
+and exact vertical placement—without touching the DOM.
+
+Accepts an abstract `SceneMeasurer` so the live browser renderer and the
+headless layout lab run the exact same geometry pipeline and produce
+identical layouts.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SceneTuning` {#symbol-scenetuning}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L28)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L21)
 
 ##### `SceneTuning` — Summary
 The dials of the scene's geometry, each with the value the picture was designed at.
 
 #### `DEFAULT_SCENE_TUNING` {#symbol-default_scene_tuning}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L50)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L43)
 - Returns: [`SceneTuning`](#symbol-scenetuning)
 
 ##### `DEFAULT_SCENE_TUNING` — Summary
@@ -41,28 +52,28 @@ The values the picture was designed at.
 
 #### `BAND_BORDER` {#symbol-band_border}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L53)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L46)
 
 ##### `BAND_BORDER` — Summary
 The outline's stroke, outside the padding.
 
 #### `SLOT_LINE` {#symbol-slot_line}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L56)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L49)
 
 ##### `SLOT_LINE` — Summary
 Where a wire runs through a slot of a lane: the slot's middle pixel, from its top.
 
 #### `SceneSegment` {#symbol-scenesegment}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L59)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L52)
 
 ##### `SceneSegment` — Summary
 One column's part of a box: its edges there.
 
 #### `SceneBoxKind` {#symbol-sceneboxkind}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L72)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L65)
 
 ##### `SceneBoxKind` — Summary
 What a box is: the root is the picture itself, drawn as nothing; a directory
@@ -71,42 +82,42 @@ its parent's element; a lane is the room a column's threaded wires pass.
 
 #### `SceneBox` {#symbol-scenebox}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L75)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L68)
 
 ##### `SceneBox` — Summary
 A box of the picture, with its place once laid out.
 
 #### `SceneItem` {#symbol-sceneitem}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L107)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L100)
 
 ##### `SceneItem` — Summary
 A card: an item the placement stands in a column.
 
 #### `ScenePlan` {#symbol-sceneplan}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L116)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L109)
 
 ##### `ScenePlan` — Summary
 The tree of boxes and the stacks of each column, before any measuring.
 
 #### `SceneMeasurer` {#symbol-scenemeasurer}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L136)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L129)
 
 ##### `SceneMeasurer` — Summary
 What the layout asks of the page, or of a capture of it.
 
 #### `SceneMeasurement` {#symbol-scenemeasurement}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L144)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L137)
 
 ##### `SceneMeasurement` — Summary
 What the measurer found: each card's height, where each pin sits, and each drawn directory's label height.
 
 #### `Scene` {#symbol-scene}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L152)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L145)
 - Extends: [`ScenePlan`](#symbol-sceneplan)
 
 ##### `Scene` — Summary
@@ -114,7 +125,7 @@ The laid-out scene.
 
 #### `planBranches` {#symbol-planbranches}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L172)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L165)
 - Returns: [`ScenePlan`](#symbol-sceneplan)
 - Parameters: `branches`: [`BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph)
 
@@ -125,14 +136,14 @@ among them by row; then its own files, with the lanes that follow them.
 
 #### `hostOf` {#symbol-hostof}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L240)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L233)
 
 ##### `hostOf` — Summary
 The box whose element holds a box's elements: itself, unless it is a directory's loose files, which share their parent's.
 
 #### `rowItemsOf` {#symbol-rowitemsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L243)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L236)
 - Parameters: `box`: [`SceneBox`](#symbol-scenebox)
 
 ##### `rowItemsOf` — Summary
@@ -140,7 +151,7 @@ A drawn directory's own cards, including its invisible file buckets, but no nest
 
 #### `layoutScene` {#symbol-layoutscene}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L267)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L260)
 - Returns: [`Scene`](#symbol-scene)
 - Parameters: `plan`: [`ScenePlan`](#symbol-sceneplan); `branches`: [`BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph); `measurer`: [`SceneMeasurer`](#symbol-scenemeasurer); `tuning`: [`SceneTuning`](#symbol-scenetuning)
 
@@ -156,7 +167,7 @@ containing box is re-solved under the original placement constraints.
 
 #### `sceneDifferences` {#symbol-scenedifferences}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L413)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L406)
 - Parameters: `a`: [`Scene`](#symbol-scene); `b`: [`Scene`](#symbol-scene)
 
 ##### `sceneDifferences` — Summary

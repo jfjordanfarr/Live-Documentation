@@ -1,3 +1,13 @@
+/*
+ * Styles the 2D Local Map's placed canvas: directory membranes, closed
+ * directory boxes and cells, symbol anchor rails, directional connection
+ * wires, pin tray layout, and perspective switching controls.
+ *
+ * Promotes the viewport to a compositor layer only while panning or zooming
+ * so text stays crisp at rest, and fades unrelated wires on hover rather than
+ * boosting highlighted ones.
+ */
+
 .local-grid {
     --cluster-columns: 3;
     --cluster-column-width: 300px;

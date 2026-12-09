@@ -1,24 +1,16 @@
+/**
+ * Generates deterministic starting orders for the 2D Local Map's
+ * crossing-minimization sweep and computes the unified layout score used by
+ * initial paint, continuing browser search, and the headless layout lab.
+ *
+ * Combines vertical wire length, crossings, dimensions, column churn, membrane
+ * shape signals, and cycle ranking terms into one comparable wire-pixel cost.
+ */
+
 import type { Scene } from "./branch-scene";
 import { shapeSignalsOf, type ShapeSignals } from "./branch-shape";
 import type { BranchGraph, OrderOptions } from "./branches";
 import { rankingTerms } from "./cycle-trials";
-
-/**
- * The order step's restarts. Ranking and placement are exact, so running them
- * twice gives one answer; the order step is a local search, and where it ends
- * depends on where it begins. The page therefore runs it from several starts
- * (the ranking's own order, the order the previous picture stood its files in,
- * and a fixed set of seeded shuffles), lays each out with the exact placement,
- * prices each picture by what the placement knows the moment it is solved,
- * and keeps the cheapest. The starts are fixed, so the same pins give the
- * same picture every time.
- *
- * Pure-function module: no DOM. The renderer and the layout lab both run
- * their starts through `layoutStarts` with their own measurer, so the lab's
- * tabulation of the starts is the page's choice.
- *
- * @module branch-restarts
- */
 
 /** Where the order step may begin: the ranking's own order, a shuffle by a seed, or the order the previous picture stood its files in. */
 export type Start = { kind: "ranked" } | { kind: "seed"; seed: number } | { kind: "previous"; columns: string[][] };

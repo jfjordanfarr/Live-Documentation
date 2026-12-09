@@ -1,3 +1,13 @@
+/**
+ * Builds accessible SVG icon buttons and exports the shared control glyphs
+ * (close, pin, centre, structure, flow, file, folder, and menu) used across
+ * the Local Map chrome.
+ *
+ * Glyphs are static application-owned SVG paths rather than graph data, so the
+ * Explorer keeps identical iconography across cards, trays, and 3D overlays
+ * without violating its content security policy.
+ */
+
 /** A named, keyboard-accessible icon action. SVG content is supplied by the application, never by graph data. */
 export function iconButton(label: string, drawing: string): HTMLButtonElement {
   const button = document.createElement("button");

@@ -1,3 +1,12 @@
+/**
+ * Owns the 3D Local Map's Three.js scene, WebGL renderer, orbit controls,
+ * architectural chamber, pointer drag handling, and wire hover tooltips.
+ *
+ * Keeps a bounded set of GPU batches regardless of graph size and queues data
+ * updates until the next real draw so picking always matches what is on screen;
+ * simulation motion and attention rules remain with `forceGraphView.ts`.
+ */
+
 import { AmbientLight, DirectionalLight, HemisphereLight, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 

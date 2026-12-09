@@ -1,3 +1,12 @@
+/**
+ * Formats fatal startup and runtime failures for the Explorer shell, splitting
+ * actionable refusals from unexpected code faults.
+ *
+ * An `ExplorerRefusal` (such as opening the page over `file:` or pointing at
+ * off-origin data) prints a single plain sentence where the map would sit;
+ * unhandled faults open the detail panel with an accessible alert and stack.
+ */
+
 const encodeHtml = (value: string): string =>
   value.replace(/[&<>]/g, character => {
     switch (character) {

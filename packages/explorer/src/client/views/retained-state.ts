@@ -1,3 +1,12 @@
+/**
+ * Pure working-set rules for pinned files, pinned symbols, and opened
+ * directories shared by both Local Map perspectives, the pin tray, and search.
+ *
+ * Maintains stable selection order, bulk directory clearing, "fold/unpin
+ * others" release semantics, subject fallback after release, and consistent
+ * display wording across UI surfaces.
+ */
+
 import type { DiscoveryTarget } from "../types";
 import { under } from "./localView/directory-state";
 import { addPin, EMPTY_PIN_SET, isSymbolPinned, removePin, type PinEntry, type PinSet } from "./pin-state";

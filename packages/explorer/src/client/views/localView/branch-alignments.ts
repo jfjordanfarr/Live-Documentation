@@ -1,21 +1,15 @@
+/**
+ * Proposes candidate directory-membrane alignments for the 2D Local Map's
+ * continuing layout search by joining neighboring flat runs along a membrane's
+ * top or bottom edge.
+ *
+ * Pure DOM-free geometry: preserves every already-flat run (including
+ * ancestors) so removing one vertical step cannot shift it into a formerly flat
+ * stretch, offering the smallest steps first for the placement solver to score.
+ */
+
 import type { BoundaryAlignment } from "./branch-placement";
 import type { Scene } from "./branch-scene";
-
-/**
- * Alternatives for the Local Map's continuing search: join two neighboring
- * flat runs of a membrane's top or bottom, while keeping the picture's other
- * existing flat runs together. The placement re-solves the whole scene under
- * those equalities; cards, lanes and containing membranes remain subject to
- * the same constraints and may move. The shared score decides whether the
- * resulting picture earns that move.
- *
- * These are local-search candidates, not a globally optimal step-count solve.
- * Keeping complete runs matters: aligning only the two segments beside a
- * step can merely move that step into the next column or an ancestor.
- *
- * Pure-function module: no DOM or clock.
- * @module branch-alignments
- */
 
 /**
  * One candidate per existing step, shortest first for an early opportunity

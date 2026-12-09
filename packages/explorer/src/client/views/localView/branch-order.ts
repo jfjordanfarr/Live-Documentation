@@ -1,27 +1,14 @@
-import { computeDirectoryBands, type DirectoryBand, type FlowNode } from "./directory-bands";
-
 /**
- * Orders a ranked exploration so that its wires cross as little as the
- * directory bands allow, bundles the wires of one offering pin through the
- * columns they pass together, and finds each bundle a lane inside a directory
- * that holds an end of every wire in it.
+ * Orders files within 2D Local Map columns and symbol rows within cards to
+ * minimize wire crossings while respecting directory-band containment, bundling
+ * multi-column wires by offering pin into shared lanes.
  *
- * Pure-function module: no DOM. The columns come from the ranking; the bands
- * come from the shared directory-band computation; this module decides the order
- * of band rows, the order of files within a band, the order of each card's
- * rows, and where the threaded wires pass. A bundle's stand-in in a column it
- * passes is a virtual node: in a directory's stack of files it takes a place
- * among them, and in a directory of directories it takes a row of its own
- * beside them. A barycenter sweep walks the columns left to right and then
- * right to left, each column ordered against the one just settled, and the
- * order with the fewest crossings between adjacent columns is kept. When the
- * rows may move, each card's rows are then sorted by the mean height of their
- * wires' far ends, ties broken by the file's own references, the columns are
- * swept once more at the new heights, and the result is kept only if it
- * crosses no more than the given rows did.
- *
- * @module branch-order
+ * Pure DOM-free graph ordering: runs barycenter sweeps over an immutable band
+ * tree, places each bundle's lane inside the deepest directory holding an end
+ * of every wire in it, and counts crossings in O(n log n) via merge sort.
  */
+
+import { computeDirectoryBands, type DirectoryBand, type FlowNode } from "./directory-bands";
 
 /** A reference that reads forward, from a provider's column to a consumer's column to its right. */
 export interface ForwardReference {

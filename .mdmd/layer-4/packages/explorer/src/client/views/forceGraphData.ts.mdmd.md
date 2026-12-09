@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphData.ts`
-- File Bytes: 9110
-- Generated At: 2026-12-08T22:05:37.100Z
+- File Bytes: 9489
+- Generated At: 2026-12-09T01:05:32.837Z
 
 ## Authored
 ### Purpose
@@ -25,11 +25,21 @@ A document's citation of a file (2026-10-22, [the decision](../../../../../../..
 Since 2026-11-05 a node may carry `shellFiles`, and since 2026-11-06 `shellBody`, its true size, both set by the 3D view on the directory shells it adds to a picture; `spatialGraphOf` never sets them.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds the filtered, counted 3D spatial graph shared by the live WebGL view
+and headless layout reports, including related-document citations and the
+collapsed directory-hub tree for Structure layout.
+
+Computes shortest disambiguated sphere labels in a single pass over all path
+endings so large repositories avoid quadratic naming overhead on startup.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SpatialGraphNode` {#symbol-spatialgraphnode}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L10)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L19)
 - Extends: [`ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload)
 
 ##### `SpatialGraphNode` — Summary
@@ -37,7 +47,7 @@ A source file, a related document or, in the structure layout, a directory hub d
 
 #### `SpatialLinkKind` {#symbol-spatiallinkkind}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L26)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L35)
 - Returns: [`ExplorerLinkKind`](../../shared/types.ts.mdmd.md#symbol-explorerlinkkind)
 
 ##### `SpatialLinkKind` — Summary
@@ -46,21 +56,21 @@ of a file (`cited-by`) is told from a file's citation of a document (`related-do
 
 #### `directoryNodeId` {#symbol-directorynodeid}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L29)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L38)
 
 ##### `directoryNodeId` — Summary
 Stable directory identity outside the source-file namespace.
 
 #### `SpatialGraphData` {#symbol-spatialgraphdata}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L32)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L41)
 
 ##### `SpatialGraphData` — Summary
 A filtered, counted spatial graph, before the simulation adds positions.
 
 #### `spatialGraphOf` {#symbol-spatialgraphof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L47)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L56)
 - Returns: [`SpatialGraphData`](#symbol-spatialgraphdata)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../shared/types.ts.mdmd.md#symbol-explorergraphpayload); `node`: [`ExplorerNodePayload`](../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
@@ -76,14 +86,14 @@ into it, as the 2D bands collapse such chains; the scan root stands whatever it 
 
 #### `LabelledNode` {#symbol-labellednode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L147)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L156)
 
 ##### `LabelledNode` — Summary
 What a sphere's label reads of its node: a hub's directory, a file's name and path.
 
 #### `labelNamesOf` {#symbol-labelnamesof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L155)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphData.ts#L164)
 
 ##### `labelNamesOf` — Summary
 The name each sphere's label shows, by node id: a directory hub its path, the scan root "Scan root"; a file its name,

@@ -1,21 +1,14 @@
-import type { LocalMapPerspective } from "../types";
-
 /**
- * Whether this browser draws the 3D map, asked once and only when it matters, and what a request for a perspective
- * becomes where it does not (2026-11-21).
+ * Detects whether the browser can create the WebGL 2 context needed by the 3D
+ * Local Map and resolves requested perspectives cleanly back to 2D when it
+ * cannot.
  *
- * The 3D map is drawn by Three's `WebGLRenderer`, which asks its canvas for a WebGL 2 context and throws when the
- * browser refuses one: a policy, a driver on the browser's blocklist, or a machine with no graphics at all. Measured that
- * day with Chromium launched under `--disable-3d-apis`, a link to the 3D map was a dead page, "The Explorer stopped"
- * over an empty map, while the 2D map of the same subject worked
- * (`AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/weak-machine/README.md`, finding 3). The owner
- * means to show the tool on a VM whose graphics nobody knows: "We want this to be able to run on absolute garbage".
- *
- * So the page asks here, with the context attributes the renderer asks with, and lets the context go at once; a browser
- * that refuses is shown the 2D map wherever the 3D map was asked for, and its 3D control says why. Asking delayed a 2D
- * arrival's first picture by about 90 ms on a graphics card (measured 2026-11-21), so a page that arrives in 2D asks
- * only once it is idle after its first picture, or at a press of 3D before then (the root's ruling, the same day).
+ * Probes lazily on the first 3D request or once the page is idle so 2D visits
+ * pay no GPU startup delay, immediately releases the test context, and leaves
+ * a user's remembered 3D preference intact for capable browsers.
  */
+
+import type { LocalMapPerspective } from "../types";
 
 /**
  * Why 3D is not offered, said by the 3D control and by Tuning's 3D layout as their tooltip and accessible description.

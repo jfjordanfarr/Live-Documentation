@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphSizing.ts`
-- File Bytes: 3972
-- Generated At: 2026-12-07T05:04:53.823Z
+- File Bytes: 4360
+- Generated At: 2026-12-09T01:05:32.889Z
 
 ## Authored
 ### Purpose
@@ -17,11 +17,21 @@ Created for the owner's [October 24 request for separate node and wire zoom resi
 Wire picking clips both endpoints to the camera's near/far interval before computing their widths. Width tapers linearly across the projected segment, and hit depth follows projected interpolation. An end-on stroke is the nearer endpoint's full round cap regardless of edge direction. The batch shader follows the same rules; real GPU pixel tests complement the pure geometry cases.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Computes orbit-plane zoom resistance for 3D spheres and wires, depth-clips
+homogeneous wire segments, and hit-tests tapered round-capped wire strokes.
+
+Anchors scale compensation at the camera's orbit target so orbiting never
+shifts relative sizes, and matches the projected depth used by the wire
+shader so oblique wires pick accurately against nearby spheres.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `pixelsPerWorldUnit` {#symbol-pixelsperworldunit}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphSizing.ts#L4)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphSizing.ts#L13)
 - Parameters: `point`: `Vector3`; `camera`: `Camera`
 
 ##### `pixelsPerWorldUnit` — Summary
@@ -29,7 +39,7 @@ CSS pixels per world unit at a point's depth; behind-camera points have no visib
 
 #### `spatialSizeScale` {#symbol-spatialsizescale}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphSizing.ts#L12)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphSizing.ts#L21)
 - Parameters: `target`: `Vector3`; `camera`: `Camera`
 
 ##### `spatialSizeScale` — Summary
@@ -37,7 +47,7 @@ Shared world-scale compensation at the orbit target: resist zoom without changin
 
 #### `clipSpatialWireDepth` {#symbol-clipspatialwiredepth}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphSizing.ts#L18)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphSizing.ts#L27)
 - Parameters: `start`: `Vector4`; `end`: `Vector4`
 
 ##### `clipSpatialWireDepth` — Summary
@@ -45,7 +55,7 @@ Clip homogeneous endpoints to the visible depth interval; return their parameter
 
 #### `pickSpatialWire` {#symbol-pickspatialwire}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphSizing.ts#L33)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphSizing.ts#L42)
 - Parameters: `matrix`: `Matrix4`; `camera`: `Camera`; `viewport`: `Vector2`; `ray`: `Ray`
 
 ##### `pickSpatialWire` — Summary

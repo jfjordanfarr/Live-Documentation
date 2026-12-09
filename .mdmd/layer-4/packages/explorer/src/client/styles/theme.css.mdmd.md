@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/theme.css`
-- File Bytes: 3222
-- Generated At: 2026-12-08T22:05:36.940Z
+- File Bytes: 3295
+- Generated At: 2026-12-09T01:05:32.796Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,17 @@ The colours derived from the palette's meanings, each in one place: what is sele
 - `body.dragging` makes the page unselectable while a pan is held, so that a press on the 2D map's ground, which lands on that text, begins no selection; measured on 2026-11-30, without it a pan selected from the ground into the sidebar. A second rule of that day, `body.selection-held`, made a pressed card's text the page's only selectable text while the button was held; it restyled the whole page at each press and release (84 to 245 ms on this repository's map) and went the same day for the card's capture of the pointer (`localView/controller.ts`, `holdSelectionDrag`). Both serve the owner's choice of that day ([Turn 5 of its record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-5)): text on the map is selected as on a page. The measurements are in [the stuck-selection folder](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/stuck-selection/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Derives translucent and state-specific CSS tokens from the active palette's
+semantic properties and sets page-wide body, colour-scheme, and drag-lock
+defaults.
+
+No raw colours live here; base values come from `client/palette.ts` via the
+generated palette sheet loaded ahead of this file, and `body.dragging`
+blocks accidental text selection while panning a map.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

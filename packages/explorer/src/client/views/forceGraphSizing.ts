@@ -1,3 +1,12 @@
+/**
+ * Computes orbit-plane zoom resistance for 3D spheres and wires, depth-clips
+ * homogeneous wire segments, and hit-tests tapered round-capped wire strokes.
+ *
+ * Anchors scale compensation at the camera's orbit target so orbiting never
+ * shifts relative sizes, and matches the projected depth used by the wire
+ * shader so oblique wires pick accurately against nearby spheres.
+ */
+
 import { Matrix4, Vector3, Vector4, type Camera, type Ray, type Vector2 } from "three";
 
 /** CSS pixels per world unit at a point's depth; behind-camera points have no visible size. */

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- File Bytes: 36660
-- Generated At: 2026-12-08T22:05:38.489Z
+- File Bytes: 37126
+- Generated At: 2026-12-09T01:05:33.169Z
 
 ## Authored
 ### Purpose
@@ -62,6 +62,17 @@ Since 2026-11-18 ([Turn 13 of the November 17 record](../../../../../../AI-Agent
 Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-14); [the pictures and measures](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/shell-accessibility/README.md)) the page has its landmarks: `#main` is a `<main>`, the three views' buttons stand in `<nav aria-label="Views">`, and a skip link, "Skip to the map", is the first stop of the keyboard, shown only while focused (WCAG 2.2 SC 1.3.1 and 2.4.1). `#page-status` is the page's one polite status region ([announce.ts](../client/announce.ts.mdmd.md)). The zoom buttons carry tooltips, the loading line ends in `…`, and the policy's comment gives today's reason for inline styles: the Explorer's own style attributes, since the 3D libraries that injected stylesheets left on 2026-10-29.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Single-page HTML shell for the Live Docs Explorer static bundle: defines the
+navigation sidebar, Display filters, Legend, Tuning drawer, search bar,
+Local Map 2D/3D hosts, World Map, Knowledge Center, and detail reader.
+
+Every element `id` here acts as the public DOM contract bound by client
+modules at startup, and the `<meta>` Content-Security-Policy restricts the
+page to same-origin scripts, styles, and data with no inline event handlers.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `context-bar` {#symbol-context-bar}

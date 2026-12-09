@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/shell.css`
-- File Bytes: 50037
-- Generated At: 2026-12-08T05:16:41.497Z
+- File Bytes: 50403
+- Generated At: 2026-12-09T01:05:32.793Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,16 @@ Since 2026-11-16 ([Turn 10 of the November 15 record](../../../../../../../AI-Ag
 Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-14); [the pictures and measures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/shell-accessibility/README.md)) a sidebar section's label is `--text-muted`, 5.35:1 on the sidebar, where it had been the disabled grey at 2.86. `.skip-link` and `#views:focus` serve the template's skip link, and `.fatal-message` and `.fatal-stack` serve a fatal fault in the reader. A reader heading is sized from the prose it heads, in `calc(1em + …)`: 16, 15, 14 and 13 px at the panel's 13 px as before, and 18, 17, 16 and 15 px in the reading dialog, where an h3 had stood at 14 px over 15 px prose.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Styles the Explorer application shell: collapsible navigation sidebar,
+Display filters, Tuning controls, legend rows, detail reader drawer,
+loading and refusal states, and the top-level responsive frame.
+
+Clips map viewports with `overflow: clip` rather than `hidden` so browser
+focus scrolls never shift a canvas out from under its camera.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

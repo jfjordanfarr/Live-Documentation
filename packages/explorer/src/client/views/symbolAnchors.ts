@@ -1,4 +1,13 @@
 /**
+ * Builds direction-qualified symbol anchor keys for 2D Local Map wire routing,
+ * disclosure, and hover matching.
+ *
+ * Trims surrounding whitespace only—preserving case, kind, overload, and
+ * qualification verbatim—because canonical anchor resolution happens upstream
+ * in graph projection and distinct declarations must never collapse together.
+ */
+
+/**
  * Direction of a dependency edge relative to a Live Doc node.
  *
  * - `"inbound"` — the symbol is consumed by the current node (appears in its Dependencies section)

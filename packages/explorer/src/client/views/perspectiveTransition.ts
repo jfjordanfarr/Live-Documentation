@@ -1,3 +1,12 @@
+/**
+ * Captures the live 2D Local Map scene and animates cards, directory membranes,
+ * wires, and 3D bodies smoothly across 2D-to-3D perspective switches.
+ *
+ * Reads positions immediately on switch and builds detached visual clones in
+ * time-sliced tasks for only the elements meeting the viewport, bypassing the
+ * animation entirely under reduced motion and never mutating graph state.
+ */
+
 import { settleViews } from "../dom";
 import { activePalette, mix, rgba, whenPaletteChanges } from "../palette";
 import { backingGap, backingLine, backingStrength, type SphereBacking } from "./forceGraphBackingMarks";

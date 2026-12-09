@@ -1,3 +1,13 @@
+/**
+ * Renders inline file Purpose and symbol documentation on 2D Local Map cards,
+ * manages book fold controls and connected-file menus, and measures card
+ * typography rooms for the zoom-banded ladder.
+ *
+ * Keeps card outer boxes invariant across zoom changes in fixed-slot mode,
+ * batches all DOM reads before style writes, and opens full prose in the shared
+ * reader when a file or symbol name is clicked.
+ */
+
 import type { TypeRef } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 import { pathTo, walk } from "@live-documentation/engine/live-docs/pathfind";

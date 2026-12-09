@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/retained-state.ts`
-- File Bytes: 10875
-- Generated At: 2026-12-07T05:04:54.996Z
+- File Bytes: 11228
+- Generated At: 2026-12-09T01:05:33.107Z
 
 ## Authored
 ### Purpose
@@ -21,25 +21,35 @@ Card actions and tray actions share the subject-release rule. An independent dir
 Introduced for the owner’s [October 14 pin-management request](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-11--pin-management-approved-ancestor-disclosure-and-directory-hubs).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure working-set rules for pinned files, pinned symbols, and opened
+directories shared by both Local Map perspectives, the pin tray, and search.
+
+Maintains stable selection order, bulk directory clearing, "fold/unpin
+others" release semantics, subject fallback after release, and consistent
+display wording across UI surfaces.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RetainedItem` {#symbol-retaineditem}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L6)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L15)
 
 ##### `RetainedItem` — Summary
 One deliberate selection, independent of the neighbors it brings into view.
 
 #### `RetainedState` {#symbol-retainedstate}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L11)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L20)
 
 ##### `RetainedState` — Summary
 Retention and its oldest-first presentation order, shared by both Local Map representations.
 
 #### `retainedKey` {#symbol-retainedkey}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L18)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L27)
 - Parameters: `item`: [`RetainedItem`](#symbol-retaineditem)
 
 ##### `retainedKey` — Summary
@@ -47,7 +57,7 @@ Stable identity; a directory and a file with similar names cannot collide.
 
 #### `retainedItems` {#symbol-retaineditems}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L25)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L34)
 - Returns: [`RetainedItem`](#symbol-retaineditem)[]
 - Parameters: `state`: [`RetainedState`](#symbol-retainedstate)
 
@@ -56,7 +66,7 @@ Keep surviving selections in order and append newly retained items. Old links ha
 
 #### `reconcileRetained` {#symbol-reconcileretained}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L45)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L54)
 - Returns: [`RetainedState`](#symbol-retainedstate)
 - Parameters: `state`: [`RetainedState`](#symbol-retainedstate)
 
@@ -65,7 +75,7 @@ Normalize presentation metadata without changing what is retained.
 
 #### `releaseRetained` {#symbol-releaseretained}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L50)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L59)
 - Returns: [`RetainedState`](#symbol-retainedstate)
 - Parameters: `state`: [`RetainedState`](#symbol-retainedstate); `item`: [`RetainedItem`](#symbol-retaineditem)
 
@@ -74,7 +84,7 @@ Release precisely this selection. Other selections, including opened descendants
 
 #### `clearRetainedDirectory` {#symbol-clearretaineddirectory}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L64)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L73)
 - Returns: [`RetainedState`](#symbol-retainedstate)
 - Parameters: `state`: [`RetainedState`](#symbol-retainedstate); `item`: [`RetainedItem`](#symbol-retaineditem)
 
@@ -83,7 +93,7 @@ Explicit bulk operation: release this directory and every deliberate selection w
 
 #### `OthersStrength` {#symbol-othersstrength}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L78)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L87)
 
 ##### `OthersStrength` — Summary
 How far "the others" go (the owner's approval of 2026-11-19 of one gesture at two strengths, chosen in the menu of the
@@ -92,21 +102,21 @@ other pin too.
 
 #### `OthersContext` {#symbol-otherscontext}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L81)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L90)
 
 ##### `OthersContext` — Summary
 What, beside the retained selections, decides what goes and what stays.
 
 #### `OthersReleased` {#symbol-othersreleased}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L93)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L102)
 
 ##### `OthersReleased` — Summary
 The selections after the others go, and what went, counted for the words the page says.
 
 #### `releaseOthers` {#symbol-releaseothers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L122)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L131)
 - Returns: [`OthersReleased`](#symbol-othersreleased)
 - Parameters: `state`: [`RetainedState`](#symbol-retainedstate); `kept`: [`RetainedItem`](#symbol-retaineditem); `strength`: [`OthersStrength`](#symbol-othersstrength); `context`: [`OthersContext`](#symbol-otherscontext)
 
@@ -129,14 +139,14 @@ released like any other. Nothing to release returns the input unchanged, with ze
 
 #### `othersReleasedWords` {#symbol-othersreleasedwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L164)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L173)
 
 ##### `othersReleasedWords` — Summary
 The plain words that say once what went: "Unpinned 4 others, folded 2 directories away".
 
 #### `subjectAfterRelease` {#symbol-subjectafterrelease}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L176)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L185)
 - Parameters: `previous`: [`PinSet`](./pin-state.ts.mdmd.md#symbol-pinset); `next`: [`PinSet`](./pin-state.ts.mdmd.md#symbol-pinset)
 
 ##### `subjectAfterRelease` — Summary
@@ -144,7 +154,7 @@ Keep an independent inspected file; replace it only when its own pin or explicit
 
 #### `newestRetained` {#symbol-newestretained}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L183)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L192)
 - Returns: [`RetainedItem`](#symbol-retaineditem)
 - Parameters: `state`: [`RetainedState`](#symbol-retainedstate)
 
@@ -153,14 +163,14 @@ The most recently retained item, or null; a path a person asks for starts here.
 
 #### `RetainedWords` {#symbol-retainedwords}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L188)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L197)
 
 ##### `RetainedWords` — Summary
 The words for a retained item, shared by the tray and the search bar.
 
 #### `describeRetained` {#symbol-describeretained}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L202)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/retained-state.ts#L211)
 - Returns: [`RetainedWords`](#symbol-retainedwords)
 - Parameters: `item`: [`RetainedItem`](#symbol-retaineditem)
 

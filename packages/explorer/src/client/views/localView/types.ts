@@ -1,3 +1,9 @@
+/**
+ * Shared TypeScript interfaces for the 2D Local Map: the `LocalViewOptions`
+ * dependency boundary, the `LocalViewApi` surface exposed to the app, subgraph
+ * edges, measured bounds, and viewport transform state.
+ */
+
 import type { RelatedDocLink } from "../../../shared/staticExplorerData";
 import type {
   ExplorerGraphPayload,

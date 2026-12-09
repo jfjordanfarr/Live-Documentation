@@ -1,3 +1,12 @@
+/*
+ * Styles the Explorer application shell: collapsible navigation sidebar,
+ * Display filters, Tuning controls, legend rows, detail reader drawer,
+ * loading and refusal states, and the top-level responsive frame.
+ *
+ * Clips map viewports with `overflow: clip` rather than `hidden` so browser
+ * focus scrolls never shift a canvas out from under its camera.
+ */
+
 #sidebar {
     width: 260px;
     flex-shrink: 0;

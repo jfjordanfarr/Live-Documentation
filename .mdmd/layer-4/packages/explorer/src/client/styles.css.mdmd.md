@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles.css`
 - Entry: declared
-- File Bytes: 363
-- Generated At: 2026-12-07T05:04:53.242Z
+- File Bytes: 727
+- Generated At: 2026-12-09T01:05:32.774Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,16 @@ CSS entry point for the Explorer client. Contains only `@import` statements that
 `history.css` joined the sheets on 2026-10-18 (the plan's C4).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Root stylesheet entry for the Explorer client, aggregating domain sheets in
+cascade order: derived theme tokens first, then application shell, shared
+view primitives, and per-view rules.
+
+The build emits generated palette custom properties ahead of this entry so
+every imported sheet reads semantic tokens rather than raw colour literals.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -1,4 +1,8 @@
-/* Knowledge Sources View */
+/*
+ * Styles for the Knowledge Sources view: frosted summary cards, metric rows,
+ * collapsible file and directory inventories, the related-documentation tree,
+ * export action buttons, and the copyable history-command block.
+ */
 
 .sources-view {
   padding: 40px;

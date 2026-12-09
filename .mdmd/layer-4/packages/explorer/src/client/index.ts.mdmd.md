@@ -5,8 +5,8 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- File Bytes: 150074
-- Generated At: 2026-12-08T22:05:36.584Z
+- File Bytes: 150525
+- Generated At: 2026-12-09T01:05:32.664Z
 
 ## Authored
 ### Purpose
@@ -60,18 +60,29 @@ Since 2026-11-27 ([Turn 10 of that day's record](../../../../../../AI-Agent-Work
 Since 2026-11-29 ([Turn 5 of that day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-5)) what an address brings is shown and never saved. The page keeps the reader's own Display switches and Tuning apart from `state.filters` and `state.tuning` (`createOwnSettings`, `persistence/own-settings.ts`): the first address and every entry Back or Forward restores are told to it as shown, `schedulePersistUi`, which every control calls after its change, tells it of an act before it asks for the save, and the save writes the reader's own. Until then the save wrote everything on screen, so one touch after opening a link made the link's settings the reader's and lost those it had overridden. Reset to defaults and its taking back reach it through the Tuning panel's `onTuningChange`, told which press it was.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Entry point and state coordinator for the Explorer client: loads or hydrates
+a bundle, mounts the Local Map, World Map, and Knowledge Sources views, and
+routes shared selection, pinning, pathfinding, history, and persistence.
+
+Enforces same-origin bundle and history loading, keeps reader inspection
+separate from map pins, and skips side effects when bundled into the scanning
+web worker where `document` does not exist.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MountExplorerOptions` {#symbol-mountexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L73)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L83)
 
 ##### `MountExplorerOptions` — Summary
 Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
 
 #### `mountExplorerBundle` {#symbol-mountexplorerbundle}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L89)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L99)
 - Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
 
 ##### `mountExplorerBundle` — Summary

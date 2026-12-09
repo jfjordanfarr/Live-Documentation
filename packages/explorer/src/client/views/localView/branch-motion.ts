@@ -1,22 +1,13 @@
-import { hostOf, type Scene, type SceneBox, type SceneSegment } from "./branch-scene";
-
 /**
- * The Local Map's picture between two arrangements. A scene says where every
- * card, membrane and lane stands; a pose is the same places flattened to what
- * the renderer sets on each element, keyed by what the element is (a card by
- * its file, a membrane by its directory, a lane by its key), so that two
- * scenes of different structure can be compared element by element. The
- * tween between two poses is the picture part way from one to the other,
- * which the renderer applies frame by frame so that a change of pins or a
- * better arrangement slides every element from where it was to where it now
- * belongs, instead of redrawing the picture under the person's eye (the
- * owner's ask, 2026-10-07).
+ * Flattens a laid-out 2D Local Map scene into element-keyed poses and
+ * interpolates smoothly between two poses during re-layout transitions.
  *
- * Pure-function module: no DOM. Positions are CSS pixels of the unscaled
- * picture, absolute in it.
- *
- * @module branch-motion
+ * Pure DOM-free geometry: cards, directory membranes, and lanes match across
+ * renders by identity, while opening or closing a directory morphs between its
+ * closed box and its expanded membrane rectangle.
  */
+
+import { hostOf, type Scene, type SceneBox, type SceneSegment } from "./branch-scene";
 
 /** A membrane's section or a lane's spacer, where it stands. */
 export interface PosedBox {

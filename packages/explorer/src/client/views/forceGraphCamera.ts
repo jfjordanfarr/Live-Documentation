@@ -1,3 +1,12 @@
+/**
+ * Pure 3D camera geometry for resting view angles, sphere-group framing, corner
+ * panel insets, screen-space anchoring, and point-preserving wheel zoom.
+ *
+ * Preserves the viewer's orbit bearing across reframing and ensures wheel zoom
+ * limits never snap backward when another camera gesture has already moved past
+ * the bound.
+ */
+
 import { Vector3, type Camera, type PerspectiveCamera } from "three";
 
 import { REST_ELEVATION } from "./worldMap/projection";

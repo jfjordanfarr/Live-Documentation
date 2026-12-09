@@ -1,4 +1,11 @@
-/** Ambient contract for the untyped d3-force-3d 3.0.6 library, checked against its published source; emits no implementation. */
+/**
+ * Ambient TypeScript declarations for the untyped `d3-force-3d` 3.0.6 package,
+ * verified against its published source for the 3D Local Map and layout lab.
+ *
+ * Covers only the simulation and force surfaces used here and emits no runtime
+ * code; included via `tsconfig` so `NodeNext` treats it as an ambient module.
+ */
+
 declare module "d3-force-3d" {
   /**
    *

@@ -1,3 +1,13 @@
+/**
+ * Coordinates the Explorer's active view containers, palette custom properties,
+ * drawer state, and focus boundaries in the live DOM.
+ *
+ * Inactive views lose assistive visibility immediately (`aria-hidden`) but only
+ * become `inert` once CSS stops drawing them, avoiding a full-tree style
+ * recalculation on 2D-to-3D switches while keeping keyboard focus inside the
+ * visible view.
+ */
+
 import { chooseMarbles, choosePalette, customProperties, groundKey, paletteNamed } from "./palette";
 import type { LocalMapPerspective, MarbleChoice, ViewName } from "./types";
 import { seamsOf } from "./views/localView/word-seams";

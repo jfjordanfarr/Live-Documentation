@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-ancestry.ts`
-- File Bytes: 4310
-- Generated At: 2026-12-07T05:04:54.528Z
+- File Bytes: 4678
+- Generated At: 2026-12-09T01:05:33.005Z
 
 ## Authored
 ### Purpose
@@ -21,11 +21,22 @@ These ancestor buttons are explicit Open commands. Ordinary directory names and 
 Introduced for the owner’s [October 14 pin-management request](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-11--pin-management-approved-ancestor-disclosure-and-directory-hubs).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds the directory membrane's ancestor popover button so a reader can walk
+up to any enclosing parent folder without permanent breadcrumb bars cluttering
+the map.
+
+Opens in the browser's top layer at readable viewport size regardless of map
+zoom and previews the bounding box of currently visible descendants on hover
+or keyboard focus.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ancestryButton` {#symbol-ancestrybutton}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-ancestry.ts#L8)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-ancestry.ts#L18)
 - Returns: `HTMLButtonElement`
 - Parameters: `controller`: [`LocalViewController`](./controller.ts.mdmd.md#symbol-localviewcontroller)
 

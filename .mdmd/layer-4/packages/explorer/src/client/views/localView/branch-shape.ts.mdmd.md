@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-shape.ts`
-- File Bytes: 2772
-- Generated At: 2026-12-07T05:04:54.173Z
+- File Bytes: 2755
+- Generated At: 2026-12-09T01:05:32.953Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,16 @@ Step distance and step count express different preferences: redistributing the s
 Created for the owner’s October 13, 2026 request to tune aesthetic preferences within the existing competition: [the originating discussion](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-2--recovered-owner-scope-reply).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Computes directory membrane unevenness, step count, and adjacent-column card
+row misalignment for the 2D Local Map's layout scoring and headless lab.
+
+Pure DOM-free metrics: measures only drawn directory membranes (ignoring
+invisible roots and lanes) and pairs only directly owned cards within each
+membrane so nested subdirectories are never double-counted.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ShapeSignals` {#symbol-shapesignals}

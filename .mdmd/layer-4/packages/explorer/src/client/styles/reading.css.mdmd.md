@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/reading.css`
-- File Bytes: 67644
-- Generated At: 2026-12-08T04:17:14.159Z
+- File Bytes: 68029
+- Generated At: 2026-12-09T01:05:32.787Z
 
 ## Authored
 ### Purpose
@@ -54,6 +54,16 @@ Since 2026-11-15 ([Turn 1 of the November 15 record](../../../../../../../AI-Age
 Since 2026-11-19 the reading dialog no longer sets its own size for h4 to h6: every heading of the reader's prose is sized from that prose in [shell.css](shell.css.mdmd.md), so none is smaller than what it heads ([Turn 14 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-14)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Styles inline 2D card documentation, fixed-slot description layouts, the
+zoom-banded card typography ladder, and the full-screen reading dialog.
+
+Fixed-slot cards keep their outer boxes invariant across reading toggles
+and zoom steps by clamping slot height, holding controls via CSS transforms,
+and locking line-height across operating-system fallback fonts.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

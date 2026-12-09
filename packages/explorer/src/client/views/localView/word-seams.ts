@@ -1,11 +1,13 @@
 /**
- * Where a name may break across lines (2026-10-30): after a slash, a dot, a hyphen or an underscore, and at a camel
- * hump, before a capital that follows a small letter or a digit, or that starts a word after an acronym. A name too
- * wide for its box then wraps at a seam of its own rather than at whatever letter the box ran out at, which left
- * "LiveDocGeneratorResul" with its "t" on the next line in the October 23 review (finding 14). A segment is at least
- * two characters and the last at least three, so that neither a leading dot nor a short extension stands on a line of its
- * own.
+ * Splits file and symbol identifiers into safe line-wrap segments (after path
+ * and punctuation separators and at camelCase humps) and formats singular or
+ * plural counts with non-breaking spaces.
+ *
+ * Keeps leading segments at least two characters and trailing tails at least
+ * three so narrow cards never orphan a single letter or short extension onto
+ * its own line.
  */
+
 const SEPARATORS = new Set(["/", ".", "-", "_"]);
 const isUpper = (character: string): boolean => character !== character.toLowerCase() && character === character.toUpperCase();
 const isLower = (character: string): boolean => character !== character.toUpperCase() && character === character.toLowerCase();

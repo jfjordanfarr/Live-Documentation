@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphRenderer.ts`
-- File Bytes: 28586
-- Generated At: 2026-12-08T22:05:37.302Z
+- File Bytes: 28981
+- Generated At: 2026-12-09T01:05:32.868Z
 
 ## Authored
 ### Purpose
@@ -35,25 +35,35 @@ Since 2026-11-19 `wireAt` picks the wire under the pointer without showing its w
 Since 2026-11-20 the scene offers whoever observes it, as the browser cases do through Three's developer hook, `userData.spatialPick(clientX, clientY)`: the id `nodeAt` gives for a press at that point of the page, or null. It changes nothing. A case that must press a sphere, or turn the camera from the background, asks it rather than meeting the drawn spheres and skins with rays of its own written to agree with this picker, as `force-graph-focus.spec.ts` had done for a day ([the measurements](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/landing-reds/README.md#the-focus-case-run-down)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Owns the 3D Local Map's Three.js scene, WebGL renderer, orbit controls,
+architectural chamber, pointer drag handling, and wire hover tooltips.
+
+Keeps a bounded set of GPU batches regardless of graph size and queues data
+updates until the next real draw so picking always matches what is on screen;
+simulation motion and attention rules remain with `forceGraphView.ts`.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SPATIAL_DRAG_SLOP` {#symbol-spatial_drag_slop}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L17)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L26)
 
 ##### `SPATIAL_DRAG_SLOP` — Summary
 Mouse/touch motion within this CSS-pixel distance is still a click, shared with the view's press/hold handling.
 
 #### `SpatialRendererOptions` {#symbol-spatialrendereroptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L20)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L29)
 
 ##### `SpatialRendererOptions` — Summary
 The view owns motion and attention; this layer owns only their picture, camera and direct instance picking.
 
 #### `SpatialRenderer` {#symbol-spatialrenderer}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L33)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L42)
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode), [`SpatialDrawLink`](./forceGraphBatches.ts.mdmd.md#symbol-spatialdrawlink)
 
 ##### `SpatialRenderer` — Summary

@@ -1,3 +1,12 @@
+/**
+ * Transient context menu for map entities, shared by card More buttons, pin
+ * tray actions, and pointer context-menu gestures.
+ *
+ * Owns only menu geometry, keyboard navigation, and focus restoration—returning
+ * focus to the opener before firing `onClose` so temporary 3D action strips
+ * stay alive while the menu is open—while application callbacks own every action.
+ */
+
 /** Contextual commands for a map entity, reached by More or the platform context-menu gesture. */
 export interface ItemCommand {
   label: string;

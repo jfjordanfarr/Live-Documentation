@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- File Bytes: 78871
-- Generated At: 2026-12-08T20:42:24.066Z
+- File Bytes: 79290
+- Generated At: 2026-12-09T01:05:32.977Z
 
 ## Authored
 ### Purpose
@@ -64,11 +64,22 @@ Descriptions Zoomed Out has four values since 2026-11-15 ([Turn 1 of the Novembe
 The file's own line follows the same choice (any value but Hidden): where the Purpose is shown at reading size, a `span.local-file-kept` holding its flattened text, a child of the card and not of the header, whose text other code reads as the file's name, is placed under the held name (`--file-kept-x`, `--file-kept-y`) when the header's room holds a line of the kept lines' type there (`ladder-rooms.ts`'s `fileLineRoom`). Where it does not, nothing is drawn and the card carries by how much in `data-file-kept-short`, since a line is never shrunk to fit.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Renders inline file Purpose and symbol documentation on 2D Local Map cards,
+manages book fold controls and connected-file menus, and measures card
+typography rooms for the zoom-banded ladder.
+
+Keeps card outer boxes invariant across zoom changes in fixed-slot mode,
+batches all DOM reads before style writes, and opens full prose in the shared
+reader when a file or symbol name is clicked.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `evenPlaces` {#symbol-evenplaces}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L40)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L50)
 
 ##### `evenPlaces` — Summary
 The rows' even places as both their writers write them (2026-11-30): the reading's measure, from the rows' tops as
@@ -81,7 +92,7 @@ and 24 rows "-0.00" for "0.00" (AI-Agent-Workspace/AgentSessionHistory/2026/11/2
 
 #### `bandsFrom` {#symbol-bandsfrom}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L48)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L58)
 - Returns: [`HeadBand`](./ladder-rooms.ts.mdmd.md#symbol-headband)[]
 
 ##### `bandsFrom` — Summary
@@ -89,21 +100,21 @@ A grid's drawn rows as bands from the card's top: its first drawn row's top as m
 
 #### `ReadingTarget` {#symbol-readingtarget}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L58)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L68)
 
 ##### `ReadingTarget` — Summary
 A file's Purpose or one exact symbol's description, named by the card it is read on.
 
 #### `CardReadingOptions` {#symbol-cardreadingoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L61)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L71)
 
 ##### `CardReadingOptions` — Summary
 Canonical text, application-owned choices and the actions a card's text can lead to.
 
 #### `CardReading` {#symbol-cardreading}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L100)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L110)
 
 ##### `CardReading` — Summary
 Builds on-card explanations from the same bundled docs as the full reader. A description opens and folds only
@@ -118,7 +129,7 @@ while names open full descriptions in the reader.
 
 #### `textMeasure` {#symbol-textmeasure}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1097)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1107)
 - Parameters: `style`: `CSSStyleDeclaration`
 
 ##### `textMeasure` — Summary
@@ -128,7 +139,7 @@ and step, mostly in the same pieces.
 
 #### `markFirstPin` {#symbol-markfirstpin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1159)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1169)
 
 ##### `markFirstPin` — Summary
 Write the pin depths for a card whose rows were just ordered, and its held name's lines at the overview band, whose
@@ -136,7 +147,7 @@ room they bound, from the card's last reading: no layout is read.
 
 #### `purposeOf` {#symbol-purposeof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1230)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1240)
 - Parameters: `file`: [`GraphFile`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile)
 
 ##### `purposeOf` — Summary

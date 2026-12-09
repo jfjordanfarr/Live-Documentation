@@ -1,3 +1,12 @@
+/**
+ * Collapsible working-set tray showing pinned files, symbols, and opened
+ * directories newest-first across both 2D and 3D Local Map perspectives.
+ *
+ * Reuses existing row elements across state updates so keyboard focus survives
+ * list changes, marks items that do not exist at a historical commit instead of
+ * dropping them, and delegates all state mutations back to the application.
+ */
+
 import type { ExplorerNodePayload } from "../../shared/types";
 import { describeRetained, retainedItems, retainedKey, type RetainedItem, type RetainedState } from "../views/retained-state";
 import { CLOSE_ICON, DIRECTORY_ICON, FILE_ICON, iconButton, MORE_ICON } from "./icon-button";

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/wire-reach.ts`
-- File Bytes: 3211
-- Generated At: 2026-12-07T05:04:54.899Z
+- File Bytes: 3607
+- Generated At: 2026-12-09T01:05:33.086Z
 
 ## Authored
 ### Purpose
@@ -17,11 +17,22 @@ Finds the 2D wire under the pointer by arithmetic on the wire's own route: the r
 - The reach itself (twelve screen pixels, or the wire's width and six) is said in `wire-answers.ts` and `styles/local.css`; this module only measures.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure geometric hit-testing for 2D Local Map wires: converts SVG path strings
+into point polylines with bounding boxes and finds the nearest wire within a
+pointer's reach radius.
+
+Lets wires remain pointer-transparent so wide hover corridors never steal
+clicks from card controls sitting beside a lane; hit testing runs only when
+the pointer rests on bare map ground.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Reach` {#symbol-reach}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-reach.ts#L11)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-reach.ts#L21)
 
 ##### `Reach` — Summary
 A wire's reach for the pointer, by arithmetic (2026-11-22). A wire's band is twelve of the screen's pixels wide so that
@@ -33,7 +44,7 @@ ground (wire-answers.ts): everything of a card takes the pointer before a wire's
 
 #### `reachOf` {#symbol-reachof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-reach.ts#L21)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-reach.ts#L31)
 - Returns: [`Reach`](#symbol-reach)
 
 ##### `reachOf` — Summary
@@ -41,7 +52,7 @@ A route's reach: its points and the box that holds them; null where the route wa
 
 #### `distanceTo` {#symbol-distanceto}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-reach.ts#L38)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-reach.ts#L48)
 - Parameters: `reach`: [`Reach`](#symbol-reach)
 
 ##### `distanceTo` — Summary
@@ -49,7 +60,7 @@ The distance from a point to a route, to the nearest of its straight pieces.
 
 #### `wireAt` {#symbol-wireat}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-reach.ts#L56)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/wire-reach.ts#L66)
 - Returns: `T`
 - Parameters: `wires`: `Iterable`; `wire`: `T`
 

@@ -1,3 +1,12 @@
+/**
+ * Defines the Compact and Relaxed packing presets shared by the 2D and 3D Local
+ * Maps, along with range validation for saved and URL-shared layout settings.
+ *
+ * Presets touch spacing and packing weights without disturbing unrelated tuning
+ * controls, and non-default named layout choices omit defaults on export so
+ * shared links reproduce the sender's picture instead of inheriting local state.
+ */
+
 import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, DIRECTION_MARKS, DIRECTORY_LAYOUTS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, SCAN_GROWTHS, SCAN_PACES, STEPS, STRUCTURE_LINES, WAY_DOWNS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
 import { ARRIVAL_REST_S } from "./views/localView/camera-intent";
 

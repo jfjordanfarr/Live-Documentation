@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBatches.ts`
-- File Bytes: 110029
-- Generated At: 2026-12-07T22:16:45.832Z
+- File Bytes: 110432
+- Generated At: 2026-12-09T01:05:32.824Z
 
 ## Authored
 ### Purpose
@@ -45,60 +45,71 @@ Since 2026-11-11 ([Turn 6 of the November 10 record](../../../../../../../AI-Age
 Since the marble trial of 2026-11-17 ([November 16 record, Turns 7 to 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-7)) the spheres' batch and the shell files' mesh carry two more instance attributes, a marble's glass and its veins (`spatialMarbleGlass`, `spatialMarbleVeins`), written where each sphere's colour is, and their two materials share the marbles' two role colours as uniforms, set again from the palette in force. `compileMarbles` defines `MARBLES` on those two materials only while marbles are drawn, at creation and at every `recolour`, so that with marbles off their programs are what they were before marbles; a change of the choice builds each program again once. The pattern compiled in and skipped inside the shader had cost this repository's picture a sixth of its frames on the software renderer ([the measurement](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#the-direct-measurement-the-round-costs-a-frames-time-with-marbles-off-and-the-four-cases-stood-on-their-limits-already)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Packs the 3D Local Map's spheres, round-capped wires, citation arrows,
+frontier and backing rings, and translucent wrappers into shared GPU instance
+buffers.
+
+Reads mutable layout coordinates once per frame into contiguous typed arrays,
+depth-sorts transparent passes in place, and reuses the uploaded matrices for
+raycast picking and frozen perspective-transition capture.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DEFAULT_VEIL_FROST` {#symbol-default_veil_frost}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L17)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L27)
 
 ##### `DEFAULT_VEIL_FROST` — Summary
 Default independent frostedness for veiled frosted-marble membranes (2026-12-06).
 
 #### `VeilAtlasStats` {#symbol-veilatlasstats}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L20)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L30)
 
 ##### `VeilAtlasStats` — Summary
 Measured CPU bake time and GPU texture memory of the shared veiled-marble atlas (2026-12-06).
 
 #### `SPATIAL_RING_OUTER_RADIUS` {#symbol-spatial_ring_outer_radius}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L31)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L41)
 
 ##### `SPATIAL_RING_OUTER_RADIUS` — Summary
 The outer edge of a frontier ring, in its sphere's drawn-radius units.
 
 #### `SpatialDrawLink` {#symbol-spatialdrawlink}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L34)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L44)
 
 ##### `SpatialDrawLink` — Summary
 The endpoints already resolved by the graph feed.
 
 #### `SpatialDrawEntry` {#symbol-spatialdrawentry}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L37)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L47)
 
 ##### `SpatialDrawEntry` — Summary
 A stable datum-to-buffer binding for picking; its slot follows the uploaded depth order.
 
 #### `SpatialDrawBatch` {#symbol-spatialdrawbatch}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L45)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L55)
 
 ##### `SpatialDrawBatch` — Summary
 Geometry shares a GPU batch; numeric working arrays keep preparation independent of graph-object shapes.
 
 #### `SpatialDrawStyle` {#symbol-spatialdrawstyle}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L83)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L93)
 
 ##### `SpatialDrawStyle` — Summary
 Values with visual meaning, supplied by the view without involving the force model.
 
 #### `SpatialWrapperStyle` {#symbol-spatialwrapperstyle}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L126)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L136)
 
 ##### `SpatialWrapperStyle` — Summary
 How the wrapped groups are drawn this frame (2026-11-05): each wrapper's opacity, as its seed's, and the growth of one
@@ -107,7 +118,7 @@ seeds bursting open, drawn but no longer picked.
 
 #### `SpatialWrapperUnit` {#symbol-spatialwrapperunit}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L146)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L156)
 
 ##### `SpatialWrapperUnit` — Summary
 One unit a wrapper shows within its skin (2026-11-06), relative to its centre: a file, drawn as a sphere in its colour
@@ -116,7 +127,7 @@ skin's look.
 
 #### `createSpatialBuffers` {#symbol-createspatialbuffers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L180)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L190)
 - Parameters: `scene`: `Scene`; `style`: [`SpatialDrawStyle`](#symbol-spatialdrawstyle); `renderer`: `WebGLRenderer`
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode), [`SpatialDrawLink`](#symbol-spatialdrawlink)
 
@@ -125,7 +136,7 @@ Pack documented nodes and wires straight into three instance buffers; camera cha
 
 #### `drawSpatialGraphOnChange` {#symbol-drawspatialgraphonchange}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L1152)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L1162)
 - Parameters: `camera`: `Camera`; `renderer`: `WebGLRenderer`
 
 ##### `drawSpatialGraphOnChange` — Summary
@@ -135,7 +146,7 @@ may change the drawing buffer's size (the While Moving trial, 2026-12-04), which
 
 #### `screenWireIntersectsFrustum` {#symbol-screenwireintersectsfrustum}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L1186)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L1196)
 - Parameters: `clipMatrix`: `Matrix4`; `viewport`: `Vector2`
 
 ##### `screenWireIntersectsFrustum` — Summary
@@ -143,7 +154,7 @@ Clip a unit wire's axis in homogeneous coordinates, projecting its compensated w
 
 #### `pickedAt` {#symbol-pickedat}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L1230)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L1240)
 - Returns: `N`
 
 ##### `pickedAt` — Summary

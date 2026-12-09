@@ -1,4 +1,13 @@
 /**
+ * Canonical graph payload types shared between bundle builders and Explorer
+ * views: nodes, symbol metadata, external entry points and bindings, directed
+ * dependency links, and corpus statistics.
+ *
+ * Projected from the graph index by `shared/graph.ts` and kept independent of
+ * browser DOM types so headless reports and client views consume one schema.
+ */
+
+/**
  * Discriminant for the relationship kind carried on explorer graph edges.
  *
  * The core values (`"dependency"`, `"extends"`, `"implements"`) correspond to

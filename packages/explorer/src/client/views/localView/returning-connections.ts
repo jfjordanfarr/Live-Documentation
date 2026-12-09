@@ -1,3 +1,13 @@
+/**
+ * Counts 2D Local Map connections that run against left-to-right flow (drawn
+ * cycle returns and folded hub cycles), maps that count to the 3D button's cue
+ * strength, and routes hover arcs cleanly over intervening cards.
+ *
+ * Shared by card cycle footers and the 3D perspective button so both surfaces
+ * always report the same count, excluding self-loops and bidirectional
+ * documentation citations.
+ */
+
 import { greedyOrder, priceOf } from "./cycle-order";
 import { linksOf } from "./directory-flow";
 import type { LocalEdge } from "./types";

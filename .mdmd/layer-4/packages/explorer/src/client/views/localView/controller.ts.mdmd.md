@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- File Bytes: 205239
-- Generated At: 2026-12-08T22:05:37.931Z
+- File Bytes: 205661
+- Generated At: 2026-12-09T01:05:32.992Z
 
 ## Authored
 ### Purpose
@@ -72,11 +72,22 @@ Since 2026-11-15 ([Turn 1](../../../../../../../../AI-Agent-Workspace/AgentSessi
 Since 2026-11-15 ([Turn 1 of the November 15 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-1)) the controller gives the card reading the tuning's Descriptions Zoomed Out, read at each measure.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Stateful controller for the 2D Local Map view, owning pan/zoom camera
+motion, zoom-band level of detail, pointer and touch gestures, text-selection
+containment, arrival framing, and owed-render scheduling.
+
+Coordinates `branch-renderer`, `connections`, `card-reading`, and overlay
+signs while delegating shared pin, inspection, and directory mutations back
+to the parent Explorer application.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LocalViewController` {#symbol-localviewcontroller}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L112)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L122)
 - Implements: [`LocalViewApi`](./types.ts.mdmd.md#symbol-localviewapi)
 
 ##### `LocalViewController` — Summary

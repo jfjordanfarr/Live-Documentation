@@ -1,3 +1,12 @@
+/**
+ * Projects frozen 3D wrapper skins, balloons, and interior file marks into 2D
+ * screen polygons for the Local Map perspective transition.
+ *
+ * Clips triangles against near and far planes before perspective division and
+ * projects analytic spheres from their true primitive parameters rather than
+ * their bounding quads, preserving depth-cut holes without per-frame work.
+ */
+
 import { Matrix4, Vector4, type Camera } from "three";
 
 import { projectSphereSurface } from "./containedSphere";

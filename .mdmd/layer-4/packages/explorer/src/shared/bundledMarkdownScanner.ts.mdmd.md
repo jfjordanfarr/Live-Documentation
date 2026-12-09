@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/bundledMarkdownScanner.ts`
-- File Bytes: 4929
-- Generated At: 2026-12-08T22:05:38.442Z
+- File Bytes: 4820
+- Generated At: 2026-12-09T01:05:33.148Z
 
 ## Authored
 ### Purpose
@@ -21,32 +21,30 @@ Bundles the documents the Live Docs link to (READMEs, design notes, specs, chat 
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Bundled Markdown
+Reads related Markdown files from disk, builds their folder tree for the
+Explorer reader and Knowledge Sources view, and drops links whose targets
+cannot be read so the bundle never points to missing files.
 
-Reads the documents the graph says the Live Docs link to (READMEs, specs,
-design notes, chat summaries) and bundles them for the Explorer's reader
-and its Related Docs. Which documents a doc links to is the engine's rule,
-`relatedDocsOf`, read from the authored words the graph carries; the
-history reads the same rule at every past commit. Until 2026-10-20 this
-module found the links itself by scanning each doc's rendered text.
+Link discovery itself lives in the engine's `relatedDocsOf` so current
+exports and historical commits follow the same authored-link rule.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `BundledMarkdownTreeNode` {#symbol-bundledmarkdowntreenode}
 - Type: type (type-only)
-- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L17)
+- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L15)
 
 #### `BundledMarkdownResult` {#symbol-bundledmarkdownresult}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L22)
+- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L20)
 
 ##### `BundledMarkdownResult` — Summary
 The bundled documents, their tree, and the links to them.
 
 #### `categorizeMarkdownPath` {#symbol-categorizemarkdownpath}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L33)
+- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L31)
 - Returns: [`BundledMarkdownTreeNode`](./staticExplorerData.ts.mdmd.md#symbol-bundledmarkdowntreenode)
 
 ##### `categorizeMarkdownPath` — Summary
@@ -55,7 +53,7 @@ Currently returns 'markdown' for all files - no special categorization.
 
 #### `buildMarkdownTree` {#symbol-buildmarkdowntree}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L40)
+- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L38)
 - Returns: [`BundledMarkdownTreeNode`](./staticExplorerData.ts.mdmd.md#symbol-bundledmarkdowntreenode)
 
 ##### `buildMarkdownTree` — Summary
@@ -63,14 +61,14 @@ Build a directory tree from a flat list of file paths.
 
 #### `BundleRelatedDocsOptions` {#symbol-bundlerelateddocsoptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L100)
+- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L98)
 
 ##### `BundleRelatedDocsOptions` — Summary
 Options for bundling the documents the Live Docs link to.
 
 #### `bundleRelatedDocs` {#symbol-bundlerelateddocs}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L115)
+- Source: [source](../../../../../../packages/explorer/src/shared/bundledMarkdownScanner.ts#L113)
 - Parameters: `options`: [`BundleRelatedDocsOptions`](#symbol-bundlerelateddocsoptions)
 
 ##### `bundleRelatedDocs` — Summary

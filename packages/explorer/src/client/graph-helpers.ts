@@ -1,8 +1,10 @@
 /**
- * Graph Helpers
- * 
- * Utility functions for working with the explorer graph data,
- * including test coverage mapping and DOM helpers.
+ * Shared graph derivations used across Explorer views: test and documentation
+ * coverage maps, related-document node/link projection, link-endpoint
+ * resolution, HTML escaping, and typed input lookup.
+ *
+ * Projecting hand-authored Markdown documents into graph nodes lives here as a
+ * single rule so 2D and 3D views assign identical `related:` IDs and links.
  */
 
 import type { RelatedDocLink } from "../shared/staticExplorerData";

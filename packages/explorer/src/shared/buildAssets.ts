@@ -1,3 +1,13 @@
+/**
+ * Build-time asset pipeline for the Explorer: bundles the client with esbuild,
+ * prepends the generated default palette stylesheet ahead of `styles.css`, and
+ * stages the HTML template in a temporary directory cleaned up after export.
+ *
+ * Emits a classic IIFE script rather than an ES module so a bundle opened
+ * directly over `file:` still executes long enough to display its refusal
+ * message instead of stalling on a silent module error.
+ */
+
 import { build } from "esbuild";
 import * as fs from "fs/promises";
 import * as os from "node:os";

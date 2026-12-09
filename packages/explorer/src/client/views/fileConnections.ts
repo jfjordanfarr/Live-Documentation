@@ -1,4 +1,12 @@
 /**
+ * Aggregates symbol-level dependency edges into counted file-pair connections
+ * for the 3D Local Map while preserving forward and backward reference counts.
+ *
+ * Self-references stay excluded, canonical symbol links remain untouched, and
+ * endpoint pairs are sorted by path so bidirectional traffic shares one wire.
+ */
+
+/**
  * A file-pair summary for a connectivity overview; the canonical symbol edges remain untouched. One pair stands for
  * both directions between two files, its endpoints in path order so that the pair's identity does not depend on which
  * way the references run: `forward` counts the references in which `source` uses `target`, `backward` those in which

@@ -1,3 +1,12 @@
+/**
+ * Builds the filtered, counted 3D spatial graph shared by the live WebGL view
+ * and headless layout reports, including related-document citations and the
+ * collapsed directory-hub tree for Structure layout.
+ *
+ * Computes shortest disambiguated sphere labels in a single pass over all path
+ * endings so large repositories avoid quadratic naming overhead on startup.
+ */
+
 import type { RelatedDocLink } from "../../shared/staticExplorerData";
 import type { ExplorerGraphPayload, ExplorerLinkKind, ExplorerNodePayload } from "../../shared/types";
 import { isDocumentArchetypeLike, projectRelatedDocuments } from "../graph-helpers";

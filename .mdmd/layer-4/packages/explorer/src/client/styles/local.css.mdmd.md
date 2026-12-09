@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/local.css`
-- File Bytes: 107865
-- Generated At: 2026-12-08T06:50:46.872Z
+- File Bytes: 108271
+- Generated At: 2026-12-09T01:05:32.783Z
 
 ## Authored
 ### Purpose
@@ -53,6 +53,17 @@ Since 2026-11-16 ([Turn 10 of the November 15 record](../../../../../../../AI-Ag
 Since 2026-11-30 ([Turn 5 of that day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-5)) a card's file and symbol names, which are buttons, say `user-select: text`: a drag from a name's first letter began no selection before, a button by itself never does, and the owner copies names to spare typos. Measured in [the stuck-selection folder](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/stuck-selection/README.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Styles the 2D Local Map's placed canvas: directory membranes, closed
+directory boxes and cells, symbol anchor rails, directional connection
+wires, pin tray layout, and perspective switching controls.
+
+Promotes the viewport to a compositor layer only while panning or zooming
+so text stays crisp at rest, and fades unrelated wires on hover rather than
+boosting highlighted ones.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

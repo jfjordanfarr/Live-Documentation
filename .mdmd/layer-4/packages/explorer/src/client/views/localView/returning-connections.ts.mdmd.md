@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/returning-connections.ts`
-- File Bytes: 9817
-- Generated At: 2026-12-07T05:04:54.805Z
+- File Bytes: 10233
+- Generated At: 2026-12-09T01:05:33.062Z
 
 ## Authored
 ### Purpose
@@ -15,11 +15,22 @@ The one count of the connections a 2D Local Map picture draws against its left-t
 Written on 2026-11-15 ([Turn 1](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-1)). The owner opened branch-renderer.ts, saw many connections leave the right of a card and travel leftward, and the 3D button did not light: the cue of 2026-11-02 counted only a forward wire whose drawn route doubles back, and a cycle's returns, the ordinary case and the one the owner described when asking for the cue, never reached the count. `returningConnections` takes the picture's references, the ranking's test of a returning one and the picture's test of a drawn one, and returns them with their number and by file; a file's references to itself never count, and a pair line counts the links it stands for. The callers pass `drawsReference` of [connections.ts](connections.ts.mdmd.md), both rows disclosed, which holds at every look; the drawing adds that neither end is still fading. `backwardStrength` gives some below `MANY_BACKWARD` and many from it; the boundary is set from the measurement its comment records.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Counts 2D Local Map connections that run against left-to-right flow (drawn
+cycle returns and folded hub cycles), maps that count to the 3D button's cue
+strength, and routes hover arcs cleanly over intervening cards.
+
+Shared by card cycle footers and the 3D perspective button so both surfaces
+always report the same count, excluding self-loops and bidirectional
+documentation citations.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ReturningConnections (interface)` {#symbol-returningconnections-interface}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L11)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L21)
 
 ##### `ReturningConnections (interface)` — Summary
 The connections a 2D picture draws against its left-to-right order: the references between two different files that
@@ -29,7 +40,7 @@ picture's number of them (2026-11-15). Both come from here, so that the cards an
 
 #### `returningConnections (function)` {#symbol-returningconnections-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L29)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L39)
 - Returns: [`ReturningConnections`](#symbol-returningconnections-interface)
 - Parameters: `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
@@ -41,28 +52,28 @@ bidirectional cross-links rather than code dependency cycles and never trigger t
 
 #### `connectionCount` {#symbol-connectioncount}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L41)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L51)
 
 ##### `connectionCount` — Summary
 How many connections the given references are, a pair line counted by the links it stands for.
 
 #### `BackwardStrength (type)` {#symbol-backwardstrength-type}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L46)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L56)
 
 ##### `BackwardStrength (type)` — Summary
 How strongly the 3D button calls: not at all, for some connections drawn against the order, or for many.
 
 #### `BACKWARD_STRENGTHS` {#symbol-backward_strengths}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L49)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L59)
 
 ##### `BACKWARD_STRENGTHS` — Summary
 The strengths, weakest first.
 
 #### `MANY_BACKWARD` {#symbol-many_backward}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L58)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L68)
 
 ##### `MANY_BACKWARD` — Summary
 The fewest connections drawn against the order for which the 3D button calls at its stronger strength. Set on
@@ -73,7 +84,7 @@ more. Five sets the stronger call on the few pictures that strain most, the owne
 
 #### `backwardStrength (function)` {#symbol-backwardstrength-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L61)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L71)
 - Returns: [`BackwardStrength`](#symbol-backwardstrength-type)
 
 ##### `backwardStrength (function)` — Summary
@@ -81,14 +92,14 @@ The 3D button's strength for a picture's number of connections drawn against its
 
 #### `FoldedCycleInput` {#symbol-foldedcycleinput}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L66)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L76)
 
 ##### `FoldedCycleInput` — Summary
 What {@link foldedCycleConnections} reads to detect genuine cycles hidden inside folded hub folders.
 
 #### `foldedCycleConnections` {#symbol-foldedcycleconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L85)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L95)
 - Parameters: `input`: [`FoldedCycleInput`](#symbol-foldedcycleinput)
 
 ##### `foldedCycleConnections` — Summary
@@ -101,21 +112,21 @@ Counts returning references with the provider-first weighted greedy order (`gree
 
 #### `LaidBox` {#symbol-laidbox}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L138)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L148)
 
 ##### `LaidBox` — Summary
 A box the map lays out, a card's or a closed directory's, in the wires' frame.
 
 #### `RETURN_CLEARANCE` {#symbol-return_clearance}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L146)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L156)
 
 ##### `RETURN_CLEARANCE` — Summary
 How far a returning connection's route keeps from the boxes it passes over, and how far it turns out from its pins.
 
 #### `returnRoute` {#symbol-returnroute}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L157)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/returning-connections.ts#L167)
 
 ##### `returnRoute` — Summary
 A returning connection's route while a hover keeps it (2026-11-19): from the offering file's pin, out to the right of

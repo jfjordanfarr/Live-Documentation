@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/symbolAnchors.ts`
-- File Bytes: 2117
-- Generated At: 2026-12-07T05:04:55.016Z
+- File Bytes: 2480
+- Generated At: 2026-12-09T01:05:33.115Z
 
 ## Authored
 ### Purpose
@@ -18,11 +18,21 @@ Exact symbol keys and direction-qualified anchor keys for the Local Map's routin
 - The `NormalizedAnchorKey` template-literal type, which nothing used, was deleted on 2026-10-08 in [the dead code sweep](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-08/Probes/dead-code-sweep.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Builds direction-qualified symbol anchor keys for 2D Local Map wire routing,
+disclosure, and hover matching.
+
+Trims surrounding whitespace only—preserving case, kind, overload, and
+qualification verbatim—because canonical anchor resolution happens upstream
+in graph projection and distinct declarations must never collapse together.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `AnchorDirection` {#symbol-anchordirection}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/symbolAnchors.ts#L7)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/symbolAnchors.ts#L16)
 
 ##### `AnchorDirection` — Summary
 Direction of a dependency edge relative to a Live Doc node.
@@ -32,7 +42,7 @@ Direction of a dependency edge relative to a Live Doc node.
 
 #### `normalizeSymbolIdentifier` {#symbol-normalizesymbolidentifier}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/symbolAnchors.ts#L15)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/symbolAnchors.ts#L24)
 
 ##### `normalizeSymbolIdentifier` — Summary
 The complete documented heading is the row's identity. The graph projection resolves anchors to headings
@@ -40,7 +50,7 @@ before a view sees them, so matching must preserve case, kind, overloads and qua
 
 #### `buildNormalizedAnchorKey` {#symbol-buildnormalizedanchorkey}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/symbolAnchors.ts#L25)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/symbolAnchors.ts#L34)
 - Parameters: `direction`: [`AnchorDirection`](#symbol-anchordirection)
 
 ##### `buildNormalizedAnchorKey` — Summary
@@ -51,7 +61,7 @@ The resulting key has the form `"normalized:<direction>:<documented-heading>"`.
 
 #### `tryBuildNormalizedKeyFromAnchorKey` {#symbol-trybuildnormalizedkeyfromanchorkey}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/symbolAnchors.ts#L40)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/symbolAnchors.ts#L49)
 
 ##### `tryBuildNormalizedKeyFromAnchorKey` — Summary
 Attempts to derive a normalised anchor key from an existing raw anchor key.

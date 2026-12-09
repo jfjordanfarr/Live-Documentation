@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/sources.css`
-- File Bytes: 11526
-- Generated At: 2026-12-08T20:42:23.184Z
+- File Bytes: 11727
+- Generated At: 2026-12-09T01:05:32.795Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,9 @@ The History row's command and its copy (2026-10-18, the plan's C4 and C7).
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Knowledge Sources View
+Styles for the Knowledge Sources view: frosted summary cards, metric rows,
+collapsible file and directory inventories, the related-documentation tree,
+export action buttons, and the copyable history-command block.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->

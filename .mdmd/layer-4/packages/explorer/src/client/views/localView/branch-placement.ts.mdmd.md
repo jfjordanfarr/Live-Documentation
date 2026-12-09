@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-placement.ts`
-- File Bytes: 22662
-- Generated At: 2026-12-07T05:04:54.048Z
+- File Bytes: 20235
+- Generated At: 2026-12-09T01:05:32.929Z
 
 ## Authored
 ### Purpose
@@ -30,25 +30,36 @@ The November 1 root-framing repair applies neck overlap only to drawn membranes.
 Since 2026-11-15 ([November 15, Turn 1](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-1)) a band may say how many of its leading columns keep the label's room above their first member (`stripColumns`), the strip its directory's handle may reach across; without it the leftmost alone does, as before. The scene sets it for a picture standing from the top (`stripColumns` of `directory-handle.ts`). A first form kept the room in every column of every membrane standing from the top; it left a parent's own first row 79 units lower than its strip asked on `packages/engine/src` with `live-docs` opened, because standing from the top levels the first item of every column of the picture at the lowest of their highest possible places, and the columns where the nested membrane rose to the top began under two strips. With the strip over the run alone that row stands 19 units low, the nested membrane's padding and a lane's.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Solves exact vertical coordinates for 2D Local Map cards, lanes, and
+directory membranes via network simplex to minimize weighted vertical wire
+length under column-order and containment constraints.
+
+Pure DOM-free solver: models each directory as connected per-column segments
+overlapping by a minimum neck, optionally prices membrane evenness and card
+row levelness beside wire length, and supports top-aligned flow columns.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Pin` {#symbol-pin}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L54)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L14)
 
 ##### `Pin` — Summary
 A place on an item where a wire ends: the item and the distance from its top.
 
 #### `PlacementWire` {#symbol-placementwire}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L60)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L20)
 
 ##### `PlacementWire` — Summary
 A wire between two pins, weighted by how many references it draws.
 
 #### `PlacementBand` {#symbol-placementband}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L70)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L30)
 
 ##### `PlacementBand` — Summary
 A directory's membrane: its members, its subdirectories, the room its label and padding take, and its place
@@ -56,21 +67,21 @@ among its siblings. It has one segment per column from `minColumn` to `maxColumn
 
 #### `Segment` {#symbol-segment}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L95)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L55)
 
 ##### `Segment` — Summary
 One column's part of a membrane: its edges there.
 
 #### `PlacementLane` {#symbol-placementlane}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L102)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L62)
 
 ##### `PlacementLane` — Summary
 A lane in a column's stack: a box of `bands`, whose items are the lane's slots and whose insets are its padding.
 
 #### `StackEntry` {#symbol-stackentry}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L110)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L70)
 - Returns: [`PlacementLane`](#symbol-placementlane)
 
 ##### `StackEntry` — Summary
@@ -78,28 +89,28 @@ One thing in a column's stack: a card by its item id, or a lane.
 
 #### `BoundaryAlignment` {#symbol-boundaryalignment}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L113)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L73)
 
 ##### `BoundaryAlignment` — Summary
 One membrane edge held level across an inclusive, contiguous interval of columns.
 
 #### `PlacementInput` {#symbol-placementinput}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L121)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L81)
 
 ##### `PlacementInput` — Summary
 What the placement takes.
 
 #### `Placement` {#symbol-placement}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L152)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L112)
 
 ##### `Placement` — Summary
 The placement: every item's top, every membrane's segments, and the objective.
 
 #### `placementCost` {#symbol-placementcost}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L210)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L170)
 - Parameters: `top`: `ReadonlyMap`
 
 ##### `placementCost` — Summary
@@ -107,7 +118,7 @@ The weighted sum of the wires' vertical distances at given tops; a wire whose pi
 
 #### `placeBranches` {#symbol-placebranches}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L221)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-placement.ts#L181)
 - Returns: [`Placement`](#symbol-placement)
 - Parameters: `input`: [`PlacementInput`](#symbol-placementinput)
 

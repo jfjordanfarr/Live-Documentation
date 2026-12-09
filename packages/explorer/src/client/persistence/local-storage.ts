@@ -1,8 +1,11 @@
 /**
- * LocalStorage Persistence
- * 
- * Handles persisting and restoring UI state (filters, tuning) and navigation
- * state (view, node selection) across browser sessions.
+ * Factory defaults, schema validation, and debounced `localStorage` persistence
+ * for Explorer preferences (filters and tuning) and remembered navigation.
+ *
+ * Preferences store only entries that differ from the current defaults so
+ * updated factory settings reach returning viewers automatically; subject
+ * navigation is saved separately from an open reader panel so refreshing does
+ * not re-open reading mode unasked.
  */
 
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";

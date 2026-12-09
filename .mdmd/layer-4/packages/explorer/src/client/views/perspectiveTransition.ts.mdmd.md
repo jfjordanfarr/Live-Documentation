@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/perspectiveTransition.ts`
-- File Bytes: 50932
-- Generated At: 2026-12-07T05:04:54.960Z
+- File Bytes: 51328
+- Generated At: 2026-12-09T01:05:33.099Z
 
 ## Authored
 ### Purpose
@@ -29,39 +29,49 @@ The November 8 container carrier uses frozen projected skin boundaries and actua
 Since 2026-11-11 ([Turn 6 of the November 10 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/2026-11-10.1.record.md#turn-6)) a frozen bubble or skin that the step of the history lit folds in white, as the 3D picture drew it, rather than in the skin's own colour.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Captures the live 2D Local Map scene and animates cards, directory membranes,
+wires, and 3D bodies smoothly across 2D-to-3D perspective switches.
+
+Reads positions immediately on switch and builds detached visual clones in
+time-sliced tasks for only the elements meeting the viewport, bypassing the
+animation entirely under reduced motion and never mutating graph state.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SceneFile` {#symbol-scenefile}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L9)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L18)
 
 ##### `SceneFile` — Summary
 Screen-space correspondence between native cards and native force positions.
 
 #### `ForceScene` {#symbol-forcescene}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L23)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L32)
 
 ##### `ForceScene` — Summary
 A frozen projection of the native force scene, without introducing another layout.
 
 #### `LocalScene` {#symbol-localscene}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L60)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L69)
 
 ##### `LocalScene` — Summary
 Native reading geometry, captured before the view is hidden or its camera changes.
 
 #### `LocalCapture` {#symbol-localcapture}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L67)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L76)
 
 ##### `LocalCapture` — Summary
 A capture of the 2D map: its scene, complete once `copied` resolves, the copies of its cards and its directories' shells made a slice at a time.
 
 #### `captureLocalScene` {#symbol-capturelocalscene}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L92)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L101)
 - Returns: [`LocalCapture`](#symbol-localcapture)
 - Parameters: `frame`: `DOMRect`
 
@@ -75,7 +85,7 @@ the page for seconds).
 
 #### `animatePerspective` {#symbol-animateperspective}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L205)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L214)
 - Parameters: `scene`: [`LocalScene`](#symbol-localscene); `graph`: [`ForceScene`](#symbol-forcescene); `viewport`: `DOMRect`
 
 ##### `animatePerspective` — Summary
@@ -85,7 +95,7 @@ are not changed by this temporary, non-interactive drawing.
 
 #### `holdPerspective` {#symbol-holdperspective}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L416)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L425)
 
 ##### `holdPerspective` — Summary
 Hold the source picture while the destination renderer produces its first frame: the source surface itself stays

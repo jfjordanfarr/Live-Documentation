@@ -1,3 +1,12 @@
+/**
+ * Builds the 3D Local Map's live legend from what is currently drawn and keeps
+ * the 2D legend's file-kind and gathered-wire rows synchronized with the map.
+ *
+ * Every legend entry stays compact on screen (a swatch and at most two words)
+ * with its full explanation in tooltips and `aria-description`, omitting marks
+ * whose visual encoding is not present in the active filter or history commit.
+ */
+
 import { requireElement } from "../dom";
 import { activePalette, marblesDrawn, whenPaletteChanges } from "../palette";
 import { spatialNodeStyle, spatialNodeStyles } from "../views/forceGraphAppearance";

@@ -1,3 +1,12 @@
+/*
+ * Styles the 3D Local Map stage (`#graph-svg`) and its HTML overlays:
+ * projected file and directory labels, floating action strips, wire and
+ * doorway tooltips, and settling progress chrome.
+ *
+ * Suppresses label pointer hits while the graph settles or while WebGL
+ * context is lost so camera drag gestures pass through to the canvas.
+ */
+
 /* Clipped, never scrolled: see #main in shell.css. */
 #graph-svg {
     position: relative;

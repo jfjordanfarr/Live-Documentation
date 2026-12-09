@@ -1,3 +1,12 @@
+/*
+ * Root stylesheet entry for the Explorer client, aggregating domain sheets in
+ * cascade order: derived theme tokens first, then application shell, shared
+ * view primitives, and per-view rules.
+ *
+ * The build emits generated palette custom properties ahead of this entry so
+ * every imported sheet reads semantic tokens rather than raw colour literals.
+ */
+
 @import url("./styles/theme.css");
 @import url("./styles/shell.css");
 @import url("./styles/view-shared.css");

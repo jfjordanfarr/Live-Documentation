@@ -1,3 +1,13 @@
+/**
+ * Maps file archetypes to palette-driven spatial styles, veiled bag tints, and
+ * marble vein parameters shared by the 3D spheres, 2D directory cells, and
+ * legends.
+ *
+ * Also supplies the `#ifdef MARBLES` shader chunks compiled into sphere
+ * materials only while marbles are enabled, keeping default rendering free of
+ * unused fragment work.
+ */
+
 import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
 
 import { activePalette, channels, type Colour, type Palette } from "../palette";

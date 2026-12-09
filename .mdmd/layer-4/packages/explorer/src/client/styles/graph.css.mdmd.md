@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/graph.css`
-- File Bytes: 8411
-- Generated At: 2026-12-07T22:16:45.709Z
+- File Bytes: 8760
+- Generated At: 2026-12-09T01:05:32.777Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,16 @@ Sizes and bounds the Force Graph canvas container and styles the projected file/
 - The historical `#graph-svg` ID hosts a WebGL canvas. Its positioned container provides the coordinate origin for projected names; keyboard focus has a visible outline. Intrinsic name widths are bounded independently of their screen position, avoiding narrow vertical wrapping near an edge. Context names fade while retained names keep reading size.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Styles the 3D Local Map stage (`#graph-svg`) and its HTML overlays:
+projected file and directory labels, floating action strips, wire and
+doorway tooltips, and settling progress chrome.
+
+Suppresses label pointer hits while the graph settles or while WebGL
+context is lost so camera drag gestures pass through to the canvas.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

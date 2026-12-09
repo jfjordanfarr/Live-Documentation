@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/d3-force-3d.d.ts`
-- File Bytes: 4062
-- Generated At: 2026-12-07T05:04:55.186Z
+- File Bytes: 4261
+- Generated At: 2026-12-09T01:05:33.149Z
 
 ## Authored
 ### Purpose
@@ -19,6 +19,15 @@ Created for [the October 13 shared-preset implementation](../../../../../../AI-A
 Renamed from `d3-force-3d.ts` to `d3-force-3d.d.ts` on 2026-10-22, when the base tsconfig moved to `NodeNext` resolution: under it a `.ts` file's `declare module` for a package that resolves is read as an augmentation of that untyped package and refused (TS2665), while a declaration file is the ambient contract it was always meant to be; `forceGraphLayout.ts` no longer imports it for its side effect, which the bundler could not resolve once no `.ts` stood there, and the browser client's and the tests' projects name it in their `include` instead ([the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#no-formatter-for-typescript-lint-for-correctness-on-eslint-10-and-the-tsconfig-off-baseurl-and-node10-recorded-2026-10-22)).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Ambient TypeScript declarations for the untyped `d3-force-3d` 3.0.6 package,
+verified against its published source for the 3D Local Map and layout lab.
+
+Covers only the simulation and force surfaces used here and emits no runtime
+code; included via `tsconfig` so `NodeNext` treats it as an ambient module.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

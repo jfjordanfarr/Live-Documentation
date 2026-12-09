@@ -1,3 +1,12 @@
+/**
+ * Core client state types, tuning definitions, and Display filter predicates
+ * shared across Explorer views, panels, persistence, and URL snapshots.
+ *
+ * Keeps map subject (`selectedNode`), reader evidence (`inspection`), retained
+ * exploration (`pins`, `openDirectories`), and temporary discovery separate so
+ * opening documentation never alters pins or perspective navigation.
+ */
+
 import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
 
 import type { ExplorerNodePayload } from "../shared/types";

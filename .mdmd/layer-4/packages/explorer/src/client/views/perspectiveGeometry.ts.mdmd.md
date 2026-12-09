@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/perspectiveGeometry.ts`
-- File Bytes: 8514
-- Generated At: 2026-12-07T05:04:54.941Z
+- File Bytes: 8883
+- Generated At: 2026-12-09T01:05:33.097Z
 
 ## Authored
 ### Purpose
@@ -19,18 +19,28 @@ Since 2026-11-07 a native wire's samples are read from its own path data rather 
 The November 8 correspondence helper assigns each captured destination once, preferring an exact card before a canonical single-file-directory alias. It uses only the supplied captured IDs and containment metadata, so absent or out-of-scope files cannot acquire an invented destination; tests cover real cells, absent files, several aliases and an exact file beside its alias in either order.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure geometry and phase timing for the reversible 2D-to-3D Local Map
+transition, kept separate from live DOM capture and canvas drawing.
+
+Maps 2D cards to 3D destinations (preferring exact files over single-file
+directory aliases) and flattens SVG wire paths directly from path strings to
+avoid slow per-wire browser `getPointAtLength` calls.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TransitionPoint` {#symbol-transitionpoint}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L2)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L11)
 
 ##### `TransitionPoint` — Summary
 A screen point shared by a symbol route and its file-level connection.
 
 #### `perspectiveCorrespondences` {#symbol-perspectivecorrespondences}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L5)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L14)
 - Parameters: `destinations`: `ReadonlySet`; `directoryRepresentatives`: `ReadonlyMap`
 
 ##### `perspectiveCorrespondences` — Summary
@@ -38,14 +48,14 @@ Match each destination once, preferring its exact card over directory aliases de
 
 #### `transitionEase` {#symbol-transitionease}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L21)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L30)
 
 ##### `transitionEase` — Summary
 Smooth a bounded phase without overshoot.
 
 #### `tokenLabelPresence` {#symbol-tokenlabelpresence}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L32)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L41)
 
 ##### `tokenLabelPresence` — Summary
 Opacity ramp for a travelling file-name pill during the card fold/unfold phase:
@@ -55,7 +65,7 @@ reaches full opacity by the end of the fold (`fold = 1`) for the travel phase.
 
 #### `parseCssContent` {#symbol-parsecsscontent}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L40)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L49)
 
 ##### `parseCssContent` — Summary
 Decode a CSSOM `getComputedStyle(el, "::before" | "::after").content` string into plain text.
@@ -63,21 +73,21 @@ Returns `null` when the pseudo-element generates no string box (`none`, `normal`
 
 #### `perspectivePhases` {#symbol-perspectivephases}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L66)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L75)
 
 ##### `perspectivePhases` — Summary
 Outward phase: remove containment, gather interfaces, then move file tokens.
 
 #### `directoryOpacity` {#symbol-directoryopacity}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L75)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L84)
 
 ##### `directoryOpacity` — Summary
 Peel ancestors before children; running progress backward builds from leaves outward.
 
 #### `gatherWire` {#symbol-gatherwire}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L81)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L90)
 - Returns: [`TransitionPoint`](#symbol-transitionpoint)[]
 - Parameters: `provider`: [`TransitionPoint`](#symbol-transitionpoint); `consumer`: [`TransitionPoint`](#symbol-transitionpoint)
 
@@ -86,7 +96,7 @@ Gather a sampled native curve onto one file wire, preserving its exact endpoints
 
 #### `pathOutline` {#symbol-pathoutline}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L99)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L108)
 - Returns: [`TransitionPoint`](#symbol-transitionpoint)[]
 
 ##### `pathOutline` — Summary
@@ -98,7 +108,7 @@ through the browser instead. Until 2026-11-07 every wire was sampled by `getPoin
 
 #### `polygonOutline` {#symbol-polygonoutline}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L149)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L158)
 - Returns: [`TransitionPoint`](#symbol-transitionpoint)[]
 
 ##### `polygonOutline` — Summary
@@ -106,14 +116,14 @@ A polygon's outline, closed, from its `points` attribute; null for an attribute 
 
 #### `outlineLength` {#symbol-outlinelength}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L157)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L166)
 
 ##### `outlineLength` — Summary
 An outline's length.
 
 #### `sampleOutline` {#symbol-sampleoutline}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L164)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveGeometry.ts#L173)
 - Returns: [`TransitionPoint`](#symbol-transitionpoint)[]
 
 ##### `sampleOutline` — Summary

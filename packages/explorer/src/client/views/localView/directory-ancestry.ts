@@ -1,3 +1,13 @@
+/**
+ * Builds the directory membrane's ancestor popover button so a reader can walk
+ * up to any enclosing parent folder without permanent breadcrumb bars cluttering
+ * the map.
+ *
+ * Opens in the browser's top layer at readable viewport size regardless of map
+ * zoom and previews the bounding box of currently visible descendants on hover
+ * or keyboard focus.
+ */
+
 import { filePathOf } from "../../graph-helpers";
 import { iconButton } from "../../panels/icon-button";
 import type { LocalViewController } from "./controller";

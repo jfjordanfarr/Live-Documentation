@@ -1,3 +1,9 @@
+/**
+ * Public factory and type entry point for the 2D Local Map view, wrapping
+ * `LocalViewController` behind the narrower `LocalViewApi` contract so callers
+ * never depend on controller internals.
+ */
+
 import { LocalViewController } from "./controller";
 import type { LocalViewApi, LocalViewOptions } from "./types";
 

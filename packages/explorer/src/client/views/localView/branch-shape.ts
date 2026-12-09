@@ -1,14 +1,14 @@
+/**
+ * Computes directory membrane unevenness, step count, and adjacent-column card
+ * row misalignment for the 2D Local Map's layout scoring and headless lab.
+ *
+ * Pure DOM-free metrics: measures only drawn directory membranes (ignoring
+ * invisible roots and lanes) and pairs only directly owned cards within each
+ * membrane so nested subdirectories are never double-counted.
+ */
+
 import { rowItemsOf, type Scene } from "./branch-scene";
 import type { BranchGraph } from "./branches";
-
-/**
- * The shape measurements shared by the Local Map's layout competition and its headless lab. Every drawn membrane
- * contributes its own top and bottom steps, including boundaries inside other membranes. Row alignment reads only
- * directly owned cards, so descendants do not add the same row distance again through their ancestors.
- *
- * Pure-function module: no DOM.
- * @module branch-shape
- */
 
 /** The shape of the drawn membranes and their directly owned rows, shared by the page's competition and the layout lab. */
 export interface ShapeSignals {

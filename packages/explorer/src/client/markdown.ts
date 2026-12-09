@@ -1,22 +1,11 @@
 /**
- * @file markdown.ts
- * @description Lightweight markdown renderer for the Live Docs Explorer detail panel.
- * 
- * This is a minimal renderer designed for Live Documentation markdown files.
- * It handles the most common patterns found in Live Docs:
- * - Headings (## and ###)
- * - Code blocks (``` and inline `)
- * - Links (both markdown and relative paths)
- * - Lists (bulleted and numbered)
- * - Bold and italic text
- * - Horizontal rules
+ * Turns Live Docs and bundled Markdown into safe HTML for inline card prose
+ * and the detail reader, without allowing script execution or network fetches.
  *
- * Raw HTML is shown as text, never interpreted, and an image's syntax is a
- * link to the image: a doc can neither run script nor make the page fetch.
- * It does NOT aim to be a full CommonMark implementation; but where a link
- * begins and ends, and what claims characters before it (code spans, escapes,
- * character references, raw HTML), is read by CommonMark's rule, the one the
- * engine counts a doc's links by, so a link the map counts opens here.
+ * Raw HTML renders as literal text and image syntax renders as a clickable
+ * link. Inline link boundaries and heading slugs reuse the engine's CommonMark
+ * tokenizer and GitHub slugger so every link the map counts opens identically
+ * in the reader.
  */
 
 import { GitHubSlugger, slugText } from "@live-documentation/engine/tooling/githubSlugger";

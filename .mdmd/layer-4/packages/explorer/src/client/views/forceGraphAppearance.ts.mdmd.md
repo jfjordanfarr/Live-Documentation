@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphAppearance.ts`
-- File Bytes: 16355
-- Generated At: 2026-12-08T22:05:36.984Z
+- File Bytes: 16712
+- Generated At: 2026-12-09T01:05:32.815Z
 
 ## Authored
 ### Purpose
@@ -21,32 +21,43 @@ The marble is the owner's design, from [Turns 7 to 9 of the November 16 record](
 Since 2026-11-17 every shader chunk stands inside `#ifdef MARBLES`, which a material defines only while marbles are drawn. Compiled in and skipped by a test inside the shader, the pattern cost a frame's time with no marble drawn: this repository's 3D picture drew at 4.4 frames a second on the software renderer the browser tests run on, where it draws at 5.3 without it ([the measurement](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#the-direct-measurement-the-round-costs-a-frames-time-with-marbles-off-and-the-four-cases-stood-on-their-limits-already)). Compiled out, the two are level. `palette.test.ts` holds every chunk to its guard.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Maps file archetypes to palette-driven spatial styles, veiled bag tints, and
+marble vein parameters shared by the 3D spheres, 2D directory cells, and
+legends.
+
+Also supplies the `#ifdef MARBLES` shader chunks compiled into sphere
+materials only while marbles are enabled, keeping default rendering free of
+unused fragment work.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `SpatialKind` {#symbol-spatialkind}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L18)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L28)
 
 ##### `SpatialKind` — Summary
 A kind the maps colour.
 
 #### `SpatialNodeStyle (interface)` {#symbol-spatialnodestyle-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L21)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L31)
 
 ##### `SpatialNodeStyle (interface)` — Summary
 A kind's colour, its word, and whether its 3D sphere draws as a hollow outline rather than a solid ball.
 
 #### `spatialNodeStyles` {#symbol-spatialnodestyles}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L40)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L50)
 
 ##### `spatialNodeStyles` — Summary
 The file kinds the spatial maps colour, in the keys' order, one object each for as long as a palette is in force.
 
 #### `spatialKindOf` {#symbol-spatialkindof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L56)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L66)
 - Returns: [`SpatialKind`](#symbol-spatialkind)
 
 ##### `spatialKindOf` — Summary
@@ -54,7 +65,7 @@ The kind an archetype is drawn as; an unknown or absent one is `other`.
 
 #### `spatialNodeStyle (function)` {#symbol-spatialnodestyle-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L62)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L72)
 - Returns: [`SpatialNodeStyle`](#symbol-spatialnodestyle-interface)
 
 ##### `spatialNodeStyle (function)` — Summary
@@ -62,7 +73,7 @@ Unknown or absent file kinds receive the same neutral colour in the picture and 
 
 #### `spatialKindStyleIn` {#symbol-spatialkindstylein}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L67)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L77)
 - Parameters: `palette`: [`Palette`](../palette.ts.mdmd.md#symbol-palette)
 
 ##### `spatialKindStyleIn` — Summary
@@ -70,7 +81,7 @@ A kind's colour and hollow flag under an explicit `palette` (never assuming a hu
 
 #### `veiledBagTint` {#symbol-veiledbagtint}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L77)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L87)
 - Returns: [`Colour`](../palette.ts.mdmd.md#symbol-colour)
 - Parameters: `palette`: [`Palette`](../palette.ts.mdmd.md#symbol-palette)
 
@@ -81,21 +92,21 @@ empty. Reads every hue exclusively from `palette.kind` so every palette (dark or
 
 #### `MarbleCounts (interface)` {#symbol-marblecounts-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L102)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L112)
 
 ##### `MarbleCounts (interface)` — Summary
 How many other files of the scan use a file, and how many it uses: facts of the whole scan, never of what is shown.
 
 #### `MarbleShares (interface)` {#symbol-marbleshares-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L105)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L115)
 
 ##### `MarbleShares (interface)` — Summary
 How much of a ball each vein takes, 0 to 1 each and never more than 1 together: the offers vein, then the uses vein.
 
 #### `Marble` {#symbol-marble}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L108)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L118)
 - Extends: [`MarbleShares`](#symbol-marbleshares-interface)
 
 ##### `Marble` — Summary
@@ -103,7 +114,7 @@ A file drawn as a marble: its glass, its veins' shares, and the number from its 
 
 #### `marbleAmount` {#symbol-marbleamount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L115)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L125)
 
 ##### `marbleAmount` — Summary
 How much of its veins a count of files gives a ball: 1 a third, 3 two thirds, 7 or more all. Half this repository's
@@ -112,7 +123,7 @@ with 15 files for all, the commonest balls read as a pale grey-aqua (2026-11-17)
 
 #### `MARBLE_VEINS` {#symbol-marble_veins}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L122)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L132)
 
 ##### `MARBLE_VEINS` — Summary
 The most of a ball each vein may take: on quiet glass, and on a tinted kind's glass (a test, an asset, a document)
@@ -121,7 +132,7 @@ together, so that some glass always remains, the two keeping their proportion wh
 
 #### `marbleShares (function)` {#symbol-marbleshares-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L128)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L138)
 - Returns: [`MarbleShares`](#symbol-marbleshares-interface)
 - Parameters: `kind`: [`SpatialKind`](#symbol-spatialkind); `counts`: [`MarbleCounts`](#symbol-marblecounts-interface)
 
@@ -130,7 +141,7 @@ A ball's two shares, from its kind and its counts.
 
 #### `marbleTint` {#symbol-marbletint}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L141)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L151)
 - Returns: [`Colour`](../palette.ts.mdmd.md#symbol-colour)
 - Parameters: `shares`: [`MarbleShares`](#symbol-marbleshares-interface); `palette`: [`Palette`](../palette.ts.mdmd.md#symbol-palette)
 
@@ -140,14 +151,14 @@ eye averages a ball too small to tell its bands apart. A ball with no veins is i
 
 #### `marbleSeed` {#symbol-marbleseed}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L150)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L160)
 
 ##### `marbleSeed` — Summary
 A number in [0, 1) from a file's id, the same on every page and every load, which turns its marble's pattern.
 
 #### `marbleCounts (function)` {#symbol-marblecounts-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L163)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L173)
 - Returns: `ReadonlyMap`
 
 ##### `marbleCounts (function)` — Summary
@@ -157,7 +168,7 @@ the file that offers, so that a moment of the history, whose files carry no depe
 
 #### `fileShares` {#symbol-fileshares}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L189)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L199)
 - Returns: [`MarbleShares`](#symbol-marbleshares-interface)
 - Parameters: `counts`: `ReadonlyMap`
 
@@ -169,7 +180,7 @@ its kind's plain glass. An unsupported file no reader read carries no marble sha
 
 #### `marbleOf` {#symbol-marbleof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L195)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L205)
 - Returns: [`Marble`](#symbol-marble)
 - Parameters: `counts`: `ReadonlyMap`; `palette`: [`Palette`](../palette.ts.mdmd.md#symbol-palette)
 
@@ -178,7 +189,7 @@ A file's marble under the palette in force; null for a directory hub or an unsup
 
 #### `MARBLE_VERTEX_PARS` {#symbol-marble_vertex_pars}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L216)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L226)
 
 ##### `MARBLE_VERTEX_PARS` — Summary
 The marble in a sphere's shaders: the vertex's attributes and what it hands on, and the fragment's pattern. A ball's
@@ -198,28 +209,28 @@ compiled in and no marble drawn, where it draws at 5.3 without (2026-11-17).
 
 #### `MARBLE_VERTEX` {#symbol-marble_vertex}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L225)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L235)
 
 ##### `MARBLE_VERTEX` — Summary
 The vertex's hand-on of a marble's glass and veins.
 
 #### `MARBLE_FRAGMENT_PARS` {#symbol-marble_fragment_pars}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L235)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L245)
 
 ##### `MARBLE_FRAGMENT_PARS` — Summary
 The fragment's declarations and the pattern.
 
 #### `MARBLE_COLOUR` {#symbol-marble_colour}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L270)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L280)
 
 ##### `MARBLE_COLOUR` — Summary
 The fragment's colour, after the instance colour (the far tint) is read into `diffuseColor`.
 
 #### `MARBLE_SHINE` {#symbol-marble_shine}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L276)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L286)
 
 ##### `MARBLE_SHINE` — Summary
 The glass's highlight, added to the light the ball sends out, where the pattern is drawn.

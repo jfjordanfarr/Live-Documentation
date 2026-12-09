@@ -1,3 +1,12 @@
+/**
+ * Pure screen-space label placement, hover-attention priority, and fallback
+ * nearest-sphere hit testing for the 3D Local Map.
+ *
+ * Places higher-priority names first while keeping labels apart, inside the
+ * viewport, and clear of visible sphere bodies; crowded names wait for a closer
+ * view rather than shrinking below readable type.
+ */
+
 /** Screen-space placement for readable names beside the 3D Local Map's spheres. */
 export interface LabelBox { x: number; y: number; width: number; height: number }
 

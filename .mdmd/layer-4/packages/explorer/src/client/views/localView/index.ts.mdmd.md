@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/index.ts`
-- File Bytes: 2564
-- Generated At: 2026-12-07T05:04:54.662Z
+- File Bytes: 2769
+- Generated At: 2026-12-09T01:05:33.032Z
 
 ## Authored
 ### Purpose
@@ -23,11 +23,18 @@ Since [November 5](../../../../../../../../AI-Agent-Workspace/AgentSessionHistor
 The [November 8 reading feedback](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-08/2026-11-08.1.record.md#turn-3-additional-reading-feedback-during-the-review), addressed November 9 UTC, adds forwarding for `tryRefreshReading`, so the application can preserve an unchanged fixed-slot scene when only its descriptions change. The controller and renderer decide whether the normal structural render is needed.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Public factory and type entry point for the 2D Local Map view, wrapping
+`LocalViewController` behind the narrower `LocalViewApi` contract so callers
+never depend on controller internals.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `createLocalView` {#symbol-createlocalview}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L5)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L11)
 - Returns: [`LocalViewApi`](./types.ts.mdmd.md#symbol-localviewapi)
 - Parameters: `options`: [`LocalViewOptions`](./types.ts.mdmd.md#symbol-localviewoptions)
 
@@ -36,11 +43,11 @@ Creates a Local Map view backed by a {@link LocalViewController}.
 
 #### `LocalViewApi` {#symbol-localviewapi}
 - Type: type (type-only)
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L46)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L52)
 
 #### `LocalViewOptions` {#symbol-localviewoptions}
 - Type: type (type-only)
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L46)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/index.ts#L52)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

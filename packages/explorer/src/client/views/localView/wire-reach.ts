@@ -1,3 +1,13 @@
+/**
+ * Pure geometric hit-testing for 2D Local Map wires: converts SVG path strings
+ * into point polylines with bounding boxes and finds the nearest wire within a
+ * pointer's reach radius.
+ *
+ * Lets wires remain pointer-transparent so wide hover corridors never steal
+ * clicks from card controls sitting beside a lane; hit testing runs only when
+ * the pointer rests on bare map ground.
+ */
+
 import { pathPoints } from "./wire-marks";
 
 /**

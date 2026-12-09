@@ -1,11 +1,10 @@
 /**
- * Document Download / Export
+ * Builds and downloads Knowledge Sources exports in the browser: flattened
+ * Markdown, directory-preserving ZIP archives via JSZip, and facts JSON.
  *
- * Handles collecting Live Docs and Related Documentation and exporting them
- * as flattened markdown or ZIP archives.
- *
- * Extracted from index.ts during the Feb 2026 refactor to reduce the
- * monolith below the 1000-line threshold.
+ * Live Docs are rendered back on the fly from the in-memory graph rather than
+ * fetched from disk, so downloaded Markdown stays identical to what the
+ * generator produced while keeping the bundle self-contained.
  */
 
 import JSZip from "jszip";

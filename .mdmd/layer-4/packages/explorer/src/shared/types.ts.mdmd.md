@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/types.ts`
-- File Bytes: 8938
-- Generated At: 2026-12-08T04:17:15.666Z
+- File Bytes: 9307
+- Generated At: 2026-12-09T01:05:33.173Z
 
 ## Authored
 ### Purpose
@@ -19,11 +19,21 @@ The node-and-link payload the Explorer views render, projected from the graph in
 `symbolCount` on a node (2026-10-18, the plan's C4): the public-symbol count alone, for a file at a step of the history whose docs the bundle does not carry; absent for today's files, whose `publicSymbols` are named.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Canonical graph payload types shared between bundle builders and Explorer
+views: nodes, symbol metadata, external entry points and bindings, directed
+dependency links, and corpus statistics.
+
+Projected from the graph index by `shared/graph.ts` and kept independent of
+browser DOM types so headless reports and client views consume one schema.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ExplorerLinkKind` {#symbol-explorerlinkkind}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L16)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L25)
 
 ##### `ExplorerLinkKind` — Summary
 Discriminant for the relationship kind carried on explorer graph edges.
@@ -42,7 +52,7 @@ where the symbol index resolved it to `index.ts` instead of this file.
 
 #### `ExplorerDependencyReference` {#symbol-explorerdependencyreference}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L37)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L46)
 
 ##### `ExplorerDependencyReference` — Summary
 A single dependency edge from the perspective of the owning node.
@@ -61,7 +71,7 @@ populate `missingDependencies` on the node payload.
 
 #### `ExplorerTypeReference` {#symbol-explorertypereference}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L57)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L66)
 
 ##### `ExplorerTypeReference` — Summary
 Represents a type reference for a public symbol, enabling type-aware navigation.
@@ -73,7 +83,7 @@ click-to-navigate in the Local Map view.
 
 #### `ExplorerSymbolBinding` {#symbol-explorersymbolbinding}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L77)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L86)
 
 ##### `ExplorerSymbolBinding` — Summary
 An external binding attached to a public symbol: a name a caller outside the
@@ -82,14 +92,14 @@ or a contract the symbol declares without serving it, with its kind.
 
 #### `ExplorerPublicSymbol` {#symbol-explorerpublicsymbol}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L85)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L94)
 
 ##### `ExplorerPublicSymbol` — Summary
 Extended symbol information including kind, external openings/contracts, and type references.
 
 #### `ExplorerEntryPoint` {#symbol-explorerentrypoint}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L109)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L118)
 
 ##### `ExplorerEntryPoint` — Summary
 Canonical non-tooling entry point carried from a file's Live Doc (`Entry:` lines).
@@ -102,7 +112,7 @@ threaded on {@link ExplorerNodePayload.publicSymbolsExtended}).
 
 #### `ExplorerNodePayload` {#symbol-explorernodepayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L131)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L140)
 
 ##### `ExplorerNodePayload` — Summary
 The full payload for a single node in the explorer graph.
@@ -121,7 +131,7 @@ for type-reference navigation in the Local Map.
 
 #### `ExplorerLinkPayload` {#symbol-explorerlinkpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L177)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L186)
 
 ##### `ExplorerLinkPayload` — Summary
 A directed edge in the explorer graph, connecting two node IDs.
@@ -138,14 +148,14 @@ in the dependency columns rather than just file-level cards.
 
 #### `ExplorerGraphStats` {#symbol-explorergraphstats}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L188)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L197)
 
 ##### `ExplorerGraphStats` — Summary
 Summary statistics for the explorer graph, which the sidebar's line prints.
 
 #### `ExplorerGraphPayload` {#symbol-explorergraphpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L207)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L216)
 
 ##### `ExplorerGraphPayload` — Summary
 The node-and-link payload the Explorer views render.

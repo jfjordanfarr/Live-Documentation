@@ -1,3 +1,13 @@
+/**
+ * Entry point and state coordinator for the Explorer client: loads or hydrates
+ * a bundle, mounts the Local Map, World Map, and Knowledge Sources views, and
+ * routes shared selection, pinning, pathfinding, history, and persistence.
+ *
+ * Enforces same-origin bundle and history loading, keeps reader inspection
+ * separate from map pins, and skips side effects when bundled into the scanning
+ * web worker where `document` does not exist.
+ */
+
 import type { HistorySequence } from "@live-documentation/engine/live-docs/history/format";
 
 import { explorerGraphOf } from "../shared/graph";

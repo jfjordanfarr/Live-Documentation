@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/fileConnections.ts`
-- File Bytes: 2226
-- Generated At: 2026-12-07T05:04:53.320Z
+- File Bytes: 2555
+- Generated At: 2026-12-09T01:05:32.813Z
 
 ## Authored
 ### Purpose
@@ -17,11 +17,20 @@ Parallel symbol references and reciprocal dependencies share one visible file re
 A projected edge may represent several documented references sharing endpoints. Pair counts sum that multiplicity (one for older inputs), including reciprocal directions, without multiplying it again through display aliases. This supports [the shared-preset design](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-6--shared-presets-and-advanced-tuning-approved-for-implementation).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Aggregates symbol-level dependency edges into counted file-pair connections
+for the 3D Local Map while preserving forward and backward reference counts.
+
+Self-references stay excluded, canonical symbol links remain untouched, and
+endpoint pairs are sorted by path so bidirectional traffic shares one wire.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FileConnection` {#symbol-fileconnection}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/fileConnections.ts#L9)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/fileConnections.ts#L17)
 
 ##### `FileConnection` — Summary
 A file-pair summary for a connectivity overview; the canonical symbol edges remain untouched. One pair stands for
@@ -33,7 +42,7 @@ used which). The colour that ran along the wire by its directions was withdrawn 
 
 #### `fileConnections` {#symbol-fileconnections}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/fileConnections.ts#L22)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/fileConnections.ts#L30)
 - Returns: [`FileConnection`](#symbol-fileconnection)[]
 
 ##### `fileConnections` — Summary

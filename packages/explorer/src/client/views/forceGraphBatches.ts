@@ -1,3 +1,13 @@
+/**
+ * Packs the 3D Local Map's spheres, round-capped wires, citation arrows,
+ * frontier and backing rings, and translucent wrappers into shared GPU instance
+ * buffers.
+ *
+ * Reads mutable layout coordinates once per frame into contiguous typed arrays,
+ * depth-sorts transparent passes in place, and reuses the uploaded matrices for
+ * raycast picking and frozen perspective-transition capture.
+ */
+
 import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, ConeGeometry, DataTexture, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, LinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoColorSpace, PlaneGeometry, Quaternion, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, type Texture, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";

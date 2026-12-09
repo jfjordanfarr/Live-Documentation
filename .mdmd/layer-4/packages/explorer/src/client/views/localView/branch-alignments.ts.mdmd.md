@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-alignments.ts`
-- File Bytes: 2400
-- Generated At: 2026-12-07T05:04:53.983Z
+- File Bytes: 2091
+- Generated At: 2026-12-09T01:05:32.921Z
 
 ## Authored
 ### Purpose
@@ -19,11 +19,22 @@ Every proposal preserves all existing flat runs across drawn directories, includ
 Created for the owner’s October 13, 2026 request to tune aesthetic preferences within the existing competition: [the originating discussion](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md#turn-2--recovered-owner-scope-reply).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Proposes candidate directory-membrane alignments for the 2D Local Map's
+continuing layout search by joining neighboring flat runs along a membrane's
+top or bottom edge.
+
+Pure DOM-free geometry: preserves every already-flat run (including
+ancestors) so removing one vertical step cannot shift it into a formerly flat
+stretch, offering the smallest steps first for the placement solver to score.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `alignmentCandidates` {#symbol-alignmentcandidates}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-alignments.ts#L26)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-alignments.ts#L20)
 - Returns: [`BoundaryAlignment`](./branch-placement.ts.mdmd.md#symbol-boundaryalignment)[]
 - Parameters: `scene`: [`Scene`](./branch-scene.ts.mdmd.md#symbol-scene)
 

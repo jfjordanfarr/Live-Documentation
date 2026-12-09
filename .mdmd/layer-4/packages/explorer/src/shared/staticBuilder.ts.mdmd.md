@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/staticBuilder.ts`
-- File Bytes: 16606
-- Generated At: 2026-12-08T22:05:38.477Z
+- File Bytes: 16534
+- Generated At: 2026-12-09T01:05:33.159Z
 
 ## Authored
 ### Purpose
@@ -27,25 +27,21 @@ Builds the static Explorer bundle: `explorer-data.json`, holding the graph index
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Builds the static Explorer bundle: a folder any static host can serve.
+Assembles a self-contained static Explorer site (`index.html`,
+`explorer-data.json`, optional history and per-directory word bundles, and
+`static/` scripts and styles) from a Live Docs workspace, multi-scan estate
+board, or pre-decoded graph.
 
-## Output Structure
-
-```
-dist/explorer/
-  index.html              # The viewer
-  explorer-data.json      # The graph index and the related markdown
-  explorer-history.json   # The history the export carries, when it carries one
-  explorer-history-words/ # The words of its steps, one part per directory, beside it
-  static/                 # Scripts and styles
-```
+Asset bundling is imported lazily so callers that only inspect types or data
+do not load `esbuild`, and stale history files are deleted whenever an export
+omits history.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ExportedHistory` {#symbol-exportedhistory}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L45)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L41)
 - Returns: [`HistorySelection`](../../../engine/src/live-docs/history/window.ts.mdmd.md#symbol-historyselection)
 
 ##### `ExportedHistory` — Summary
@@ -53,21 +49,21 @@ How much of the history an export carries: none of it, or the part a selection n
 
 #### `BuildStaticExplorerOptions` {#symbol-buildstaticexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L51)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L47)
 
 ##### `BuildStaticExplorerOptions` — Summary
 Options controlling a static Explorer build.
 
 #### `BuildStaticExplorerResult` {#symbol-buildstaticexplorerresult}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L92)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L88)
 
 ##### `BuildStaticExplorerResult` — Summary
 Outcome of {@link buildStaticExplorer}, including file paths and size statistics.
 
 #### `buildStaticExplorer` {#symbol-buildstaticexplorer}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L114)
+- Source: [source](../../../../../../packages/explorer/src/shared/staticBuilder.ts#L110)
 - Parameters: `options`: [`BuildStaticExplorerOptions`](#symbol-buildstaticexploreroptions)
 
 ##### `buildStaticExplorer` — Summary

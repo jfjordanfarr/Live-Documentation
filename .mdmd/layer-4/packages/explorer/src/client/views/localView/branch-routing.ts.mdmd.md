@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-routing.ts`
-- File Bytes: 5417
-- Generated At: 2026-12-07T05:04:54.126Z
+- File Bytes: 5763
+- Generated At: 2026-12-09T01:05:32.943Z
 
 ## Authored
 ### Purpose
@@ -17,53 +17,63 @@ A threaded route is curve, lane, curve, lane, curve: each curve lives in a gutte
 The backward-route predicate checks actual segment direction and the symmetric cubic’s minimum horizontal derivative, including internal lane reversals. The renderer applies it only to ordinary visible connections, excluding intentional self loops and feedback stubs. A settled backward route outlines the 3D switch; the cue clears when the route no longer goes backward. This follows the [November 2 request](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-01/2026-11-01.1.record.md#turn-6--november-2-the-3d-exploration-pass).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Pure 2D wire geometry for cubic Bézier curves between adjacent pins and
+multi-column routes threaded through reserved inter-card lanes.
+
+Keeps curves inside column gutters and straight runs inside lanes so forward
+wires avoid overlapping cards, and detects backward-traveling segments that
+feed the 3D perspective cue.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `RoutePoint` {#symbol-routepoint}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L4)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L13)
 
 ##### `RoutePoint` — Summary
 A point in unscaled Local Map coordinates.
 
 #### `LANE_PITCH` {#symbol-lane_pitch}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L7)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L16)
 
 ##### `LANE_PITCH` — Summary
 A lane slot's height, the least room between neighbouring wires through a lane, in CSS pixels; the placement may spread them further.
 
 #### `LANE_PADDING` {#symbol-lane_padding}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L10)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L19)
 
 ##### `LANE_PADDING` — Summary
 The room between a lane's edge and its first or last slot, in CSS pixels.
 
 #### `LANE_MARGIN` {#symbol-lane_margin}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L13)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L22)
 
 ##### `LANE_MARGIN` — Summary
 How far outside a column's cards a lane's straight run begins and ends, in CSS pixels.
 
 #### `Passage` {#symbol-passage}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L16)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L25)
 
 ##### `Passage` — Summary
 A gap in a column a wire passes through: the column's horizontal extent, widened by a margin, at the lane's height.
 
 #### `RoutePiece` {#symbol-routepiece}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L19)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L28)
 
 ##### `RoutePiece` — Summary
 One piece of a threaded route: a curve across a gutter, or a straight run along a lane through a column.
 
 #### `routeBacktracks` {#symbol-routebacktracks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L27)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L36)
 - Parameters: `tuning`: [`BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning)
 
 ##### `routeBacktracks` — Summary
@@ -71,7 +81,7 @@ Whether an ordinary routed connection ever travels left, including a curve whose
 
 #### `curveTo` {#symbol-curveto}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L41)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L50)
 - Parameters: `from`: [`RoutePoint`](#symbol-routepoint); `to`: [`RoutePoint`](#symbol-routepoint); `tuning`: [`BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning)
 
 ##### `curveTo` — Summary
@@ -82,7 +92,7 @@ Returns the path commands after the move to `from`.
 
 #### `Clearance` {#symbol-clearance}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L61)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L70)
 
 ##### `Clearance` — Summary
 Where a wire's own columns end, in the route's coordinates: the x past which the offering column's gutter begins, and
@@ -90,7 +100,7 @@ the x before which the using column's gutter ends; each a column's extent widene
 
 #### `threadedRoute` {#symbol-threadedroute}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L82)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-routing.ts#L91)
 - Parameters: `from`: [`RoutePoint`](#symbol-routepoint); `to`: [`RoutePoint`](#symbol-routepoint); `tuning`: [`BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning); `clearance`: [`Clearance`](#symbol-clearance)
 
 ##### `threadedRoute` — Summary

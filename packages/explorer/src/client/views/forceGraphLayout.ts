@@ -1,3 +1,13 @@
+/**
+ * Shared 3D Local Map layout model: sphere and shell radii, coupling-weighted
+ * spring lengths, placement of newly entering nodes, force-field assembly, and
+ * the stillness-driven easing loop used both in the browser and headlessly.
+ *
+ * Moves nodes through `SpatialField` at a steady strength instead of D3's
+ * cooling clock, settling only when the largest per-tick step stays below
+ * visible motion across consecutive ticks.
+ */
+
 import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-3d";
 
 import { isDocumentArchetypeLike } from "../graph-helpers";

@@ -1,3 +1,12 @@
+/**
+ * Analytic per-sample WebGL sphere primitive and silhouette projection used for
+ * files drawn inside 3D directory shells and wrapped groups.
+ *
+ * Renders each sphere from a four-vertex bounding quad with true ray-sphere
+ * normals and per-sample MSAA depth, falling back to native `SphereGeometry`
+ * when a browser lacks sample-interpolation extensions.
+ */
+
 import { Color, GLSL3, LinearSRGBColorSpace, Matrix4, NoToneMapping, PlaneGeometry, RawShaderMaterial, ShaderChunk, ShaderLib, Sphere, SphereGeometry, SRGBColorSpace, UniformsUtils, Vector3, type Camera, type WebGLRenderer } from "three";
 
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS } from "./forceGraphAppearance";

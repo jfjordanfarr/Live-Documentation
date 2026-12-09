@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/item-menu.ts`
-- File Bytes: 4774
-- Generated At: 2026-12-07T05:04:52.900Z
+- File Bytes: 5160
+- Generated At: 2026-12-09T01:05:32.688Z
 
 ## Authored
 ### Purpose
@@ -19,18 +19,28 @@ Closing returns focus before notifying the caller. This order lets a 3D action s
 The [November 4 learning-journey pass](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/2026-11-04.1.record.md#turn-8) adds optional headings and secondary command details for connected-file lists. File paths distinguish identically named targets; all labels remain text. The menu still owns no graph or navigation policy. Its dispose operation removes the element and aborts its external listeners when a view-owned menu is released.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Transient context menu for map entities, shared by card More buttons, pin
+tray actions, and pointer context-menu gestures.
+
+Owns only menu geometry, keyboard navigation, and focus restoration—returning
+focus to the opener before firing `onClose` so temporary 3D action strips
+stay alive while the menu is open—while application callbacks own every action.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ItemCommand` {#symbol-itemcommand}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/item-menu.ts#L2)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/item-menu.ts#L11)
 
 ##### `ItemCommand` — Summary
 Contextual commands for a map entity, reached by More or the platform context-menu gesture.
 
 #### `createItemMenu` {#symbol-createitemmenu}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/item-menu.ts#L9)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/item-menu.ts#L18)
 
 ##### `createItemMenu` — Summary
 A transient command menu. Application callbacks own every change it offers.

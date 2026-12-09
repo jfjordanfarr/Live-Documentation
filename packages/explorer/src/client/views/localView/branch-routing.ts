@@ -1,3 +1,12 @@
+/**
+ * Pure 2D wire geometry for cubic Bézier curves between adjacent pins and
+ * multi-column routes threaded through reserved inter-card lanes.
+ *
+ * Keeps curves inside column gutters and straight runs inside lanes so forward
+ * wires avoid overlapping cards, and detects backward-traveling segments that
+ * feed the 3D perspective cue.
+ */
+
 import type { BezierTuning } from "../../types";
 
 /** A point in unscaled Local Map coordinates. */

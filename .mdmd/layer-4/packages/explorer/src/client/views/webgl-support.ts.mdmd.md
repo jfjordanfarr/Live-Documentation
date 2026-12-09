@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/webgl-support.ts`
-- File Bytes: 5354
-- Generated At: 2026-12-07T05:04:55.022Z
+- File Bytes: 4451
+- Generated At: 2026-12-09T01:05:33.117Z
 
 ## Authored
 ### Purpose
@@ -20,11 +20,22 @@ Whether this browser can draw the 3D map, asked once and only when it matters, a
 - The two decisions are pure functions beside the one impure question, so that [the unit test](webgl-support.test.ts.mdmd.md) holds them without a browser; the page's behaviour is held by [the browser regression](../../../../../tests/e2e/webgl-refused.spec.ts.mdmd.md).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Detects whether the browser can create the WebGL 2 context needed by the 3D
+Local Map and resolves requested perspectives cleanly back to 2D when it
+cannot.
+
+Probes lazily on the first 3D request or once the page is idle so 2D visits
+pay no GPU startup delay, immediately releases the test context, and leaves
+a user's remembered 3D preference intact for capable browsers.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `WEBGL_REFUSED` {#symbol-webgl_refused}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L25)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L18)
 
 ##### `WEBGL_REFUSED` — Summary
 Why 3D is not offered, said by the 3D control and by Tuning's 3D layout as their tooltip and accessible description.
@@ -33,7 +44,7 @@ machine with no graphics at all, and the sentence should not blame it for the la
 
 #### `WEBGL_LOST` {#symbol-webgl_lost}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L32)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L25)
 
 ##### `WEBGL_LOST` — Summary
 Why 3D is not offered while the browser holds the 3D map's WebGL context back (2026-12-04): a remote desktop session
@@ -42,7 +53,7 @@ by the 3D control; the browser may give the context back, and 3D is offered agai
 
 #### `LOST_GRACE_MS` {#symbol-lost_grace_ms}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L38)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L31)
 
 ##### `LOST_GRACE_MS` — Summary
 How long a lost context is waited for before the person is shown the 2D map: a driver that resets gives it back within
@@ -50,14 +61,14 @@ about a second, and a picture that comes straight back should not be traded for 
 
 #### `CanvasSource` {#symbol-canvassource}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L44)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L37)
 
 ##### `CanvasSource` — Summary
 Something that hands out a canvas, so that the question can be asked of a stand-in.
 
 #### `drawsWebgl` {#symbol-drawswebgl}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L47)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L40)
 - Parameters: `canvas`: [`CanvasSource`](#symbol-canvassource)
 
 ##### `drawsWebgl` — Summary
@@ -65,21 +76,21 @@ Whether a canvas from this source gives the 3D map's context; a refusal, by null
 
 #### `webglOffered` {#symbol-webgloffered}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L63)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L56)
 
 ##### `webglOffered` — Summary
 Whether this browser draws the 3D map, asked of a fresh canvas the first time and remembered for the page's life.
 
 #### `webglKnown` {#symbol-webglknown}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L69)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L62)
 
 ##### `webglKnown` — Summary
 The answer if the browser has been asked, else undefined; asks nothing.
 
 #### `perspectiveShown` {#symbol-perspectiveshown}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L77)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L70)
 - Returns: [`LocalMapPerspective`](../types.ts.mdmd.md#symbol-localmapperspective)
 - Parameters: `requested`: [`LocalMapPerspective`](../types.ts.mdmd.md#symbol-localmapperspective)
 
@@ -89,7 +100,7 @@ asked only for a request of 3D, so that a 2D request costs nothing.
 
 #### `perspectiveRemembered` {#symbol-perspectiveremembered}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L87)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L80)
 - Returns: [`LocalMapPerspective`](../types.ts.mdmd.md#symbol-localmapperspective)
 - Parameters: `shown`: [`LocalMapPerspective`](../types.ts.mdmd.md#symbol-localmapperspective); `before`: [`LocalMapPerspective`](../types.ts.mdmd.md#symbol-localmapperspective)
 
@@ -101,7 +112,7 @@ browser is known to draw it.
 
 #### `whenIdle` {#symbol-whenidle}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L95)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/webgl-support.ts#L88)
 
 ##### `whenIdle` — Summary
 Runs `then` once the page is idle, or after `most` ms whatever happens. Where the browser has no idle callback (Safari)

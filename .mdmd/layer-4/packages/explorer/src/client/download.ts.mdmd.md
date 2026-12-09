@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/download.ts`
-- File Bytes: 6830
-- Generated At: 2026-12-08T20:42:22.645Z
+- File Bytes: 6930
+- Generated At: 2026-12-09T01:05:32.619Z
 
 ## Authored
 ### Purpose
@@ -20,42 +20,41 @@ Collects the Live Docs, rendered back from the graph, and the bundled related ma
 ## Generated
 <!-- LIVE-DOC:BEGIN Description -->
 ### Description
-Document Download / Export
+Builds and downloads Knowledge Sources exports in the browser: flattened
+Markdown, directory-preserving ZIP archives via JSZip, and facts JSON.
 
-Handles collecting Live Docs and Related Documentation and exporting them
-as flattened markdown or ZIP archives.
-
-Extracted from index.ts during the Feb 2026 refactor to reduce the
-monolith below the 1000-line threshold.
+Live Docs are rendered back on the fly from the in-memory graph rather than
+fetched from disk, so downloaded Markdown stays identical to what the
+generator produced while keeping the bundle self-contained.
 <!-- LIVE-DOC:END Description -->
 
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `DownloadBundleType` {#symbol-downloadbundletype}
 - Type: type (type-only)
-- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L19)
+- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L18)
 
 #### `DownloadFormat` {#symbol-downloadformat}
 - Type: type (type-only)
-- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L19)
+- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L18)
 
 #### `DocEntry` {#symbol-docentry}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L22)
+- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L21)
 
 ##### `DocEntry` — Summary
 A single document entry for download.
 
 #### `DownloadContext` {#symbol-downloadcontext}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L32)
+- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L31)
 
 ##### `DownloadContext` — Summary
 What the download draws on: the graph's files and the bundled related markdown.
 
 #### `downloadFactsJson` {#symbol-downloadfactsjson}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L104)
+- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L103)
 - Parameters: `facts`: [`SourcesFacts`](./panels/sources-facts.ts.mdmd.md#symbol-sourcesfacts-interface)
 
 ##### `downloadFactsJson` — Summary
@@ -63,7 +62,7 @@ The Knowledge Sources panel's facts as one JSON file, so that what the screen sa
 
 #### `downloadDocs` {#symbol-downloaddocs}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L178)
+- Source: [source](../../../../../../packages/explorer/src/client/download.ts#L177)
 - Parameters: `bundleType`: [`DownloadBundleType`](./panels/sources-view.ts.mdmd.md#symbol-downloadbundletype); `format`: [`DownloadFormat`](./panels/sources-view.ts.mdmd.md#symbol-downloadformat); `ctx`: [`DownloadContext`](#symbol-downloadcontext)
 
 ##### `downloadDocs` — Summary

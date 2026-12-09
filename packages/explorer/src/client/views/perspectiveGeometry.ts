@@ -1,3 +1,12 @@
+/**
+ * Pure geometry and phase timing for the reversible 2D-to-3D Local Map
+ * transition, kept separate from live DOM capture and canvas drawing.
+ *
+ * Maps 2D cards to 3D destinations (preferring exact files over single-file
+ * directory aliases) and flattens SVG wire paths directly from path strings to
+ * avoid slow per-wire browser `getPointAtLength` calls.
+ */
+
 /** A screen point shared by a symbol route and its file-level connection. */
 export interface TransitionPoint { x: number; y: number }
 

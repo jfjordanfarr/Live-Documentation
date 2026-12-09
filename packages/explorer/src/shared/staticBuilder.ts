@@ -1,18 +1,14 @@
 /**
- * @file staticBuilder.ts
- * @description Builds the static Explorer bundle: a folder any static host can serve.
+ * Assembles a self-contained static Explorer site (`index.html`,
+ * `explorer-data.json`, optional history and per-directory word bundles, and
+ * `static/` scripts and styles) from a Live Docs workspace, multi-scan estate
+ * board, or pre-decoded graph.
  *
- * ## Output Structure
- *
- * ```
- * dist/explorer/
- *   index.html              # The viewer
- *   explorer-data.json      # The graph index and the related markdown
- *   explorer-history.json   # The history the export carries, when it carries one
- *   explorer-history-words/ # The words of its steps, one part per directory, beside it
- *   static/                 # Scripts and styles
- * ```
+ * Asset bundling is imported lazily so callers that only inspect types or data
+ * do not load `esbuild`, and stale history files are deleted whenever an export
+ * omits history.
  */
+
 import * as fs from "fs/promises";
 import * as path from "path";
 

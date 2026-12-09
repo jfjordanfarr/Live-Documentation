@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/word-seams.ts`
-- File Bytes: 2870
-- Generated At: 2026-12-07T05:04:54.913Z
+- File Bytes: 2650
+- Generated At: 2026-12-09T01:05:33.091Z
 
 ## Authored
 ### Purpose
@@ -17,25 +17,36 @@ Written 2026-10-30 for the Explorer checklist's item "Labels and controls have r
 Since the far bands' round (2026-11-06), the card ladder's held file name is drawn from lines that `held-lines.ts` chooses from these segments, never breaking a segment that fits a full line; the browser's own wrapping had broken short names inside a word beside the node's buttons.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Splits file and symbol identifiers into safe line-wrap segments (after path
+and punctuation separators and at camelCase humps) and formats singular or
+plural counts with non-breaking spaces.
+
+Keeps leading segments at least two characters and trailing tails at least
+three so narrow cards never orphan a single letter or short extension onto
+its own line.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `seamsOf` {#symbol-seamsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/word-seams.ts#L15)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/word-seams.ts#L17)
 
 ##### `seamsOf` — Summary
 The name cut at its seams, in order; joined, the segments are the name again. An empty name has no segments.
 
 #### `seamBefore` {#symbol-seambefore}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/word-seams.ts#L34)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/word-seams.ts#L36)
 
 ##### `seamBefore` — Summary
 Whether a line may begin at this index of the name: at a seam, or after a space the browser breaks at anyway.
 
 #### `countOf` {#symbol-countof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/word-seams.ts#L46)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/word-seams.ts#L48)
 
 ##### `countOf` — Summary
 A count and its unit as one word, joined by a no-break space so that "+33 files" never breaks between the number

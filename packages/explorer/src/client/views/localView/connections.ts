@@ -1,3 +1,13 @@
+/**
+ * Measures DOM anchor pins and renders all 2D Local Map SVG wires: threaded
+ * symbol splines, bundle shared runs, self-loop and cycle laces, overview
+ * gathered wires, closed-directory conduits, and Structure hover lines.
+ *
+ * Executes all geometry reads inside a single transform reset before writing
+ * SVG updates, reuses existing path elements by key across animation frames,
+ * and reports the count of backward-running connections for the 3D cue.
+ */
+
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import type { BezierTuning, DirectionMarks, DirectoryLayout, ExplorerState, LocalMapTuning, MapReads } from "../../types";

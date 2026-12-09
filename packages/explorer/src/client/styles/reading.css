@@ -1,3 +1,12 @@
+/*
+ * Styles inline 2D card documentation, fixed-slot description layouts, the
+ * zoom-banded card typography ladder, and the full-screen reading dialog.
+ *
+ * Fixed-slot cards keep their outer boxes invariant across reading toggles
+ * and zoom steps by clamping slot height, holding controls via CSS transforms,
+ * and locking line-height across operating-system fallback fonts.
+ */
+
 /* Descriptions occupy measured space in the native scene. They never introduce a nested text scroller. */
 .node-card:is(:has(.local-file-read), .local-slot-card) .symbol-row {
     display: grid;

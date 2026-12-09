@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-order.ts`
-- File Bytes: 32554
-- Generated At: 2026-12-07T05:04:54.021Z
+- File Bytes: 31733
+- Generated At: 2026-12-09T01:05:32.927Z
 
 ## Authored
 ### Purpose
@@ -23,46 +23,57 @@ The band tree is never mutated, so the best order is a snapshot of it and the co
 `leading` (2026-11-12) holds named items at the head of their column's list from every start and through every sweep: the closed boxes of an opened directory under the directory flow trial, which stand as a band above its files. Absent, the comparison is the one it was.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Orders files within 2D Local Map columns and symbol rows within cards to
+minimize wire crossings while respecting directory-band containment, bundling
+multi-column wires by offering pin into shared lanes.
+
+Pure DOM-free graph ordering: runs barycenter sweeps over an immutable band
+tree, places each bundle's lane inside the deepest directory holding an end
+of every wire in it, and counts crossings in O(n log n) via merge sort.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ForwardReference` {#symbol-forwardreference}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L27)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L14)
 
 ##### `ForwardReference` — Summary
 A reference that reads forward, from a provider's column to a consumer's column to its right.
 
 #### `OrderInput` {#symbol-orderinput}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L41)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L28)
 
 ##### `OrderInput` — Summary
 What the ordering takes: the ranked columns, each file's directory, and the forward references with their heights on the cards.
 
 #### `Bundle` {#symbol-bundle}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L76)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L63)
 
 ##### `Bundle` — Summary
 The wires of one offering pin that pass one column together, sharing a slot in its lane.
 
 #### `Lane` {#symbol-lane}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L83)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L70)
 
 ##### `Lane` — Summary
 A gap through which threaded wires pass, inside a directory that holds an end of every wire in it.
 
 #### `BranchOrder` {#symbol-branchorder}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L97)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L84)
 
 ##### `BranchOrder` — Summary
 The chosen order: the bands as rows and lists, the columns top to bottom, the lanes, each threaded reference's passages, and the crossings.
 
 #### `orderBranches` {#symbol-orderbranches}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L143)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L130)
 - Returns: [`BranchOrder`](#symbol-branchorder)
 - Parameters: `input`: [`OrderInput`](#symbol-orderinput)
 
@@ -73,14 +84,14 @@ a lane through every column a bundle passes. See the module note.
 
 #### `walkColumns` {#symbol-walkcolumns}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L443)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L430)
 
 ##### `walkColumns` — Summary
 The files of every column, top to bottom, as the bands' rows and lists lay them.
 
 #### `repackRows` {#symbol-repackrows}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L485)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L472)
 - Returns: [`DirectoryBand`](./directory-bands.ts.mdmd.md#symbol-directoryband)[]
 
 ##### `repackRows` — Summary
@@ -94,7 +105,7 @@ share.
 
 #### `countCrossings` {#symbol-countcrossings}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L561)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L548)
 - Parameters: `positions`: `ReadonlyMap`
 
 ##### `countCrossings` — Summary
@@ -107,7 +118,7 @@ holding it to that comparison.
 
 #### `crossingsOf` {#symbol-crossingsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L599)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L586)
 - Parameters: `rows`: `ReadonlyMap`
 
 ##### `crossingsOf` — Summary

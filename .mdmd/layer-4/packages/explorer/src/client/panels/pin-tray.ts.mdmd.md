@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/pin-tray.ts`
-- File Bytes: 9550
-- Generated At: 2026-12-07T05:04:52.906Z
+- File Bytes: 9948
+- Generated At: 2026-12-09T01:05:32.690Z
 
 ## Authored
 ### Purpose
@@ -25,18 +25,28 @@ Since 2026-11-12 Escape closes the open tray ([the first-visit review](../../../
 Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-14)) Clear all's accessible name is "Clear all pins". It was "Clear exploration pins", which held none of the words shown, and a person using speech says what they see (WCAG 2.2 SC 2.5.3, Label in Name).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Collapsible working-set tray showing pinned files, symbols, and opened
+directories newest-first across both 2D and 3D Local Map perspectives.
+
+Reuses existing row elements across state updates so keyboard focus survives
+list changes, marks items that do not exist at a historical commit instead of
+dropping them, and delegates all state mutations back to the application.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `PinTrayOptions` {#symbol-pintrayoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/pin-tray.ts#L7)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/pin-tray.ts#L16)
 
 ##### `PinTrayOptions` — Summary
 Actions operate on the shared selection; opening the tray or focusing a row does not retain anything.
 
 #### `createPinTray` {#symbol-createpintray}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/pin-tray.ts#L29)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/pin-tray.ts#L38)
 - Parameters: `options`: [`PinTrayOptions`](#symbol-pintrayoptions)
 
 ##### `createPinTray` — Summary

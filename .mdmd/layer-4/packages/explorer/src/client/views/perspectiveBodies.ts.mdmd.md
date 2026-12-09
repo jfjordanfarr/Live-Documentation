@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/perspectiveBodies.ts`
-- File Bytes: 7911
-- Generated At: 2026-12-07T05:04:54.930Z
+- File Bytes: 8296
+- Generated At: 2026-12-09T01:05:33.095Z
 
 ## Authored
 ### Purpose
@@ -20,18 +20,28 @@ Native fallback files also retain their uploaded FrontSide semantics. When depth
 Since 2026-11-11 ([Turn 6 of the November 10 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/2026-11-10.1.record.md#turn-6)) a frozen skin and a frozen interior unit carry `lit` when the step of the history shown lit them, and the projection passes it through, so that the 2D/3D fold draws them as they were drawn.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Projects frozen 3D wrapper skins, balloons, and interior file marks into 2D
+screen polygons for the Local Map perspective transition.
+
+Clips triangles against near and far planes before perspective division and
+projects analytic spheres from their true primitive parameters rather than
+their bounding quads, preserving depth-cut holes without per-frame work.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `FrozenBodyMesh` {#symbol-frozenbodymesh}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L7)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L16)
 
 ##### `FrozenBodyMesh` — Summary
 A copied mesh and transform from the last submitted spatial picture.
 
 #### `FrozenBodyUnit` {#symbol-frozenbodyunit}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L14)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L23)
 - Extends: [`FrozenBodyMesh`](#symbol-frozenbodymesh)
 
 ##### `FrozenBodyUnit` — Summary
@@ -39,7 +49,7 @@ One actually submitted interior instance; hidden contents are never reconstructe
 
 #### `FrozenSpatialBody` {#symbol-frozenspatialbody}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L32)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L41)
 - Extends: [`FrozenBodyMesh`](#symbol-frozenbodymesh)
 
 ##### `FrozenSpatialBody` — Summary
@@ -47,14 +57,14 @@ A submitted skin and only the interior marks its drawn budget allowed.
 
 #### `SceneBody` {#symbol-scenebody}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L46)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L55)
 
 ##### `SceneBody` — Summary
 A frozen projection in CSS pixels, each outline relative to the body's projected center.
 
 #### `projectSpatialBodies` {#symbol-projectspatialbodies}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L129)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveBodies.ts#L138)
 - Parameters: `camera`: `Camera`
 
 ##### `projectSpatialBodies` — Summary

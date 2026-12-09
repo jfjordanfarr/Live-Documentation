@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/styles/view-shared.css`
-- File Bytes: 18051
-- Generated At: 2026-12-07T05:04:53.270Z
+- File Bytes: 18470
+- Generated At: 2026-12-09T01:05:32.798Z
 
 ## Authored
 ### Purpose
@@ -25,6 +25,17 @@ Since 2026-11-16 ([Turn 10 of the November 15 record](../../../../../../../AI-Ag
 - A card's backing marks since 2026-11-27 ([Turn 4 of that day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-4)). Under Tuning's Backing Marks default, Edge and ring, the ring outside a test-backed card (`::before`) is the tests' alone. The card's own edge (`::after`, 2 px over the border) is the documentation's alone, and a card with both wears both. Both lines are `--backing-line`, held at the look's `--control-scale`, and drawn equally strong, the ring's in `--has-tests-line`; the ring's place is `--backing-ring` (the root's review the same day, which found the ring, until then not held, a haze far out beside a crisp edge). The subject's documented edge stands just inside the selection's 2 px border. Rules under `html[data-backing-marks="rings"]` draw the Rings trial: a ring for each kind of backing, and two for a card with both, 8 px out at most to fit the folder grid's least gap, with 3 px lines in the middle and connections looks and the edge and ring at the overview, where two rings cannot stand apart. They replaced the documented halo of 2026-11-25 and the halo split between a card's two halves. The legend's documented sample follows the choice. [The pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/card-marks/README.md); `tests/e2e/backing-marks.spec.ts` holds both choices.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Shared map primitives used across views: transformable viewport layers,
+file cards, archetype badges, test-backed and documented card marks, SVG
+connection layers, and legend samples.
+
+Cards use `border-box` sizing so padding never overflows column tracks, and
+test-backed rings (`::before`) stay visually distinct from documented card
+edges (`::after`) so both marks read cleanly together.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 _No public symbols detected_

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- File Bytes: 10674
-- Generated At: 2026-12-07T22:16:45.384Z
+- File Bytes: 11086
+- Generated At: 2026-12-09T01:05:32.673Z
 
 ## Authored
 ### Purpose
@@ -51,25 +51,35 @@ Since 2026-11-15 ([Turn 1 of the November 15 record](../../../../../../AI-Agent-
 Since 2026-11-18 Hidden Files' default is Cells under name ([Turn 13 of the November 17 record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-17/2026-11-17.1.record.md#turn-13)), first in `HIDDEN_FILES_LOOKS`, so a link carries Cells beside name or the count and nothing for the default. The rule did not change, only the list's order: a link of November 17 or 18 that carries the 2D map's settings and says nothing of Hidden Files was made with the count and now opens with the cells under the name; one that says "cells" opens as it did, and one that said "under" is read as silence, which is the same picture.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Defines the Compact and Relaxed packing presets shared by the 2D and 3D Local
+Maps, along with range validation for saved and URL-shared layout settings.
+
+Presets touch spacing and packing weights without disturbing unrelated tuning
+controls, and non-default named layout choices omit defaults on export so
+shared links reproduce the sender's picture instead of inheriting local state.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `LayoutPreset` {#symbol-layoutpreset}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L5)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L14)
 
 ##### `LayoutPreset` — Summary
 One packing preference interpreted by both Local Map representations.
 
 #### `LayoutSettings` {#symbol-layoutsettings}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L11)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L20)
 
 ##### `LayoutSettings` — Summary
 Portable numeric settings behind the presets and spatial encodings; older URLs may omit them.
 
 #### `SEARCH_DEFAULTS` {#symbol-search_defaults}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L25)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L34)
 
 ##### `SEARCH_DEFAULTS` — Summary
 The continuing search's two levers at their defaults: eight starts before the picture (Starts Before The Picture) and
@@ -82,21 +92,21 @@ shown, the first picture comes 0.2 to 0.6 s later, and the picture settles 0.05 
 
 #### `LAYOUT_RANGES` {#symbol-layout_ranges}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L28)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L37)
 
 ##### `LAYOUT_RANGES` — Summary
 Public control minimum, maximum and step, also used when reading saved or shared values.
 
 #### `LAYOUT_PRESETS` {#symbol-layout_presets}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L43)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L52)
 
 ##### `LAYOUT_PRESETS` — Summary
 Packing defaults only: selecting a preset preserves coupling, symbol scaling and unrelated controls.
 
 #### `applyLayoutPreset` {#symbol-applylayoutpreset}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L55)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L64)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `preset`: [`LayoutPreset`](#symbol-layoutpreset)
 
@@ -105,7 +115,7 @@ Return a fresh tuning record with both representations' packing set together.
 
 #### `readLayoutSettings` {#symbol-readlayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L67)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L76)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 
 ##### `readLayoutSettings` — Summary
@@ -117,7 +127,7 @@ opening legacy saved URLs or localStorage payloads so older links keep working w
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L121)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L130)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -126,7 +136,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L130)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L139)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 

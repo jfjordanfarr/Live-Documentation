@@ -1,3 +1,11 @@
+/**
+ * Minimal observable store and immutable reducers for 2D Local Map view-local
+ * state: the currently hovered symbol and any active FROM/TO path.
+ *
+ * Keeps transient hover and path selection separate from the application's
+ * shared pin set and suppresses notifications on unchanged state snapshots.
+ */
+
 /** Local rendering state; independent exploration pins live in the shared PinSet. */
 export interface HoveredSymbol { nodeId: string; symbol: string }
 

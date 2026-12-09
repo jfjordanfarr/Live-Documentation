@@ -1,3 +1,11 @@
+/**
+ * Normalizes view, 2D/3D perspective, and 3D layout names read from URLs or
+ * browser storage so older shared links keep opening the right surface.
+ *
+ * Maps retired view names (`graph`, `force`) to the 3D Local Map and treats
+ * pre-rename `connections` layout values as `flow`.
+ */
+
 import type { LocalMapPerspective, SpatialLayout, ViewName } from "../types";
 
 /** Read current and retired view names at the persistence boundary. */

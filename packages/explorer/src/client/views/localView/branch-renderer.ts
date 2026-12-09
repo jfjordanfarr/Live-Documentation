@@ -1,3 +1,12 @@
+/**
+ * Builds, measures, animates, and iteratively refines the 2D Local Map's live
+ * DOM scene of file cards, directory membranes, closed boxes, and routing lanes.
+ *
+ * Bridges the pure layout pipeline (`branch-scene`, `branch-restarts`,
+ * `branch-motion`) with browser measurements, holding the acted-on card or row
+ * still during animated re-layouts and pausing background search when hidden.
+ */
+
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { fileAllowedByFilters, type LocalMapTuning } from "../../types";
 import { EMPTY_PIN_SET, isSymbolPinned } from "../pin-state";

@@ -1,3 +1,13 @@
+/**
+ * Converts a ranked and ordered 2D branch graph into a complete coordinate
+ * scene—box hierarchy, column widths, measured card heights, lane slot lines,
+ * and exact vertical placement—without touching the DOM.
+ *
+ * Accepts an abstract `SceneMeasurer` so the live browser renderer and the
+ * headless layout lab run the exact same geometry pipeline and produce
+ * identical layouts.
+ */
+
 import type { Lane } from "./branch-order";
 import { placeBranches, type BoundaryAlignment, type Placement, type PlacementBand, type PlacementWire, type StackEntry } from "./branch-placement";
 import { LANE_PADDING, LANE_PITCH } from "./branch-routing";
@@ -6,23 +16,6 @@ import type { DirectoryBand } from "./directory-bands";
 import { conduitKey } from "./directory-conduits";
 import { stripColumns } from "./directory-handle";
 import { NODE_HUB } from "./wire-gathering";
-
-/**
- * The Local Map's many-file scene as geometry: from the ranked and ordered
- * exploration to every card's, lane's and membrane's place, with nothing of
- * the page in it. `planBranches` turns the order's bands and lanes into a
- * tree of boxes with the cards and slots each column stacks; `layoutScene`
- * takes a measurer that knows how wide each card wants to be and how tall it
- * is at a width, places the columns across and the exact placement down,
- * and returns every edge and top. The renderer builds elements for the plan,
- * measures them, and applies the layout; the layout lab feeds the same plan
- * a measurer made from a capture of the page, so both draw one picture.
- *
- * Pure-function module: no DOM. Widths, heights and gaps are CSS pixels of
- * the unscaled page.
- *
- * @module branch-scene
- */
 
 /** The dials of the scene's geometry, each with the value the picture was designed at. */
 export interface SceneTuning {

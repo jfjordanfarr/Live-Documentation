@@ -1,3 +1,12 @@
+/**
+ * Pure state transitions for per-card and per-symbol description fold choices,
+ * stored separately from pinned connections and transient pointer hover.
+ *
+ * Specific symbol choices override whole-card choices, which override pin
+ * defaults; whole-card toggles clear individual symbol overrides, and stale
+ * entries are dropped rather than rebound when symbols change.
+ */
+
 /** Deliberately opened or folded descriptions, independent of retained connections and temporary hover. */
 export interface ReadingChoice {
   nodeId: string;

@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/containedSphere.ts`
-- File Bytes: 19274
-- Generated At: 2026-12-07T19:31:19.985Z
+- File Bytes: 19641
+- Generated At: 2026-12-09T01:05:32.810Z
 
 ## Authored
 ### Purpose
@@ -23,11 +23,21 @@ Before expanding a projected quad, the vertex shader rejects a sphere wholly out
 Since the marble trial ([November 16 record, Turns 7 to 9](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-7)), a file inside a shell may be drawn as a marble, as a 3D map's sphere is. The material reads the same shader chunks from `forceGraphAppearance.ts`. The pattern stands in the sphere's own directions: the hit's normal, turned from the camera's axes to the scene's, so that it holds still as the camera moves. The two role colours come in as uniforms that the material's owner shares.
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Analytic per-sample WebGL sphere primitive and silhouette projection used for
+files drawn inside 3D directory shells and wrapped groups.
+
+Renders each sphere from a four-vertex bounding quad with true ray-sphere
+normals and per-sample MSAA depth, falling back to native `SphereGeometry`
+when a browser lacks sample-interpolation extensions.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `containedSphereGeometry` {#symbol-containedspheregeometry}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L7)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L16)
 - Returns: `PlaneGeometry`
 
 ##### `containedSphereGeometry` — Summary
@@ -35,7 +45,7 @@ Four submitted corners bound a sphere; its material draws the actual curved surf
 
 #### `projectSphereBoundary` {#symbol-projectsphereboundary}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L15)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L24)
 - Parameters: `camera`: `Camera`
 
 ##### `projectSphereBoundary` — Summary
@@ -43,7 +53,7 @@ Actual front-surface silhouette candidates, clipped only in depth; moving carrie
 
 #### `projectSphereSurface` {#symbol-projectspheresurface}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L65)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L74)
 - Parameters: `camera`: `Camera`
 
 ##### `projectSphereSurface` — Summary
@@ -51,7 +61,7 @@ A depth-cut sphere needs its front-surface polygons as well as its outer silhoue
 
 #### `supportsContainedSphereSamples` {#symbol-supportscontainedspheresamples}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L103)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L112)
 - Parameters: `renderer`: `WebGLRenderer`
 
 ##### `supportsContainedSphereSamples` — Summary
@@ -59,7 +69,7 @@ Enable the actual per-sample interpolation needed to preserve native MSAA covera
 
 #### `containedSpherePrimitive` {#symbol-containedsphereprimitive}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L111)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L120)
 - Parameters: `renderer`: `WebGLRenderer`
 
 ##### `containedSpherePrimitive` — Summary
@@ -67,7 +77,7 @@ Choose the compatible native primitive before any shader compilation on unsuppor
 
 #### `HOLLOW_SPHERE_FRAGMENT` {#symbol-hollow_sphere_fragment}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L123)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L132)
 
 ##### `HOLLOW_SPHERE_FRAGMENT` — Summary
 A hollow outline for an unsupported file's sphere (2026-12-05, twin of 2D's hollow `.local-cell[data-kind="unsupported"]`):
@@ -77,7 +87,7 @@ solid `other` sphere or for a floating test/documentation ring.
 
 #### `CHANGED_RIM_FRAGMENT` {#symbol-changed_rim_fragment}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L146)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L155)
 
 ##### `CHANGED_RIM_FRAGMENT` — Summary
 The rim a sphere wears on its silhouette, by its `vChanged`: 1 for a sphere changed at the displayed history step
@@ -91,7 +101,7 @@ rises as the square root of the distance in from its silhouette, so that distanc
 
 #### `ContainedSphereMaterial` {#symbol-containedspherematerial}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L166)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L175)
 - Extends: `RawShaderMaterial`
 
 ##### `ContainedSphereMaterial` — Summary

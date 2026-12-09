@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/reader-links.ts`
-- File Bytes: 6785
-- Generated At: 2026-12-08T22:05:36.810Z
+- File Bytes: 7193
+- Generated At: 2026-12-09T01:05:32.740Z
 
 ## Authored
 ### Purpose
@@ -17,18 +17,29 @@ Extracted from the existing reader during native card integration to keep docume
 Introduced during the [November 4 portrait integration](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/2026-11-04.1.record.md#turn-2).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Shared documentation link resolver used by both inline 2D card prose and the
+full detail reader so relative paths, symbol anchors, and re-exports resolve
+identically everywhere.
+
+Resolves strictly against the bundled graph and Markdown inventory, follows
+documented re-exports to their origin file, and renders missing local targets
+as unavailable spans instead of broken links.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ReaderLinkContext` {#symbol-readerlinkcontext}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L11)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L21)
 
 ##### `ReaderLinkContext` — Summary
 The bundled facts against which every documentation surface resolves a link.
 
 #### `headingSlugsOf` {#symbol-headingslugsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L36)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L46)
 
 ##### `headingSlugsOf` — Summary
 Computes GitHub-style heading anchor slugs in document order for a file's symbols, matching the `#id`
@@ -36,7 +47,7 @@ attributes produced by `renderMarkdown` and the Markdown adapter's `#fragment` r
 
 #### `fileInspection` {#symbol-fileinspection}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L49)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L59)
 - Parameters: `node`: [`ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload); `context`: [`ReaderLinkContext`](#symbol-readerlinkcontext)
 
 ##### `fileInspection` — Summary
@@ -44,7 +55,7 @@ Follow a documented re-export to its origin where the bundle carries that eviden
 
 #### `resolveReaderTarget` {#symbol-resolvereadertarget}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L84)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L94)
 - Returns: [`InspectionTarget`](./types.ts.mdmd.md#symbol-inspectiontarget)
 - Parameters: `context`: [`ReaderLinkContext`](#symbol-readerlinkcontext)
 
@@ -53,7 +64,7 @@ Resolve a documentation link to an exact bundled file, symbol, directory or auth
 
 #### `readerLink` {#symbol-readerlink}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L114)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L124)
 - Parameters: `target`: [`InspectionTarget`](./types.ts.mdmd.md#symbol-inspectiontarget)
 
 ##### `readerLink` — Summary
@@ -61,7 +72,7 @@ An escaped, inert-until-activated link to known evidence within the bundle.
 
 #### `createReaderLinkHandler` {#symbol-createreaderlinkhandler}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L125)
+- Source: [source](../../../../../../packages/explorer/src/client/reader-links.ts#L135)
 - Parameters: `context`: [`ReaderLinkContext`](#symbol-readerlinkcontext)
 
 ##### `createReaderLinkHandler` — Summary

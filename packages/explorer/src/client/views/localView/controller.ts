@@ -1,3 +1,13 @@
+/**
+ * Stateful controller for the 2D Local Map view, owning pan/zoom camera
+ * motion, zoom-band level of detail, pointer and touch gestures, text-selection
+ * containment, arrival framing, and owed-render scheduling.
+ *
+ * Coordinates `branch-renderer`, `connections`, `card-reading`, and overlay
+ * signs while delegating shared pin, inspection, and directory mutations back
+ * to the parent Explorer application.
+ */
+
 import type { RelatedDocLink } from "../../../shared/staticExplorerData";
 import type {
   ExplorerGraphPayload,

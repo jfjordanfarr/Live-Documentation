@@ -4,8 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/connections.ts`
-- File Bytes: 89927
-- Generated At: 2026-12-08T22:05:37.875Z
+- File Bytes: 90393
+- Generated At: 2026-12-09T01:05:32.986Z
 
 ## Authored
 ### Purpose
@@ -41,11 +41,22 @@ Files only means files and what the person pinned by name (2026-11-15, the root'
 Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-23)) what the 3D button's cue counts is drawn in the cue's own colour, the palette's `signal.cue`, so that the button and the map cannot disagree and the connections the cue counts can be found: a returning connection's laces are filled with it, its route is stroked with it while a hover shows it, and a forward wire whose route doubles back is marked `doubling` under the very test the count uses (fully present, `routeBacktracks`), which the stylesheet draws in it. The owner's proposal, after their picture of the estate's cycle: "We should probably use that alert color to call attention to the specific wires which are violating the left/right arrangement rule." Half of ten blind testers had read each of a return's two laces as a file linking to itself, and the owner could not tell whether the French Corset was what they were looking at. So a returning lace (`returning`, `attendReturning`) also takes the pointer, within a band of 8 px around it that is not drawn, and the keyboard's focus; pointing at it keeps its whole connection, both laces, its route and both cards, and fades the rest (`lightConnections` of [symbol-highlight.ts](symbol-highlight.ts.mdmd.md)); and it is named by its two ends in the scan's own names (`wireDescription` of [wire-gathering.ts](wire-gathering.ts.mdmd.md)), with the browser's own tooltip, an SVG `<title>`, saying the same words once the pointer rests. A file's own laces are not returns and keep their roles' colours. A card's foot on its returns keeps them the same way (`branch-renderer.ts`).
 
 ## Generated
+<!-- LIVE-DOC:BEGIN Description -->
+### Description
+Measures DOM anchor pins and renders all 2D Local Map SVG wires: threaded
+symbol splines, bundle shared runs, self-loop and cycle laces, overview
+gathered wires, closed-directory conduits, and Structure hover lines.
+
+Executes all geometry reads inside a single transform reset before writing
+SVG updates, reuses existing path elements by key across animation frames,
+and reports the count of backward-running connections for the 3D cue.
+<!-- LIVE-DOC:END Description -->
+
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ConnectionsContext` {#symbol-connectionscontext}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L37)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L47)
 
 ##### `ConnectionsContext` — Summary
 Ambient context required by {@link drawConnections} to measure DOM
@@ -53,7 +64,7 @@ anchors, read explorer state, and emit SVG paths.
 
 #### `drawConnections` {#symbol-drawconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L133)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L143)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `drawConnections` — Summary
@@ -77,7 +88,7 @@ counted, and the cycles' returns, the ordinary case, never lit it).
 
 #### `refreshDirectoryConduits` {#symbol-refreshdirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L293)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L303)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshDirectoryConduits` — Summary
@@ -86,7 +97,7 @@ focusing a closed directory box) without re-measuring or redrawing file-to-file 
 
 #### `drawsReference` {#symbol-drawsreference}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L388)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L398)
 - Parameters: `_unnamed_`: [`ConnectionsContext`](#symbol-connectionscontext); `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `drawsReference` — Summary
@@ -96,7 +107,7 @@ and with files only (2026-11-15). The card's foot asks it before the picture is 
 
 #### `clearConnections` {#symbol-clearconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L445)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L455)
 - Parameters: `runtime`: [`LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime)
 
 ##### `clearConnections` — Summary
@@ -104,7 +115,7 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 
 #### `refreshStructureHoverWires` {#symbol-refreshstructurehoverwires}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L1489)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L1499)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshStructureHoverWires` — Summary

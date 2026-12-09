@@ -1,3 +1,13 @@
+/*
+ * Shared map primitives used across views: transformable viewport layers,
+ * file cards, archetype badges, test-backed and documented card marks, SVG
+ * connection layers, and legend samples.
+ *
+ * Cards use `border-box` sizing so padding never overflows column tracks, and
+ * test-backed rings (`::before`) stay visually distinct from documented card
+ * edges (`::after`) so both marks read cleanly together.
+ */
+
 /* Viewport wrapper receives the transform so children share the same stacking context */
 .viewport-layer {
     position: absolute;

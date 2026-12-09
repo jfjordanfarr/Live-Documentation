@@ -1,6 +1,13 @@
-/* Every colour is the palette's (client/palette.ts), which the build writes as custom properties named for what each
-   colour means (palette.css, read first) and the page rewrites for a palette chosen by name. What is here is derived
-   from those meanings: a colour at the opacity it is drawn at, in one place. */
+/*
+ * Derives translucent and state-specific CSS tokens from the active palette's
+ * semantic properties and sets page-wide body, colour-scheme, and drag-lock
+ * defaults.
+ *
+ * No raw colours live here; base values come from `client/palette.ts` via the
+ * generated palette sheet loaded ahead of this file, and `body.dragging`
+ * blocks accidental text selection while panning a map.
+ */
+
 :root {
     /* What is selected or pressed, as a fill under it. */
     --selected-subtle: rgba(var(--state-selected-rgb), 0.12);
