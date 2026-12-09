@@ -87,19 +87,19 @@ The shared vocabulary, the route grammar, the object-name rules and the home of 
 
 ### Components
 
-- [packages/engine/src/live-docs/openings.ts](../layer-4/packages/engine/src/live-docs/openings.ts.mdmd.md)
-- [packages/engine/src/live-docs/heuristics/routes.ts](../layer-4/packages/engine/src/live-docs/heuristics/routes.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/csharp.ts](../layer-4/packages/engine/src/live-docs/adapters/csharp.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/csharp.minimalApis.ts](../layer-4/packages/engine/src/live-docs/adapters/csharp.minimalApis.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/aspnet.ts](../layer-4/packages/engine/src/live-docs/adapters/aspnet.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/dotnetConfig.ts](../layer-4/packages/engine/src/live-docs/adapters/dotnetConfig.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/sql.ts](../layer-4/packages/engine/src/live-docs/adapters/sql.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/designers.ts](../layer-4/packages/engine/src/live-docs/adapters/designers.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/project.ts](../layer-4/packages/engine/src/live-docs/adapters/project.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/json.ts](../layer-4/packages/engine/src/live-docs/adapters/json.ts.mdmd.md)
-- [packages/engine/src/live-docs/compose.ts](../layer-4/packages/engine/src/live-docs/compose.ts.mdmd.md)
-- [packages/engine/src/live-docs/graph.ts](../layer-4/packages/engine/src/live-docs/graph.ts.mdmd.md)
-- [scripts/oracle/compare.ts](../layer-4/scripts/oracle/compare.ts.mdmd.md)
+- [packages/engine/src/live-docs/openings.ts](../../packages/engine/src/live-docs/openings.ts)
+- [packages/engine/src/live-docs/heuristics/routes.ts](../../packages/engine/src/live-docs/heuristics/routes.ts)
+- [packages/engine/src/live-docs/adapters/csharp.ts](../../packages/engine/src/live-docs/adapters/csharp.ts)
+- [packages/engine/src/live-docs/adapters/csharp.minimalApis.ts](../../packages/engine/src/live-docs/adapters/csharp.minimalApis.ts)
+- [packages/engine/src/live-docs/adapters/aspnet.ts](../../packages/engine/src/live-docs/adapters/aspnet.ts)
+- [packages/engine/src/live-docs/adapters/dotnetConfig.ts](../../packages/engine/src/live-docs/adapters/dotnetConfig.ts)
+- [packages/engine/src/live-docs/adapters/sql.ts](../../packages/engine/src/live-docs/adapters/sql.ts)
+- [packages/engine/src/live-docs/adapters/designers.ts](../../packages/engine/src/live-docs/adapters/designers.ts)
+- [packages/engine/src/live-docs/adapters/project.ts](../../packages/engine/src/live-docs/adapters/project.ts)
+- [packages/engine/src/live-docs/adapters/json.ts](../../packages/engine/src/live-docs/adapters/json.ts)
+- [packages/engine/src/live-docs/compose.ts](../../packages/engine/src/live-docs/compose.ts)
+- [packages/engine/src/live-docs/graph.ts](../../packages/engine/src/live-docs/graph.ts)
+- [scripts/oracle/compare.ts](../../scripts/oracle/compare.ts)
 
 ### Related
 
@@ -109,12 +109,12 @@ The shared vocabulary, the route grammar, the object-name rules and the home of 
 
 ## Evidence
 
-- [packages/engine/src/live-docs/openings.test.ts](../layer-4/packages/engine/src/live-docs/openings.test.ts.mdmd.md)
-- [packages/engine/src/live-docs/heuristics/routes.test.ts](../layer-4/packages/engine/src/live-docs/heuristics/routes.test.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/csharp.test.ts](../layer-4/packages/engine/src/live-docs/adapters/csharp.test.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/dotnetConfig.test.ts](../layer-4/packages/engine/src/live-docs/adapters/dotnetConfig.test.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/sql.test.ts](../layer-4/packages/engine/src/live-docs/adapters/sql.test.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/designers.test.ts](../layer-4/packages/engine/src/live-docs/adapters/designers.test.ts.mdmd.md)
-- [tests/integration/live-docs/designers.test.ts](../layer-4/tests/integration/live-docs/designers.test.ts.mdmd.md)
-- [packages/engine/src/live-docs/adapters/project.test.ts](../layer-4/packages/engine/src/live-docs/adapters/project.test.ts.mdmd.md)
-- [tests/integration/live-docs/oracle.test.ts](../layer-4/tests/integration/live-docs/oracle.test.ts.mdmd.md)
+- [packages/engine/src/live-docs/openings.test.ts](../../packages/engine/src/live-docs/openings.test.ts)
+- [packages/engine/src/live-docs/heuristics/routes.test.ts](../../packages/engine/src/live-docs/heuristics/routes.test.ts)
+- [packages/engine/src/live-docs/adapters/csharp.test.ts](../../packages/engine/src/live-docs/adapters/csharp.test.ts)
+- [packages/engine/src/live-docs/adapters/dotnetConfig.test.ts](../../packages/engine/src/live-docs/adapters/dotnetConfig.test.ts)
+- [packages/engine/src/live-docs/adapters/sql.test.ts](../../packages/engine/src/live-docs/adapters/sql.test.ts)
+- [packages/engine/src/live-docs/adapters/designers.test.ts](../../packages/engine/src/live-docs/adapters/designers.test.ts)
+- [tests/integration/live-docs/designers.test.ts](../../tests/integration/live-docs/designers.test.ts)
+- [packages/engine/src/live-docs/adapters/project.test.ts](../../packages/engine/src/live-docs/adapters/project.test.ts)
+- [tests/integration/live-docs/oracle.test.ts](../../tests/integration/live-docs/oracle.test.ts)

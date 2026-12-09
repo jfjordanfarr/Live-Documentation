@@ -1,6 +1,6 @@
 # A step of Tether after a Display switch, under `main` and under the code of December 3
 
-Historical, of 2026-12-03. These four stills show what the day's red browser case found (`tests/e2e/force-graph-update.spec.ts`, the tether's settle) and what is put to the owner. They are not kept current. The measurements behind them, and the readings by commit, are in [the case's Live Doc](../../../../../../../.mdmd/layer-4/tests/e2e/force-graph-update.spec.ts.mdmd.md) and the [day's record](../../2026-12-03.1.record.md).
+Historical, of 2026-12-03. These four stills show what the day's red browser case found (`tests/e2e/force-graph-update.spec.ts`, the tether's settle) and what is put to the owner. They are not kept current. The measurements behind them, and the readings by commit, are in [the case's Live Doc](https://github.com/jfjordanfarr/Live-Documentation/blob/53453e9ba/.mdmd/layer-4/tests/e2e/force-graph-update.spec.ts.mdmd.md) and the [day's record](../../2026-12-03.1.record.md).
 
 ## How they were made
 

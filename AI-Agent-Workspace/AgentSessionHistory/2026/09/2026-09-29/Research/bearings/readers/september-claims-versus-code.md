@@ -8,7 +8,7 @@ The original reader reported five groups of discrepancies. The follow-up inspect
 
 ### The documentation breadcrumb check currently checks no code files
 
-[Documentation link enforcement](../../../../../../../../scripts/doc-tools/documentationLinks.ts) collects targets only from `live-docs:code` or legacy `mdmd:code` HTML comments. Its default docs are the generated mirror. No document in that mirror has such a marker, so the target map is empty. The check is still called by [verify.mjs](../../../../../../../../scripts/verify.mjs).
+[Documentation link enforcement](https://github.com/jfjordanfarr/Live-Documentation/blob/53453e9ba/scripts/doc-tools/documentationLinks.ts) collects targets only from `live-docs:code` or legacy `mdmd:code` HTML comments. Its default docs are the generated mirror. No document in that mirror has such a marker, so the target map is empty. The check is still called by [verify.mjs](../../../../../../../../scripts/verify.mjs).
 
 The actual result on 2026-09-30 was:
 

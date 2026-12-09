@@ -1,6 +1,6 @@
 # Visualizing Your Codebase
 
-_Current as of 2026-12-07._
+_Current as of 2026-12-09._
 
 ## Metadata
 
@@ -66,7 +66,7 @@ Reports the bundle's inventory, declared entry points, reachability walk (reache
 
 The search bar finds files, symbols, and directories (matching path segments as well as basenames). Selecting a result brings it into the Local Map as the newest pin. With a pin present, **Path to** lists reachable destinations with hop counts and discloses unreachable matches. Both 2D and 3D display the clickable hop strip above the map told from start to destination (`uses` or `is used by`); in 2D, consumer-origin routes transiently mirror so the drawing matches the reading order. See [Tracing Impact](tracing-impact.mdmd.md#paths-in-the-explorer).
 
-The evidence reader shows authored `Purpose` and `Notes`, public symbols, dependencies, and related documents with its own link navigation that leaves your map place intact. On narrow or short screens it opens full-screen with a **Close** button.
+The evidence reader shows the file's top-level description, public symbols, dependencies, and related documents with its own link navigation that leaves your map place intact. On narrow or short screens it opens full-screen with a **Close** button.
 
 ---
 
@@ -79,7 +79,7 @@ When a bundle includes generated history (`npm run live-docs:history`), **Histor
 ## Sharing and Exporting
 
 - **Share links:** copy the address bar (`/?s=…`) to share view, subject, pins, 2D/3D, layout, path, Display filters, and historical commit (palette and Mirror stay viewer-local). Or generate verified links from the CLI with `npm run live-docs:link`.
-- **Graph data and exports:** `<root>/index.json` holds the derived graph index; **Knowledge Center** exports the graph as JSON and downloads flattened Markdown or structured ZIP archives of Live Docs and related Markdown.
+- **Graph data and exports:** `<root>/scan.fpk` holds the derived scan; **Knowledge Center** exports the graph as JSON and downloads flattened Markdown or structured ZIP archives of exported Live Docs and related Markdown.
 
 ---
 

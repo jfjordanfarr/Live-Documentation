@@ -21,7 +21,7 @@ import { AT_READING_SIZE, LOCAL_MAP, localMapSettled } from "./still-picture";
  */
 
 const SEGOE_LINES = ["400", "700"].map(weight => `@font-face { font-family: "Segoe UI"; font-weight: ${weight}; src: local("DejaVu Sans${weight === "700" ? " Bold" : ""}"); ascent-override: 107.9%; descent-override: 25.1%; line-gap-override: 0%; }`).join(" ");
-const SUBJECT = "scripts/doc-tools/documentationLinks.ts";
+const SUBJECT = "packages/engine/src/tooling/leaveOutModel.ts";
 
 async function still(page: Page): Promise<void> {
   await page.waitForSelector("#map-container .branch-mode", { timeout: 20_000 });

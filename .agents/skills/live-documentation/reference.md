@@ -1,30 +1,28 @@
 # Live Documentation: the grammar, the CLI, the Explorer's addresses
 
-Read with [SKILL.md](SKILL.md). Everything here is derived from the engine's grammar ([document.ts](../../../.mdmd/layer-4/packages/engine/src/live-docs/document.ts.mdmd.md)) and the CLI's own help; when they disagree with this page, they win.
+Read with [SKILL.md](SKILL.md). Everything here is derived from the engine's grammar ([document.ts](../../../packages/engine/src/live-docs/document.ts)), the stored-form format ([storedForm.ts](../../../packages/stored-form/src/storedForm.ts)), and the CLI's own help; when they disagree with this page, they win.
 
-## A Live Doc, section by section
+## An exported Live Doc, section by section
+
+`npm run -s live-docs:export-markdown -- --file <path>` renders canonical Live Doc Markdown on demand from `<root>/scan.fpk` (or an explicit `.fpk` scan file):
 
 ````markdown
 # `path/to/file.ts`
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation          (or test, sample, asset, ...)
+- Archetype: implementation          (or test, sample, asset, unsupported, ...)
 - Code Path: `path/to/file.ts`
 - Entry: command `build` of [`package.json`](../package.json.md)   (zero or more Entry lines)
-- Generated At: 2026-10-15T15:49:39.824Z
 
-## Authored
-### Purpose
-Written by a person: what the file is for.
-### Notes
-- Written by a person: what a maintainer must know, with links to the chat record where an origin explains.
+## Description
+Top-level comment or docstring extracted from the source file.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `Name` {#symbol-name}
-- Type: function                      (type, class, interface, route, table, procedure, address, ...)
+- Type: function                      (type, class, interface, route, table, procedure, address, heading, ...)
 - Source: [source](../../path/to/file.ts#L19)
 ##### `Name` — Summary
 The symbol's docstring, when it has one.
@@ -42,13 +40,24 @@ The symbol's docstring, when it has one.
 - **Entry lines**, one per reason something outside the code starts the file: `program` (the language's entry point, naming the symbol when there is one), `command` (a manifest script or binary runs it, naming the script and linking the manifest), `module` (a manifest's main module), `opening` (a route, address, procedure, table or view the file serves, linking the symbol), `tooling` (a manifest or a compiler or runner configuration), `declared` (named in the configuration's `entryPoints`). A test is an entry by `Archetype: test` and carries no line.
 - **Dependency qualifiers**: none for an import or a type usage within a folder; `(type-only)` when only types are used; `(contract)` when both sides carry the same route, procedure or table name; `(configuration)` when both sides carry the same address; `(declared)` when a person drew the edge on the board.
 - **Re-Exported Symbol Anchors**: a third generated section, present only when the file re-exports symbols that live elsewhere, so that a link to the re-export lands on the origin.
-- A `LIVE-DOC:BEGIN` … `LIVE-DOC:END` region is never edited by hand; the parser refuses anything outside the grammar.
+- Exported docs are verified against `parseLiveDoc` and never committed or edited by hand.
 
-## The graph behind the docs
+## The stored form behind the tools
 
-`<root>/index.json` (gitignored, derived from the docs on every run of the generator) holds every doc's parsed model, every dependency resolved to the file it lands on, and each file's `inbound` and `outbound` adjacency. The CLI and the Explorer read it; so may you, for a question the CLI does not ask.
+`<root>/scan.fpk` (gitignored, written on every run of `live-docs:generate`) is the sole canonical scan substrate. Every consumer — `live-docs:inspect`, `live-docs:export-markdown`, `live-docs:lint`, `live-docs:link`, `live-docs:board`, and `live-docs:visualize` — derives the graph afresh from `<root>/scan.fpk` (or an explicit `.fpk` file passed via `--from-stored-form`). Markdown files are exported on demand rather than checked into the repository.
 
 ## The CLI
+
+`npm run live-docs:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]`, from the repository root:
+
+| Option | Meaning |
+| --- | --- |
+| `--from-stored-form <file>` | Explicit `.fpk` scan file to read (may also be given positionally; defaults to `<root>/scan.fpk`) |
+| `--file <path>` | Export one scanned file's Live Doc Markdown (prints to stdout unless `--output <file>` is given) |
+| `-o, --output <path>` | Export all scanned files into directory `<path>` (or one file when combined with `--file`) |
+| `--root`, `--base-layer`, `--extension` | Override the exported document layout (defaults to the scan's own location) |
+| `--workspace <path>`, `--config <file>` | Locate `<root>/scan.fpk` when no `.fpk` file is passed |
+| `--json` | Structured JSON output |
 
 `npm run live-docs:inspect -- [options]`, from the repository root:
 
@@ -57,11 +66,15 @@ The symbol's docstring, when it has one.
 | `--from <path>` | The start: a file, or a directory standing for every file under it (with `--to` or `--reachable`); `path#Symbol` for a symbol-level search |
 | `--to <path>` | The target; the route is found either way and told from `--from` to `--to`, each step said as `uses` or `is used by`; omit for the direct neighbours of `--from`, counted, then what its documentation names and whose documentation names it (an author's word, never a use, which reach and paths do not follow) |
 | `--reachable` | Every file a path reaches from `--from`, nearest first, with its hops; without `--from`, the entry points, what they reach, what nothing reaches, what only a test reaches |
+| `--groups` | Disconnected groups of files, largest first, and lone files |
+| `--communities` | Emergent Leiden communities of the main connected component (matching 3D Flow at Scan root) |
+| `--at <commit>`, `--words`, `--between <a> <b>` | Query historical snapshots and diffs computed by `live-docs:history` |
 | `--direction outbound\|inbound\|both` | Outbound (default) follows what a file depends on; inbound what depends on it; both, each way |
 | `--max-depth <n>` | Default 25 |
 | `--json` | Data instead of text |
 | `--verbose` | Full symbol lists |
-| `--config <file>`, `--workspace <path>`, `--root`, `--base-layer`, `--extension` | Where the docs are, when not the current workspace's configuration |
+| `--from-stored-form <file>` | Read an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--at`, `--between`, or `--root`) |
+| `--config <file>`, `--workspace <path>`, `--root <path>` | Locate `<root>/scan.fpk`, when not using the current workspace's configuration |
 
 The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from: "entries", starts: [{ codePath, entries, test }], reached: [{ codePath, hops }], unreachable: [codePath], unread: [codePath], testsOnly: [codePath] }`, where `unread` holds the files nothing reaches whose kind no reader handles yet (a workflow, a shell script), which are not dead code. Other commands: run with `--json` once and read the shape.
 
@@ -73,14 +86,15 @@ The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from
 | `--open <directory>` | Open a directory (`.` for the scan root), counted among the pins as the page counts it |
 | `--subject <path>` | The map's subject; default the newest pinned file |
 | `--to <path>[#Symbol]` | The end of a path from the newest pin: a file, a symbol or a directory |
-| `--3d`, `--layout structure\|flow` | The 3D map (`--3d`) and how the picture is arranged (`structure` by folder or `flow` by connections, in both 2D and 3D); in 2D `--layout structure` cannot be combined with `--to` |
+| `--3d`, `--layout structure\|flow`, `--pop <directory>` | The 3D map (`--3d`), arrangement (`structure` by folder or `flow` by connections, in both 2D and 3D), and popped 3D bubbles (`--pop` in Flow); in 2D `--layout structure` cannot be combined with `--to` |
 | `--code`, `--tests`, `--assets`, `--docs`, `--unsupported` `shown\|hidden` | The Display switches (all default: `shown`), each written into the link and active in both 2D and 3D |
 | `--base <address>` | What the query follows, as `http://localhost:8766`; without it, `/?s=…` |
+| `--from-stored-form <file>`, `--workspace <path>`, `--config <file>`, `--root <path>` | Locate the `.fpk` scan (`--from-stored-form` cannot be combined with `--root`) |
 | `--json` | `{ kind: "link", address, state }`, the state as the page reads it back: `perspective`, `layout`, `subject`, `pins` (oldest first), `destination`, `display` |
 
-The link names every Display switch and every layout setting as a fresh page has them, as an address the page writes does, so the person sees what you saw whatever they saved; opening it changes nothing they saved. A name the docs do not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
+The link names every Display switch and every layout setting as a fresh page has them, as an address the page writes does, so the person sees what you saw whatever they saved; opening it changes nothing they saved. A name the scan does not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
 
-Other commands: `npm run live-docs:generate` (regenerate the docs and the graph; `--dry-run` reports drift, `--changed` limits scope), `npm run live-docs:lint` (structural and link checks on the docs), `npm run live-docs:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-docs:board -- <board.md>` (read a board of systems and join it to the docs).
+Other commands: `npm run live-docs:generate` (scan the workspace into `<root>/scan.fpk`; `--check` verifies freshness, `--dry-run` previews, `--changed` limits scope), `npm run live-docs:lint` (verify `<root>/scan.fpk` integrity, relative links, and disconnected-node warnings), `npm run live-docs:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-docs:board -- <board.md>` (read a board of systems and join it to the scans).
 
 ## The Explorer's addresses
 

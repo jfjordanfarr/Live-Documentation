@@ -5,7 +5,7 @@
 - Layer: 3
 - Audience: Contributors
 
-_Current as of 2026-12-07. Describes the shipped World Map view, its entry rules into the Local Map, and the remaining multi-repository design questions. Open product forks live in [direction.md](../../AI-Agent-Workspace/Memory/direction.md)._
+_Current as of 2026-12-09. Describes the shipped World Map view, its entry rules into the Local Map, and the remaining multi-repository design questions. Open product forks live in [direction.md](../../AI-Agent-Workspace/Memory/direction.md)._
 
 ## Authored
 
@@ -49,7 +49,7 @@ Sources are the chat record; the full index is [the mined scenarios](../../AI-Ag
 
 ### The standing rules
 
-Today Markdown is the checked-in substrate while the scanning page and stored-form commands run directly on `.fpk`; the committed direction (2026-12-06) is graduating `.fpk` to base substrate with Markdown exported on demand. Whatever the substrate, the graph is derived afresh from canonical scan facts. Headless CLI and UI are peers: what a person can learn or do on the board is available through commands and exported data, with AI agents as the primary CLI user. A scan is never hidden; a declaration is drawn beside it. Orientation is kept across every move. Nothing reaches the internet — no CDN and no fetch — and tests prove it. The World Map reads a board and the graphs its pieces name, never source code; [imports.test.ts](../layer-4/packages/explorer/src/client/views/worldMap/imports.test.ts.mdmd.md) holds its modules to that boundary.
+The compact binary stored form (`<root>/scan.fpk`, derived and gitignored) is the sole base substrate, with Markdown exported on demand; the graph is derived afresh from those canonical scan facts. Headless CLI and UI are peers: what a person can learn or do on the board is available through commands and exported data, with AI agents as the primary CLI user. A scan is never hidden; a declaration is drawn beside it. Orientation is kept across every move. Nothing reaches the internet — no CDN and no fetch — and tests prove it. The World Map reads a board and the graphs its pieces name, never source code; [imports.test.ts](../../packages/explorer/src/client/views/worldMap/imports.test.ts) holds its modules to that boundary.
 
 ### Decisions so far
 
@@ -126,14 +126,14 @@ One line each; full history is in [direction.md](../../AI-Agent-Workspace/Memory
 
 ### Components
 
-- [packages/engine/src/live-docs/board.ts](../layer-4/packages/engine/src/live-docs/board.ts.mdmd.md)
-- [packages/engine/src/live-docs/boardGraph.ts](../layer-4/packages/engine/src/live-docs/boardGraph.ts.mdmd.md)
-- [packages/engine/src/live-docs/estateGraph.ts](../layer-4/packages/engine/src/live-docs/estateGraph.ts.mdmd.md)
-- [packages/explorer/src/client/views/worldMap/controller.ts](../layer-4/packages/explorer/src/client/views/worldMap/controller.ts.mdmd.md)
-- [packages/explorer/src/client/views/worldMap/layout.ts](../layer-4/packages/explorer/src/client/views/worldMap/layout.ts.mdmd.md)
-- [packages/explorer/src/client/views/worldMap/model.ts](../layer-4/packages/explorer/src/client/views/worldMap/model.ts.mdmd.md)
-- [packages/explorer/src/client/views/worldMap/way-down.ts](../layer-4/packages/explorer/src/client/views/worldMap/way-down.ts.mdmd.md)
-- [scripts/live-docs/board.ts](../layer-4/scripts/live-docs/board.ts.mdmd.md)
+- [packages/engine/src/live-docs/board.ts](../../packages/engine/src/live-docs/board.ts)
+- [packages/engine/src/live-docs/boardGraph.ts](../../packages/engine/src/live-docs/boardGraph.ts)
+- [packages/engine/src/live-docs/estateGraph.ts](../../packages/engine/src/live-docs/estateGraph.ts)
+- [packages/explorer/src/client/views/worldMap/controller.ts](../../packages/explorer/src/client/views/worldMap/controller.ts)
+- [packages/explorer/src/client/views/worldMap/layout.ts](../../packages/explorer/src/client/views/worldMap/layout.ts)
+- [packages/explorer/src/client/views/worldMap/model.ts](../../packages/explorer/src/client/views/worldMap/model.ts)
+- [packages/explorer/src/client/views/worldMap/way-down.ts](../../packages/explorer/src/client/views/worldMap/way-down.ts)
+- [scripts/live-docs/board.ts](../../scripts/live-docs/board.ts)
 
 ### Related
 
@@ -146,6 +146,6 @@ One line each; full history is in [direction.md](../../AI-Agent-Workspace/Memory
 
 ## Evidence
 
-- [tests/e2e/world-map.spec.ts](../layer-4/tests/e2e/world-map.spec.ts.mdmd.md)
-- [tests/integration/live-docs/board.test.ts](../layer-4/tests/integration/live-docs/board.test.ts.mdmd.md)
-- [tests/integration/live-docs/estate.test.ts](../layer-4/tests/integration/live-docs/estate.test.ts.mdmd.md)
+- [tests/e2e/world-map.spec.ts](../../tests/e2e/world-map.spec.ts)
+- [tests/integration/live-docs/board.test.ts](../../tests/integration/live-docs/board.test.ts)
+- [tests/integration/live-docs/estate.test.ts](../../tests/integration/live-docs/estate.test.ts)

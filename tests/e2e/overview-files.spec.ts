@@ -12,9 +12,9 @@ import { AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
  * and its width and column kept; one line joins each pair of cards where one uses the other, hub to hub, and no symbol's
  * own wire is drawn; the same branches are laid out again for those heights and moved to with the element under the
  * pointer held still, and zooming back in reverses it to the picture that stood. Elsewhere, and with the default chosen,
- * nothing changes. Read on this repository's documentationLinks.ts pinned whole.
+ * nothing changes. Read on this repository's powershell-edges.ts pinned whole.
  */
-const links = "scripts/doc-tools/documentationLinks.ts";
+const links = "scripts/oracle/powershell-edges.ts";
 const pinned = (layout?: object): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: links,
   pinSet: { entries: [{ nodeId: links, symbol: "*" }] }, ...(layout ? { layout } : {}) })}`;
 

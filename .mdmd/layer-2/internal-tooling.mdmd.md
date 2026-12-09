@@ -1,6 +1,6 @@
 # Internal Tooling Reference
 
-_Current as of 2026-12-07._
+_Current as of 2026-12-09._
 
 ## Metadata
 
@@ -17,8 +17,8 @@ Commands used to **develop** Live Documentation, as opposed to using it. Adopter
 
 Runs, in order:
 
-1. The Live Docs pipeline (`livedocs`): regeneration, then the Live Docs lint. As `npm run ci-check` it runs `livedocs -- --check`, which fails when the committed mirror differs from the source instead of rewriting it.
-2. `verify`: ESLint, `tsc` for the packages, a type-check of the test suites, the Vitest `unit` and `integration` projects, documentation link enforcement
+1. The Live Docs pipeline (`livedocs`): derives `<root>/scan.fpk`, then runs `live-docs:lint`. Pass `--check-live-docs` to run `livedocs -- --check` (checking the existing `<root>/scan.fpk` without overwriting it). `npm run ci-check` runs `safe:commit -- --skip-git-status`.
+2. `verify`: ESLint, `tsc` for the packages, a type-check of the test suites, and the Vitest `unit` and `integration` projects
 3. SlopCop markdown, asset and symbol audits
 
 Flags: `--e2e` appends `npm run test:e2e`, which builds the suite's bundles and runs the Playwright suite; `--skip-git-status` skips the clean-tree check, which is what CI does as `npm run ci-check`.
@@ -33,7 +33,7 @@ The gate stops at its first red stage, so the stages after it have not run. When
 
 ### `npm run verify`
 
-Lint, build, type-check, both Vitest projects, and link enforcement, without the rest of the chain.
+Lint, build, test type-check, and both Vitest projects, without the rest of the chain.
 
 ---
 
@@ -67,7 +67,7 @@ node scripts/browser-lane.mjs --label my-round -- npx playwright test --config t
 node scripts/browser-lane.mjs --status    # who holds, who waits, for how long
 ```
 
-- **`node scripts/browser-lane.mjs [--label <who>] [--max-seconds <n>] -- <command…>`** ([its Live Doc](../layer-4/scripts/browser-lane.mjs.mdmd.md)) queues first come, first served, runs the command while holding the lane, and always lets go.
+- **`node scripts/browser-lane.mjs [--label <who>] [--max-seconds <n>] -- <command…>`** ([`scripts/browser-lane.mjs`](../../scripts/browser-lane.mjs)) queues first come, first served, runs the command while holding the lane, and always lets go.
   - *`flock` serves no queue*: one builder held the browser thirty-six minutes while seven waited, and a late arrival was sometimes served first. The lane serves numbered tickets in `/tmp/live-docs-browser-lane/tickets/` in order, and skips a ticket whose process has died.
   - *Holds had no cap.* The cap is 300 s; at the cap the command's process group is ended and the exit is 124. `--max-seconds` may ask for less. *A cap anyone could raise was no cap*: on 2026-12-04 one builder asked for 2,400 s for a long run and two others each waited about an hour behind it, so a longer cap is now refused to every label but `gate`, whose browser stage runs with no builder at work (`--label gate --max-seconds 5400`); anyone else splits the run into holds that fit.
   - *A cut run read as failures*: a hold too large for its cap was cut mid-run and its remaining cases failed as the server went, which read like 21 failures. The lane's last line after a cut says "CUT", how many of a Playwright run's cases had finished, and that what failed after the cut is the cut.
@@ -75,14 +75,14 @@ node scripts/browser-lane.mjs --status    # who holds, who waits, for how long
   - *Builds inside holds.* Building is not the browser's work: run `npm run build`, `npm run e2e:bundles` or `npm run live-docs:visualize` before the lane, and put only the browser run inside it. The log's `held=` figures show a hold that built.
   - **The older lock.** While builders still take `/tmp/live-docs-browser.lock` by hand, the lane takes it too while holding, and says so when it waits for someone outside the lane, so the two conventions never overlap. Do not put `flock` on that lock inside a lane command: the lane refuses it, since it would wait on the lane until the cap.
   - Each hold appends a line to `/tmp/live-docs-browser-lane/lane.log`: label, seconds waited and held, exit, capped or not, cases finished of those announced, anything left behind with its ports, and the command.
-- **`npm run e2e:bundles`** ([`scripts/e2e-bundles.mjs`](../layer-4/scripts/e2e-bundles.mjs.mdmd.md)) builds the Explorer and every sample the suite serves, and `npm run test:e2e` runs it first. *Stale sample bundles*: a check after a landing rebuilt the Explorer and the estate sample but not the history or Rosetta samples, and the history's cases then ran on a page hours old and failed for that alone. At its start the suite now refuses bundles that were not built together from the client as it stands, naming each and this command: every bundle carries its own copy of the client's script, so a sample whose copy differs from the Explorer's was built at another time.
-- **The suite's own server** ([`tests/e2e/served-build.ts`](../layer-4/tests/e2e/served-build.ts.mdmd.md)). *Playwright reused whatever answered on its port*, so a builder given a port another builder's server still held would have tested the other's build without a word. The suite now starts its server on a port it finds free; a port named by `LIVE_DOCS_E2E_PORT` that already answers is refused in a plain sentence, unless `LIVE_DOCS_E2E_REUSE=1` asks to use it; and its first global setup proves the server serves this checkout's `dist/explorer` by fetching a file just written there. A builder needs no port of its own for the suite any more; a port is still needed for a page served by hand.
+- **`npm run e2e:bundles`** ([`scripts/e2e-bundles.mjs`](../../scripts/e2e-bundles.mjs)) builds the Explorer and every sample the suite serves, and `npm run test:e2e` runs it first. *Stale sample bundles*: a check after a landing rebuilt the Explorer and the estate sample but not the history or Rosetta samples, and the history's cases then ran on a page hours old and failed for that alone. At its start the suite now refuses bundles that were not built together from the client as it stands, naming each and this command: every bundle carries its own copy of the client's script, so a sample whose copy differs from the Explorer's was built at another time.
+- **The suite's own server** ([`tests/e2e/served-build.ts`](../../tests/e2e/served-build.ts)). *Playwright reused whatever answered on its port*, so a builder given a port another builder's server still held would have tested the other's build without a word. The suite now starts its server on a port it finds free; a port named by `LIVE_DOCS_E2E_PORT` that already answers is refused in a plain sentence, unless `LIVE_DOCS_E2E_REUSE=1` asks to use it; and its first global setup proves the server serves this checkout's `dist/explorer` by fetching a file just written there. A builder needs no port of its own for the suite any more; a port is still needed for a page served by hand.
 - *Shared scratch names*: two agents wrote a `hold.sh` in one scratch folder and one overwrote the other's. The lane needs no script of one's own to hold the browser; scratch files go in a folder named for their builder.
 
 
 ### The engine in a page
 
-A standing check, since 2026-11-21 ([the record, Turn 2](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#turn-2)), proving that the host-neutral `FileHost` engine and generator map every sample program and fixture inside a real Chromium page to the exact same Live Docs and graph index that Node writes. All 11 temporary Node stand-ins (`tests/page-scan/stand-ins/`) were deleted on 2026-11-24 once `FileHost`, `OutputSink`, `GrammarHost`, `GitHost`, and pure `enginePath.ts` shipped (`node-needs.json` is empty and `differences.json` is empty). See [One Engine, Two Hosts](../layer-3/engine-and-hosts.mdmd.md) for the shipped architecture and [the initial probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/page-check/README.md).
+A standing check, since 2026-11-21 ([the record, Turn 2](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#turn-2)), proving that the host-neutral `FileHost` engine and generator map every sample program and fixture inside a real Chromium page to the exact same `.fpk` stored-form scan that Node writes. All 11 temporary Node stand-ins (`tests/page-scan/stand-ins/`) were deleted on 2026-11-24 once `FileHost`, `GrammarHost`, `GitHost`, and pure `enginePath.ts` shipped (`node-needs.json` is empty and `differences.json` is empty). See [One Engine, Two Hosts](../layer-3/engine-and-hosts.mdmd.md) for the shipped architecture and [the initial probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/page-check/README.md).
 
 | Command | What it does |
 | --- | --- |
@@ -145,13 +145,10 @@ What the comparison grades as a use of an object, and what it sets aside as no o
 `npm run proof:real-repositories` is the standing run over public code shaped like real enterprise estates, since 2026-11-27 ([the first table](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/real-repositories/README.md)). For each corpus of the pinned list, `scripts/real-repositories/corpora.json` (a public address, a full commit, its licence and what it stands for), it:
 
 - makes an anonymous, shallow fetch of exactly that commit into `~/.cache/live-documentation/real-repositories` (`--cache` names another place), with none of this machine's git configuration, an empty `HOME` of its own (so no `.netrc` can be read; verified by a decoy `.netrc` test after review caught leaked `HOME`) and the `C` locale (suppressing `Accept-Language`), so requests carry no credential, identity, or machine language;
-- scans it cold with this checkout's command line, as a stranger would, in a child process held to a constrained machine profile (8,192 MiB resident memory cap, 2,048 MiB V8 heap limit, 1,800 s timeout), writing nothing into the corpus folder: leave-out preview seeded from its own ignore files, then `live-docs:generate --stored-form ... --stored-form-only`;
+- scans it cold with this checkout's command line, as a stranger would, in a child process held to a constrained machine profile (8,192 MiB resident memory cap, 2,048 MiB V8 heap limit, 1,800 s timeout), writing nothing into the corpus folder: leave-out preview seeded from its own ignore files, then `live-docs:generate --stored-form <run>/scan.fpk` (verifying the resulting `.fpk` via `readScan`);
 - writes one table, `real-repositories.md` and `real-repositories.json`, into `dist/real-repositories` (`--output` names another place): whether each scan finished and how it ended, wall time and peak memory, kept/left-out counts, unmapped files with reasons, unsupported kinds, and counts by kind of file.
 
 **Baseline measurements (2026-11-27, 7 corpora: dbatools, tSQLt, DNN Platform, mojoPortal, utPLSQL, AL-Go, AzureStack-Tools):** all 7 finished with zero unmapped files and zero writes into the scanned folders under the 2 GiB heap / 8 GiB resident cap. Largest corpus (DNN Platform, 10,750 files): **36.5 s**, peak **~1,370 MiB** (peaks vary ~25% run-to-run). Reader blind spots exposed by this table (utPLSQL `.pks`/`.pkb`/`.tps`/`.tpb`, DNN `.SqlDataProvider` & `.vb`, mojoPortal `.config` SQL scripts, PowerShell ~300 MiB init cost) are catalogued in [Polyglot Adapters](../layer-3/polyglot-adapters.mdmd.md#known-blind-spots-and-open-reader-work).
-
-> [!WARNING]
-> **Read-back verification hazard (`--stored-form-only`, identified 2026-11-27):** `proof:real-repositories` scans with `--stored-form-only`, which skips Markdown Live Doc rendering and read-back parsing. Because Markdown read-back verification was what caught malformed generated docs on 2026-11-19, `proof:real-repositories` as currently wired can pass over Markdown-format generation regressions unless paired with a read-back check.
 
 It never builds or runs a corpus's code, gives no score and holds no threshold; the table holds no line of any corpus's source. A corpus that cannot be fetched, or whose scan crashes, is a row, and the command exits 0 whenever it wrote the table; it exits 1 only when the run could not be made. `--only <name>` runs one corpus. Peak memory is measured on Linux only, and the table says so elsewhere. Open follow-ups: adding a parser-agreement column per corpus, turning any real-corpus failure into a minimal regression test, and surfacing an end-of-scan plain-language summary report containing counts/reasons without source text.
 
@@ -161,12 +158,12 @@ Run it before a landing of reader code and on a schedule, never on every push: a
 
 ## Proven on Windows
 
-`.github/workflows/windows.yml` ([its Live Doc](../layer-4/.github/workflows/windows.yml.mdmd.md)), since 2026-12-04: the tool on GitHub's hosted Windows machine, which is the Windows this project can reach, beside the same steps on Linux. The owner shows the scanning page on a Windows machine at work, opened from disk in Edge, and until this job nobody had opened it on Windows. It runs on a push to `main`, on demand, and daily; it is never required for a merge, and `ci.yml` keeps its default without a browser.
+[`.github/workflows/windows.yml`](../../.github/workflows/windows.yml), since 2026-12-04: the tool on GitHub's hosted Windows machine, which is the Windows this project can reach, beside the same steps on Linux. The owner shows the scanning page on a Windows machine at work, opened from disk in Edge, and until this job nobody had opened it on Windows. It runs on a push to `main`, on demand, and daily; it is never required for a merge, and `ci.yml` keeps its default without a browser.
 
 | Job | What it proves |
 | --- | --- |
 | Scanning page in chromium,msedge on windows-latest | The page (`dist/scanner/live-documentation-scanner.html`), opened from disk in the machine's Edge and in Chromium, takes five sample folders (C# with Web Forms, PowerShell, SQL Server, TypeScript with pictures) chosen through Choose Folder and dropped by the browser's own drag, each as checked out, with CRLF line endings, and under a path past 260 characters with spaces (`scripts/windows-proof/scanning-page.spec.ts`); one stored form per road, the same facts by both roads, no error in the page; one picture of the first map kept per browser. Then the suite's walk of the page (`scanner-page.spec.ts`: leave-out, scan, 2D and 3D, the saved copies reopened) in both, and the engine in a page against Node over every sample (`page-scan.spec.ts`) in Chromium |
-| Command line on windows-latest and ubuntu-latest | Under Windows PowerShell 5.1, `npm.cmd run live-docs:generate -- --version` reaches the tool as typed (bypassing `npm.ps1`, while also reporting what plain `npm` prints) and `npm.cmd --prefix <checkout> run live-docs:generate -- --dry-run` from another folder maps that caller folder; `live-docs:generate -- --check` finds every Live Doc of this repository already what Windows writes; every sample folder scanned three ways (as checked out, CRLF, a long path) gives one stored form (`scripts/windows-proof/facts.ts`); and, on a schedule or on demand only, the standing run over real repositories, each corpus to finish with every file mapped (`real-verdict.ts`) |
+| Command line on windows-latest and ubuntu-latest | Under Windows PowerShell 5.1, `npm.cmd run live-docs:generate -- --version` reaches the tool as typed (bypassing `npm.ps1`, while also reporting what plain `npm` prints) and `npm.cmd --prefix <checkout> run live-docs:generate -- --dry-run` from another folder maps that caller folder; `npm run livedocs && npm run live-docs:generate -- --check` generates, lints, and verifies this repository's `.mdmd/scan.fpk` cleanly on Windows; every sample folder scanned three ways (as checked out, CRLF, a long path) gives one stored form (`scripts/windows-proof/facts.ts`); and, on a schedule or on demand only, the standing run over real repositories, each corpus to finish with every file mapped (`real-verdict.ts`) |
 | Engine's own tests on Windows | `npm run test:unit` and `npm run test:integration` on a checkout with the whole history, as `ci.yml` takes it |
 | Same bytes on Windows as on Linux | Every folder's stored form, from the command line and from the page in each browser, held byte for byte across both machines (`scripts/windows-proof/compare.ts`); a leg that never ran is an error, not a silence |
 
@@ -189,7 +186,6 @@ Markdown, asset, and Live Doc symbol hygiene across the repository, configured i
 | `npm run slopcop:markdown` | `scripts/slopcop/check-markdown-links.ts` | Parses markdown with CommonMark (`readMarkdownLinks`, skipping code spans/fences); asserts every local relative link/image target exists on disk and every reference label resolves | `0` clean, `3` broken links, `4` error |
 | `npm run slopcop:assets` | `scripts/slopcop/check-asset-paths.ts` | HTML and CSS static asset references resolve on disk | `0` clean, non-zero on missing assets |
 | `npm run slopcop:symbols` | `scripts/slopcop/check-symbols.ts` | Live Doc symbol references and heading anchors match well-formed targets | `0` clean, non-zero on broken symbols |
-| `npm run docs:links:enforce` | `scripts/doc-tools/enforce-documentation-links.ts` | Verifies authored documentation links and cross-layer link discipline | `0` clean, non-zero on violation |
 
 All three `slopcop:*` scripts accept `--json`, `--workspace <dir>`, and `--config <file>`.
 
@@ -205,10 +201,9 @@ Fixture workspaces live under `tests/integration/fixtures/` (hand-authored scena
 
 | Command                                   | Purpose                                                                                                                                           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run live-docs:generate -- --dry-run` | Report mirror drift without writing; the cheapest "is the mirror current?" check                                                                  |
-| `npm run live-docs:orphans`               | Live Docs whose source file no longer exists. The generator never prunes a doc that has authored content, so run this after deleting source files |
-| `npx tsx --tsconfig ./tsconfig.base.json scripts/doc-tools/merged-live-docs.ts resolve <doc…>` | At a merge that conflicts in a Live Doc: takes the incoming side inside each conflict of the metadata and the generated regions, and refuses a conflict in the Authored part. Regenerate afterwards. Never take one side's whole file: it takes that side's Authored part with it (a paragraph was lost so on 2026-11-22). `audit <base> [<ref>…]` reads every merge since `<base>` and names each Live Doc whose Authored part a merge did not keep |
-| `npm run build`                           | `tsc` for the engine, the Explorer and the generator                                                                                              |
+| `npm run live-docs:generate -- --dry-run` | Scan in memory and print summary stats without writing `<root>/scan.fpk` |
+| `npm run live-docs:generate -- --check`   | Compare a fresh scan against `<root>/scan.fpk` on disk without writing; exit `1` if missing or different |
+| `npm run build`                           | `tsc` for the stored form, the engine, the generator and the Explorer |
 | `npm run lint`                            | Type-aware ESLint over the configured source and tests. |
 | `npm run live-docs:visualize:estate`      | Build the estate sample's Explorer, from a copy of it, into `dist/explorer/samples/estate/`; `e2e:bundles` runs it before the suite                  |
 | `npm run live-docs:visualize:tidepool`    | Build the tidepool sample's Explorer, a small TypeScript game whose directories mix implementation, tests, binary assets and documents, into `dist/explorer/samples/tidepool/`; `e2e:bundles` builds it with the suite |

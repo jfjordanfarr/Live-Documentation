@@ -1,6 +1,6 @@
 # CLI Reference
 
-_Current as of 2026-12-08. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
+_Current as of 2026-12-09. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
 
 ## Metadata
 
@@ -21,15 +21,14 @@ All commands are invoked via `npm run <script> [-- <options>]` from the root of 
 
 | Command | Purpose |
 | --- | --- |
-| `npm run live-docs:generate` | Scan a workspace, materialize Live Docs and `<root>/index.json`, and/or write a `.fpk` stored-form scan |
-| `npm run live-docs:export-markdown` | Export canonical Live Doc Markdown on demand from a `.fpk` stored-form scan (single file or directory) |
+| `npm run live-docs:generate` | Scan a workspace and write the compact binary stored form (`<root>/scan.fpk` by default) |
+| `npm run live-docs:export-markdown` | Export canonical Live Doc Markdown on demand from `<root>/scan.fpk` or an explicit `.fpk` file |
 | `npm run live-docs:leave-out` | Preview, compose, explain, and save a pre-scan one-list leave-out filter |
 | `npm run live-docs:scanner` | Build the single self-contained HTML scanning page (blank or pre-filled from a `.fpk` file) |
-| `npm run live-docs:lint` | Validate Live Doc grammar, relative links, and placeholder warnings |
-| `npm run live-docs:orphans` | List Live Docs whose source file no longer exists |
+| `npm run live-docs:lint` | Verify `<root>/scan.fpk` integrity, relative links, and disconnected-node warnings |
 | `npm run live-docs:inspect` | Query dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and history |
 | `npm run live-docs:history` | Compute and cache sampled mainline commit history (`history.json` + word stores) |
-| `npm run live-docs:board` | Validate a World Map board file and join it to the Live Docs |
+| `npm run live-docs:board` | Validate a World Map board file and join it to the workspace and estate `.fpk` scans |
 | `npm run live-docs:visualize` | Build a static Explorer site bundle (or single-file HTML from `.fpk`) |
 | `npm run live-docs:link` | Print a verified `?s=` Explorer URL with pins, layout, path, and Display switches |
 | `npm run livedocs` | Run `live-docs:generate` followed by `live-docs:lint` |
@@ -40,40 +39,37 @@ All commands are invoked via `npm run <script> [-- <options>]` from the root of 
 
 ### `live-docs:generate`
 
-Scans a workspace, materializes the Markdown documentation mirror and derived `<root>/index.json`, and optionally writes the compact binary stored form (`.fpk`).
+Scans a workspace and atomically writes the verified compact binary stored form (`<root>/scan.fpk` by default, or an explicit path via `--stored-form <file>`).
 
 ```bash
-# Preview changes without writing
+# Scan in memory and print summary stats without writing
 npm run live-docs:generate -- --dry-run
 
-# Check whether committed Live Docs match source (exits 1 on drift)
+# Verify that the existing <root>/scan.fpk matches source (exits 1 if missing or different)
 npm run live-docs:generate -- --check
 
-# Regenerate only Git-modified files with full workspace resolution context
+# Scan only Git-modified files with full workspace resolution context
 npm run live-docs:generate -- --changed
 
-# Scan another folder into a binary stored form only, using an explicit leave-out list
-npm run live-docs:generate -- --workspace <folder> --leave-out .live-docs-leave-out --stored-form scan.fpk --stored-form-only
+# Scan another folder into an explicit .fpk file using a leave-out list
+npm run live-docs:generate -- --workspace <folder> --leave-out .live-docs-leave-out --stored-form scan.fpk
 ```
 
 | Flag | Description |
 | --- | --- |
 | `--workspace <path>` | Folder to document (default: nearest ancestor holding `.live-docs.config.json`, else current directory) |
 | `--config <file>` | Configuration file (default: `<workspace>/.live-docs.config.json` when present) |
-| `--root <path>` | Override configured `root` |
-| `--base-layer <name>` | Override configured `baseLayer` |
-| `--extension <suffix>` | Override configured `extension` (default `.md`) |
+| `--root <path>` | Override configured `root` (controls `<root>/scan.fpk` and `<root>/cache/`) |
 | `--glob <pattern>` | Override configured `glob` (repeatable; bare positional arguments are treated the same) |
-| `--include <pattern>` | Render only matching files while keeping full workspace resolution context (repeatable) |
+| `--include <pattern>` | Include only matching files while keeping full workspace resolution context (repeatable) |
 | `--leave-out <file>` | Read a one-list leave-out file (`.gitignore` syntax), bypassing Git ignore discovery |
 | `--ignore-case` | Match `--leave-out` pattern names case-insensitively |
 | `--case-sensitive` | Match `--leave-out` pattern names case-sensitively (default) |
-| `--stored-form <file>` | Also write the compact binary stored form (`.fpk`) to `<file>` |
-| `--stored-form-only` | With `--stored-form <file>`, write only `.fpk` and skip writing Markdown docs and `index.json` |
-| `--dry-run` | Report differences without writing files (exits `0`) |
-| `--check` | Report differences without writing files and exit `1` on drift |
-| `--changed` | Regenerate only Git-modified source files using full workspace context (requires Git) |
-| `--cache <file>` | Read and write the local per-file extraction cache at `<file>` (useful with `--stored-form-only` outside the scanned folder) |
+| `--stored-form <file>` | Write the compact binary stored form (`.fpk`) to `<file>` instead of `<root>/scan.fpk` |
+| `--dry-run` | Scan in memory and report summary stats without writing (exits `0`) |
+| `--check` | Compare a fresh scan against the existing `.fpk` on disk without writing; exit `1` if missing or different |
+| `--changed` | Scan only Git-modified source files using full workspace context (requires Git) |
+| `--cache <file>` | Read and write the local per-file extraction cache at `<file>` |
 | `--no-cache` | Ignore and do not write the local per-file extraction cache at `<root>/cache/` |
 | `--verbose` | After each reader notice summary, list the affected subjects |
 | `-v, --version` | Print the generator's version |
@@ -97,25 +93,27 @@ Every run ends by reporting files that could not be fully analyzed:
 
 ### `live-docs:export-markdown`
 
-Renders canonical Live Doc Markdown on demand directly from a `.fpk` stored-form scan without requiring checked-in Markdown docs on disk. Every rendered document is verified through the Live Doc grammar parser, and directory exports enforce all Section 9 cross-platform path-safety guarantees (no traversal, colons, trailing spaces/dots, Windows reserved device names, or case/Unicode normalization collisions) before writing any byte to disk.
+Renders canonical Live Doc Markdown on demand directly from `<root>/scan.fpk` (or an explicit `.fpk` file). Every rendered document is verified through the Live Doc grammar parser (`parseLiveDoc`), and directory exports enforce all Section 9 cross-platform path-safety guarantees (no traversal, colons, trailing spaces/dots, Windows reserved device names, or case/Unicode normalization collisions) before writing any byte to disk.
 
 ```bash
-# Print one scanned file's Live Doc Markdown to stdout
-npm run -s live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts
+# Print one scanned file's Live Doc Markdown from <root>/scan.fpk to stdout
+npm run -s live-docs:export-markdown -- --file src/app.ts
 
-# Write one scanned file's Live Doc Markdown to a specific file
+# Export every scanned file from <root>/scan.fpk into a directory
+npm run live-docs:export-markdown -- --output ./exported-docs
+
+# Write one scanned file's Live Doc Markdown from an explicit .fpk scan to a specific file
 npm run live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md
 
-# Export every scanned file into a directory under its document path
-npm run live-docs:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs
-
 # Override the exported layout and emit a machine-readable JSON summary
-npm run live-docs:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs --root .docs --base-layer source --extension .md --json
+npm run live-docs:export-markdown -- scan.fpk --output ./exported-docs --root .docs --base-layer source --extension .md --json
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Required. The `.fpk` stored-form scan file to read |
+| `--from-stored-form <file>` | Explicit `.fpk` stored-form scan file to read (may also be given positionally; defaults to `<root>/scan.fpk`) |
+| `--workspace <path>` | Workspace root used to locate `<root>/scan.fpk` when no `.fpk` file is passed |
+| `--config <file>` | Configuration file used to locate `<root>/scan.fpk` when no `.fpk` file is passed |
 | `--file <path>` | Export a single scanned file (exact code path, doc path, or unique case-insensitive match); prints to stdout unless `--output <file>` is also given |
 | `-o, --output <path>` | Without `--file`: export all scanned files into directory `<path>` under `<path>/<docPath>`. With `--file`: write that single file's Markdown to `<path>` |
 | `--root <path>` | Override the export document root (default: the scan's own `root`) |
@@ -156,28 +154,26 @@ npm run live-docs:leave-out -- --workspace ../my-project --leave-out .live-docs-
 
 ---
 
-## Validation and Housekeeping
+## Validation
 
 ### `live-docs:lint`
 
-Validates every Live Doc against the grammar and checks relative-link and placeholder hygiene, reporting files in deterministic path order.
+Verifies the stored-form scan (`<root>/scan.fpk` or `--from-stored-form <file>`), checks that every stored link is relative, and warns about disconnected code files in deterministic path order.
 
 ```bash
 npm run live-docs:lint
 npm run live-docs:lint -- --workspace <folder>
+npm run live-docs:lint -- --from-stored-form scan.fpk
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--workspace <path>`, `--config <file>`, `--root <path>`, `--base-layer <name>`, `--extension <suffix>` | Locate the mirror (same defaults as `live-docs:generate`) |
+| `--workspace <path>`, `--config <file>`, `--root <path>` | Locate `<root>/scan.fpk` (same defaults as `live-docs:generate`) |
+| `--from-stored-form <file>` | Check an explicit stored-form (`.fpk`) scan file instead of `<root>/scan.fpk` |
 | `-v, --version` | Print the engine's version |
 
-- **Enforced (exits `1`):** every doc parses under the Live Doc grammar (errors name the line); all links are relative when `requireRelativeLinks` is true.
-- **Warned (exits `0`):** authored `Purpose` or `Notes` still holding placeholder text; isolated files with no dependencies or dependents.
-
-### `live-docs:orphans`
-
-Lists Live Docs whose source file no longer exists on disk and exits `1` when any orphan is found (the generator never deletes a doc carrying authored prose). Accepts `--workspace <path>`, `--config <file>`, `--root <path>` / `--docs-root <path>`, `--base-layer <name>`, `--extension <suffix>`, and `--quiet`.
+- **Enforced (exits `1`):** the `.fpk` scan exists and passes canonical `readScan` verification; all stored links are relative when `requireRelativeLinks` is true.
+- **Warned (exits `0`):** disconnected code files with no dependencies or dependents.
 
 ---
 
@@ -207,26 +203,26 @@ npm run live-docs:inspect -- --reachable
 npm run live-docs:inspect -- --groups
 npm run live-docs:inspect -- --communities --json
 
-# Query directly from a .fpk stored-form scan without Markdown Live Docs on disk
+# Query directly from an explicit .fpk stored-form scan file
 npm run live-docs:inspect -- --from-stored-form scan.fpk --reachable --json
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Read the graph directly from a `.fpk` stored-form scan instead of Markdown docs (cannot be combined with `--at`, `--between`, `--root`, `--base-layer`, or `--extension`) |
+| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--at`, `--between`, or `--root`) |
 | `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol` or `path:Symbol`; requires `--to`) |
 | `--to <path[#symbol]>` | Destination artifact: file, directory, or symbol |
 | `--reachable` | List every file reachable from `--from` by hop count; without `--from`, report entry points, reached files, unreachable files, unsupported/unread files, test-only files, and `leftUnlinked` reasons |
 | `--groups` | Standalone: list all disconnected components of today's graph |
 | `--communities` | Standalone: partition the main connected component into emergent Leiden communities (the same computation 3D Flow uses) |
 | `--at <commit>` | Inspect a recorded historical commit (`--from`, `--from` + `--to`, or `--reachable`; takes no `--direction`) |
-| `--words` | With `--at` and `--from`, print the file's authored prose and symbol descriptions at that commit |
+| `--words` | With `--at` and `--from`, print the file's descriptions and symbol summaries at that commit |
 | `--between <a> <b>` | Compare two recorded historical commits (standalone; takes no `--from`, `--to`, `--reachable`, or `--direction`) |
 | `--direction <outbound\|inbound\|both>` | Traversal direction (`outbound` default for `--from` alone and `--reachable`; with `--to`, omitting `--direction` checks `outbound` then `inbound`) |
 | `--max-depth <n>` | Maximum hops for `--to` and `--reachable` (default `25`) |
 | `--json` | Emit machine-readable JSON |
 | `--verbose` | Include full symbol lists in output (default: slim) |
-| `--workspace`, `--config`, `--root`, `--base-layer`, `--extension`, `-v`/`--version` | Locate the docs and print engine version |
+| `--workspace`, `--config`, `--root`, `-v`/`--version` | Locate `<root>/scan.fpk` and print engine version |
 
 **Query semantics:**
 
@@ -251,16 +247,16 @@ NODE_OPTIONS=--max-old-space-size=8192 npm run live-docs:history
 
 | Flag | Description |
 | --- | --- |
-| `--workspace`, `--config`, `--root`, `--base-layer`, `--extension` | Target repository and doc layout |
+| `--workspace`, `--config` | Target repository and configuration |
 | `--step <commit\|day\|week\|tag>` | Mainline commit sampling cadence |
 | `--every <n>` | Sample every `n`-th commit (applies only with `--step commit`) |
 | `--since <date>` | Earliest commit date to include |
 | `--jobs <n>` | Worker process count (default: auto-sized from half available memory and CPU count − 1) |
 | `--keep-workers` | Reuse worker processes across consecutive commits (experimental speed-up; cached under a separate lens and marked non-canonical on exit) |
-| `--keep-index` | Retain each commit's gzipped `index.json` inside the cache |
+| `--keep-index` | Retain each commit's gzipped derived graph JSON inside the history cache |
 | `--no-authors` | Omit commit author names from `history.json` |
 | `--remove-superseded` | Prune cache folders from older lenses (never removes the companion `--keep-workers` / fresh-worker lens for the same code) |
-| `--check-head` | Assert that the final commit's rows, words, and links match committed Live Docs (default when running unmodified at HEAD) |
+| `--check-head` | Assert that the final commit's rows, words, and links match the current HEAD scan (default when running unmodified at HEAD) |
 | `--rederive` | Re-derive every step from cached summaries instead of resuming from `history-resume.json` |
 | `--stop-after <minutes>` | Stop starting new commits after `<minutes>`, keep cached summaries, write no `history.json`, and exit `3` |
 | `--json` | Emit sequence header followed by one JSON line per step |
@@ -320,8 +316,8 @@ npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 
 | Flag | Description |
 | --- | --- |
-| `--workspace <path>` | Folder whose docs to read |
-| `--from-stored-form <file>` | Read the graph from a `.fpk` stored-form scan instead of Markdown docs |
+| `--workspace <path>` | Folder whose `<root>/scan.fpk` to read |
+| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` |
 | `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; cannot be combined with `--no-scanner`) |
 | `-o, --output <dir>` | Output directory for multi-file site builds (default: `dist/explorer/`) |
 | `--config <file>` | Configuration override |
@@ -344,9 +340,10 @@ npm run -s live-docs:link -- --from-stored-form scan.fpk --pin src/app.ts --3d -
 
 | Flag | Description |
 | --- | --- |
-| `--from-stored-form <file>` | Read the graph directly from a `.fpk` stored-form scan instead of Markdown docs (cannot be combined with `--root`, `--base-layer`, or `--extension`) |
+| `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--root`) |
 | `--pin <path[#symbol]>` | Pin a file or exposed symbol (`path#Symbol` or `path:Symbol`; repeatable; last given is newest pin). Cannot pin both a file and its own symbol |
 | `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
+| `--open-connected <directory>` | Show a directory's files connected to the pins rather than the whole directory (repeatable) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |
 | `--to <path[#symbol]>` | Path destination from the newest pin or opened directory (requires a pin; cannot equal newest pin) |
 | `--3d` | Open in 3D Local Map (default: 2D) |
@@ -359,7 +356,7 @@ npm run -s live-docs:link -- --from-stored-form scan.fpk --pin src/app.ts --3d -
 | `--unsupported <shown\|hidden>` | Show or hide unsupported files in 2D and 3D (default: `shown`; pins/subjects still show) |
 | `--base <address>` | Base URL or site path without query/fragment (default: none, outputting `/?s=…`) |
 | `--json` | Emit `{ kind: "link", address, state }` read back through the Explorer decoder |
-| `--workspace`, `--config`, `--root`, `--base-layer`, `--extension`, `-v`/`--version` | Locate the docs and print engine version |
+| `--workspace`, `--config`, `--root`, `-v`/`--version` | Locate `<root>/scan.fpk` and print engine version |
 
 Plain addresses (`/?view=local&node=<path>` or `/?view=local&dir=<path>`) open a subject without pinning a file; use `live-docs:link` whenever you want a view with explicit pins and layout state.
 

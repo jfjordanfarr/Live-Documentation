@@ -24,7 +24,7 @@ import { AT_READING_SIZE, LOCAL_MAP, localMapSettled } from "./still-picture";
 const SEGOE_LINES = ["400", "700"].map(weight => `@font-face { font-family: "Segoe UI"; font-weight: ${weight}; src: local("DejaVu Sans${weight === "700" ? " Bold" : ""}"); ascent-override: 107.9%; descent-override: 25.1%; line-gap-override: 0%; }`).join(" ");
 
 const SCRIPTS = "scripts";
-const DOC_TOOLS = "scripts/doc-tools";
+const REAL_REPOSITORIES = "scripts/real-repositories";
 const CLIENT = "packages/explorer/src/client";
 /**
  * The two families read at the far looks, each by one of its boxes. In `scripts` one name on two lines ("contact-" /
@@ -77,7 +77,7 @@ for (const lines of ["fallback", "segoe"] as const) {
     await expect(page.locator("#tuning-closed-directory")).toHaveCount(0);
     await expect(page.locator("#tuning-closed-shape")).toHaveCount(0);
     await expect(page.locator("#tuning-closed-cells")).toHaveCount(0);
-    const target = box(page, DOC_TOOLS);
+    const target = box(page, REAL_REPOSITORIES);
     await expect(target).toHaveClass(/local-closed--cells/u);
     // The design audit over the look: no text of the map collides with another or is cut off.
     const texts = await textBoxes(page, LOCAL_MAP.text), overlaps = overlapsAmong(texts), cut = await truncations(page, LOCAL_MAP.text);
@@ -96,7 +96,7 @@ for (const lines of ["fallback", "segoe"] as const) {
     // A cell for each file directly in it, a small skin for the directory inside; the counts stay in the hover text and the accessibility tree.
     await expect(target.locator(".local-closed-cells circle.local-cell")).not.toHaveCount(0);
     await expect(target.locator(".local-closed-cells > g > .local-cell-nest")).toHaveCount(1);
-    await expect(target).toHaveAttribute("title", /scripts\/doc-tools: \d+\sfiles?,\s1\sdirectory/u);
+    await expect(target).toHaveAttribute("title", /scripts\/real-repositories: \d+\sfiles?,\s1\sdirectory/u);
     await expect(target.locator(".local-directory-closed__count")).toHaveText(/files?/u);
     await expect(target).toHaveClass(/local-closed-shape--tab/u);
     const drawn = await target.evaluate(element => {
@@ -118,16 +118,16 @@ for (const lines of ["fallback", "segoe"] as const) {
     expect(drawn.rise, `${where}: the tab down to under the name`).toBeGreaterThanOrEqual(drawn.nameBottom);
     expect(drawn.cellsTop, `${where}: the cells in the body`).toBeGreaterThanOrEqual(drawn.rise);
     // Open keeps its name and its action: by pointer here, by keyboard on a fresh visit.
-    await expect(target.getByRole("button", { name: `Open ${DOC_TOOLS}` })).toBeVisible();
-    await target.getByRole("button", { name: `Open ${DOC_TOOLS}` }).click();
+    await expect(target.getByRole("button", { name: `Open ${REAL_REPOSITORIES}` })).toBeVisible();
+    await target.getByRole("button", { name: `Open ${REAL_REPOSITORIES}` }).click();
     await still(page);
-    await expect(closeOf(page, DOC_TOOLS)).toBeVisible();
+    await expect(closeOf(page, REAL_REPOSITORIES)).toBeVisible();
     await context.close();
     const keyboard = await visit(browser, {}, lines);
-    await box(keyboard.page, DOC_TOOLS).getByRole("button", { name: `Open ${DOC_TOOLS}` }).focus();
+    await box(keyboard.page, REAL_REPOSITORIES).getByRole("button", { name: `Open ${REAL_REPOSITORIES}` }).focus();
     await keyboard.page.keyboard.press("Enter");
     await still(keyboard.page);
-    await expect(closeOf(keyboard.page, DOC_TOOLS)).toBeVisible();
+    await expect(closeOf(keyboard.page, REAL_REPOSITORIES)).toBeVisible();
     await keyboard.context.close();
   });
 }
@@ -135,7 +135,7 @@ for (const lines of ["fallback", "segoe"] as const) {
 /**
  * One kind of mark at one size (2026-11-15): a directory inside a closed one is a small skin around cells as large as
  * every other cell, which says its name and what it holds on hover; a directory inside that is a skin within it, around
- * cells of that size still. Read on `scripts` (doc-tools holds __fixtures__) and on the scan root, whose `packages` holds
+ * cells of that size still. Read on `scripts` (real-repositories holds expectations) and on the scan root, whose `packages` holds
  * directories that hold directories. A cell's colour is its file's kind's, as the 3D map colours a file: the default,
  * by the owner's choice of 2026-11-16; or one grey for every cell where that is chosen, which a link then carries.
  */
@@ -155,16 +155,16 @@ test("a directory inside a closed one is a skin around cells of the same size as
     };
   });
   const scripts = await visit(browser, {}, "fallback");
-  const docTools = await read(scripts.page, DOC_TOOLS);
-  expect(docTools.loose.length).toBeGreaterThan(0);
-  expect(docTools.nested.map(nest => nest.title)).toEqual([expect.stringMatching(/^__fixtures__: \d+\sfiles?(, \d+\sdirector(y|ies))?$/u)]);
-  const sizes = new Set([...docTools.loose, ...docTools.nested.flatMap(nest => [...nest.cells, ...nest.deeper.flatMap(inner => inner.cells)])]);
-  expect([...sizes], "every cell of doc-tools one size").toHaveLength(1);
-  // __fixtures__ holds its file in a directory of its own: a skin inside the skin, around a cell of the one size.
-  const held = [...docTools.nested[0].cells, ...docTools.nested[0].deeper.flatMap(inner => inner.cells)];
+  const realRepos = await read(scripts.page, REAL_REPOSITORIES);
+  expect(realRepos.loose.length).toBeGreaterThan(0);
+  expect(realRepos.nested.map(nest => nest.title)).toEqual([expect.stringMatching(/^expectations: \d+\sfiles?(, \d+\sdirector(y|ies))?$/u)]);
+  const sizes = new Set([...realRepos.loose, ...realRepos.nested.flatMap(nest => [...nest.cells, ...nest.deeper.flatMap(inner => inner.cells)])]);
+  expect([...sizes], "every cell of real-repositories one size").toHaveLength(1);
+  // expectations holds its files inside a skin around cells of the one size.
+  const held = [...realRepos.nested[0].cells, ...realRepos.nested[0].deeper.flatMap(inner => inner.cells)];
   expect(held.length).toBeGreaterThan(0);
   // The skin is taller than the cells it holds: it is drawn around them.
-  expect(docTools.nested[0].skin).toBeGreaterThan(held[0]);
+  expect(realRepos.nested[0].skin).toBeGreaterThan(held[0]);
   await scripts.context.close();
   // The scan root's `packages` holds packages that hold directories: a skin inside a skin, around cells of that size still.
   const root = await visit(browser, {}, "fallback", "");
@@ -173,13 +173,13 @@ test("a directory inside a closed one is a skin around cells of the same size as
   expect(packages.nested.some(nest => nest.deeper.length > 0), "a directory inside a directory inside packages").toBe(true);
   const deepest = packages.nested.flatMap(nest => nest.deeper.flatMap(inner => inner.cells));
   expect(deepest.length, "cells in the skins inside the skins").toBeGreaterThan(0);
-  expect([...new Set([...docTools.loose, ...deepest, ...packages.nested.flatMap(nest => nest.cells)])], "every cell of packages the size of a loose cell").toHaveLength(1);
+  expect([...new Set([...realRepos.loose, ...deepest, ...packages.nested.flatMap(nest => nest.cells)])], "every cell of packages the size of a loose cell").toHaveLength(1);
   await root.context.close();
-  // Cells are always coloured by kind (the owner's choice of 2026-11-16): doc-tools' cells take more
+  // Cells are always coloured by kind (the owner's choice of 2026-11-16): real-repositories' cells take more
   // than one colour (it holds tests beside its sources), each the colour the 3D map gives that kind.
   const kinds = await visit(browser, { marbles: "off" }, "fallback");
-  await expect(box(kinds.page, DOC_TOOLS)).toHaveClass(/local-closed-cells--kind/u);
-  const coloured = (await read(kinds.page, DOC_TOOLS)).fills;
+  await expect(box(kinds.page, REAL_REPOSITORIES)).toHaveClass(/local-closed-cells--kind/u);
+  const coloured = (await read(kinds.page, REAL_REPOSITORIES)).fills;
   expect(coloured.length).toBeGreaterThan(1);
   const defaults = PALETTES[DEFAULT_PALETTE];
   const rgb = (hex: string): string => `rgb(${channels(hex).join(", ")})`;
@@ -197,7 +197,7 @@ test("a directory inside a closed one is a skin around cells of the same size as
 test("a cell says its file's name on hover, a veiled cell says nothing, and a press on a cell opens the directory", async ({ browser }) => {
   test.setTimeout(180_000);
   const { context, page } = await visit(browser, {}, "fallback");
-  const target = box(page, DOC_TOOLS);
+  const target = box(page, REAL_REPOSITORIES);
   const seen = await target.evaluate(element => {
     const loose = [...element.querySelectorAll<SVGCircleElement>(".local-closed-cells circle.local-cell")].filter(circle => !circle.closest(".local-cell-nest"));
     const first = loose.find(circle => circle.querySelector("title"))!, rect = first.getBoundingClientRect();
@@ -215,8 +215,8 @@ test("a cell says its file's name on hover, a veiled cell says nothing, and a pr
   // A press on the cell opens the directory, and each name a cell said is a file directly in it.
   await page.mouse.click(seen.at.x, seen.at.y);
   await still(page);
-  await expect(closeOf(page, DOC_TOOLS)).toBeVisible();
-  const files = await page.locator(`#map-container .node-card[data-id^="${DOC_TOOLS}/"]`).evaluateAll((cards, prefix) => cards.map(card => (card as HTMLElement).dataset.id!.slice(prefix.length)).filter(name => !name.includes("/")), `${DOC_TOOLS}/`);
+  await expect(closeOf(page, REAL_REPOSITORIES)).toBeVisible();
+  const files = await page.locator(`#map-container .node-card[data-id^="${REAL_REPOSITORIES}/"]`).evaluateAll((cards, prefix) => cards.map(card => (card as HTMLElement).dataset.id!.slice(prefix.length)).filter(name => !name.includes("/")), `${REAL_REPOSITORIES}/`);
   expect(files).toEqual(expect.arrayContaining(named));
   expect(files, "the first cell's own file among them").toContain(seen.first);
   await context.close();

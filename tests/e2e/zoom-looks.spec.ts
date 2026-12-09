@@ -504,7 +504,7 @@ test("in the connections and overview looks a symbol's name is cut only where it
  * The counts at a card's foot in the connections look (2026-11-13): "+N symbols" and the framed "+N connections" either
  * stand at the look's held size or are not drawn, never at the map's own size; in a look made for connections they are
  * what a card without drawn rows has to say, and "+N connections" still reveals them where it stands. Read on this
- * repository's `scripts/doc-tools` opened, the root's subject, where `documentationLinks.ts` draws no row.
+ * repository's `scripts/live-docs` opened, where `cli.ts` draws no row.
  */
 /**
  * Segoe UI's line metrics over this machine's fallback font (the root's emulation of 2026-11-13): the app's font is
@@ -554,8 +554,8 @@ async function connectionsUnder(browser: Browser, path: string, subject: string,
 test("what the connections look shows does not depend on the platform font's line: with Segoe UI's lines the names still wrap and the counts still stand", async ({ browser }) => {
   test.setTimeout(240_000);
   const subjects = [
-    { path: "/?view=local&node=scripts/doc-tools/documentationLinks.ts", subject: "scripts/doc-tools/documentationLinks.ts" },
-    { path: "/?view=local&dir=scripts/doc-tools", subject: "scripts/doc-tools/documentationLinks.ts" }
+    { path: "/?view=local&node=packages/engine/src/tooling/leaveOutModel.ts", subject: "packages/engine/src/tooling/leaveOutModel.ts" },
+    { path: "/?view=local&dir=scripts/live-docs", subject: "scripts/live-docs/cli.ts" }
   ];
   for (const { path, subject } of subjects) {
     const here = await connectionsUnder(browser, path, subject, "fallback");
@@ -571,7 +571,7 @@ test("what the connections look shows does not depend on the platform font's lin
   const links = await connectionsUnder(browser, subjects[0].path, subjects[0].subject, "segoe");
   expect(links.wrapped.length).toBeGreaterThan(5);
   const directory = await connectionsUnder(browser, subjects[1].path, subjects[1].subject, "segoe");
-  expect(directory.held).toContain("scripts/doc-tools/documentationLinks.ts");
+  expect(directory.held).toContain("scripts/live-docs/cli.ts");
 });
 
 /**
@@ -616,15 +616,15 @@ const headsOf = (page: Page, id: string) => page.evaluate(cardId => {
  * far looks the drawn rows' heads are spaced evenly over the rows' room, a name on two lines taking two lines, so that
  * the gap after every name is the same, with nothing visible to explain an uneven one; a pinned row's highlight keeps
  * clear air from the next one's. Read on the estate's subject pinned whole (its class described, Post and Get not) and on
- * this repository's documentationLinks.ts with two descriptions folded, under this machine's lines and Segoe UI's.
+ * this repository's leaveOutModel.ts with two descriptions folded, under this machine's lines and Segoe UI's.
  */
 test("in the connections look a card's names stand at even gaps whatever their rows' heights, and pinned highlights keep clear of each other", async ({ browser }) => {
   test.setTimeout(240_000);
-  const links = "scripts/doc-tools/documentationLinks.ts";
-  const folded = `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: links,
-    reading: [{ nodeId: links, symbol: "DEFAULT_RULES", open: false }, { nodeId: links, symbol: "DocumentationLinkViolation", open: false }] })}`;
+  const subjectFile = "packages/engine/src/tooling/leaveOutModel.ts";
+  const folded = `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: subjectFile,
+    reading: [{ nodeId: subjectFile, symbol: "OWN_OUTPUT", open: false }, { nodeId: subjectFile, symbol: "LeaveOutSource", open: false }] })}`;
   for (const lines of ["fallback", "segoe"] as const) {
-    for (const [path, subject] of [[estate(), payment], [folded, links]]) {
+    for (const [path, subject] of [[estate(), payment], [folded, subjectFile]]) {
       const { context, page } = await openUnder(browser, path, subject, lines, 3);
       expect(await page.locator("#map-container").getAttribute("data-look")).toBe("connections");
       const heads = await headsOf(page, subject);
@@ -646,13 +646,13 @@ test("in the connections look a card's names stand at even gaps whatever their r
  * (2026-11-15), and its count of what it holds and its More not drawn: the box is the control at these looks, and More
  * returns at reading size (2026-11-16; until then More was kept where the box held it, beside the name or on a line of
  * its own). The handle that opens it is the name's button, which keeps the keyboard, and no text button is drawn. Read
- * on this repository's scripts/doc-tools opened, whose __fixtures__ is closed, under both lines.
+ * on this repository's scripts/live-docs opened, whose inspect is closed, under both lines.
  */
 test("in the far looks a closed directory's name is held after its chevron, fitted whole, and its count and its More are not drawn", async ({ browser }) => {
   test.setTimeout(240_000);
   for (const lines of ["fallback", "segoe"] as const) {
     for (const [presses, look, scale] of [[3, "connections", 2.2], [8, "overview", 3.6]] as const) {
-      const { context, page } = await openUnder(browser, "/?view=local&dir=scripts/doc-tools", "scripts/doc-tools/documentationLinks.ts", lines, presses);
+      const { context, page } = await openUnder(browser, "/?view=local&dir=scripts/live-docs", "scripts/live-docs/cli.ts", lines, presses);
       const box = page.locator(".local-directory-closed").first();
       const seen = await box.evaluate(element => {
         const k = new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a;
@@ -682,7 +682,7 @@ test("in the far looks a closed directory's name is held after its chevron, fitt
       expect.soft(seen.lines, `${where}: the name whole`).not.toContain("…");
       expect.soft(seen.count, `${where}: the count not drawn`).toBe(false);
       expect.soft(seen.chevron, `${where}: the chevron held with the name`).toBeGreaterThan(12 * 2.2 - 0.5);
-      expect.soft(seen.handle, `${where}: the handle says the act and takes the keyboard`).toEqual({ label: "Open scripts/doc-tools/__fixtures__", expanded: "false", focusable: true });
+      expect.soft(seen.handle, `${where}: the handle says the act and takes the keyboard`).toEqual({ label: "Open scripts/live-docs/inspect", expanded: "false", focusable: true });
       expect.soft(seen.words, `${where}: no text button`).not.toContain("Open");
       expect.soft(seen.more, `${where}: More not drawn, the box being the control`).toBe(false);
       await context.close();
@@ -752,9 +752,9 @@ test("in the connections look a card's counts stand at the look's held size or n
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
-  const links = "scripts/doc-tools/documentationLinks.ts";
-  await page.goto("/?view=local&dir=scripts/doc-tools");
-  const card = page.locator(`.node-card[data-id="${links}"]`);
+  const member = "scripts/live-docs/cli.ts";
+  await page.goto("/?view=local&dir=scripts/live-docs");
+  const card = page.locator(`.node-card[data-id="${member}"]`);
   await card.waitFor();
   await still(page);
   const counts = () => page.evaluate(() => {
@@ -776,7 +776,7 @@ test("in the connections look a card's counts stand at the look's held size or n
     if (look !== "connections") continue;
     for (const [count, scale] of Object.entries(drawn)) expect.soft(scale, `press ${press}: ${count} drawn at ${scale.toFixed(2)} of its size`).toBeCloseTo(2.2, 2);
     // The card that draws no row says what it does not draw, at the look's size.
-    const own = Object.keys(drawn).filter(count => count.startsWith(`${links}: `));
+    const own = Object.keys(drawn).filter(count => count.startsWith(`${member}: `));
     expect(own.some(count => /(\+\d+\s+(?:connected|unconnected)|(?:Connected|All)\s+\+\d+)$/u.test(count)), `press ${press}: ${own.join(", ")}`).toBe(true);
     expect(own.some(count => /\+\d+\s+connections$/u.test(count)), `press ${press}: ${own.join(", ")}`).toBe(true);
   }
@@ -788,7 +788,7 @@ test("in the connections look a card's counts stand at the look's held size or n
   await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
   await card.getByRole("button", { name: /^\+\d+\s+connections outside this view/u }).click();
   await still(page);
-  await expect(page.locator(`.node-card[data-id="${links}"]`)).toHaveClass(/file-pinned/u);
+  await expect(page.locator(`.node-card[data-id="${member}"]`)).toHaveClass(/file-pinned/u);
 });
 
 test("the three looks are always active and the retired Zoom Looks lever is absent", async ({ page }) => {

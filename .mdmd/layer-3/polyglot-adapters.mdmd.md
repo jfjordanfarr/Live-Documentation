@@ -1,6 +1,6 @@
 # Polyglot Language Adapters
 
-_Current as of 2026-12-07. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
+_Current as of 2026-12-09. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
 
 ## Metadata
 
@@ -32,6 +32,7 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 | **C / C++** | `c.ts` | `.c`, `.h`, `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.inl` | `web-tree-sitter` (C++ grammar); non-`static` file-scope declarations, class members, Doxygen, measured `#include` resolution (`include/` and `src/` ancestors) |
 | **Ruby** | `ruby.ts` | `.rb` | Hand-written scanner; classes/modules/methods, `require` / `require_relative` (comment-guarded) |
 | **HTML / CSS / JSON** | `html.ts`, `css.ts`, `json.ts` | `.html`, `.htm`, `.css`, `.json` | Asset/script references & element IDs (comment-guarded), `@import` / `url()`, JSON key paths (`:`), `package.json` manifest & entries |
+| **Markdown** | `markdown.ts` | `.md`, `.markdown` | CommonMark (`markdownLinks.ts`, `githubSlugger.ts`); headings as public symbols, opening prose as file description, section prose as symbol summaries, and relative links resolved to workspace files, assets, and `#anchor` targets |
 | **Package Manifests** | `manifest.ts`, `cargo.ts`, `pyproject.ts`, `gomod.ts`, `pom.xml` (`pom.ts`) | `Cargo.toml`, `pyproject.toml`, `go.mod`, `pom.xml` | Workspace & external dependency declarations as Live Docs |
 
 ## Program Entry Points, Test Classification, and Author Doc References

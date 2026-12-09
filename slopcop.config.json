@@ -19,9 +19,7 @@
       "AI-Agent-Workspace/tmp/**",
       ".playwright-mcp/**"
     ],
-    "ignoreTargets": [
-      "scripts/doc-tools/__fixtures__/documentation-links/sample-tool.mdmd.md"
-    ]
+    "ignoreTargets": []
   },
   "assets": {
     "includeGlobs": [

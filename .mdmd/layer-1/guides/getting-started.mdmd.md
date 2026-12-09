@@ -1,13 +1,13 @@
 # Getting Started with Live Documentation
 
-_Current as of 2026-12-07._
+_Current as of 2026-12-09._
 
 ## Metadata
 
 - Layer: 1
 - Guide Type: getting-started
 
-Live Documentation turns a folder of source files into a map you can look at. There are two ways to start: open the self-contained **single-file browser scanner** with zero install, or run the **CLI** from this checkout to generate a committed Markdown mirror and static Explorer site.
+Live Documentation turns a folder of source files into a map you can look at. There are two ways to start: open the self-contained **single-file browser scanner** with zero install, or run the **CLI** from this checkout to generate `<root>/scan.fpk` (a compact derived binary scan) and build the static Explorer site.
 
 ---
 
@@ -39,22 +39,22 @@ npm run build
 
 ## Your First CLI Session
 
-### Step 1: Generate the documentation mirror
+### Step 1: Scan the workspace into `.fpk`
 
-Live Documentation writes one Markdown Live Doc per source file, each with:
+Live Documentation scans every kept source file (including Markdown documents) into one compact binary stored form (`<root>/scan.fpk`, derived and gitignored) carrying:
 
-- **Authored sections** (`Purpose`, `Notes`), which you write and which survive regeneration
-- **Generated sections** (`Public Symbols`, `Dependencies`, `Openings`), which the tool maintains
+- **File descriptions**, extracted from each source file's top-level comment or docstring
+- **Structured facts** (`Public Symbols`, `Dependencies`, `Openings`, `Entries`), maintained deterministically on every run
 
 ```bash
-# Preview what would be written
+# Scan in memory and print summary stats without writing
 npm run live-docs:generate -- --dry-run
 
-# Write the mirror (and derived <root>/index.json)
+# Write <root>/scan.fpk
 npm run live-docs:generate
 ```
 
-The mirror lands where `.live-docs.config.json` says (`.mdmd/layer-4/` in this repository, or `.live-documentation/source/` in a folder with no configuration). To write only the compact binary stored form without Markdown files, pass `--stored-form scan.fpk --stored-form-only` (see [CLI Reference](cli-reference.mdmd.md)).
+The scan lands where `.live-docs.config.json` says (`.mdmd/scan.fpk` in this repository, or `.live-documentation/scan.fpk` in a folder with no configuration). Pass `--stored-form <file.fpk>` to write elsewhere, or run `npm run live-docs:export-markdown -- --file <path>` (or `--output <dir>`) whenever you want canonical Live Doc Markdown exported on demand (see [CLI Reference](cli-reference.mdmd.md)).
 
 ### Step 2: Build and open the Explorer
 
@@ -75,13 +75,13 @@ npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/
 
 In the Explorer, select a file or symbol through the search bar (making it the newest pin), then use **Path to** to choose a destination. Both 2D and 3D show the clickable hop strip above the map told in the direction you asked. See [Tracing Impact](tracing-impact.mdmd.md).
 
-### Step 4: Validate the mirror
+### Step 4: Validate the scan
 
 ```bash
 npm run live-docs:lint
 ```
 
-Checks that every Live Doc parses under the grammar, verifies relative links, and warns about placeholder prose or isolated files.
+Verifies `<root>/scan.fpk` integrity, checks that all stored links are relative, and warns about disconnected code files.
 
 ---
 
@@ -119,12 +119,12 @@ Place `.live-docs.config.json` at the root of the folder you document (or pass `
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `root` | `.live-documentation` | Where Live Docs are written |
-| `baseLayer` | `source` | Subfolder mirroring your source tree |
-| `extension` | `.md` | File extension for Live Docs |
+| `root` | `.live-documentation` | Where derived scan outputs (`scan.fpk`, `cache/`, `history/`) live |
+| `baseLayer` | `source` | Subfolder layout recorded in `.fpk` and used by `live-docs:export-markdown` |
+| `extension` | `.md` | File extension recorded in `.fpk` and used by `live-docs:export-markdown` |
 | `slugDialect` | `github` | Header anchor style (`github`, `azure-devops`, `gitlab`) |
-| `requireRelativeLinks` | `true` | Enforce relative links so the mirror works as a repo-hosted wiki |
-| `glob` | `["**/*"]` | Which files receive Live Docs (everything except documents, lock files, and ignored paths) |
+| `requireRelativeLinks` | `true` | Enforce relative links in `live-docs:lint` and Markdown exports |
+| `glob` | `["**/*"]` | Which files are scanned (everything except lock files and ignored paths) |
 | `archetypeOverrides` | `{}` | Map of workspace-relative paths or globs to explicit archetypes (`implementation`, `test`, `asset`, `unsupported`, `stub`, `component`, `interaction`, `data-model`, `workflow`, `integration`, `testing`) |
 | `exclude` | `[]` | Paths or globs discovery skips (vendored trees, self-documented subfolders) |
 | `bundleExclude` | `[]` | Linked Markdown omitted from Explorer bundles (large archives, private notes) |
@@ -141,9 +141,10 @@ Place `.live-docs.config.json` at the root of the folder you document (or pass `
 | --- | --- |
 | Build blank single-file scanner | `npm run live-docs:scanner` |
 | Preview leave-out rules | `npm run live-docs:leave-out -- --propose` |
-| Regenerate after edits | `npm run live-docs:generate -- --changed` |
+| Regenerate after edits | `npm run live-docs:generate` (or `--changed`) |
+| Export one file's Markdown | `npm run -s live-docs:export-markdown -- --file <path>` |
 | Trace dependencies | `npm run live-docs:inspect -- --from <path>` |
-| Validate structure | `npm run live-docs:lint` |
+| Validate scan integrity | `npm run live-docs:lint` |
 | Rebuild static Explorer | `npm run live-docs:visualize` |
 
 ---
@@ -154,9 +155,9 @@ Place `.live-docs.config.json` at the root of the folder you document (or pass `
 
 Browsers restrict `fetch()` from `file://` origins. Serve `dist/explorer` with `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`, or use the single-file scanner (`live-documentation-scanner.html`) / `visualize --from-stored-form scan.fpk --single-file map.html` for direct `file://` viewing.
 
-### Broken links in Live Docs
+### Missing or stale scan
 
-Run `npm run live-docs:lint` to list malformed docs or broken relative paths, and `npm run live-docs:orphans` to find Live Docs whose source files were deleted.
+Run `npm run live-docs:generate` to rebuild `<root>/scan.fpk` from current source files, then `npm run live-docs:lint` to verify scan integrity and relative links.
 
 ---
 

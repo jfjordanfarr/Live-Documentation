@@ -1,6 +1,6 @@
 # Parity: the page, the command line and the pipeline
 
-_Current, authored. As of 2026-12-07. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers); the post-table summary tracks newer CLI parity additions awaiting ledger rows._
+_Current, authored. As of 2026-12-09. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers); the post-table summary tracks newer CLI parity additions awaiting ledger rows._
 
 ## Metadata
 
@@ -25,10 +25,10 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 | "Reachable from" a file | `inspect --from <file> --reachable` | yes |
 | "Reachable from" a directory | `inspect --from <directory> --reachable`: what a path reaches from any of its files, its own not listed | yes |
 | The counts: files, links, references, dependencies outside the scan | `inspect --groups` counts files; no command totals links or references | no: lacks part |
-| Most used and most using files | none; the derived `index.json` holds each file's inbound and outbound, unranked | no: no command |
+| Most used and most using files | none; `<root>/scan.fpk` holds each file's inbound and outbound, unranked | no: no command |
 | Symbols nothing references | none | no: no command |
 | What a file's authored words cite, and what cites it | `inspect --from <file> --json`, its `documents.cites` and `documents.citedBy` | yes, as JSON only |
-| Download the docs as markdown or a zip | the docs are files on disk after `generate` | yes, as files |
+| Download the docs as markdown or a zip | `export-markdown --output <dir>` (or `--file <path>`) | yes |
 | Download the panel's facts as JSON | `inspect --reachable --json`, `inspect --groups --json` | yes |
 | **World Map** | | |
 | Things, regions, doors, wires with their basis, ghosts, what each stands on | `board <board.md>` | yes |
@@ -37,18 +37,18 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 | **Local Map, 2D and 3D** | | |
 | A file's direct users and uses | `inspect --from <file> --reachable --direction inbound` (or `outbound`) `--max-depth 1` | yes |
 | A file's neighbourhood a few hops out | the same with `--max-depth <n>` | yes |
-| Which symbols carry each reference between two files | the Live Doc's Dependencies lines; `inspect --from A --to B --verbose` names no symbols | yes, as files |
+| Which symbols carry each reference between two files | `export-markdown --file <path>` (`Dependencies` lines); `inspect --from A --to B --verbose` names no symbols | yes |
 | A folder opened: its files and how they connect inside and out | none | no: no command |
 | Several pinned files with every reference among them | none | no: no command |
 | **Search and the path** | | |
-| Find a directory, file or symbol by a few words | none; `grep` over the docs | no: no command |
+| Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
 | The shortest path between two files, its hops in order | `inspect --from A --to B` | yes |
 | The path between two symbols | `inspect --from A#S --to B#T` | yes |
 | A path to or from a directory | `inspect --from A --to <directory>` (or a directory as `--from`): the nearest file under it answers | yes |
 | A route asked against the direction of dependency, told as asked | `inspect --from A --to B` finds it either way and says each file uses, or is used by, the next; with `--direction` kept to one way, it gives the command for the other | yes |
 | When a path runs both ways between two ends, which one is told: by root's rule of 2026-11-22, the one along what the first end uses, sought first; the page tells the one along what uses it | `inspect --from A --to B` seeks along what A uses first; the page's `findPath` walks along what uses A first | no: the page differs |
 | **The reader** | | |
-| Purpose, symbols, dependencies, Notes | the file's Live Doc | yes, as files |
+| Purpose, symbols, dependencies, Notes | `export-markdown --file <path>` | yes |
 | **The history** | | |
 | A file at a moment: whether it stood, its symbols, lines and links | `inspect --at <commit> --from <file>` | yes |
 | What changed between two moments | `inspect --between <a> <b>` | yes |
@@ -61,7 +61,7 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**Totals:** 33 rows; 23 with an equivalent (4 of them only as files or JSON), 9 gaps: 6 with no command, 2 where a command lacks part, 1 where the page differs from the rule; and 1 the command line's own, which the page does not draw yet.
+**Totals:** 33 rows; 23 with an equivalent (1 of them only as files or JSON), 9 gaps: 6 with no command, 2 where a command lacks part, 1 where the page differs from the rule; and 1 the command line's own, which the page does not draw yet.
 
 <!-- end of the parity table -->
 
@@ -71,17 +71,17 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 - **A command exists and lacks part** (2): the totals of links and references; a path at a moment. Five were mended on 2026-11-22: the reverse question, which became the answer itself when the owner chose that a route is told as asked; a wire's files and a thing's files, which `board --files` lists; and a directory as a path's start and end and as the start of a reach, by the engine's `under`, the rule the Explorer's path ends read, checked in the built page (Knowledge Center: "PaymentService reaches 8 of the other 30 files.", as `inspect --from PaymentService --reachable` counts 8).
 - **Output not of a stable or bounded shape:** none now. Two were mended on 2026-11-22: `lint` printed its warnings in another order each run, and now reports in the order of the docs' paths; `inspect --from <file>` without `--to` or `--reachable` printed every terminal path whole (ten paths of up to eleven files for one estate file, limit 200), and now lists the file's direct neighbours, counted, at most 200 a way.
 - **Asks a question mid-run or needs a network:** none found. Every command finished with its input closed, opened no network connection under `strace`, and gave the same exit in a namespace with no network.
-- **Only a script of this repository** (3): every command is an npm script of this checkout, so a stranger's agent gets no command on its path and its `--help` begins `npm run live-docs:inspect --`; `live-docs:orphans` read `.mdmd/layer-4` whatever the folder's configuration said (mended on 2026-11-22: it reads the configuration's); the audits and link enforcement (`slopcop:*`, `docs:links:enforce`) are this repository's own checks.
-- **The command line can do what the page cannot** (5): since 2026-11-22, an author's documentation reference, which the page does not draw yet and which the table lists as the command line's own; `generate --check`, which fails when the committed docs are stale; `lint`; `--between` any two commits, where the page steps; and `--json` of every answer.
+- **Only a script of this repository** (2): every command is an npm script of this checkout, so a stranger's agent gets no command on its path and its `--help` begins `npm run live-docs:inspect --`; the SlopCop audits (`slopcop:*`) are this repository's own checks.
+- **The command line can do what the page cannot** (5): since 2026-11-22, an author's documentation reference, which the page does not draw yet and which the table lists as the command line's own; `generate --check`, which fails when `<root>/scan.fpk` is missing or differs from source; `lint`; `--between` any two commits, where the page steps; and `--json` of every answer.
 
-## Recent CLI additions (2026-11-25 to 2026-12-06, awaiting ledger rows)
+## Recent CLI additions (2026-11-25 to 2026-12-09, awaiting ledger rows)
 
 These user-facing CLI equivalents landed after the 2026-11-29 ledger pass and are documented in full in [CLI Reference](../layer-1/guides/cli-reference.mdmd.md); add ledger entries to `tests/integration/live-docs/parity-ledger.json` and regenerate the table with `parity-table.ts --write` when extending the test suite:
 
 | In the page | CLI / Pipeline equivalent | Status |
 | --- | --- | --- |
 | Scanning page one-list leave-out screen | `live-docs:leave-out` (`--use-gitignore`, `--propose`, `--explain`, `--write`, `--json`) and `generate --leave-out` | equivalent shipped (2026-11-25) |
-| Compact binary `.fpk` scan save/open | `generate --stored-form <file>` / `--stored-form-only`, `visualize --from-stored-form <file> --single-file <html >`, `live-docs:scanner --embed <file.fpk>` | equivalent shipped (2026-11-25) |
+| Compact binary `.fpk` scan save/open and on-demand Markdown export | `generate` (writes `<root>/scan.fpk`, or `--stored-form <file>`), `export-markdown`, `visualize --from-stored-form <file> --single-file <html>`, `live-docs:scanner --embed <file.fpk>` | equivalent shipped (2026-11-25; sole substrate 2026-12-09) |
 | 3D Flow emergent Leiden communities | `inspect --communities` (`--json`) | equivalent shipped (2026-12-06) |
 | Popped 3D directory shells & all 5 Display toggles in share links | `link --pop <dir>`, `--code`, `--tests`, `--assets`, `--docs`, `--unsupported` | equivalent shipped (2026-12-01 to 2026-12-06) |
 
@@ -105,16 +105,16 @@ Each command run twice on the same input, with its input closed (2026-11-22, est
 
 | Command | Exit codes seen | Same input, same bytes? | Can it prompt? | Network? |
 | --- | --- | --- | --- | --- |
-| `generate` | 0 | rerun over existing docs: yes; from nothing: no, every doc's `Generated At` and `index.json`'s `generatedAt` differ | no | no |
-| `generate --check` | 0 current; 1 stale | yes | no | no |
+| `generate` | 0 | yes (`<root>/scan.fpk` carries no wall-clock `generatedAt`) | no | no |
+| `generate --check` | 0 current; 1 missing or different | yes | no | no |
 | `generate --dry-run` | 0, stale or not | yes | no | no |
-| `lint` | 0; 1 on a doc that does not parse | yes, since 2026-11-22 (before, warnings in another order each run) | no | no |
+| `lint` | 0; 1 on a missing/invalid scan or link violation | yes, since 2026-11-22 (before, warnings in another order each run) | no | no |
 | `inspect` (any, `--json`) | 0; 1 on an unknown file or option | yes | no | no |
 | `link` (`--json`; 2026-11-29, this repository) | 0; 1 on a name the docs do not hold, a symbol not exposed, Hops the layout does not draw or contradicting options | yes | no | no: its only sockets under `strace` were its runner's local pipe, and it gave the same bytes in a namespace with no network |
 | `board <file>` | 0; 1 on a missing or malformed board, with the line | yes | no | no |
 | `history` | 0 | yes, resumed and from nothing | no | no |
 | `visualize` | 0 | yes | no | no |
-| audits, link enforcement | this repository's scripts; not run on another folder | | | |
+| SlopCop audits | this repository's scripts; not run on another folder | | | |
 
 ## How the table is kept true
 

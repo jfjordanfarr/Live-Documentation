@@ -72,11 +72,11 @@ A workspace's board comes from `board` in `.live-docs.config.json` unless overri
 
 ### Components
 
-- [packages/engine/src/live-docs/board.ts](../layer-4/packages/engine/src/live-docs/board.ts.mdmd.md)
-- [packages/engine/src/live-docs/boardGraph.ts](../layer-4/packages/engine/src/live-docs/boardGraph.ts.mdmd.md)
-- [packages/engine/src/live-docs/estateGraph.ts](../layer-4/packages/engine/src/live-docs/estateGraph.ts.mdmd.md)
-- [packages/engine/src/live-docs/graphFiles.ts](../layer-4/packages/engine/src/live-docs/graphFiles.ts.mdmd.md)
-- [scripts/live-docs/board.ts](../layer-4/scripts/live-docs/board.ts.mdmd.md)
+- [packages/engine/src/live-docs/board.ts](../../packages/engine/src/live-docs/board.ts)
+- [packages/engine/src/live-docs/boardGraph.ts](../../packages/engine/src/live-docs/boardGraph.ts)
+- [packages/engine/src/live-docs/estateGraph.ts](../../packages/engine/src/live-docs/estateGraph.ts)
+- [packages/engine/src/live-docs/graphFiles.ts](../../packages/engine/src/live-docs/graphFiles.ts)
+- [scripts/live-docs/board.ts](../../scripts/live-docs/board.ts)
 
 ### Related
 
@@ -88,8 +88,8 @@ A workspace's board comes from `board` in `.live-docs.config.json` unless overri
 
 ## Evidence
 
-- [packages/engine/src/live-docs/board.test.ts](../layer-4/packages/engine/src/live-docs/board.test.ts.mdmd.md)
-- [packages/engine/src/live-docs/boardGraph.test.ts](../layer-4/packages/engine/src/live-docs/boardGraph.test.ts.mdmd.md)
-- [tests/integration/live-docs/board.test.ts](../layer-4/tests/integration/live-docs/board.test.ts.mdmd.md)
-- [packages/engine/src/live-docs/estateGraph.test.ts](../layer-4/packages/engine/src/live-docs/estateGraph.test.ts.mdmd.md)
-- [tests/integration/live-docs/estate.test.ts](../layer-4/tests/integration/live-docs/estate.test.ts.mdmd.md)
+- [packages/engine/src/live-docs/board.test.ts](../../packages/engine/src/live-docs/board.test.ts)
+- [packages/engine/src/live-docs/boardGraph.test.ts](../../packages/engine/src/live-docs/boardGraph.test.ts)
+- [tests/integration/live-docs/board.test.ts](../../tests/integration/live-docs/board.test.ts)
+- [packages/engine/src/live-docs/estateGraph.test.ts](../../packages/engine/src/live-docs/estateGraph.test.ts)
+- [tests/integration/live-docs/estate.test.ts](../../tests/integration/live-docs/estate.test.ts)

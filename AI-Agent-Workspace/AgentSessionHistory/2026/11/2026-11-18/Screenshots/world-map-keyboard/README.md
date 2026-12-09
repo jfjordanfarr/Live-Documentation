@@ -1,6 +1,6 @@
 # The World Map's keyboard round: pictures and the run before
 
-_Historical evidence, taken 2026-11-18 by the builder of the round. The design system's check that found the six defects was asked for in [Turn 14 of the November 18 record](../../2026-11-18.1.record.md#turn-14); what the code does now is in [the controller's Live Doc](../../../../../../../.mdmd/layer-4/packages/explorer/src/client/views/worldMap/controller.ts.mdmd.md)._
+_Historical evidence, taken 2026-11-18 by the builder of the round. The design system's check that found the six defects was asked for in [Turn 14 of the November 18 record](../../2026-11-18.1.record.md#turn-14); what the code does now is in [the controller's Live Doc](https://github.com/jfjordanfarr/Live-Documentation/blob/53453e9ba/.mdmd/layer-4/packages/explorer/src/client/views/worldMap/controller.ts.mdmd.md)._
 
 **The setup.** This repository's Explorer at 1280 × 800 in headless Chromium, the World Map over this repository's board, built from the round's code. The pictures were taken by a script that drives the page with a real pointer and real keys. Only the tests' handle was used to make the camera instant and to clear the stored layout first.
 

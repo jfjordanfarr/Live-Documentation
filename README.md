@@ -44,8 +44,8 @@ npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 
 Then open `http://127.0.0.1:8766/`.
 
-- `generate` writes Live Docs into `<folder>/.live-documentation/source/`, one file per source file (or add `--stored-form <file.fpk>` to write a single compact binary scan instead). Add `--dry-run` to see what it would write first.
-- `visualize` builds the Explorer into `dist/explorer/` in this checkout (including `live-documentation-scanner.html` beside `index.html`). Copy that folder to any static host to share it, or pass `--from-stored-form <file.fpk> --single-file <map.html>` to write one self-contained HTML file.
+- `generate` writes one compact binary stored-form scan into `<folder>/.live-documentation/scan.fpk` (derived and gitignored; pass `--stored-form <file.fpk>` to write elsewhere). Add `--dry-run` to preview what it would scan without writing, or run `live-docs:export-markdown` whenever you want canonical Markdown files on demand.
+- `visualize` reads that scan and builds the Explorer into `dist/explorer/` in this checkout (including `live-documentation-scanner.html` beside `index.html`). Copy that folder to any static host to share it, or pass `--from-stored-form <file.fpk> --single-file <map.html>` to write one self-contained HTML file.
 - A multi-file Explorer build has to be served, as the last line does. A browser will not let a page opened as a local file read sibling JSON files, and the page says so if you try.
 - In a git repository, files that git ignores are left out. Elsewhere, name build output to leave out in the [configuration](#configuration). If git cannot be asked, because it is not on the path or does not trust the folder's owner, `generate` says so: only the folder's own `.gitignore` is then read.
 - Every command prints its options with `--help`, for example `npm run live-docs:generate -- --help`.
@@ -92,15 +92,14 @@ Add `--workspace <folder>` to ask them of your own, and `--json` for output a sc
 
 ## How the facts are kept
 
-A scan can write its facts in two interchangeable forms, carrying the exact same graph:
+Every scan — from the CLI or the in-browser scanner — writes one **compact binary stored form** (`<root>/scan.fpk`, derived and gitignored; [specification](.mdmd/layer-3/stored-form.mdmd.md)) with an integrity-checked frame layout and a lossless line-oriented text projection. File descriptions are read directly from each source file's top-level comment or docstring, Markdown documents (`.md`, `.markdown`) are scanned as first-class files, and every consumer derives the graph afresh from that single `.fpk` file with zero committed mirror churn.
 
-1. **Live Docs (markdown mirror):** one markdown file per source file, where headings are the file's public symbols and links are its dependencies, so the facts can be read, searched, and diffed like any other text. Shortened, one looks like this:
+Whenever you want readable, grep-able, or archivable text, `npm run live-docs:export-markdown` (or Knowledge Center's download button) renders canonical **Live Doc Markdown** on demand from `.fpk` — one file per source file, where headings are public symbols and links are dependencies. Shortened, one exported doc looks like this:
 
 ```markdown
-# packages/explorer/src/client/errors.ts
+# `packages/explorer/src/client/errors.ts`
 
-## Authored
-### Purpose
+## Description
 What the Explorer says when it cannot start, or stops.
 
 ## Generated
@@ -110,12 +109,8 @@ What the Explorer says when it cannot start, or stops.
 - Source: [source](../../../../../../packages/explorer/src/client/errors.ts#L59)
 
 ### Dependencies
-- [`template.detail-panel`](../shared/template.html.mdmd.md#symbol-detail-panel)
+- [`template.detail-panel`](../shared/template.html.md#symbol-detail-panel)
 ```
-
-   The generated sections are rewritten on every run; the authored section holds notes you choose to write, shown on the file's card.
-
-2. **Stored form (`.fpk`):** a single compact, integrity-checked binary file ([specification](.mdmd/layer-3/stored-form.mdmd.md)) with a lossless line-oriented text projection. The in-browser scanner writes it directly, `live-docs:generate --stored-form` emits it from the CLI, and `live-docs:visualize --from-stored-form` reads it straight into the Explorer without writing thousands of files into the scanned folder. The long-term direction is to graduate to this compact store as the primary substrate once authored file descriptions move into source docstrings, while keeping Markdown export on demand and mapping prose Markdown files as first-class documentation nodes.
 
 ## Languages
 
@@ -142,17 +137,15 @@ Every language and framework below is mapped inside this repository's sample sui
 | **CSS** | Referenced stylesheets and assets. | [Open `main.css`](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcDMA0IC8ogGYBsD2B3E8B2yALgKYDOhpA9AJZ4kDmATgIaHUZ6UAOjGTzAWyqEAnlzIBjRtS6FKbACbEuGDGkrkRaMpQHNaAOgmlSuEFygBtUAUggS5KrQYs2Hbr35D5YydNny1Eoqahqi2lR6hsam8KZ2AFQgAL4AuslAA) |
 | **JSON** | Referenced files (such as `compile_commands.json` and manifests). | [Open `compile_commands.json`](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcDMA0IC8ogGYBsD2B3E8B2yALgKYDOhpA9AJZ4kDmATgIaHUZ6UAOjGTzAWyoBjSr1LFChZpWEYBXammIB9OQIHM8AE1IA6AFakOuEFygBtUAUggS5KrQYs2Hbr35DZYjBKkz1RWU1eU0dfSMTeFJkACoQAF8AXQSgA) |
 
-Support is deeper in some languages than in others; every one of them lands in the same facts and the same Explorer.
+Support is deeper in some languages than in others; every one of them lands in the same facts and the same Explorer. Markdown documents (`.md`, `.markdown`) are also parsed as first-class files: headings become public symbols, opening prose becomes the file description, and CommonMark links connect documents to code, assets, and other docs.
 
 ## Configuration
 
-None is required. To change where the Live Docs go, what is left out, or which board the World Map draws, put a `.live-docs.config.json` at the root of the folder being mapped:
+None is required. To change where the derived scan (`scan.fpk`) goes, what is left out, or which board the World Map draws, put a `.live-docs.config.json` at the root of the folder being mapped:
 
 ```json
 {
   "root": ".live-documentation",
-  "baseLayer": "source",
-  "extension": ".md",
   "exclude": ["**/obj/**", "**/bin/**"],
   "board": "board.md"
 }
