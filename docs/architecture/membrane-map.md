@@ -1,6 +1,6 @@
 # Membrane Map
 
-_Historical design, retired 2026-10-12 by the owner ([session Turn 4](../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-12/2026-10-12.1.record.md#turn-4)). The Local Map now provides directory browsing and 2D/3D representations. This document preserves the earlier design and its unresolved proposals; it does not describe the current application. See [the current Explorer](live-documentation-explorer.md)._
+_Historical origin spec — retired as a separate view on 2026-10-12 because the unification succeeded ([session Turn 4](../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-12/2026-10-12.1.record.md#turn-4)): today's [2D Local Map](explorer-2d-local-map.md) **is** the Membrane Map realized (unifying Circuit Board's directory containment and Local Map's symbol wiring into one view, with Force Graph as its 3D counterpart). This file preserves the original March–October 2026 unification design and its unbuilt proposals._
 
 ## Purpose
 
