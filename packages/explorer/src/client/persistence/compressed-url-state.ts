@@ -39,6 +39,24 @@ const CURRENT_VERSION = 3;
 
 // ─── Payload Shape ─────────────────────────────────────────────────
 
+/** What a World Map link can pin on the board. */
+export type WorldPinKind = "piece" | "road" | "token" | "door" | "region" | "crossing";
+
+/** A pinned target on the World Map, carried in shared links. */
+export interface WorldPinTarget {
+  kind: WorldPinKind;
+  id: string;
+}
+
+/** World Map exploration state carried in `?s=` links: pinned board target, Built on toggle, and Structure/Flow layout. */
+export interface WorldMapUrlState {
+  pinned?: WorldPinTarget | null;
+  under?: boolean;
+  layout?: "structure" | "flow";
+}
+
+const WORLD_PIN_KINDS: ReadonlySet<string> = new Set(["piece", "road", "token", "door", "region", "crossing"]);
+
 /**
  * The JSON structure compressed into the `?s=` parameter.
  *
@@ -100,6 +118,12 @@ export interface CompressedPayload {
   k?: string[];
   /** Directories whose files joined to a pin the person asked to see, a closed directory's counts pressed (the hub trial, 2026-12-03); omitted when none. */
   m?: string[];
+  /** World Map state (2026-12-10): pinned target (`p`), Built on layer (`u`), and board layout (`l`); omitted on older or non-World links. */
+  wm?: {
+    p?: { k: WorldPinKind; i: string };
+    u?: true;
+    l?: "structure" | "flow";
+  };
 }
 
 // ─── Snapshot (typed application-level state) ──────────────────────
@@ -141,6 +165,8 @@ export interface UrlStateSnapshot {
   poppedDirectories?: ReadonlySet<string>;
   /** Directories whose joined files are shown, not the whole directory (the hub trial's Open Connected); absent when none. */
   openConnected?: ReadonlySet<string>;
+  /** World Map exploration state (pinned piece/region/wire/door/crossing/token, Built on layer, Structure/Flow layout); absent on older or non-World links. */
+  worldMap?: WorldMapUrlState;
 }
 
 const COLD_FILTERS = getDefaultFilters();
@@ -239,8 +265,22 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
     payload.k = [...snapshot.poppedDirectories].sort();
   }
   if (snapshot.openConnected && snapshot.openConnected.size > 0) payload.m = [...snapshot.openConnected].sort();
+  const wm = writeWorldMap(snapshot.worldMap);
+  if (wm) payload.wm = wm;
 
   return payload;
+}
+
+/** Compact World Map state as the payload carries it; undefined when nothing is set. */
+function writeWorldMap(worldMap: WorldMapUrlState | undefined): CompressedPayload["wm"] | undefined {
+  if (!worldMap) return undefined;
+  const out: NonNullable<CompressedPayload["wm"]> = {};
+  if (worldMap.pinned && WORLD_PIN_KINDS.has(worldMap.pinned.kind) && typeof worldMap.pinned.id === "string" && worldMap.pinned.id) {
+    out.p = { k: worldMap.pinned.kind, i: worldMap.pinned.id };
+  }
+  if (worldMap.under === true) out.u = true;
+  if (worldMap.layout === "structure" || worldMap.layout === "flow") out.l = worldMap.layout;
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /** A file, a file's symbol or a directory as the payload carries it; nothing for none. */
@@ -289,8 +329,10 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     ? payload.k.filter((entry): entry is string => typeof entry === "string") : [];
   const poppedDirectories = poppedList.length > 0 ? new Set(poppedList) : undefined;
   const connectedList = Array.isArray(payload.m) ? payload.m.filter((entry): entry is string => typeof entry === "string") : [];
+  const worldMap = readWorldMap(payload.wm);
   return {
     ...(connectedList.length > 0 ? { openConnected: new Set(connectedList) } : {}),
+    ...(worldMap ? { worldMap } : {}),
     view, perspective, spatialLayout, selectedNodeId, inspection: readInspection(payload.i), pinSet, openDirectories, filters,
     ...(localLayout ? { localLayout } : {}),
     ...(retentionOrder ? { retentionOrder } : {}),
@@ -308,6 +350,22 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
 function readDirectoryLayout(value: unknown): DirectoryLayout | undefined {
   if (value === "grid") return "structure";
   return value === "structure" || value === "flow" ? value : undefined;
+}
+
+/** Read and validate World Map state from a payload; malformed or empty objects yield undefined. */
+function readWorldMap(value: unknown): WorldMapUrlState | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const out: WorldMapUrlState = {};
+  if (raw.p && typeof raw.p === "object" && !Array.isArray(raw.p)) {
+    const pin = raw.p as Record<string, unknown>;
+    if (typeof pin.k === "string" && WORLD_PIN_KINDS.has(pin.k) && typeof pin.i === "string" && pin.i.length > 0) {
+      out.pinned = { kind: pin.k as WorldPinKind, id: pin.i };
+    }
+  }
+  if (raw.u === true) out.under = true;
+  if (raw.l === "structure" || raw.l === "flow") out.layout = raw.l;
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /**

@@ -23,7 +23,7 @@ import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
 import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
-import { buildDocCoverageMap, buildTestCoverageMap, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
+import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
 import { historicalDirectories, historicalNode } from "./history/file-identity";
 import { createHistoryControl, isHistorySequence } from "./history/history-control";
 import type { HistoryMoment } from "./history/moment";
@@ -58,7 +58,7 @@ import { chooseReading, releaseReading } from "./reading-state";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
-import type { DirectoryLayout, DiscoveryTarget, ExplorerState, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "./types";
+import { fileAllowedByFilters, type DirectoryLayout, type DiscoveryTarget, type ExplorerState, type InspectionTarget, type LocalMapPerspective, type PathDestination, type SpatialLayout, type ViewName } from "./types";
 import type { ChamberShape } from "./views/forceGraphLighting";
 import { createForceGraphView, type WorldDoorExitTarget } from "./views/forceGraphView";
 import { createLocalView } from "./views/localView";
@@ -423,6 +423,36 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   let spatialUnshownConnections = 0;
   /** Today's graph as the scan trial has it so far, while it plays: the counts are then of the files arrived, not of a scan not yet done. */
   let scanGraph: ExplorerGraphPayload | null = null;
+  /** Filtered-count suffix for 2D Local Map whenever any Display filter is unchecked, matching 3D's phrasing. */
+  const localFilteredSummary = (): string => {
+    const f = state.filters;
+    if (f.showCode !== false && f.showTests && f.showAssets && f.showDocs !== false && f.showUnsupported !== false) {
+      return "";
+    }
+    const base = shownMoment?.graph ?? graphData;
+    const showDocs = f.showDocs !== false;
+    const links = showDocs ? (shownMoment ? shownMoment.relatedDocLinks : relatedDocLinks) : undefined;
+    const projected = showDocs ? withRelatedDocuments(base, links) : base;
+    const isDoc = (node: ExplorerNodePayload): boolean => isDocumentArchetypeLike(node.archetype) || node.id.startsWith("related:");
+    const keptIds = new Set<string>([
+      ...(state.pins?.entries ?? []).map(pin => shownMoment?.fileAt(pin.nodeId) ?? pin.nodeId),
+      ...(localView.getActivePath()?.nodeIds ?? [])
+    ]);
+    if (state.selectedNode) {
+      const selectedAt = shownMoment ? shownMoment.fileAt(state.selectedNode.id) : state.selectedNode.id;
+      if (selectedAt) keptIds.add(selectedAt);
+    }
+    const allowed = (node: ExplorerNodePayload): boolean => keptIds.has(node.id) || fileAllowedByFilters(node.archetype, f);
+    const allowedNonDoc = base.nodes.filter(node => !isDoc(node) && allowed(node)).length;
+    const allowedDocs = projected.nodes.filter(node => isDoc(node) && allowed(node)).length;
+    const totalDocs = projected.nodes.filter(isDoc).length;
+    const n = (count: number): string => count.toLocaleString("en-US");
+    if (allowedNonDoc === 0 && showDocs && allowedDocs > 0) {
+      return ` · ${n(allowedDocs)} of ${n(totalDocs)} ${totalDocs === 1 ? "document" : "documents"} shown`;
+    }
+    const allowedScanned = base.nodes.filter(allowed).length;
+    return ` · ${n(allowedScanned)} of ${n(base.nodes.length)} files shown`;
+  };
   const syncStatsLine = (): void => {
     const counts = statsLineOf((shownMoment?.graph ?? scanGraph ?? graphData).stats);
     const n = (count: number): string => count.toLocaleString("en-US");
@@ -431,11 +461,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const shownNoun = shownFiles?.kind === "documents"
       ? (shownFiles.total === 1 ? "document" : "documents") : "files";
     const shown = state.view === "map" && state.perspective === "3d" && shownFiles
-      ? ` · ${n(shownFiles.shown)} of ${n(shownFiles.total)} ${shownNoun} shown${groupSummary}` : "";
+      ? ` · ${n(shownFiles.shown)} of ${n(shownFiles.total)} ${shownNoun} shown${groupSummary}`
+      : state.view === "map" && state.perspective === "2d"
+        ? localFilteredSummary()
+        : "";
     statsText.data = counts + shown;
     frame?.sync();
   };
-  syncStatsLine();
 
   /** A file the 2D map draws, by its name at the moment shown, as the identity the shell keeps: today's, or its own reference. */
   const todayFile = (id: string): string => shownMoment ? shownMoment.fileReference(id) : id;
@@ -502,6 +534,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   });
   const initialLocalLayout = resolveSharedLocalLayout(initialExploration, savedDirectoryLayout);
   if (initialLocalLayout) localView.setEffectiveLayout(initialLocalLayout);
+  syncStatsLine();
 
   let worldShapeLookup: (directory: string) => ChamberShape | undefined = () => undefined;
   let hasWorldMapBoard: () => boolean = () => false;
@@ -730,6 +763,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     state.retentionOrder = [retainedKey({ kind: "pin", pin: { nodeId: node.id, symbol: pinSymbol } })];
     closeInspection(false);
     wayDownNote = null;
+    state.selectedNode = null;
     localView.setEffectiveLayout("flow");
     changePerspective("2d", node);
     localView.focusNode(node.id, door.symbol);
@@ -747,6 +781,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     root: requireElement("world-root"),
     graph: bundle.graph,
     board: bundle.board,
+    scannedInPage,
+    initialState: initialExploration.worldMap,
+    onStateChange: () => {
+      if (state.view === "world") persistExploration();
+    },
     onOpenFile: (file: string) => {
       const node = nodesById.get(file);
       if (node) {
@@ -2285,6 +2324,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     localView.setEffectiveLayout(nextLocalLayout);
     renderCurrentView();
+    if (view === "world" && bundle.board) {
+      worldMapView.applyUrlState(exploration.worldMap);
+    }
     rewriteRefused();
     // The moment the address names, or today; the history turns the write this makes into a rewrite of the entry.
     if (view === "map") await historyControl.showCommit(exploration.commit);
@@ -2628,11 +2670,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   /** All portable exploration state is projected from its application owner in one place. */
   function explorationSnapshot(): UrlStateSnapshot {
     const poppedDirectories = state.perspective === "3d" ? forceGraphView.poppedGroups() : undefined;
+    const worldMap = state.view === "world" && bundle.board ? worldMapView.urlState() : undefined;
     return {
       view: state.view,
       perspective: state.perspective,
       spatialLayout: state.spatialLayout,
       ...(state.perspective === "2d" ? { localLayout: localView.getEffectiveLayout() } : {}),
+      ...(worldMap ? { worldMap } : {}),
       selectedNodeId: state.selectedNode?.id ?? null,
       pinSet: state.pins ?? EMPTY_PIN_SET,
       openDirectories: state.openDirectories ?? new Set(),
