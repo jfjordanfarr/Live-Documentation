@@ -388,34 +388,28 @@ describe("unsupported and partly-read 2D card rendering", () => {
     expect(notes[0].getAttribute("aria-label")).toBe("Not supported yet. Live Documentation cannot read .yml files yet.");
   });
 
-  it("disambiguates test-backing badges with the parent folder when in another directory, colliding, or generic config", () => {
+  it("disambiguates test-backing badges with the parent folder when colliding or generic while keeping unique filenames compact", () => {
     // tests/tsconfig.json backing root tsconfig.base.json must never render bare "tsconfig.json".
     expect(formatTestBadgeLabel(
-      { codeRelativePath: "tsconfig.base.json" },
       { name: "tsconfig.json", codeRelativePath: "tests/tsconfig.json" },
       false
     )).toBe("tests/tsconfig.json");
-    // Same-directory unique test keeps its bare name.
+    // Unique test in same or another directory keeps its compact bare name.
     expect(formatTestBadgeLabel(
-      { codeRelativePath: "packages/explorer/src/client/views/localView/card-factory.ts" },
       { name: "card-factory.test.ts", codeRelativePath: "packages/explorer/src/client/views/localView/card-factory.test.ts" },
       false
     )).toBe("card-factory.test.ts");
-    // Same-directory test whose bare name collides elsewhere in the graph includes parent folder.
     expect(formatTestBadgeLabel(
-      { codeRelativePath: "packages/a/src/utils.ts" },
+      { name: "local-map.spec.ts", codeRelativePath: "tests/e2e/local-map.spec.ts" },
+      false
+    )).toBe("local-map.spec.ts");
+    // Test whose bare name collides elsewhere in the graph includes its immediate parent folder.
+    expect(formatTestBadgeLabel(
       { name: "utils.test.ts", codeRelativePath: "packages/a/src/utils.test.ts" },
       true
     )).toBe("src/utils.test.ts");
-    // Cross-directory test includes its immediate parent directory segment.
+    // Generic config file always includes its parent folder even without a detected collision.
     expect(formatTestBadgeLabel(
-      { codeRelativePath: "packages/explorer/src/client/views/localView/controller.ts" },
-      { name: "local-map.spec.ts", codeRelativePath: "tests/e2e/local-map.spec.ts" },
-      false
-    )).toBe("e2e/local-map.spec.ts");
-    // Generic config file even in same directory includes parent folder.
-    expect(formatTestBadgeLabel(
-      { codeRelativePath: "tests/helper.ts" },
       { name: "tsconfig.json", codeRelativePath: "tests/tsconfig.json" },
       false
     )).toBe("tests/tsconfig.json");

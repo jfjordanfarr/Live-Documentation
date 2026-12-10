@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LAYOUT_RANGES } from "../../layout-presets";
 import { getDefaultTuning } from "../../persistence/local-storage";
 import { ARRIVAL_WAITS } from "../../types";
-import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalLookChange, arrivalPose, arrivalReleased, arrivalRestStartsAgain, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
+import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalLookChange, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
 import { STEP_RATIO, zoomLook } from "./ladder-steps";
 import { framePadding, type Bounds } from "./layout-measure";
 
@@ -164,6 +164,9 @@ describe("an arrival's end frame", () => {
     const tightDrawn = onScreen(tightPins, tight);
     expect(tightDrawn.left + tightDrawn.right).toBeCloseTo(frame.width, 6);
     expect(tightDrawn.top + tightDrawn.bottom).toBeCloseTo(frame.height, 6);
+    // boundsInsideFrame distinguishes pins already held by arrivalEndFrame from pins clipped off-screen.
+    expect(boundsInsideFrame(tightPins, tight, frame)).toBe(true);
+    expect(boundsInsideFrame(widePins, arrivalEndFrame(widePins, box(100, 80, 280, 180), frame, reading), frame)).toBe(false);
   });
 });
 

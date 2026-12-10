@@ -123,6 +123,17 @@ export function arrivalEndFrame(content: Bounds, subject: Bounds, frame: Frame, 
 }
 
 /**
+ * Whether `bounds` lies wholly inside `[0, frame.width] × [0, frame.height]` under `camera` (within half a pixel of
+ * rounding tolerance).
+ */
+export function boundsInsideFrame(bounds: Bounds, camera: MapTransform, frame: Frame): boolean {
+  return camera.x + bounds.left * camera.k >= -0.5
+    && camera.x + bounds.right * camera.k <= frame.width + 0.5
+    && camera.y + bounds.top * camera.k >= -0.5
+    && camera.y + bounds.bottom * camera.k <= frame.height + 0.5;
+}
+
+/**
  * The arrival frame when the map opens with multiple distinct pinned files: fits the union bounding box of
  * all pinned cards cleanly inside the frame's padding (never magnifying above `ceiling`, typically reading scale
  * or `readingScale * OVERVIEW_NEAREST` once compact overview-files cards are active), centred on the pinned

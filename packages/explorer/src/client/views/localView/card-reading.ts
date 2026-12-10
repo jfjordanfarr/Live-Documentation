@@ -23,9 +23,9 @@ import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
 import type { InspectionTarget } from "../../types";
 import { drawClosedSkins, drawHeldLooks } from "./card-factory";
 import { CELLS } from "./closed-looks";
-import { CLOSED_COUNT_PAD, CLOSED_COUNTS_BETWEEN, CLOSED_FOOT, closedFamily, closedLookFloor, countPressHeight, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
+import { CLOSED_COUNT_PAD, CLOSED_COUNTS_BETWEEN, CLOSED_FOOT, closedFamily, countPressHeight, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
 import { chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
-import { DOORWAY_BADGE_EXTRA, DOORWAY_BADGE_GAP, dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount, type HeadBand } from "./ladder-rooms";
+import { DOORWAY_BADGE_EXTRA, DOORWAY_BADGE_GAP, DOORWAY_BADGE_INLINE_GAP, DOORWAY_BADGE_INLINE_MIN_W, dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount, type HeadBand } from "./ladder-rooms";
 import { LAST_STEP, LOOK_BANDS, LOOK_SCALES, overviewEdge, STEP_RATIO, type ZoomLook } from "./ladder-steps";
 import { onLayoutGrid } from "./layout-grid";
 import { COMPACT_AIR, filesNameScale, OVERVIEW_FILES_ATTRIBUTE, pinnedRowScales, wholeNameScale } from "./overview-files";
@@ -633,11 +633,12 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
       const line = laid(inner.getBoundingClientRect().height / (k * (new DOMMatrix(getComputedStyle(inner).transform).d || 1))) / Math.max(1, text.lines);
       // The button's width as laid out. In the far looks the stylesheet lets the button reach from there over the room
       // of the Read, the Pin and the type marks those looks do not draw, as far as the name's room goes (2026-11-22).
-      writes.push([row, "--row-line", line.toFixed(3)], [row, "--row-label-x", laid((labelRect.left - wrapperRect.left) / k).toFixed(2)], [row, "--row-label-w", String(labelWidth)]);
+      const labelX = laid((labelRect.left - wrapperRect.left) / k);
+      writes.push([row, "--row-line", line.toFixed(3)], [row, "--row-label-x", labelX.toFixed(2)], [row, "--row-label-w", String(labelWidth)]);
       // A description shown at reading size, written and not folded, whose first line the connections look may keep.
       const described = !row.classList.contains("local-row-short") && !!row.querySelector(".local-row-kept")?.textContent;
       heads.push({ row, label, text: inner, name, top: laid((rowRect.top - cardRect.top) / k), height: row.clientHeight, room: rowHeight, internals: row.classList.contains("internals-row"), doorway: row.classList.contains("symbol-doorway"), described,
-        nameTop, nameHeight, line, moreTop, moreHeight: moreButton?.offsetHeight || 17, segments, measure: measureName,
+        labelX, nameTop, nameHeight, line, moreTop, moreHeight: moreButton?.offsetHeight || 17, segments, measure: measureName,
         across: (control: number) => roomWidth - (more ? gap + more : 0) * control });
     }
     writes.push(
@@ -793,6 +794,8 @@ interface LookHead {
   doorway: boolean;
   /** Its description is shown at reading size, so that the connections look may keep its first line (2026-11-13). */
   described: boolean;
+  /** Horizontal offset of the label button inside column 2's wrapper, in card px. */
+  labelX: number;
   nameTop: number;
   /** The name's button's height, one line or the lines it wraps on at the reading width. */
   nameHeight: number;
@@ -828,15 +831,23 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
   const headsRoom = room + gap - drawn.length * HEAD_SPACE;
   const lines = fitLines(want, nameHeadOf, headsRoom);
   // Keep a doorway row's route/opening badge visible in the connections look whenever the row's own name leaves room
-  // for it inside the row and card without cutting any symbol name or distorting even gaps on multi-line names.
+  // for it: stacked below the name on tall described rows, or inline between a short 1-line name (like Post/Get) and
+  // More on 44 px short rows so cards never grow taller across zoom looks.
   let usedRoom = drawn.reduce((sum, _, index) => sum + nameHeadOf(index, lines[index]), 0);
   const badgeOn = drawn.map((head, index) => {
     if (!head.doorway) return false;
     const base = nameHeadOf(index, lines[index]);
-    if (base + DOORWAY_BADGE_EXTRA > Math.max(head.room, slotRow) + 0.5) return false;
+    if (base + DOORWAY_BADGE_EXTRA > head.room + 0.5) return false;
     if (usedRoom + DOORWAY_BADGE_EXTRA > headsRoom + 0.5) return false;
     usedRoom += DOORWAY_BADGE_EXTRA;
     return true;
+  });
+  const badgeInline = drawn.map((head, index): { x: number; w: number } | null => {
+    if (!head.doorway || badgeOn[index] || lines[index] !== 1) return null;
+    const nameW = head.measure(head.name) * connections;
+    const x = head.labelX + Math.ceil(nameW) + DOORWAY_BADGE_INLINE_GAP;
+    const w = head.labelX + head.across(connections) - x;
+    return w >= DOORWAY_BADGE_INLINE_MIN_W ? { x, w } : null;
   });
   const headOf = (index: number, lineCount: number): number =>
     nameHeadOf(index, lineCount) + (badgeOn[index] ? DOORWAY_BADGE_EXTRA : 0);
@@ -883,8 +894,12 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
     [head.row, "data-head-even-connections", keptPlaced ? String(keptHead(index)) : ""]));
   drawn.forEach((head, index) => {
     const place = keptPlaced?.[index];
+    const inline = badgeInline[index];
     writes.push([head.row, "local-row-kept-on", kept[index]],
       [head.row, "local-doorway-badge-on", badgeOn[index]],
+      [head.row, "local-doorway-badge-inline", !!inline],
+      [head.row, "--doorway-inline-x", inline ? inline.x.toFixed(2) : ""],
+      [head.row, "--doorway-inline-w", inline ? inline.w.toFixed(2) : ""],
       [head.row, "--row-even-y-connections", keptWritten ? keptWritten[index] : ""],
       [head.row, "--row-even-h-connections", place ? place.height.toFixed(2) : ""],
       [head.row, "--row-fill-even-connections", place ? nameFill(place.height, head.nameTop, head.nameHeight).toFixed(3) : ""],
@@ -961,7 +976,7 @@ function closedBoxWrites(boxes: readonly HTMLElement[]): RoomWrite[] {
   }
   for (const family of families.values()) {
     for (const look of HELD_LOOKS) {
-      const drawn = closedFamily(family, LOOK_SCALES[look], closedLookFloor(LOOK_SCALES[look]), CELLS.cell);
+      const drawn = closedFamily(family, LOOK_SCALES[look], HANDLE_FLOOR, CELLS.cell);
       family.forEach(({ box, held, left, top, cells, room }, index) => {
         const { scale, lines, under, counts, countsGone } = drawn.boxes[index];
         // Counts the box holds nowhere at this look give way, whole (reading.css).

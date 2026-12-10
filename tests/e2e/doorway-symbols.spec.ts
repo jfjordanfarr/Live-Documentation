@@ -278,7 +278,9 @@ test("doorway route badges stay visible and collision-free across Reading to Con
         badgeBottom: badge.bottom,
         badgeLeft: badge.left,
         badgeRight: badge.right,
+        labelRight: label.right,
         labelBottom: label.bottom,
+        moreLeft: more.left,
         moreBottom: more.bottom,
         inDotRight: inDot.right,
         outDotLeft: outDot.left
@@ -290,8 +292,9 @@ test("doorway route badges stay visible and collision-free across Reading to Con
   expect(connections.height, "card box height is invariant between Reading and Connections look").toBe(readingHeight);
   for (const row of connections.rows) {
     expect(row.visible, `${row.sym} doorway badge stays visible in Connections look`).toBe(true);
-    expect(row.badgeTop, `${row.sym} badge sits below held symbol label`).toBeGreaterThanOrEqual(row.labelBottom - 1);
-    expect(row.badgeTop, `${row.sym} badge sits below held More button`).toBeGreaterThanOrEqual(row.moreBottom - 1);
+    const stackedClear = row.badgeTop >= row.labelBottom - 1 && row.badgeTop >= row.moreBottom - 1;
+    const inlineClear = row.badgeLeft >= row.labelRight - 1 && row.badgeRight <= row.moreLeft + 1;
+    expect(stackedClear || inlineClear, `${row.sym} badge clears both held symbol label and More button`).toBe(true);
     expect(row.badgeLeft, `${row.sym} badge clears inbound port dot`).toBeGreaterThan(row.inDotRight);
     expect(row.outDotLeft, `${row.sym} badge clears outbound port dot`).toBeGreaterThan(row.badgeRight);
   }

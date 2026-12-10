@@ -27,7 +27,7 @@ import {
 import { easeInOutCubic } from "./branch-motion";
 import { createStage, dropStage, filesPictureOf, refreshReadingGeometry, refreshReadingPresentation, renderBranches, syncHandleParents, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
-import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
+import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, boundsInsideFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
@@ -3180,12 +3180,16 @@ export class LocalViewController implements LocalViewApi {
     // Return to Reading Size keeps its meaning under every Arrival: the subject at reading size, the person's to move.
     if (asked) { this.arrivedSubject = null; return reading; }
     // When arriving on a link with multiple pinned files (and no explicit single-symbol focus or unpinned subject
-    // override), frame the union of all pinned cards cleanly instead of zooming onto one pin and clipping the rest.
+    // override), check whether the ordinary neighbours arrival already holds every pinned card inside the frame.
+    // When it does (small multi-pin pictures, Rosetta whole-program, World Map door arrivals), keep the ordinary
+    // arrival so surrounding neighbours stay cleanly framed above controls; when the pinned union spans wider than
+    // ARRIVAL_FLOOR_RATIO or is clipped by subject centring, frame the union of all pinned cards directly.
     const distinctPinned = new Set(this.pins.entries.map(entry => entry.nodeId));
     const subjectInPins = !this.subject || distinctPinned.has(this.subject.id);
     if (distinctPinned.size > 1 && subjectInPins && !this.lastInteractedSymbol) {
       const pinnedBounds = this.measurePinnedCardsBounds(distinctPinned);
-      if (pinnedBounds) {
+      const neighboursEnd = arrivalEndFrame(content, card, frame, reading.k, this.askedOf(subject));
+      if (pinnedBounds && !boundsInsideFrame(pinnedBounds, neighboursEnd, frame)) {
         this.cancelArrival();
         this.arrivedSubject = subject;
         this.readingFrameTarget = null;

@@ -21,7 +21,7 @@ import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, EXPLICIT_UNFOLD_DIRECT_LIMIT, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, TAB_CORNER, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
-import { chevronMarkup, COUNTED_OVERVIEW_ROOM, HANDLE_INDENT, HANDLE_LINE, OVERVIEW_HANDLE_FLOOR } from "./directory-handle";
+import { chevronMarkup, COUNTED_ROOM, HANDLE_FLOOR, HANDLE_INDENT, HANDLE_LINE } from "./directory-handle";
 import type { ColumnRole } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 import { countOf, seamsOf } from "./word-seams";
@@ -62,18 +62,16 @@ const GENERIC_TEST_BADGE_NAMES = new Set([
  * Human-readable label for a test-backing badge on a 2D card.
  *
  * Includes the test file's immediate parent directory segment (e.g. `tests/tsconfig.json`) whenever the test
- * lives in a different directory than the card, shares its bare filename with another file in the graph, or
- * has a generic config/index filename so readers never mistake `tests/tsconfig.json` for root `tsconfig.json`.
+ * shares its bare filename with another file in the graph or has a generic config/index filename so readers
+ * never mistake `tests/tsconfig.json` for root `tsconfig.json`, while keeping unique test filenames compact.
  */
 export function formatTestBadgeLabel(
-  card: Pick<ExplorerNodePayload, "codeRelativePath">,
   testNode: Pick<ExplorerNodePayload, "name" | "codeRelativePath">,
   hasBareNameCollision = false
 ): string {
   const testDir = parentDirectory(testNode.codeRelativePath);
   if (!testDir) return testNode.name;
-  const cardDir = parentDirectory(card.codeRelativePath);
-  if (testDir !== cardDir || hasBareNameCollision || GENERIC_TEST_BADGE_NAMES.has(testNode.name.toLowerCase())) {
+  if (hasBareNameCollision || GENERIC_TEST_BADGE_NAMES.has(testNode.name.toLowerCase())) {
     const parentSegment = testDir.split("/").pop();
     if (parentSegment) return `${parentSegment}/${testNode.name}`;
   }
@@ -481,7 +479,7 @@ export function createNodeCard(
       backing.slice(0, 3).forEach(testNode => {
         const tag = document.createElement("span");
         tag.className = "node-tests__item";
-        tag.textContent = formatTestBadgeLabel(node, testNode, presentation.hasBareNameCollision?.(testNode.name) ?? false);
+        tag.textContent = formatTestBadgeLabel(testNode, presentation.hasBareNameCollision?.(testNode.name) ?? false);
         tag.title = testNode.codeRelativePath;
         coverage.appendChild(tag);
       });
@@ -587,7 +585,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   const floor = document.createElement("span");
   floor.className = "local-directory-closed__floor";
   floor.setAttribute("aria-hidden", "true");
-  floor.style.setProperty("--closed-floor", String(OVERVIEW_HANDLE_FLOOR));
+  floor.style.setProperty("--closed-floor", String(HANDLE_FLOOR));
   floor.style.setProperty("--closed-indent", String(HANDLE_INDENT));
   for (const piece of seamsOf(closed.name)) floor.append(Object.assign(document.createElement("span"), { textContent: piece }), " ");
   box.append(name, count, room, more, held, floor);
@@ -606,7 +604,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   if (closed.joined) {
     box.append(joinedCounts(context, closed));
     box.classList.add("local-directory-closed--counted");
-    box.style.setProperty("--closed-counted-room", String(COUNTED_OVERVIEW_ROOM));
+    box.style.setProperty("--closed-counted-room", String(COUNTED_ROOM));
   }
   // One listener for the box and its handle: the handle's own click, a pointer's or the keyboard's, arrives here too.
   box.addEventListener("click", event => { event.stopPropagation(); context.openDirectory(closed.path); });

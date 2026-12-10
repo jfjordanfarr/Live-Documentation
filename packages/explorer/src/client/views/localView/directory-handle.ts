@@ -30,19 +30,6 @@ export const HANDLE_HOLD = LOOK_SCALES.overview;
 export const HANDLE_FLOOR = LOOK_SCALES.connections;
 
 /**
- * The minimum held scale for a closed directory's name at a zoom look's target scale: never below
- * {@link HANDLE_FLOOR} (`LOOK_SCALES.connections`), and at the overview look (`3.6`) no less than 4/5 of
- * the look's scale (`2.88`) so closed folders in narrow 2D Flow columns stay above the design system's
- * readable floor and truncate cleanly with an ellipsis instead of shrinking to 7–8 px beside sibling cards.
- */
-export function closedLookFloor(look: number): number {
-  return Math.max(HANDLE_FLOOR, Math.round(look * 0.8 * 100) / 100);
-}
-
-/** The overview look's closed-box name floor (4/5 of `LOOK_SCALES.overview` = `2.88`). */
-export const OVERVIEW_HANDLE_FLOOR = closedLookFloor(LOOK_SCALES.overview);
-
-/**
  * The height of the strip a drawn directory keeps above its cards, a constant of the layout: a line of the handle at the
  * largest scale a look holds a file's name at, and the air below it. A directory's name is then never drawn smaller
  * than the names of the files inside it, and the held handle never lies over the first card (the overlap of 2026-11-06,
@@ -235,11 +222,6 @@ export const CLOSED_COUNTS_GAP = 8;
  * read as information dropped where wires ran into the box.
  */
 export const COUNTED_ROOM = 3 * HANDLE_LINE * HANDLE_FLOOR;
-/**
- * The room down a counted closed box keeps so a 2–3 line name and its connected-file counts fit whole at the
- * overview look's floor ({@link OVERVIEW_HANDLE_FLOOR}) without truncating or overflowing into sibling boxes.
- */
-export const COUNTED_OVERVIEW_ROOM = Math.ceil(3 * HANDLE_LINE * OVERVIEW_HANDLE_FLOOR);
 /** The least height of a count's press area on the screen, in CSS px: WCAG 2.2's 24 (the owner, 2026-12-01). */
 export const COUNT_PRESS = 24;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { closedFamily, closedLookFloor, COUNTED_ROOM, countPressHeight, fitHandle, fitParentPath, HANDLE_AIR, HANDLE_HOLD, HANDLE_LINE, HANDLE_FLOOR, HANDLE_STRIP, handleParts, handleReach, inEverySibling, stripColumns, wholeAtSeams, type ClosedSibling, type StripBox } from "./directory-handle";
+import { closedFamily, COUNTED_ROOM, countPressHeight, fitHandle, fitParentPath, HANDLE_AIR, HANDLE_HOLD, HANDLE_LINE, HANDLE_FLOOR, HANDLE_STRIP, handleParts, handleReach, inEverySibling, stripColumns, wholeAtSeams, type ClosedSibling, type StripBox } from "./directory-handle";
 import type { HeldRoom } from "./held-lines";
 import { LOOK_SCALES } from "./ladder-steps";
 import { seamsOf } from "./word-seams";
@@ -245,18 +245,5 @@ describe("the closed boxes of one parent at a far look", () => {
 
   it("is nothing for no boxes", () => {
     expect(closedFamily([], overview, floor, 8)).toEqual({ cells: false, boxes: [] });
-  });
-
-  it("keeps closed-folder overview labels at or above 4/5 of overview scale and truncates with ellipsis when narrow", () => {
-    const overviewFloor = closedLookFloor(overview);
-    expect(closedLookFloor(floor)).toBe(HANDLE_FLOOR);
-    expect(overviewFloor).toBeCloseTo(2.88, 2);
-    // Narrow standalone Flow folder ("Services" in 156 px width, 66 px height): stays at 2.88 and truncates with ellipsis instead of shrinking to 2.2.
-    const narrow = closedFamily([sibling("Services", 156, 66), sibling("Controllers", 192, 66)], overview, overviewFloor, 8);
-    for (const held of narrow.boxes) {
-      expect(held.scale).toBeCloseTo(overviewFloor, 2);
-      expect(held.lines).toHaveLength(1);
-      expect(held.lines[0].endsWith("…")).toBe(true);
-    }
   });
 });
