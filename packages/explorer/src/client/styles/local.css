@@ -271,8 +271,8 @@
    24, so each stands clear by a 24 px circle about it that meets no other control (the first clause of WCAG's spacing
    exception; the pitch of 24 px its second clause asks is not kept, 2026-12-03) rather than by
    reaching over its neighbour; nor does it reach over the text beside it. */
-:is(.local-symbol-read, .local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button)) { position: relative; }
-:is(.local-symbol-read, .local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button))::after { content: ""; position: absolute; top: calc(50% - 12px); right: 0; left: 0; height: 24px; }
+:is(.local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button)) { position: relative; }
+:is(.local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button))::after { content: ""; position: absolute; top: calc(50% - 12px); right: 0; left: 0; height: 24px; }
 /* From the far look out More stands alone on its row, a name to its left 4 px off and nothing else near, and its area
    reaches a little round it (2026-12-01). */
 :is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-symbol-more::after { inset: -4px; height: auto; }
@@ -524,13 +524,13 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
   :root[data-frame="bare"] #main:not([data-detail-drawer="open"]) .perspective-controls { bottom: calc(72px + var(--history-room)); }
 }
 /* At phone widths (#main <= 480 px, e.g. 342 px beside the collapsed 48 px rail on a 390 px screen), tighten the toolbar
-   padding and inter-group gaps so all buttons stay inside the frame without clipping while keeping >= 28 px targets
-   (2026-11-24). */
+   padding and inter-group gaps so all buttons stay on one row inside the frame without clipping or wrapping into
+   #view-map while keeping >= 26×28 px targets above WCAG's 24 px floor (2026-11-24, tightened 2026-12-10 for Descriptions). */
 @container main (max-width: 480px) {
-  .perspective-controls { padding: 4px; gap: 2px; flex-wrap: wrap; justify-content: center; }
-  .perspective-group { gap: 2px; }
-  .perspective-group:has(button:not([hidden])) ~ .perspective-group { margin-left: 1px; padding-left: 4px; }
-  .perspective-controls button { min-width: 28px; padding: 6px 4px; font-size: 12px; }
+  .perspective-controls { padding: 3px; gap: 1px; max-width: calc(100% - 8px); flex-wrap: wrap; justify-content: center; }
+  .perspective-group { gap: 1px; }
+  .perspective-group:has(button:not([hidden])) ~ .perspective-group { margin-left: 0; padding-left: 3px; }
+  .perspective-controls button { min-width: 26px; padding: 6px 3px; font-size: 12px; }
 }
 /* Below 320 px container width, drop vertical divider pipes in favor of subtle group pills so wrapped rows never carry an orphaned leading pipe. */
 @container main (max-width: 320px) {

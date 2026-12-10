@@ -53,22 +53,120 @@ test("full reading keeps map and pins, traps keyboard focus, and restores the op
   samePicture(before, await geometry(page));
 });
 
-test("an explicit fold stays folded while its book control keeps keyboard focus", async ({ page }) => {
+test("an explicit fold through More stays folded while More keeps keyboard focus, and cards carry no book buttons", async ({ page }) => {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY,
     value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   await page.goto(url({ selectedNodeId: payment }));
-  const subject = card(page, payment), book = subject.locator(".local-file-read");
-  await book.waitFor();
+  const subject = card(page, payment), more = subject.locator(".local-file-more");
+  await more.waitFor();
   await localMapStill(page);
+  await expect(page.locator(".local-file-read, .local-symbol-read")).toHaveCount(0);
   await page.keyboard.press("Tab");
-  await book.focus();
+  await more.focus();
   await page.keyboard.press("Enter");
-  await expect(book).toBeFocused();
-  await expect(book).toHaveAttribute("aria-pressed", "false");
+  const hideItem = page.getByRole("menu").getByRole("menuitem", { name: "Hide description", exact: true });
+  await expect(hideItem).toBeVisible();
+  await hideItem.focus();
+  await page.keyboard.press("Enter");
+  await expect(more).toBeFocused();
   await expect(subject.locator(".local-reading-purpose")).toBeHidden();
   expect(state(page).reading).toEqual([{ nodeId: payment, open: false }]);
+  // Reopening More now offers the inverse action.
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu").getByRole("menuitem", { name: "Show description", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test("bottom-dock Descriptions toggle folds and restores summaries globally, persists via URL and localStorage, and leaves a link recipient's preference untouched", async ({ page, browser }) => {
+  await page.addInitScript(({ key, seed }) => {
+    const existing = JSON.parse(localStorage.getItem(key) ?? "null");
+    const merged = existing && typeof existing === "object"
+      ? { ...existing, version: seed.version, tuning: { ...(existing.tuning ?? {}), localMap: { ...(existing.tuning?.localMap ?? {}), ...seed.tuning.localMap } } }
+      : seed;
+    localStorage.setItem(key, JSON.stringify(merged));
+  }, {
+    key: PERSISTED_UI_KEY,
+    seed: { version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } }
+  });
+  await page.goto(url({ selectedNodeId: payment, pinSet: { entries: [{ nodeId: payment, symbol: "*" }] } }));
+  const subject = card(page, payment);
+  const descriptionsButton = page.getByRole("button", { name: "Descriptions", exact: true });
+  await subject.waitFor();
+  await localMapStill(page);
+
+  await expect(descriptionsButton).toBeVisible();
+  await expect(descriptionsButton).toHaveAttribute("aria-pressed", "true");
+  await expect(descriptionsButton).toHaveAttribute("title", "Descriptions: show or hide inline summaries on cards");
+  await expect(subject.locator(".local-reading-purpose")).toBeVisible();
+  const describedRow = subject.locator('.symbol-row[data-symbol="PaymentService"]');
+  await expect(describedRow).not.toHaveClass(/local-row-short/u);
+  const openHeight = await subject.evaluate(el => (el as HTMLElement).offsetHeight);
+  expect(state(page).descriptions).toBeUndefined();
+
+  // Fold descriptions globally via the bottom-dock toggle.
+  await descriptionsButton.click();
+  await localMapStill(page);
+  await expect(descriptionsButton).toHaveAttribute("aria-pressed", "false");
+  await expect(subject.locator(".local-reading-purpose")).toBeHidden();
+  await expect(describedRow).toHaveClass(/local-row-short/u);
+  expect(await describedRow.evaluate(el => (el as HTMLElement).offsetHeight)).toBe(44);
+  expect(await subject.evaluate(el => (el as HTMLElement).offsetHeight)).toBeLessThan(openHeight);
+  expect(state(page).descriptions).toBe(false);
+  expect(state(page).reading ?? []).toEqual([]);
+
+  // Saved in localStorage so opening a fresh bare link honors the saved preference.
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null")?.showDescriptions, PERSISTED_UI_KEY)).toBe(false);
+
+  // Override one symbol back open via More while global Descriptions is OFF.
+  await describedRow.locator(".local-symbol-more").click();
+  await page.getByRole("menu").getByRole("menuitem", { name: "Show description", exact: true }).click();
+  await localMapStill(page);
+  await expect(subject.locator(".local-reading-purpose")).toBeHidden();
+  await expect(describedRow).not.toHaveClass(/local-row-short/u);
+  await expect(describedRow.locator(".local-reading-slot")).toBeVisible();
+  expect(state(page).descriptions).toBe(false);
+  expect(state(page).reading).toEqual([{ nodeId: payment, symbol: "PaymentService", open: true }]);
+
+  const sharedUrl = page.url();
+
+  // Opening the shared link in a fresh recipient context honors D: false + symbol override WITHOUT mutating recipient localStorage.
+  const recipientContext = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  try {
+    const recipient = await recipientContext.newPage();
+    await recipient.goto(sharedUrl);
+    const recipientCard = card(recipient, payment);
+    await recipientCard.waitFor();
+    await localMapStill(recipient);
+    await expect(recipient.getByRole("button", { name: "Descriptions", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await expect(recipientCard.locator(".local-reading-purpose")).toHaveAttribute("data-reading-open", "false");
+    await expect(recipientCard.locator(".local-reading-purpose")).toBeHidden();
+    const recipientRow = recipientCard.locator('.symbol-row[data-symbol="PaymentService"]');
+    await expect(recipientRow).not.toHaveClass(/local-row-short/u);
+    await expect(recipientRow.locator(".local-reading-slot")).toHaveAttribute("data-reading-open", "true");
+    // Acting on another control (Display filter) still leaves the recipient's own showDescriptions untouched.
+    await recipient.locator("#filter-toggle-assets").uncheck();
+    await recipient.waitForTimeout(250);
+    const recipientUi = await recipient.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null"), PERSISTED_UI_KEY);
+    expect(recipientUi?.showDescriptions).toBeUndefined();
+  } finally {
+    await recipientContext.close();
+  }
+
+  // Flipping the global toggle back ON clears per-item overrides, restores all descriptions, and omits D from URL.
+  await descriptionsButton.click();
+  await localMapStill(page);
+  await expect(descriptionsButton).toHaveAttribute("aria-pressed", "true");
+  await expect(subject.locator(".local-reading-purpose")).toBeVisible();
+  await expect(describedRow).not.toHaveClass(/local-row-short/u);
+  expect(state(page).descriptions).toBeUndefined();
+  expect(state(page).reading ?? []).toEqual([]);
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null")?.showDescriptions, PERSISTED_UI_KEY)).toBeUndefined();
+
+  // Hidden in 3D Local Map, just like Mirror.
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(descriptionsButton).toBeHidden();
 });
 
 test("restoring a full reader in 3D keeps its evidence out of the discovered neighborhood", async ({ page }) => {

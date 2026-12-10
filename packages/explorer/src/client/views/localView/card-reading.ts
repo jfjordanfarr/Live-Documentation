@@ -1,7 +1,7 @@
 /**
  * Renders inline file Purpose and symbol documentation on 2D Local Map cards,
- * manages book fold controls and connected-file menus, and measures card
- * typography rooms for the zoom-banded ladder.
+ * manages connected-file menus and per-item inline description state, and
+ * measures card typography rooms for the zoom-banded ladder.
  *
  * Keeps card outer boxes invariant across zoom changes in fixed-slot mode,
  * batches all DOM reads before style writes, and opens full prose in the shared
@@ -72,6 +72,8 @@ export interface ReadingTarget { nodeId: string; symbol?: string; }
 export interface CardReadingOptions {
   links: ReaderLinkContext;
   choices(): readonly ReadingChoice[];
+  /** Scene-wide default for inline card descriptions (`state.showDescriptions !== false`). */
+  defaultOpen(): boolean;
   change(nodeId: string, symbol: string | undefined, open: boolean, control: ReadingControl): void;
   inspect(target: InspectionTarget, fragment?: string): void;
   navigate(node: ExplorerNodePayload): void;
@@ -89,24 +91,18 @@ interface ReadingCard {
   node: ExplorerNodePayload;
   purpose: ReadingBlock | null;
   symbols: Map<string, ReadingBlock>;
-  /** The book beside the file's name and beside each described symbol. */
-  controls: Map<string | undefined, HTMLButtonElement>;
-  /** The file's name and each described symbol's name: the other way to open what they name. */
+  /** The file's name and each symbol's name: tapping opens full prose in the reader. */
   names: Map<string | undefined, HTMLElement>;
 }
 
-const BOOK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5C8 2 4 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-2-1-6-2-10 1Zm0 0v15"/></svg>';
-
 /**
- * Builds on-card explanations from the same bundled docs as the full reader. A description opens and folds only
- * by a deliberate action, a tap on the name it belongs to or on the book beside it; hover draws no text and moves
- * nothing (the owner's verdict of 2026-11-05: expansion on hover was "too difficult and finicky to actually work
- * as a human end user with a computer mouse"). The application saves every choice, so what a person opened is
- * what a shared link shows. Geometry changes belong to the controller and the renderer, which hold the acted-on
- * name still while the card grows or shrinks around it. Zoom never changes a card's box: below reading scale the
- * prose fades (the owner, 2026-11-05: "I really would prefer that the cards don't themselves resize when we zoom
- * out"). With fixed slots every symbol keeps the same allotment of text lines; books fold or restore their text,
- * while names open full descriptions in the reader.
+ * Builds on-card explanations from the same bundled docs as the full reader. Inline summaries follow the
+ * scene-wide Descriptions toggle (`defaultOpen`), with per-card and per-symbol overrides offered inside each
+ * item's More menu; hover draws no text and moves nothing (the owner's verdict of 2026-11-05). The application
+ * saves every choice, so what a person opened or folded is what a shared link shows. Geometry changes belong
+ * to the controller and the renderer, which hold the acted-on card still while rows grow or fold short. Zoom
+ * never changes a card's box: below reading scale the prose fades, while names open full descriptions in the
+ * shared reader.
  */
 export class CardReading {
   private readonly cards = new Map<string, ReadingCard>();
@@ -130,25 +126,44 @@ export class CardReading {
   }
 
   /**
-   * Open or fold the descriptions a book names; fixed-slot names open the full description in the reader instead.
-   * The application saves book fold choices. False when the card has nothing to open.
+   * Open the full description in the reader when a name is tapped, or toggle inline description state when
+   * invoked from an item's More menu. False when the card or symbol has no prose to open or toggle.
    */
   toggle(nodeId: string, symbol: string | undefined, control: ReadingControl): boolean {
     const model = this.cards.get(nodeId);
     if (!model) return false;
-    if (model.node.archetype === "related-doc") {
-      this.options.inspect({ kind: "bundled-doc", path: model.node.docPath });
-      return true;
-    }
-    if (symbol === undefined ? !model.purpose && !model.symbols.size : !model.symbols.has(symbol)) return false;
     if (control === "name") {
+      if (model.node.archetype === "related-doc") {
+        this.options.inspect({ kind: "bundled-doc", path: model.node.docPath });
+        return true;
+      }
+      if (symbol === undefined ? !model.purpose && !model.symbols.size : !model.symbols.has(symbol)) return false;
       // A fixed slot never opens in the layout: the name opens the full text in the reader (the 2026-11-05 comparison).
       this.options.inspect({ kind: "file", nodeId, ...(symbol ? { symbol } : {}), presentation: "reading" });
       return true;
     }
-    const folds = this.controlKeepsVisible(model, symbol);
-    this.options.change(nodeId, symbol, !folds, control);
+    const current = this.descriptionState(nodeId, symbol);
+    if (!current) return false;
+    this.options.change(nodeId, symbol, !current.shown, control);
     return true;
+  }
+
+  /**
+   * Whether a 2D card or symbol carries inline description prose that can be toggled, and whether that prose is
+   * currently open (held visible at reading scale). Null when no inline prose exists for the target.
+   */
+  descriptionState(nodeId: string, symbol?: string): { shown: boolean } | null {
+    const model = this.cards.get(nodeId);
+    if (!model) return null;
+    if (symbol !== undefined) {
+      const block = model.symbols.get(symbol);
+      if (!block?.hasProse) return null;
+      return { shown: this.held(nodeId, symbol) };
+    }
+    const describedSymbols = [...model.symbols.entries()].filter(([, block]) => block.hasProse).map(([name]) => name);
+    if (!model.purpose && describedSymbols.length === 0) return null;
+    const shown = this.held(nodeId) && describedSymbols.every(name => this.held(nodeId, name));
+    return { shown };
   }
 
   /** Add canonical Purpose, symbol summaries and recorded signature facts to a newly constructed native card. */
@@ -170,7 +185,7 @@ export class CardReading {
       const names = new Map<string | undefined, HTMLElement>();
       const title = card.querySelector<HTMLElement>(".local-file-name");
       if (title) names.set(undefined, title);
-      const model: ReadingCard = { card, node, purpose, symbols: new Map(), controls: new Map(), names };
+      const model: ReadingCard = { card, node, purpose, symbols: new Map(), names };
       this.cards.set(node.id, model);
       this.updateCard(model);
       return;
@@ -197,16 +212,10 @@ export class CardReading {
       card.querySelector(".node-title")?.after(kept);
     }
     const symbols = new Map<string, ReadingBlock>();
-    const controls = new Map<string | undefined, HTMLButtonElement>();
     const names = new Map<string | undefined, HTMLElement>();
-    const model = { card, node, purpose, symbols, controls, names };
+    const model = { card, node, purpose, symbols, names };
     this.cards.set(node.id, model);
 
-    if (summary || file.symbols.some(symbol => symbol.sections.some(section => section.title === "Summary" && section.body.some(line => line.trim())))) {
-      const book = this.readingButton(node);
-      card.querySelector(".local-card-actions")?.prepend(book);
-      controls.set(undefined, book);
-    }
     const title = card.querySelector<HTMLElement>(".local-file-name");
     if (title) names.set(undefined, title);
     for (const row of card.querySelectorAll<HTMLElement>(".symbol-row:not(.internals-row)")) {
@@ -253,11 +262,6 @@ export class CardReading {
       }
       row.classList.add("local-row-readable");
       symbols.set(name, block);
-      if (text) {
-        const action = this.readingButton(node, name);
-        row.querySelector(".local-symbol-pin")?.before(action);
-        controls.set(name, action);
-      }
       const label = row.querySelector<HTMLElement>(".symbol-label");
       if (label) names.set(name, label);
     }
@@ -374,40 +378,22 @@ export class CardReading {
     for (const box of closedSkins) drawHeldLooks(box);
   }
 
-  /** Every kept-visible description shows; the books and the names say what each one would do next. */
+  /** Apply open/folded description state to every Purpose block and symbol row on the card. */
   private updateCard(model: ReadingCard): void {
     const open = (symbol?: string): boolean => this.held(model.node.id, symbol);
     const present = (block: ReadingBlock, symbol?: string): void => {
-      // Folding text in a fixed slot keeps its allotment, so the card and its connections stay put.
       block.element.hidden = false;
       block.element.dataset.readingOpen = String(open(symbol));
     };
     if (model.purpose) present(model.purpose);
     for (const [name, block] of model.symbols) {
       present(block, name);
-      // A symbol whose description is not shown (none written or folded with its book) takes a short row.
+      // A symbol whose description is not shown (none written or folded) takes a compact 44 px short row.
       block.element.closest(".symbol-row")?.classList.toggle("local-row-short", this.short(model, name, block));
     }
     // Below reading scale the prose fades; a card's box never depends on zoom.
     model.card.classList.add("local-slot-card");
     model.card.classList.toggle("local-reading-faded", !this.visible);
-    const proseShown = !["middle", "far", "overview"].includes(this.container.dataset.lod ?? "");
-    const shown = (block: ReadingBlock | undefined | null, symbol?: string): boolean =>
-      !!block && block.hasProse && proseShown && open(symbol);
-    const expandedOf = (symbol?: string): boolean => symbol === undefined
-      ? shown(model.purpose) || [...model.symbols].some(([name, block]) => shown(block, name))
-      : shown(model.symbols.get(symbol), symbol);
-    for (const [symbol, button] of model.controls) {
-      const held = symbol === undefined
-        ? this.held(model.node.id) && [...model.symbols.keys()].every(name => this.held(model.node.id, name))
-        : this.held(model.node.id, symbol);
-      button.setAttribute("aria-pressed", String(held));
-      button.setAttribute("aria-expanded", String(expandedOf(symbol)));
-      const folds = this.controlKeepsVisible(model, symbol);
-      button.setAttribute("aria-label", `${folds ? "Fold" : "Read"} ${symbol ?? model.node.name}${symbol ? ` in ${model.node.name}` : ""}`);
-      button.title = symbol ? `${folds ? "Fold" : "Keep open"} this explanation; connections stay pinned independently`
-        : `${folds ? "Fold" : "Read"} all descriptions in this card; connections stay pinned independently`;
-    }
     for (const [, name] of model.names) {
       name.removeAttribute("aria-expanded");
     }
@@ -419,37 +405,23 @@ export class CardReading {
   }
 
   /**
-   * Whether the reading choices now shorten or restore a slot card's row: a deliberate fold or restore, which changes
-   * the card's box, so that the map lays out again around the card held still rather than only redrawing its text.
+   * Whether the reading choices now shorten or restore any slot card's Purpose block or symbol row: a deliberate
+   * fold or restore, which changes the card's box, so that the map lays out again around the card held still
+   * rather than only redrawing its text.
    */
   rowsChange(): boolean {
-    for (const model of this.cards.values()) for (const [name, block] of model.symbols) {
-      const row = block.element.closest(".symbol-row");
-      if (row && row.classList.contains("local-row-short") !== this.short(model, name, block)) return true;
+    for (const model of this.cards.values()) {
+      if (model.purpose && (model.purpose.element.dataset.readingOpen !== "false") !== this.held(model.node.id)) return true;
+      for (const [name, block] of model.symbols) {
+        const row = block.element.closest(".symbol-row");
+        if (row && row.classList.contains("local-row-short") !== this.short(model, name, block)) return true;
+      }
     }
     return false;
   }
 
-  private controlKeepsVisible(model: ReadingCard, symbol?: string): boolean {
-    return symbol === undefined
-      ? this.held(model.node.id) && [...model.symbols.keys()].every(name => this.held(model.node.id, name))
-      : this.held(model.node.id, symbol);
-  }
-
   private held(nodeId: string, symbol?: string): boolean {
-    return descriptionIsOpen(this.options.choices(), nodeId, symbol, true);
-  }
-
-  private readingButton(node: ExplorerNodePayload, symbol?: string): HTMLButtonElement {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = symbol === undefined ? "local-file-read" : "local-symbol-read";
-    button.innerHTML = BOOK;
-    button.addEventListener("click", event => {
-      event.stopPropagation();
-      this.toggle(node.id, symbol, "book");
-    });
-    return button;
+    return descriptionIsOpen(this.options.choices(), nodeId, symbol, this.options.defaultOpen());
   }
 
   private block(node: ExplorerNodePayload, text: string, hasMore: boolean, definitions?: LinkDefinitions): ReadingBlock {
@@ -606,7 +578,6 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
     heights.set(row, row.clientHeight);
     const gap = parseFloat(wrapperStyle.columnGap) || 0;
     const pin = row.querySelector<HTMLElement>(".local-symbol-pin")?.offsetWidth ?? 0;
-    const read = row.querySelector<HTMLElement>(".local-symbol-read")?.offsetWidth ?? 0;
     const badges = row.querySelector<HTMLElement>(".type-refs-indicator")?.offsetWidth ?? 0;
     // A dot is drawn shifted and scaled about its centre, and about its edge beside the name across: its layout box is
     // that edge, its width, and its drawn top with the shift and scale undone.
@@ -650,8 +621,7 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
       [row, "--row-wrapper-y", laid((wrapperRect.top - rowRect.top) / k).toFixed(2)],
       [row, "--row-fill-h", nameFill(rowHeight, nameTop, nameHeight).toFixed(3)],
       [row, "--row-badges-w", String(badges ? gap + badges : 0)],
-      [row, "--row-controls-w", String([read, pin, more].filter(Boolean).reduce((sum, width) => sum + gap + width, 0))],
-      [row, "--row-after-read-w", String([pin, more].filter(Boolean).reduce((sum, width) => sum + gap + width, 0))],
+      [row, "--row-controls-w", String([pin, more].filter(Boolean).reduce((sum, width) => sum + gap + width, 0))],
       [row, "--row-more-w", String(more ? gap + more : 0)],
       [row, "--row-more-y", moreTop.toFixed(2)],
       [row, "--row-more-h", String(moreButton?.offsetHeight || 17)],
@@ -679,8 +649,8 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
   const more = card.querySelector<HTMLElement>(".local-file-more");
   // Each room as the stylesheet reads it, rounded as written, so that the lines chosen below are the lines it draws.
   const fixed = (value: number): number => Number(value.toFixed(1));
-  // The controls that stay at the middle band: all but the book, which leaves with the descriptions it folds (2026-11-13).
-  const kept = [...actions.children].filter(control => !control.classList.contains("local-file-read")).length;
+  // All controls in the card header stay through the middle band (More alone remains further out).
+  const kept = actions.children.length;
   const rooms: TitleRooms = {
     roomW: fixed(layoutLeftFrom(header, card) + header.offsetWidth - layoutLeftFrom(title, card)),
     headH: fixed(layoutTopFrom(grid, card) - titleTopInCard),
@@ -695,7 +665,7 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
   };
   const held = title.querySelector<HTMLElement>(".local-file-name-held");
   const cardDoorway = card.querySelector<HTMLElement>(":scope > .card-doorway-badge");
-  const hasPurpose = card.querySelector(":scope > .local-reading-purpose") !== null;
+  const hasPurpose = card.querySelector(':scope > .local-reading-purpose:not([data-reading-open="false"])') !== null;
   const hasSymbolRows = heads.length > 0;
   let headGap = 0;
   if (!filesOnly && held && (!hasPurpose || cardDoorway !== null)) {

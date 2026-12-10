@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "./compressed-url-state";
-import { parseNavigation } from "./url-state";
+import { parseInitialState, parseNavigation, updateUrlState } from "./url-state";
 
 describe("navigation and representation", () => {
   it("leaves an omitted layout to the remembered choice or the default while preserving explicit, legacy and shared choices", () => {
@@ -40,5 +40,116 @@ describe("navigation and representation", () => {
   it("gives the exploration snapshot priority over supplementary query parameters", () => {
     const s = compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: "src/a.ts" });
     expect(parseNavigation(`?s=${s}&view=world&mode=2d&node=elsewhere.ts`)).toMatchObject({ view: "map", perspective: "3d", nodeId: "src/a.ts" });
+  });
+
+  it("falls back passively to hash parameters (#s=, #?s=, #view=local&node=) when search has no Explorer params", () => {
+    const s = compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", selectedNodeId: "src/a.ts" });
+    expect(parseNavigation("", `#s=${s}`)).toMatchObject({
+      view: "map",
+      perspective: "3d",
+      spatialLayout: "structure",
+      nodeId: "src/a.ts",
+      hasUrlState: true
+    });
+    expect(parseNavigation("?csf=1&web=1&e=abc", `#s=${s}`)).toMatchObject({
+      view: "map",
+      perspective: "3d",
+      spatialLayout: "structure",
+      nodeId: "src/a.ts",
+      hasUrlState: true
+    });
+    expect(parseNavigation("?csf=1&web=1", `#?s=${s}`)).toMatchObject({
+      view: "map",
+      perspective: "3d",
+      nodeId: "src/a.ts",
+      hasUrlState: true
+    });
+    expect(parseNavigation("", "#view=local&node=src/b.ts&mode=3d")).toMatchObject({
+      view: "map",
+      perspective: "3d",
+      nodeId: "src/b.ts",
+      hasUrlState: true
+    });
+    expect(parseNavigation("", "#dir=")).toMatchObject({
+      view: "map",
+      perspective: "2d",
+      nodeId: null,
+      openDirectories: new Set([""]),
+      hasUrlState: true
+    });
+    // Plain anchor fragments never register as Explorer navigation state.
+    expect(parseNavigation("?csf=1", "#overview").hasUrlState).toBe(false);
+  });
+
+  it("keeps query Explorer parameters ahead of any hash parameters", () => {
+    const s = compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: "src/from-hash.ts" });
+    expect(parseNavigation("?view=world", `#s=${s}`)).toMatchObject({
+      view: "world",
+      perspective: null,
+      nodeId: null,
+      hasUrlState: true
+    });
+    expect(parseNavigation("?view=local&node=src/from-query.ts", "#view=local&node=src/from-hash.ts")).toMatchObject({
+      view: "map",
+      nodeId: "src/from-query.ts",
+      hasUrlState: true
+    });
+  });
+});
+
+describe("parseInitialState and updateUrlState with browser location", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("parseInitialState reads passive hash fallback from window.location", () => {
+    const s = compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: "src/hash-node.ts" });
+    vi.stubGlobal("window", {
+      location: {
+        href: `https://contoso.sharepoint.com/sites/eng/map.html?csf=1&web=1#s=${s}`,
+        pathname: "/sites/eng/map.html",
+        search: "?csf=1&web=1",
+        hash: `#s=${s}`
+      }
+    });
+    expect(parseInitialState()).toMatchObject({
+      view: "map",
+      perspective: "3d",
+      nodeId: "src/hash-node.ts",
+      hasUrlState: true
+    });
+  });
+
+  it("updateUrlState preserves foreign query parameters while updating Explorer navigation keys", () => {
+    const replaceState = vi.fn();
+    const pushState = vi.fn();
+    vi.stubGlobal("window", {
+      location: {
+        href: "https://contoso.sharepoint.com/sites/eng/map.html?csf=1&web=1&e=tok&utm_source=teams&view=world&node=old.ts",
+        pathname: "/sites/eng/map.html",
+        search: "?csf=1&web=1&e=tok&utm_source=teams&view=world&node=old.ts",
+        hash: ""
+      },
+      history: {
+        state: null,
+        replaceState,
+        pushState
+      }
+    });
+
+    updateUrlState("map", "src/new.ts", "3d", "structure");
+
+    expect(replaceState).toHaveBeenCalledTimes(1);
+    const committedUrl = replaceState.mock.calls[0]?.[2] as string;
+    const parsed = new URL(committedUrl, "https://contoso.sharepoint.com");
+    expect(parsed.pathname).toBe("/sites/eng/map.html");
+    expect(parsed.searchParams.get("csf")).toBe("1");
+    expect(parsed.searchParams.get("web")).toBe("1");
+    expect(parsed.searchParams.get("e")).toBe("tok");
+    expect(parsed.searchParams.get("utm_source")).toBe("teams");
+    expect(parsed.searchParams.get("view")).toBe("local");
+    expect(parsed.searchParams.get("mode")).toBe("3d");
+    expect(parsed.searchParams.get("layout")).toBe("structure");
+    expect(parsed.searchParams.get("node")).toBe("src/new.ts");
   });
 });

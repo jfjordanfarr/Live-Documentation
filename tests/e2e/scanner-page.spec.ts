@@ -31,6 +31,7 @@ interface ScannerHandle {
   getLastScanBytes(): Uint8Array | null;
   getLastScanMeta(): Record<string, unknown> | null;
   serializeFilledHtml(): string;
+  serializeReadOnlyShareHtml(): string | null;
   serializeBlankHtml(): string;
 }
 
@@ -105,10 +106,12 @@ test.describe("self-contained scanning page on file://", () => {
       // The 3 files under `Database/` were excluded by the one-list leave-out screen.
       await expect(page.locator('#map-container [data-directory="Database"]')).toHaveCount(0);
 
-      // Verify Save Copy modal carries Trust Moment 4 and all 4 export options.
+      // Verify Save Copy popover carries Trust Moment 4 and both HTML copy modes plus Blank, .fpk, and .gitignore.
+      await expect(page.locator("#scanner-add-folder-btn")).toBeVisible();
       await page.locator("#scanner-save-copy-btn").click();
       await expect(page.locator("#scanner-save-dialog")).toBeVisible();
       await expect(page.locator("#scanner-save-trust")).toContainText("never full source code");
+      await expect(page.locator("#scanner-save-share-html")).toBeVisible();
       await expect(page.locator("#scanner-save-filled-html")).toBeVisible();
       await expect(page.locator("#scanner-save-blank-html")).toBeVisible();
       await expect(page.locator("#scanner-save-fpk")).toBeVisible();
@@ -165,6 +168,154 @@ test.describe("self-contained scanning page on file://", () => {
     } finally {
       fs.rmSync(copy, { recursive: true, force: true });
       fs.rmSync(tmpOut, { recursive: true, force: true });
+    }
+  });
+
+  test("combines multiple folders via + Add Folder onto one interactive World Map and round-trips Lightweight Read-Only Share HTML on file://", async ({ context }) => {
+    test.setTimeout(120_000);
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "scanner-multi-e2e-"));
+    const portalDir = path.join(tmpBase, "Portal");
+    const gatewayDir = path.join(tmpBase, "Gateway");
+    fs.cpSync(path.join(ESTATE_FIXTURE, "Portal"), portalDir, { recursive: true });
+    fs.cpSync(path.join(ESTATE_FIXTURE, "Gateway"), gatewayDir, { recursive: true });
+
+    try {
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("console", (msg) => { if (msg.type() === "error") errors.push(`console:${msg.text()}`); });
+      page.on("pageerror", (err) => errors.push(`pageerror:${err.message}`));
+
+      await page.goto(pathToFileURL(SCANNER_HTML).href);
+      const initialCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+
+      // 1. Scan Portal first.
+      await page.setInputFiles("#scanner-folder-input", portalDir);
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 20_000 });
+      await page.locator("#scanner-start-scan").click();
+      await page.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
+      await expect(page.locator("#scanner-explorer-bar .scanner-bar-folder")).toHaveText("Portal");
+      await expect(page.locator("#scanner-add-folder-btn")).toBeVisible();
+
+      // 2. Add Gateway in the SAME tab via + Add Folder.
+      await page.setInputFiles("#scanner-add-folder-input", gatewayDir);
+      await expect(page.locator("#scanner-leave-out")).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator("#scanner-folder-name")).toHaveText("Add folder: Gateway");
+      await expect(page.locator("#scanner-start-scan")).toContainText("Scan & Add");
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 20_000 });
+      await page.locator("#scanner-start-scan").click();
+      await page.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
+
+      // 3. Unified multi-folder World Map opens directly with both folders and live cross-folder roads.
+      await expect(page.locator("#scanner-explorer-bar .scanner-bar-folder")).toHaveText("Portal + Gateway");
+      await expect(page.locator("#view-world")).toHaveClass(/active/u, { timeout: 15_000 });
+      await expect(page.locator("#view-world .world-empty")).toHaveCount(0);
+      await expect(page.locator('#world-root .w-piece[data-piece="Portal"]')).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator('#world-root .w-piece[data-piece="Gateway"]')).toBeVisible({ timeout: 15_000 });
+      const roadCount = await page.locator("#world-root .w-road-group[data-road]").count();
+      expect(roadCount, "cross-folder World Map roads connecting Portal and Gateway").toBeGreaterThan(0);
+
+      // 4. Verify Dual Save Copy popover keyboard menu & sizes (Lightweight Share vs Portable Workbench).
+      await page.locator("#scanner-save-copy-btn").click();
+      await expect(page.locator("#scanner-save-dialog")).toBeVisible();
+      await expect(page.locator("#scanner-save-share-html")).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.locator("#scanner-save-filled-html")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#scanner-save-dialog")).toHaveCount(0);
+
+      const workbenchHtml = await page.evaluate(() => window.__liveDocsScanner!.serializeFilledHtml());
+      const shareHtml = await page.evaluate(() => window.__liveDocsScanner!.serializeReadOnlyShareHtml());
+      expect(shareHtml).not.toBeNull();
+      const workbenchSize = Buffer.byteLength(workbenchHtml, "utf8");
+      const shareSize = Buffer.byteLength(shareHtml!, "utf8");
+      expect(shareSize, `Read-only share (${shareSize} B) should be >3 MB smaller than Workbench (${workbenchSize} B)`).toBeLessThan(workbenchSize - 3_000_000);
+      expect(shareSize).toBeLessThan(Math.floor(workbenchSize * 0.5));
+      expect(shareHtml).not.toMatch(/<script\b[^>]*\bid="live-docs-scan-worker"/u);
+      expect(shareHtml).not.toMatch(/<script\b[^>]*\bdata-grammar=/u);
+
+      // 5. Reopen Lightweight Read-Only Share HTML on a fresh file:// tab: zero CSP errors, zero scan chrome, interactive World Map.
+      const shareFile = path.join(tmpBase, "portal-gateway-share.html");
+      fs.writeFileSync(shareFile, shareHtml!, "utf8");
+
+      const sharePage = await context.newPage();
+      const shareErrors: string[] = [];
+      const shareCspViolations: string[] = [];
+      sharePage.on("console", (msg) => { if (msg.type() === "error") shareErrors.push(`console:${msg.text()}`); });
+      sharePage.on("pageerror", (err) => shareErrors.push(`pageerror:${err.message}`));
+      await sharePage.addInitScript(() => {
+        const list: string[] = [];
+        (window as unknown as { __cspViolations: string[] }).__cspViolations = list;
+        document.addEventListener("securitypolicyviolation", (event) => {
+          list.push(`${event.effectiveDirective}:${event.blockedURI}`);
+        }, true);
+      });
+
+      await sharePage.goto(pathToFileURL(shareFile).href);
+      await sharePage.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 25_000 });
+
+      expect(await sharePage.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).toBe(initialCsp);
+      expect(await sharePage.evaluate(() => document.body.dataset.readOnlyShare)).toBe("true");
+      await expect(sharePage.locator("#scanner-provenance-chip")).toHaveText("Read-only snapshot — facts verified");
+      await expect(sharePage.locator("#scanner-save-copy-btn")).toHaveCount(0);
+      await expect(sharePage.locator("#scanner-add-folder-btn")).toHaveCount(0);
+      await expect(sharePage.locator("#scanner-new-scan-btn")).toHaveCount(0);
+      await expect(sharePage.locator("#view-world")).toHaveClass(/active/u);
+      await expect(sharePage.locator('#world-root .w-piece[data-piece="Portal"]')).toBeVisible({ timeout: 15_000 });
+      await expect(sharePage.locator('#world-root .w-piece[data-piece="Gateway"]')).toBeVisible({ timeout: 15_000 });
+      expect(await sharePage.locator("#world-root .w-road-group[data-road]").count()).toBe(roadCount);
+
+      shareCspViolations.push(
+        ...(await sharePage.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations))
+      );
+      expect(errors, "multi-folder scan page errors").toEqual([]);
+      expect(shareErrors, "read-only share HTML page errors").toEqual([]);
+      expect(shareCspViolations, "read-only share HTML CSP violations").toEqual([]);
+    } finally {
+      fs.rmSync(tmpBase, { recursive: true, force: true });
+    }
+  });
+
+  test("reports + Add Folder failure honestly with a Back to map return path without losing the existing scan", async ({ page }) => {
+    test.setTimeout(90_000);
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "scanner-add-err-e2e-"));
+    const portalDir = path.join(tmpBase, "Portal");
+    const gatewayDir = path.join(tmpBase, "Gateway");
+    fs.cpSync(path.join(ESTATE_FIXTURE, "Portal"), portalDir, { recursive: true });
+    fs.cpSync(path.join(ESTATE_FIXTURE, "Gateway"), gatewayDir, { recursive: true });
+
+    try {
+      const pageErrors: string[] = [];
+      page.on("pageerror", (err) => pageErrors.push(err.message));
+
+      await page.goto(pathToFileURL(SCANNER_HTML).href);
+      await page.setInputFiles("#scanner-folder-input", portalDir);
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 20_000 });
+      await page.locator("#scanner-start-scan").click();
+      await page.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
+      await expect(page.locator("#scanner-explorer-bar .scanner-bar-folder")).toHaveText("Portal");
+
+      // Corrupt the live worker block so the subsequent + Add Folder scan fails deterministically.
+      await page.evaluate(() => {
+        const workerBlock = document.getElementById("live-docs-scan-worker");
+        if (workerBlock) workerBlock.textContent = "corrupted";
+      });
+
+      await page.setInputFiles("#scanner-add-folder-input", gatewayDir);
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 20_000 });
+      await page.locator("#scanner-start-scan").click();
+
+      await expect(page.locator("#scanner-error")).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator("#scanner-error")).toContainText("Could not add Gateway:");
+      expect(await page.evaluate(() => window.__liveDocsScanner?.state)).toBe("error");
+
+      // Clicking Back returns cleanly to the untouched Portal Explorer map.
+      await page.locator("#scanner-error-back-to-map").click();
+      await expect(page.locator("#scanner-shell")).toBeHidden();
+      expect(await page.evaluate(() => window.__liveDocsScanner?.state)).toBe("explorer");
+      await expect(page.locator("#scanner-explorer-bar .scanner-bar-folder")).toHaveText("Portal");
+      expect(pageErrors).toEqual([]);
+    } finally {
+      fs.rmSync(tmpBase, { recursive: true, force: true });
     }
   });
 

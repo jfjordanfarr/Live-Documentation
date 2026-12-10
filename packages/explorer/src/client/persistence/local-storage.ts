@@ -41,6 +41,8 @@ export type PersistedUi = {
   version: typeof PERSISTED_UI_VERSION;
   filters?: Partial<ExplorerFilters>;
   tuning?: SavedTuning;
+  /** Whether inline card descriptions are shown by default; omitted when `true` (the default). */
+  showDescriptions?: boolean;
 };
 
 /** Returns the factory-default filter set: all five Display checkboxes ticked (`true`). */
@@ -332,7 +334,11 @@ export const readPersistedUi = (): PersistedUi | null => {
 
       result.tuning = tuning;
     }
-     
+
+    const showDescriptions = readBoolean(parsed.showDescriptions);
+    if (showDescriptions !== undefined) {
+      result.showDescriptions = showDescriptions;
+    }
 
     return result;
   } catch {
@@ -574,12 +580,14 @@ export const changedTuningFromDefaults = (tuning: TuningConfig, defaults: Tuning
  * Writes what of the filters and tuning differs from the defaults to localStorage after a 150ms debounce.
  */
 export const createPersistUiScheduler = (
-  getState: () => { filters: ExplorerFilters; tuning: TuningConfig }
+  getState: () => { filters: ExplorerFilters; tuning: TuningConfig; showDescriptions?: boolean }
 ): PersistUiScheduler => delayedWrite(() => {
   try {
+    const current = getState();
     const payload: PersistedUi = {
       version: PERSISTED_UI_VERSION,
-      ...changedFromDefaults(getState(), { filters: getDefaultFilters(), tuning: getDefaultTuning() })
+      ...changedFromDefaults(current, { filters: getDefaultFilters(), tuning: getDefaultTuning() }),
+      ...(current.showDescriptions === false ? { showDescriptions: false } : null)
     };
     window.localStorage.setItem(PERSISTED_UI_KEY, JSON.stringify(payload));
   } catch {

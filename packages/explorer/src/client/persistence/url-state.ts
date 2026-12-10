@@ -3,6 +3,7 @@ import type { LocalMapPerspective, SpatialLayout, ViewName } from "../types";
 import { decompressSnapshot, compressSnapshot } from "./compressed-url-state";
 import { commitUrl } from "./history";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
+import { hasExplorerParams, mergeExplorerSearchParams, parseHashParams, readLocationParam } from "./view-code";
 
 /** The Local Map keeps its established `view=local` address. */
 const viewNameToUrl = (name: ViewName): string => name === "map" ? "local" : name;
@@ -18,9 +19,10 @@ export interface InitialUrlState {
   hasUrlState: boolean;
 }
 
-/** Parse an address without consulting browser storage; an explicit Local Map link owns its representation. */
-export function parseNavigation(search: string): InitialUrlState {
-  const params = new URLSearchParams(search);
+/** Parse an address without consulting browser storage; falls back passively to `hash` when `search` carries no Explorer params. */
+export function parseNavigation(search: string, hash = ""): InitialUrlState {
+  const searchParams = new URLSearchParams(search);
+  const params = hasExplorerParams(searchParams) ? searchParams : parseHashParams(hash);
   const compressed = params.get("s");
   if (compressed) {
     const snapshot = decompressSnapshot(compressed);
@@ -48,20 +50,18 @@ export function parseNavigation(search: string): InitialUrlState {
 }
 
 /** URL navigation takes precedence over saved navigation. A board chooses World Map on a fresh visit. */
-export const parseInitialState = (): InitialUrlState => parseNavigation(window.location.search);
+export const parseInitialState = (): InitialUrlState => parseNavigation(window.location.search, window.location.hash);
 
-/** Write view, subject, representation and 3D layout together, preserving paths and exploration state. */
+/** Write view, subject, representation and 3D layout together, preserving foreign query parameters and exploration state. */
 export function updateUrlState(view: ViewName, nodeId: string | null, perspective: LocalMapPerspective, spatialLayout: SpatialLayout): void {
-  const url = new URL(window.location.href);
-  const params = url.searchParams;
-  const compressed = params.get("s");
-  if (compressed) {
-    params.set("s", compressSnapshot({ ...decompressSnapshot(compressed), view, perspective, spatialLayout, selectedNodeId: nodeId }));
-  }
-  params.set("view", viewNameToUrl(view));
-  params.set("mode", perspective);
-  params.set("layout", spatialLayout);
-  if (nodeId) params.set("node", nodeId);
-  else params.delete("node");
-  commitUrl(`${url.pathname}?${params.toString()}`);
+  const compressed = readLocationParam(window.location, "s");
+  const nextHref = mergeExplorerSearchParams(window.location.href, {
+    ...(compressed ? { s: compressSnapshot({ ...decompressSnapshot(compressed), view, perspective, spatialLayout, selectedNodeId: nodeId }) } : {}),
+    view: viewNameToUrl(view),
+    mode: perspective,
+    layout: spatialLayout,
+    node: nodeId
+  });
+  const next = new URL(nextHref);
+  commitUrl(next.search ? `${next.pathname}${next.search}` : next.pathname);
 }

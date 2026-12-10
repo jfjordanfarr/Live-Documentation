@@ -309,6 +309,36 @@ describe("deriveEstateGraph", () => {
     expect(joined.files["A/OrdersReader.cs"].edges[0]).toEqual({ kind: "import", label: "{0}..Orders", basis: "contract", to: "B/Orders.sql", toSymbol: "symbol-doboorders" });
   });
 
+  it("does not leak toSymbol across multi-target routes or drop distinct unslugged routes on the same target file", () => {
+    const client = scan(
+      doc("Client.cs", {
+        dependencies: [
+          { label: "POST api/payments", qualifiers: ["contract", "route"] },
+          { label: "GET api/health", qualifiers: ["contract", "route"] }
+        ]
+      })
+    );
+    const gatewayA = scan(
+      doc("RoutesA.cs", { symbols: [symbol("POST api/payments", "symbol-post", "route")] })
+    );
+    const gatewayB = scan(
+      doc("RoutesB.cs", {
+        symbols: [
+          { name: "POST api/payments", kind: "route", flags: [], references: [], sections: [] },
+          { name: "GET api/health", kind: "route", flags: [], references: [], sections: [] }
+        ]
+      })
+    );
+    const joined = deriveEstateGraph(
+      [{ folder: "Client", graph: client }, { folder: "GatewayA", graph: gatewayA }, { folder: "GatewayB", graph: gatewayB }],
+      location
+    );
+    const edges = joined.files["Client/Client.cs"].edges;
+    expect(edges).toContainEqual({ kind: "import", label: "POST api/payments", basis: "contract", opening: "route", to: "GatewayA/RoutesA.cs", toSymbol: "symbol-post" });
+    expect(edges).toContainEqual({ kind: "import", label: "POST api/payments", basis: "contract", opening: "route", to: "GatewayB/RoutesB.cs" });
+    expect(edges).toContainEqual({ kind: "import", label: "GET api/health", basis: "contract", opening: "route", to: "GatewayB/RoutesB.cs" });
+  });
+
   it("refuses scans that nest or repeat", () => {
     expect(() => deriveEstateGraph([{ folder: "", graph: hub }, { folder: "Hub", graph: hub }], location)).toThrow("a scan lies inside another");
     expect(() => deriveEstateGraph([{ folder: "a", graph: hub }, { folder: "a/b", graph: hub }], location)).toThrow("a scan lies inside another");

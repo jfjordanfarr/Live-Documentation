@@ -46,6 +46,7 @@
  */
 import path from "../../tooling/enginePath";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
+import { ASSEMBLY_REFERENCE_REASON } from "../openings";
 import { folderOf, isProjectFile, joinWorkspacePath, projectFolders, workspaceFile } from "./dotnetPaths";
 import { withoutXmlComments, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
 import type { WorkspaceFileIndex } from "./index";
@@ -86,8 +87,7 @@ function itemMetadata(element: XmlElement, content: string, name: string): strin
   return attr === undefined ? undefined : attr.trim();
 }
 
-/** Why a project's reference to a built file draws no line though a project of the scan builds an assembly of its name. */
-export const ASSEMBLY_REFERENCE_REASON = "assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked";
+export { ASSEMBLY_REFERENCE_REASON };
 
 /** A file a project references by a `<Reference>` with a `<HintPath>`, and what of the scan builds it. */
 export interface AssemblyReference {

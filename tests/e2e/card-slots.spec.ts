@@ -103,10 +103,17 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
   await page.mouse.move(280, 55);
   await expect(subject).toHaveClass(/local-slot-card/u);
   await expect(subject).not.toHaveClass(/local-reading-card/u);
-  await expect(subject.locator(".local-file-read")).toHaveCount(1);
-  await expect(subject.locator(".local-symbol-read")).toHaveCount(1);
-  await expect(subject.locator('.symbol-row[data-symbol="Get"] .local-symbol-read')).toHaveCount(0);
-  await expect(subject.locator('.symbol-row[data-symbol="Post"] .local-symbol-read')).toHaveCount(0);
+  await expect(subject.locator(".local-file-read")).toHaveCount(0);
+  await expect(subject.locator(".local-symbol-read")).toHaveCount(0);
+  // Described symbols offer description toggles inside their More menu; undescribed symbols omit it.
+  await pointAt(page, subject.locator('.symbol-row[data-symbol="PaymentService"] .local-symbol-more'), true);
+  await expect(page.getByRole("menu").getByRole("menuitem", { name: "Hide description", exact: true })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  for (const undescribedSymbol of ["Get", "Post"]) {
+    await pointAt(page, subject.locator(`.symbol-row[data-symbol="${undescribedSymbol}"] .local-symbol-more`), true);
+    await expect(page.getByRole("menu").getByRole("menuitem", { name: /^(Hide|Show) description$/u })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  }
   await expect(subject.locator(".local-reading-counts")).toBeHidden();
   // A described symbol has its slot, two lines by default; Get and Post have facts but no prose, so since 2026-11-13
   // (the owner: "symbols with no description shown to occupy less vertical space on their row") their rows are short,
@@ -206,7 +213,8 @@ test("Enter on a described name opens the reader, and the Tuning switch moves be
   await page.keyboard.press("Escape");
   await expect(reader).not.toHaveClass(/visible/u);
   await expect(page.locator("#tuning-card-text")).toHaveCount(0);
-  await expect(subject.locator(".local-file-read")).toHaveCount(1);
+  await expect(subject.locator(".local-file-read")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Descriptions", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(subject.locator(".local-reading-purpose.local-reading-slot")).toBeVisible();
   await expect(subject).not.toHaveClass(/local-reading-card/u);
 });
@@ -247,44 +255,39 @@ test("Slot Lines sets every described symbol's allotment at once, an undescribed
 
 /**
  * Since 2026-11-13 a folded description's row is short (the owner: "symbols with no description shown to occupy less
- * vertical space on their row"): a book's fold or restore changes the card's box, a deliberate act; the zoom changes none.
+ * vertical space on their row"): a More-menu fold or restore changes the card's box, a deliberate act; the zoom changes none.
  */
-test("books compose all, none and one description, folding rows short and restoring them, and report visible prose separately from saved intent", async ({ page }) => {
+test("More-menu description actions compose all, none and one description, folding rows short and restoring them, while zoom keeps boxes and intent invariant", async ({ page }) => {
   const pinSet = { entries: [{ nodeId: readingState, symbol: "*" }] };
   await page.goto(url({ selectedNodeId: readingState, pinSet }));
-  const subject = card(page, readingState), book = subject.locator(".local-file-read");
+  const subject = card(page, readingState), more = subject.locator(".local-file-more");
   const row = subject.locator('.symbol-row[data-symbol="descriptionIsOpen"]');
-  const symbolBook = row.locator(".local-symbol-read"), description = row.locator(".local-reading-slot");
+  const symbolMore = row.locator(".local-symbol-more"), description = row.locator(".local-reading-slot");
   const prose = subject.locator(".local-reading-slot:has(.local-reading-prose:not(:empty))");
+  const chooseAction = async (trigger: Locator, label: "Hide description" | "Show description"): Promise<void> => {
+    await pointAt(page, trigger, true);
+    await page.getByRole("menu").getByRole("menuitem", { name: label, exact: true }).click();
+    await still(page);
+  };
   await subject.waitFor();
   await still(page);
   const all = await prose.count(), layout = await layoutBoxes(page);
   expect(all).toBeGreaterThan(2);
   await expect(prose.filter({ visible: true })).toHaveCount(all);
-  await expect(book).toHaveAttribute("aria-pressed", "true");
-  await expect(book).toHaveAttribute("aria-expanded", "true");
 
   const height = (boxes: Awaited<ReturnType<typeof layoutBoxes>>): number => boxes.find(item => item.id === readingState)!.height;
   const shortRows = () => subject.locator(".symbol-row.local-row-short");
   const described = await subject.locator(".symbol-row:not(.internals-row):not(.local-row-short)").count();
-  await pointAt(page, book, true);
-  await still(page);
+  await chooseAction(more, "Hide description");
   await expect(prose.filter({ visible: true })).toHaveCount(0);
-  await expect(book).toHaveAttribute("aria-pressed", "false");
-  await expect(book).toHaveAttribute("aria-expanded", "false");
   const folded = await layoutBoxes(page);
   expect(height(folded), "every row folded short").toBeLessThan(height(layout));
   await expect(subject.locator(".symbol-row:not(.internals-row):not(.local-row-short)")).toHaveCount(0);
   expect(state(page)).toMatchObject({ pinSet, reading: [{ nodeId: readingState, open: false }] });
 
-  await pointAt(page, symbolBook, true);
-  await still(page);
+  await chooseAction(symbolMore, "Show description");
   await expect(prose.filter({ visible: true })).toHaveCount(1);
   await expect(description).toBeVisible();
-  await expect(book).toHaveAttribute("aria-pressed", "false");
-  await expect(book).toHaveAttribute("aria-expanded", "true");
-  await expect(symbolBook).toHaveAttribute("aria-pressed", "true");
-  await expect(symbolBook).toHaveAttribute("aria-expanded", "true");
   const one = await layoutBoxes(page);
   expect(height(one), "one row restored").toBeGreaterThan(height(folded));
   await expect(row).not.toHaveClass(/local-row-short/u);
@@ -297,9 +300,6 @@ test("books compose all, none and one description, folding rows short and restor
   await still(page);
   await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
   await expect(prose.filter({ visible: true })).toHaveCount(0);
-  await expect(book).toHaveAttribute("aria-expanded", "false");
-  await expect(symbolBook).toHaveAttribute("aria-expanded", "false");
-  await expect(symbolBook).toHaveAttribute("aria-pressed", "true");
   expect(state(page).reading).toEqual(subset);
   expect(await layoutBoxes(page)).toEqual(one);
 
@@ -308,19 +308,16 @@ test("books compose all, none and one description, folding rows short and restor
   await still(page);
   await expect(page.locator("#map-container")).toHaveAttribute("data-lod", "reading");
   await expect(description).toBeVisible();
-  await expect(symbolBook).toHaveAttribute("aria-expanded", "true");
   expect(state(page).reading).toEqual(subset);
   expect(await layoutBoxes(page)).toEqual(one);
   await page.getByRole("button", { name: "Zoom In", exact: true }).click();
   await still(page);
 
   // A whole-card action replaces individual overrides; an individual fold then wins over that whole-card choice.
-  await pointAt(page, book, true);
-  await still(page);
+  await chooseAction(more, "Show description");
   expect(state(page).reading).toEqual([{ nodeId: readingState, open: true }]);
   await expect(prose.filter({ visible: true })).toHaveCount(all);
-  await pointAt(page, symbolBook, true);
-  await still(page);
+  await chooseAction(symbolMore, "Hide description");
   await expect(description).toBeHidden();
   await expect(prose.filter({ visible: true })).toHaveCount(all - 1);
   expect(state(page).reading).toEqual([{ nodeId: readingState, open: true }, { nodeId: readingState, symbol: "descriptionIsOpen", open: false }]);
@@ -332,7 +329,7 @@ for (const composition of [
   { name: "none", choices: [{ nodeId: readingState, open: false }], purpose: false, symbol: false },
   { name: "one description", choices: [{ nodeId: readingState, open: false }, { nodeId: readingState, symbol: "descriptionIsOpen", open: true }], purpose: false, symbol: true },
   { name: "an explicit symbol fold in an open card", choices: [{ nodeId: readingState, open: true }, { nodeId: readingState, symbol: "descriptionIsOpen", open: false }], purpose: true, symbol: false }
-]) test(`${composition.name} survives a fresh shared visit, reload and Back without book toggles becoming navigation entries`, async ({ page, browser }) => {
+]) test(`${composition.name} survives a fresh shared visit, reload and Back without description toggles becoming navigation entries`, async ({ page, browser }) => {
   // Keep a preceding place so that a second Back can prove reading choices did not add their own history entries.
   await page.goto(url({ selectedNodeId: payment }));
   await card(page, payment).waitFor();
@@ -340,19 +337,20 @@ for (const composition of [
   const subject = card(page, readingState);
   await subject.waitFor();
   await still(page);
-  const book = subject.locator(".local-file-read"), row = subject.locator('.symbol-row[data-symbol="descriptionIsOpen"]');
+  const more = subject.locator(".local-file-more"), row = subject.locator('.symbol-row[data-symbol="descriptionIsOpen"]');
+  const chooseAction = async (trigger: Locator, label: "Hide description" | "Show description"): Promise<void> => {
+    await pointAt(page, trigger, true);
+    await page.getByRole("menu").getByRole("menuitem", { name: label, exact: true }).click();
+    await still(page);
+  };
   if (composition.name !== "an explicit symbol fold in an open card") {
-    await pointAt(page, book, true);
-    await still(page);
+    await chooseAction(more, "Hide description");
   } else {
-    await pointAt(page, book, true);
-    await still(page);
-    await pointAt(page, book, true);
-    await still(page);
+    await chooseAction(more, "Hide description");
+    await chooseAction(more, "Show description");
   }
   if (composition.name !== "none") {
-    await pointAt(page, row.locator(".local-symbol-read"), true);
-    await still(page);
+    await chooseAction(row.locator(".local-symbol-more"), composition.symbol ? "Show description" : "Hide description");
   }
   expect(state(page).reading).toEqual(composition.choices);
   const shared = page.url();

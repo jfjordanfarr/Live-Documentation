@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { EVERY_CARD, localMapSettled } from "./still-picture";
+import { localMapSettled } from "./still-picture";
 
 // A described subject whose symbol rows still cross when the continuing search improves on the ranked order after first
 // paint (PaymentService.cs dropped to three rows once synthetic endpoint duplicates were merged into doorway rows).
@@ -15,12 +15,12 @@ for (const searching of [false, true]) {
   test(`expanded symbol text stays separate ${searching ? "while the search changes row order" : "with the search disabled"}`, async ({ page }) => {
     test.setTimeout(60_000);
     // The searching case needs the continuing search to reorder this card's rows after first paint: starting from the
-    // ranked order alone (`orderStarts: 0`) with every connected file a card (`EVERY_CARD`) lets the continuing search
-    // adopt a better row order and move described rows across one another. Membrane alignment joins never change row
-    // order (`membraneSimplicity: 0` avoids spending ~22 s animating 15 boundary joins at moveMs=1500 on an 80-card graph).
+    // ranked order alone (`orderStarts: 0`) on the shipped folded picture lets the continuing search adopt a better row
+    // order and move described rows across one another. Membrane alignment joins never change row order
+    // (`membraneSimplicity: 0` avoids animating unrelated boundary joins at moveMs=1500).
     const search = searching
-      ? { ...EVERY_CARD, searchStarts: 32, orderStarts: 0, searchLeastGain: 0, membraneSimplicity: 0 }
-      : { ...EVERY_CARD, searchStarts: 0 };
+      ? { searchStarts: 32, orderStarts: 0, searchLeastGain: 0, membraneSimplicity: 0 }
+      : { searchStarts: 0 };
     await page.addInitScript(({ key, version, search, subject }) => {
       localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", ...search, moveMs: 1500 } } }));
       const frames: RowFrame[] = [];

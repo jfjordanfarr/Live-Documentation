@@ -688,6 +688,12 @@ export type DiscoveryTarget = { kind: "file"; nodeId: string } | { kind: "direct
  * `persistence/local-storage.ts` and consumed by every view.
  */
 export interface ExplorerState {
+  /**
+   * Whether inline file and symbol descriptions are shown by default on map cards (`true` when absent).
+   * Stored as a map-level boolean so it carries cleanly into unified map docks; individual cards or
+   * symbols may still override it via `reading`.
+   */
+  showDescriptions?: boolean;
   /** Deliberate reading overrides, shared independently of pinning; temporary hover is view-local. */
   reading?: readonly ReadingChoice[];
   /** Independent exploration branches, retained across perspectives. */

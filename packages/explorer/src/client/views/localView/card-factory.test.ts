@@ -414,4 +414,30 @@ describe("unsupported and partly-read 2D card rendering", () => {
       false
     )).toBe("tests/tsconfig.json");
   });
+
+  it("omits card-face book buttons on both code and related-doc cards (2026-12-10 Option A)", () => {
+    const codeCard = buildCard(baseNode({
+      id: "src/app.ts",
+      name: "app.ts",
+      codePath: "src/app.ts",
+      codeRelativePath: "src/app.ts",
+      archetype: "implementation",
+      publicSymbols: ["run"]
+    }));
+    const docCard = buildCard(baseNode({
+      id: "related:README.md",
+      name: "README.md",
+      codePath: "README.md",
+      codeRelativePath: "README.md",
+      docPath: "README.md",
+      docRelativePath: "README.md",
+      archetype: "related-doc",
+      publicSymbols: []
+    }));
+    for (const card of [codeCard, docCard]) {
+      expect(card.findAll(el => el.classList.contains("local-file-read"))).toHaveLength(0);
+      expect(card.findAll(el => el.classList.contains("local-symbol-read"))).toHaveLength(0);
+      expect(card.findAll(el => el.classList.contains("local-file-more"))).toHaveLength(1);
+    }
+  });
 });

@@ -139,7 +139,7 @@ test("the toolbar's groups stand parted by rules, each choice group with one cho
   await expect(page.locator(".local-placed")).toBeVisible();
   await expect(groups).toHaveCount(4);
   expect(await groups.evaluateAll(elements => elements.map(element => getComputedStyle(element).borderLeftWidth))).toEqual(["0px", "1px", "1px", "1px"]);
-  expect(await groups.first().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Fit current scope", "Mirror the map"]);
+  expect(await groups.first().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Fit current scope", "Mirror the map", "Descriptions"]);
   expect(await groups.last().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Structure", "Flow"]);
   await expect(page.getByRole("button", { name: "Structure", exact: true })).not.toHaveAttribute("aria-disabled", "true");
   const drawings = await page.locator(".perspective-controls button").evaluateAll(buttons => buttons

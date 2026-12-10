@@ -194,11 +194,12 @@ test.describe("phone reading", () => {
     const subject = page.locator(`.node-card[data-id="${payment}"]`);
     await subject.waitFor();
     await localMapSettled(page);
-    const read = subject.locator(".local-file-read");
-    await read.tap();
-    await expect(read).toHaveAttribute("aria-pressed", "false");
-    await read.tap();
-    await expect(read).toHaveAttribute("aria-pressed", "true");
+    await expect(subject.locator(".local-file-read")).toHaveCount(0);
+    const pin = subject.locator(".local-file-pin");
+    await pin.tap();
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await pin.tap();
+    await expect(pin).toHaveAttribute("aria-pressed", "false");
     await localMapSettled(page);
     const point = await subject.evaluate(element => {
       const frame = document.querySelector("#view-map")!.getBoundingClientRect();

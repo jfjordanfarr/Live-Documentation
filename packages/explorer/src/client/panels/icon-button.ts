@@ -47,3 +47,6 @@ export const FLOW_ICON = '<circle cx="5.5" cy="6.5" r="2.5"/><circle cx="18.5" c
 
 /** The item's additional commands. */
 export const MORE_ICON = '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></g>';
+
+/** Share or open the current view (hosted link and/or portable view code). */
+export const SHARE_ICON = '<path d="M4 13v6h16v-6M12 3v12M8 7l4-4 4 4"/>';

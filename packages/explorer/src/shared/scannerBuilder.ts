@@ -47,8 +47,12 @@ const GRAMMAR_BLOCK_PREFIX = "grammar:";
 
 /** Metadata embedded alongside a stored-form scan inside `#live-docs-scan-meta`. */
 export interface ScannerEmbeddedMeta {
-  /** Display name of the scanned folder. */
+  /** Display name of the scanned folder (or joined folder names for multi-folder scans). */
   folderName?: string;
+  /** Ordered root folder names when this scan combines multiple folders into one World Map. */
+  folders?: string[];
+  /** True when built or saved as a lightweight read-only share snapshot without scanner worker or grammars. */
+  readOnly?: boolean;
   /** ISO timestamp when the scan was performed. */
   scannedAt?: string;
   /** Whether the leave-out list matched names without case. */
@@ -65,6 +69,11 @@ export interface BuildScannerHtmlOptions {
   outputFile: string;
   /** Optional stored-form `.fpk` bytes and metadata to embed directly (pre-filled single-file HTML). */
   embedScan?: { bytes: Uint8Array; meta: ScannerEmbeddedMeta };
+  /**
+   * When true, omits the scan worker and all tree-sitter WebAssembly grammar blocks to emit a lightweight (~2.3 MB)
+   * read-only share HTML snapshot suitable for SharePoint/Teams. Requires `embedScan`.
+   */
+  readOnly?: boolean;
   /** Whether to minify the bundled browser script (defaults to `true`). */
   minify?: boolean;
   /** Optional progress logger. */
@@ -123,7 +132,10 @@ function grammarKeyOf(file: string): string {
 }
 
 /** Formats the strict `file://`-verified Content-Security-Policy header for a given script SHA-256 hash. */
-export function scannerCspForHash(scriptHash: string): string {
+export function scannerCspForHash(scriptHash: string, readOnly = false): string {
+  if (readOnly) {
+    return `default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'`;
+  }
   return `default-src 'none'; script-src 'sha256-${scriptHash}' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'`;
 }
 
@@ -304,46 +316,81 @@ async function buildGrammarBlocks(): Promise<{ html: string; count: number; hash
 }
 
 /**
- * Builds the single self-contained HTML scanning page and writes it to `options.outputFile`.
+ * Builds the single self-contained HTML scanning page (or lightweight read-only share snapshot when `readOnly` is true)
+ * and writes it to `options.outputFile`.
  */
 export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promise<BuildScannerHtmlResult> {
-  const { outputFile, embedScan, minify = true, logger } = options;
+  const { outputFile, embedScan, readOnly = false, minify = true, logger } = options;
+  if (readOnly && !embedScan) {
+    throw new Error("buildScannerHtml: readOnly requires embedScan.");
+  }
   const resolvedOutput = path.resolve(outputFile);
 
-  logger?.log("Bundling single-file browser scanner...");
-  // Bundle the worker and pack all 9 grammars first so the page's executable script can carry every block's SHA-256
-  // hash; the page runs the worker and compiles each grammar only after checking its block against those hashes.
-  const [worker, css, explorerBody, grammars] = await Promise.all([
-    bundleScannerScript("scan-worker-entry.ts", minify),
-    buildInlinedStylesheet(),
-    extractExplorerBodyMarkup(),
-    buildGrammarBlocks()
-  ]);
-  const packedWorker = gzipSync(Buffer.from(worker.script, "utf8"), { level: 9 }).toString("base64");
-  const workerHash = createHash("sha256").update(packedWorker, "utf8").digest("base64");
-  const blockHashes: Record<string, string> = {
-    [WORKER_BLOCK]: workerHash,
-    ...grammars.hashes
-  };
-  const page = await bundleScannerScript("scanner-entry.ts", minify, {
-    define: { SCAN_BLOCK_HASHES: JSON.stringify(blockHashes) },
-    inlineInHtml: true
-  });
-  const script = page.script;
-  const metafile = mergedMetafile(page.metafile, worker.metafile);
+  logger?.log(readOnly ? "Bundling lightweight read-only share HTML..." : "Bundling single-file browser scanner...");
 
+  let workerHash = "";
+  let packedWorker = "";
+  let grammarsHtml = "";
+  let grammarCount = 0;
+  let blockHashes: Record<string, string> = {};
+  let css: string;
+  let explorerBody: string;
+  let page: { script: string; metafile: Metafile };
+  let metafile: Metafile;
+
+  if (readOnly) {
+    [css, explorerBody, page] = await Promise.all([
+      buildInlinedStylesheet(),
+      extractExplorerBodyMarkup(),
+      bundleScannerScript("scanner-entry.ts", minify, {
+        define: { SCAN_BLOCK_HASHES: "{}" },
+        inlineInHtml: true
+      })
+    ]);
+    metafile = page.metafile;
+  } else {
+    // Bundle the worker and pack all 9 grammars first so the page's executable script can carry every block's SHA-256
+    // hash; the page runs the worker and compiles each grammar only after checking its block against those hashes.
+    const [worker, builtCss, builtBody, grammars] = await Promise.all([
+      bundleScannerScript("scan-worker-entry.ts", minify),
+      buildInlinedStylesheet(),
+      extractExplorerBodyMarkup(),
+      buildGrammarBlocks()
+    ]);
+    css = builtCss;
+    explorerBody = builtBody;
+    packedWorker = gzipSync(Buffer.from(worker.script, "utf8"), { level: 9 }).toString("base64");
+    workerHash = createHash("sha256").update(packedWorker, "utf8").digest("base64");
+    grammarsHtml = grammars.html;
+    grammarCount = grammars.count;
+    blockHashes = {
+      [WORKER_BLOCK]: workerHash,
+      ...grammars.hashes
+    };
+    page = await bundleScannerScript("scanner-entry.ts", minify, {
+      define: { SCAN_BLOCK_HASHES: JSON.stringify(blockHashes) },
+      inlineInHtml: true
+    });
+    metafile = mergedMetafile(page.metafile, worker.metafile);
+  }
+
+  const script = page.script;
   const scriptHash = createHash("sha256").update(script, "utf8").digest("base64");
-  const csp = scannerCspForHash(scriptHash);
+  const csp = scannerCspForHash(scriptHash, readOnly);
 
   const embeddedScanBase64 = embedScan ? Buffer.from(embedScan.bytes).toString("base64") : "";
   const embeddedMetaJson = embedScan
-    ? escapeJsonForScript({ source: "saved", ...embedScan.meta })
+    ? escapeJsonForScript({ source: "saved", ...embedScan.meta, ...(readOnly ? { readOnly: true } : {}) })
     : "";
   const title = embedScan?.meta.folderName
     ? `${embedScan.meta.folderName} \u2014 Live Documentation`
     : "Live Documentation";
 
-  const html = [
+  const bodyAttrs = readOnly
+    ? 'data-scanner-page="true" data-scanner-mode="shell" data-read-only-share="true"'
+    : 'data-scanner-page="true" data-scanner-mode="shell"';
+
+  const lines = [
     "<!DOCTYPE html>",
     "<html lang=\"en\">",
     "<head>",
@@ -353,30 +400,30 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     `  <title>${escapeHtmlText(title)}</title>`,
     `  <style>${css}</style>`,
     "</head>",
-    "<body data-scanner-page=\"true\" data-scanner-mode=\"shell\">",
+    `<body ${bodyAttrs}>`,
     "  <div id=\"scanner-shell\" class=\"scanner-shell\"></div>",
     explorerBody,
     `  <script id="live-docs-stored-scan" type="application/octet-stream">${embeddedScanBase64}</script>`,
-    `  <script id="live-docs-scan-meta" type="application/json">${embeddedMetaJson}</script>`,
-    grammars.html,
-    `  <script id="${SCAN_WORKER_ELEMENT_ID}" type="application/octet-stream">${packedWorker}</script>`,
-    `  <script>${script}</script>`,
-    "</body>",
-    "</html>",
-    ""
-  ].join("\n");
+    `  <script id="live-docs-scan-meta" type="application/json">${embeddedMetaJson}</script>`
+  ];
+  if (!readOnly) {
+    lines.push(grammarsHtml);
+    lines.push(`  <script id="${SCAN_WORKER_ELEMENT_ID}" type="application/octet-stream">${packedWorker}</script>`);
+  }
+  lines.push(`  <script>${script}</script>`, "</body>", "</html>", "");
+  const html = lines.join("\n");
 
   await fs.mkdir(path.dirname(resolvedOutput), { recursive: true });
   await fs.writeFile(resolvedOutput, html, "utf8");
   const sizeBytes = Buffer.byteLength(html, "utf8");
 
-  logger?.log(`Wrote ${resolvedOutput} (${(sizeBytes / (1024 * 1024)).toFixed(2)} MB, ${grammars.count} grammars, sha256-${scriptHash})`);
+  logger?.log(`Wrote ${resolvedOutput} (${(sizeBytes / (1024 * 1024)).toFixed(2)} MB, ${grammarCount} grammars, sha256-${scriptHash})`);
 
   return {
     outputFile: resolvedOutput,
     sizeBytes,
     scriptHash,
-    grammarCount: grammars.count,
+    grammarCount,
     metafile,
     pageMetafile: page.metafile,
     workerHash,

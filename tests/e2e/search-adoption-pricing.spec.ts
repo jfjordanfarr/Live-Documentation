@@ -104,7 +104,9 @@ const PICTURES: Array<{ name: string; address: string; presses: Presses; reposit
   // folded picture and shipped search defaults adopt plentifully across opened-directory and pinned-file wires.
   { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true, search: {}, folded: true },
   { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true, search: SEARCH_UNTIL_2026_11_30 },
-  { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false, search: {} }
+  // With descriptions shown by default (2026-12-10), the estate sample also settles within 0.1% on 8 starts; run the
+  // pre-2026-11-30 search cadence so the adoption oracle exercises real adoptions on estate too.
+  { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false, search: SEARCH_UNTIL_2026_11_30 }
 ];
 
 for (const picture of PICTURES) {

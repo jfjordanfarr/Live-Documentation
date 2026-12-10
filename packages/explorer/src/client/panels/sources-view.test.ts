@@ -44,7 +44,7 @@ describe("resolveBlankScannerHref", () => {
 });
 
 describe("renderBlankCopyCard", () => {
-  it("renders both Download Blank Copy (.html) and Open Scanner Here links with local-first wording", () => {
+  it("renders both Download Blank Copy (.html) and same-tab Open Scanner Here links with local-first wording", () => {
     const html = renderBlankCopyCard("/live-documentation-scanner.html", false);
 
     expect(html).toContain('data-section="blank-copy"');
@@ -53,8 +53,7 @@ describe("renderBlankCopyCard", () => {
     expect(html).toContain('href="/live-documentation-scanner.html"');
     expect(html).toContain("Download Blank Copy (.html)");
     expect(html).toContain('id="sources-open-scanner"');
-    expect(html).toContain('target="_blank"');
-    expect(html).toContain('rel="noopener"');
+    expect(html).not.toContain('target="_blank"');
     expect(html).toContain("Open Scanner Here");
     expect(html).toContain("Everything runs locally in your browser. Your code is read as text, never built, never sent anywhere.");
   });

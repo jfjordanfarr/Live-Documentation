@@ -616,6 +616,7 @@ export class LocalViewController implements LocalViewApi {
     this.reading = options.readingLinks ? new CardReading(this.container, {
       links: options.readingLinks,
       choices: () => options.state.reading ?? [],
+      defaultOpen: () => options.state.showDescriptions !== false,
       change: (nodeId, symbol, open, control) => options.onReadingChange?.(nodeId, symbol, open, control),
       inspect: (target, fragment) => options.onReadTarget?.(target, fragment),
       navigate: node => { void this.recenterNode(node); }
@@ -1564,14 +1565,14 @@ export class LocalViewController implements LocalViewApi {
    * holding the row itself let the re-solved layout seat the taller card higher and leap its name upward
    * (measured at 103 px on the payment service, 2026-11-05). Focus returns to the control used.
    */
-  captureReadingChange(nodeId: string, symbol?: string, control: ReadingControl = "book"): LocalExplorationFrame {
+  captureReadingChange(nodeId: string, symbol?: string, control: ReadingControl = "more"): LocalExplorationFrame {
     this.lastInteracted = nodeId;
     this.lastInteractedSymbol = null;
     this.readingHold = true;
     const card = `.node-card[data-id="${CSS.escape(nodeId)}"]`;
     const row = symbol ? `${card} .symbol-row[data-symbol="${CSS.escape(symbol)}"]` : card;
     const focus = control === "name" ? (symbol ? `${row} .symbol-label` : `${card} .local-file-name`)
-      : `${row} ${symbol ? ".local-symbol-read" : ".local-file-read"}`;
+      : `${row} ${symbol ? ".local-symbol-more" : ".local-file-more"}`;
     return this.captureExplorationFrame(`${card} .node-title`, focus, ".local-file-name");
   }
 
@@ -2451,7 +2452,8 @@ export class LocalViewController implements LocalViewApi {
   async showNodeActions(node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }): Promise<void> {
     this.lastInteracted = node.id;
     this.lastInteractedSymbol = symbol ?? null;
-    await this.options.onShowNodeActions(node, symbol, anchor);
+    const description = this.moment ? null : this.reading?.descriptionState(node.id, symbol) ?? null;
+    await this.options.onShowNodeActions(node, symbol, anchor, description);
   }
 
   /** Open the same directory commands from its visible More control or a context gesture. */

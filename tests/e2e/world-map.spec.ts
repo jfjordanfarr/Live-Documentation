@@ -289,6 +289,8 @@ test.describe("World Map", () => {
     const first = (await page.evaluate(() => window.__worldMap!.pieces()))[0];
     await page.locator("#search-subject").focus();
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(page.locator(`#view-world [data-focus="${first}"]`)).toBeFocused();
     expect(await page.evaluate(() => getComputedStyle(document.querySelector("#view-world .world-evidence")!).display), "peeked on the frame of the focus").toBe("block");
     const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("scripts"));
@@ -310,6 +312,8 @@ test.describe("World Map", () => {
     await openWorldMap(page);
     const order = await page.evaluate(() => window.__worldMap!.pieces());
     await page.locator("#search-subject").focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
     const stops: string[] = [];
     for (let i = 0; i < 3; i += 1) {
       await page.keyboard.press("Tab");

@@ -28,6 +28,7 @@ import { reconcileRetained } from "../views/retained-state";
 import { commitUrl } from "./history";
 import { getDefaultFilters } from "./local-storage";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
+import { mergeExplorerSearchParams, readLocationParam } from "./view-code";
 
 // ─── Current Payload Version ───────────────────────────────────────
 
@@ -114,6 +115,8 @@ export interface CompressedPayload {
   b?: boolean;
   /** Deliberate reading choices, independent of pins: file, optional exact symbol, open/folded. Hover is never stored. */
   u?: ReadingChoice[];
+  /** Whether inline card descriptions are shown by default (2026-12-10); omitted when shown (`true`), `false` when folded globally. */
+  D?: false;
   /** Directories whose 3D bubbles are popped open (2026-12-01); omitted when none. */
   k?: string[];
   /** Directories whose files joined to a pin the person asked to see, a closed directory's counts pressed (the hub trial, 2026-12-03); omitted when none. */
@@ -161,6 +164,8 @@ export interface UrlStateSnapshot {
   authors: boolean;
   /** Explicit on-map reading choices; absent on older addresses. */
   reading?: readonly ReadingChoice[];
+  /** Whether inline card descriptions are shown by default (`true` when absent, `false` when folded globally). */
+  descriptions?: boolean;
   /** Directories whose 3D bubbles are popped open; absent when none. */
   poppedDirectories?: ReadonlySet<string>;
   /** Directories whose joined files are shown, not the whole directory (the hub trial's Open Connected); absent when none. */
@@ -261,6 +266,7 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   if (snapshot.commit) payload.h = snapshot.commit;
   if (snapshot.authors) payload.b = true;
   if (snapshot.reading?.length) payload.u = readReadingChoices(snapshot.reading);
+  if (snapshot.descriptions === false) payload.D = false;
   if (snapshot.poppedDirectories && snapshot.poppedDirectories.size > 0) {
     payload.k = [...snapshot.poppedDirectories].sort();
   }
@@ -339,6 +345,7 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     ...(layout ? { layout } : {}),
     ...(discovery ? { discovery } : {}),
     ...(payload.u !== undefined ? { reading: readReadingChoices(payload.u) } : {}),
+    ...(payload.D === false ? { descriptions: false } : {}),
     ...(poppedDirectories ? { poppedDirectories } : {}),
     destination: readDestination(payload.x),
     reachFrom: readDestination(payload.a),
@@ -542,39 +549,29 @@ const URL_PARAM = "s";
 
 /**
  * Read the current URL and extract a state snapshot.
- * Falls back to defaults if no `?s=` parameter is present.
+ * Checks `?s=` first, passively falls back to `#s=` when `?s=` is absent, and defaults cleanly otherwise.
  */
 export function readUrlState(): UrlStateSnapshot {
-  const params = new URLSearchParams(window.location.search);
-  const compressed = params.get(URL_PARAM);
+  const compressed = readLocationParam(window.location, URL_PARAM);
   if (!compressed) return { ...DEFAULT_SNAPSHOT };
   return decompressSnapshot(compressed);
 }
 
 /**
  * Write a state snapshot into the URL without reloading the page; the history decides whether it is a new entry.
- * Preserves the `?data=` parameter if present (used for custom data sources).
+ * Preserves every foreign query parameter (such as `?data=` or host viewer params like `?csf=1&web=1`) while
+ * updating only Explorer-owned keys.
  */
 export function writeUrlState(snapshot: UrlStateSnapshot): void {
-  const url = new URL(window.location.href);
-  const params = url.searchParams;
-
-  // Preserve data param
-  const dataParam = params.get("data");
-
-  // Clear all existing params
-  for (const key of [...params.keys()]) {
-    params.delete(key);
-  }
-
-  // Always encode an explicit exploration, including an empty Local Map. A bare URL may land on a World Map.
-  params.set(URL_PARAM, compressSnapshot(snapshot));
-
-  // Restore data param
-  if (dataParam) {
-    params.set("data", dataParam);
-  }
-
-  const newUrl = params.toString() ? `${url.pathname}?${params.toString()}` : url.pathname;
+  const nextHref = mergeExplorerSearchParams(window.location.href, {
+    [URL_PARAM]: compressSnapshot(snapshot),
+    view: null,
+    mode: null,
+    layout: null,
+    node: null,
+    dir: null
+  });
+  const url = new URL(nextHref);
+  const newUrl = url.search ? `${url.pathname}${url.search}` : url.pathname;
   commitUrl(newUrl);
 }

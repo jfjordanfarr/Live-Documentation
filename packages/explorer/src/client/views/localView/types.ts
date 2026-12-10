@@ -43,7 +43,7 @@ export interface LocalViewOptions {
   onSelectNode: (node: ExplorerNodePayload) => void | Promise<void>;
   onRecenterNode: (node: ExplorerNodePayload) => void | Promise<void>;
   onFocusSidebar: (node: ExplorerNodePayload, symbol?: string) => void | Promise<void>;
-  onShowNodeActions: (node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }) => void | Promise<void>;
+  onShowNodeActions: (node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }, description?: { shown: boolean } | null) => void | Promise<void>;
   onShowDirectoryActions: (directory: string, anchor: { x: number; y: number }) => void | Promise<void>;
   /** How many connections the 2D picture draws against its left-to-right order: a cycle's returning references, once each, and a forward wire whose route doubles back; never a file's own (2026-11-15). */
   onBackwardConnections?: (count: number) => void;
@@ -73,8 +73,8 @@ export interface LocalViewOptions {
   onReadTarget?: (target: InspectionTarget, fragment?: string) => void;
 }
 
-/** The control a person used to open or fold a description: the name it belongs to, or the book beside it. */
-export type ReadingControl = "name" | "book";
+/** The control a person used to act on a description: the item's name (opens reader) or its More menu (toggles inline description). */
+export type ReadingControl = "name" | "more";
 
 /** The view's before/after presentation work around one application-owned exploration action. */
 export interface LocalExplorationFrame {

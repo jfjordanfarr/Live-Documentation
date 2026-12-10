@@ -6,6 +6,7 @@
  *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts
  *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts --output dist/scanner/custom.html
  *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts --embed scan.fpk --name my-project
+ *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts --embed scan.fpk --read-only -o share.html
  *
  * @module
  */
@@ -23,12 +24,13 @@ interface CliOptions {
   outputFile?: string;
   embedFile?: string;
   folderName?: string;
+  readOnly: boolean;
 }
 
 const DEFAULT_OUTPUT = path.resolve(__dirname, "..", "..", "dist", "scanner", "live-documentation-scanner.html");
 
 function parseArgs(args: string[]): CliOptions {
-  const options: CliOptions = { help: false };
+  const options: CliOptions = { help: false, readOnly: false };
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === "--help" || arg === "-h") {
@@ -39,6 +41,8 @@ function parseArgs(args: string[]): CliOptions {
       options.embedFile = optionValue(args, ++i, arg);
     } else if (arg === "--name") {
       options.folderName = optionValue(args, ++i, arg);
+    } else if (arg === "--read-only") {
+      options.readOnly = true;
     } else {
       throw new UsageError(`${arg} is not a recognized option.`);
     }
@@ -55,6 +59,7 @@ function usage(): string {
     "Options:",
     "  -o, --output <file>   Where to write the HTML file (default: dist/scanner/live-documentation-scanner.html).",
     "  --embed <file.fpk>    Embed a verified stored-form scan (.fpk) so the HTML opens directly in the Explorer.",
+    "  --read-only           Omit the scan worker and WASM grammars for a lightweight read-only share HTML (~2.3 MB; requires --embed).",
     "  --name <folderName>   Display name for the embedded scan (defaults to the .fpk file name).",
     "  -h, --help            Print this help."
   ].join("\n");
@@ -73,9 +78,13 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (options.readOnly && !options.embedFile) {
+    throw new UsageError("--read-only requires --embed <file.fpk>.");
+  }
+
   const outputFile = options.outputFile ? typedPath(options.outputFile) : DEFAULT_OUTPUT;
 
-  let embedScan: { bytes: Uint8Array; meta: { folderName: string; scanner: string; source: "saved" } } | undefined;
+  let embedScan: { bytes: Uint8Array; meta: { folderName: string; scanner: string; source: "saved"; readOnly?: boolean } } | undefined;
   let embeddedFileCount: number | undefined;
 
   if (options.embedFile) {
@@ -98,7 +107,8 @@ async function main(): Promise<void> {
       meta: {
         folderName: options.folderName ?? defaultName,
         scanner: verified.value.head.scanner,
-        source: "saved"
+        source: "saved",
+        ...(options.readOnly ? { readOnly: true } : {})
       }
     };
   }
@@ -106,11 +116,14 @@ async function main(): Promise<void> {
   const result = await buildScannerHtml({
     outputFile,
     embedScan,
+    readOnly: options.readOnly,
     logger: console
   });
 
   const embeddedNote =
-    embeddedFileCount !== undefined ? ` · embedded ${embeddedFileCount.toLocaleString("en-US")} files` : " · blank scanner";
+    embeddedFileCount !== undefined
+      ? ` · ${options.readOnly ? "read-only share, " : ""}embedded ${embeddedFileCount.toLocaleString("en-US")} files`
+      : " · blank scanner";
   console.log(
     `Done: ${result.outputFile} (${formatSize(result.sizeBytes)}, ${result.grammarCount} grammars${embeddedNote})`
   );

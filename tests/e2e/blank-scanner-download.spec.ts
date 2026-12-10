@@ -149,7 +149,7 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
     }
   });
 
-  test("the sidebar Blank Copy bar works from a direct Local Map link and opens the scanner tab cleanly", async ({ page, context }) => {
+  test("the sidebar Blank Copy bar works from a direct Local Map link and navigates cleanly to the scanner in the same tab", async ({ page }) => {
     await page.goto("/?view=local&mode=2d&node=packages/explorer/src/client/errors.ts");
     await started(page);
 
@@ -164,21 +164,22 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
     const html = await readDownloadText(download);
     assertValidBlankScannerHtml(html);
 
-    const [scannerTab] = await Promise.all([
-      context.waitForEvent("page"),
-      sidebarBar.locator("#sidebar-open-scanner").click()
-    ]);
-    const tabErrors: string[] = [];
-    scannerTab.on("console", (msg) => { if (msg.type() === "error") tabErrors.push(`console:${msg.text()}`); });
-    scannerTab.on("pageerror", (err) => tabErrors.push(`pageerror:${err.message}`));
+    const navErrors: string[] = [];
+    page.on("console", (msg) => { if (msg.type() === "error") navErrors.push(`console:${msg.text()}`); });
+    page.on("pageerror", (err) => navErrors.push(`pageerror:${err.message}`));
 
-    await scannerTab.waitForLoadState("domcontentloaded");
-    await expect(scannerTab.locator("#scanner-shell")).toBeVisible({ timeout: 15_000 });
+    await sidebarBar.locator("#sidebar-open-scanner").click();
+    await expect(page.locator("#scanner-trust-statement")).toBeVisible({ timeout: 15_000 });
     expect(
-      await scannerTab.evaluate(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state)
+      await page.evaluate(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state)
     ).toBe("welcome");
-    expect(tabErrors, "hosted scanner tab errors").toEqual([]);
-    await scannerTab.close();
+    await expect(page.locator("#scanner-back-to-hosted")).toBeVisible();
+    expect(navErrors, "hosted scanner navigation errors").toEqual([]);
+
+    // Stepping back returns cleanly to the hosted Explorer in the same tab.
+    await page.locator("#scanner-back-to-hosted").click();
+    await started(page);
+    await expect(page.locator("#hosted-blank-copy-bar")).toBeVisible();
   });
 
   test("omits Blank Copy controls on sample bundles without blankScannerHref and rejects hostile URLs", async ({ page }) => {

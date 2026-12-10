@@ -1,6 +1,6 @@
 # Explorer Shell, State, Search, and Bundle
 
-_Current as of 2026-12-07. Canonical specification for the Explorer's application shell: bootstrap, URL and browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.mdmd.md), [3D Local Map](explorer-3d-local-map.mdmd.md), [World Map](world-map.mdmd.md), and [Change over Time](change-over-time.mdmd.md). Visual and interaction rules live in [the Design System](../layer-2/design-system/design-system.mdmd.md)._
+_Current as of 2026-12-10. Canonical specification for the Explorer's application shell: bootstrap, URL and View Code sharing, browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.mdmd.md), [3D Local Map](explorer-3d-local-map.mdmd.md), [World Map](world-map.mdmd.md), and [Change over Time](change-over-time.mdmd.md). Visual and interaction rules live in [the Design System](../layer-2/design-system/design-system.mdmd.md)._
 
 ## 1. Views, Navigation, and Bootstrap
 
@@ -23,7 +23,7 @@ The Explorer renders three peer views inside `#main` (`packages/explorer/src/sha
 
 ### Viewer-local storage (`persistence/local-storage.ts`)
 Stored inside guarded `try/catch` blocks so blocked storage degrades cleanly to defaults:
-- `live-docs-explorer:ui:v2`: Display filters and Tuning levers that differ from shipped defaults, plus viewer-only preferences (`palette`, `marbles`, `frame`, 2D `reads` mirror preference).
+- `live-docs-explorer:ui:v2`: Display filters, scene-wide `showDescriptions`, and Tuning levers that differ from shipped defaults, plus viewer-only preferences (`palette`, `marbles`, `frame`, 2D `reads` mirror preference).
 - `live-docs-explorer:nav:v1`: active view, 2D/3D perspective, 3D and 2D layout mode, subject, opened directories, evidence reader target, discovery target, and reading choices.
 - `live-docs.world.theme`: World Map sky (`"light"` or `"dark"`, synced to `html[data-world-sky]`).
 - `<board key>.positions`: manual piece coordinates on the World Map.
@@ -50,8 +50,16 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `x` | Path destination (`{ n, s? }` or `{ d }`, starting from the newest pin) |
 | `a` | Knowledge Center `"Reachable from"` target |
 | `h`, `b` | Historical commit SHA (`h`) and author-display toggle (`b`) |
-| `u` | Deliberate card reading-disclosure choices (open/folded descriptions) |
+| `u` | Deliberate card reading-disclosure overrides (open/folded descriptions) |
+| `D` | Scene-wide inline descriptions toggle (`false` when folded globally; omitted when shown by default) |
+| `wm` | World Map state: pinned target (`p`), `Built on` layer (`u`), and Structure/Flow board layout (`l`) |
 | `l` | Tuning layout settings overrides |
+
+**Context-aware Share popover, portable View Code (`ld:<compressed>`), and host-safe URLs (`persistence/view-code.ts`, `panels/share-popover.ts`, added 2026-12-10):**
+- One quiet **Share view** icon button (`#share-view-btn`) at the right end of `#search-bar` opens the Share popover across World Map, Local Map, and Knowledge Center.
+- On hosted HTTP(S) web origins (`isShareableWebSurface`), the popover offers **Share link** (full `?s=` URL), **View code** (`ld:<compressed>`, reusing the exact `?s=` payload), and **Open shared view** (paste either a `ld:...` code or a `?s=`/`#s=` URL).
+- On standalone read-only HTML exports (`data-read-only-share="true"`), `file://` opens, `blob:` URLs, SharePoint `/_layouts/` viewers, and in-page scans, **Share link is omitted completely** so the UI never offers a broken link; the popover leads directly with **Copy view code** and **Open shared view**.
+- URL readers (`readUrlState`, `parseNavigation`) fall back passively to `#s=` when `?s=` is absent, and URL writers (`writeUrlState`, `updateUrlState`) preserve every foreign query parameter (`?data=`, `?csf=1&web=1&e=...`) while updating only Explorer-owned keys. Pasting a `ld:...` code or `?s=`/`#s=` URL into the top search bar (`Ctrl+P`) also surfaces a direct `"Open shared view"` action row.
 
 **Viewer isolation (`persistence/own-settings.ts`):**
 Opening a shared link — or traversing Back/Forward into one — displays the link's filters and layout settings **without writing them into `localStorage`**. Subsequent clicks on a single control save only that viewer change into `own-settings`, keeping the recipient's personal defaults intact (verified by `tests/e2e/link-settings-not-saved.spec.ts`). Palette, Marbles, Frame, Mirror, and World Map theme/positions never travel in links.
@@ -102,8 +110,8 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, a
 
 ## 6. Bundle Delivery and Content Security Policy
 
-- **Multi-file static site (`shared/staticBuilder.ts`, `shared/staticExplorerData.ts`):** `live-docs:visualize` writes `index.html`, `explorer-data.json`, `static/{index.js,styles.css}`, optional history payloads, and a blank `live-documentation-scanner.html`. Served over HTTP; opening `index.html` over `file://` triggers a clear one-sentence `role="alert"` refusal (`errors.ts`).
-- **Single-file scanner / portable HTML (`shared/scannerBuilder.ts`, `client/scanner-entry.ts`, `client/scanner-ui.ts`, `client/scan-worker.ts`):** embeds the Explorer, host-neutral `FileHost` engine, and nine tree-sitter grammars into one HTML file that runs directly from `file://` with zero server (see [Engine and Hosts](engine-and-hosts.mdmd.md)).
+- **Multi-file static site (`shared/staticBuilder.ts`, `shared/staticExplorerData.ts`):** `live-docs:visualize` writes `index.html`, `explorer-data.json`, `static/{index.js,styles.css}`, optional history payloads, and a blank `live-documentation-scanner.html`. Served over HTTP; opening `index.html` over `file://` triggers a clear one-sentence `role="alert"` refusal (`errors.ts`). Hosted Blank Copy controls navigate to the scanner in the same tab (with `Back to Explorer` return) while keeping one-click `.html` download intact.
+- **Single-file scanner, multi-folder World Map & Dual `Save Copy` (`shared/scannerBuilder.ts`, `client/scanner-entry.ts`, `client/scanner-ui.ts`, `client/stored-scan.ts`, `client/scan-worker.ts`):** embeds the Explorer, host-neutral `FileHost` engine, and nine tree-sitter grammars into one Portable Workbench HTML file that runs directly from `file://` with zero server (see [Engine and Hosts](engine-and-hosts.mdmd.md)). Supports same-tab `+ Add Folder` scanning that merges scans into one canonical `.fpk` (linking cross-folder openings via `estateGraph.ts`) and synthesizes a live World Map board, plus dual `Save Copy` output: **Lightweight Share (.html)** (read-only snapshot stripping the scan worker and 9 WASM grammars, cutting ~3.5 MB while preserving the exact SHA-256 CSP hash, also available via `build-scanner --read-only` / `visualize --single-file --read-only`) alongside **Portable Workbench (.html)**, **Blank Copy (.html)**, and **Stored Scan (.fpk)**.
 - **Strict CSP (`shared/template.html`):** `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`. No inline event handlers; `?data=` and history URLs must be same-origin; enforced across every bundle by `tests/e2e/no-network.spec.ts`.
 
 ## 7. Key Shell Modules
@@ -111,4 +119,4 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, a
 - **Bootstrap & Core:** `client/index.ts`, `client/types.ts`, `client/dom.ts`, `client/errors.ts`, `client/announce.ts`, `client/palette.ts`, `client/layout-presets.ts`, `client/graph-helpers.ts`, `client/pathfind.ts`, `client/bootstrap/{index,landing,entry-heuristics}.ts`.
 - **Copy-paste (`Ctrl+C` without selecting):** `client/copy/{subject,keyboard,clipboard}.ts`.
 - **Search & Reader:** `client/search/{graph-search,search-field,search-bar,path-hops}.ts`, `client/detailPanel.ts`, `client/reader-links.ts`, `client/reader-sections.ts`, `client/markdown.ts`, `client/reading-state.ts`.
-- **Panels & Persistence:** `client/panels/{sources-facts,sources-view,tuning,tuning-changes,tuning-levers,tuning-reset,frame,frame-crumbs,pin-tray,item-menu,icon-button,spatial-legend,stats-line}.ts`, `client/persistence/{compressed-url-state,local-storage,own-settings,place,history,navigation,url-state}.ts`, `client/download.ts`.
+- **Panels & Persistence:** `client/panels/{sources-facts,sources-view,share-popover,tuning,tuning-changes,tuning-levers,tuning-reset,frame,frame-crumbs,pin-tray,item-menu,icon-button,spatial-legend,stats-line}.ts`, `client/persistence/{compressed-url-state,view-code,local-storage,own-settings,place,history,navigation,url-state}.ts`, `client/download.ts`.

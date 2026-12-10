@@ -22,11 +22,10 @@
  * @module
  */
 
-import { ASSEMBLY_REFERENCE_REASON } from "./adapters/dotnetProjects";
 import { doorLandedOn, symbolDoors } from "./board";
 import { symbolName } from "./document";
-import { type DocLocation, type GraphEdge, type GraphFile, graphFilesByPath, type LiveDocGraph } from "./graph";
-import { ADDRESS_KIND, DATABASE_OBJECT_KIND, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
+import { type DocLocation, type GraphEdge, graphFilesByPath, type LiveDocGraph } from "./graph";
+import { ADDRESS_KIND, ASSEMBLY_REFERENCE_REASON, DATABASE_OBJECT_KIND, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
 
 // ============================================================================
 // The model
@@ -60,12 +59,131 @@ export interface EstateGraph extends LiveDocGraph {
 }
 
 /** Something a scan publishes that another scan's edge may land on. */
-interface Target {
+export interface CrossScanTarget {
   scan: number;
   file: string;
   name: string;
   kind: string;
   slug?: string;
+}
+
+/** Minimal file shape needed to index cross-scan doors and projects (satisfied by both `GraphFile` and `StoredFile`). */
+export interface CrossScanFileLike {
+  codePath: string;
+  symbols: ReadonlyArray<{
+    name: string;
+    slug?: string;
+    kind: string;
+    openings?: Array<{ name: string; kind: string }>;
+    contracts?: Array<{ name: string; kind: string }>;
+  }>;
+  leftUnlinked?: ReadonlyArray<{ reason: string; names: readonly string[] }>;
+}
+
+/** Minimal dependency shape matched across scans (satisfied by both `GraphEdge` and `StoredDependency`). */
+export interface CrossScanDependencyLike {
+  label: string;
+  basis?: "contract" | "configuration";
+  opening?: string;
+  to?: string;
+  toSymbol?: string;
+  /** True when the dependency already carries a link target (including a dangling link outside this scan). */
+  isLinked: boolean;
+}
+
+/** Indexed doors and projects published across a collection of scans. */
+export interface CrossScanIndex {
+  doors: CrossScanTarget[];
+  projects: CrossScanTarget[];
+}
+
+/** Indexes every door and .NET project symbol published by `files` so cross-scan edges can be matched in one pass. */
+export function indexCrossScanTargets(files: Iterable<CrossScanFileLike>, scanOf: ReadonlyMap<string, number>): CrossScanIndex {
+  const doors: CrossScanTarget[] = [];
+  const projects: CrossScanTarget[] = [];
+  for (const file of files) {
+    const scan = scanOf.get(file.codePath)!;
+    for (const symbol of file.symbols) {
+      const slug = symbol.slug ? { slug: symbol.slug } : {};
+      for (const door of symbolDoors(symbol)) {
+        doors.push({ scan, file: file.codePath, name: door.name, kind: door.kind, ...slug });
+      }
+      if (PROJECT_KINDS.has(symbol.kind)) {
+        projects.push({ scan, file: file.codePath, name: symbolName(symbol), kind: symbol.kind, ...slug });
+      }
+    }
+  }
+  return { doors, projects };
+}
+
+/**
+ * The doors or projects of other scans a cross-scan dependency may land on, by the name it carries; and, where the
+ * readers' rule of one creator leaves it joined to none, the doors or projects it was not joined to (`several`).
+ */
+export function matchCrossScanTargets(
+  dep: CrossScanDependencyLike,
+  file: CrossScanFileLike,
+  scan: number,
+  dotnetProject: boolean,
+  filesByPath: ReadonlyMap<string, CrossScanFileLike>,
+  index: CrossScanIndex
+): { targets: CrossScanTarget[]; several: CrossScanTarget[] } {
+  const none = { targets: [], several: [] };
+  if (dep.basis === undefined) {
+    if (!dotnetProject || dep.isLinked) {
+      return none;
+    }
+    // A project or assembly a .NET project file names by name (a project reference whose file is not in its scan, an
+    // assembly reference no project of its scan builds) keeps the readers' rule of one creator: joined across scans
+    // only when no project of its own scan builds that name (neither published by a project symbol nor already noted
+    // in this file's own `Left Unlinked` under `ASSEMBLY_REFERENCE_REASON`, as a conditional `AssemblyName` is) and
+    // exactly one project file of the other scans does; said in `unjoined` when several of the other scans do.
+    const label = dep.label.toLowerCase();
+    const matchesProject = (project: CrossScanTarget): boolean => project.name.toLowerCase() === label || stem(project.file).toLowerCase() === label;
+    if (index.projects.some((project) => project.scan === scan && matchesProject(project))) {
+      return none;
+    }
+    const flaggedInOwnScan = (file.leftUnlinked ?? []).some((group) => group.reason === ASSEMBLY_REFERENCE_REASON
+      && group.names.some((name) => {
+        const lower = name.toLowerCase();
+        return lower === label || lower.startsWith(`${label} (`);
+      }));
+    if (flaggedInOwnScan) {
+      return none;
+    }
+    const named = index.projects.filter((project) => project.scan !== scan && matchesProject(project));
+    return new Set(named.map((project) => project.file)).size <= 1 ? { targets: named, several: [] } : { targets: [], several: named };
+  }
+  const landed = dep.to === undefined ? undefined : doorOf(filesByPath.get(dep.to), dep.toSymbol, dep.label);
+  const name = dep.to === undefined ? dep.label : landed?.name;
+  if (name === undefined) {
+    return none;
+  }
+  if (dep.basis === "configuration") {
+    return { targets: index.doors.filter((door) => door.scan !== scan && door.kind === ADDRESS_KIND && door.name === name), several: [] };
+  }
+  // Like to like: a name kept without a link lands only on doors of the kind its line says, a linked one only on doors
+  // of its own door's kind, and a kept line of the old form, which says no kind, on a route or a database object as
+  // before (the third milestone of `Probes/service-proxies/README.md`, 2026-12-04: before, `{namespace}name` was read as
+  // a route of three segments). A route lands on every server of it, as within a scan. A service contract and a database
+  // object keep the readers' rule of one creator (root's ruling of 2026-12-04, which the census builder's review found
+  // the join did not keep): joined where exactly one file of the other scans declares or creates it, else to none, and
+  // the files it was not joined to are kept to be said (`EstateGraph.unjoined`). A name a scan joined at home stays
+  // there: another scan's creator of it would make two, and the rule joins none of two.
+  const kind = dep.to === undefined ? dep.opening : landed?.kind;
+  const allowed = kind === undefined ? new Set([ROUTE_KIND, ...SQL_OBJECT_KINDS]) : doorKindsOf(SQL_OBJECT_KINDS.has(kind) && dep.to !== undefined ? DATABASE_OBJECT_KIND : kind);
+  const elsewhere = index.doors.filter((door) => door.scan !== scan && allowed.has(door.kind));
+  const routesToo = dep.to === undefined || !BROWSER_SCRIPT.test(file.codePath);
+  const route = parseRouteSymbol(name);
+  const routes = routesToo && allowed.has(ROUTE_KIND) ? elsewhere.filter((door) => door.kind === ROUTE_KIND && routesMatch(route, parseRouteSymbol(door.name))) : [];
+  const object = sqlObjectName(name);
+  const created = kind === SERVICE_CONTRACT_KIND
+    ? elsewhere.filter((door) => door.name === name)
+    : elsewhere.filter((door) => SQL_OBJECT_KINDS.has(door.kind) && sqlNameMatches(object, sqlObjectName(door.name)));
+  if (dep.to !== undefined || new Set(created.map((door) => door.file)).size <= 1) {
+    return { targets: [...routes, ...(dep.to === undefined ? created : [])], several: [] };
+  }
+  return { targets: routes, several: created };
 }
 
 // ============================================================================
@@ -115,48 +233,56 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): E
     }
   }
 
-  const doors: Target[] = [];
-  const projects: Target[] = [];
-  for (const file of Object.values(files)) {
-    const scan = scanOf.get(file.codePath)!;
-    for (const symbol of file.symbols) {
-      const slug = symbol.slug ? { slug: symbol.slug } : {};
-      for (const door of symbolDoors(symbol)) {
-        doors.push({ scan, file: file.codePath, name: door.name, kind: door.kind, ...slug });
-      }
-      if (PROJECT_KINDS.has(symbol.kind)) {
-        projects.push({ scan, file: file.codePath, name: symbolName(symbol), kind: symbol.kind, ...slug });
-      }
-    }
-  }
+  const fileList = Object.values(files);
+  const filesByPath = new Map<string, CrossScanFileLike>(fileList.map((file) => [file.codePath, file]));
+  const crossIndex = indexCrossScanTargets(fileList, scanOf);
 
   const unjoined: EstateUnjoined[] = [];
-  for (const file of Object.values(files)) {
+  for (const file of fileList) {
     const scan = scanOf.get(file.codePath)!;
     // Only .NET project manifests (`library`, `program`, `web`) resolve bare project/assembly names against `.NET`
     // projects in other scans; package manifests of other ecosystems (`package.json`, `Cargo.toml`, `pyproject.toml`)
     // never link across ecosystems to a `.csproj`.
     const dotnetProject = file.symbols.some((symbol) => PROJECT_KINDS.has(symbol.kind));
-    const landed = new Set(file.edges.map((edge) => `${edge.to ?? ""}\u0000${edge.toSymbol ?? ""}`));
+    const landed = new Set(file.edges.map((edge) => `${edge.to ?? ""}\u0000${edge.toSymbol ?? ""}\u0000${edge.label}`));
     const additions: GraphEdge[] = [];
     for (const edge of file.edges) {
-      const { targets, several } = targetsOf(edge, file, scan, dotnetProject, files, doors, projects);
+      if (edge.kind !== "import" && edge.kind !== "re-export") continue;
+      const { targets, several } = matchCrossScanTargets(
+        {
+          label: edge.label,
+          basis: edge.basis,
+          opening: edge.opening,
+          to: edge.to,
+          toSymbol: edge.toSymbol,
+          isLinked: edge.to !== undefined || edge.link !== undefined
+        },
+        file,
+        scan,
+        dotnetProject,
+        filesByPath,
+        crossIndex
+      );
       if (several.length > 0) {
         unjoined.push({ file: file.codePath, label: edge.label, ...(edge.opening ? { opening: edge.opening } : {}), candidates: [...new Set(several.map((door) => door.file))].sort(compare) });
       }
+      // Snapshot before mutating `edge` so a `toSymbol` written on target[0] (or on a home-linked route) never leaks
+      // onto subsequent targets that have no symbol slug.
+      const baseEdge: GraphEdge = { ...edge };
+      delete baseEdge.to;
+      delete baseEdge.toSymbol;
       for (const target of targets) {
-        const key = `${target.file}\u0000${target.slug ?? ""}`;
+        const key = `${target.file}\u0000${target.slug ?? ""}\u0000${edge.label}`;
         if (landed.has(key)) {
           continue;
         }
         landed.add(key);
         if (edge.to === undefined) {
           edge.to = target.file;
-          if (target.slug) {
-            edge.toSymbol = target.slug;
-          }
+          if (target.slug !== undefined) edge.toSymbol = target.slug;
+          else delete edge.toSymbol;
         } else {
-          additions.push({ ...edge, to: target.file, ...(target.slug ? { toSymbol: target.slug } : {}) });
+          additions.push({ ...baseEdge, to: target.file, ...(target.slug !== undefined ? { toSymbol: target.slug } : {}) });
         }
       }
     }
@@ -182,74 +308,8 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): E
   return { root: location.root, baseLayer: location.baseLayer, extension: location.extension, files: sorted, ...(unjoined.length > 0 ? { unjoined } : {}) };
 }
 
-/**
- * The doors or projects of other scans an edge may land on, by the name the edge carries; and, where the readers' rule
- * of one creator leaves the edge joined to none, the doors it was not joined to (`several`).
- */
-function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, dotnetProject: boolean, files: Record<string, GraphFile>, doors: Target[], projects: Target[]): { targets: Target[]; several: Target[] } {
-  const none = { targets: [], several: [] };
-  if (edge.kind !== "import" && edge.kind !== "re-export") {
-    return none;
-  }
-  if (edge.basis === undefined) {
-    if (!dotnetProject || edge.to !== undefined || edge.link !== undefined) {
-      return none;
-    }
-    // A project or assembly a .NET project file names by name (a project reference whose file is not in its scan, an
-    // assembly reference no project of its scan builds) keeps the readers' rule of one creator: joined across scans
-    // only when no project of its own scan builds that name (neither published by a project symbol nor already noted
-    // in this file's own `Left Unlinked` under `ASSEMBLY_REFERENCE_REASON`, as a conditional `AssemblyName` is) and
-    // exactly one project file of the other scans does; said in `unjoined` when several of the other scans do.
-    const label = edge.label.toLowerCase();
-    const matchesProject = (project: Target): boolean => project.name.toLowerCase() === label || stem(project.file).toLowerCase() === label;
-    if (projects.some((project) => project.scan === scan && matchesProject(project))) {
-      return none;
-    }
-    const flaggedInOwnScan = (file.leftUnlinked ?? []).some((group) => group.reason === ASSEMBLY_REFERENCE_REASON
-      && group.names.some((name) => {
-        const lower = name.toLowerCase();
-        return lower === label || lower.startsWith(`${label} (`);
-      }));
-    if (flaggedInOwnScan) {
-      return none;
-    }
-    const named = projects.filter((project) => project.scan !== scan && matchesProject(project));
-    return new Set(named.map((project) => project.file)).size <= 1 ? { targets: named, several: [] } : { targets: [], several: named };
-  }
-  const landed = edge.to === undefined ? undefined : doorOf(files[edge.to], edge.toSymbol, edge.label);
-  const name = edge.to === undefined ? edge.label : landed?.name;
-  if (name === undefined) {
-    return none;
-  }
-  if (edge.basis === "configuration") {
-    return { targets: doors.filter((door) => door.scan !== scan && door.kind === ADDRESS_KIND && door.name === name), several: [] };
-  }
-  // Like to like: a name kept without a link lands only on doors of the kind its line says, a linked one only on doors
-  // of its own door's kind, and a kept line of the old form, which says no kind, on a route or a database object as
-  // before (the third milestone of `Probes/service-proxies/README.md`, 2026-12-04: before, `{namespace}name` was read as
-  // a route of three segments). A route lands on every server of it, as within a scan. A service contract and a database
-  // object keep the readers' rule of one creator (root's ruling of 2026-12-04, which the census builder's review found
-  // the join did not keep): joined where exactly one file of the other scans declares or creates it, else to none, and
-  // the files it was not joined to are kept to be said (`EstateGraph.unjoined`). A name a scan joined at home stays
-  // there: another scan's creator of it would make two, and the rule joins none of two.
-  const kind = edge.to === undefined ? edge.opening : landed?.kind;
-  const allowed = kind === undefined ? new Set([ROUTE_KIND, ...SQL_OBJECT_KINDS]) : doorKindsOf(SQL_OBJECT_KINDS.has(kind) && edge.to !== undefined ? DATABASE_OBJECT_KIND : kind);
-  const elsewhere = doors.filter((door) => door.scan !== scan && allowed.has(door.kind));
-  const routesToo = edge.to === undefined || !BROWSER_SCRIPT.test(file.codePath);
-  const route = parseRouteSymbol(name);
-  const routes = routesToo && allowed.has(ROUTE_KIND) ? elsewhere.filter((door) => door.kind === ROUTE_KIND && routesMatch(route, parseRouteSymbol(door.name))) : [];
-  const object = sqlObjectName(name);
-  const created = kind === SERVICE_CONTRACT_KIND
-    ? elsewhere.filter((door) => door.name === name)
-    : elsewhere.filter((door) => SQL_OBJECT_KINDS.has(door.kind) && sqlNameMatches(object, sqlObjectName(door.name)));
-  if (edge.to !== undefined || new Set(created.map((door) => door.file)).size <= 1) {
-    return { targets: [...routes, ...(edge.to === undefined ? created : [])], several: [] };
-  }
-  return { targets: routes, several: created };
-}
-
 /** The door a linked edge lands on, its name and kind, from the target's symbol and the line's label ({@link doorLandedOn}). */
-function doorOf(target: GraphFile | undefined, slug: string | undefined, label: string): { name: string; kind: string } | undefined {
+function doorOf(target: CrossScanFileLike | undefined, slug: string | undefined, label: string): { name: string; kind: string } | undefined {
   if (!target || slug === undefined) {
     return undefined;
   }

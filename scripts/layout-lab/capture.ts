@@ -732,7 +732,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
           const heldEl = fileNameEl.querySelector<HTMLElement>(".local-file-name-held");
           const actionsEl = title.querySelector<HTMLElement>(":scope > .local-card-actions");
           const moreEl = card.querySelector<HTMLElement>(".local-file-more");
-          const keptCount = actionsEl ? [...actionsEl.children].filter(control => !control.classList.contains("local-file-read")).length : 0;
+          const keptCount = actionsEl ? actionsEl.children.length : 0;
           const moreW = moreEl?.offsetWidth ?? 0, moreH = moreEl?.offsetHeight ?? 0;
           const actionsW = keptCount * moreW + Math.max(0, keptCount - 1) * (actionsEl ? px(getComputedStyle(actionsEl).columnGap) : 0);
           const slotLines = parseFloat(cardStyle.getPropertyValue("--slot-lines")) || 2;
@@ -770,7 +770,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
             line: parseFloat(cardStyle.getPropertyValue("--title-line")) || 15,
             nameFont,
             nameWidths,
-            hasPurposeEl: purposeEl !== null,
+            hasPurposeEl: purposeEl !== null && purposeEl.dataset.readingOpen !== "false",
             keptAsked: !!keptEl?.textContent && purposeEl?.dataset.readingOpen !== "false",
             ...(internalsHead ? { internalsHead } : null),
             ...(revealWidth !== undefined ? { revealWidth } : null)

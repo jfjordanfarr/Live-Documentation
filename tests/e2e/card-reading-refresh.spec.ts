@@ -29,10 +29,14 @@ const at = async (control: Locator) => {
 };
 const short = (rows: Locator) => rows.evaluateAll(elements => elements.map(element => element.classList.contains("local-row-short")));
 
-async function press(page: Page, button: Locator): Promise<void> {
-  await button.focus();
+async function chooseDescriptionAction(page: Page, moreButton: Locator, label: "Hide description" | "Show description"): Promise<void> {
+  await moreButton.focus();
   await page.keyboard.press("Enter");
-  await expect(button).toBeFocused();
+  const item = page.getByRole("menu").getByRole("menuitem", { name: label, exact: true });
+  await expect(item).toBeVisible();
+  await item.focus();
+  await page.keyboard.press("Enter");
+  await expect(moreButton).toBeFocused();
 }
 
 /**
@@ -42,11 +46,10 @@ async function press(page: Page, button: Locator): Promise<void> {
  */
 test("normal-default text choices preserve the completed search, DOM, row order and keyboard focus, and fold rows short with the acted-on control held still", async ({ page }) => {
   const pinSet = { entries: [{ nodeId: readingState, symbol: "*" }] };
-  // The card's Read control and its descriptions are the reading look's; the default arrival ends in the connections
-  // look, where neither is drawn. The text choices are the subject, so the picture stays at reading size.
+  // Descriptions are the reading look's; the default arrival ends in the connections look, so keep the picture at reading size.
   await arriveAtReadingSize(page, true);
   await page.goto(url({ selectedNodeId: readingState, pinSet }));
-  const subject = card(page, readingState), book = subject.locator(".local-file-read");
+  const subject = card(page, readingState), more = subject.locator(".local-file-more");
   const row = subject.locator('.symbol-row[data-symbol="descriptionIsOpen"]');
   const prose = subject.locator(".local-reading-slot:has(.local-reading-prose:not(:empty))");
   await subject.waitFor();
@@ -70,27 +73,22 @@ test("normal-default text choices preserve the completed search, DOM, row order 
   };
 
   // Focus may legitimately frame its control. Measure the reading action after that independent movement finishes.
-  await book.focus();
+  await more.focus();
   await localMapStill(page);
-  const beforeFold = await at(book);
+  const beforeFold = await at(more);
   expect(await short(rows), "every description shown").not.toContain(true);
-  await page.keyboard.press("Enter");
-  await expect(book).toBeFocused();
+  await chooseDescriptionAction(page, more, "Hide description");
   await expect(prose.filter({ visible: true })).toHaveCount(0);
-  await expect(book).toHaveAttribute("aria-pressed", "false");
-  await expect(book).toHaveAttribute("aria-expanded", "false");
-  await unchanged(book, beforeFold);
+  await unchanged(more, beforeFold);
   expect(await short(rows), "every row folded short").not.toContain(false);
-  const symbolBook = row.locator(".local-symbol-read");
-  await symbolBook.focus();
+  const symbolMore = row.locator(".local-symbol-more");
+  await symbolMore.focus();
   await localMapStill(page);
-  const beforeOne = await at(symbolBook);
-  await page.keyboard.press("Enter");
-  await expect(symbolBook).toBeFocused();
+  const beforeOne = await at(symbolMore);
+  await chooseDescriptionAction(page, symbolMore, "Show description");
   await expect(prose.filter({ visible: true })).toHaveCount(1);
   await expect(row.locator(".local-reading-slot")).toBeVisible();
-  await expect(row.locator(".local-symbol-read")).toHaveAttribute("aria-expanded", "true");
-  await unchanged(symbolBook, beforeOne);
+  await unchanged(symbolMore, beforeOne);
   await expect(row).not.toHaveClass(/local-row-short/u);
   expect((await short(rows)).filter(Boolean).length, "the other rows stay short").toBe(await rows.count() - 1);
   expect(state(page).reading).toEqual([
@@ -102,15 +100,15 @@ test("normal-default text choices preserve the completed search, DOM, row order 
 test("a reading-only card updates its row emphasis in place as one description folds short and reopens, the row held still", async ({ page }) => {
   await page.goto(url({ reading: [{ nodeId: readingState, open: true }] }));
   const subject = card(page, readingState), row = subject.locator('.symbol-row[data-symbol="descriptionIsOpen"]');
-  const book = row.locator(".local-symbol-read");
+  const more = row.locator(".local-symbol-more");
   await subject.waitFor();
   await localMapStill(page);
   await expect(row).not.toHaveClass(/branch-symbol-muted/u);
-  await book.focus();
+  await more.focus();
   await localMapStill(page);
-  const beforeSearch = await search(page), beforeRow = await at(book), previousRow = await row.elementHandle();
+  const beforeSearch = await search(page), beforeRow = await at(more), previousRow = await row.elementHandle();
   for (const open of [false, true]) {
-    await press(page, book);
+    await chooseDescriptionAction(page, more, open ? "Show description" : "Hide description");
     if (open) await expect(row).not.toHaveClass(/branch-symbol-muted/u);
     else await expect(row).toHaveClass(/branch-symbol-muted/u);
     await expect(row.locator(".local-reading-slot"))[open ? "toBeVisible" : "toBeHidden"]();
@@ -119,7 +117,7 @@ test("a reading-only card updates its row emphasis in place as one description f
     expect(await search(page)).toEqual(beforeSearch);
     if (open) await expect(row).not.toHaveClass(/local-row-short/u);
     else await expect(row).toHaveClass(/local-row-short/u);
-    const now = await at(book);
+    const now = await at(more);
     expect(Math.abs(now.x - beforeRow.x) + Math.abs(now.y - beforeRow.y), "the acted-on row held still").toBeLessThan(0.5);
     expect(state(page).pinSet.entries).toEqual([]);
   }
@@ -127,10 +125,9 @@ test("a reading-only card updates its row emphasis in place as one description f
 
 test("a compact neighbor folds short in place, while reading still renders new retention controls and disclosed rows", async ({ page }) => {
   const pinSet = { entries: [{ nodeId: payment, symbol: "*" }] };
-  // As above: the Read control pressed here is drawn at reading size only.
   await arriveAtReadingSize(page, true);
   await page.goto(url({ selectedNodeId: payment, pinSet }, true));
-  const subject = card(page, context), book = subject.locator(".local-file-read");
+  const subject = card(page, context), more = subject.locator(".local-file-more");
   const shownRows = () => subject.locator(".symbol-row:not(.branch-symbol-hidden):not(.symbol-collapsed)");
   await subject.waitFor();
   await localMapStill(page);
@@ -138,31 +135,31 @@ test("a compact neighbor folds short in place, while reading still renders new r
   await localMapStill(page);
   await expect(shownRows()).toHaveCount(1);
   await expect(subject.locator(".local-file-close")).toHaveCount(0);
-  await book.focus();
+  await more.focus();
   await localMapStill(page);
-  const beforeSearch = await search(page), beforeBook = await at(book), beforeDOM = await identities(page);
+  const beforeSearch = await search(page), beforeMore = await at(more), beforeDOM = await identities(page);
   const previousCard = await subject.elementHandle();
-  await press(page, book);
+  await chooseDescriptionAction(page, more, "Hide description");
   await expect(subject.locator(".local-reading-slot:visible")).toHaveCount(0);
   expect(await search(page)).toEqual(beforeSearch);
   await localMapStill(page);
   expect(await search(page)).toEqual(beforeSearch);
   expect(await short(shownRows()), "its row folded short").toEqual([true]);
-  const now = await at(book);
-  expect(Math.abs(now.x - beforeBook.x) + Math.abs(now.y - beforeBook.y), "the acted-on control held still").toBeLessThan(0.5);
+  const now = await at(more);
+  expect(Math.abs(now.x - beforeMore.x) + Math.abs(now.y - beforeMore.y), "the acted-on control held still").toBeLessThan(0.5);
   expect(await beforeDOM.evaluate((before, selector) => {
     const after = [...document.querySelectorAll(selector)];
     return before.length === after.length && before.every((element, index) => element === after[index]);
   }, scene)).toBe(true);
 
   // Keeping the already visible symbol open retains this unpinned neighbor: only its Close control is new.
-  await press(page, subject.locator('.symbol-row[data-symbol="PaymentsContext (class)"] .local-symbol-read'));
+  await chooseDescriptionAction(page, subject.locator('.symbol-row[data-symbol="PaymentsContext (class)"] .local-symbol-more'), "Show description");
   await expect(shownRows()).toHaveCount(1);
   await expect(subject.locator(".local-file-close")).toHaveCount(1);
   expect(await previousCard!.evaluate(element => element.isConnected), "new retained controls rebuild the native card").toBe(false);
   await localMapStill(page);
   const retainedCard = await subject.elementHandle();
-  await press(page, book);
+  await chooseDescriptionAction(page, more, "Show description");
   await expect(shownRows()).toHaveCount(7);
   expect(await retainedCard!.evaluate(element => element.isConnected), "changed row disclosure rebuilds the native card").toBe(false);
   await localMapStill(page);

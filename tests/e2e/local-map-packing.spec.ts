@@ -182,7 +182,7 @@ test("the default packing aligns the three folded Rosetta cards, and a packing c
   await page.locator(".local-placed").waitFor();
   // Compare the same compact presentation across packing choices; the independently expanded reading text has
   // different row offsets, which the wire-length objective legitimately places differently.
-  await page.locator(".local-focus .local-file-read").click();
+  await page.getByRole("button", { name: "Descriptions", exact: true }).click();
   await page.mouse.move(5, 5);
   await localMapSettled(page);
   const read = async () => page.locator(".local-placed").evaluate(element => {

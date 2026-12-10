@@ -49,10 +49,12 @@ import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/s
 import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import {
   hydrateStoredScan,
+  mergeStoredScans,
+  serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
   type EmbeddedScanMeta
 } from "./stored-scan";
-import { checkedBlock, grammarBlockKey, grammarBlockSelector, unpackedBlock } from "./worker-block";
+import { checkedBlock, grammarBlockKey, grammarBlockSelector, SCAN_WORKER_ELEMENT_ID, unpackedBlock } from "./worker-block";
 
 // ============================================================================
 // Public types
@@ -86,8 +88,10 @@ export interface LiveDocsScannerHandle {
   getLastScanMeta: () => EmbeddedScanMeta | null;
   /** Hydrates raw `.fpk` bytes and mounts them directly into the Explorer. */
   openFromFpkBytes: (bytes: Uint8Array, meta?: EmbeddedScanMeta) => Promise<void>;
-  /** Produces a filled self-contained HTML string for the active scan, or `null` when none is loaded. */
+  /** Produces a filled Portable Workbench HTML string for the active scan, or `null` when none is loaded. */
   serializeFilledHtml: () => string | null;
+  /** Produces a lightweight Read-Only Share HTML string (no worker or grammars) for the active scan, or `null` when none is loaded. */
+  serializeReadOnlyShareHtml: () => string | null;
   /** Produces a blank self-contained scanner HTML string with empty scan blocks. */
   serializeBlankHtml: () => string;
 }
@@ -100,6 +104,8 @@ export interface ScannerControllerOptions {
   pristineRoot: HTMLElement;
   /** The scan's worker script, carried in the page and checked against its build (`worker-block.ts`); refused in words otherwise. */
   workerScript: () => Promise<string>;
+  /** True when booted as a lightweight read-only share snapshot without scanning chrome or worker blocks. */
+  readOnly?: boolean;
   /** Callback that mounts the hydrated Explorer bundle and reveals `#sidebar` + `#main`. */
   onOpenExplorer: (payload: OpenExplorerPayload) => void;
   /** Callback that cleanly resets back to a fresh scan session. */
@@ -110,6 +116,8 @@ export interface ScannerControllerOptions {
 export interface ScannerController {
   /** Renders the blank Welcome screen (Trust Moments 1 & 2). */
   showWelcome: (errorMessage?: string) => void;
+  /** Renders an honest refusal view when a lightweight read-only snapshot cannot be opened. */
+  showReadOnlyError: (errorMessage: string) => void;
   /** Renders the Opening Saved Scan screen (Trust Moment 3). */
   showOpeningSavedScan: () => void;
   /** Hydrates `.fpk` bytes (showing Trust Moment 3 while verifying) and opens Explorer. */
@@ -191,6 +199,7 @@ const TRUST_SAVE_COPY =
   "A saved copy holds file paths, symbol names, documentation comments, and links \u2014 never full source code. Everything happens on your machine.";
 const PROVENANCE_SAVED = "Opened from a saved file \u2014 facts verified";
 const PROVENANCE_SCANNED = "Scanned locally";
+const PROVENANCE_READ_ONLY = "Read-only snapshot \u2014 facts verified";
 
 /**
  * GitHub's CC0 Visual Studio `.gitignore` starting list, offered as an opt-in prefill for .NET / Visual Studio
@@ -309,7 +318,9 @@ const ICONS = {
   tick: "M5 12l4 4 10-10",
   code: "M8 7l-5 5 5 5M16 7l5 5-5 5",
   alert: "M12 3L2 20h20L12 3zM12 9v5M12 17h.01",
-  refresh: "M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"
+  refresh: "M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5",
+  share: "M4 13v6h16v-6M12 3v12M8 7l4-4 4 4",
+  arrowLeft: "M19 12H5M11 6l-6 6 6 6"
 } as const;
 
 type IconName = keyof typeof ICONS;
@@ -1188,12 +1199,58 @@ function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[]
 // Controller
 // ============================================================================
 
+function formatApproxSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `~${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `~${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const pristineBaseSizeCache = new WeakMap<HTMLElement, { workbenchBaseBytes: number; shareBaseBytes: number }>();
+
+/**
+ * Estimates the final UTF-8 byte sizes of Lightweight Share HTML vs. Portable Workbench HTML directly from the
+ * pristine DOM root and active `.fpk` payload, caching the immutable base DOM lengths once per `pristineRoot` so
+ * repeat `Save Copy` clicks never re-serialize ~6 MB of DOM.
+ */
+function estimateCopySizes(pristineRoot: HTMLElement, scanBytes: Uint8Array): { shareBytes: number; workbenchBytes: number } {
+  let cached = pristineBaseSizeCache.get(pristineRoot);
+  if (!cached) {
+    const existingDataLen = pristineRoot.querySelector("#live-docs-stored-scan")?.textContent?.length ?? 0;
+    const workerLen = (pristineRoot.querySelector(`#${SCAN_WORKER_ELEMENT_ID}`)?.textContent?.length ?? 0) + 75;
+    let grammarsLen = 0;
+    for (const node of pristineRoot.querySelectorAll("script[data-grammar]")) {
+      grammarsLen += (node.textContent?.length ?? 0) + 75;
+    }
+    const workbenchBaseBytes = Math.max(0, pristineRoot.outerHTML.length - existingDataLen);
+    const shareBaseBytes = Math.max(0, workbenchBaseBytes - workerLen - grammarsLen);
+    cached = { workbenchBaseBytes, shareBaseBytes };
+    pristineBaseSizeCache.set(pristineRoot, cached);
+  }
+  const b64Len = Math.ceil(scanBytes.byteLength / 3) * 4;
+  return {
+    workbenchBytes: Math.max(b64Len, cached.workbenchBaseBytes + b64Len),
+    shareBytes: Math.max(b64Len, cached.shareBaseBytes + b64Len)
+  };
+}
+
+/** True when the user arrived at this hosted scanning page from another same-origin page (e.g. hosted Explorer). */
+function hasSameOriginReferrer(): boolean {
+  if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return false;
+  if (!document.referrer) return false;
+  try {
+    const ref = new URL(document.referrer);
+    return ref.origin === window.location.origin && ref.pathname !== window.location.pathname;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Creates the controller for the single-file browser scanning page, owning the Welcome screen, the one-list Leave-Out
- * editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy modal.
+ * editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy popover.
  */
 export function createScannerController(options: ScannerControllerOptions): ScannerController {
   const { shell, pristineRoot, onOpenExplorer, onNewScan } = options;
+  const isReadOnlyMode = Boolean(options.readOnly);
   const win = window as WindowWithScannerApi;
   const grammars = createPageGrammars(document);
 
@@ -1202,19 +1259,27 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   let lastScanMeta: EmbeddedScanMeta | null = null;
   let activeAdapter: FolderAdapter | null = null;
   let activeSession: LeaveOutSession | null = null;
+  let pendingMergeBase: { bytes: Uint8Array; meta: EmbeddedScanMeta } | null = null;
 
   const setState = (next: ScannerUiState): void => {
     uiState = next;
     handle.state = next;
   };
 
-  // Shared hidden inputs for choosing a folder or opening a saved .fpk scan
+  // Shared hidden inputs for choosing a folder, adding a folder to an active map, or opening a saved .fpk scan
   const folderInput = el("input", {
     id: "scanner-folder-input",
     type: "file",
     webkitdirectory: true,
     class: "scanner-hidden-input",
     "aria-label": "Choose a folder to scan"
+  });
+  const addFolderInput = el("input", {
+    id: "scanner-add-folder-input",
+    type: "file",
+    webkitdirectory: true,
+    class: "scanner-hidden-input",
+    "aria-label": "Add another folder to this map"
   });
   const fpkInput = el("input", {
     id: "scanner-fpk-input",
@@ -1224,18 +1289,34 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     "aria-label": "Open a saved scan file (.fpk)"
   });
 
+  const handleChosenFolderFiles = (chosen: File[], mergeBase: { bytes: Uint8Array; meta: EmbeddedScanMeta } | null): void => {
+    pendingMergeBase = mergeBase;
+    setState("leave-out");
+    const listingUi = mountProgressView(SCAN_WORDS.listing(0));
+    void (async () => {
+      await yieldFrame();
+      const adapter = await createFileListAdapter(chosen, grammars, (listed) => listingUi.update(SCAN_WORDS.listing(listed), null));
+      enterLeaveOut(adapter);
+    })();
+  };
+
   folderInput.addEventListener("change", () => {
     const files = folderInput.files;
     if (files && files.length > 0) {
       const chosen = Array.from(files);
       folderInput.value = "";
-      setState("leave-out");
-      const listingUi = mountProgressView(SCAN_WORDS.listing(0));
-      void (async () => {
-        await yieldFrame();
-        const adapter = await createFileListAdapter(chosen, grammars, (listed) => listingUi.update(SCAN_WORDS.listing(listed), null));
-        enterLeaveOut(adapter);
-      })();
+      handleChosenFolderFiles(chosen, null);
+    }
+  });
+
+  addFolderInput.addEventListener("change", () => {
+    const files = addFolderInput.files;
+    if (files && files.length > 0 && lastScanBytes && lastScanMeta) {
+      const chosen = Array.from(files);
+      addFolderInput.value = "";
+      handleChosenFolderFiles(chosen, { bytes: lastScanBytes, meta: lastScanMeta });
+    } else {
+      addFolderInput.value = "";
     }
   });
 
@@ -1266,12 +1347,40 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     if (typeof win.showDirectoryPicker !== "function") return;
     try {
       const dirHandle = await win.showDirectoryPicker({ mode: "read" });
+      pendingMergeBase = null;
       enterLeaveOut(createDirectoryHandleAdapter(dirHandle, grammars));
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       const message = error instanceof Error ? error.message : String(error);
       showWelcome(`Could not open that folder: ${message}`);
     }
+  }
+
+  async function pickAdditionalFolder(): Promise<void> {
+    if (!lastScanBytes || !lastScanMeta) return;
+    const mergeBase = { bytes: lastScanBytes, meta: lastScanMeta };
+    if (typeof win.showDirectoryPicker === "function") {
+      try {
+        const dirHandle = await win.showDirectoryPicker({ mode: "read" });
+        pendingMergeBase = mergeBase;
+        enterLeaveOut(createDirectoryHandleAdapter(dirHandle, grammars));
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        // Fall through to the directory file input when showDirectoryPicker is blocked.
+      }
+    }
+    addFolderInput.click();
+  }
+
+  function returnToExistingExplorer(): void {
+    activeSession?.dispose();
+    activeSession = null;
+    activeAdapter = null;
+    pendingMergeBase = null;
+    document.body.dataset.scannerMode = "explorer";
+    shell.hidden = true;
+    setState("explorer");
   }
 
   async function openDroppedFpk(file: File): Promise<void> {
@@ -1425,11 +1534,27 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     activeSession?.dispose();
     activeSession = null;
     activeAdapter = null;
+    pendingMergeBase = null;
     document.body.dataset.scannerMode = "shell";
     shell.hidden = false;
     setState(errorMessage ? "error" : "welcome");
 
     const hasPicker = typeof win.showDirectoryPicker === "function";
+
+    const backToHostedBtn = hasSameOriginReferrer()
+      ? el(
+          "button",
+          {
+            id: "scanner-back-to-hosted",
+            type: "button",
+            class: "scanner-btn scanner-btn--ghost scanner-btn--sm",
+            title: "Return to the hosted Explorer map"
+          },
+          svgIcon("arrowLeft"),
+          el("span", { text: "Back to Explorer" })
+        )
+      : null;
+    backToHostedBtn?.addEventListener("click", () => window.history.back());
 
     const errorBanner = errorMessage
       ? el(
@@ -1529,7 +1654,12 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el(
         "div",
         { class: "scanner-brand" },
-        el("h1", { id: "scanner-welcome-heading", class: "scanner-title", text: "Live Documentation" }),
+        el(
+          "div",
+          { class: "scanner-brand-top" },
+          el("h1", { id: "scanner-welcome-heading", class: "scanner-title", text: "Live Documentation" }),
+          backToHostedBtn
+        ),
         el("p", {
           class: "scanner-subtitle",
           text: "Map how your code connects \u2014 right in your browser."
@@ -1550,6 +1680,94 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const welcomeWrap = el("div", { class: "scanner-welcome" }, el("div", {}, errorBanner, card));
     shell.replaceChildren(folderInput, fpkInput, welcomeWrap);
+  }
+
+  function showReadOnlyError(errorMessage: string): void {
+    activeSession?.dispose();
+    activeSession = null;
+    activeAdapter = null;
+    pendingMergeBase = null;
+    document.body.dataset.scannerMode = "shell";
+    shell.hidden = false;
+    setState("error");
+
+    const card = el(
+      "section",
+      { class: "scanner-welcome-card", "aria-labelledby": "scanner-readonly-error-heading" },
+      el(
+        "div",
+        { class: "scanner-brand" },
+        el("h1", { id: "scanner-readonly-error-heading", class: "scanner-title", text: "Live Documentation" }),
+        el("p", { class: "scanner-subtitle", text: "Read-only architecture snapshot" })
+      ),
+      el(
+        "div",
+        { class: "scanner-error-banner scanner-error-banner--inline", role: "alert", id: "scanner-error" },
+        svgIcon("alert"),
+        el("div", { class: "scanner-error-text", text: errorMessage })
+      )
+    );
+    shell.replaceChildren(el("div", { class: "scanner-welcome" }, card));
+  }
+
+  /**
+   * Reports an error that happened while reading or scanning an additional folder (`+ Add Folder`) honestly in
+   * `#scanner-shell` while offering an immediate return to the untouched existing Explorer map.
+   */
+  function showAddFolderError(errorMessage: string, existingName?: string, errorDetail?: string): void {
+    activeSession?.dispose();
+    activeSession = null;
+    activeAdapter = null;
+    pendingMergeBase = null;
+    document.body.dataset.scannerMode = "shell";
+    shell.hidden = false;
+    setState("error");
+
+    const backBtn = el(
+      "button",
+      { id: "scanner-error-back-to-map", type: "button", class: "scanner-btn scanner-btn--primary" },
+      svgIcon("arrowLeft"),
+      el("span", { text: existingName ? `Back to ${existingName}` : "Back to map" })
+    );
+    backBtn.addEventListener("click", () => returnToExistingExplorer());
+
+    const tryAnotherBtn = el(
+      "button",
+      { id: "scanner-error-try-another", type: "button", class: "scanner-btn scanner-btn--ghost" },
+      svgIcon("keep"),
+      el("span", { text: "Add another folder" })
+    );
+    tryAnotherBtn.addEventListener("click", () => {
+      void pickAdditionalFolder();
+    });
+
+    const card = el(
+      "section",
+      { class: "scanner-welcome-card", "aria-labelledby": "scanner-add-error-heading" },
+      el(
+        "div",
+        { class: "scanner-brand" },
+        el("h1", { id: "scanner-add-error-heading", class: "scanner-title", text: "Could not add folder" }),
+        el("p", {
+          class: "scanner-subtitle",
+          text: existingName ? `Your existing map (${existingName}) is unchanged.` : "Your existing map is unchanged."
+        })
+      ),
+      el(
+        "div",
+        {
+          class: "scanner-error-banner scanner-error-banner--inline",
+          role: "alert",
+          id: "scanner-error",
+          ...(errorDetail ? { "data-detail": errorDetail } : {})
+        },
+        svgIcon("alert"),
+        el("div", { class: "scanner-error-text", text: errorMessage })
+      ),
+      el("div", { class: "scanner-actions-row" }, backBtn, tryAnotherBtn)
+    );
+    shell.replaceChildren(folderInput, fpkInput, el("div", { class: "scanner-welcome" }, card));
+    backBtn.focus({ preventScroll: true });
   }
 
   // --------------------------------------------------------------------------
@@ -1655,22 +1873,28 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     let pointerAt: { x: number; y: number } | undefined;
 
     // Header elements
+    const addingToExisting = pendingMergeBase !== null;
+    const addingToLabel = pendingMergeBase?.meta.folderName;
     const folderHeading = el("h1", {
       id: "scanner-folder-name",
       class: "scanner-leave-folder",
-      text: adapter.label
+      text: addingToExisting ? `Add folder: ${adapter.label}` : adapter.label
     });
+    const addingContextEl =
+      addingToExisting && addingToLabel
+        ? el("span", { class: "scanner-adding-badge", text: `Adding to ${addingToLabel}` })
+        : null;
     const totalsEl = el("p", { id: "scanner-totals", class: "scanner-totals", role: "status" }, SCAN_WORDS.listing(adapter.filesListed()));
     const scanBtn = el(
       "button",
       { id: "scanner-start-scan", type: "button", class: "scanner-btn scanner-btn--primary" },
       svgIcon("scan"),
-      el("span", { text: "Scan" })
+      el("span", { text: addingToExisting ? "Scan & Add" : "Scan" })
     );
     const changeFolderBtn = el(
       "button",
       { id: "scanner-change-folder", type: "button", class: "scanner-btn scanner-btn--ghost" },
-      el("span", { text: "Choose another folder" })
+      el("span", { text: addingToExisting ? "Back to map" : "Choose another folder" })
     );
 
     // Large-folder memory & repeated-copy warning banner (Option B, chosen 2026-12-04 Turn 3)
@@ -1929,12 +2153,14 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           (errorName === "EncodingError" || /URI supplied to the API was malformed/iu.test(message));
         const technical = errorName ? `${errorName}: ${message}` : message;
         const detail = sourceDetail ? `${sourceDetail}; readEntries=${technical}` : technical;
-        showWelcome(
-          isFileOriginWebkitBlock
-            ? "This browser cannot read a dropped folder from a local HTML file. Use Pick Folder or Choose Folder instead."
-            : `Could not read that folder: ${message}`,
-          detail
-        );
+        const friendly = isFileOriginWebkitBlock
+          ? "This browser cannot read a dropped folder from a local HTML file. Use Pick Folder or Choose Folder instead."
+          : `Could not read that folder: ${message}`;
+        if (addingToExisting) {
+          showAddFolderError(friendly, addingToLabel, detail);
+        } else {
+          showWelcome(friendly, detail);
+        }
         return;
       }
       if (evaluation.superseded) return;
@@ -2807,7 +3033,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     });
 
     changeFolderBtn.addEventListener("click", () => {
-      showWelcome();
+      if (addingToExisting) returnToExistingExplorer();
+      else showWelcome();
     });
 
     scanBtn.addEventListener("click", () => {
@@ -2833,7 +3060,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el(
         "header",
         { class: "scanner-leave-header" },
-        el("div", { class: "scanner-leave-title-group" }, folderHeading, totalsEl),
+        el("div", { class: "scanner-leave-title-group" }, folderHeading, addingContextEl, totalsEl),
         el("div", { class: "scanner-leave-actions" }, changeFolderBtn, scanBtn)
       ),
       el(
@@ -3018,6 +3245,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   ): Promise<void> {
     activeSession?.dispose();
     activeSession = null;
+    const mergeBase = pendingMergeBase;
+    pendingMergeBase = null;
     setState("scanning");
 
     const progressUi = mountProgressView(SCAN_WORDS.listing(0));
@@ -3046,6 +3275,39 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
       progressUi.update(SCAN_WORDS.saving(100), SCAN_BAR.saving[1]);
       await yieldFrame();
+
+      if (mergeBase) {
+        progressUi.update("Combining Folders...", SCAN_BAR.saving[1]);
+        await yieldFrame();
+        const merged = await mergeStoredScans([
+          {
+            folderName: mergeBase.meta.folderName || "folder",
+            bytes: mergeBase.bytes,
+            folders: mergeBase.meta.folders
+          },
+          {
+            folderName: adapter.label,
+            bytes: storedFormBytes
+          }
+        ]);
+        progressUi.update(SCAN_WORDS.opening, SCAN_BAR.opening[0]);
+        await yieldFrame();
+        const { data } = await hydrateStoredScan(merged.bytes, {
+          folders: merged.folders,
+          step: (done, total) => progressUi.update(SCAN_WORDS.opening, along("opening", done, total))
+        });
+        const meta: EmbeddedScanMeta = {
+          folderName: merged.folders.join(" + "),
+          folders: merged.folders,
+          scannedAt: new Date().toISOString(),
+          ignoreCase,
+          scanner: SCANNER_IDENTITY,
+          source: "scanned"
+        };
+        openExplorerWith({ data, bytes: merged.bytes, meta, leaveOutList: list });
+        return;
+      }
+
       // The stored form read back and the Explorer drawn: said as work, in slices that each give the page a turn.
       progressUi.update(SCAN_WORDS.opening, SCAN_BAR.opening[0]);
       await yieldFrame();
@@ -3062,12 +3324,16 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       openExplorerWith({ data, bytes: storedFormBytes, meta, leaveOutList: list });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      showWelcome(`Scan could not be completed: ${message}`);
+      if (mergeBase) {
+        showAddFolderError(`Could not add ${adapter.label}: ${message}`, mergeBase.meta.folderName);
+      } else {
+        showWelcome(`Scan could not be completed: ${message}`);
+      }
     }
   }
 
   // --------------------------------------------------------------------------
-  // 4. Explorer Handoff, Sidebar Scan Bar (Trust Moment 5), & Save Modal (Trust Moment 4)
+  // 4. Explorer Handoff, Sidebar Scan Bar (Trust Moment 5), & Save Copy Popover (Trust Moment 4)
   // --------------------------------------------------------------------------
 
   function openExplorerWith(payload: OpenExplorerPayload): void {
@@ -3075,47 +3341,93 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     lastScanMeta = payload.meta;
     document.body.dataset.scannerMode = "explorer";
     shell.hidden = true;
-    setState("explorer");
-    attachExplorerBar(payload);
     onOpenExplorer(payload);
+    attachExplorerBar(payload);
+    setState("explorer");
   }
 
   async function openFromFpkBytes(bytes: Uint8Array, meta: EmbeddedScanMeta = {}): Promise<void> {
     const openingUi = showOpeningSavedScan();
     await yieldFrame();
     const { data, scan } = await hydrateStoredScan(bytes, {
+      folders: meta.folders,
       step: (done, total) => openingUi.update(TRUST_OPENING_SAVED, (100 * done) / total)
     });
     const mergedMeta: EmbeddedScanMeta = {
       source: "saved",
       scanner: scan.head.scanner,
-      ...meta
+      ...meta,
+      ...(isReadOnlyMode || meta.readOnly ? { readOnly: true } : {})
     };
     openExplorerWith({ data, bytes, meta: mergedMeta });
   }
 
   function openSaveCopyModal(payload: OpenExplorerPayload, opener: HTMLElement): void {
-    document.getElementById("scanner-save-backdrop")?.remove();
+    const existingBackdrop = document.getElementById("scanner-save-backdrop");
+    if (existingBackdrop) {
+      existingBackdrop.remove();
+      opener.setAttribute("aria-expanded", "false");
+      return;
+    }
 
     const statusEl = el("p", { id: "scanner-save-status", class: "scanner-modal-status", role: "status", "aria-live": "polite" });
     const slug = safeFileSlug(payload.meta.folderName);
+    const sizes = estimateCopySizes(pristineRoot, payload.bytes);
+
+    const positionPopover = (): void => {
+      const margin = 12;
+      const anchor = opener.getBoundingClientRect();
+      const width = Math.min(440, window.innerWidth - margin * 2);
+      dialog.style.width = `${width}px`;
+      const rect = dialog.getBoundingClientRect();
+      const prefLeft = anchor.right + 8;
+      const fitsRight = prefLeft + rect.width + margin <= window.innerWidth;
+      const rawLeft = fitsRight ? prefLeft : anchor.left;
+      const left = Math.max(margin, Math.min(rawLeft, window.innerWidth - rect.width - margin));
+      const rawTop = fitsRight ? anchor.top : anchor.bottom + 6;
+      const top = Math.max(margin, Math.min(rawTop, window.innerHeight - rect.height - margin));
+      dialog.style.left = `${Math.round(left)}px`;
+      dialog.style.top = `${Math.round(top)}px`;
+    };
 
     const closeModal = (): void => {
       document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", positionPopover);
       backdrop.remove();
+      opener.setAttribute("aria-expanded", "false");
       opener.focus({ preventScroll: true });
     };
+
+    const optionButtons: HTMLButtonElement[] = [];
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
         event.preventDefault();
         closeModal();
+        return;
+      }
+      if (optionButtons.length === 0) return;
+      const currentIndex = optionButtons.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        const next = currentIndex < 0 ? 0 : (currentIndex + 1) % optionButtons.length;
+        optionButtons[next].focus({ preventScroll: true });
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        const prev = currentIndex < 0 ? optionButtons.length - 1 : (currentIndex - 1 + optionButtons.length) % optionButtons.length;
+        optionButtons[prev].focus({ preventScroll: true });
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        optionButtons[0].focus({ preventScroll: true });
+      } else if (event.key === "End") {
+        event.preventDefault();
+        optionButtons[optionButtons.length - 1].focus({ preventScroll: true });
       }
     };
 
     const closeBtn = el(
       "button",
-      { id: "scanner-save-close", type: "button", class: "scanner-icon-btn", "aria-label": "Close Save Copy dialog" },
+      { id: "scanner-save-close", type: "button", class: "scanner-icon-btn", "aria-label": "Close Save Copy menu" },
       svgIcon("clear")
     );
     closeBtn.addEventListener("click", closeModal);
@@ -3125,11 +3437,17 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       iconName: IconName,
       title: string,
       description: string,
-      onClick: () => void
+      onClick: () => void,
+      emphasis = false
     ): HTMLButtonElement => {
       const btn = el(
         "button",
-        { id, type: "button", class: "scanner-btn scanner-save-option" },
+        {
+          id,
+          type: "button",
+          role: "menuitem",
+          class: `scanner-btn scanner-save-option${emphasis ? " scanner-save-option--primary" : ""}`
+        },
         svgIcon(iconName, true),
         el(
           "span",
@@ -3139,14 +3457,32 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         )
       );
       btn.addEventListener("click", onClick);
+      optionButtons.push(btn);
       return btn;
     };
+
+    const saveShareBtn = makeOption(
+      "scanner-save-share-html",
+      "share",
+      "Lightweight Share (.html)",
+      `Read-only snapshot for SharePoint or Teams \u2014 no scanner or grammars (${formatApproxSize(sizes.shareBytes)} \u00b7 ${slug}-share.html)`,
+      () => {
+        const html = serializeReadOnlyShareHtml(pristineRoot, payload.bytes, {
+          ...payload.meta,
+          source: "saved"
+        });
+        const fileName = `${slug}-share.html`;
+        triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
+        statusEl.textContent = `Saved ${fileName}`;
+      },
+      true
+    );
 
     const saveFilledBtn = makeOption(
       "scanner-save-filled-html",
       "save",
-      "Save Filled HTML",
-      `Self-contained interactive Explorer for ${payload.meta.folderName ?? "this scan"} (${slug}-live-docs.html)`,
+      "Portable Workbench (.html)",
+      `Full self-contained copy with built-in scanner \u2014 can add folders or save blank copies (${formatApproxSize(sizes.workbenchBytes)} \u00b7 ${slug}-live-docs.html)`,
       () => {
         const html = serializeSelfContainedHtml(pristineRoot, {
           bytes: payload.bytes,
@@ -3161,7 +3497,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const saveBlankBtn = makeOption(
       "scanner-save-blank-html",
       "folder",
-      "Save Blank Scanner HTML",
+      "Blank Copy (.html)",
       "Empty scanning page with no scan data (live-documentation-scanner.html)",
       () => {
         const html = serializeSelfContainedHtml(pristineRoot, null);
@@ -3174,7 +3510,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const saveFpkBtn = makeOption(
       "scanner-save-fpk",
       "file",
-      "Save Stored Scan (.fpk)",
+      "Stored Scan (.fpk)",
       `Compact binary scan facts (${slug}.fpk)`,
       () => {
         const fileName = `${slug}.fpk`;
@@ -3183,22 +3519,25 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       }
     );
 
-    const saveGitignoreBtn = makeOption(
-      "scanner-save-gitignore",
-      "copy",
-      "Save Leave-Out List (.gitignore)",
-      `Pattern list used for this scan (${slug}-leave-out.gitignore)`,
-      () => {
-        const fileName = `${slug}-leave-out.gitignore`;
-        triggerDownload(new Blob([payload.leaveOutList ?? ""], { type: "text/plain;charset=utf-8" }), fileName);
-        statusEl.textContent = `Saved ${fileName}`;
-      }
-    );
+    const saveGitignoreBtn =
+      payload.leaveOutList === undefined
+        ? null
+        : makeOption(
+            "scanner-save-gitignore",
+            "copy",
+            "Leave-Out List (.gitignore)",
+            `Pattern list used for this scan (${slug}-leave-out.gitignore)`,
+            () => {
+              const fileName = `${slug}-leave-out.gitignore`;
+              triggerDownload(new Blob([payload.leaveOutList ?? ""], { type: "text/plain;charset=utf-8" }), fileName);
+              statusEl.textContent = `Saved ${fileName}`;
+            }
+          );
 
     const trustNotice = el(
       "div",
-      { class: "scanner-trust-box", id: "scanner-save-trust" },
-      svgIcon("shieldCheck", true),
+      { class: "scanner-trust-box scanner-trust-box--compact", id: "scanner-save-trust" },
+      svgIcon("shieldCheck"),
       el("div", { class: "scanner-trust-copy" }, el("p", { class: "scanner-trust-detail", text: TRUST_SAVE_COPY }))
     );
 
@@ -3206,9 +3545,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       "div",
       {
         id: "scanner-save-dialog",
-        class: "scanner-modal",
+        class: "scanner-save-popover",
         role: "dialog",
-        "aria-modal": "true",
         "aria-labelledby": "scanner-save-title"
       },
       el(
@@ -3219,18 +3557,30 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       ),
       trustNotice,
       // The list is offered only in the session that scanned, where the person made it: a saved copy does not hold it.
-      el("div", { class: "scanner-save-options" }, saveFilledBtn, saveBlankBtn, saveFpkBtn, payload.leaveOutList === undefined ? null : saveGitignoreBtn),
+      el(
+        "div",
+        { class: "scanner-save-options", role: "menu", "aria-label": "Save copy formats" },
+        saveShareBtn,
+        saveFilledBtn,
+        el("hr", { class: "scanner-save-divider" }),
+        saveBlankBtn,
+        saveFpkBtn,
+        saveGitignoreBtn
+      ),
       statusEl
     );
 
-    const backdrop = el("div", { id: "scanner-save-backdrop", class: "scanner-modal-backdrop" }, dialog);
+    const backdrop = el("div", { id: "scanner-save-backdrop", class: "scanner-popover-backdrop" }, dialog);
     backdrop.addEventListener("click", (event) => {
       if (event.target === backdrop) closeModal();
     });
 
+    opener.setAttribute("aria-expanded", "true");
     document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", positionPopover);
     document.body.append(backdrop);
-    saveFilledBtn.focus({ preventScroll: true });
+    positionPopover();
+    saveShareBtn.focus({ preventScroll: true });
   }
 
   function attachExplorerBar(payload: OpenExplorerPayload): void {
@@ -3240,20 +3590,74 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const fileCount = Object.keys(payload.data.graph.files).length;
     const isSaved = payload.meta.source === "saved";
+    const readOnly = isReadOnlyMode || Boolean(payload.meta.readOnly);
     const folderLabel = payload.meta.folderName || "Scanned folder";
+
+    if (readOnly) {
+      const provenanceChip = el(
+        "div",
+        {
+          id: "scanner-provenance-chip",
+          class: "scanner-bar-provenance",
+          "data-provenance": "read-only"
+        },
+        svgIcon("shieldCheck"),
+        el("span", { text: PROVENANCE_READ_ONLY })
+      );
+
+      const bar = el(
+        "section",
+        {
+          id: "scanner-explorer-bar",
+          class: "sidebar-section scanner-explorer-bar",
+          "data-read-only": "true",
+          "aria-label": "Snapshot details"
+        },
+        el(
+          "div",
+          { class: "scanner-bar-head" },
+          el("span", { class: "scanner-bar-folder", title: folderLabel, text: folderLabel }),
+          el("span", { class: "scanner-bar-count", text: countLabel(fileCount, "file") })
+        ),
+        provenanceChip
+      );
+
+      const header = sidebar.querySelector(".sidebar-header");
+      if (header) header.after(bar);
+      else sidebar.prepend(bar);
+      return;
+    }
 
     const saveCopyBtn = el(
       "button",
       {
         id: "scanner-save-copy-btn",
         type: "button",
-        class: "scanner-btn scanner-btn--accent",
-        title: "Save a self-contained HTML copy, stored scan (.fpk), or leave-out list"
+        class: "scanner-btn scanner-btn--accent scanner-bar-save",
+        "aria-haspopup": "dialog",
+        "aria-expanded": "false",
+        title: "Save a Lightweight Share HTML, Portable Workbench HTML, blank copy, or stored scan (.fpk)"
       },
       svgIcon("save"),
-      el("span", { text: "Save Copy" })
+      el("span", { text: "Save Copy" }),
+      svgIcon("open")
     );
     saveCopyBtn.addEventListener("click", () => openSaveCopyModal(payload, saveCopyBtn));
+
+    const addFolderBtn = el(
+      "button",
+      {
+        id: "scanner-add-folder-btn",
+        type: "button",
+        class: "scanner-btn scanner-btn--ghost",
+        title: "Scan another local folder and combine it onto one World Map"
+      },
+      svgIcon("keep"),
+      el("span", { text: "Add Folder" })
+    );
+    addFolderBtn.addEventListener("click", () => {
+      void pickAdditionalFolder();
+    });
 
     const newScanBtn = el(
       "button",
@@ -3261,7 +3665,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         id: "scanner-new-scan-btn",
         type: "button",
         class: "scanner-btn scanner-btn--ghost",
-        title: "Scan another folder or open another saved scan"
+        title: "Start a fresh scan or open another saved scan"
       },
       svgIcon("refresh"),
       el("span", { text: "New Scan" })
@@ -3295,7 +3699,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         el("span", { class: "scanner-bar-count", text: countLabel(fileCount, "file") })
       ),
       provenanceChip,
-      el("div", { class: "scanner-bar-actions" }, saveCopyBtn, newScanBtn)
+      el(
+        "div",
+        { class: "scanner-bar-actions-stack" },
+        saveCopyBtn,
+        el("div", { class: "scanner-bar-actions" }, addFolderBtn, newScanBtn)
+      ),
+      addFolderInput
     );
 
     const header = sidebar.querySelector(".sidebar-header");
@@ -3315,13 +3725,26 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         meta: { ...lastScanMeta, source: "saved" }
       });
     },
-    serializeBlankHtml: () => serializeSelfContainedHtml(pristineRoot, null)
+    serializeReadOnlyShareHtml: () => {
+      if (!lastScanBytes || !lastScanMeta) return null;
+      return serializeReadOnlyShareHtml(pristineRoot, lastScanBytes, {
+        ...lastScanMeta,
+        source: "saved"
+      });
+    },
+    serializeBlankHtml: () => {
+      if (isReadOnlyMode) {
+        throw new Error("Cannot create a blank scanner copy from a read-only share snapshot.");
+      }
+      return serializeSelfContainedHtml(pristineRoot, null);
+    }
   };
 
   void activeAdapter;
 
   return {
     showWelcome,
+    showReadOnlyError,
     showOpeningSavedScan,
     openFromFpkBytes,
     attachExplorerBar,

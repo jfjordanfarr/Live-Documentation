@@ -38,4 +38,29 @@ describe("deliberate reading independently of retention", () => {
     expect(descriptionIsOpen([], "unconfigured", "member", true)).toBe(true);
     expect(descriptionIsOpen([], "unconfigured", "member", false)).toBe(false);
   });
+
+  it("applies per-card and per-symbol overrides cleanly over a folded scene-wide default", () => {
+    // Global Descriptions OFF (`defaultOpen = false`): everything defaults closed.
+    expect(descriptionIsOpen([], "a.ts", undefined, false)).toBe(false);
+    expect(descriptionIsOpen([], "a.ts", "run", false)).toBe(false);
+
+    // Explicitly opening one symbol leaves the file purpose and sibling symbols folded.
+    let reading = chooseReading([], "a.ts", "run", true);
+    expect(descriptionIsOpen(reading, "a.ts", "run", false)).toBe(true);
+    expect(descriptionIsOpen(reading, "a.ts", "stop", false)).toBe(false);
+    expect(descriptionIsOpen(reading, "a.ts", undefined, false)).toBe(false);
+    expect([...readingFiles(reading)]).toEqual(["a.ts"]);
+
+    // Opening the whole card expands every symbol, and a subsequent per-symbol hide overrides just that symbol.
+    reading = chooseReading(reading, "a.ts", undefined, true);
+    expect(descriptionIsOpen(reading, "a.ts", undefined, false)).toBe(true);
+    expect(descriptionIsOpen(reading, "a.ts", "stop", false)).toBe(true);
+    reading = chooseReading(reading, "a.ts", "stop", false);
+    expect(descriptionIsOpen(reading, "a.ts", "stop", false)).toBe(false);
+    expect(descriptionIsOpen(reading, "a.ts", "run", false)).toBe(true);
+
+    // Clearing overrides on a global toggle returns cleanly to the new global default.
+    expect(descriptionIsOpen([], "a.ts", "stop", true)).toBe(true);
+    expect(descriptionIsOpen([], "a.ts", "run", false)).toBe(false);
+  });
 });

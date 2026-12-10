@@ -31,9 +31,10 @@ import { endFiles, momentGround, todayGround, type PathGround } from "./history/
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
-import { FLOW_ICON, iconButton, STRUCTURE_ICON } from "./panels/icon-button";
+import { FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { createPinTray } from "./panels/pin-tray";
+import { createSharePopover } from "./panels/share-popover";
 import { SHOW_UNSUPPORTED_FILES, sourcesFacts } from "./panels/sources-facts";
 import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } from "./panels/sources-view";
 import { watchLocalKinds } from "./panels/spatial-legend";
@@ -50,10 +51,12 @@ import {
   createPersistUiScheduler,
   createPersistNavScheduler
 } from "./persistence";
-import { compressSnapshot, readUrlState, resolveSharedLocalLayout, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
+import { compressSnapshot, decompressSnapshot, readUrlState, resolveSharedLocalLayout, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
 import { canGoBack, canGoForward, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
 import { createOwnSettings } from "./persistence/own-settings";
 import { placeOf } from "./persistence/place";
+import type { InitialUrlState } from "./persistence/url-state";
+import { isShareableWebSurface, isValidCompressedSnapshot, mergeExplorerSearchParams, readLocationParam } from "./persistence/view-code";
 import { chooseReading, releaseReading } from "./reading-state";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
@@ -95,8 +98,9 @@ if (typeof document !== "undefined" && document.body?.dataset.scannerPage !== "t
 
 /**
  * Mounts the Explorer over an already-loaded bundle without fetching from the network.
+ * Returns a teardown callback that detaches lifecycle listeners, timers, popovers, and mounted views.
  */
-export function mountExplorerBundle(bundle: StaticExplorerData, options?: MountExplorerOptions): void {
+export function mountExplorerBundle(bundle: StaticExplorerData, options?: MountExplorerOptions): () => void {
   try {
     let snapshot = readUrlState();
     const navigation = parseInitialState();
@@ -115,10 +119,11 @@ export function mountExplorerBundle(bundle: StaticExplorerData, options?: MountE
     }
     document.getElementById("explorer-loading")?.remove();
     document.getElementById("explorer-refusal")?.remove();
-    startExplorer(bundle, snapshot, undefined, options);
+    return startExplorer(bundle, snapshot, undefined, options);
   } catch (error) {
     document.getElementById("explorer-loading")?.remove();
     reportFatalExplorerError(error);
+    return () => {};
   }
 }
 
@@ -217,7 +222,9 @@ async function loadExplorerData(): Promise<StaticExplorerData> {
   return bundle as StaticExplorerData;
 }
 
-function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnapshot, preloadedHistory?: HistorySequence, mountOptions?: MountExplorerOptions): void {
+function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnapshot, preloadedHistory?: HistorySequence, mountOptions?: MountExplorerOptions): () => void {
+  const lifecycle = new AbortController();
+  const cleanups: Array<() => void> = [];
   const graphData = explorerGraphOf(bundle.graph);
   const files = bundle.graph.files;
   const { bundledMarkdown, bundledMarkdownTree, relatedDocLinks } = bundle;
@@ -236,6 +243,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const defaults = { filters: getDefaultFilters(), tuning: getDefaultTuning() };
   const persistedUi = readPersistedUi();
   let savedDirectoryLayout: DirectoryLayout | undefined = persistedUi?.tuning?.localMap?.directoryLayout;
+  let ownShowDescriptions: boolean = persistedUi?.showDescriptions ?? true;
   const initialUi = applyPersistedUi(defaults, persistedUi);
 
   const savedNav = mountOptions?.freshNavigation ? null : readPersistedNav();
@@ -297,12 +305,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   }
   // The pins and the opened directories ride the address together; `?dir=` names an opened directory on its own.
   const initialExploration = scrubSnapshot(initialSnapshot, nodesById, bundledMarkdown, directory => historyDirectories.has(directory));
-  if (new URLSearchParams(window.location.search).has("s")) state.filters = { ...state.filters, ...initialExploration.filters };
+  const hasUrlSnapshot = readLocationParam(window.location, "s") !== null;
+  if (hasUrlSnapshot) state.filters = { ...state.filters, ...initialExploration.filters };
+  state.showDescriptions = hasUrlSnapshot ? initialExploration.descriptions !== false : ownShowDescriptions;
   // What the address brought is shown and never saved: the reader's own settings are held apart from the screen, and
   // only what their own act on a control changes is written into them and saved (the owner, 2026-11-16: "Opening a sent
   // link shouldn't cause your local settings to change"; persistence/own-settings.ts).
   const ownSettings = createOwnSettings(initialUi, { filters: state.filters, tuning: state.tuning });
-  const persistUi = createPersistUiScheduler(() => ownSettings.own());
+  const persistUi = createPersistUiScheduler(() => ({ ...ownSettings.own(), showDescriptions: ownShowDescriptions }));
   /** The reader acted on a control: what the act changed becomes theirs, and their own settings are saved. */
   const schedulePersistUi = (): void => {
     ownSettings.act({ filters: state.filters, tuning: state.tuning });
@@ -334,7 +344,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     discovery: state.discovery
   }));
   const schedulePersistNav = persistNav.schedule;
-  window.addEventListener("pagehide", () => { persistUi.flush(); persistNav.flush(); });
+  window.addEventListener("pagehide", () => { persistUi.flush(); persistNav.flush(); }, { signal: lifecycle.signal });
 
   const detailPanel = createDetailPanel(nodesById, {
     files,
@@ -384,7 +394,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   narrowNavigation.addEventListener("change", event => {
     if (event.matches) sidebar.classList.add("collapsed");
     syncSidebarToggle();
-  });
+  }, { signal: lifecycle.signal });
   syncSidebarToggle();
   const scannedInPage = mountOptions?.scan !== undefined || document.body?.dataset.scannerPage === "true";
   const blankScannerHref = !scannedInPage && (window.location.protocol === "http:" || window.location.protocol === "https:")
@@ -504,7 +514,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     onSelectNode: node => handleNodeClick(todayNode(node)),
     onRecenterNode: node => recentreOn(todayNode(node)),
     onFocusSidebar: (node, symbol) => focusSidebar(todayNode(node), symbol),
-    onShowNodeActions: (node, symbol, anchor) => showNodeActions(todayNode(node), symbol, anchor),
+    onShowNodeActions: (node, symbol, anchor, description) => showNodeActions(todayNode(node), symbol, anchor, undefined, description),
     onShowDirectoryActions: (directory, anchor) => showDirectoryActions(shownMoment?.directoryToday(directory) ?? directory, anchor),
     onBackwardConnections: count => {
       const folded = readFoldedCycles();
@@ -913,10 +923,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   };
   // Ctrl+C with nothing selected copies the thing attended to (2026-12-02, the owner: "The best softwares are the ones
   // which are just copypaste heaven"): a drawn id copies its file's path in the picture shown, a board thing its folder.
-  installCopyByKeyboard({
+  cleanups.push(installCopyByKeyboard({
     pathOfNode: id => shownMoment?.graph.nodes.find(node => node.id === id)?.codeRelativePath ?? nodesById.get(id)?.codeRelativePath ?? null,
     folderOfPiece: name => worldMapView.things.find(thing => thing.name === name)?.folder
-  });
+  }));
 
   syncFilterControls();
 
@@ -1103,6 +1113,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     syncPerspectiveControls();
   });
+  // Descriptions (2026-12-10, Option A): scene-wide toggle for inline file and symbol summaries on 2D cards,
+  // replacing per-card/per-symbol book icons that playtesters misread as opening the full document reader.
+  // Per-card and per-symbol overrides remain available in each item's More menu.
+  const descriptionsButton = iconButton("Descriptions", '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/>');
+  descriptionsButton.title = "Descriptions: show or hide inline summaries on cards";
+  descriptionsButton.addEventListener("click", () => toggleDescriptions());
   // The key says the sides of the picture shown: side is the second sign beside colour, so once a picture can be
   // mirrored the key's row is drawn the same way round as the map, and its words name the sides as they now are.
   const rolesRow = document.querySelector<HTMLElement>("#local-legend .legend-row--roles");
@@ -1115,14 +1131,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     rolesRow.setAttribute("aria-description", words);
     rolesRow.toggleAttribute("data-mirrored", mirrored);
   };
-  // One group per choice, parted by rules: fit/mirror, whole/key/tuning, 2D or 3D, per-view layout, history.
+  // One group per choice, parted by rules: fit/mirror/descriptions, whole/key/tuning, 2D or 3D, per-view layout, history.
   const group = (...buttons: HTMLElement[]): HTMLElement => {
     const element = document.createElement("span");
     element.className = "perspective-group";
     element.append(...buttons);
     return element;
   };
-  perspectiveControls.append(group(fitButton, mirrorButton), group(wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
+  perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
     group(directoryStructureButton, directoryFlowButton), group(spatialStructureButton, spatialFlowButton), group(historyButton));
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
@@ -1151,6 +1167,57 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     onOpen: () => closeInspection(),
     canClear: () => !!state.discovery || !!state.selectedNode
   });
+  // Honest context-aware sharing across every view (2026-12-10): hosted HTTP(S) web origins offer both Share link
+  // and portable `ld:` View code, while standalone read-only HTML exports, file:// opens, SharePoint viewers, and
+  // in-page scans omit Share link so the UI never offers a broken link.
+  const isShareableLinkAvailable = (): boolean =>
+    isShareableWebSurface(window.location, {
+      readOnlyShare: document.body?.dataset.readOnlyShare === "true",
+      scannedInPage
+    });
+  const applySharedCode = (compressed: string): boolean => {
+    if (!isValidCompressedSnapshot(compressed)) return false;
+    const requested = decompressSnapshot(compressed);
+    const place: InitialUrlState = {
+      view: requested.view,
+      perspective: requested.perspective,
+      spatialLayout: requested.spatialLayout,
+      nodeId: requested.selectedNodeId,
+      openDirectories: requested.openDirectories,
+      hasUrlState: true
+    };
+    void applySnapshotState(requested, place, true, { persistToUrl: isShareableLinkAvailable() });
+    announce("Opened shared view");
+    return true;
+  };
+  const shareButton = iconButton("Share view", SHARE_ICON);
+  shareButton.id = "share-view-btn";
+  shareButton.className = "share-trigger-btn";
+  shareButton.setAttribute("aria-haspopup", "dialog");
+  shareButton.setAttribute("aria-expanded", "false");
+  const sharePopover = createSharePopover({
+    anchor: shareButton,
+    getSnapshotCode: () => compressSnapshot(explorationSnapshot()),
+    isShareableLinkAvailable,
+    getShareLink: () => {
+      if (!isShareableLinkAvailable()) return null;
+      return mergeExplorerSearchParams(window.location.href, {
+        s: compressSnapshot(explorationSnapshot()),
+        view: null,
+        mode: null,
+        layout: null,
+        node: null,
+        dir: null
+      });
+    },
+    onApplyCode: applySharedCode
+  });
+  shareButton.addEventListener("click", () => {
+    itemMenu.close();
+    sharePopover.toggle();
+  });
+  requireElement("search-bar").append(shareButton);
+
   // One search for the whole Explorer, in place of the Ctrl+P dialog and the FROM/TO toolbar (the owner's ask, 2026-10-14).
   const searchIndex = searchIndexOf(graphData.nodes);
   let historicalSearch: { moment: HistoryMoment; index: ReturnType<typeof searchIndexOf> } | null = null;
@@ -1168,7 +1235,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       const today = shownMoment ? shownMoment.fileReference(node.id) : node.id;
       const now = today === null ? undefined : nodesById.get(today);
       if (now) handleNodeClick(now);
-    }
+    },
+    onOpenSharedView: applySharedCode
   });
   for (const input of document.querySelectorAll<HTMLInputElement>("#search-subject, #search-destination")) {
     input.addEventListener("focus", () => historyControl.pause());
@@ -1256,6 +1324,21 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (!localView.tryRefreshReading()) {
       localView.render();
       frame.afterRender();
+    }
+    persistExploration();
+  }
+
+  /** Flip scene-wide inline descriptions on or off, clearing prior per-item overrides so the toggle applies cleanly. */
+  function toggleDescriptions(): void {
+    const next = state.showDescriptions === false;
+    state.showDescriptions = next;
+    ownShowDescriptions = next;
+    state.reading = [];
+    schedulePersistUi();
+    if (state.view === "map" && state.perspective === "2d") {
+      if (!localView.tryRefreshReading()) {
+        localView.render();
+      }
     }
     persistExploration();
   }
@@ -1620,6 +1703,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     mirrorButton.setAttribute("aria-pressed", String(mirrored));
     mirrorButton.title = mirrored ? "Mirrored: what uses stands on the left, what it uses on the right. Press to put what offers on the left again"
       : "Mirror the map: put what uses on the left and what offers on the right";
+    const descriptionsShown = state.showDescriptions !== false;
+    descriptionsButton.hidden = state.perspective !== "2d";
+    descriptionsButton.disabled = changingPerspective;
+    if (state.perspective === "2d") descriptionsButton.setAttribute("aria-pressed", String(descriptionsShown));
+    else descriptionsButton.removeAttribute("aria-pressed");
+    descriptionsButton.title = "Descriptions: show or hide inline summaries on cards";
     syncLegendSides(mirrored);
     if (state.view === "map" && state.perspective === "2d") localView.applyReads();
     fitButton.title =state.perspective === "3d" ? "Fit the current path or retained scope" : "Fit everything the map shows";
@@ -1973,7 +2062,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (state.view === "map" && state.perspective === "2d") {
       localView.drawConnections();
     }
-  });
+  }, { signal: lifecycle.signal });
 
   // ==================
   // PATHS
@@ -2191,7 +2280,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // Back and Forward: a move to another place is an entry, and landing on one shows the place its address names.
   // Opaque file:// origins may refuse History API mutations in strict browsers; degrade cleanly without crashing.
   try {
-    startHistory({ placeOf, restore: restoreFromUrl });
+    cleanups.push(startHistory({ placeOf, restore: restoreFromUrl }));
   } catch {
     // History API unavailable on this origin.
   }
@@ -2209,13 +2298,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     readerBack.disabled = !canGoBack();
     readerForward.disabled = !canGoForward();
   };
-  onHistoryChange(syncHistoryButtons);
+  cleanups.push(onHistoryChange(syncHistoryButtons));
   syncHistoryButtons();
   backButton?.addEventListener("click", () => window.history.back());
   forwardButton?.addEventListener("click", () => window.history.forward());
   readerBack.addEventListener("click", () => window.history.back());
   readerForward.addEventListener("click", () => window.history.forward());
-  readerRoom.addEventListener("change", syncReaderPresentation);
+  readerRoom.addEventListener("change", syncReaderPresentation, { signal: lifecycle.signal });
   document.addEventListener("keydown", event => {
     if (event.defaultPrevented || !state.inspection) return;
     if (event.key === "Escape") {
@@ -2238,23 +2327,27 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       event.preventDefault();
       first?.focus();
     }
-  });
+  }, { signal: lifecycle.signal });
 
-  /** Shows the place the address names, after Back or Forward; the history turns any write it makes into a rewrite of that entry. */
-  async function restoreFromUrl(): Promise<void> {
-    const address = window.location.href;
-    const requested = readUrlState();
+  /**
+   * Restores a decoded snapshot and navigation place into the live Explorer without mutating the reader's own
+   * `localStorage` preferences. Shared by browser Back/Forward (`restoreFromUrl`) and pasted view codes (`applySharedCode`).
+   */
+  async function applySnapshotState(
+    requested: UrlStateSnapshot,
+    place: InitialUrlState,
+    hasSnapshot: boolean,
+    options: { expectedAddress?: string; persistToUrl: boolean }
+  ): Promise<void> {
     historyControl.pause();
     await historyControl.restoreReferences(selectedFileIds(requested), !!requested.commit);
     // A second Back/Forward or deliberate navigation may have superseded the request while the sequence loaded.
-    if (window.location.href !== address) return;
-    const place = parseInitialState();
+    if (options.expectedAddress !== undefined && window.location.href !== options.expectedAddress) return;
     const view: ViewName = place.hasUrlState ? place.view : bundle.board ? "world" : place.view;
     const perspective = perspectiveShown(place.perspective ?? state.perspective, threeDOffered);
-    // An entry that names 3D where 3D cannot be drawn is rewritten to say the 2D it shows, as a first address is, on both
-    // ways out below; the history turns the write into a rewrite of the entry.
-    const rewriteRefused = (): void => {
-      if (view === "map" && place.perspective !== null && perspective !== place.perspective) {
+    const syncUrlAfterApply = (): void => {
+      const refused3d = view === "map" && place.perspective !== null && perspective !== place.perspective;
+      if (options.persistToUrl || refused3d) {
         try {
           writeUrlState(explorationSnapshot());
         } catch {
@@ -2264,8 +2357,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     };
     const exploration = scrubSnapshot({ ...requested, openDirectories: place.openDirectories }, nodesById, bundledMarkdown, directory => historyControl.hasDirectory(directory));
     const nextTuning = applyLayoutSettings(state.tuning, exploration.layout);
-    const nextFilters = new URLSearchParams(window.location.search).has("s")
+    const nextFilters = hasSnapshot
       ? { ...state.filters, ...exploration.filters } : state.filters;
+    const nextShowDescriptions = hasSnapshot ? exploration.descriptions !== false : ownShowDescriptions;
     const nextLocalLayout = resolveSharedLocalLayout(exploration, savedDirectoryLayout);
     const currentSnapshot = explorationSnapshot();
     const nextMap = {
@@ -2277,14 +2371,16 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       selectedNodeId: place.nodeId ?? null,
       layout: layoutSettingsOf(nextTuning),
       filters: nextFilters,
+      descriptions: nextShowDescriptions === false ? false : undefined,
       inspection: null
     };
     itemMenu.close();
+    sharePopover.close();
     // Evidence-only Back/Forward leaves camera, DOM identity and the running layout search untouched.
     if (compressSnapshot(nextMap) === compressSnapshot({ ...currentSnapshot, inspection: null })) {
       state.inspection = exploration.inspection ?? null;
       renderInspection();
-      rewriteRefused();
+      syncUrlAfterApply();
       schedulePersistNav();
       return;
     }
@@ -2292,6 +2388,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     state.perspective = perspective;
     state.spatialLayout = place.spatialLayout ?? state.spatialLayout;
     state.inspection = exploration.inspection ?? null;
+    state.showDescriptions = nextShowDescriptions;
     state.reading = exploration.reading;
     state.discovery = exploration.discovery ?? (state.inspection?.presentation === "reading" ? null : state.inspection?.kind === "file" ? { kind: "file", nodeId: state.inspection.nodeId }
       : state.inspection?.kind === "directory" ? state.inspection : null);
@@ -2327,13 +2424,22 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (view === "world" && bundle.board) {
       worldMapView.applyUrlState(exploration.worldMap);
     }
-    rewriteRefused();
+    syncUrlAfterApply();
     // The moment the address names, or today; the history turns the write this makes into a rewrite of the entry.
     if (view === "map") await historyControl.showCommit(exploration.commit);
     else historyControl.leave();
     schedulePersistNav();
     highlightSelectedCards();
     renderInspection();
+  }
+
+  /** Shows the place the address names, after Back or Forward; the history turns any write it makes into a rewrite of that entry. */
+  async function restoreFromUrl(): Promise<void> {
+    const address = window.location.href;
+    const requested = readUrlState();
+    const place = parseInitialState();
+    const hasSnapshot = readLocationParam(window.location, "s") !== null;
+    await applySnapshotState(requested, place, hasSnapshot, { expectedAddress: address, persistToUrl: false });
   }
 
   interface SelectNodeOptions {
@@ -2562,7 +2668,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (persist && wasOpen) persistExploration();
   }
 
-  function showNodeActions(node: ExplorerNodePayload, symbol: string | undefined, anchor: { x: number; y: number }, onClose?: () => void): void {
+  function showNodeActions(
+    node: ExplorerNodePayload,
+    symbol: string | undefined,
+    anchor: { x: number; y: number },
+    onClose?: () => void,
+    description?: { shown: boolean } | null
+  ): void {
     // Fold others away and Unpin others stand beside the thing's own Pin, as an editor's Close Others stands beside Close
     // in the tab's menu; Wrap this group again beside them, an act on what holds the thing.
     const [pin, ...rest] = actionsForFile(node, symbol);
@@ -2572,6 +2684,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       ...othersCommands({ kind: "pin", pin: { nodeId: node.id, symbol: symbol ?? "*" } }),
       ...wrapGroupCommand(node),
       ...rest,
+      ...(description ? [{
+        label: description.shown ? "Hide description" : "Show description",
+        run: () => changeReading(node.id, symbol, !description.shown, "more")
+      }] : []),
       ...copyMenuCommands(symbol
         ? { kind: "symbol", path: shownFilePath(node), symbol }
         : { kind: "file", path: shownFilePath(node) }, anchor)
@@ -2690,6 +2806,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       commit: state.historyCommit ?? null,
       authors: state.showAuthors ?? false,
       inspection: state.inspection,
+      ...(state.showDescriptions === false ? { descriptions: false } : {}),
       reading: state.reading,
       discovery: state.discovery ?? null
     };
@@ -2809,4 +2926,20 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       filterToggleUnsupported.checked = state.filters.showUnsupported !== false;
     }
   }
+
+  return (): void => {
+    lifecycle.abort();
+    clearTimeout(lossTimer);
+    scanPlay.stop();
+    historyControl.pause();
+    for (const stop of cleanups) {
+      try { stop(); } catch { /* ignore cleanup errors */ }
+    }
+    sharePopover.dispose();
+    itemMenu.dispose();
+    worldMapView.dispose();
+    localView.dispose();
+    shareButton.remove();
+    readerBackdrop.remove();
+  };
 }

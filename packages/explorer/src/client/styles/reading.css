@@ -8,7 +8,7 @@
  */
 
 /* Descriptions occupy measured space in the native scene. They never introduce a nested text scroller. */
-.node-card:is(:has(.local-file-read), .local-slot-card) .symbol-row {
+.node-card.local-slot-card .symbol-row {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
@@ -16,8 +16,8 @@
     align-items: center;
     min-width: 0;
 }
-.node-card:is(:has(.local-file-read), .local-slot-card) .symbol-row.branch-symbol-hidden,
-.node-card:is(:has(.local-file-read), .local-slot-card) .symbol-row.symbol-collapsed { display: none; }
+.node-card.local-slot-card .symbol-row.branch-symbol-hidden,
+.node-card.local-slot-card .symbol-row.symbol-collapsed { display: none; }
 /* Reordering explanations pass as complete surfaces, with the later row consistently in front. */
 .local-placed .symbol-row.local-row-moving {
     position: relative;
@@ -65,10 +65,6 @@
 .local-reading-counts button:hover { border-color: var(--state-selected); color: var(--text-normal); }
 .local-reading-counts button:disabled { cursor: default; opacity: .65; }
 .local-reading-counts button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
-.local-symbol-read { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 17px; width: 17px; height: 17px; padding: 1px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--text-panel-muted); cursor: pointer; }
-.local-symbol-read svg { width: 12px; height: 12px; }
-.local-symbol-read:hover, .local-symbol-read[aria-pressed=true], .local-file-read[aria-pressed=true] { color: var(--state-selected); }
-.local-symbol-read:focus-visible, .local-file-read:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
 
 @media (pointer: coarse) {
     .local-reading-counts button { min-height: 44px; }
@@ -89,6 +85,8 @@
 /* Hidden facts must not keep the margin the reading card gives prose beneath them: every slot is the same height. */
 .local-reading-slot .local-reading-types + .local-reading-prose:not(:empty) { margin-top: 0; }
 .local-slot-card .local-reading-purpose { padding: 6px 0 8px; }
+/* Deliberately folded file Purpose collapses out of flow (zero wasted space); zoom-out hiding still uses visibility: hidden so card boxes never shift with zoom. */
+.local-slot-card .local-reading-purpose[data-reading-open="false"] { display: none; }
 /* The path under the file name and the directory membrane already name where a file lives; hide the redundant italic footer on slot cards. */
 .local-slot-card .node-directory { display: none; }
 /* Minimal zoom-independent room under .node-path when an unannotated card's file name wraps to two lines at connections look. */
@@ -148,7 +146,6 @@
    reading band only, move left by what both grew. */
 .local-slot-card .local-symbol-more { transform: translateY(calc(var(--row-held-y, 0) * 1px)) scale(var(--row-control-scale)); transform-origin: right top; }
 .local-slot-card .local-symbol-pin { transform: translateX(calc(var(--row-more-w, 0) * (1 - var(--row-control-scale)) * 1px)) scale(var(--row-control-scale)); transform-origin: right top; }
-.local-slot-card .local-symbol-read { transform: translateX(calc(var(--row-after-read-w, 0) * (1 - var(--row-control-scale)) * 1px)) scale(var(--row-control-scale)); transform-origin: right top; }
 .local-slot-card .type-refs-indicator { transform: translateX(calc(var(--row-controls-w, 0) * (1 - var(--row-control-scale)) * 1px)); }
 /* In the far looks the name has the room More leaves, and its button spans that room (2026-11-22). As laid out the
    button ends where the Read, the Pin and the type marks begin, which those looks do not draw, so a name given the room
@@ -304,14 +301,8 @@
    Turn 9: "the symbol buttons too when we can"), and folds into the row's More beyond it, whose menu pins and unpins;
    More stands on every row through the far band (Turn 17), the one held button a row keeps, which is also the phone's
    rule. */
-:is([data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-symbol-read, .local-symbol-pin, .local-disclosure, .local-back-references) { visibility: hidden; }
-/* A control leaves with the thing it acts on (2026-11-13; the owner: "why would we preserve the Reading button at zoom
-   levels where you cannot read the description? That is a button which, to a new user, would appear to do absolutely
-   nothing"): the books leave at the middle band with the descriptions they fold, the card's from its header and each
-   row's from its row, neither drawn, focused nor announced, and a row's name has the book's room. */
-[data-lod="middle"] .local-slot-card .local-symbol-read { visibility: hidden; }
-[data-lod="middle"] .local-slot-card .local-card-actions > .local-file-read { display: none; }
-[data-lod="middle"] .local-slot-card .symbol-row { --name-room: calc(var(--row-room-w, 0) - var(--row-after-read-w, 0) * var(--row-control-scale)); }
+:is([data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-symbol-pin, .local-disclosure, .local-back-references) { visibility: hidden; }
+[data-lod="middle"] .local-slot-card .symbol-row { --name-room: calc(var(--row-room-w, 0) - var(--row-controls-w, 0) * var(--row-control-scale)); }
 :is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-card-actions > :not(.local-file-more) { display: none; }
 /* The overview band is the file's own (from the seventh step since the far bands' review of 2026-11-06): a row goes
    silent and draws nothing, its name, its buttons, its badges, Internals' label and its dots, since the wires there end
@@ -647,10 +638,10 @@
    after the name's crossing, so that no line of a name ever lies over a row still drawn. Nothing moves where the person
    prefers reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-    [data-looks="three"] .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .symbol-doorway-badge, .card-doorway-badge, .node-path, .node-directory, .node-tests, .node-meta, .local-reading-slot, .local-symbol-read, .local-symbol-pin, .local-disclosure, .local-back-references, .local-file-name-text, .symbol-row > .symbol-label-wrapper, .symbol-row > .symbol-anchor) {
+    [data-looks="three"] .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .symbol-doorway-badge, .card-doorway-badge, .node-path, .node-directory, .node-tests, .node-meta, .local-reading-slot, .local-symbol-pin, .local-disclosure, .local-back-references, .local-file-name-text, .symbol-row > .symbol-label-wrapper, .symbol-row > .symbol-anchor) {
         transition: opacity 160ms ease, visibility 0s;
     }
-    [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .node-path, .node-directory, .node-tests, .node-meta, .local-reading-slot, .local-symbol-read, .local-symbol-pin, .local-disclosure, .local-back-references, .local-file-name-text),
+    [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-slot-card :is(.local-reading-purpose, .type-refs-indicator, .node-path, .node-directory, .node-tests, .node-meta, .local-reading-slot, .local-symbol-pin, .local-disclosure, .local-back-references, .local-file-name-text),
     [data-looks="three"][data-lod="far"] .local-slot-card .symbol-row:not(.local-doorway-badge-on):not(.local-doorway-badge-inline) .symbol-doorway-badge,
     [data-looks="three"][data-lod="overview"] .local-slot-card :is(.symbol-doorway-badge, .card-doorway-badge),
     [data-looks="three"][data-lod="overview"] .local-slot-card .symbol-row:not(.symbol-pinned-named) > :is(.symbol-label-wrapper, .symbol-anchor) {
@@ -692,8 +683,8 @@
     .local-look-fading[data-looks="three"] .local-slot-card .local-symbol-more { animation: local-look-more 160ms ease-out; }
     .local-look-fading[data-looks="three"] .local-slot-card .symbol-anchor.dot { animation: local-look-dot 160ms ease-out; }
     .local-look-fading[data-looks="three"] .local-slot-card .local-card-actions > .local-file-more { transform-origin: right top; animation: local-look-node 160ms ease-out; }
-    /* What one look draws fades: a row's Pin and book out at the size they had; the node's other controls in. */
-    .local-look-fading[data-looks="three"][data-look-from="reading"] .local-slot-card :is(.local-symbol-pin, .local-symbol-read) { animation: local-look-more-stay 160ms linear; }
+    /* What one look draws fades: a row's Pin out at the size it had; the node's other controls in. */
+    .local-look-fading[data-looks="three"][data-look-from="reading"] .local-slot-card .local-symbol-pin { animation: local-look-more-stay 160ms linear; }
     /* The node's controls are all buttons, and the rule says so: a rule under the fade's class whose last part names no
        class, tag or attribute makes the browser restyle everything inside the map when the class comes or goes (2,737
        elements on this repository's picture against 508, measured 2026-11-19). */

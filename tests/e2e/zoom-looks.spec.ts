@@ -132,7 +132,7 @@ const readInPage = (segmentsOf: Record<string, string[]>) => {
         held[`${key} name`] = rect.height / k;
         small.push({ what: `${key} name`, px: parseFloat(getComputedStyle(text).fontSize) * rect.width / text.offsetWidth });
       }
-      for (const part of row.querySelectorAll<HTMLElement>(".symbol-anchor.dot, .local-symbol-more, .local-symbol-pin, .local-symbol-read")) {
+      for (const part of row.querySelectorAll<HTMLElement>(".symbol-anchor.dot, .local-symbol-more, .local-symbol-pin")) {
         if (!shown(part)) continue;
         const rect = part.getBoundingClientRect(), label = `${key} ${part.className.split(" ").slice(0, 3).join(".")}`;
         held[label] = rect.height / k;
@@ -155,7 +155,7 @@ const readInPage = (segmentsOf: Record<string, string[]>) => {
         return { row, box: { left: rect.left, right: rect.right, top, bottom: top + heldH * k } };
       });
       const heads = rows.map(row => {
-        const parts = [...row.querySelectorAll<HTMLElement>(".symbol-label-text, .symbol-anchor.dot, .local-symbol-more, .local-symbol-pin, .local-symbol-read")].filter(shown);
+        const parts = [...row.querySelectorAll<HTMLElement>(".symbol-label-text, .symbol-anchor.dot, .local-symbol-more, .local-symbol-pin")].filter(shown);
         return { row, parts: parts.map(part => ({ part, box: part.getBoundingClientRect() })) };
       }).filter(head => head.parts.length);
       for (const { row, parts } of heads) {
@@ -509,22 +509,28 @@ test("in the connections and overview looks a symbol's name is cut only where it
 /**
  * Segoe UI's line metrics over this machine's fallback font (the root's emulation of 2026-11-13): the app's font is
  * "Segoe UI", sans-serif; the owner's Windows browser has it, whose normal line is 1.33 of the font's size, while the
- * suite's Chromium falls back to DejaVu Sans, about 1.09 to 1.16. The owner's screen showed every long symbol name of
- * the pinned-file subject cut on one line in the connections look, where every picture here showed them wrapped. The
- * glyphs stay DejaVu Sans's, wider than Segoe UI's: only the lines are emulated.
+ * suite's Chromium falls back to Liberation Sans (or DejaVu Sans when Liberation Sans is absent), about 1.09 to 1.16.
+ * The owner's screen showed every long symbol name of the pinned-file subject cut on one line in the connections look,
+ * where every picture here showed them wrapped. Because Blink disables system-font hinting for `@font-face` faces,
+ * pairing `NATIVE_LINES` (no metric overrides) against `SEGOE_LINES` keeps glyph advances bit-identical so only the
+ * line metrics differ.
  */
-const SEGOE_LINES = ["400", "700"].map(weight => `@font-face { font-family: "Segoe UI"; font-weight: ${weight}; src: local("DejaVu Sans${weight === "700" ? " Bold" : ""}"); ascent-override: 107.9%; descent-override: 25.1%; line-gap-override: 0%; }`).join(" ");
+const fallbackFontFace = (lineOverrides = ""): string =>
+  ["400", "700"].map(weight => `@font-face { font-family: "Segoe UI"; font-weight: ${weight}; src: local("Liberation Sans${weight === "700" ? " Bold" : ""}"), local("DejaVu Sans${weight === "700" ? " Bold" : ""}"); ${lineOverrides} }`).join(" ");
+const NATIVE_LINES = fallbackFontFace();
+const SEGOE_LINES = fallbackFontFace("ascent-override: 107.9%; descent-override: 25.1%; line-gap-override: 0%;");
 
 /** A fresh visitor with the three looks, under this machine's lines or Segoe UI's, so many presses out from a subject. */
-async function openUnder(browser: Browser, path: string, subject: string, lines: "fallback" | "segoe", presses: number) {
+async function openUnder(browser: Browser, path: string, subject: string, lines: "fallback" | "native" | "segoe", presses: number) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
-  if (lines === "segoe") await context.addInitScript(css => {
+  const fontCss = lines === "segoe" ? SEGOE_LINES : lines === "native" ? NATIVE_LINES : null;
+  if (fontCss) await context.addInitScript(css => {
     const add = (): void => { const style = document.createElement("style"); style.textContent = css; document.documentElement.appendChild(style); };
     if (document.documentElement) add(); else document.addEventListener("readystatechange", add, { once: true });
-  }, SEGOE_LINES);
+  }, fontCss);
   const page = await context.newPage();
   await page.goto(path);
   await page.locator(`.node-card[data-id="${subject}"]`).waitFor();
@@ -537,8 +543,8 @@ async function openUnder(browser: Browser, path: string, subject: string, lines:
   return { context, page };
 }
 
-/** What the connections look shows of a subject three presses out, under this machine's lines or Segoe UI's. */
-async function connectionsUnder(browser: Browser, path: string, subject: string, lines: "fallback" | "segoe") {
+/** What the connections look shows of a subject three presses out, under native or Segoe UI line metrics. */
+async function connectionsUnder(browser: Browser, path: string, subject: string, lines: "fallback" | "native" | "segoe") {
   const { context, page } = await openUnder(browser, path, subject, lines, 3);
   const line = await page.evaluate(() => getComputedStyle(document.querySelector(".local-slot-card .symbol-row .symbol-label-text")!).lineHeight);
   const seen = await cutBesideRoom(page);
@@ -558,11 +564,12 @@ test("what the connections look shows does not depend on the platform font's lin
     { path: "/?view=local&dir=scripts/live-docs", subject: "scripts/live-docs/cli.ts" }
   ];
   for (const { path, subject } of subjects) {
-    const here = await connectionsUnder(browser, path, subject, "fallback");
+    const here = await connectionsUnder(browser, path, subject, "native");
     const there = await connectionsUnder(browser, path, subject, "segoe");
     expect([here.look, there.look], path).toEqual(["connections", "connections"]);
     // Under either font's lines, no name is cut while its row holds another line of it, the same names wrap, and the same
     // cards hold their counts at the look's size.
+    expect.soft(here.cut, `${path}, native lines: line ${here.line}`).toEqual([]);
     expect.soft(there.cut, `${path}, Segoe UI's lines: line ${there.line}`).toEqual([]);
     expect.soft(there.wrapped, `${path}: names wrapped under Segoe UI's lines (line ${there.line}) against the fallback's (${here.line})`).toEqual(here.wrapped);
     expect.soft(there.held, `${path}: cards holding their counts under Segoe UI's lines against the fallback's`).toEqual(here.held);
@@ -664,7 +671,8 @@ test("in the far looks a closed directory's name is held after its chevron, fitt
         const content = getComputedStyle(held, "::after").content;
         return {
           look: document.querySelector<HTMLElement>("#map-container")!.dataset.look,
-          held: visible(held) ? heldRect.width / held.offsetWidth / k : 0,
+          // Use computed CSS width rather than integer-rounded offsetWidth so fractional widths (`--closed-width / 3.6`) do not add ±0.02 scale rounding noise.
+          held: visible(held) ? heldRect.width / (parseFloat(getComputedStyle(held).width) || held.offsetWidth) / k : 0,
           heldInside: inside(heldRect),
           lines: content.startsWith("\"") ? content.slice(1, -1) : "",
           count: visible(element.querySelector(".local-directory-closed__count")!),

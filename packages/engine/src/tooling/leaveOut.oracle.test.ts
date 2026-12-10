@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { fromGitignores, leaveOut, type IgnoreFileText } from "./leaveOut";
 
@@ -14,11 +14,6 @@ import { fromGitignores, leaveOut, type IgnoreFileText } from "./leaveOut";
  * kept out, and asked twice: with names matched as written (`core.ignorecase=false`, as on Linux) and without regard to
  * case (`core.ignorecase=true`, as in every repository made on Windows).
  */
-
-const made: string[] = [];
-afterAll(() => {
-  for (const folder of made) fs.rmSync(folder, { recursive: true, force: true });
-});
 
 /** A tree: its files (a path ending in `/` is an empty folder), and its `.gitignore` files by path with their text. */
 interface Tree {
@@ -52,50 +47,53 @@ function listing(root: string): Array<{ path: string; folder: boolean }> {
  */
 function bothWords(tree: Tree, ignoreCase: boolean): { git: string[]; ours: string[]; differences: string[]; setApart: string[] } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "leave-out-git-"));
-  made.push(root);
-  expect(git(root, ["init", "-q", "."]).status).toBe(0);
-  for (const file of tree.files) {
-    const at = path.join(root, file);
-    if (file.endsWith("/")) fs.mkdirSync(at, { recursive: true });
-    else {
-      fs.mkdirSync(path.dirname(at), { recursive: true });
-      fs.writeFileSync(at, "");
+  try {
+    expect(git(root, ["init", "-q", "."]).status).toBe(0);
+    for (const file of tree.files) {
+      const at = path.join(root, file);
+      if (file.endsWith("/")) fs.mkdirSync(at, { recursive: true });
+      else {
+        fs.mkdirSync(path.dirname(at), { recursive: true });
+        fs.writeFileSync(at, "");
+      }
     }
+    for (const [file, text] of Object.entries(tree.ignores)) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), text);
+    }
+    const entries = listing(root);
+    const asked = git(root, ["check-ignore", "-v", "-n", "-z", "--no-index", "--stdin"], entries.map((entry) => entry.path).join("\0") + "\0", ignoreCase);
+    expect(asked.status === 0 || asked.status === 1, asked.stderr).toBe(true);
+    const fields = asked.stdout.split("\0");
+    const gitWords: string[] = [];
+    for (let i = 0; i + 3 < fields.length; i += 4) {
+      const [source, line, pattern, name] = fields.slice(i, i + 4);
+      const ignored = source !== "" && !pattern.startsWith("!");
+      gitWords.push(`${name}  ${ignored ? "ignored" : "kept"}  ${source ? `${source}:${line}` : "-"}`);
+    }
+    const ignoreFiles: IgnoreFileText[] = entries.filter((entry) => !entry.folder && path.posix.basename(entry.path) === ".gitignore")
+      .map((entry) => ({ path: entry.path, text: fs.readFileSync(path.join(root, entry.path), "utf8") }));
+    const folders = entries.filter((entry) => entry.folder).map((entry) => entry.path);
+    const taken = fromGitignores(ignoreFiles, { folders, ignoreCase });
+    const bases = ignoreFiles.map((each) => path.posix.dirname(each.path)).filter((base) => base !== ".");
+    const twins = ignoreCase ? folders.filter((folder) => bases.some((base) => base !== folder && base.toLowerCase() === folder.toLowerCase())) : [];
+    const apart = (line: string): boolean => twins.some((twin) => line === twin || line.startsWith(`${twin}/`) || line.startsWith(`${twin}  `));
+    const decide = leaveOut({ list: taken.lines.join("\n"), ignoreCase });
+    const ours = entries.map((entry) => {
+      const verdict = entry.folder ? decide.folder(entry.path) : decide.file(entry.path);
+      const origin = verdict.line ? taken.from[verdict.line.number - 1] : undefined;
+      const rule = origin ? `${origin.file}:${origin.line}` : "-";
+      return `${entry.path}  ${verdict.kept ? "kept" : "ignored"}  ${rule}`;
+    });
+    return {
+      git: gitWords.filter((line) => !apart(line)).sort(),
+      ours: ours.filter((line) => !apart(line)).sort(),
+      differences: taken.differences,
+      setApart: [...gitWords.filter(apart)].sort()
+    };
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
-  for (const [file, text] of Object.entries(tree.ignores)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), text);
-  }
-  const entries = listing(root);
-  const asked = git(root, ["check-ignore", "-v", "-n", "-z", "--no-index", "--stdin"], entries.map((entry) => entry.path).join("\0") + "\0", ignoreCase);
-  expect(asked.status === 0 || asked.status === 1, asked.stderr).toBe(true);
-  const fields = asked.stdout.split("\0");
-  const gitWords: string[] = [];
-  for (let i = 0; i + 3 < fields.length; i += 4) {
-    const [source, line, pattern, name] = fields.slice(i, i + 4);
-    const ignored = source !== "" && !pattern.startsWith("!");
-    gitWords.push(`${name}  ${ignored ? "ignored" : "kept"}  ${source ? `${source}:${line}` : "-"}`);
-  }
-  const ignoreFiles: IgnoreFileText[] = entries.filter((entry) => !entry.folder && path.posix.basename(entry.path) === ".gitignore")
-    .map((entry) => ({ path: entry.path, text: fs.readFileSync(path.join(root, entry.path), "utf8") }));
-  const folders = entries.filter((entry) => entry.folder).map((entry) => entry.path);
-  const taken = fromGitignores(ignoreFiles, { folders, ignoreCase });
-  const bases = ignoreFiles.map((each) => path.posix.dirname(each.path)).filter((base) => base !== ".");
-  const twins = ignoreCase ? folders.filter((folder) => bases.some((base) => base !== folder && base.toLowerCase() === folder.toLowerCase())) : [];
-  const apart = (line: string): boolean => twins.some((twin) => line === twin || line.startsWith(`${twin}/`) || line.startsWith(`${twin}  `));
-  const decide = leaveOut({ list: taken.lines.join("\n"), ignoreCase });
-  const ours = entries.map((entry) => {
-    const verdict = entry.folder ? decide.folder(entry.path) : decide.file(entry.path);
-    const origin = verdict.line ? taken.from[verdict.line.number - 1] : undefined;
-    const rule = origin ? `${origin.file}:${origin.line}` : "-";
-    return `${entry.path}  ${verdict.kept ? "kept" : "ignored"}  ${rule}`;
-  });
-  return {
-    git: gitWords.filter((line) => !apart(line)).sort(),
-    ours: ours.filter((line) => !apart(line)).sort(),
-    differences: taken.differences,
-    setApart: [...gitWords.filter(apart)].sort()
-  };
 }
 
 /** The named cases: each a shape of git's rules. */

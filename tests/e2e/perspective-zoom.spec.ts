@@ -229,6 +229,8 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   await page.locator("#search-destination").focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
   for (let index = 0; index < before.length; index++) {
     await page.keyboard.press("Tab");
     const hop = page.getByRole("button", { name: `Inspect path file ${index + 1} of 13: ${before[index]}`, exact: true });

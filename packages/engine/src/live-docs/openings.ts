@@ -39,6 +39,9 @@ export const SQL_TYPE_VERB = "TYPE";
 export const SQL_SEQUENCE_VERB = "NEXT VALUE FOR";
 /** The kinds of the symbol a project file publishes: what the project builds. */
 export const PROJECT_KINDS: ReadonlySet<string> = new Set(["library", "program", "web"]);
+/** Why a .NET project's reference to a built file draws no line though a project of the scan builds an assembly of its name. */
+export const ASSEMBLY_REFERENCE_REASON =
+  "assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked";
 /** The kind of the symbol a package manifest publishes. */
 export const PACKAGE_KIND = "package";
 /** The kinds that mark a doc as a manifest's, whose external dependencies are what a thing stands on. */

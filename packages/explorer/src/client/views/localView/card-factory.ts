@@ -248,8 +248,6 @@ const UNFOLD_GLYPH = "M6 7l6 5 6-5M6 13l6 5 6-5";
 const FOLD_GLYPH = "M6 17l6-5 6 5M6 11l6-5 6 5";
 /** Arched doorway with light rays from above: marks an external World Map opening on a 2D symbol row. */
 const DOORWAY_GLYPH = "M4 20h16M7.5 20V11a4.5 4.5 0 0 1 9 0v9M12 2.5v2M5.5 5.5l1.4 1.4M18.5 5.5l-1.4 1.4";
-/** Open book glyph matching `card-reading.ts` for opening a 2D Document card in the detail panel reader. */
-const DOCUMENT_BOOK_GLYPH = "M12 5C8 2 4 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-2-1-6-2-10 1Zm0 0v15";
 
 const actionAnchor = (element: HTMLElement): { x: number; y: number } => {
   const rect = element.getBoundingClientRect();
@@ -373,16 +371,6 @@ export function createNodeCard(
   // The node's controls follow the name in its header, and in its focus order.
   const actions = document.createElement("div");
   actions.className = "local-card-actions";
-  if (archetype === "related-doc") {
-    const readDoc = document.createElement("button");
-    readDoc.type = "button";
-    readDoc.className = "local-file-read";
-    readDoc.setAttribute("aria-label", `Read ${node.name}`);
-    readDoc.title = `Read ${node.name}`;
-    readDoc.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${DOCUMENT_BOOK_GLYPH}"/></svg>`;
-    readDoc.addEventListener("click", event => { event.stopPropagation(); void context.inspectNode(node); });
-    actions.append(readDoc);
-  }
   const filePin = document.createElement("button");
   filePin.type = "button";
   filePin.className = "local-file-pin";

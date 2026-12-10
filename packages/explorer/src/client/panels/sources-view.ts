@@ -103,8 +103,8 @@ function isSafeBlankScannerHref(href: string): boolean {
 }
 
 /**
- * Renders the Knowledge Center card offering a one-click blank single-file HTML download and an in-browser scanner
- * tab on hosted static Explorers. Returns an empty string when no safe href is given or inside the scanning page.
+ * Renders the Knowledge Center card offering a one-click blank single-file HTML download and same-tab in-browser
+ * scanner entry on hosted static Explorers. Returns an empty string when no safe href is given or inside the scanning page.
  */
 export function renderBlankCopyCard(blankScannerHref: string | undefined, scannedInPage = false): string {
   if (scannedInPage || !blankScannerHref || !isSafeBlankScannerHref(blankScannerHref)) return "";
@@ -112,14 +112,14 @@ export function renderBlankCopyCard(blankScannerHref: string | undefined, scanne
   return `
     <section class="sources-panel sources-blank-copy" data-section="blank-copy">
       <h2><span class="sources-title">Blank copy</span></h2>
-      <p class="sources-panel-desc">Download a fresh, blank single-file copy ready to take its first scan on your machine, or open the scanner in a new tab here.</p>
+      <p class="sources-panel-desc">Download a fresh, blank single-file copy ready to take its first scan on your machine, or open the scanner right here to scan a local folder.</p>
       <div class="sources-blank-actions">
         <a id="sources-download-blank-copy" class="action-btn sources-action-link primary" href="${escapedHref}" download="${BLANK_SCANNER_FILENAME}" title="Save a fresh blank single-file Live Documentation HTML copy to your machine">
           <svg class="sources-action-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
           <span>Download Blank Copy (.html)</span>
         </a>
-        <a id="sources-open-scanner" class="action-btn sources-action-link ghost" href="${escapedHref}" target="_blank" rel="noopener" title="Open the blank scanning page in a new tab">
-          <svg class="sources-action-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5"/><path d="M10 14 19 5"/><path d="M19 14v5H5V5h5"/></svg>
+        <a id="sources-open-scanner" class="action-btn sources-action-link ghost" href="${escapedHref}" title="Open the scanning page here to scan a local folder">
+          <svg class="sources-action-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v10H3z"/></svg>
           <span>Open Scanner Here</span>
         </a>
       </div>
@@ -187,13 +187,11 @@ export function mountHostedBlankCopyBar(sidebar: HTMLElement, blankScannerHref: 
   openLink.id = "sidebar-open-scanner";
   openLink.className = "hosted-scanner-btn";
   openLink.href = href;
-  openLink.target = "_blank";
-  openLink.rel = "noopener";
-  openLink.title = "Open the blank scanning page in a new tab";
-  openLink.setAttribute("aria-label", "Open blank scanner");
+  openLink.title = "Open the scanning page here to scan a local folder";
+  openLink.setAttribute("aria-label", "Open scanner here");
   const openText = document.createElement("span");
   openText.textContent = "Scanner";
-  openLink.append(createSidebarIcon(["M14 5h5v5", "M10 14 19 5", "M19 14v5H5V5h5"]), openText);
+  openLink.append(createSidebarIcon(["M3 6h6l2 2h10v10H3z"]), openText);
 
   actions.append(downloadLink, openLink);
   bar.append(label, actions);

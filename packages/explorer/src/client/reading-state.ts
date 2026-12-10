@@ -2,9 +2,10 @@
  * Pure state transitions for per-card and per-symbol description fold choices,
  * stored separately from pinned connections and transient pointer hover.
  *
- * Specific symbol choices override whole-card choices, which override pin
- * defaults; whole-card toggles clear individual symbol overrides, and stale
- * entries are dropped rather than rebound when symbols change.
+ * Specific symbol choices override whole-card choices, which override the
+ * scene-wide default (`showDescriptions`); whole-card toggles clear individual
+ * symbol overrides, and stale entries are dropped rather than rebound when
+ * symbols change.
  */
 
 /** Deliberately opened or folded descriptions, independent of retained connections and temporary hover. */
@@ -15,7 +16,7 @@ export interface ReadingChoice {
   open: boolean;
 }
 
-/** An explicit symbol choice wins over its card's choice, which wins over the pin-derived default. */
+/** An explicit symbol choice wins over its card's choice, which wins over the scene-wide default. */
 export function descriptionIsOpen(choices: readonly ReadingChoice[], nodeId: string, symbol: string | undefined, defaultOpen: boolean): boolean {
   const own = choices.find(choice => choice.nodeId === nodeId && choice.symbol === symbol);
   if (own) return own.open;

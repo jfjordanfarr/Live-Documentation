@@ -10,8 +10,10 @@
  */
 
 import type { ExplorerNodePayload } from "../../shared/types";
+import { withdraw } from "../announce";
 import { requireElement } from "../dom";
 import type { PathHop, Reach } from "../pathfind";
+import { extractCompressedFromInput, isValidCompressedSnapshot } from "../persistence/view-code";
 import { destinationScope, type SearchHit, type SearchIndex, type SearchScope } from "./graph-search";
 import { disambiguateHopContexts } from "./path-hops";
 import { createSearchField, scrollFades } from "./search-field";
@@ -41,6 +43,27 @@ export interface SearchBarOptions {
   onClearDestination: () => void;
   /** A hop of the strip clicked. */
   onHopClick: (node: ExplorerNodePayload) => void;
+  /**
+   * Called when a person pastes or types a valid `ld:...` view code or Live Docs `?s=`/`#s=` URL
+   * into `#search-subject` and chooses the "Open shared view" row; returns true when applied.
+   */
+  onOpenSharedView?: (compressed: string) => boolean;
+  /**
+   * Validates an extracted compressed snapshot before offering "Open shared view" in the subject dropdown.
+   * Defaults to {@link isValidCompressedSnapshot} so ordinary file and symbol searches never trigger it.
+   */
+  validateSharedCode?: (compressed: string) => boolean;
+}
+
+/**
+ * Recognize a pasted or typed Live Docs view code (`ld:...`) or `?s=`/`#s=` link from the subject search box.
+ * Returns the validated compressed snapshot string, or `null` for ordinary searches and invalid inputs.
+ */
+export function recognizeSharedViewInput(
+  raw: string,
+  validate: (compressed: string) => boolean = isValidCompressedSnapshot
+): string | null {
+  return extractCompressedFromInput(raw, validate);
 }
 
 /**
@@ -77,6 +100,7 @@ export interface SearchBar {
  */
 export function createSearchBar(options: SearchBarOptions): SearchBar {
   const subjectInput = requireElement<HTMLInputElement>("search-subject");
+  const subjectResults = requireElement("search-subject-results");
   const destinationGroup = requireElement("search-destination-field");
   const destinationInput = requireElement<HTMLInputElement>("search-destination");
   const destinationClear = requireElement<HTMLButtonElement>("search-destination-clear");
@@ -97,9 +121,105 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   let namedShown: SearchScope["named"];
   let note: string | null = null;
 
+  // Shared-view paste recognition runs ahead of normal graph search on `#search-subject` so a valid `ld:` code
+  // or `?s=`/`#s=` URL surfaces one crisp "Open shared view" row instead of announcing "Nothing found".
+  let pendingSharedCode: string | null = null;
+  const validateSharedCode = options.validateSharedCode ?? isValidCompressedSnapshot;
+  let settleSubject = (): void => {};
+
+  const renderSharedViewRow = (compressed: string): void => {
+    pendingSharedCode = compressed;
+    withdraw("Nothing found");
+    const row = document.createElement("div");
+    row.id = `${subjectResults.id}-shared`;
+    row.className = "search-row search-row--shared-view selected";
+    row.setAttribute("role", "option");
+    row.setAttribute("aria-selected", "true");
+    row.dataset.sharedView = "true";
+
+    const name = document.createElement("span");
+    name.className = "search-row-name";
+    name.textContent = "Open shared view";
+
+    const badge = document.createElement("span");
+    badge.className = "search-row-badge";
+    badge.textContent = "shared";
+
+    row.append(name, badge);
+    subjectResults.replaceChildren(row);
+    subjectResults.hidden = false;
+    subjectResults.dataset.scrollStart = "false";
+    subjectResults.dataset.scrollEnd = "false";
+    subjectInput.setAttribute("aria-expanded", "true");
+    subjectInput.setAttribute("aria-activedescendant", row.id);
+  };
+
+  const openPendingSharedView = (): void => {
+    const code = pendingSharedCode;
+    if (!code || !options.onOpenSharedView) return;
+    pendingSharedCode = null;
+    settleSubject();
+    subjectInput.blur();
+    options.onOpenSharedView(code);
+  };
+
+  const syncSharedViewRecognition = (): boolean => {
+    if (!options.onOpenSharedView) return false;
+    const recognized = recognizeSharedViewInput(subjectInput.value, validateSharedCode);
+    if (recognized) {
+      renderSharedViewRow(recognized);
+      return true;
+    }
+    pendingSharedCode = null;
+    return false;
+  };
+
+  if (options.onOpenSharedView) {
+    subjectInput.addEventListener("input", event => {
+      if (syncSharedViewRecognition()) {
+        event.stopImmediatePropagation();
+      }
+    });
+    subjectInput.addEventListener("keydown", event => {
+      if (!pendingSharedCode) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openPendingSharedView();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        pendingSharedCode = null;
+        settleSubject();
+        subjectInput.blur();
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    });
+    subjectInput.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (document.activeElement !== subjectInput) pendingSharedCode = null;
+      }, 150);
+    });
+    subjectResults.addEventListener("click", event => {
+      if (!pendingSharedCode) return;
+      const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-shared-view]") : null;
+      if (!target) return;
+      event.stopImmediatePropagation();
+      openPendingSharedView();
+    });
+  }
+
   const subject = createSearchField({
-    input: subjectInput, results: requireElement("search-subject-results"), scope: () => everything, onChoose: options.onChooseSubject
+    input: subjectInput, results: subjectResults, scope: () => everything, onChoose: options.onChooseSubject
   });
+  settleSubject = (): void => {
+    subject.settle();
+  };
+  if (options.onOpenSharedView && document.activeElement === subjectInput && subjectInput.value) {
+    syncSharedViewRecognition();
+  }
   const destination = createSearchField({
     input: destinationInput, results: requireElement("search-destination-results"),
     scope: () => namedShown?.length ? { ...destinationScopeShown, named: namedShown } : destinationScopeShown, onChoose: options.onChooseDestination

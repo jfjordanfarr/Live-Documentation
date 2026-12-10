@@ -283,7 +283,14 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   await page.goto(localRetainUrl("/", [graph, builder]));
   await settled(page);
   await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
+  const symbolWires = () => page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)").evaluateAll(elements =>
+    [...new Set(elements.map(el => {
+      const d = (el as SVGElement).dataset;
+      return `${d.sourceId ?? ""}\0${d.targetId ?? ""}\0${d.sourceSymbol ?? ""}\0${d.targetSymbol ?? ""}\0${d.kind ?? ""}`;
+    }))].sort()
+  );
   const drawn = await wires(page).count();
+  const beforeSymbolWires = await symbolWires();
   expect(drawn).toBeGreaterThan(0);
   // The live-docs membrane encases graph.ts and whatever its pins reach; the rest of its files and its two subdirectories
   // stand as hidden-file cells under the handle's name, and no X shows.
@@ -298,12 +305,13 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   await settled(page);
   // Open: every file of live-docs is drawn, the ones not party compact, and its subdirectories are boxes. Because the
   // arrival on pinned files stood in Flow, Open keeps the map in Flow so wires do not vanish mid-inspection (2026-12-05):
-  // symbol wires stay identical and one gathered line joins each pair of opened-directory cards where one uses the other.
+  // symbol wires stay identical (even if a returning wire straightens to forward, changing its SVG path count from 3 to 1)
+  // and one gathered line joins each pair of opened-directory cards where one uses the other.
   await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toBeVisible();
   await expect(hiddenCells).toHaveCount(0);
   expect(await cards(page).count()).toBeGreaterThan(partyCards);
   await expect(page.locator("#map-container .node-card.branch-member .symbol-row:not(.branch-symbol-hidden)")).toHaveCount(0);
-  await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(drawn);
+  await expect.poll(() => symbolWires()).toEqual(beforeSymbolWires);
   expect(await wires(page).count()).toBeGreaterThan(drawn);
   // adapters/markdown.ts directly imports graph.ts, so adapters stands as an encasing membrane while heuristics stays closed.
   await expect(label(page, `${LIVE_DOCS}/adapters`)).toBeVisible();

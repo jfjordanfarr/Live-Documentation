@@ -177,4 +177,57 @@ describe("buildScannerHtml", () => {
     const blankDataMatch = /<script id="live-docs-stored-scan" type="application\/octet-stream">([\s\S]*?)<\/script>/u.exec(blankHtml);
     expect(blankDataMatch?.[1]).toBe("");
   });
+
+  it("builds a lightweight read-only share HTML omitting worker and grammars while enforcing strict CSP", async () => {
+    await expect(
+      buildScannerHtml({
+        outputFile: path.join(tempDir, "invalid-readonly.html"),
+        readOnly: true
+      })
+    ).rejects.toThrow(/readOnly requires embedScan/u);
+
+    const readOnlyResult = await buildScannerHtml({
+      outputFile: path.join(tempDir, "readonly-share.html"),
+      readOnly: true,
+      embedScan: {
+        bytes: syntheticBytes,
+        meta: {
+          folderName: "Portal + PaymentService",
+          folders: ["Portal", "PaymentService"],
+          scanner: "live-documentation 0.0.0",
+          source: "saved"
+        }
+      }
+    });
+    const readOnlyHtml = await fs.readFile(readOnlyResult.outputFile, "utf8");
+
+    expect(readOnlyResult.grammarCount).toBe(0);
+    expect(readOnlyResult.workerHash).toBe("");
+    expect(readOnlyResult.blockHashes).toEqual({});
+    expect(readOnlyHtml).not.toMatch(/<script\b[^>]*\bid="live-docs-scan-worker"/u);
+    expect(readOnlyHtml).not.toMatch(/<script\b[^>]*\bdata-grammar=/u);
+    expect(readOnlyHtml).toContain('data-read-only-share="true"');
+
+    // Dramatically smaller than the Portable Workbench HTML (worker + 9 WASM grammars stripped: >3 MB saved, <50% of Workbench).
+    expect(readOnlyResult.sizeBytes).toBeLessThan(filledResult.sizeBytes - 3_000_000);
+    expect(readOnlyResult.sizeBytes).toBeLessThan(Math.floor(filledResult.sizeBytes * 0.5));
+
+    // Strict CSP matching exact script SHA-256 hash, zero WASM/worker allowances, connect-src 'none'.
+    const executable = extractExecutableScript(readOnlyHtml);
+    const actualHash = createHash("sha256").update(executable, "utf8").digest("base64");
+    expect(actualHash).toBe(readOnlyResult.scriptHash);
+    const cspMatch = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/>/u.exec(readOnlyHtml);
+    expect(cspMatch?.[1]).toBe(scannerCspForHash(actualHash, true));
+    expect(cspMatch?.[1]).toContain("connect-src 'none'");
+    expect(cspMatch?.[1]).not.toContain("wasm-unsafe-eval");
+    expect(cspMatch?.[1]).not.toContain("worker-src");
+
+    // Embedded scan metadata records readOnly: true and preserves folders.
+    const metaMatch = /<script id="live-docs-scan-meta" type="application\/json">([\s\S]*?)<\/script>/u.exec(readOnlyHtml);
+    expect(metaMatch).not.toBeNull();
+    const parsedMeta = JSON.parse(metaMatch![1]) as Record<string, unknown>;
+    expect(parsedMeta.readOnly).toBe(true);
+    expect(parsedMeta.source).toBe("saved");
+    expect(parsedMeta.folders).toEqual(["Portal", "PaymentService"]);
+  }, 60_000);
 });

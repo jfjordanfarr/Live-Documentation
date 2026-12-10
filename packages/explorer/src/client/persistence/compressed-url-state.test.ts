@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { applyLayoutSettings } from "../layout-presets";
 import { addPin, EMPTY_PIN_SET, INTERNAL_SYMBOL } from "../views/pin-state";
@@ -10,6 +10,8 @@ import {
   decompressSnapshot,
   scrubSnapshot,
   resolveSharedLocalLayout,
+  readUrlState,
+  writeUrlState,
   DEFAULT_SNAPSHOT,
 } from "./compressed-url-state";
 import type { UrlStateSnapshot, CompressedPayload } from "./compressed-url-state";
@@ -734,5 +736,96 @@ describe("World Map exploration state in ?s= links (2026-12-10)", () => {
     };
     const scrubbed = scrubSnapshot(snap, new Map([["a.ts", {}]]));
     expect(scrubbed.worldMap).toEqual(snap.worldMap);
+  });
+});
+
+describe("scene-wide Descriptions toggle in ?s= links (2026-12-10)", () => {
+  it("omits D when shown by default and encodes D: false compactly when folded globally", () => {
+    expect(snapshotToPayload(DEFAULT_SNAPSHOT).D).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, descriptions: true }).D).toBeUndefined();
+    expect(payloadToSnapshot({ v: 3 }).descriptions).toBeUndefined();
+    for (const version of [1, 2, 3]) expect(payloadToSnapshot({ v: version }).descriptions).toBeUndefined();
+
+    const folded: UrlStateSnapshot = {
+      ...DEFAULT_SNAPSHOT,
+      selectedNodeId: "src/a.ts",
+      descriptions: false,
+      reading: [{ nodeId: "src/a.ts", symbol: "run", open: true }, { nodeId: "gone.ts", open: true }]
+    };
+    const payload = snapshotToPayload(folded);
+    expect(payload.D).toBe(false);
+    const restored = decompressSnapshot(compressSnapshot(folded));
+    expect(restored.descriptions).toBe(false);
+    expect(restored.reading).toEqual(folded.reading);
+
+    const scrubbed = scrubSnapshot(restored, new Map([["src/a.ts", { publicSymbols: ["run"] }]]));
+    expect(scrubbed.descriptions).toBe(false);
+    expect(scrubbed.reading).toEqual([{ nodeId: "src/a.ts", symbol: "run", open: true }]);
+  });
+
+  it("ignores malformed D values safely without losing valid navigation", () => {
+    for (const bad of [true, 0, "false", null, {}]) {
+      const snap = payloadToSnapshot({ v: 3, n: "src/a.ts", D: bad as never });
+      expect(snap.selectedNodeId).toBe("src/a.ts");
+      expect(snap.descriptions).toBeUndefined();
+    }
+  });
+});
+
+describe("URL read/write passive hash fallback and foreign query-param preservation (2026-12-10)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reads #s= passively when ?s= is absent while preferring ?s= when both are present", () => {
+    const hashSnap: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, view: "world", worldMap: { under: true, layout: "structure" } };
+    const querySnap: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, selectedNodeId: "src/a.ts", descriptions: false };
+
+    vi.stubGlobal("window", {
+      location: {
+        href: `https://example.test/explorer/?csf=1&web=1#s=${compressSnapshot(hashSnap)}`,
+        search: "?csf=1&web=1",
+        hash: `#s=${compressSnapshot(hashSnap)}`
+      }
+    });
+    expect(readUrlState()).toEqual(hashSnap);
+
+    vi.stubGlobal("window", {
+      location: {
+        href: `https://example.test/explorer/?csf=1&s=${compressSnapshot(querySnap)}#s=${compressSnapshot(hashSnap)}`,
+        search: `?csf=1&s=${compressSnapshot(querySnap)}`,
+        hash: `#s=${compressSnapshot(hashSnap)}`
+      }
+    });
+    expect(readUrlState()).toEqual(querySnap);
+  });
+
+  it("preserves foreign query parameters (csf, web, e, data) in writeUrlState while replacing Explorer keys", () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal("window", {
+      location: {
+        href: "https://tenant.sharepoint.com/sites/eng/explorer.html?csf=1&web=1&e=abc&data=./custom.json&view=local&node=old.ts#s=stale",
+        pathname: "/sites/eng/explorer.html",
+        search: "?csf=1&web=1&e=abc&data=./custom.json&view=local&node=old.ts",
+        hash: "#s=stale"
+      },
+      history: { replaceState, pushState: vi.fn(), state: null }
+    });
+
+    const snap: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, selectedNodeId: "src/new.ts", descriptions: false };
+    writeUrlState(snap);
+
+    expect(replaceState).toHaveBeenCalledTimes(1);
+    const written = replaceState.mock.calls[0][2] as string;
+    const parsed = new URL(written, "https://tenant.sharepoint.com");
+    expect(parsed.pathname).toBe("/sites/eng/explorer.html");
+    expect(parsed.searchParams.get("csf")).toBe("1");
+    expect(parsed.searchParams.get("web")).toBe("1");
+    expect(parsed.searchParams.get("e")).toBe("abc");
+    expect(parsed.searchParams.get("data")).toBe("./custom.json");
+    expect(parsed.searchParams.get("view")).toBeNull();
+    expect(parsed.searchParams.get("node")).toBeNull();
+    expect(parsed.searchParams.get("s")).toBe(compressSnapshot(snap));
+    expect(parsed.hash).toBe("");
   });
 });

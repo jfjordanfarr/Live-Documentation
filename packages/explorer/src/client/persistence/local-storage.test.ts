@@ -319,6 +319,32 @@ describe("saving only what a person changed (2026-10-22)", () => {
     expect(readPersistedUi()).toBeNull();
     expect(store.size).toBe(0);
   });
+
+  it("persists showDescriptions: false in UI state and omits it when restored to default true (2026-12-10)", () => {
+    vi.useFakeTimers();
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) },
+      setTimeout,
+      clearTimeout
+    });
+    let showDescriptions = false;
+    const scheduler = createPersistUiScheduler(() => ({ ...defaults(), showDescriptions }));
+    scheduler.schedule();
+    scheduler.flush();
+    expect(JSON.parse(store.get(PERSISTED_UI_KEY)!)).toEqual({ version: PERSISTED_UI_VERSION, showDescriptions: false });
+    expect(readPersistedUi()?.showDescriptions).toBe(false);
+
+    showDescriptions = true;
+    scheduler.schedule();
+    scheduler.flush();
+    expect(JSON.parse(store.get(PERSISTED_UI_KEY)!)).toEqual({ version: PERSISTED_UI_VERSION });
+    expect(readPersistedUi()?.showDescriptions).toBeUndefined();
+
+    // Malformed values are ignored without losing valid preferences.
+    store.set(PERSISTED_UI_KEY, JSON.stringify({ version: PERSISTED_UI_VERSION, showDescriptions: "no", filters: { showTests: false } }));
+    expect(readPersistedUi()).toEqual({ version: PERSISTED_UI_VERSION, filters: { showTests: false } });
+  });
 });
 
 describe("remembered map subject and reader evidence", () => {

@@ -47,6 +47,7 @@ interface CliOptions {
     workspace?: string;
     fromStoredForm?: string;
     singleFile?: string;
+    readOnly: boolean;
     /** Where to write the site, as the person typed it; this checkout's `dist/explorer` when they name none. */
     outputDir?: string;
     prettyPrint: boolean;
@@ -66,7 +67,8 @@ function parseArgs(args: string[]): CliOptions {
     const options: CliOptions = {
         help: false,
         prettyPrint: false,
-        noScanner: false
+        noScanner: false,
+        readOnly: false
     };
 
     for (let i = 0; i < args.length; i++) {
@@ -80,6 +82,8 @@ function parseArgs(args: string[]): CliOptions {
             options.fromStoredForm = optionValue(args, ++i, arg);
         } else if (arg === "--single-file") {
             options.singleFile = optionValue(args, ++i, arg);
+        } else if (arg === "--read-only") {
+            options.readOnly = true;
         } else if (arg === "--output" || arg === "-o") {
             options.outputDir = optionValue(args, ++i, arg);
         } else if (arg === "--pretty" || arg === "-p") {
@@ -120,6 +124,7 @@ function usage(): string {
         "                             directory up, that holds a .live-docs.config.json; else the current directory).",
         "  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.",
         "  --single-file <file.html>  Write a self-contained single-file HTML Explorer (requires --from-stored-form).",
+        "  --read-only                Omit the scan worker and grammars for a lightweight read-only share HTML (requires --single-file).",
         "  --config <file>            The configuration (default: the workspace's .live-docs.config.json",
         "                             when it has one, else the shipped defaults).",
         "  -o, --output <dir>         Where to write the site (default: dist/explorer in this checkout).",
@@ -165,6 +170,9 @@ async function main(): Promise<void> {
     if (options.singleFile !== undefined && options.noScanner) {
         throw new UsageError("--no-scanner cannot be combined with --single-file.");
     }
+    if (options.readOnly && options.singleFile === undefined) {
+        throw new UsageError("--read-only requires --single-file <file.html>.");
+    }
 
     if (options.fromStoredForm !== undefined) {
         const { storedFormPath, rawBytes, scan } = await readStoredFormFile(options.fromStoredForm);
@@ -172,13 +180,15 @@ async function main(): Promise<void> {
             const outputFile = typedPath(options.singleFile);
             const built = await buildScannerHtml({
                 outputFile,
+                readOnly: options.readOnly,
                 embedScan: {
                     bytes: rawBytes,
                     meta: {
                         folderName: path.basename(storedFormPath, path.extname(storedFormPath)),
                         scannedAt: new Date().toISOString(),
                         scanner: scan.head.scanner,
-                        source: "saved"
+                        source: "saved",
+                        ...(options.readOnly ? { readOnly: true } : {})
                     }
                 }
             });

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
+import { lintBoard, parseBoard } from "@live-documentation/engine/live-docs/board";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { CHUNK, graphOf, readScan, writeScan, type Scan } from "@live-documentation/stored-form";
 
@@ -10,12 +11,16 @@ import {
   base64ToBytes,
   bytesToBase64,
   hydrateStoredScan,
+  mergeStoredScans,
+  READ_ONLY_SHARE_ATTR,
   readEmbeddedScan,
   SCAN_META_ELEMENT_ID,
+  serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
   STORED_SCAN_ELEMENT_ID,
   type EmbeddedScanMeta
 } from "./stored-scan";
+import { SCAN_WORKER_ELEMENT_ID } from "./worker-block";
 
 function makeSampleScan(): Scan {
   return {
@@ -82,17 +87,21 @@ function makeSampleScan(): Scan {
   };
 }
 
-/** Minimal pure-JS DOM fixture exercising cloneNode, querySelector, getElementById, and raw-<script> outerHTML. */
+/** Minimal pure-JS DOM fixture exercising cloneNode, querySelector(All), remove, getElementById, and raw-<script> outerHTML. */
 interface MiniElement {
   tagName: string;
   id: string;
   attrs: Map<string, string>;
   textContent: string;
   children: MiniElement[];
+  parent: MiniElement | null;
   ownerDocument: MiniDocument;
   setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  remove(): void;
   append(...nodes: MiniElement[]): void;
   querySelector(selector: string): MiniElement | null;
+  querySelectorAll(selector: string): MiniElement[];
   cloneNode(deep?: boolean): MiniElement;
   readonly outerHTML: string;
 }
@@ -103,7 +112,12 @@ interface MiniDocument {
   createElement(tag: string): MiniElement;
 }
 
-function createMiniDocument(executableScript: string, initialData = "", initialMeta = ""): MiniDocument {
+function createMiniDocument(
+  executableScript: string,
+  initialData = "",
+  initialMeta = "",
+  options: { withScannerBlocks?: boolean } = {}
+): MiniDocument {
   const doc: MiniDocument = {
     documentElement: null as unknown as MiniElement,
     getElementById(id: string): MiniElement | null {
@@ -113,6 +127,15 @@ function createMiniDocument(executableScript: string, initialData = "", initialM
       return makeNode(tag);
     }
   };
+
+  function matchesSelector(candidate: MiniElement, selector: string): boolean {
+    if (selector.startsWith("#")) return candidate.id === selector.slice(1);
+    const tagAttr = /^([a-z]+)\[([a-z0-9-]+)\]$/iu.exec(selector);
+    if (tagAttr) {
+      return candidate.tagName === tagAttr[1].toLowerCase() && candidate.attrs.has(tagAttr[2]);
+    }
+    return candidate.tagName === selector.toLowerCase();
+  }
 
   function makeNode(tag: string, attrs: Record<string, string> = {}, textContent = "", children: MiniElement[] = []): MiniElement {
     const attrMap = new Map<string, string>(Object.entries(attrs));
@@ -127,27 +150,47 @@ function createMiniDocument(executableScript: string, initialData = "", initialM
       attrs: attrMap,
       textContent,
       children,
+      parent: null,
       ownerDocument: doc,
       setAttribute(name: string, value: string): void {
         attrMap.set(name, value);
       },
+      removeAttribute(name: string): void {
+        attrMap.delete(name);
+      },
+      remove(): void {
+        if (!node.parent) return;
+        const idx = node.parent.children.indexOf(node);
+        if (idx !== -1) node.parent.children.splice(idx, 1);
+        node.parent = null;
+      },
       append(...nodes: MiniElement[]): void {
-        children.push(...nodes);
+        for (const child of nodes) {
+          child.parent = node;
+          children.push(child);
+        }
       },
       querySelector(selector: string): MiniElement | null {
-        const matches = (candidate: MiniElement): boolean => {
-          if (selector.startsWith("#")) return candidate.id === selector.slice(1);
-          return candidate.tagName === selector.toLowerCase();
-        };
         const walk = (current: MiniElement): MiniElement | null => {
           for (const child of current.children) {
-            if (matches(child)) return child;
+            if (matchesSelector(child, selector)) return child;
             const nested = walk(child);
             if (nested) return nested;
           }
           return null;
         };
         return walk(node);
+      },
+      querySelectorAll(selector: string): MiniElement[] {
+        const hits: MiniElement[] = [];
+        const walk = (current: MiniElement): void => {
+          for (const child of current.children) {
+            if (matchesSelector(child, selector)) hits.push(child);
+            walk(child);
+          }
+        };
+        walk(node);
+        return hits;
       },
       cloneNode(deep = false): MiniElement {
         return makeNode(
@@ -163,14 +206,23 @@ function createMiniDocument(executableScript: string, initialData = "", initialM
         return `<${node.tagName}${attrStr}>${inner}</${node.tagName}>`;
       }
     };
+    for (const child of children) child.parent = node;
     return node;
   }
 
   const head = makeNode("head", {}, "", [makeNode("title", {}, "Live Documentation")]);
+  const scannerBlocks = options.withScannerBlocks
+    ? [
+        makeNode("script", { type: "application/octet-stream", "data-grammar": "runtime" }, "AAAARUNTIME"),
+        makeNode("script", { type: "application/octet-stream", "data-grammar": "c-sharp" }, "AAAACSHARP"),
+        makeNode("script", { id: SCAN_WORKER_ELEMENT_ID, type: "application/octet-stream" }, "AAAAWORKER")
+      ]
+    : [];
   const body = makeNode("body", { "data-scanner-page": "true" }, "", [
     makeNode("div", { id: "scanner-shell" }),
     makeNode("script", { id: STORED_SCAN_ELEMENT_ID, type: "application/octet-stream" }, initialData),
     makeNode("script", { id: SCAN_META_ELEMENT_ID, type: "application/json" }, initialMeta),
+    ...scannerBlocks,
     makeNode("script", {}, executableScript)
   ]);
   doc.documentElement = makeNode("html", { lang: "en" }, "", [head, body]);
@@ -450,5 +502,438 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     expect(filledDataMatch?.[1]).toBe(bytesToBase64(written.value));
     const blankDataMatch = /<script id="live-docs-stored-scan" type="application\/octet-stream">([\s\S]*?)<\/script>/u.exec(blankHtml);
     expect(blankDataMatch?.[1]).toBe("");
+  });
+
+  it("serializeReadOnlyShareHtml strips worker and grammar blocks, sets data-read-only-share, and preserves exact script SHA-256 hash", async () => {
+    const executableScript = `(()=>{window.__shareBoot="ready";})();`;
+    const originalHash = createHash("sha256").update(executableScript, "utf8").digest("base64");
+    const doc = createMiniDocument(executableScript, "", "", { withScannerBlocks: true });
+    const pristineRoot = doc.documentElement.cloneNode(true) as unknown as HTMLElement;
+
+    const written = await writeScan(makeSampleScan());
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+
+    const meta: EmbeddedScanMeta = {
+      folderName: "Portal + PaymentService",
+      folders: ["Portal", "PaymentService"],
+      scannedAt: "2026-12-10T15:00:00.000Z",
+      scanner: "live-documentation 0.0.0",
+      source: "scanned"
+    };
+
+    const workbenchHtml = serializeSelfContainedHtml(pristineRoot, { bytes: written.value, meta: { ...meta, source: "saved" } });
+    const shareHtml = serializeReadOnlyShareHtml(pristineRoot, written.value, meta);
+
+    // Workbench retains worker + grammar blocks; Read-Only Share removes them all.
+    expect(workbenchHtml).toContain(`id="${SCAN_WORKER_ELEMENT_ID}"`);
+    expect(workbenchHtml).toContain('data-grammar="runtime"');
+    expect(workbenchHtml).not.toContain(`${READ_ONLY_SHARE_ATTR}="true"`);
+
+    expect(shareHtml).not.toContain(`id="${SCAN_WORKER_ELEMENT_ID}"`);
+    expect(shareHtml).not.toContain("data-grammar=");
+    expect(shareHtml).toContain(`${READ_ONLY_SHARE_ATTR}="true"`);
+    expect(shareHtml.length).toBeLessThan(workbenchHtml.length);
+
+    // Metadata preserves folders and forces readOnly: true + source: "saved".
+    const metaTagMatch = /<script id="live-docs-scan-meta" type="application\/json">([\s\S]*?)<\/script>/u.exec(shareHtml);
+    expect(metaTagMatch).not.toBeNull();
+    expect(JSON.parse(metaTagMatch![1])).toEqual({
+      ...meta,
+      source: "saved",
+      readOnly: true
+    });
+
+    // Exact same executable script and SHA-256 CSP hash as the pristine copy.
+    const scriptMatches = [...shareHtml.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
+    expect(scriptMatches).toHaveLength(1);
+    expect(scriptMatches[0][1]).toBe(executableScript);
+    expect(createHash("sha256").update(scriptMatches[0][1], "utf8").digest("base64")).toBe(originalHash);
+
+    // readEmbeddedScan round-trips folders and readOnly cleanly.
+    const readDoc = createMiniDocument(executableScript, bytesToBase64(written.value), metaTagMatch![1]);
+    const parsed = readEmbeddedScan(readDoc as unknown as Document);
+    expect(parsed?.meta.folders).toEqual(["Portal", "PaymentService"]);
+    expect(parsed?.meta.readOnly).toBe(true);
+  });
+});
+
+describe("mergeStoredScans and multi-folder World Map hydration", () => {
+  async function encodeScan(scan: Scan): Promise<Uint8Array> {
+    const written = await writeScan(scan);
+    if (!written.ok) throw new Error(written.reason);
+    return written.value;
+  }
+
+  function makePortalScan(): Scan {
+    return {
+      head: {
+        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        scanner: "live-documentation 0.0.0",
+        leftOut: [{ reason: "version control", count: 1, detail: "1 folder" }]
+      },
+      files: [
+        {
+          codePath: "Models/PaymentModel.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [],
+          authored: "### Purpose\nRequest model.\n",
+          symbols: [
+            {
+              name: "PaymentModel",
+              slug: "symbol-paymentmodel",
+              kind: "class",
+              flags: [],
+              references: [],
+              sections: [],
+              documentation: []
+            }
+          ],
+          dependencies: []
+        },
+        {
+          codePath: "Services/GatewayClient.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [],
+          authored: "### Purpose\nCalls gateway payment endpoint.\n",
+          symbols: [
+            {
+              name: "PostPaymentAsync",
+              slug: "symbol-postpaymentasync",
+              kind: "method",
+              flags: [],
+              source: { path: "../../../Services/GatewayClient.cs", line: 12 },
+              references: [{ role: "Returns", types: [{ name: "PaymentModel", to: "Models/PaymentModel.cs", toSymbol: "symbol-paymentmodel" }] }],
+              sections: [],
+              documentation: [{ name: "PaymentModel", to: "Models/PaymentModel.cs", toSymbol: "symbol-paymentmodel" }]
+            }
+          ],
+          dependencies: [
+            { label: "Models/PaymentModel.cs", to: "Models/PaymentModel.cs", qualifiers: [] },
+            { label: "POST api/payments", qualifiers: ["contract", "route"] }
+          ]
+        }
+      ]
+    };
+  }
+
+  function makePaymentServiceScan(): Scan {
+    return {
+      head: {
+        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        scanner: "live-documentation 0.0.0",
+        leftOut: [{ reason: "version control", count: 1, detail: "1 folder" }]
+      },
+      files: [
+        {
+          codePath: "Controllers/PaymentsController.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [{ reason: "opening" }],
+          authored: "### Purpose\nServes payment route and invokes stored procedure.\n",
+          symbols: [
+            {
+              name: "Post",
+              slug: "symbol-post",
+              kind: "method",
+              flags: [],
+              openings: [{ name: "POST api/payments", kind: "route" }],
+              references: [],
+              sections: [],
+              documentation: []
+            }
+          ],
+          dependencies: [
+            { label: "dbo.usp_PostPayment", qualifiers: ["contract", "procedure"] }
+          ]
+        }
+      ]
+    };
+  }
+
+  function makeDatabaseScan(): Scan {
+    return {
+      head: {
+        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        scanner: "live-documentation 0.0.0",
+        leftOut: []
+      },
+      files: [
+        {
+          codePath: "SqlServer/dbo.usp_PostPayment.sql",
+          layer: 4,
+          archetype: "implementation",
+          entries: [{ reason: "opening" }],
+          authored: "### Purpose\nPosts a payment row.\n",
+          symbols: [
+            {
+              name: "dbo.usp_PostPayment",
+              slug: "symbol-dbo-usp-postpayment",
+              kind: "procedure",
+              flags: [],
+              references: [],
+              sections: [],
+              documentation: []
+            }
+          ],
+          dependencies: []
+        }
+      ]
+    };
+  }
+
+  it("merges independent scans into one canonical .fpk, links cross-folder openings, and synthesizes a connected World Map board", async () => {
+    const portalBytes = await encodeScan(makePortalScan());
+    const serviceBytes = await encodeScan(makePaymentServiceScan());
+
+    const merged = await mergeStoredScans([
+      { folderName: "Portal", bytes: portalBytes },
+      { folderName: "PaymentService", bytes: serviceBytes }
+    ]);
+    expect(merged.folders).toEqual(["Portal", "PaymentService"]);
+
+    // Deterministic bytes: merging the same inputs twice produces identical .fpk bytes.
+    const mergedAgain = await mergeStoredScans([
+      { folderName: "Portal", bytes: portalBytes },
+      { folderName: "PaymentService", bytes: serviceBytes }
+    ]);
+    expect(Buffer.compare(merged.bytes, mergedAgain.bytes)).toBe(0);
+
+    // One valid canonical .fpk containing prefixed paths, rewritten internal targets, merged leftOut, and cross-folder route wire.
+    const read = await readScan(merged.bytes);
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.value.files.map((f) => f.codePath)).toEqual([
+      "PaymentService/Controllers/PaymentsController.cs",
+      "Portal/Models/PaymentModel.cs",
+      "Portal/Services/GatewayClient.cs"
+    ]);
+    expect(read.value.head.leftOut).toEqual([{ reason: "version control", count: 2, detail: "1 folder" }]);
+
+    const clientFile = read.value.files.find((f) => f.codePath === "Portal/Services/GatewayClient.cs")!;
+    expect(clientFile.dependencies).toContainEqual({
+      label: "Models/PaymentModel.cs",
+      to: "Portal/Models/PaymentModel.cs",
+      qualifiers: []
+    });
+    expect(clientFile.dependencies).toContainEqual({
+      label: "POST api/payments",
+      to: "PaymentService/Controllers/PaymentsController.cs",
+      toSymbol: "symbol-post",
+      qualifiers: ["contract", "route"]
+    });
+    expect(clientFile.symbols[0].source?.path).toBe("../../../../Portal/Services/GatewayClient.cs");
+    expect(clientFile.symbols[0].documentation[0].to).toBe("Portal/Models/PaymentModel.cs");
+
+    // Hydrating with folders synthesizes a valid World Map board with live cross-folder wire via deriveBoardGraph.
+    const hydrated = await hydrateStoredScan(merged.bytes, { folders: merged.folders });
+    expect(hydrated.data.board).toBeDefined();
+    const parsedBoard = parseBoard(hydrated.data.board!.text);
+    expect(lintBoard(parsedBoard)).toEqual([]);
+    expect(parsedBoard.things.map((t) => ({ name: t.name, from: t.from }))).toEqual([
+      { name: "Portal", from: "Portal" },
+      { name: "PaymentService", from: "PaymentService" }
+    ]);
+    expect(hydrated.boardGraph?.wires).toHaveLength(1);
+    expect(hydrated.boardGraph?.wires[0]).toMatchObject({
+      from: "Portal",
+      to: "PaymentService",
+      basis: "contract",
+      door: { name: "POST api/payments", kind: "route" }
+    });
+
+    // Adding a 3rd folder onto the already-merged multi-folder scan preserves existing roots without double-prefixing.
+    const dbBytes = await encodeScan(makeDatabaseScan());
+    const mergedThree = await mergeStoredScans([
+      { folderName: "Portal + PaymentService", bytes: merged.bytes, folders: merged.folders },
+      { folderName: "Database", bytes: dbBytes }
+    ]);
+    expect(mergedThree.folders).toEqual(["Portal", "PaymentService", "Database"]);
+    const hydratedThree = await hydrateStoredScan(mergedThree.bytes, { folders: mergedThree.folders });
+    expect(hydratedThree.boardGraph?.wires).toHaveLength(2);
+    expect(hydratedThree.boardGraph?.wires).toContainEqual(
+      expect.objectContaining({
+        from: "PaymentService",
+        to: "Database",
+        basis: "contract",
+        door: { name: "dbo.usp_PostPayment", kind: "procedure" }
+      })
+    );
+  });
+
+  it("disambiguates colliding folder names case-insensitively and sanitizes special characters for Board grammar", async () => {
+    const bytes = await encodeScan(makeSampleScan());
+    const merged = await mergeStoredScans([
+      { folderName: "App", bytes },
+      { folderName: "app", bytes },
+      { folderName: "My Service (v2)", bytes }
+    ]);
+    expect(merged.folders).toEqual(["App", "app-2", "My Service (v2)"]);
+
+    const hydrated = await hydrateStoredScan(merged.bytes, { folders: merged.folders });
+    expect(hydrated.data.board).toBeDefined();
+    const parsedBoard = parseBoard(hydrated.data.board!.text);
+    expect(lintBoard(parsedBoard)).toEqual([]);
+    expect(parsedBoard.things.map((t) => ({ name: t.name, from: t.from }))).toEqual([
+      { name: "App", from: "App" },
+      { name: "app-2", from: "app-2" },
+      { name: "My-Service-v2", from: "My Service (v2)" }
+    ]);
+    expect(hydrated.boardGraph?.things.every((entry) => entry.files.length === 2)).toBe(true);
+  });
+
+  it("does not leak toSymbol across multi-target route links when one target has a slug and another does not", async () => {
+    const clientScan: Scan = {
+      head: {
+        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        scanner: "live-documentation 0.0.0",
+        leftOut: []
+      },
+      files: [
+        {
+          codePath: "Client.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [],
+          authored: "### Purpose\nCalls shared payment route.\n",
+          symbols: [],
+          dependencies: [
+            { label: "POST api/payments", qualifiers: ["contract", "route"] },
+            { label: "GET api/health", to: "LocalHealth.cs", toSymbol: "symbol-localhealth", qualifiers: ["contract", "route"] }
+          ]
+        },
+        {
+          codePath: "LocalHealth.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [],
+          authored: "### Purpose\nLocal health endpoint.\n",
+          symbols: [
+            {
+              name: "GetHealth",
+              slug: "symbol-localhealth",
+              kind: "method",
+              flags: [],
+              openings: [{ name: "GET api/health", kind: "route" }],
+              references: [],
+              sections: [],
+              documentation: []
+            }
+          ],
+          dependencies: []
+        }
+      ]
+    };
+
+    const serverWithSlug: Scan = {
+      head: {
+        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        scanner: "live-documentation 0.0.0",
+        leftOut: []
+      },
+      files: [
+        {
+          codePath: "Controller.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [],
+          authored: "### Purpose\nSlugged route handler.\n",
+          symbols: [
+            {
+              name: "Post",
+              slug: "symbol-post",
+              kind: "method",
+              flags: [],
+              openings: [{ name: "POST api/payments", kind: "route" }],
+              references: [],
+              sections: [],
+              documentation: []
+            }
+          ],
+          dependencies: []
+        }
+      ]
+    };
+
+    const serverWithoutSlug: Scan = {
+      head: {
+        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        scanner: "live-documentation 0.0.0",
+        leftOut: []
+      },
+      files: [
+        {
+          codePath: "Routes.cs",
+          layer: 4,
+          archetype: "implementation",
+          entries: [],
+          authored: "### Purpose\nUnslugged route declarations.\n",
+          symbols: [
+            {
+              name: "POST api/payments",
+              kind: "route",
+              flags: [],
+              references: [],
+              sections: [],
+              documentation: []
+            },
+            {
+              name: "GET api/health",
+              kind: "route",
+              flags: [],
+              references: [],
+              sections: [],
+              documentation: []
+            }
+          ],
+          dependencies: []
+        }
+      ]
+    };
+
+    const merged = await mergeStoredScans([
+      { folderName: "Portal", bytes: await encodeScan(clientScan) },
+      { folderName: "GatewayA", bytes: await encodeScan(serverWithSlug) },
+      { folderName: "GatewayB", bytes: await encodeScan(serverWithoutSlug) }
+    ]);
+
+    const read = await readScan(merged.bytes);
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+
+    const client = read.value.files.find((f) => f.codePath === "Portal/Client.cs")!;
+    const paymentDeps = client.dependencies.filter((d) => d.label === "POST api/payments");
+    expect(paymentDeps).toHaveLength(2);
+    expect(paymentDeps).toContainEqual({
+      label: "POST api/payments",
+      to: "GatewayA/Controller.cs",
+      toSymbol: "symbol-post",
+      qualifiers: ["contract", "route"]
+    });
+    const toGatewayB = paymentDeps.find((d) => d.to === "GatewayB/Routes.cs");
+    expect(toGatewayB).toEqual({
+      label: "POST api/payments",
+      to: "GatewayB/Routes.cs",
+      qualifiers: ["contract", "route"]
+    });
+    expect(toGatewayB?.toSymbol).toBeUndefined();
+
+    // Already home-linked route call (with toSymbol) adding a cross-folder target without a slug also does not leak toSymbol.
+    const healthToB = client.dependencies.find((d) => d.label === "GET api/health" && d.to === "GatewayB/Routes.cs");
+    expect(healthToB).toEqual({
+      label: "GET api/health",
+      to: "GatewayB/Routes.cs",
+      qualifiers: ["contract", "route"]
+    });
+    expect(healthToB?.toSymbol).toBeUndefined();
+  });
+
+  it("does not synthesize a World Map board for single-folder hydration", async () => {
+    const bytes = await encodeScan(makeSampleScan());
+    const single = await hydrateStoredScan(bytes, { folders: ["solo"] });
+    expect(single.data.board).toBeUndefined();
+    expect(single.boardGraph).toBeUndefined();
   });
 });

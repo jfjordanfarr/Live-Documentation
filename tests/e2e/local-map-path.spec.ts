@@ -144,6 +144,8 @@ for (const perspective of ["2d", "3d"] as const) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: `Inspect path file 1 of 4: ${DEPENDENT}`, exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     const hop = page.getByRole("button", { name: "Inspect path file 2 of 4: Gateway/Controllers/PaymentsController.cs", exact: true });
