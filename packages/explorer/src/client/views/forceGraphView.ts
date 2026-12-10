@@ -76,7 +76,21 @@ import { cornerPanelInsets, focusedCameraPosition, frameCameraSpheres, screenAnc
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
-import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, spatialLabelAttention, type ProjectedHitCandidate, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
+import {
+  advanceSpatialLabelGesture,
+  beginSpatialLabelGesture,
+  fallbackSpatialLabelBox,
+  pickNearestProjectedNode,
+  placeSpatialLabels,
+  resolveSpatialLabelClick,
+  resolveSpatialLabelRightUp,
+  spatialLabelAttention,
+  type LabelBox,
+  type ProjectedHitCandidate,
+  type SpatialLabel,
+  type SpatialLabelBody,
+  type SpatialLabelGesture
+} from "./forceGraphLabels";
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
 import { hasExternalDoorway, type ChamberShape } from "./forceGraphLighting";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
@@ -687,6 +701,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   let afterAct = false, lastFrameAt = 0, drawingMs = 40, physicsMs = 0;
   let draggingCamera = false;
+  let forwardingLabelOrbit = false;
+  let pendingLabelPress: { button: HTMLButtonElement; gesture: SpatialLabelGesture; startOrbit: () => void; cancel: () => void } | null = null;
+  let activeLabelRightPointer: number | null = null;
+  let suppressLabelContextMenu = false;
+  let clearContextMenuSuppressionTimer = 0;
+  const activePointers = new Set<number>();
+  let cancelPress = (): void => {};
+  let interrupt = (): void => {};
   let cancelGesture = (): void => {};
   let hideActionsTimer = 0;
   let primaryAction: HTMLButtonElement | null = null;
@@ -865,9 +887,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pickedFrame = onCanvas ? frame : null;
     pickedCamera = camera.matrixWorld.elements.map(Math.fround);
     pickedProjection = camera.projectionMatrix.elements.map(Math.fround);
+    const pointedLabel = pointed instanceof Element ? pointed.closest<HTMLElement>(".force-graph-focus, .force-graph-label") : null;
     const id = onCanvas ? nodeAt(at.x, at.y) ?? null
       : pointed && actionStrip?.contains(pointed) ? actionTargetId
-      : pointed instanceof HTMLElement && pointed.matches(".force-graph-focus, .force-graph-label") ? pointed.dataset.nodeId ?? null : null;
+      : pointedLabel ? pointedLabel.dataset.nodeId ?? null : null;
     const wire = onCanvas && !id ? instance.wireAt(at.x, at.y) : undefined;
     touchedWire = wire ? linkKey(wire) : null;
     const canExit = Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true));
@@ -1293,7 +1316,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         label.className = "force-graph-label";
         label.dataset.nodeId = node.id;
         bindNodeActivation(label);
-        label.addEventListener("pointerenter", () => { if (!pointerMay().hover) return; overFocusLabel = true; window.clearTimeout(hideActionsTimer); });
+        label.addEventListener("pointerenter", () => { if (!pointerMay().hover || draggingCamera || draggingNode) return; overFocusLabel = true; window.clearTimeout(hideActionsTimer); });
         label.addEventListener("pointerleave", () => { overFocusLabel = false; deferHoverExit(); });
         label.addEventListener("focus", focusActions);
         label.addEventListener("blur", () => { requestAnimationFrame(refreshActionStrip); deferHoverExit(); });
@@ -1379,7 +1402,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const whole = directory || "Scan root";
         chip.title = `${whole} · opened · Wrap its files again`;
         chip.setAttribute("aria-label", `Wrap ${whole} again`);
-        chip.addEventListener("click", event => { if (event.detail === 0 || !isBuilding()) wrapShell(directory); });
+        bindSpatialLabel(chip, { onActivate: () => wrapShell(directory) });
         container.append(chip);
         poppedChips.set(directory, chip);
       }
@@ -1414,7 +1437,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         chip.dataset.context = "true";
         chip.title = `${community.name} · opened · Wrap cluster again`;
         chip.setAttribute("aria-label", `Wrap cluster ${community.name} again`);
-        chip.addEventListener("click", event => { if (event.detail === 0 || !isBuilding()) wrapCommunity(community.id); });
+        bindSpatialLabel(chip, { onActivate: () => wrapCommunity(community.id) });
         container.append(chip);
         poppedCommunityChips.set(community.id, chip);
       }
@@ -1602,23 +1625,174 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     return (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === id);
   }
 
-  /** A moving name acts on the node pressed, and ordinary pointer jitter is not a drag or a different target. */
-  function bindNodeActivation(button: HTMLButtonElement): void {
-    let down: { id: string; pointer: number; x: number; y: number; moved: boolean } | null = null;
+  function scheduleContextMenuSuppressionReset(): void {
+    window.clearTimeout(clearContextMenuSuppressionTimer);
+    clearContextMenuSuppressionTimer = window.setTimeout(() => {
+      clearContextMenuSuppressionTimer = 0;
+      suppressLabelContextMenu = false;
+    }, 0);
+  }
+
+  /**
+   * Hand an active pointer drag that started on a 3D label or focus chip over to the
+   * WebGL canvas `OrbitControls` without grabbing any sphere sitting behind the label.
+   */
+  function handoffLabelOrbit(button: HTMLButtonElement, gesture: SpatialLabelGesture): void {
+    const canvas = forceGraphInstance?.renderer().domElement;
+    if (!canvas || !active) return;
+    wheelTracksFocus = false;
+    interrupt();
+    cancelPress();
+    draggingCamera = true;
+    overFocusLabel = false;
+    window.clearTimeout(hideActionsTimer);
+    if (gesture.button === 2) {
+      window.clearTimeout(clearContextMenuSuppressionTimer);
+      clearContextMenuSuppressionTimer = 0;
+      suppressLabelContextMenu = true;
+    }
+    releasePointerHover();
+    if (document.activeElement === button) button.blur();
+    activePointers.add(gesture.pointerId);
+    if (!gesture.isTrusted) return;
+    forwardingLabelOrbit = true;
+    try {
+      const synthetic = new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: gesture.pointerId,
+        pointerType: gesture.pointerType,
+        isPrimary: gesture.isPrimary,
+        button: gesture.button,
+        buttons: gesture.buttons,
+        clientX: gesture.startX,
+        clientY: gesture.startY,
+        ctrlKey: gesture.ctrlKey,
+        shiftKey: gesture.shiftKey,
+        metaKey: gesture.metaKey,
+        altKey: gesture.altKey
+      });
+      if (gesture.pageX !== synthetic.pageX) Object.defineProperty(synthetic, "pageX", { value: gesture.pageX });
+      if (gesture.pageY !== synthetic.pageY) Object.defineProperty(synthetic, "pageY", { value: gesture.pageY });
+      canvas.dispatchEvent(synthetic);
+    } catch {
+      // Untrusted or already-released pointer cannot transfer capture; OrbitControls stays idle cleanly.
+    } finally {
+      forwardingLabelOrbit = false;
+    }
+  }
+
+  /**
+   * Bind click, right-click, keyboard activation, and drag-to-orbit handoff on a 3D label
+   * or focus chip: small movement stays a click on the target pressed, while dragging past
+   * the threshold orbits/pans the camera seamlessly and suppresses the subsequent click.
+   */
+  function bindSpatialLabel(
+    button: HTMLButtonElement,
+    config: {
+      onActivate: (capturedId: string | undefined) => void;
+      onRightClick?: (capturedId: string | undefined) => void;
+      captureId?: () => string | undefined;
+    }
+  ): void {
+    let down: { gesture: SpatialLabelGesture; id: string | undefined } | null = null;
+    const startOrbit = (): void => {
+      if (!down || down.gesture.forwarded) return;
+      const gesture: SpatialLabelGesture = { ...down.gesture, moved: true, forwarded: true };
+      down = { ...down, gesture };
+      if (pendingLabelPress?.button === button) pendingLabelPress = null;
+      handoffLabelOrbit(button, gesture);
+    };
     button.addEventListener("pointerdown", event => {
-      if (event.button !== 0 || !button.dataset.nodeId) return;
-      down = { id: button.dataset.nodeId, pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      const gesture = beginSpatialLabelGesture(event);
+      if (!gesture) return;
+      const id = config.captureId?.();
+      if (pendingLabelPress && pendingLabelPress.gesture.pointerId !== event.pointerId) {
+        pendingLabelPress.startOrbit();
+        const forwarded: SpatialLabelGesture = { ...gesture, moved: true, forwarded: true };
+        down = { gesture: forwarded, id };
+        if (gesture.button === 2) activeLabelRightPointer = gesture.pointerId;
+        handoffLabelOrbit(button, forwarded);
+        return;
+      }
+      down = { gesture, id };
+      pendingLabelPress = {
+        button,
+        gesture,
+        startOrbit,
+        cancel: () => {
+          if (down?.gesture.pointerId === gesture.pointerId && !down.gesture.forwarded) {
+            down = { ...down, gesture: { ...down.gesture, moved: true } };
+          }
+          if (pendingLabelPress?.button === button) pendingLabelPress = null;
+        }
+      };
+      if (gesture.button === 2) {
+        window.clearTimeout(clearContextMenuSuppressionTimer);
+        clearContextMenuSuppressionTimer = 0;
+        activeLabelRightPointer = gesture.pointerId;
+      }
       if (event.isTrusted) button.setPointerCapture(event.pointerId);
     });
     button.addEventListener("pointermove", event => {
-      if (down?.pointer === event.pointerId && Math.hypot(event.clientX - down.x, event.clientY - down.y) > SPATIAL_DRAG_SLOP) down.moved = true;
+      if (!down) return;
+      const next = advanceSpatialLabelGesture(down.gesture, event);
+      if (next.action !== "start-orbit") return;
+      down = { ...down, gesture: next.gesture! };
+      if (pendingLabelPress?.button === button) pendingLabelPress = null;
+      handoffLabelOrbit(button, next.gesture!);
     });
-    button.addEventListener("pointercancel", () => { down = null; });
+    button.addEventListener("pointerup", event => {
+      if (!down || down.gesture.pointerId !== event.pointerId) return;
+      if (pendingLabelPress?.button === button) pendingLabelPress = null;
+      if (activeLabelRightPointer === event.pointerId) activeLabelRightPointer = null;
+      const right = resolveSpatialLabelRightUp(down.gesture, {
+        pointerId: event.pointerId,
+        button: event.button,
+        building: isBuilding()
+      });
+      if (right !== "ignore") {
+        const capturedId = down.id;
+        down = null;
+        suppressLabelContextMenu = true;
+        scheduleContextMenuSuppressionReset();
+        if (right === "open-menu") config.onRightClick?.(capturedId);
+      }
+    });
+    button.addEventListener("pointercancel", event => {
+      if (down?.gesture.pointerId === event.pointerId) {
+        if (pendingLabelPress?.button === button) pendingLabelPress = null;
+        if (activeLabelRightPointer === event.pointerId) activeLabelRightPointer = null;
+        down = null;
+      }
+    });
     button.addEventListener("click", event => {
-      // The keyboard's activation stays live while the map builds; the pointer's is dropped (2026-11-15).
-      const id = event.detail === 0 ? button.dataset.nodeId : down && !down.moved && !isBuilding() ? down.id : null;
+      const decision = resolveSpatialLabelClick(down?.gesture ?? null, {
+        detail: event.detail,
+        building: isBuilding()
+      });
+      const capturedId = event.detail === 0 ? config.captureId?.() : down?.id;
       down = null;
-      if (id) activateNode(id);
+      if (pendingLabelPress?.button === button) pendingLabelPress = null;
+      if (decision !== "activate") {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      config.onActivate(capturedId);
+    });
+  }
+
+  /** A moving name acts on the node pressed, ordinary pointer jitter stays a click, and drags orbit the scene. */
+  function bindNodeActivation(button: HTMLButtonElement): void {
+    bindSpatialLabel(button, {
+      captureId: () => button.dataset.nodeId,
+      onActivate: id => { if (id) activateNode(id); },
+      onRightClick: id => {
+        if (!id) return;
+        const rect = button.getBoundingClientRect();
+        showActions(id, { x: rect.left + rect.width / 2, y: rect.bottom });
+      }
     });
   }
 
@@ -3278,11 +3452,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
     let press: { x: number; y: number; id: string | undefined; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
     let holdTimer = 0;
-    const activePointers = new Set<number>();
-    const cancelPress = (): void => { window.clearTimeout(holdTimer); press = null; };
-    const interrupt = (): void => { following = false; historyCameraIntent = null; focusMotion = null; subjectAnchor = null; zoomMotion = null; };
+    cancelPress = (): void => {
+      window.clearTimeout(holdTimer);
+      press = null;
+      pendingLabelPress?.cancel();
+      pendingLabelPress = null;
+    };
+    interrupt = (): void => { following = false; historyCameraIntent = null; focusMotion = null; subjectAnchor = null; zoomMotion = null; };
     cancelGesture = (): void => {
       cancelPress();
+      window.clearTimeout(clearContextMenuSuppressionTimer);
+      clearContextMenuSuppressionTimer = 0;
+      activeLabelRightPointer = null;
+      suppressLabelContextMenu = false;
       activePointers.clear();
       draggingNode = false;
       draggingCamera = false;
@@ -3331,8 +3513,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (actionStrip) actionStrip.hidden = true;
       },
       onDragEnd: () => { draggingNode = false; pointerPickNeeded = true; refreshActionStrip(); move(1, "hold"); },
-      // A sphere is not grabbed while the map builds: the press turns the camera instead (2026-11-15).
-      grabs: () => !isBuilding(),
+      // A sphere is not grabbed while the map builds or when a label drag hands off to orbit (2026-11-15, 2026-12-10).
+      grabs: () => !isBuilding() && !forwardingLabelOrbit,
       // While Moving, a trial of 2026-12-04 (`forceGraphResolution.ts`): paced by the drawing's own time a frame.
       drawScale: () => ({ choice: state.tuning.appearance.whileMoving, drawingMs })
     });
@@ -3376,7 +3558,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     focusLabel.className = "force-graph-focus";
     focusLabel.hidden = true;
     bindNodeActivation(focusLabel);
-    focusLabel.addEventListener("pointerenter", () => { if (!pointerMay().hover) return; overFocusLabel = true; window.clearTimeout(hideActionsTimer); refreshActionStrip(); });
+    focusLabel.addEventListener("pointerenter", () => { if (!pointerMay().hover || draggingCamera || draggingNode) return; overFocusLabel = true; window.clearTimeout(hideActionsTimer); refreshActionStrip(); });
     focusLabel.addEventListener("pointerleave", () => { overFocusLabel = false; deferHoverExit(); });
     focusLabel.addEventListener("focus", focusActions);
     focusLabel.addEventListener("blur", () => { requestAnimationFrame(refreshActionStrip); deferHoverExit(); });
@@ -3444,7 +3626,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       touching = event.pointerType === "touch";
     });
     container.addEventListener("pointerdown", event => {
+      if (forwardingLabelOrbit) return;
       if (event.target !== forceGraphInstance?.renderer().domElement) return;
+      if (pendingLabelPress && pendingLabelPress.gesture.pointerId !== event.pointerId) {
+        const pending = pendingLabelPress;
+        pendingLabelPress = null;
+        pending.startOrbit();
+      }
       activePointers.add(event.pointerId);
       cancelPress();
       if (activePointers.size > 1) {
@@ -3513,7 +3701,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       activateNode(id);
     });
     const finishPointer = (event: PointerEvent): void => {
+      if (event.type === "lostpointercapture" && event.target !== forceGraphInstance?.renderer().domElement) return;
       if (event.pointerType === "touch" || event.type === "pointercancel") { touching = false; releasePointerHover(); }
+      if (pendingLabelPress?.gesture.pointerId === event.pointerId && event.type === "pointercancel") {
+        pendingLabelPress.cancel();
+        pendingLabelPress = null;
+      }
+      if (activeLabelRightPointer === event.pointerId) {
+        activeLabelRightPointer = null;
+        if (suppressLabelContextMenu) scheduleContextMenuSuppressionReset();
+      }
       if (!activePointers.delete(event.pointerId)) return;
       cancelPress();
       if (activePointers.size === 0) { draggingCamera = false; draggingNode = false; }
@@ -3524,10 +3721,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     container.addEventListener("lostpointercapture", finishPointer);
     window.addEventListener("blur", cancelGesture);
     window.addEventListener("keydown", event => { if (event.key === "Escape") cancelPress(); });
-    // A right press opens on release so a right drag can orbit without opening a menu first.
+    // A right press opens on release so a right drag can orbit/pan without opening a menu first.
     container.addEventListener("contextmenu", event => {
       event.preventDefault();
-      const label = event.target instanceof HTMLElement && event.target.matches(".force-graph-focus, .force-graph-label") ? event.target : null;
+      if (activeLabelRightPointer !== null || suppressLabelContextMenu) return;
+      const label = event.target instanceof Element ? event.target.closest<HTMLElement>(".force-graph-focus, .force-graph-label") : null;
       if (label?.dataset.nodeId) {
         const rect = label.getBoundingClientRect();
         showActions(label.dataset.nodeId, { x: rect.left + rect.width / 2, y: rect.bottom });
@@ -3535,7 +3733,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     });
     container.addEventListener("keydown", event => {
       if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
-      const id = actionStrip?.contains(event.target as Node) ? actionTargetId : event.target instanceof HTMLElement && event.target.matches(".force-graph-focus, .force-graph-label") ? event.target.dataset.nodeId : null;
+      const targetLabel = event.target instanceof Element ? event.target.closest<HTMLElement>(".force-graph-focus, .force-graph-label") : null;
+      const id = actionStrip?.contains(event.target as Node) ? actionTargetId : targetLabel ? targetLabel.dataset.nodeId : null;
       if (!id) return;
       event.preventDefault();
       event.stopPropagation();

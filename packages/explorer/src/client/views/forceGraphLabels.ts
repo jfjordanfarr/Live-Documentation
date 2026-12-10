@@ -1,6 +1,6 @@
 /**
- * Pure screen-space label placement, hover-attention priority, and fallback
- * nearest-sphere hit testing for the 3D Local Map.
+ * Pure screen-space label placement, hover-attention priority, label drag-to-orbit
+ * gesture classification, and fallback nearest-sphere hit testing for the 3D Local Map.
  *
  * Places higher-priority names first while keeping labels apart, inside the
  * viewport, and clear of visible sphere bodies; crowded names wait for a closer
@@ -216,4 +216,142 @@ export function pickNearestProjectedNode(
     }
   }
   return best?.id;
+}
+
+/**
+ * CSS-pixel pointer travel past which a drag starting on a 3D `.force-graph-label`
+ * or `.force-graph-focus` button hands off to the canvas `OrbitControls` instead of
+ * activating the label as a click.
+ */
+export const SPATIAL_LABEL_DRAG_THRESHOLD = 5;
+
+/** Minimal `PointerEvent` snapshot needed to start a label click-or-orbit gesture. */
+export interface SpatialLabelPointerInput {
+  readonly pointerId: number;
+  readonly button: number;
+  readonly clientX: number;
+  readonly clientY: number;
+  readonly pageX?: number;
+  readonly pageY?: number;
+  readonly pointerType: string;
+  readonly isPrimary: boolean;
+  readonly buttons: number;
+  readonly ctrlKey: boolean;
+  readonly shiftKey: boolean;
+  readonly metaKey: boolean;
+  readonly altKey: boolean;
+  readonly isTrusted: boolean;
+}
+
+/** Pointer move coordinates tested against the label drag threshold. */
+export interface SpatialLabelMoveInput {
+  readonly pointerId: number;
+  readonly clientX: number;
+  readonly clientY: number;
+}
+
+/** State of an in-flight pointer gesture that began on a 3D label or focus chip. */
+export interface SpatialLabelGesture {
+  readonly pointerId: number;
+  readonly button: number;
+  readonly startX: number;
+  readonly startY: number;
+  readonly pageX: number;
+  readonly pageY: number;
+  readonly pointerType: string;
+  readonly isPrimary: boolean;
+  readonly buttons: number;
+  readonly ctrlKey: boolean;
+  readonly shiftKey: boolean;
+  readonly metaKey: boolean;
+  readonly altKey: boolean;
+  readonly isTrusted: boolean;
+  /** True once movement passed the drag threshold (suppresses click and context menu). */
+  readonly moved: boolean;
+  /** True once the gesture has been handed off to canvas `OrbitControls`. */
+  readonly forwarded: boolean;
+}
+
+/** Transition produced when a pointer moves during an active label gesture. */
+export type SpatialLabelMoveAction = "ignore" | "pending" | "start-orbit" | "dragging";
+
+/** Result of evaluating a label's `click` event against its pointer gesture state. */
+export type SpatialLabelClickDecision = "activate" | "suppress";
+
+/** Result of evaluating a right-button `pointerup` on a label against its pointer gesture state. */
+export type SpatialLabelRightUpDecision = "ignore" | "open-menu" | "suppress";
+
+/** Whether a mouse/pointer button on a 3D label participates in orbit, dolly, or pan handoff. */
+export function isSpatialLabelOrbitButton(button: number): boolean {
+  return button === 0 || button === 1 || button === 2;
+}
+
+/** Start tracking a pointer press on a 3D label for click vs camera orbit/pan handoff. */
+export function beginSpatialLabelGesture(input: SpatialLabelPointerInput): SpatialLabelGesture | null {
+  if (!isSpatialLabelOrbitButton(input.button)) return null;
+  return {
+    pointerId: input.pointerId,
+    button: input.button,
+    startX: input.clientX,
+    startY: input.clientY,
+    pageX: input.pageX ?? input.clientX,
+    pageY: input.pageY ?? input.clientY,
+    pointerType: input.pointerType,
+    isPrimary: input.isPrimary,
+    buttons: input.buttons,
+    ctrlKey: input.ctrlKey,
+    shiftKey: input.shiftKey,
+    metaKey: input.metaKey,
+    altKey: input.altKey,
+    isTrusted: input.isTrusted,
+    moved: false,
+    forwarded: false
+  };
+}
+
+/**
+ * Advance a pending 3D label pointer gesture on `pointermove`.
+ * Movement within `threshold` stays a candidate click (`"pending"`); the first move
+ * past `threshold` returns `"start-orbit"` so the view hands the active pointer off to `OrbitControls`.
+ */
+export function advanceSpatialLabelGesture(
+  gesture: SpatialLabelGesture | null,
+  move: SpatialLabelMoveInput,
+  threshold = SPATIAL_LABEL_DRAG_THRESHOLD
+): { gesture: SpatialLabelGesture | null; action: SpatialLabelMoveAction } {
+  if (!gesture || gesture.pointerId !== move.pointerId) return { gesture, action: "ignore" };
+  if (gesture.forwarded) return { gesture, action: "dragging" };
+  if (gesture.moved) return { gesture, action: "ignore" };
+  if (Math.hypot(move.clientX - gesture.startX, move.clientY - gesture.startY) <= threshold) {
+    return { gesture, action: "pending" };
+  }
+  return { gesture: { ...gesture, moved: true, forwarded: true }, action: "start-orbit" };
+}
+
+/**
+ * Decide whether a `click` on a 3D label activates its target or must be suppressed.
+ * Keyboard and programmatic activations (`detail === 0`) stay live even while building;
+ * pointer clicks activate only when the primary press did not become a drag and the map is not building.
+ */
+export function resolveSpatialLabelClick(
+  gesture: SpatialLabelGesture | null,
+  input: { readonly detail: number; readonly building: boolean }
+): SpatialLabelClickDecision {
+  if (input.detail === 0) return "activate";
+  if (input.building) return "suppress";
+  if (!gesture || gesture.button !== 0 || gesture.moved) return "suppress";
+  return "activate";
+}
+
+/**
+ * Decide whether releasing a right-button press on a 3D label opens its context menu
+ * or was consumed by a right-drag camera pan (or dropped while building).
+ */
+export function resolveSpatialLabelRightUp(
+  gesture: SpatialLabelGesture | null,
+  input: { readonly pointerId: number; readonly button: number; readonly building: boolean }
+): SpatialLabelRightUpDecision {
+  if (!gesture || gesture.pointerId !== input.pointerId || gesture.button !== 2 || input.button !== 2) return "ignore";
+  if (gesture.moved || input.building) return "suppress";
+  return "open-menu";
 }

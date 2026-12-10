@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  advanceSpatialLabelGesture,
+  beginSpatialLabelGesture,
   fallbackSpatialLabelBox,
+  isSpatialLabelOrbitButton,
   MIN_SPATIAL_HIT_RADIUS,
   pickNearestProjectedNode,
   placeSpatialLabels,
+  resolveSpatialLabelClick,
+  resolveSpatialLabelRightUp,
+  SPATIAL_LABEL_DRAG_THRESHOLD,
   spatialLabelAttention,
   type ProjectedHitCandidate,
   type SpatialLabel,
-  type SpatialLabelBody
+  type SpatialLabelBody,
+  type SpatialLabelPointerInput
 } from "./forceGraphLabels";
 
 const label = (id: string, priority = 3): SpatialLabel => ({ id, priority, x: 120, y: 90, radius: 10, width: 110, height: 28 });
@@ -312,5 +319,83 @@ describe("screen-space hit fallback for small 3D spheres and shells (2026-12-01)
     const behindCamera: ProjectedHitCandidate = { id: "behind.ts", x: 100, y: 100, radius: 10, depth: -1.2 };
     const pastFar: ProjectedHitCandidate = { id: "far.ts", x: 100, y: 100, radius: 10, depth: 1.05 };
     expect(pickNearestProjectedNode([behindCamera, pastFar], 100, 100)).toBeUndefined();
+  });
+});
+
+describe("3D label drag-to-orbit gesture classification", () => {
+  const pointerDown = (overrides: Partial<SpatialLabelPointerInput> = {}): SpatialLabelPointerInput => ({
+    pointerId: 1,
+    button: 0,
+    clientX: 400,
+    clientY: 300,
+    pageX: 400,
+    pageY: 300,
+    pointerType: "mouse",
+    isPrimary: true,
+    buttons: 1,
+    ctrlKey: false,
+    shiftKey: false,
+    metaKey: false,
+    altKey: false,
+    isTrusted: true,
+    ...overrides
+  });
+
+  it("accepts primary, middle, and secondary buttons for orbit/dolly/pan handoff and ignores auxiliary buttons", () => {
+    expect(SPATIAL_LABEL_DRAG_THRESHOLD).toBe(5);
+    expect(isSpatialLabelOrbitButton(0)).toBe(true);
+    expect(isSpatialLabelOrbitButton(1)).toBe(true);
+    expect(isSpatialLabelOrbitButton(2)).toBe(true);
+    expect(isSpatialLabelOrbitButton(3)).toBe(false);
+    expect(isSpatialLabelOrbitButton(4)).toBe(false);
+    expect(beginSpatialLabelGesture(pointerDown({ button: 3 }))).toBeNull();
+  });
+
+  it("keeps movement at or below the threshold as a click and hands off to orbit once movement exceeds it", () => {
+    const start = beginSpatialLabelGesture(pointerDown())!;
+    expect(start).toMatchObject({ moved: false, forwarded: false, startX: 400, startY: 300 });
+
+    // Exactly at threshold (3-4-5 triangle = 5 px) stays pending so slight click jitter never hijacks a click.
+    const jitter = advanceSpatialLabelGesture(start, { pointerId: 1, clientX: 403, clientY: 304 });
+    expect(jitter.action).toBe("pending");
+    expect(jitter.gesture?.moved).toBe(false);
+    expect(resolveSpatialLabelClick(jitter.gesture, { detail: 1, building: false })).toBe("activate");
+
+    // Different pointer id is ignored.
+    const otherPointer = advanceSpatialLabelGesture(start, { pointerId: 99, clientX: 500, clientY: 500 });
+    expect(otherPointer.action).toBe("ignore");
+    expect(otherPointer.gesture).toBe(start);
+
+    // Moving past 5 px triggers orbit handoff once and suppresses any trailing click on release.
+    const orbit = advanceSpatialLabelGesture(jitter.gesture, { pointerId: 1, clientX: 406, clientY: 300 });
+    expect(orbit.action).toBe("start-orbit");
+    expect(orbit.gesture).toMatchObject({ moved: true, forwarded: true });
+    expect(resolveSpatialLabelClick(orbit.gesture, { detail: 1, building: false })).toBe("suppress");
+
+    // Further moves report dragging without firing a second handoff.
+    const again = advanceSpatialLabelGesture(orbit.gesture, { pointerId: 1, clientX: 450, clientY: 320 });
+    expect(again.action).toBe("dragging");
+  });
+
+  it("keeps keyboard and programmatic activations (detail === 0) working even while building or without a pointer gesture", () => {
+    expect(resolveSpatialLabelClick(null, { detail: 0, building: false })).toBe("activate");
+    expect(resolveSpatialLabelClick(null, { detail: 0, building: true })).toBe("activate");
+    expect(resolveSpatialLabelClick(null, { detail: 1, building: false })).toBe("suppress");
+
+    const start = beginSpatialLabelGesture(pointerDown())!;
+    expect(resolveSpatialLabelClick(start, { detail: 1, building: true })).toBe("suppress");
+    expect(resolveSpatialLabelClick(start, { detail: 1, building: false })).toBe("activate");
+  });
+
+  it("distinguishes right-click context menu from right-drag camera pan on labels", () => {
+    const right = beginSpatialLabelGesture(pointerDown({ button: 2, buttons: 2 }))!;
+    expect(resolveSpatialLabelClick(right, { detail: 1, building: false })).toBe("suppress");
+    expect(resolveSpatialLabelRightUp(right, { pointerId: 1, button: 2, building: false })).toBe("open-menu");
+    expect(resolveSpatialLabelRightUp(right, { pointerId: 1, button: 2, building: true })).toBe("suppress");
+    expect(resolveSpatialLabelRightUp(right, { pointerId: 2, button: 2, building: false })).toBe("ignore");
+
+    const panned = advanceSpatialLabelGesture(right, { pointerId: 1, clientX: 420, clientY: 310 });
+    expect(panned.action).toBe("start-orbit");
+    expect(resolveSpatialLabelRightUp(panned.gesture, { pointerId: 1, button: 2, building: false })).toBe("suppress");
   });
 });
