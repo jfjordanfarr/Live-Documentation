@@ -75,6 +75,7 @@ import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
   normalizeLiveDocumentationConfig,
   parseLiveDocumentationConfigBytes,
+  STORED_FORM_FILENAME,
   type LiveDocumentationConfig,
   type LiveDocumentationConfigInput
 } from "@live-documentation/engine/config/liveDocumentationConfig";
@@ -95,7 +96,7 @@ import { WORDS_DIRECTORY, wordsStore, type WordsHead } from "@live-documentation
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
 
 import { generatorIdentity, sequenceCodeIdentity } from "./generatorIdentity";
-import { committedLiveDocGraph, headDifferences, leftOutAtHead } from "./headCheck";
+import { headDifferences, leftOutAtHead, workingTreeCleanAtHead, workspaceScanGraph } from "./headCheck";
 import { indexPath, regenerate, Scratch, summaryPath } from "./regenerate";
 
 /** What to compute. */
@@ -181,7 +182,7 @@ export class HistoryStopped extends Error {}
  * When the check at the head applies, in the words the command prints when it skips it.
  */
 export const HEAD_CHECK_RULE =
-  "it applies when asked with --check-head, or when this generator runs unmodified from the commit the history ends at, under the workspace's own configuration, as over this tool's own repository";
+  "it applies when asked with --check-head, or when the working tree is clean at the commit the history ends at, under the workspace's own configuration, and a current scan stands";
 
 /**
  * The record a run leaves beside the caches of how much memory one summarizing process took on this repository, so
@@ -1101,42 +1102,37 @@ interface HeadCheckContext {
 }
 
 /**
- * The check at the head (see `headCheck.ts`): the last step, replayed through every step from the base, must be the
- * graph read afresh from the Live Docs committed at the head, read from git's object store. It applies by
- * {@link HEAD_CHECK_RULE}; where it applies, a difference or docs that do not read stop the run, and where it does not,
- * the line says it was skipped and why.
+ * The check at the head (see `headCheck.ts`): the last step, replayed through every step from the base, must match
+ * the graph read afresh from `<root>/scan.fpk`. It applies by {@link HEAD_CHECK_RULE}; where it applies, a difference
+ * or an unreadable scan stops the run, and where it does not, the line says it was skipped and why.
  */
 async function checkHead(sequence: HistorySequence, context: HeadCheckContext): Promise<{ applied: boolean; line: string }> {
-  const generator = context.lens.generator;
-  const own = generator.code !== null && generator.modified === null && generator.commit === context.head && context.ownConfiguration;
-  if (!context.asked && !own) {
-    const why =
-      generator.code === null
-        ? "this generator is installed, not run from a checkout of its repository"
-        : generator.modified !== null
-          ? "this generator's code differs from its commit"
-          : generator.commit !== context.head
-            ? `this generator runs from ${generator.commit?.slice(0, 8) ?? "no commit"} and the history ends at ${context.head.slice(0, 8)}`
-            : "the configuration was given with --config";
-    return { applied: false, line: `the check at the head was skipped: ${HEAD_CHECK_RULE}, and here ${why}` };
-  }
-  let committed: LiveDocGraph;
-  try {
-    committed = await committedLiveDocGraph(context.workspaceRoot, context.head, context.configuration);
-  } catch (error) {
-    throw new Error(`the Live Docs committed at ${context.head.slice(0, 8)} do not read, so the history's last step cannot be held to them: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-  }
-  if (Object.keys(committed.files).length === 0) {
-    if (context.asked) {
-      throw new Error(`--check-head holds the history's last step to the Live Docs committed at ${context.head.slice(0, 8)}, and none are committed there`);
+  const scanLabel = path.posix.join(context.configuration.root, STORED_FORM_FILENAME);
+  if (!context.asked) {
+    if (!context.ownConfiguration) {
+      return { applied: false, line: `the check at the head was skipped: ${HEAD_CHECK_RULE}, and here the configuration was given with --config` };
     }
-    return { applied: false, line: `the check at the head was skipped: no Live Docs are committed at ${context.head.slice(0, 8)}` };
+    if (!(await workingTreeCleanAtHead(context.workspaceRoot, context.configuration))) {
+      return { applied: false, line: `the check at the head was skipped: ${HEAD_CHECK_RULE}, and here the working tree has uncommitted changes` };
+    }
+  }
+  let scanGraph: LiveDocGraph | undefined;
+  try {
+    scanGraph = await workspaceScanGraph(context.workspaceRoot, context.configuration);
+  } catch (error) {
+    throw new Error(`the scan at ${scanLabel} does not read, so the history's last step cannot be held to it: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+  if (scanGraph === undefined || Object.keys(scanGraph.files).length === 0) {
+    if (context.asked) {
+      throw new Error(`--check-head holds the history's last step to ${scanLabel}, and no scan stands there. Run \`npm run live-docs:generate\` and run again.`);
+    }
+    return { applied: false, line: `the check at the head was skipped: no scan stands at ${scanLabel}` };
   }
   const moment = momentAt(sequence, sequence.steps.length);
-  const notCompared = NOT_READ_KINDS.map((kind) => [kind, leftOutAtHead(committed, new Map(context.leftOut[kind]))] as const);
+  const notCompared = NOT_READ_KINDS.map((kind) => [kind, leftOutAtHead(scanGraph, new Map(context.leftOut[kind]))] as const);
   const differences = headDifferences(
     moment,
-    committed,
+    scanGraph,
     context.textOf,
     new Set(notCompared.flatMap(([, files]) => [...files.keys()])),
     context.configuration.bundleExclude
@@ -1148,14 +1144,14 @@ async function checkHead(sequence: HistorySequence, context: HeadCheckContext): 
     .join("");
   if (differences.length > 0) {
     throw new Error(
-      `the history's last step is not the graph of the Live Docs committed at ${context.head.slice(0, 8)}: ${differences.slice(0, 5).join("; ")}${passedOver}. ` +
-        "When the mirror was not regenerated after the last change of the source, run `npm run live-docs:generate`, commit the docs and run again."
+      `the history's last step is not the graph of ${scanLabel} at ${context.head.slice(0, 8)}: ${differences.slice(0, 5).join("; ")}${passedOver}. ` +
+        "When the scan was not regenerated after the last change of the source, run `npm run live-docs:generate` and run again."
     );
   }
   const symbols = [...moment.rows.values()].reduce((sum, file) => sum + file.symbols.length, 0);
   return {
     applied: true,
-    line: `the last step's ${moment.rows.size} files, ${symbols} symbols with their words, and ${linksOf(moment.rows).length} links are those of the Live Docs committed at ${context.head.slice(0, 8)}, read afresh${passedOver}`
+    line: `the last step's ${moment.rows.size} files, ${symbols} symbols with their words, and ${linksOf(moment.rows).length} links match ${scanLabel} at ${context.head.slice(0, 8)}, read afresh${passedOver}`
   };
 }
 

@@ -153,6 +153,8 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     await open(page, base);
 
     const bundle = page.locator('[data-section="bundle"]');
+    await expect(bundle.locator('.sources-row[data-row="scan"] .sources-row-value')).toHaveText(".live-documentation/scan.fpk");
+    await expect(bundle.locator('.sources-row[data-row="docs"]')).toHaveCount(0);
     await expect(bundle.locator('.sources-row[data-row="files"] .sources-row-value')).toHaveText(new RegExp(`^${expected.files.length.toLocaleString()}: `));
 
     const used = page.locator('[data-section="use"] ol').first().locator("li").first();

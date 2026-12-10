@@ -5,11 +5,13 @@
  * Renders a file's Live Doc from the graph in the bundle: its metadata, its
  * authored block as markdown, and its generated sections as navigable lists.
  */
-import { renderLiveDoc, symbolName, type LeftUnlinked, type ReExport, type SymbolBlock, type TypeRef } from "@live-documentation/engine/live-docs/document";
-import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
+import { symbolName, type LeftUnlinked } from "@live-documentation/engine/live-docs/document";
+import { renderStoredFileMarkdown } from "@live-documentation/engine/live-docs/export";
+import type { GraphFile, GraphSymbol } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { GitHubSlugger, slugText } from "@live-documentation/engine/tooling/githubSlugger";
 import { readMarkdownLinks } from "@live-documentation/engine/tooling/markdownLinks";
+import type { StoredReExport, StoredType } from "@live-documentation/stored-form";
 
 import type { ExplorerNodePayload } from "../shared/types";
 import { requireElement, syncDetailDrawerState } from "./dom";
@@ -17,7 +19,7 @@ import { escapeHtml, filePathOf, isDocumentArchetypeLike } from "./graph-helpers
 import type { HistoryMoment } from "./history/moment";
 import { renderMarkdown } from "./markdown";
 import { leftOutWords, parseErrorDetailText, UNREAD_LINES_LABEL, unsupportedReason } from "./panels/sources-facts";
-import { createReaderLinkHandler, fileInspection, headingSlugsOf, readerLink, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
+import { canonicalRefHtml, createReaderLinkHandler, fileInspection, headingSlugsOf, readerLink, type ReaderLinkContext } from "./reader-links";
 import { authoredSections, isPlaceholderNotes, isPlaceholderPurpose, readerOrder, type AuthoredSection } from "./reader-sections";
 import type { InspectionTarget } from "./types";
 import { INTERNAL_SYMBOL } from "./views/pin-state";
@@ -362,13 +364,11 @@ export function createDetailPanel(
         return;
       }
 
-      // The doc renders back to the bytes the generator wrote
-      const blob = new Blob([renderLiveDoc(file)], { type: "text/markdown" });
+      const blob = new Blob([renderStoredFileMarkdown(file, { root: "", extension: ".md" })], { type: "text/markdown" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      // The bundled doc already carries its configured name and suffix.
-      a.download = currentNode.docPath.split("/").pop() || currentNode.name;
+      a.download = `${currentNode.name}.md`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -443,7 +443,7 @@ export function renderDocumentation(
   const parts: string[] = [];
 
   parts.push(renderNodeMetadata(node, file.generatedAt));
-  const linkHandler = createReaderLinkHandler(node.docPath, links);
+  const linkHandler = createReaderLinkHandler(node.codePath, links);
   const symbolBlocks = symbolsForReader(file, node);
 
   if (inspectedSymbol === INTERNAL_SYMBOL) {
@@ -495,7 +495,7 @@ export function renderDocumentation(
     }
   }
 
-  const citedByItems = renderCitedByList(citingDocIds, file.citedBy ?? [], node.docPath, links);
+  const citedByItems = renderCitedByList(citingDocIds, file.citedBy ?? [], links);
   if (citedByItems.length > 0) {
     parts.push(`<div class="doc-generated">${sectionHtml("Cited By", `<div class="dep-list">${citedByItems.join("")}</div>`, "cited-by")}</div>`);
   }
@@ -561,14 +561,14 @@ const BARE_RUN_CHIP_THRESHOLD = 8;
 /** Maximum chips shown before folding the remainder of a long bare-symbol run into a collapsible disclosure. */
 const BARE_CHIP_VISIBLE_LIMIT = 32;
 
-/** Ordered public symbols for the Reader: canonical parsed `SymbolBlock`s when present, else bare names from the node. */
-function symbolsForReader(file: GraphFile, node: ExplorerNodePayload): readonly SymbolBlock[] {
+/** Ordered public symbols for the Reader: canonical parsed `GraphSymbol`s when present, else bare names from the node. */
+function symbolsForReader(file: GraphFile, node: ExplorerNodePayload): readonly GraphSymbol[] {
   if (file.symbols.length > 0) return file.symbols;
   return node.publicSymbols.map(name => ({ name, kind: "", flags: [], references: [], sections: [] }));
 }
 
 /** Whether a public symbol carries no prose sections, signature references, openings, or contracts beyond its name/kind/line. */
-function isBareSymbol(block: SymbolBlock): boolean {
+function isBareSymbol(block: GraphSymbol): boolean {
   return block.sections.length === 0
     && block.references.length === 0
     && (block.openings?.length ?? 0) === 0
@@ -576,7 +576,7 @@ function isBareSymbol(block: SymbolBlock): boolean {
 }
 
 /** Concise `kind` and optional flags label for a symbol header (e.g. `function`, `type · type-only`). */
-function formatSymbolKind(block: Pick<SymbolBlock, "kind" | "flags">): string {
+function formatSymbolKind(block: Pick<GraphSymbol, "kind" | "flags">): string {
   const parts: string[] = [];
   if (block.kind) parts.push(block.kind);
   if (block.flags.length > 0) parts.push(block.flags.join(", "));
@@ -584,10 +584,11 @@ function formatSymbolKind(block: Pick<SymbolBlock, "kind" | "flags">): string {
 }
 
 /** Non-circular line badge (`L123`) showing where in this file the symbol is defined. */
-function formatSymbolLine(block: Pick<SymbolBlock, "source">, codePath?: string): string {
-  if (!block.source) return "";
-  const location = codePath ?? block.source.path;
-  return `<span class="reader-symbol-line" title="Defined at ${escapeHtml(location)}:${block.source.line}">L${block.source.line}</span>`;
+function formatSymbolLine(block: Pick<GraphSymbol, "sourceLine">, codePath?: string): string {
+  if (block.sourceLine === undefined) return "";
+  const location = codePath ?? "";
+  const titleAttr = location ? `Defined at ${location}:${block.sourceLine}` : `Defined at line ${block.sourceLine}`;
+  return `<span class="reader-symbol-line" title="${escapeHtml(titleAttr)}">L${block.sourceLine}</span>`;
 }
 
 /**
@@ -596,13 +597,13 @@ function formatSymbolLine(block: Pick<SymbolBlock, "source">, codePath?: string)
  * section rendered on its own so an unclosed fence in one section never swallows the next.
  */
 export function symbolBlockHtml(
-  block: SymbolBlock,
+  block: GraphSymbol,
   linkHandler: (href: string, text: string) => string,
-  options?: { nodeId?: string; codePath?: string }
+  options?: { nodeId?: string; codePath?: string; links?: ReaderLinkContext }
 ): string {
   const code = (name: string): string => `<code>${escapeHtml(name)}</code>`;
-  const type = (ref: TypeRef): string => {
-    const named = ref.link ? linkHandler(ref.link, code(ref.name)) : code(ref.name);
+  const type = (ref: StoredType): string => {
+    const named = ref.to !== undefined ? canonicalRefHtml(ref.to, ref.toSymbol, code(ref.name), options?.links, linkHandler) : code(ref.name);
     const listed = ref.array ? `${named}[]` : named;
     return ref.promise ? `Promise&lt;${listed}&gt;` : listed;
   };
@@ -658,8 +659,9 @@ export function symbolBlockHtml(
 /** Renders the full `Public Symbols` section: optional collapsible jump index, structured symbol blocks, and compact bare-symbol runs. */
 function renderPublicSymbolsSection(
   node: ExplorerNodePayload,
-  symbols: readonly SymbolBlock[],
+  symbols: readonly GraphSymbol[],
   linkHandler: (href: string, text: string) => string,
+  links: ReaderLinkContext,
   inspectedSymbol?: string
 ): string {
   const detailedCount = symbols.filter(block => !isBareSymbol(block)).length;
@@ -679,16 +681,16 @@ function renderPublicSymbolsSection(
   }
 
   const listItems: string[] = [];
-  let bareRun: SymbolBlock[] = [];
+  let bareRun: GraphSymbol[] = [];
   const flushBareRun = (): void => {
     if (bareRun.length === 0) return;
     if (bareRun.length >= BARE_RUN_CHIP_THRESHOLD) {
-      const renderChip = (block: SymbolBlock): string => {
+      const renderChip = (block: GraphSymbol): string => {
         const inspected = block.name === inspectedSymbol;
         const tooltipParts: string[] = [];
         const kindText = formatSymbolKind(block);
         if (kindText) tooltipParts.push(kindText);
-        if (block.source) tooltipParts.push(`L${block.source.line}`);
+        if (block.sourceLine !== undefined) tooltipParts.push(`L${block.sourceLine}`);
         const titleAttr = tooltipParts.length ? ` title="${escapeHtml(tooltipParts.join(" · "))}"` : "";
         return `<a href="#" class="node-link symbol-badge${inspected ? " is-inspected" : ""}" data-reader-symbol="${escapeHtml(block.name)}" data-node-id="${escapeHtml(node.id)}" data-symbol="${escapeHtml(block.name)}"${titleAttr}${inspected ? ' aria-current="true"' : ""}>${escapeHtml(block.name)}</a>`;
       };
@@ -729,7 +731,7 @@ function renderPublicSymbolsSection(
     const inspected = block.name === inspectedSymbol;
     listItems.push(
       `<article class="reader-symbol-entry reader-prose${inspected ? " is-inspected" : ""}" data-reader-symbol="${escapeHtml(block.name)}" data-node-id="${escapeHtml(node.id)}" data-symbol="${escapeHtml(block.name)}"${inspected ? ' aria-current="true"' : ""}>`
-      + symbolBlockHtml(block, linkHandler, { nodeId: node.id, codePath: node.codeRelativePath })
+      + symbolBlockHtml(block, linkHandler, { nodeId: node.id, codePath: node.codeRelativePath, links })
       + `</article>`
     );
   }
@@ -741,13 +743,13 @@ function renderPublicSymbolsSection(
 
 /** Renders a file's `Re-Exported Symbol Anchors` as navigable links to their defining files. */
 function renderReExportsSection(
-  reExports: readonly ReExport[],
-  linkHandler: (href: string, text: string) => string
+  reExports: readonly StoredReExport[],
+  links: ReaderLinkContext
 ): string {
   const items = reExports.map(entry => {
     const flags = entry.flags.length > 0 ? `<span class="reader-symbol-kind">${escapeHtml(entry.flags.join(", "))}</span>` : "";
     const fromHtml = entry.from
-      ? linkHandler(entry.from.link, escapeHtml(entry.from.label))
+      ? canonicalRefHtml(entry.from.to, entry.from.toSymbol, escapeHtml(entry.from.label), links)
       : "external module";
     return `<div class="dep-item reader-reexport-item"><code>${escapeHtml(entry.name)}</code>${flags}<span class="reader-reexport-from">from ${fromHtml}</span></div>`;
   }).join("");
@@ -759,13 +761,12 @@ function authoredSectionHtml(section: AuthoredSection, index: number, html: stri
 }
 
 /**
- * Combines first-class citing `document` nodes (from `file.inbound`) and any legacy `## Cited By` entries,
+ * Combines first-class citing `document` nodes (from `file.inbound`) and canonical `citedBy` paths,
  * deduplicated by path and sorted alphabetically.
  */
 function renderCitedByList(
   citingDocIds: readonly string[],
-  legacyEntries: readonly { label: string; link: string }[],
-  fromDocPath: string,
+  citedByPaths: readonly string[],
   links: ReaderLinkContext
 ): string[] {
   const rows = new Map<string, string>();
@@ -778,17 +779,17 @@ function renderCitedByList(
       : `<div class="dep-item">${text}</div>`;
     rows.set(displayPath, html);
   }
-  for (const entry of legacyEntries) {
-    const target = resolveReaderTarget(entry.link, fromDocPath, links);
-    const key = target?.kind === "file"
-      ? (links.nodesById.get(target.nodeId)?.codeRelativePath ?? target.nodeId)
-      : target?.kind === "bundled-doc"
-        ? target.path
-        : entry.label;
-    if (rows.has(key)) continue;
-    const text = `<code>${escapeHtml(entry.label)}</code>`;
-    const linkable = target?.kind === "bundled-doc" || target?.kind === "file";
-    rows.set(key, `<div class="dep-item">${linkable ? readerLink(target, text) : text}</div>`);
+  for (const docPath of citedByPaths) {
+    if (rows.has(docPath)) continue;
+    const docNode = links.nodesById.get(docPath);
+    const text = `<code>${escapeHtml(docPath)}</code>`;
+    if (docNode && docNode.archetype !== "related-doc") {
+      rows.set(docPath, `<div class="dep-item">${readerLink({ kind: "file", nodeId: docNode.id }, text)}</div>`);
+    } else if (links.bundledMarkdown && Object.hasOwn(links.bundledMarkdown, docPath)) {
+      rows.set(docPath, `<div class="dep-item">${readerLink({ kind: "bundled-doc", path: docPath }, text)}</div>`);
+    } else {
+      rows.set(docPath, `<div class="dep-item">${text}</div>`);
+    }
   }
   return [...rows.entries()]
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
@@ -807,8 +808,8 @@ function renderGeneratedContent(
   options?: {
     includePublicSymbols?: boolean;
     dependents?: readonly string[];
-    symbols?: readonly SymbolBlock[];
-    reExports?: readonly ReExport[];
+    symbols?: readonly GraphSymbol[];
+    reExports?: readonly StoredReExport[];
     linkHandler?: (href: string, text: string) => string;
   }
 ): string {
@@ -817,14 +818,14 @@ function renderGeneratedContent(
   const dependents = options?.dependents ?? node.dependents;
   const symbols = options?.symbols ?? node.publicSymbols.map(name => ({ name, kind: "", flags: [], references: [], sections: [] }));
   const reExports = options?.reExports ?? [];
-  const linkHandler = options?.linkHandler ?? createReaderLinkHandler(node.docPath, links);
+  const linkHandler = options?.linkHandler ?? createReaderLinkHandler(node.codePath, links);
 
   if (includePublicSymbols && symbols.length > 0) {
-    parts.push(sectionHtml("Public Symbols", renderPublicSymbolsSection(node, symbols, linkHandler, inspectedSymbol), "symbols"));
+    parts.push(sectionHtml("Public Symbols", renderPublicSymbolsSection(node, symbols, linkHandler, links, inspectedSymbol), "symbols"));
   }
 
   if (reExports.length > 0) {
-    parts.push(sectionHtml("Re-Exports", renderReExportsSection(reExports, linkHandler), "re-exports"));
+    parts.push(sectionHtml("Re-Exports", renderReExportsSection(reExports, links), "re-exports"));
   }
   
   // Dependencies - render as clickable list items. The node's dependencies hold the doc's Dependencies lines and, beside

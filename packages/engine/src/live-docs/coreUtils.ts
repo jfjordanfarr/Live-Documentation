@@ -16,38 +16,6 @@ import { slug } from "../tooling/githubSlugger";
 import type { DependencyEntry, LocationInfo } from "./coreTypes";
 
 // ============================================================================
-// Path & Link Formatting
-// ============================================================================
-
-/**
- * Formats a source link with line number anchor.
- *
- * @param params.docDir - Absolute path to the Live Doc directory
- * @param params.sourceAbsolute - Absolute path to the source file
- * @param params.line - 1-indexed line number
- * @returns A relative path with #L{line} anchor
- */
-export function formatSourceLink(params: { docDir: string; sourceAbsolute: string; line: number }): string {
-  const relative = formatRelativePathFromDoc(params.docDir, params.sourceAbsolute);
-  return `${relative}#L${params.line}`;
-}
-
-/**
- * Formats a relative path from a doc directory to a target file.
- *
- * @param docDir - Absolute path to the doc directory
- * @param targetAbsolute - Absolute path to the target file
- * @returns A relative path, always starting with "./" or "../"
- */
-export function formatRelativePathFromDoc(docDir: string, targetAbsolute: string): string {
-  const relative = path.relative(docDir, targetAbsolute).split(path.sep).join("/");
-  if (!relative.startsWith(".")) {
-    return `./${relative}`;
-  }
-  return relative;
-}
-
-// ============================================================================
 // Symbol & Module Formatting
 // ============================================================================
 

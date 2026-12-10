@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { LINKS_SECTION, readDocumentationReference } from "../../../packages/engine/src/live-docs/document";
+import { resolveDocLink } from "../../../packages/engine/src/live-docs/graph";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import { getNeighbors, reachability, searchGraph } from "../../../packages/engine/src/live-docs/pathfind";
 
@@ -33,7 +34,7 @@ describe("the graph of this repository", () => {
     expect(files.length).toBeGreaterThan(0);
 
     const dangling = files.flatMap((file) =>
-      file.edges.filter((edge) => edge.link && !edge.to).map((edge) => `${file.codePath}: ${edge.link}`)
+      file.edges.filter((edge) => edge.unresolved).map((edge) => `${file.codePath}: ${edge.label ?? edge.kind}`)
     );
     expect(dangling).toEqual([]);
 
@@ -52,9 +53,16 @@ describe("the graph of this repository", () => {
     const files = Object.values(graph.files);
     const linked = files.flatMap((file) => file.symbols.flatMap((symbol) => symbol.sections.filter((section) => section.title === LINKS_SECTION)
       .flatMap((section) => section.body.map(readDocumentationReference).filter((reference) => reference?.link !== undefined && !/^[a-z]+:\/\//iu.test(reference.link))
-        .map((reference) => `${file.codePath}: ${reference!.link}`))));
+        .map((reference) => {
+          const hash = reference!.link!.indexOf("#");
+          const target = resolveDocLink(file.codePath, reference!.link!) ?? file.codePath;
+          const anchor = hash === -1 ? "" : reference!.link!.slice(hash);
+          return `${file.codePath}: ${target}${anchor}`;
+        }))));
     expect(linked.length).toBeGreaterThan(0);
-    expect(files.flatMap((file) => (file.documentation ?? []).map((reference) => `${file.codePath}: ${reference.link}`)).sort()).toEqual(linked.sort());
+    expect(
+      files.flatMap((file) => (file.documentation ?? []).map((reference) => `${file.codePath}: ${reference.to}${reference.toSymbol ? `#${reference.toSymbol}` : ""}`)).sort()
+    ).toEqual(linked.sort());
     for (const file of files) {
       for (const reference of file.documentation ?? []) {
         if (reference.to !== file.codePath) expect(graph.files[reference.to].documentedBy).toContain(file.codePath);

@@ -21,8 +21,6 @@ type GraphFile = LiveDocGraph["files"][string];
 function file(codePath: string, archetype: string, edges: { to: string; toSymbol?: string }[], symbols: string[], generatedAt?: string): GraphFile {
   return {
     codePath,
-    docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
-    layer: 4,
     archetype,
     entries: [],
     generatedAt,
@@ -44,7 +42,7 @@ function graph(files: GraphFile[]): LiveDocGraph {
   for (const entry of files) {
     entry.inbound = files.filter(other => other !== entry && other.outbound.includes(entry.codePath)).map(other => other.codePath).sort();
   }
-  return { root: ".docs", baseLayer: "base", extension: ".md", files: byPath };
+  return { root: ".docs", files: byPath };
 }
 
 /** The facts as the client asks for them: with the references the bundle's stats count, the sidebar's number. */
@@ -63,7 +61,7 @@ const SAMPLE = graph([
   file("samples/demo/main.py", "implementation", [{ to: "src/core.ts", toSymbol: "symbol-alpha" }], [])
 ]);
 // app is what a script runs; the sample's main is a program; nothing starts the deploy script, the data file or util, and no reader handles the script.
-SAMPLE.files["src/app.ts"].entries = [{ reason: "command", command: "start", declarer: { label: "package.json", link: "../package.json.md" } }];
+SAMPLE.files["src/app.ts"].entries = [{ reason: "command", command: "start", declarer: "package.json" }];
 SAMPLE.files["samples/demo/main.py"].entries = [{ reason: "program" }];
 
 describe("the bundle's shape", () => {
@@ -90,7 +88,7 @@ describe("the bundle's shape", () => {
     const a = file("a.ts", "implementation", [], []);
     a.dependencies = [leftOut, { label: "a file left out", qualifiers: ["re-export", "left out"] }, { label: "react", qualifiers: [] }];
     const b = file("b.ts", "implementation", [], []);
-    b.dependencies = [leftOut, { label: "b", link: "./c.ts.md", qualifiers: ["left out"] }];
+    b.dependencies = [leftOut, { label: "b", to: "c.ts", qualifiers: ["left out"] }];
     expect(sourcesFacts(graph([a, b, file("c.ts", "implementation", [], [])])).shape.leftOut).toEqual({ connections: 3, files: 2 });
     expect(sourcesFacts(SAMPLE).shape.leftOut).toEqual({ connections: 0, files: 0 });
     expect(leftOutWords(1)).toBe("1 connection to a file left out");

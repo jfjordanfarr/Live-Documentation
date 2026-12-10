@@ -28,7 +28,7 @@ const FAULTS: Array<[string, () => { mockRestore(): void }]> = [
 const PASSES: Array<[string, (root: string, file: string) => Promise<unknown>]> = [
   ["the index pass", async (root, file) => {
     const { buildWorkspaceIndexes } = await vi.importActual<typeof import("../discovery")>("../discovery");
-    return buildWorkspaceIndexes({ targetFiles: [file], workspaceRoot: root, liveDocsRoot: ".mdmd/layer-4", docExtension: ".mdmd.md", fileIndex: new Set(["module.py"]) });
+    return buildWorkspaceIndexes({ targetFiles: [file], workspaceRoot: root, fileIndex: new Set(["module.py"]) });
   }],
   ["the analysis pass", async (root, file) => {
     const { analyzeSourceFile } = await vi.importActual<typeof import("../sourceAnalysis")>("../sourceAnalysis");

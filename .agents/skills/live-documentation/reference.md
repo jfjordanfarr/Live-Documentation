@@ -54,8 +54,8 @@ The symbol's docstring, when it has one.
 | --- | --- |
 | `--from-stored-form <file>` | Explicit `.fpk` scan file to read (may also be given positionally; defaults to `<root>/scan.fpk`) |
 | `--file <path>` | Export one scanned file's Live Doc Markdown (prints to stdout unless `--output <file>` is given) |
-| `-o, --output <path>` | Export all scanned files into directory `<path>` (or one file when combined with `--file`) |
-| `--root`, `--base-layer`, `--extension` | Override the exported document layout (defaults to the scan's own location) |
+| `-o, --output <path>` | Export all scanned files flat into directory `<path>` as `<path>/<codePath><ext>` (or one file when combined with `--file`) |
+| `--extension <suffix>` | File suffix appended to each exported Markdown file (default: `.md`) |
 | `--workspace <path>`, `--config <file>` | Locate `<root>/scan.fpk` when no `.fpk` file is passed |
 | `--json` | Structured JSON output |
 
@@ -94,7 +94,7 @@ The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from
 
 The link names every Display switch and every layout setting as a fresh page has them, as an address the page writes does, so the person sees what you saw whatever they saved; opening it changes nothing they saved. A name the scan does not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
 
-Other commands: `npm run live-docs:generate` (scan the workspace into `<root>/scan.fpk`; `--check` verifies freshness, `--dry-run` previews, `--changed` limits scope), `npm run live-docs:lint` (verify `<root>/scan.fpk` integrity, relative links, and disconnected-node warnings), `npm run live-docs:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-docs:board -- <board.md>` (read a board of systems and join it to the scans).
+Other commands: `npm run live-docs:generate` (scan the workspace into `<root>/scan.fpk`; `--check` verifies freshness, `--dry-run` previews, `--changed` limits scope), `npm run live-docs:lint` (verify `<root>/scan.fpk` integrity and warn on disconnected files), `npm run live-docs:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-docs:board -- <board.md>` (read a board of systems and join it to the scans).
 
 ## The Explorer's addresses
 

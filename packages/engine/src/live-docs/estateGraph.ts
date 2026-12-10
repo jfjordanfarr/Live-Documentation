@@ -22,9 +22,10 @@
  * @module
  */
 
+import type { LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import { doorLandedOn, symbolDoors } from "./board";
 import { symbolName } from "./document";
-import { type DocLocation, type GraphEdge, graphFilesByPath, type LiveDocGraph } from "./graph";
+import { type GraphEdge, graphFilesByPath, type LiveDocGraph, type StoredReference } from "./graph";
 import { ADDRESS_KIND, ASSEMBLY_REFERENCE_REASON, DATABASE_OBJECT_KIND, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
 
 // ============================================================================
@@ -197,7 +198,7 @@ export function matchCrossScanTargets(
  * @param location - Where the docs are, within each scan; the merged graph carries the same.
  * @throws When two scans share a folder or one lies inside another, which the reader refuses before it comes here.
  */
-export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): EstateGraph {
+export function deriveEstateGraph(scans: EstateScan[], config: Pick<LiveDocumentationConfig, "root">): EstateGraph {
   for (const [index, scan] of scans.entries()) {
     for (const other of scans.slice(index + 1)) {
       if (scan.folder === other.folder) {
@@ -216,17 +217,50 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): E
   const scanOf = new Map<string, number>();
   for (const [index, scan] of scans.entries()) {
     const prefixed = (p: string): string => (scan.folder ? `${scan.folder}/${p}` : p);
+    const mapRefs = (refs: readonly StoredReference[]): StoredReference[] =>
+      refs.map((ref) =>
+        ref.role === "Parameters"
+          ? {
+              role: "Parameters" as const,
+              parameters: ref.parameters.map((param) => ({
+                name: param.name,
+                types: param.types.map((t) => (t.to !== undefined ? { ...t, to: prefixed(t.to) } : { ...t }))
+              }))
+            }
+          : {
+              role: ref.role,
+              types: ref.types.map((t) => (t.to !== undefined ? { ...t, to: prefixed(t.to) } : { ...t }))
+            }
+      );
     for (const file of Object.values(scan.graph.files)) {
       const key = prefixed(file.codePath);
       files[key] = {
         ...file,
         codePath: key,
-        docPath: prefixed(file.docPath),
+        entries: file.entries.map((entry) => ({
+          ...entry,
+          ...(entry.symbol ? { symbol: { ...entry.symbol } } : {}),
+          ...(entry.declarer !== undefined ? { declarer: prefixed(entry.declarer) } : {})
+        })),
+        symbols: file.symbols.map((sym) => ({
+          ...sym,
+          references: mapRefs(sym.references)
+        })),
+        dependencies: file.dependencies.map((dep) => (dep.to !== undefined ? { ...dep, to: prefixed(dep.to) } : { ...dep })),
+        ...(file.citedBy !== undefined ? { citedBy: file.citedBy.map(prefixed) } : {}),
+        ...(file.reExports !== undefined
+          ? {
+              reExports: file.reExports.map((entry) => ({
+                ...entry,
+                ...(entry.from ? { from: { ...entry.from, to: prefixed(entry.from.to) } } : {})
+              }))
+            }
+          : {}),
         edges: file.edges.map((edge) => (edge.to === undefined ? { ...edge } : { ...edge, to: prefixed(edge.to) })),
         outbound: [],
         inbound: []
       };
-      // A documentation reference lands within its own scan, as its doc's link does; only its paths move.
+      // A documentation reference lands within its own scan; only its paths move.
       if (file.documentation) files[key].documentation = file.documentation.map((reference) => ({ ...reference, to: prefixed(reference.to) }));
       if (file.documentedBy) files[key].documentedBy = file.documentedBy.map(prefixed);
       scanOf.set(key, index);
@@ -255,7 +289,7 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): E
           opening: edge.opening,
           to: edge.to,
           toSymbol: edge.toSymbol,
-          isLinked: edge.to !== undefined || edge.link !== undefined
+          isLinked: edge.to !== undefined || edge.unresolved === true
         },
         file,
         scan,
@@ -305,7 +339,7 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): E
   for (const key of Object.keys(files).sort(compare)) {
     sorted[key] = files[key];
   }
-  return { root: location.root, baseLayer: location.baseLayer, extension: location.extension, files: sorted, ...(unjoined.length > 0 ? { unjoined } : {}) };
+  return { root: config.root, files: sorted, ...(unjoined.length > 0 ? { unjoined } : {}) };
 }
 
 /** The door a linked edge lands on, its name and kind, from the target's symbol and the line's label ({@link doorLandedOn}). */

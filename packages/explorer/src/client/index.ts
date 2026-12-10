@@ -2467,7 +2467,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   function focusSidebar(node: ExplorerNodePayload, symbol?: string): void {
     if (node.archetype === "related-doc") {
-      showBundledDocInDetailPanel(node.docPath);
+      showBundledDocInDetailPanel(node.codePath);
       return;
     }
     openInspection({ kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}) });

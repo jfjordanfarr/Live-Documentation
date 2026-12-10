@@ -34,7 +34,7 @@ async function decodeRenderedDocs(bytes: Uint8Array): Promise<Map<string, string
   }
   const docs = new Map<string, string>();
   for (const file of parsed.value.files) {
-    docs.set(file.codePath, renderStoredFileMarkdown(file, parsed.value.head.location));
+    docs.set(file.codePath, renderStoredFileMarkdown(file, { root: parsed.value.head.root, extension: ".md" }));
   }
   return docs;
 }
@@ -573,7 +573,7 @@ describe("generateLiveDocs and the documents that cite a file", () => {
     await fs.writeFile(path.join(workspaceRoot, "src", "app.ts"), "import type { Item } from './model';\nexport function start(value: Item): Item { return value; }\n");
     await fs.writeFile(path.join(workspaceRoot, "README.md"), [
       "# The app",
-      "The model is [here](src/model.ts) and the app starts in [start](.live-documentation/source/src/app.ts.md#symbol-start).",
+      "The model is [here](src/model.ts) and the app starts in [start](src/app.ts#symbol-start).",
       "```md",
       "[a fenced link counts for nothing](src/model.ts)",
       "```"
@@ -586,15 +586,15 @@ describe("generateLiveDocs and the documents that cite a file", () => {
     await fs.rm(workspaceRoot, { recursive: true, force: true });
   });
 
-  it("writes a Cited By section on each file a document links to, by its path or its doc's, outside fenced code and the bundle exclusions, and on no other", async () => {
+  it("writes a Cited By section on each file a document links to, outside fenced code and the bundle exclusions, and on no other", async () => {
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["src/**/*.ts"], bundleExclude: ["docs/archive/**"] });
     const result = await generateLiveDocs({ workspaceRoot, config, dryRun: false });
     const docs = await decodeRenderedDocs(result.storedFormBytes);
 
-    expect(CITED_BY.exec(docs.get("src/model.ts")!)?.[1]).toBe("- [`README.md`](../../../README.md)\n");
-    expect(CITED_BY.exec(docs.get("src/app.ts")!)?.[1]).toBe("- [`README.md`](../../../README.md)\n- [`docs/notes.md`](../../../docs/notes.md)\n");
+    expect(CITED_BY.exec(docs.get("src/model.ts")!)?.[1]).toBe("- [`README.md`](../../README.md)\n");
+    expect(CITED_BY.exec(docs.get("src/app.ts")!)?.[1]).toBe("- [`README.md`](../../README.md)\n- [`docs/notes.md`](../../docs/notes.md)\n");
     const graph = await readLiveDocGraph({ workspaceRoot, config });
-    expect(graph.files["src/app.ts"].citedBy).toEqual([{ label: "README.md", link: "../../../README.md" }, { label: "docs/notes.md", link: "../../../docs/notes.md" }]);
+    expect(graph.files["src/app.ts"].citedBy).toEqual(["README.md", "docs/notes.md"]);
   });
 
   it("writes no Cited By section when the configuration turns it off, and drops the section once the document's link goes", async () => {
@@ -612,7 +612,7 @@ describe("generateLiveDocs and the documents that cite a file", () => {
     const afterDocs = await decodeRenderedDocs(afterResult.storedFormBytes);
     expect(afterDocs.get("src/model.ts")).not.toContain("Cited By");
     // The notes still cite the app, and the readme no longer does.
-    expect(CITED_BY.exec(afterDocs.get("src/app.ts")!)?.[1]).toBe("- [`docs/notes.md`](../../../docs/notes.md)\n");
+    expect(CITED_BY.exec(afterDocs.get("src/app.ts")!)?.[1]).toBe("- [`docs/notes.md`](../../docs/notes.md)\n");
   });
 });
 
@@ -688,7 +688,7 @@ describe("a file whose reading throws in the index pass alone", () => {
       await fs.writeFile(path.join(root, "src", "index.ts"), "export * from \"./a\";\n");
       const quiet = (): undefined => undefined;
       const generate = async (): Promise<Awaited<ReturnType<typeof generateLiveDocs>>> =>
-        generateLiveDocs({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }), dryRun: true, logger: { info: quiet, warn: quiet, error: quiet } });
+        generateLiveDocs({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({ root: ".mdmd" }), dryRun: true, logger: { info: quiet, warn: quiet, error: quiet } });
       failure = new RangeError("Maximum call stack size exceeded");
       const result = await generate();
       expect(result.failed.map(({ sourcePath, reason }) => [sourcePath, reason])).toEqual([["src/a.ts", "Maximum call stack size exceeded"]]);
@@ -707,7 +707,7 @@ describe("a file whose reading throws in the index pass alone", () => {
 
 describe("a probe of the run's own folders that fails for a cause of the machine's", () => {
   // Until 2026-11-20 the probe above the workspace read any failure as no scan; it now stops the run.
-  const config = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
+  const config = normalizeLiveDocumentationConfig({ root: ".mdmd" });
   const quiet = (): undefined => undefined;
   const logger = { info: quiet, warn: quiet, error: quiet };
   const tooMany = (syscall: string, file: string): Error => Object.assign(new Error(`EMFILE: too many open files, ${syscall} '${file}'`), { code: "EMFILE", syscall, errno: -24 });
@@ -749,7 +749,7 @@ describe("a probe of the run's own folders that fails for a cause of the machine
 describe("generateLiveDocs with explicit leaveOut and (left out) dependencies", () => {
   it("prunes left-out folders before listing, counts left-out imports without naming them, names missing imports, and separates notices", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "generate-leave-out-"));
-    const config = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
+    const config = normalizeLiveDocumentationConfig({ root: ".mdmd" });
     const quiet = (): undefined => undefined;
     const logger = { info: quiet, warn: quiet, error: quiet };
     try {
@@ -831,7 +831,7 @@ describe("generateLiveDocs with explicit leaveOut and (left out) dependencies", 
 describe("runLiveDocs without git or scansAbove ports (browser host shape)", () => {
   it("warns once about ancestor scans, judges by root .gitignore, parses tree-sitter languages via host.grammars, and rejects --changed", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "run-live-docs-page-host-"));
-    const config = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
+    const config = normalizeLiveDocumentationConfig({ root: ".mdmd" });
     const warnings: string[] = [];
     const logger = { info: () => undefined, warn: (message: string) => { warnings.push(message); }, error: () => undefined };
     try {
@@ -902,7 +902,7 @@ describe("runLiveDocs without git or scansAbove ports (browser host shape)", () 
       grammars: NODE_GRAMMAR_HOST
     };
 
-    const config = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
+    const config = normalizeLiveDocumentationConfig({ root: ".mdmd" });
     const quiet = (): undefined => undefined;
     const logger = { info: quiet, warn: quiet, error: quiet };
 
@@ -927,7 +927,7 @@ describe("runLiveDocs without git or scansAbove ports (browser host shape)", () 
 
     const readmeDoc = docs.get("README.md")!;
     expect(readmeDoc).toContain("- Archetype: document");
-    expect(readmeDoc).toContain("greeter.ts.mdmd.md");
+    expect(readmeDoc).toContain("greeter.ts.md");
 
     const graph = graphOf(decoded.value);
     expect(Object.keys(graph.files).sort()).toEqual(["README.md", "src/greeter.ts", "src/index.ts"]);

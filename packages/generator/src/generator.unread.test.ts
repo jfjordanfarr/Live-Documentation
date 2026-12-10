@@ -43,7 +43,7 @@ describe("a file whose reader could not read some of its lines", () => {
 
     const loggingStored = read.value.files.find((f) => f.codePath === "LoggingEvent.cs")!;
     const wholeStored = read.value.files.find((f) => f.codePath === "Level.cs")!;
-    const doc = renderStoredFileMarkdown(loggingStored, read.value.head.location);
+    const doc = renderStoredFileMarkdown(loggingStored, { root: read.value.head.root, extension: ".md" });
     expect(doc).toContain("- Archetype: unsupported\n");
     expect(doc).toContain("- Unread Lines: 2\n");
     expect(doc).not.toContain(UNSUPPORTED_NOTE);
@@ -52,7 +52,7 @@ describe("a file whose reader could not read some of its lines", () => {
     expect(parsed.unreadLines).toEqual([{ from: 2, to: 2 }]);
     expect(parsed.symbols.map((symbol) => symbol.name)).toContain("LoggingEvent");
 
-    const wholeDoc = renderStoredFileMarkdown(wholeStored, read.value.head.location);
+    const wholeDoc = renderStoredFileMarkdown(wholeStored, { root: read.value.head.root, extension: ".md" });
     expect(wholeDoc).toContain("- Archetype: implementation\n");
     expect(wholeDoc).not.toContain("Unread Lines");
   });

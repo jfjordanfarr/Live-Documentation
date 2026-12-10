@@ -20,7 +20,7 @@ All commands are invoked via `npm run <script> [-- <options>]` from the root of 
 | `npm run live-docs:export-markdown` | Export canonical Live Doc Markdown on demand from `<root>/scan.fpk` or an explicit `.fpk` file |
 | `npm run live-docs:leave-out` | Preview, compose, explain, and save a pre-scan one-list leave-out filter |
 | `npm run live-docs:scanner` | Build the single self-contained HTML scanning page (blank or pre-filled from a `.fpk` file) |
-| `npm run live-docs:lint` | Verify `<root>/scan.fpk` integrity, relative links, and disconnected-node warnings |
+| `npm run live-docs:lint` | Verify `<root>/scan.fpk` integrity and warn about disconnected code files |
 | `npm run live-docs:inspect` | Query dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and history |
 | `npm run live-docs:history` | Compute and cache sampled mainline commit history (`history.json` + word stores) |
 | `npm run live-docs:board` | Validate a World Map board file and join it to the workspace and estate `.fpk` scans |
@@ -100,8 +100,8 @@ npm run live-docs:export-markdown -- --output ./exported-docs
 # Write one scanned file's Live Doc Markdown from an explicit .fpk scan to a specific file
 npm run live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md
 
-# Override the exported layout and emit a machine-readable JSON summary
-npm run live-docs:export-markdown -- scan.fpk --output ./exported-docs --root .docs --base-layer source --extension .md --json
+# Export flat into a directory with a custom suffix and emit a machine-readable JSON summary
+npm run live-docs:export-markdown -- scan.fpk --output ./exported-docs --extension .doc.md --json
 ```
 
 | Flag | Description |
@@ -109,11 +109,9 @@ npm run live-docs:export-markdown -- scan.fpk --output ./exported-docs --root .d
 | `--from-stored-form <file>` | Explicit `.fpk` stored-form scan file to read (may also be given positionally; defaults to `<root>/scan.fpk`) |
 | `--workspace <path>` | Workspace root used to locate `<root>/scan.fpk` when no `.fpk` file is passed |
 | `--config <file>` | Configuration file used to locate `<root>/scan.fpk` when no `.fpk` file is passed |
-| `--file <path>` | Export a single scanned file (exact code path, doc path, or unique case-insensitive match); prints to stdout unless `--output <file>` is also given |
-| `-o, --output <path>` | Without `--file`: export all scanned files into directory `<path>` under `<path>/<docPath>`. With `--file`: write that single file's Markdown to `<path>` |
-| `--root <path>` | Override the export document root (default: the scan's own `root`) |
-| `--base-layer <name>` | Override the export base layer (default: the scan's own `baseLayer`) |
-| `--extension <suffix>` | Override the export file extension (default: the scan's own `extension`) |
+| `--file <path>` | Export a single scanned file (exact code path or unique case-insensitive match); prints to stdout unless `--output <file>` is also given |
+| `-o, --output <path>` | Without `--file`: export all scanned files flat into directory `<path>` as `<path>/<codePath><ext>`. With `--file`: write that single file's Markdown to `<path>` |
+| `--extension <suffix>` | File suffix appended to each exported Markdown file (default: `.md`) |
 | `--json` | Emit structured JSON (`{ kind: "export-markdown", mode: "file", codePath, docPath, markdown }` or `{ kind: "export-markdown", mode: "directory", storedForm, outputDir, filesWritten, location }`) |
 | `-v, --version` | Print the generator's version |
 
@@ -153,7 +151,7 @@ npm run live-docs:leave-out -- --workspace ../my-project --leave-out .live-docs-
 
 ### `live-docs:lint`
 
-Verifies the stored-form scan (`<root>/scan.fpk` or `--from-stored-form <file>`), checks that every stored link is relative, and warns about disconnected code files in deterministic path order.
+Verifies the stored-form scan (`<root>/scan.fpk` or `--from-stored-form <file>`) through canonical `readScan` decoding and warns about disconnected code files in deterministic path order.
 
 ```bash
 npm run live-docs:lint
@@ -167,7 +165,7 @@ npm run live-docs:lint -- --from-stored-form scan.fpk
 | `--from-stored-form <file>` | Check an explicit stored-form (`.fpk`) scan file instead of `<root>/scan.fpk` |
 | `-v, --version` | Print the engine's version |
 
-- **Enforced (exits `1`):** the `.fpk` scan exists and passes canonical `readScan` verification; all stored links are relative when `requireRelativeLinks` is true.
+- **Enforced (exits `1`):** the `.fpk` scan exists and passes canonical `readScan` verification (which enforces canonical relative workspace paths on every target).
 - **Warned (exits `0`):** disconnected code files with no dependencies or dependents.
 
 ---
@@ -224,7 +222,7 @@ npm run live-docs:inspect -- --from-stored-form scan.fpk --reachable --json
 - **Direct neighbours (`--from` alone):** lists outbound and/or inbound neighbours sorted by path, capped at 200 per direction with any remainder counted. Also prints `Left Unlinked` reasons (`leftUnlinked` in `--json`), author documentation references (`documentation.names` and `documentation.namedBy`, which `--reachable` and paths never traverse), and related Markdown (`Cites:` / `Cited by:`, `documents` in `--json`).
 - **Two-way paths (`--from` + `--to`):** without `--direction`, checks `outbound` first and then `inbound`, telling the shortest chain from `--from` to `--to` with `each file uses the next` or `each file is used by the next` (`direction` and `each` in `--json`). With an explicit single `--direction`, a missing forward route reports the reverse command if one exists; a fully disconnected pair exits `1`.
 - **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
-- **History inspection (`--at`, `--between`):** reads the derived history written by `live-docs:history`. Legacy docs whose authored block cannot be parsed report words as unreadable rather than showing placeholder text.
+- **History inspection (`--at`, `--between`):** reads the derived history written by `live-docs:history`.
 
 ---
 
@@ -251,7 +249,7 @@ NODE_OPTIONS=--max-old-space-size=8192 npm run live-docs:history
 | `--keep-index` | Retain each commit's gzipped derived graph JSON inside the history cache |
 | `--no-authors` | Omit commit author names from `history.json` |
 | `--remove-superseded` | Prune cache folders from older lenses (never removes the companion `--keep-workers` / fresh-worker lens for the same code) |
-| `--check-head` | Assert that the final commit's rows, words, and links match the current HEAD scan (default when running unmodified at HEAD) |
+| `--check-head` | Assert that the final commit's rows, words, and links match `<root>/scan.fpk` (automatic when the working tree is clean at `HEAD`, no `--config` override is passed, and `<root>/scan.fpk` exists) |
 | `--rederive` | Re-derive every step from cached summaries instead of resuming from `history-resume.json` |
 | `--stop-after <minutes>` | Stop starting new commits after `<minutes>`, keep cached summaries, write no `history.json`, and exit `3` |
 | `--json` | Emit sequence header followed by one JSON line per step |

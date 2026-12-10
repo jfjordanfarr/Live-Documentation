@@ -51,10 +51,10 @@ describe("routes", () => {
 
   const index: WorkspaceSymbolIndex = new Map([
     ["POST api/payments", [
-      { liveDocPath: "d/Portal/Controllers/PaymentsController.cs.md",  sourcePath: "Portal/Controllers/PaymentsController.cs",  anchor: "symbol-post-apipayments", kind: "route" },
-      { liveDocPath: "d/Gateway/Controllers/PaymentsController.cs.md", sourcePath: "Gateway/Controllers/PaymentsController.cs", anchor: "symbol-post-apipayments", kind: "route" }
+      { sourcePath: "Portal/Controllers/PaymentsController.cs",  anchor: "symbol-post-apipayments", kind: "route" },
+      { sourcePath: "Gateway/Controllers/PaymentsController.cs", anchor: "symbol-post-apipayments", kind: "route" }
     ]],
-    ["PaymentsController", [{ liveDocPath: "x", sourcePath: "Portal/Controllers/PaymentsController.cs", anchor: "symbol-paymentscontroller", kind: "class" }]]
+    ["PaymentsController", [{ sourcePath: "Portal/Controllers/PaymentsController.cs", anchor: "symbol-paymentscontroller", kind: "class" }]]
   ]);
   const files = new Set(["Portal/Portal.csproj", "Gateway/Gateway.csproj", "Portal/Scripts/portal.js", "Portal/Services/GatewayClient.cs"]);
 
@@ -492,10 +492,10 @@ describe("database objects", () => {
 
   it("matches a name to the declared objects of the workspace", () => {
     const index: WorkspaceSymbolIndex = new Map([
-      ["dbo.Payment",        [{ liveDocPath: "d", sourcePath: "Database/SqlServer/dbo.Payment.sql",         anchor: "symbol-dbopayment",        kind: "table" }]],
-      ["dbo.usp_PostPayment", [{ liveDocPath: "d", sourcePath: "Database/SqlServer/dbo.usp_PostPayment.sql", anchor: "symbol-dbousp_postpayment", kind: "procedure" }]],
-      ["CENTRAL.ACCOUNT",    [{ liveDocPath: "d", sourcePath: "Database/Oracle/CENTRAL.ACCOUNT.sql",        anchor: "symbol-centralaccount",    kind: "table" }]],
-      ["Payment",            [{ liveDocPath: "d", sourcePath: "PaymentService/Data/Payment.cs",              anchor: "symbol-payment",           kind: "class" }]]
+      ["dbo.Payment",        [{ sourcePath: "Database/SqlServer/dbo.Payment.sql",         anchor: "symbol-dbopayment",        kind: "table" }]],
+      ["dbo.usp_PostPayment", [{ sourcePath: "Database/SqlServer/dbo.usp_PostPayment.sql", anchor: "symbol-dbousp_postpayment", kind: "procedure" }]],
+      ["CENTRAL.ACCOUNT",    [{ sourcePath: "Database/Oracle/CENTRAL.ACCOUNT.sql",        anchor: "symbol-centralaccount",    kind: "table" }]],
+      ["Payment",            [{ sourcePath: "PaymentService/Data/Payment.cs",              anchor: "symbol-payment",           kind: "class" }]]
     ]);
     expect(matchSqlObject(sqlObjectName("[dbo].[payment]"), index).map((object) => object.name)).toEqual(["dbo.Payment"]);
     expect(matchSqlObject(sqlObjectName("ORACLE_CENTRAL..CENTRAL.ACCOUNT"), index).map((object) => object.name)).toEqual(["CENTRAL.ACCOUNT"]);
@@ -505,7 +505,7 @@ describe("database objects", () => {
 
   it("takes an object created without a schema for dbo's, named by dbo.X and altered as dbo.X", () => {
     const index: WorkspaceSymbolIndex = new Map([
-      ["ListLegacy", [{ liveDocPath: "d", sourcePath: "legacy.sql", anchor: "symbol-listlegacy", kind: "procedure" }]]
+      ["ListLegacy", [{ sourcePath: "legacy.sql", anchor: "symbol-listlegacy", kind: "procedure" }]]
     ]);
     expect(matchSqlObject(sqlObjectName("dbo.ListLegacy"), index).map((object) => object.name)).toEqual(["ListLegacy"]);
     expect(matchSqlObject(sqlObjectName("[dbo].[listlegacy]"), index).map((object) => object.name)).toEqual(["ListLegacy"]);
@@ -656,9 +656,9 @@ describe("database objects in PostgreSQL's and MySQL's spellings", () => {
 // a hole (a name, a variable, an expression the language fills in) never resolved.
 describe("a string of SQL in a source language (sqlStringObjects)", () => {
   const index: WorkspaceSymbolIndex = new Map([
-    ["Ops.Reset", [{ liveDocPath: "d", sourcePath: "Database/Ops.Reset.sql", anchor: "symbol-opsreset", kind: "procedure" }]],
-    ["dbo.Orders", [{ liveDocPath: "d", sourcePath: "Database/dbo.Orders.sql", anchor: "symbol-doborders", kind: "table" }]],
-    ["dbo.Orders_2026", [{ liveDocPath: "d", sourcePath: "Database/dbo.Orders_2026.sql", anchor: "symbol-doborders_2026", kind: "table" }]]
+    ["Ops.Reset", [{ sourcePath: "Database/Ops.Reset.sql", anchor: "symbol-opsreset", kind: "procedure" }]],
+    ["dbo.Orders", [{ sourcePath: "Database/dbo.Orders.sql", anchor: "symbol-doborders", kind: "table" }]],
+    ["dbo.Orders_2026", [{ sourcePath: "Database/dbo.Orders_2026.sql", anchor: "symbol-doborders_2026", kind: "table" }]]
   ]);
   const files = (pieces: Array<string | null>) => sqlStringObjects(pieces, index)?.declared.map((object) => object.location.sourcePath);
 
@@ -702,7 +702,7 @@ describe("a string of SQL in a source language (sqlStringObjects)", () => {
 // The by-name rule's one binding, shared by the C# and PowerShell readers: a plain string that is, whole, one
 // procedure's name.
 describe("a procedure named by a plain string (procedureByName)", () => {
-  const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
+  const at = (sourcePath: string, kind: string) => ({ sourcePath, anchor: "a", kind });
   const index: WorkspaceSymbolIndex = new Map([
     ["dbo.GetOrder", [at("Database/install.sql", "procedure"), at("Database/upgrade.sql", "procedure")]],
     ["sales.GetOrder", [at("Database/sales.GetOrder.sql", "procedure")]],

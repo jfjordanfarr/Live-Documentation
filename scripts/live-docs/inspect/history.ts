@@ -33,17 +33,10 @@ const ROWS = "from the rows that day's docs listed: symbols, their type referenc
 export class HistoryRefusal extends Error {}
 
 /**
- * A file as a history question names it: its workspace-relative path, also when given as its doc's path, with
- * backslashes, or with the docs folder and the doc's suffix in any case.
+ * A file as a history question names it: its workspace-relative path with forward slashes.
  */
-export function codePathOf(given: string, config: LiveDocumentationConfig): string {
-  const normalized = given.replace(/\\/gu, "/").replace(/^(?:\.\/)+/u, "");
-  const docsFolder = `${[config.root, config.baseLayer].map((segment) => segment.replace(/^(?:\.\/)+|\/+$/gu, "")).join("/")}/`;
-  const folded = normalized.toLowerCase();
-  if (folded.startsWith(docsFolder.toLowerCase()) && folded.endsWith(config.extension.toLowerCase())) {
-    return normalized.slice(docsFolder.length, -config.extension.length);
-  }
-  return normalized;
+export function codePathOf(given: string, _config?: LiveDocumentationConfig): string {
+  return given.replace(/\\/gu, "/").replace(/^(?:\.\/)+/u, "");
 }
 
 /**

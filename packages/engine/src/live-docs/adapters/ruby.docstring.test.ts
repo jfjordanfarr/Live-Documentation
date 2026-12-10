@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { computePublicSymbolHeadingInfo, composeSymbolBlocks } from "../core";
 import { renderSymbolBlocks } from "../document";
+import { storedFileToLiveDoc } from "../export";
 import { rubyAdapter } from "./ruby";
 
 describe("rubyAdapter docstring bridging", () => {
@@ -86,10 +87,10 @@ end
       description: "Message to write."
     });
 
-    const docDir = path.join(workspaceRoot, ".live-documentation", "source");
-    await fs.mkdir(docDir, { recursive: true });
     const headings = computePublicSymbolHeadingInfo(analysis!.symbols);
-    const lines = renderSymbolBlocks(composeSymbolBlocks({ headings, docDir, sourceAbsolute: filePath, sourceRelativePath: path.relative(workspaceRoot, filePath) }));
+    const codePath = path.relative(workspaceRoot, filePath).split(path.sep).join("/");
+    const blocks = storedFileToLiveDoc({ codePath, entries: [], authored: "", symbols: composeSymbolBlocks({ headings, sourceRelativePath: codePath }), dependencies: [] }).symbols;
+    const lines = renderSymbolBlocks(blocks);
 
     expect(lines).toContain("##### `self.build` — Parameters");
     expect(lines.some((line) => line.includes("Reporter.build"))).toBe(true);

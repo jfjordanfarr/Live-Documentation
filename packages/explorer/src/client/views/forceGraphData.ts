@@ -101,8 +101,6 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
         name: path.split("/").pop() || "Scan root",
         codePath: path,
         codeRelativePath: path,
-        docPath: "",
-        docRelativePath: "",
         archetype: "directory",
         directoryPath: path,
         directoryFileCount: 0,

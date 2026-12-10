@@ -705,8 +705,8 @@ describe("a shell's radius told only its count", () => {
 });
 
 describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => {
-  const payload = (id: string, symbols = 0): ExplorerNodePayload => ({ id, name: id.split("/").pop()!, codePath: id, codeRelativePath: id, docPath: `docs/${id}.md`,
-    docRelativePath: `docs/${id}.md`, archetype: "implementation", publicSymbols: Array.from({ length: symbols }, (_, i) => `s${i}`), dependencies: [], dependents: [], missingDependencies: [] });
+  const payload = (id: string, symbols = 0): ExplorerNodePayload => ({ id, name: id.split("/").pop()!, codePath: id, codeRelativePath: id,
+    archetype: "implementation", publicSymbols: Array.from({ length: symbols }, (_, i) => `s${i}`), dependencies: [], dependents: [], missingDependencies: [] });
   const FILES = ["root.ts", "packages/explorer/src/a.ts", "packages/explorer/src/b.ts", "packages/explorer/views/c.ts", "packages/explorer/d.ts",
     "packages/cli/e.ts", "packages/cli/f.ts", "packages/engine/src/core/g.ts", "tests/x.ts", "tests/y.ts"];
   const graph: ExplorerGraphPayload = { nodes: FILES.map((id, i) => payload(id, i % 4)), links: [], stats: { nodes: FILES.length, links: 0, references: 0, dependenciesOutsideScan: 0 } };

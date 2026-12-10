@@ -31,9 +31,9 @@ describe("sqlAdapter", () => {
       "END;"
     ].join("\n"), "utf8");
     const symbolIndex: WorkspaceSymbolIndex = new Map([
-      ["dbo.Payment",         [{ liveDocPath: "d", sourcePath: "Database/SqlServer/dbo.Payment.sql",         anchor: "symbol-dbopayment",         kind: "table" }]],
-      ["dbo.usp_PostPayment", [{ liveDocPath: "d", sourcePath: "Database/SqlServer/dbo.usp_PostPayment.sql", anchor: "symbol-dbousp_postpayment", kind: "procedure" }]],
-      ["CENTRAL.ACCOUNT",     [{ liveDocPath: "d", sourcePath: "Database/Oracle/CENTRAL.ACCOUNT.sql",        anchor: "symbol-centralaccount",     kind: "table" }]]
+      ["dbo.Payment",         [{ sourcePath: "Database/SqlServer/dbo.Payment.sql",         anchor: "symbol-dbopayment",         kind: "table" }]],
+      ["dbo.usp_PostPayment", [{ sourcePath: "Database/SqlServer/dbo.usp_PostPayment.sql", anchor: "symbol-dbousp_postpayment", kind: "procedure" }]],
+      ["CENTRAL.ACCOUNT",     [{ sourcePath: "Database/Oracle/CENTRAL.ACCOUNT.sql",        anchor: "symbol-centralaccount",     kind: "table" }]]
     ]);
 
     const result = await sqlAdapter.analyze({ absolutePath: scriptPath, workspaceRoot, symbolIndex });
@@ -58,7 +58,7 @@ describe("sqlAdapter", () => {
       "END;"
     ].join("\n"), "utf8");
     const symbolIndex: WorkspaceSymbolIndex = new Map([
-      ["dbo.usp_Report", [{ liveDocPath: "d", sourcePath: "Database/dbo.usp_Report.sql", anchor: "symbol-dbousp_report", kind: "procedure" }]]
+      ["dbo.usp_Report", [{ sourcePath: "Database/dbo.usp_Report.sql", anchor: "symbol-dbousp_report", kind: "procedure" }]]
     ]);
 
     const result = await sqlAdapter.analyze({ absolutePath: scriptPath, workspaceRoot, symbolIndex });
@@ -104,7 +104,7 @@ describe("sqlAdapter", () => {
     const symbolIndex: WorkspaceSymbolIndex = new Map();
     for (const file of Object.keys(files)) {
       const result = await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot });
-      for (const symbol of result?.symbols ?? []) symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { liveDocPath: "d", sourcePath: file, anchor: "", kind: symbol.kind }]);
+      for (const symbol of result?.symbols ?? []) symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { sourcePath: file, anchor: "", kind: symbol.kind }]);
     }
     const results = new Map<string, Awaited<ReturnType<typeof sqlAdapter.analyze>>>();
     for (const file of Object.keys(files)) results.set(file, await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, symbolIndex }));
@@ -194,7 +194,7 @@ describe("sqlAdapter", () => {
     const symbolIndex: WorkspaceSymbolIndex = new Map();
     for (const file of Object.keys(files).filter((name) => name.endsWith(".sql"))) {
       const result = await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex });
-      for (const symbol of result?.symbols ?? []) symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { liveDocPath: "d", sourcePath: file, anchor: "", kind: symbol.kind }]);
+      for (const symbol of result?.symbols ?? []) symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { sourcePath: file, anchor: "", kind: symbol.kind }]);
     }
     return async (file) => ((await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex, symbolIndex }))?.dependencies ?? [])
       .map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);

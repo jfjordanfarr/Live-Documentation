@@ -15,7 +15,6 @@ import type { RunExtractionCache } from "../../tooling/extractionCache";
 import type { WorkspaceReads } from "../../tooling/workspaceFiles";
 import type { WorkspaceListing } from "../../tooling/workspaceListing";
 import type { SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
-import type { DocLocation } from "../graph";
 import { aspNetMarkupAdapter } from "./aspnet";
 import { cAdapter } from "./c";
 import { cargoAdapter } from "./cargo";
@@ -57,8 +56,6 @@ import { sqlAdapter } from "./sql";
  */
 export type WorkspaceFileIndex = Set<string> & {
   archetypeOf?: (path: string) => LiveDocumentationArchetype;
-  /** Where the Live Docs mirror sits, so readers that meet mirror links can resolve them back to source paths. */
-  docLocation?: DocLocation;
   /** Optional per-run persistent extraction cache for pure per-file extracted facts. */
   extractionCache?: RunExtractionCache;
 } & Partial<WorkspaceReads> & Partial<WorkspaceListing>;

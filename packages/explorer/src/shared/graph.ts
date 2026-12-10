@@ -258,10 +258,9 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
             if (!isReference(edge)) {
                 dependencies.push({
                     targetId: edge.to,
-                    targetDocPath: edge.to ? fileAt(graph.files, edge.to)?.docPath : undefined,
                     targetSymbol: edge.toSymbol,
                     label: edge.label,
-                    raw: edge.link ?? edge.label,
+                    raw: edge.label,
                     resolved: edge.to !== undefined,
                     kind: "dependency"
                 });
@@ -270,7 +269,6 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
                 const sourceSymbol = nameOfSlug.get(edge.from) ?? edge.from ?? "";
                 dependencies.push({
                     targetId: edge.to,
-                    targetDocPath: fileAt(graph.files, edge.to)?.docPath,
                     targetSymbol: edge.toSymbol,
                     sourceSymbol,
                     label: `${role}: ${edge.label}`,
@@ -306,14 +304,12 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
             name: file.codePath.slice(file.codePath.lastIndexOf("/") + 1),
             codePath: file.codePath,
             codeRelativePath: file.codePath,
-            docPath: file.docPath,
-            docRelativePath: file.docPath,
             archetype: file.archetype ?? "implementation",
             dependencies,
             dependents: file.inbound,
             missingDependencies,
             publicSymbols: file.symbols.map(symbol => symbol.name),
-            publicSymbolsExtended: publicSymbolsExtendedOf(file),
+            publicSymbolsExtended: publicSymbolsExtendedOf(file, graph.files),
             ...(file.unreadLines !== undefined && file.unreadLines.length > 0 ? { unreadLines: unreadLinesWords(file.unreadLines, file.unreadWhole) } : {}),
             ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {}),
             ...(entries.length > 0 ? { entries } : {})
@@ -369,9 +365,7 @@ export function documentedReferences(links: readonly ExplorerLinkPayload[]): num
  * is how the views tell a self-reference from a cross-file one. A bare type
  * name keeps its `[]` suffix, as the views were written to expect.
  */
-function publicSymbolsExtendedOf(file: GraphFile): ExplorerPublicSymbol[] {
-    const referenceEdges = file.edges.filter(isReference);
-    let next = 0;
+function publicSymbolsExtendedOf(file: GraphFile, files: LiveDocGraph["files"]): ExplorerPublicSymbol[] {
     return file.symbols.map(symbol => {
         const typeReferences: ExplorerTypeReference[] = [];
         for (const line of symbol.references) {
@@ -379,19 +373,18 @@ function publicSymbolsExtendedOf(file: GraphFile): ExplorerPublicSymbol[] {
                 ? line.parameters.flatMap(parameter => parameter.types.map(type => ({ type, role: "parameter" as const, parameterName: parameter.name })))
                 : line.types.map(type => ({ type, role: ROLE_OF_LINE[line.role], parameterName: undefined }));
             for (const { type, role, parameterName } of entries) {
-                if (!type.link) {
+                if (!type.to) {
                     typeReferences.push({ typeName: `${type.name}${type.array ? "[]" : ""}`, role, parameterName, isResolved: false });
                     continue;
                 }
-                const edge = referenceEdges[next++];
-                const targetId = edge.to !== undefined && edge.to !== file.codePath ? edge.to : undefined;
+                const targetId = type.to !== file.codePath && fileAt(files, type.to) !== undefined ? type.to : undefined;
                 typeReferences.push({
                     typeName: type.name,
                     role,
                     parameterName,
                     isResolved: targetId !== undefined,
                     targetId,
-                    targetAnchor: edge.toSymbol
+                    targetAnchor: type.toSymbol
                 });
             }
         }

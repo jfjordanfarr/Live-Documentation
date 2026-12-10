@@ -3,17 +3,15 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { composeDependencies, composeEntries, composeReExports, composeSymbolBlocks, computePublicSymbolHeadingInfo } from "./compose";
+import { readScan, writeScan } from "@live-documentation/stored-form";
+
+import { composeCitedBy, composeDependencies, composeEntries, composeReExports, composeSymbolBlocks, computePublicSymbolHeadingInfo } from "./compose";
 import type { TypeReference, WorkspaceSymbolIndex } from "./coreTypes";
 import { buildWorkspaceIndexes } from "./discovery";
 import { renderLiveDoc, parseLiveDoc, symbolName } from "./document";
 import { analyzeSourceFile } from "./sourceAnalysis";
 
-const workspaceRoot = path.resolve("/workspace-root");
-const liveDocsRootAbsolute = path.join(workspaceRoot, ".live-documentation", "source");
 const sourceRelativePath = "packages/engine/src/contracts/dependencies.ts";
-const sourceAbsolute = path.join(workspaceRoot, sourceRelativePath);
-const docDir = path.dirname(path.join(liveDocsRootAbsolute, `${sourceRelativePath}.md`));
 
 describe("composeSymbolBlocks", () => {
   it("gives each symbol its heading, kind, source line and documentation", () => {
@@ -27,7 +25,7 @@ describe("composeSymbolBlocks", () => {
       { name: "INSPECT_DEPENDENCIES_REQUEST", kind: "const", location: { line: 3, character: 1 } }
     ];
     const headings = computePublicSymbolHeadingInfo(symbols);
-    const blocks = composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath });
+    const blocks = composeSymbolBlocks({ headings, sourceRelativePath });
 
     expect(blocks).toEqual([
       {
@@ -35,26 +33,28 @@ describe("composeSymbolBlocks", () => {
         slug: "symbol-dependencygraphedge",
         kind: "interface",
         flags: [],
-        source: { path: "../../../../../../packages/engine/src/contracts/dependencies.ts", line: 16 },
+        sourceLine: 16,
         references: [],
-        sections: [{ title: "Summary", body: ["Represents a dependency edge."] }]
+        sections: [{ title: "Summary", body: ["Represents a dependency edge."] }],
+        documentation: []
       },
       {
         name: "INSPECT_DEPENDENCIES_REQUEST",
         slug: "symbol-inspect_dependencies_request",
         kind: "const",
         flags: [],
-        source: { path: "../../../../../../packages/engine/src/contracts/dependencies.ts", line: 3 },
+        sourceLine: 3,
         references: [],
-        sections: []
+        sections: [],
+        documentation: []
       }
     ]);
   });
 
-  it("links a type reference to the doc that declares it, or within the doc when declared here", () => {
+  it("links a type reference to the file that declares it, or within the file when declared here", () => {
     const symbolIndex: WorkspaceSymbolIndex = new Map([
-      ["Widget", [{ liveDocPath: ".live-documentation/source/packages/engine/src/types.ts.md", sourcePath: "packages/engine/src/types.ts", anchor: "symbol-widget", kind: "interface" }]],
-      ["Edge", [{ liveDocPath: ".live-documentation/source/packages/engine/src/contracts/dependencies.ts.md", sourcePath: sourceRelativePath, anchor: "symbol-edge", kind: "interface" }]]
+      ["Widget", [{ sourcePath: "packages/engine/src/types.ts", anchor: "symbol-widget", kind: "interface" }]],
+      ["Edge", [{ sourcePath: sourceRelativePath, anchor: "symbol-edge", kind: "interface" }]]
     ]);
     const headings = computePublicSymbolHeadingInfo([
       {
@@ -67,14 +67,14 @@ describe("composeSymbolBlocks", () => {
         ]
       }
     ]);
-    const [block] = composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath, symbolIndex, liveDocsRootAbsolute });
+    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex });
 
     expect(block.references).toEqual([
-      { role: "Returns", types: [{ name: "Edge", link: "#symbol-edge", array: true }] },
+      { role: "Returns", types: [{ name: "Edge", to: sourceRelativePath, toSymbol: "symbol-edge", array: true }] },
       {
         role: "Parameters",
         parameters: [
-          { name: "from", types: [{ name: "Widget", link: "../types.ts.md#symbol-widget" }] },
+          { name: "from", types: [{ name: "Widget", to: "packages/engine/src/types.ts", toSymbol: "symbol-widget" }] },
           { name: "options", types: [{ name: "Unknown", promise: true }] }
         ]
       }
@@ -82,7 +82,7 @@ describe("composeSymbolBlocks", () => {
   });
 
   it("links each documentation reference the reader resolved to the heading at its declaration's line, an overload's own, and keeps the rest as written", () => {
-    const store = (anchor: string, line: number) => ({ liveDocPath: ".live-documentation/source/packages/engine/src/store.cs.md", sourcePath: "packages/engine/src/store.cs", anchor, kind: "method", line });
+    const store = (anchor: string, line: number) => ({ sourcePath: "packages/engine/src/store.cs", anchor, kind: "method", line });
     const symbolIndex: WorkspaceSymbolIndex = new Map([["Put", [store("symbol-put-method-overload-1", 5), store("symbol-put-method-overload-2", 9)]]]);
     const headings = computePublicSymbolHeadingInfo([
       {
@@ -100,61 +100,69 @@ describe("composeSymbolBlocks", () => {
         }
       }
     ]);
-    const [block] = composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath, symbolIndex, liveDocsRootAbsolute });
+    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex });
 
     expect(block.sections).toEqual([{
       title: "Links",
       body: [
-        "- [`Store.Put(string)`](../store.cs.md#symbol-put-method-overload-2)",
-        "- [`Store.Put`](../store.cs.md#symbol-put-method-overload-1)",
-        "- [`Store.Put`](../store.cs.md#symbol-put-method-overload-2)",
+        "- [`Store.Put(string)`](../store.cs#symbol-put-method-overload-2)",
+        "- [`Store.Put`](../store.cs#symbol-put-method-overload-1)",
+        "- [`Store.Put`](../store.cs#symbol-put-method-overload-2)",
         "- [`Words`](#symbol-words) (inheritdoc)",
         "- `Gone` (exception) — when gone",
         "- `Elsewhere`"
       ]
     }]);
+    expect(block.documentation).toEqual([
+      { name: "Store.Put(string)", to: "packages/engine/src/store.cs", toSymbol: "symbol-put-method-overload-2" },
+      { name: "Store.Put", to: "packages/engine/src/store.cs", toSymbol: "symbol-put-method-overload-1" },
+      { name: "Store.Put", to: "packages/engine/src/store.cs", toSymbol: "symbol-put-method-overload-2" },
+      { name: "Words", element: "inheritdoc", to: sourceRelativePath, toSymbol: "symbol-words" },
+      { name: "Gone", element: "exception" },
+      { name: "Elsewhere" }
+    ]);
   });
 
-  it("links a type declared here within the doc, whatever other files declare under that name", () => {
+  it("links a type declared here within the file, whatever other files declare under that name", () => {
     const symbolIndex: WorkspaceSymbolIndex = new Map([
       ["PathResult", [
-        { liveDocPath: ".live-documentation/source/packages/explorer/src/state.ts.md", sourcePath: "packages/explorer/src/state.ts", anchor: "symbol-pathresult", kind: "interface" },
-        { liveDocPath: ".live-documentation/source/packages/engine/src/contracts/dependencies.ts.md", sourcePath: sourceRelativePath, anchor: "symbol-pathresult", kind: "interface" }
+        { sourcePath: "packages/explorer/src/state.ts", anchor: "symbol-pathresult", kind: "interface" },
+        { sourcePath: sourceRelativePath, anchor: "symbol-pathresult", kind: "interface" }
       ]]
     ]);
     const headings = computePublicSymbolHeadingInfo([
       { name: "walk", kind: "function", typeReferences: [{ name: "PathResult", role: "return" }] }
     ]);
-    const [block] = composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath, symbolIndex, liveDocsRootAbsolute });
+    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex });
 
-    expect(block.references).toEqual([{ role: "Returns", types: [{ name: "PathResult", link: "#symbol-pathresult" }] }]);
+    expect(block.references).toEqual([{ role: "Returns", types: [{ name: "PathResult", to: sourceRelativePath, toSymbol: "symbol-pathresult" }] }]);
   });
 
   it("links a type this file only re-exports to the file that declares it", () => {
     const symbolIndex: WorkspaceSymbolIndex = new Map([
       ["Widget", [
-        { liveDocPath: ".live-documentation/source/packages/engine/src/contracts/dependencies.ts.md", sourcePath: sourceRelativePath, anchor: "symbol-widget", kind: "type", isReExport: true },
-        { liveDocPath: ".live-documentation/source/packages/engine/src/types.ts.md", sourcePath: "packages/engine/src/types.ts", anchor: "symbol-widget", kind: "interface" }
+        { sourcePath: sourceRelativePath, anchor: "symbol-widget", kind: "type", isReExport: true },
+        { sourcePath: "packages/engine/src/types.ts", anchor: "symbol-widget", kind: "interface" }
       ]]
     ]);
     const headings = computePublicSymbolHeadingInfo([
       { name: "walk", kind: "function", typeReferences: [{ name: "Widget", role: "return" }] }
     ]);
-    const [block] = composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath, symbolIndex, liveDocsRootAbsolute });
+    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex });
 
-    expect(block.references).toEqual([{ role: "Returns", types: [{ name: "Widget", link: "../types.ts.md#symbol-widget" }] }]);
+    expect(block.references).toEqual([{ role: "Returns", types: [{ name: "Widget", to: "packages/engine/src/types.ts", toSymbol: "symbol-widget" }] }]);
   });
 
   it("never links a type to a file of another language", () => {
     const symbolIndex: WorkspaceSymbolIndex = new Map([
       ["Quantity", [
-        { liveDocPath: ".live-documentation/source/src/model/Quantity.java.md", sourcePath: "src/model/Quantity.java", anchor: "symbol-quantity", kind: "class" }
+        { sourcePath: "src/model/Quantity.java", anchor: "symbol-quantity", kind: "class" }
       ]]
     ]);
     const headings = computePublicSymbolHeadingInfo([
       { name: "walk", kind: "function", typeReferences: [{ name: "Quantity", role: "return" }] }
     ]);
-    const [block] = composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath, symbolIndex, liveDocsRootAbsolute });
+    const [block] = composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex });
 
     expect(block.references).toEqual([{ role: "Returns", types: [{ name: "Quantity" }] }]);
   });
@@ -163,7 +171,7 @@ describe("composeSymbolBlocks", () => {
 
 describe("import-bound signature composition", () => {
   const provider = "src/camera.ts", barrel = "src/barrel.ts";
-  const located = (sourcePath: string, anchor: string, extra = {}) => ({ sourcePath, liveDocPath: `.live-documentation/source/${sourcePath}.md`, anchor, kind: "interface", ...extra });
+  const located = (sourcePath: string, anchor: string, extra = {}) => ({ sourcePath, anchor, kind: "interface", ...extra });
   const index: WorkspaceSymbolIndex = new Map([
     ["Camera", [located("src/wrong.ts", "symbol-camera"), located(provider, "symbol-camera")]],
     ["PublicCamera", [located(barrel, "symbol-publiccamera", { isReExport: true, reExport: { sourcePath: provider, exportedName: "Camera" } })]],
@@ -172,7 +180,7 @@ describe("import-bound signature composition", () => {
   ]);
   const compose = (reference: TypeReference, dependencies: Parameters<typeof composeSymbolBlocks>[0]["dependencies"] = []) =>
     composeSymbolBlocks({ headings: computePublicSymbolHeadingInfo([{ name: "inspect", kind: "function", typeReferences: [reference] }]),
-      docDir, sourceAbsolute, sourceRelativePath, symbolIndex: index, liveDocsRootAbsolute, dependencies })[0].references;
+      sourceRelativePath, symbolIndex: index, dependencies })[0].references;
 
   it("does not guess a workspace target for external, unresolved or lexical bindings", () => {
     for (const binding of [{ kind: "bound" } as const,
@@ -187,7 +195,7 @@ describe("import-bound signature composition", () => {
     const dependencies = [{ specifier: "./barrel", resolvedPath: barrel, symbols: ["ImportedCamera"], kind: "import" as const,
       symbolTargets: { ImportedCamera: "PublicCamera" } }];
     const references = compose({ name: "Eye", role: "return", binding: { kind: "import", specifier: "./barrel", exportedName: "ImportedCamera" } }, dependencies);
-    expect(references).toEqual([{ role: "Returns", types: [{ name: "Eye", link: "../../../../src/camera.ts.md#symbol-camera" }] }]);
+    expect(references).toEqual([{ role: "Returns", types: [{ name: "Eye", to: provider, toSymbol: "symbol-camera" }] }]);
   });
 
   it("keeps a known barrel anchor when its provider is not indexed, and resolves default identity", () => {
@@ -196,12 +204,12 @@ describe("import-bound signature composition", () => {
     })]]]);
     const [block] = composeSymbolBlocks({ headings: computePublicSymbolHeadingInfo([{ name: "inspect", kind: "function", typeReferences: [
       { name: "Eye", role: "return", binding: { kind: "import", specifier: "./barrel", exportedName: "PublicCamera" } }
-    ] }]), docDir, sourceAbsolute, sourceRelativePath, symbolIndex: unresolvedProvider, liveDocsRootAbsolute,
+    ] }]), sourceRelativePath, symbolIndex: unresolvedProvider,
     dependencies: [{ specifier: "./barrel", resolvedPath: barrel, symbols: ["PublicCamera"], kind: "import" }] });
-    expect(block.references).toEqual([{ role: "Returns", types: [{ name: "Eye", link: "../../../../src/barrel.ts.md#symbol-publiccamera" }] }]);
+    expect(block.references).toEqual([{ role: "Returns", types: [{ name: "Eye", to: barrel, toSymbol: "symbol-publiccamera" }] }]);
     expect(compose({ name: "ImportedLens", role: "return", binding: { kind: "import", specifier: "./camera", exportedName: "default" } },
       [{ specifier: "./camera", resolvedPath: provider, symbols: ["ImportedLens"], kind: "import" }]))
-      .toEqual([{ role: "Returns", types: [{ name: "ImportedLens", link: "../../../../src/camera.ts.md#symbol-lens" }] }]);
+      .toEqual([{ role: "Returns", types: [{ name: "ImportedLens", to: provider, toSymbol: "symbol-lens" }] }]);
   });
 });
 
@@ -210,7 +218,6 @@ describe("a type two files declare alike", () => {
     // Equally near, equally deep, neither a barrel: once the order of discovery decided, and Windows discovers
     // `Shop.Data2\` before `Shop.Data\`, the reverse of Linux.
     const locations = ["Shop.Data/Customer.cs", "Shop.Data2/Customer.cs"].map((sourcePath) => ({
-      liveDocPath: `.live-documentation/source/${sourcePath}.md`,
       sourcePath,
       anchor: "symbol-customer",
       kind: "class"
@@ -220,17 +227,15 @@ describe("a type two files declare alike", () => {
       const headings = computePublicSymbolHeadingInfo([{ name: "Run", kind: "method", typeReferences: [{ name: "Customer", role: "parameter", parameterName: "customer" }] }]);
       const [block] = composeSymbolBlocks({
         headings,
-        docDir: path.dirname(path.join(liveDocsRootAbsolute, `${programPath}.md`)),
-        sourceAbsolute: path.join(workspaceRoot, programPath),
         sourceRelativePath: programPath,
-        symbolIndex: new Map([["Customer", order]]),
-        liveDocsRootAbsolute
+        symbolIndex: new Map([["Customer", order]])
       });
       const parameters = block.references.find((reference) => reference.role === "Parameters");
-      return parameters?.role === "Parameters" ? parameters.parameters[0].types[0].link : undefined;
+      const type = parameters?.role === "Parameters" ? parameters.parameters[0].types[0] : undefined;
+      return type?.to ? `${type.to}#${type.toSymbol}` : undefined;
     };
-    expect(resolveIn([...locations])).toBe("../Shop.Data/Customer.cs.md#symbol-customer");
-    expect(resolveIn([...locations].reverse())).toBe("../Shop.Data/Customer.cs.md#symbol-customer");
+    expect(resolveIn([...locations])).toBe("Shop.Data/Customer.cs#symbol-customer");
+    expect(resolveIn([...locations].reverse())).toBe("Shop.Data/Customer.cs#symbol-customer");
   });
 });
 
@@ -239,20 +244,20 @@ describe("composeDependencies", () => {
     const types = "packages/engine/src/types.ts";
     const barrel = "packages/engine/src/barrel.ts";
     const index: WorkspaceSymbolIndex = new Map([
-      ["Widget", [{ liveDocPath: `.live-documentation/source/${types}.md`, sourcePath: types, anchor: "symbol-widget-interface", kind: "interface" }]],
-      ["Alias", [{ liveDocPath: `.live-documentation/source/${barrel}.md`, sourcePath: barrel, anchor: "symbol-alias", kind: "type", isReExport: true }]]
+      ["Widget", [{ sourcePath: types, anchor: "symbol-widget-interface", kind: "interface" }]],
+      ["Alias", [{ sourcePath: barrel, anchor: "symbol-alias", kind: "type", isReExport: true }]]
     ]);
     const dependencies = composeDependencies({
       analysis: { symbols: [], dependencies: [
         { specifier: "../types", resolvedPath: types, symbols: ["Widget", "Missing"], kind: "import" },
         { specifier: "../barrel", resolvedPath: barrel, symbols: ["Alias"], kind: "import" }
       ] },
-      docDir, liveDocsRootAbsolute, docExtension: ".md", headings: [], symbolIndex: index
+      headings: [], symbolIndex: index
     });
     expect(dependencies).toEqual([
-      { label: "barrel.Alias", link: "../barrel.ts.md#symbol-alias", qualifiers: [] },
-      { label: "types.Missing", link: "../types.ts.md", qualifiers: [] },
-      { label: "types.Widget", link: "../types.ts.md#symbol-widget-interface", qualifiers: [] }
+      { label: "barrel.Alias", to: barrel, toSymbol: "symbol-alias", qualifiers: [] },
+      { label: "types.Missing", to: types, qualifiers: [] },
+      { label: "types.Widget", to: types, toSymbol: "symbol-widget-interface", qualifiers: [] }
     ]);
   });
 
@@ -268,17 +273,14 @@ describe("composeDependencies", () => {
           { specifier: "vitest", symbols: [], kind: "import" }
         ]
       },
-      docDir,
-      liveDocsRootAbsolute,
-      docExtension: ".md",
       headings
     });
 
     expect(dependencies).toEqual([
       { label: "node:path", symbols: ["basename", "join"], qualifiers: [] },
-      { label: "index", link: "../index.ts.md", qualifiers: ["re-export"] },
-      { label: "types.Edge", link: "../types.ts.md#symbol-edge", qualifiers: ["type-only"] },
-      { label: "types.Widget", link: "../types.ts.md#symbol-widget", qualifiers: ["type-only"] },
+      { label: "index", to: "packages/engine/src/index.ts", qualifiers: ["re-export"] },
+      { label: "types.Edge", to: "packages/engine/src/types.ts", toSymbol: "symbol-edge", qualifiers: ["type-only"] },
+      { label: "types.Widget", to: "packages/engine/src/types.ts", toSymbol: "symbol-widget", qualifiers: ["type-only"] },
       { label: "vitest", qualifiers: [] }
     ]);
   });
@@ -294,37 +296,45 @@ describe("composeDependencies", () => {
           { specifier: "net.tcp://hub:8731/Hub", symbols: [], kind: "import", basis: "configuration" }
         ]
       },
-      docDir,
-      liveDocsRootAbsolute,
-      docExtension: ".md",
       headings
     });
 
     expect(dependencies).toEqual([
       { label: "net.tcp://hub:8731/Hub", qualifiers: ["configuration"] },
-      { label: "api.ApiOptions", link: "../api.ts.md#symbol-apioptions", qualifiers: [] },
-      { label: "api.POST api/widgets", link: "../api.ts.md#symbol-post-apiwidgets", qualifiers: ["contract"] }
+      { label: "api.ApiOptions", to: "packages/engine/src/api.ts", toSymbol: "symbol-apioptions", qualifiers: [] },
+      { label: "api.POST api/widgets", to: "packages/engine/src/api.ts", toSymbol: "symbol-post-apiwidgets", qualifiers: ["contract"] }
     ]);
   });
 
-  it("composes only what the grammar can write back", () => {
+  it("composes only what the stored form can round-trip without loss", async () => {
     const headings = computePublicSymbolHeadingInfo([{ name: "walk", kind: "function", location: { line: 1, character: 1 } }]);
-    const doc = {
+    const file = {
       codePath: sourceRelativePath,
-      layer: 4,
       archetype: "implementation",
-      entries: [],
+      entries: composeEntries({
+        analysis: { symbols: [], dependencies: [], program: { symbol: "walk" } },
+        sourceRelativePath,
+        headings,
+        declaredBy: [{ declarer: "package.json", reason: "command", name: "walk" }],
+        config: { entryPoints: [] }
+      }),
       authored: "### Purpose\nWalks.\n\n### Notes\nNone.",
-      symbols: composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath }),
+      symbols: composeSymbolBlocks({ headings, sourceRelativePath }),
       dependencies: composeDependencies({
         analysis: { symbols: [], dependencies: [{ specifier: "./graph", resolvedPath: "packages/engine/src/contracts/graph.ts", symbols: ["walk"], kind: "import" }] },
-        docDir,
-        liveDocsRootAbsolute,
-        docExtension: ".md",
         headings
-      })
+      }),
+      citedBy: composeCitedBy(["README.md"])
     };
-    expect(parseLiveDoc(renderLiveDoc(doc))).toEqual(doc);
+    const scan = { head: { root: ".live-documentation", scanner: "", leftOut: [] }, files: [file] };
+    const written = await writeScan(scan);
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+    const decoded = await readScan(written.value);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      expect(decoded.value.files).toEqual([file]);
+    }
   });
 });
 
@@ -333,13 +343,15 @@ describe("composeReExports", () => {
     const provider = "packages/engine/src/types.ts";
     const reExports = [{ name: "Widget", kind: "interface", sourceModulePath: provider }];
     const index: WorkspaceSymbolIndex = new Map([["Widget", [
-      { liveDocPath: `.live-documentation/source/${provider}.md`, sourcePath: provider, anchor: "symbol-widget-interface", kind: "interface" },
-      { liveDocPath: `.live-documentation/source/${provider}.md`, sourcePath: provider, anchor: "symbol-widget-const", kind: "const" }
+      { sourcePath: provider, anchor: "symbol-widget-interface", kind: "interface" },
+      { sourcePath: provider, anchor: "symbol-widget-const", kind: "const" }
     ]]]);
-    const args = { reExports, headings: [], docDir, liveDocsRootAbsolute, docExtension: ".md" };
-    expect(composeReExports({ ...args, symbolIndex: index })).toEqual([{ name: "Widget", slug: "symbol-widget", flags: [], from: { label: "types", link: "../types.ts.md#symbol-widget-interface" } }]);
-    expect(composeReExports({ ...args, symbolIndex: new Map() })[0].from?.link).toBe("../types.ts.md");
-    expect(composeReExports(args)[0].from?.link).toBe("../types.ts.md#symbol-widget");
+    const args = { reExports, headings: [] };
+    expect(composeReExports({ ...args, symbolIndex: index })).toEqual([
+      { name: "Widget", slug: "symbol-widget", flags: [], from: { label: "types", to: provider, toSymbol: "symbol-widget-interface" } }
+    ]);
+    expect(composeReExports({ ...args, symbolIndex: new Map() })[0].from).toEqual({ label: "types", to: provider });
+    expect(composeReExports(args)[0].from).toEqual({ label: "types", to: provider, toSymbol: "symbol-widget" });
   });
 });
 
@@ -350,9 +362,6 @@ describe("composeEntries", () => {
     headings: [],
     declaredBy: [],
     config: { entryPoints: [] },
-    docDir,
-    liveDocsRootAbsolute,
-    docExtension: ".md",
     ...args
   });
 
@@ -360,9 +369,9 @@ describe("composeEntries", () => {
     expect(compose({})).toEqual([]);
   });
 
-  it("links the program's symbol when the doc has it, names it bare when it does not, and writes none when the language names none", () => {
+  it("links the program's symbol when the file has it, names it bare when it does not, and writes none when the language names none", () => {
     const headings = computePublicSymbolHeadingInfo([{ name: "main", kind: "function" }]);
-    expect(compose({ analysis: { symbols: [], dependencies: [], program: { symbol: "main" } }, headings })).toEqual([{ reason: "program", symbol: { name: "main", link: "#symbol-main" } }]);
+    expect(compose({ analysis: { symbols: [], dependencies: [], program: { symbol: "main" } }, headings })).toEqual([{ reason: "program", symbol: { name: "main", slug: "symbol-main" } }]);
     expect(compose({ analysis: { symbols: [], dependencies: [], program: { symbol: "main" } } })).toEqual([{ reason: "program", symbol: { name: "main" } }]);
     expect(compose({ analysis: { symbols: [], dependencies: [], program: {} } })).toEqual([{ reason: "program" }]);
     // Two symbols named main, as Java's `String main(int)` beside `void main(String[])`: the line picks the heading.
@@ -370,20 +379,20 @@ describe("composeEntries", () => {
       { name: "main", kind: "method", location: { line: 10, character: 1 } },
       { name: "main", kind: "method", location: { line: 20, character: 1 } }
     ]);
-    expect(compose({ analysis: { symbols: [], dependencies: [], program: { symbol: "main", line: 20 } }, headings: overloads })).toEqual([{ reason: "program", symbol: { name: "main", link: "#symbol-main-method-overload-2" } }]);
-    expect(compose({ analysis: { symbols: [], dependencies: [], program: { symbol: "main", line: 99 } }, headings: overloads })).toEqual([{ reason: "program", symbol: { name: "main", link: "#symbol-main-method-overload-1" } }]);
+    expect(compose({ analysis: { symbols: [], dependencies: [], program: { symbol: "main", line: 20 } }, headings: overloads })).toEqual([{ reason: "program", symbol: { name: "main", slug: "symbol-main-method-overload-2" } }]);
+    expect(compose({ analysis: { symbols: [], dependencies: [], program: { symbol: "main", line: 99 } }, headings: overloads })).toEqual([{ reason: "program", symbol: { name: "main", slug: "symbol-main-method-overload-1" } }]);
   });
 
-  it("writes the commands by name and the module, each linking the manifest that declares it", () => {
+  it("writes the commands by name and the module, each naming the manifest that declares it", () => {
     const declaredBy = [
       { declarer: "package.json", reason: "command" as const, name: "lint" },
       { declarer: "packages/engine/package.json", reason: "module" as const },
       { declarer: "package.json", reason: "command" as const, name: "build" }
     ];
     expect(compose({ declaredBy })).toEqual([
-      { reason: "command", command: "build", declarer: { label: "package.json", link: "../../../../package.json.md" } },
-      { reason: "command", command: "lint", declarer: { label: "package.json", link: "../../../../package.json.md" } },
-      { reason: "module", declarer: { label: "packages/engine/package.json", link: "../../package.json.md" } }
+      { reason: "command", command: "build", declarer: "package.json" },
+      { reason: "command", command: "lint", declarer: "package.json" },
+      { reason: "module", declarer: "packages/engine/package.json" }
     ]);
   });
 
@@ -394,8 +403,8 @@ describe("composeEntries", () => {
       { name: "dbo.Payment", kind: "table" }
     ]);
     expect(compose({ headings })).toEqual([
-      { reason: "opening", symbol: { name: "GET api/payments", link: "#symbol-get-apipayments" } },
-      { reason: "opening", symbol: { name: "dbo.Payment", link: "#symbol-dbopayment" } }
+      { reason: "opening", symbol: { name: "GET api/payments", slug: "symbol-get-apipayments" } },
+      { reason: "opening", symbol: { name: "dbo.Payment", slug: "symbol-dbopayment" } }
     ]);
     // A manifest is tooling by its name, whether or not it publishes a package: a workspace's root Cargo.toml publishes none.
     for (const name of ["package.json", "Hub/Hub.csproj", "Legacy/Legacy.VBPROJ", "crates/Cargo.toml", "Cargo.toml", "app/pyproject.toml", "go.mod", "parent/pom.xml"]) {
@@ -534,17 +543,12 @@ describe("the anchor of every symbol's heading", () => {
       const barrel = path.join(root, "src", "index.ts");
       const { symbols: index } = await buildWorkspaceIndexes({
         targetFiles: ["a.ts", "b.ts", "index.ts"].map((name) => path.join(root, "src", name)),
-        workspaceRoot: root,
-        liveDocsRoot: "docs/layer-4",
-        docExtension: ".md"
+        workspaceRoot: root
       });
       const analysis = await analyzeSourceFile(barrel, root, undefined, index);
       const reExports = composeReExports({
         reExports: analysis.reExportedSymbols ?? [],
         headings: computePublicSymbolHeadingInfo(analysis.symbols),
-        docDir: path.join(root, "docs", "layer-4", "src"),
-        liveDocsRootAbsolute: path.join(root, "docs", "layer-4"),
-        docExtension: ".md",
         symbolIndex: index
       });
       // `Foo` and `foo` once shared `symbol-foo`, so a link to `foo` through the barrel landed on `Foo`.

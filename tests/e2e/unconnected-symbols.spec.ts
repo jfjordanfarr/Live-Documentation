@@ -47,7 +47,7 @@ async function oracle(page: Page): Promise<{ connected: string[]; unconnected: s
     for (const line of symbol.references) {
       const types = line.role === "Parameters" ? line.parameters.flatMap(parameter => parameter.types) : line.types;
       for (const type of types) {
-        if (type.link || !names.has(type.name)) continue;
+        if (type.to || !names.has(type.name)) continue;
         touched.add(symbol.slug);
         touched.add(slugOf.get(type.name)!);
       }

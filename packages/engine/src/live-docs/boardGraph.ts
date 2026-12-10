@@ -175,7 +175,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
             ghost.files.push(codePath);
           }
           ghosts.set(key, ghost);
-        } else if (manifest && edge.link === undefined && !seenLabels.has(edge.label)) {
+        } else if (manifest && !edge.unresolved && !seenLabels.has(edge.label)) {
           seenLabels.add(edge.label);
           entry.standsOn.push({ label: edge.label, manifest: codePath });
         }

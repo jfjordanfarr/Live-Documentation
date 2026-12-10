@@ -153,7 +153,7 @@ export async function gradePlSql(root: string, record: Record<string, Facts>) {
   const symbols = new Map<string, Array<{ name: string; kind: string; line?: number }>>();
   for (const file of graded) symbols.set(file, ((await sqlAdapter.analyze({ absolutePath: path.join(root, file), workspaceRoot: root }))?.symbols ?? []).map((symbol) => ({ name: symbol.name, kind: symbol.kind, line: symbol.location?.line })));
   const index: WorkspaceSymbolIndex = new Map();
-  for (const [file, list] of symbols) for (const symbol of list) index.set(symbol.name, [...(index.get(symbol.name) ?? []), { liveDocPath: "", sourcePath: file, anchor: "", kind: symbol.kind }]);
+  for (const [file, list] of symbols) for (const symbol of list) index.set(symbol.name, [...(index.get(symbol.name) ?? []), { sourcePath: file, anchor: "", kind: symbol.kind }]);
 
   const kinds: Record<string, { expected: number; found: number; linesRight: number }> = {};
   const missingObjects: string[] = [];

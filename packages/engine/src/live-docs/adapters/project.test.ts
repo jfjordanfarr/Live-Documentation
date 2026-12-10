@@ -43,7 +43,7 @@ describe("projectAdapter", () => {
       "</Project>"
     ].join("\n"), "utf8");
     const symbolIndex: WorkspaceSymbolIndex = new Map([
-      ["Estate.Contracts", [{ liveDocPath: "d", sourcePath: "Contracts/Contracts.csproj", anchor: "symbol-estatecontracts", kind: "library" }]]
+      ["Estate.Contracts", [{ sourcePath: "Contracts/Contracts.csproj", anchor: "symbol-estatecontracts", kind: "library" }]]
     ]);
 
     const result = await projectAdapter.analyze({ absolutePath: projectPath, workspaceRoot, fileIndex: new Set(["Contracts/Contracts.csproj", "Gateway/Gateway.csproj"]), symbolIndex });
@@ -106,8 +106,8 @@ describe("projectAdapter", () => {
     }
     const symbolIndex: WorkspaceSymbolIndex = new Map([
       ["WebsitePanel.EnterpriseServer.Client", [
-        { liveDocPath: "d", sourcePath: "Trunk/Sources/Client/Client.csproj", anchor: "a", kind: "library" },
-        { liveDocPath: "e", sourcePath: "Release/Sources/Client/Client.csproj", anchor: "a", kind: "library" }
+        { sourcePath: "Trunk/Sources/Client/Client.csproj", anchor: "a", kind: "library" },
+        { sourcePath: "Release/Sources/Client/Client.csproj", anchor: "a", kind: "library" }
       ]]
     ]);
 

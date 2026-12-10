@@ -41,11 +41,7 @@ async function workspace(): Promise<{ root: string; output: string; assetsTemp: 
     await fs.mkdir(path.dirname(scanFile), { recursive: true });
     const emptyScan = await writeScan({
         head: {
-            location: {
-                root: DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
-                baseLayer: DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer,
-                extension: DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
-            },
+            root: DEFAULT_LIVE_DOCUMENTATION_CONFIG.root,
             scanner: "static-builder-test",
             leftOut: []
         },

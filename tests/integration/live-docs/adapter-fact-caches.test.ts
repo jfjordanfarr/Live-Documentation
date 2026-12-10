@@ -34,7 +34,7 @@ function writeOver(folder: string, files: Record<string, string>, held: readonly
 
 /** Every doc the generator derives of the workspace, as the graph carries it, but for when it was generated. */
 async function generatedGraph(folder: string): Promise<LiveDocGraph["files"]> {
-  const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
+  const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd" });
   const quiet = (): undefined => undefined;
   const result = await generateLiveDocs({ workspaceRoot: folder, config: configuration, logger: { info: quiet, warn: quiet, error: quiet } });
   expect(result.failed).toEqual([]);

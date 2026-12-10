@@ -416,8 +416,9 @@ async function generateAndExtract(fixtureConfig: RosettaFixtureConfig): Promise<
       throw new Error(`readScan failed: ${decoded.reason}`);
     }
 
+    const exportLocation = { root: "", extension: ".md" };
     for (const file of decoded.value.files) {
-      const content = renderStoredFileMarkdown(file, decoded.value.head.location);
+      const content = renderStoredFileMarkdown(file, exportLocation);
       const extract: LiveDocExtract = {
         sourcePath: file.codePath,
         content,

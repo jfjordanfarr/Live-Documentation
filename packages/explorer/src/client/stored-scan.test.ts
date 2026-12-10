@@ -25,14 +25,13 @@ import { SCAN_WORKER_ELEMENT_ID } from "./worker-block";
 function makeSampleScan(): Scan {
   return {
     head: {
-      location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+      root: ".live-documentation",
       scanner: "live-documentation 0.0.0",
       leftOut: [{ reason: "version control", count: 1, detail: ".git/" }]
     },
     files: [
       {
         codePath: "src/app.ts",
-        layer: 4,
         archetype: "implementation",
         entries: [{ reason: "module" }],
         generatedAt: "2026-11-25T00:00:00.000Z",
@@ -56,7 +55,6 @@ function makeSampleScan(): Scan {
       },
       {
         codePath: "src/config.ts",
-        layer: 4,
         archetype: "implementation",
         entries: [],
         generatedAt: "2026-11-25T00:00:00.000Z",
@@ -265,8 +263,6 @@ describe("hydrateStoredScan", () => {
     const hydrated = await hydrateStoredScan(written.value);
     const expectedGraph = graphOf(scan);
     expect(hydrated.data.graph.root).toBe(expectedGraph.root);
-    expect(hydrated.data.graph.baseLayer).toBe(expectedGraph.baseLayer);
-    expect(hydrated.data.graph.extension).toBe(expectedGraph.extension);
     expect(Object.keys(hydrated.data.graph.files).sort()).toEqual(["src/app.ts", "src/config.ts"]);
     expect(hydrated.data.graph.files["src/app.ts"].outbound).toEqual(["src/config.ts"]);
     expect(hydrated.data.graph.files["src/config.ts"].inbound).toEqual(["src/app.ts"]);
@@ -279,13 +275,12 @@ describe("hydrateStoredScan", () => {
     const name = (i: number): string => `src/f${String(i).padStart(3, "0")}.ts`;
     const files = Array.from({ length: count }, (_, i) => ({
       codePath: name(i),
-      layer: 4,
       entries: [],
       authored: "### Purpose\nA file.",
       symbols: [],
       dependencies: i + 1 < count ? [{ label: `./f${String(i + 1).padStart(3, "0")}`, to: name(i + 1), qualifiers: [] }] : []
     }));
-    const written = await writeScan({ head: { location: { root: ".live-documentation", baseLayer: "source", extension: ".md" }, scanner: "live-documentation 0.0.0", leftOut: [] }, files });
+    const written = await writeScan({ head: { root: ".live-documentation", scanner: "live-documentation 0.0.0", leftOut: [] }, files });
     expect(written.ok).toBe(true);
     if (!written.ok) return;
 
@@ -348,14 +343,13 @@ describe("hydrateStoredScan", () => {
   it("preserves symbol kind, openings, and contracts through writeScan -> hydrateStoredScan -> explorerGraphOf", async () => {
     const scan: Scan = {
       head: {
-        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        root: ".live-documentation",
         scanner: "live-documentation 0.0.0",
         leftOut: []
       },
       files: [
         {
           codePath: "Contracts/IPaymentHub.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [],
           authored: "### Purpose\nShared contract.\n",
@@ -375,7 +369,6 @@ describe("hydrateStoredScan", () => {
         },
         {
           codePath: "Gateway/Controllers/PaymentsController.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [],
           authored: "### Purpose\nPayments API.\n",
@@ -568,14 +561,13 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
   function makePortalScan(): Scan {
     return {
       head: {
-        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        root: ".live-documentation",
         scanner: "live-documentation 0.0.0",
         leftOut: [{ reason: "version control", count: 1, detail: "1 folder" }]
       },
       files: [
         {
           codePath: "Models/PaymentModel.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [],
           authored: "### Purpose\nRequest model.\n",
@@ -594,7 +586,6 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
         },
         {
           codePath: "Services/GatewayClient.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [],
           authored: "### Purpose\nCalls gateway payment endpoint.\n",
@@ -604,7 +595,7 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
               slug: "symbol-postpaymentasync",
               kind: "method",
               flags: [],
-              source: { path: "../../../Services/GatewayClient.cs", line: 12 },
+              sourceLine: 12,
               references: [{ role: "Returns", types: [{ name: "PaymentModel", to: "Models/PaymentModel.cs", toSymbol: "symbol-paymentmodel" }] }],
               sections: [],
               documentation: [{ name: "PaymentModel", to: "Models/PaymentModel.cs", toSymbol: "symbol-paymentmodel" }]
@@ -622,14 +613,13 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
   function makePaymentServiceScan(): Scan {
     return {
       head: {
-        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        root: ".live-documentation",
         scanner: "live-documentation 0.0.0",
         leftOut: [{ reason: "version control", count: 1, detail: "1 folder" }]
       },
       files: [
         {
           codePath: "Controllers/PaymentsController.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [{ reason: "opening" }],
           authored: "### Purpose\nServes payment route and invokes stored procedure.\n",
@@ -656,14 +646,13 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
   function makeDatabaseScan(): Scan {
     return {
       head: {
-        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        root: ".live-documentation",
         scanner: "live-documentation 0.0.0",
         leftOut: []
       },
       files: [
         {
           codePath: "SqlServer/dbo.usp_PostPayment.sql",
-          layer: 4,
           archetype: "implementation",
           entries: [{ reason: "opening" }],
           authored: "### Purpose\nPosts a payment row.\n",
@@ -724,7 +713,7 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
       toSymbol: "symbol-post",
       qualifiers: ["contract", "route"]
     });
-    expect(clientFile.symbols[0].source?.path).toBe("../../../../Portal/Services/GatewayClient.cs");
+    expect(clientFile.symbols[0].sourceLine).toBe(12);
     expect(clientFile.symbols[0].documentation[0].to).toBe("Portal/Models/PaymentModel.cs");
 
     // Hydrating with folders synthesizes a valid World Map board with live cross-folder wire via deriveBoardGraph.
@@ -787,14 +776,13 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
   it("does not leak toSymbol across multi-target route links when one target has a slug and another does not", async () => {
     const clientScan: Scan = {
       head: {
-        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        root: ".live-documentation",
         scanner: "live-documentation 0.0.0",
         leftOut: []
       },
       files: [
         {
           codePath: "Client.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [],
           authored: "### Purpose\nCalls shared payment route.\n",
@@ -806,7 +794,6 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
         },
         {
           codePath: "LocalHealth.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [],
           authored: "### Purpose\nLocal health endpoint.\n",
@@ -829,14 +816,13 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
 
     const serverWithSlug: Scan = {
       head: {
-        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        root: ".live-documentation",
         scanner: "live-documentation 0.0.0",
         leftOut: []
       },
       files: [
         {
           codePath: "Controller.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [],
           authored: "### Purpose\nSlugged route handler.\n",
@@ -859,14 +845,13 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
 
     const serverWithoutSlug: Scan = {
       head: {
-        location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+        root: ".live-documentation",
         scanner: "live-documentation 0.0.0",
         leftOut: []
       },
       files: [
         {
           codePath: "Routes.cs",
-          layer: 4,
           archetype: "implementation",
           entries: [],
           authored: "### Purpose\nUnslugged route declarations.\n",

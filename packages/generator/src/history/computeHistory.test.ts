@@ -16,74 +16,63 @@ import { headDifferences, leftOutAtHead, type ReplayedMoment } from "./headCheck
 
 describe("the check at the head", () => {
   const doc = (codePath: string, fields: Partial<LiveDoc>): { docPath: string; doc: LiveDoc } => ({
-    docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
+    docPath: `.live-documentation/${codePath}.md`,
     doc: { codePath, layer: 4, archetype: "implementation", entries: [], authored: DEFAULT_AUTHORED_BLOCK, symbols: [], dependencies: [], ...fields }
   });
-  const committed = deriveLiveDocGraph(
+  const scanGraph = deriveLiveDocGraph(
     [
       doc("src/a.ts", {
-        dependencies: [{ label: "src/b.ts", link: "b.ts.mdmd.md", qualifiers: ["type-only"] }],
-        symbols: [{ name: "make", slug: "make", kind: "function", flags: [], references: [{ role: "Returns", types: [{ name: "B", link: "b.ts.mdmd.md#b" }] }], sections: [{ title: "Summary", body: ["Makes."] }] }]
+        dependencies: [{ label: "src/b.ts", link: "b.ts.md", qualifiers: ["type-only"] }],
+        symbols: [{ name: "make", slug: "make", kind: "function", flags: [], references: [{ role: "Returns", types: [{ name: "B", link: "b.ts.md#b" }] }], sections: [{ title: "Summary", body: ["Makes."] }] }]
       }),
       doc("src/b.ts", { symbols: [{ name: "B (interface)", slug: "b", kind: "interface", flags: [], references: [], sections: [] }] })
     ],
-    { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }
+    { root: ".live-documentation", extension: ".md" }
   );
-  // The replayed side as the history would hold it: made here through the summary, which the check itself never uses.
-  const { summary, texts: byHash } = summarizeGraph(committed, "lens", "head");
+  // The replayed side as the history holds it (empty authored map, as `summarizeChange.ts` hands over).
+  const { summary, texts: byHash } = summarizeGraph(scanGraph, "lens", "head", new Map(), new Map());
   const interner = new Interner();
   const replayed: ReplayedMoment = { shape: shapeOfSummary(summary), rows: rowsOfSummary(summary, (hash) => interner.id(hash)) };
   const textOf = (id: number): string => byHash.get(interner.values[id])!;
 
-  it("finds nothing where the replayed moment is the committed graph, field by field, its links read from its edges", () => {
-    expect(headDifferences(replayed, committed, textOf)).toEqual([]);
+  it("finds nothing where the replayed moment matches the current scan, field by field, its links read from its edges", () => {
+    expect(headDifferences(replayed, scanGraph, textOf)).toEqual([]);
   });
 
   it("finds a symbol, a line, a link or a word the replay lost", () => {
     const a = replayed.rows.get("src/a.ts")!;
     const lost = { ...replayed, rows: new Map(replayed.rows) };
     lost.rows.set("src/a.ts", { ...a, symbols: [{ ...a.symbols[0], references: [] }] });
-    const differences = headDifferences(lost, committed, textOf);
+    const differences = headDifferences(lost, scanGraph, textOf);
     expect(differences.some((line) => line.startsWith("the symbols of src/a.ts differ"))).toBe(true);
     expect(differences).toContain("the link src/a.ts#make -returns-> src/b.ts#b x1 is missing");
     const untyped = { ...replayed, rows: new Map(replayed.rows) };
     untyped.rows.set("src/a.ts", { ...a, dependencies: [{ ...a.dependencies[0], typeOnly: undefined }] });
-    expect(headDifferences(untyped, committed, textOf)[0]).toContain("the dependencies of src/a.ts differ");
+    expect(headDifferences(untyped, scanGraph, textOf)[0]).toContain("the dependencies of src/a.ts differ");
     const unworded = { ...replayed, rows: new Map(replayed.rows) };
     unworded.rows.set("src/b.ts", { ...replayed.rows.get("src/b.ts")!, authored: "unread" });
-    expect(headDifferences(unworded, committed, textOf)[0]).toContain("the authored of src/b.ts differ");
+    expect(headDifferences(unworded, scanGraph, textOf)[0]).toContain("the authored of src/b.ts differ");
     // A description is compared by its words, not by the id or hash it is stored under.
     const reworded = (id: number): string => (id === a.symbols[0].text ? JSON.stringify([{ title: "Summary", body: ["Unmakes."] }]) : textOf(id));
-    expect(headDifferences(replayed, committed, reworded)[0]).toContain("the symbols of src/a.ts differ");
+    expect(headDifferences(replayed, scanGraph, reworded)[0]).toContain("the symbols of src/a.ts differ");
     const missing = { ...replayed, rows: new Map(replayed.rows) };
     missing.rows.delete("src/b.ts");
-    expect(headDifferences(missing, committed, textOf)).toContain("src/b.ts has a committed doc and is not in the history's last step");
+    expect(headDifferences(missing, scanGraph, textOf)).toContain("src/b.ts is in the current scan and is not in the history's last step");
   });
 
-  it("compares no committed file the head's tree left out, nor a link to or from it, and names each with why", () => {
-    // The head's tree left `src/a.ts` out (on Windows, say, a name it reserves), so the history never read it nor its links.
+  it("compares no scanned file the head's tree left out, nor a link to or from it, and names each with why", () => {
     const unread = { ...replayed, rows: new Map(replayed.rows) };
     unread.rows.delete("src/a.ts");
     const reason = "its name cannot be written on Windows, where git refuses to check it out";
-    const notCompared = leftOutAtHead(committed, new Map([["src/a.ts", reason]]));
+    const notCompared = leftOutAtHead(scanGraph, new Map([["src/a.ts", reason]]));
     expect([...notCompared]).toEqual([["src/a.ts", reason]]);
-    expect(headDifferences(unread, committed, textOf, new Set(notCompared.keys()))).toEqual([]);
-    // Compared, the file and each of its links would fail the check where the history is right.
-    const compared = headDifferences(unread, committed, textOf);
-    expect(compared).toContain("src/a.ts has a committed doc and is not in the history's last step");
+    expect(headDifferences(unread, scanGraph, textOf, new Set(notCompared.keys()))).toEqual([]);
+    const compared = headDifferences(unread, scanGraph, textOf);
+    expect(compared).toContain("src/a.ts is in the current scan and is not in the history's last step");
     expect(compared).toContain("the link src/a.ts#make -returns-> src/b.ts#b x1 is missing");
-    // A file whose doc alone the tree left out is compared as any other, since the history read its source: a symbol
-    // the replay lost is found (the review's second pass). An entry no committed file is, is passed over not at all.
-    const docAlone = leftOutAtHead(committed, new Map([[".mdmd/layer-4/src/a.ts.mdmd.md", reason]]));
-    expect([...docAlone]).toEqual([]);
-    const a = replayed.rows.get("src/a.ts")!;
-    const lost = { ...replayed, rows: new Map(replayed.rows) };
-    lost.rows.set("src/a.ts", { ...a, symbols: [] });
-    expect(headDifferences(lost, committed, textOf, new Set(docAlone.keys())).some((line) => line.startsWith("the symbols of src/a.ts differ"))).toBe(true);
-    expect([...leftOutAtHead(committed, new Map([["vendor/elsewhere.ts", reason]]))]).toEqual([]);
-    // What is not left out is still compared: the other file's words lost are found.
+    expect([...leftOutAtHead(scanGraph, new Map([["vendor/elsewhere.ts", reason]]))]).toEqual([]);
     unread.rows.set("src/b.ts", { ...unread.rows.get("src/b.ts")!, authored: "unread" });
-    expect(headDifferences(unread, committed, textOf, new Set(notCompared.keys()))).toEqual([expect.stringContaining("the authored of src/b.ts differ")]);
+    expect(headDifferences(unread, scanGraph, textOf, new Set(notCompared.keys()))).toEqual([expect.stringContaining("the authored of src/b.ts differ")]);
   });
 });
 

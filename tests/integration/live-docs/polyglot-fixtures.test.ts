@@ -19,8 +19,9 @@ async function decodeRenderedDocs(bytes: Uint8Array): Promise<Map<string, string
     throw new Error(`readScan failed: ${parsed.reason}`);
   }
   const docs = new Map<string, string>();
+  const exportLocation = { root: "", extension: ".md" };
   for (const file of parsed.value.files) {
-    docs.set(file.codePath, renderStoredFileMarkdown(file, parsed.value.head.location));
+    docs.set(file.codePath, renderStoredFileMarkdown(file, exportLocation));
   }
   return docs;
 }

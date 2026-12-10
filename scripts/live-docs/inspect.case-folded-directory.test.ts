@@ -30,7 +30,6 @@ function inspect(args: string[]): { status: number; stdout: string; stderr: stri
 function makeFile(codePath: string, symbol: string, dep?: { label: string; to: string }): StoredFile {
   return {
     codePath,
-    layer: 4,
     archetype: "implementation",
     entries: [],
     authored: DEFAULT_AUTHORED_BLOCK,
@@ -43,7 +42,7 @@ beforeAll(async () => {
   workspace = fs.mkdtempSync(path.join(os.tmpdir(), "case-folded-"));
   const scan = await writeScan({
     head: {
-      location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+      root: ".live-documentation",
       scanner: "case-folded-test",
       leftOut: []
     },

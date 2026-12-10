@@ -135,9 +135,11 @@ describe("a tree brought forward from one change to another, against the tree wr
       // Each sample as git tracks it, so that a leftover folder on this disk is no part of it.
       const files = execFileSync("git", ["ls-files", "-z", "--", path.join("tests", "integration", workspace)], { cwd: repoRoot, encoding: "utf8" }).split("\0").filter(Boolean);
       for (const file of files) {
+        const source = path.join(repoRoot, file);
+        if (!fs.existsSync(source)) continue;
         const target = path.join(repository, path.relative(path.join("tests", "integration", workspace), file));
         fs.mkdirSync(path.dirname(target), { recursive: true });
-        fs.cpSync(path.join(repoRoot, file), target, { verbatimSymlinks: true });
+        fs.cpSync(source, target, { verbatimSymlinks: true });
       }
       changes.push(commitAll(repository, workspace));
     }
@@ -269,12 +271,11 @@ describe("a tree brought forward from one change to another, against the tree wr
     expect(listing("a name that is not UTF-8 appears")).toContain('\t"src/n\\377.ts"');
     expect(listing("and goes")).not.toContain("\\377");
     const { forward, clashes } = await holdAlong(repository, changes, configuration, async (tree) => {
-      // What the generator does in the docs root: a doc written, one rewritten, one pruned, the index written.
-      fs.mkdirSync(path.join(tree.root, ".mdmd", "layer-4", "src"), { recursive: true });
-      fs.writeFileSync(path.join(tree.root, ".mdmd", "layer-4", "src", "b.ts.mdmd.md"), "# b, as the generator writes it\n");
-      fs.writeFileSync(path.join(tree.root, ".mdmd", "layer-4", "src", "x.ts.mdmd.md"), "# x\n");
+      // What the generator does in the docs root: writes scan.fpk and cache files, and touches tracked files inside the root.
+      fs.mkdirSync(path.join(tree.root, ".mdmd", "cache"), { recursive: true });
+      fs.writeFileSync(path.join(tree.root, ".mdmd", "scan.fpk"), "stub\n");
+      fs.writeFileSync(path.join(tree.root, ".mdmd", "cache", "entry.json"), "{}\n");
       fs.rmSync(path.join(tree.root, ".mdmd", "layer-1", "notes.md"), { force: true });
-      fs.writeFileSync(path.join(tree.root, ".mdmd", "index.json"), "{}\n");
     });
     expect(forward).toBe(changes.length - 1 - clashes);
   }, 120_000);
@@ -289,8 +290,8 @@ describe("a tree brought forward from one change to another, against the tree wr
     const second = commitAll(repository, "the file changed");
     const configuration = normalizeLiveDocumentationConfig({ root: "site/docs" });
     const { forward, clashes } = await holdAlong(repository, [first, second, first], configuration, async (tree) => {
-      fs.mkdirSync(path.join(tree.root, "site", "docs", "layer-4"), { recursive: true });
-      fs.writeFileSync(path.join(tree.root, "site", "docs", "index.json"), "{}\n");
+      fs.mkdirSync(path.join(tree.root, "site", "docs", "cache"), { recursive: true });
+      fs.writeFileSync(path.join(tree.root, "site", "docs", "scan.fpk"), "stub\n");
     });
     expect(forward).toBe(2 - clashes);
   }, 60_000);
@@ -325,11 +326,11 @@ describe("a tree brought forward from one change to another, against the tree wr
     const head = line.length - 1;
     const changes = [line[head - 1], line[head], line[Math.min(100, head)], line[head - 2]];
     const { forward, clashes } = await holdAlong(repoRoot, changes, configuration, async (tree) => {
-      // The docs root as the generator leaves it: docs rewritten and pruned, the index written.
+      // The docs root as the generator leaves it: scan.fpk and cache entries written.
       const root = path.join(tree.root, configuration.root);
-      fs.mkdirSync(root, { recursive: true });
-      fs.writeFileSync(path.join(root, "index.json"), "{}\n");
-      fs.writeFileSync(path.join(root, "stray.mdmd.md"), "# stray\n");
+      fs.mkdirSync(path.join(root, "cache"), { recursive: true });
+      fs.writeFileSync(path.join(root, "scan.fpk"), "stub\n");
+      fs.writeFileSync(path.join(root, "cache", "stray.json"), "{}\n");
     });
     expect(forward).toBe(changes.length - 1 - clashes);
   }, 300_000);

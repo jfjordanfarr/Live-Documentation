@@ -23,13 +23,15 @@ import {
   normalizeLiveDocumentationConfig,
   storedFormPath
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import type { ExportLocation } from "@live-documentation/engine/live-docs/graph";
 import {
   checkExportPaths,
+  docPathOf,
   renderStoredFileMarkdown,
   validateExportLocation,
   type ExportPathIssue
 } from "@live-documentation/generator/storedFormExport";
-import { comparePaths, docPathOf, type Location, type StoredFile } from "@live-documentation/stored-form";
+import { comparePaths, type StoredFile } from "@live-documentation/stored-form";
 
 import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 import { resolveArtifactIdentifier } from "./inspect/resolve";
@@ -45,8 +47,6 @@ interface ParsedArgs {
   positionalStoredForm?: string;
   file?: string;
   output?: string;
-  root?: string;
-  baseLayer?: string;
   extension?: string;
 }
 
@@ -95,12 +95,6 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
       case "--output":
         parsed.output = once(parsed.output, current, optionValue(args, ++index, current));
         break;
-      case "--root":
-        parsed.root = once(parsed.root, current, optionValue(args, ++index, current));
-        break;
-      case "--base-layer":
-        parsed.baseLayer = once(parsed.baseLayer, current, optionValue(args, ++index, current));
-        break;
       case "--extension":
         parsed.extension = once(parsed.extension, current, optionValue(args, ++index, current));
         break;
@@ -129,14 +123,12 @@ function usage(): string {
     "  --from-stored-form <file>  The stored-form (.fpk) scan file to read (may also be given positionally).",
     "  --workspace <path>         Workspace root used to locate <root>/scan.fpk when no .fpk file is passed.",
     "  --config <file>            The configuration used to locate <root>/scan.fpk when no .fpk file is passed.",
-    "  --file <path>              Export a single scanned file (code path, doc path, or unique case-insensitive match).",
+    "  --file <path>              Export a single scanned file (code path or unique case-insensitive match).",
     "                             Prints to stdout unless --output <file> is also given.",
-    "  -o, --output <path>        Without --file: export all scanned files into directory <path> under their",
-    "                             document paths, checking every Section 9 path-safety rule before writing.",
+    "  -o, --output <path>        Without --file: export all scanned files flat into directory <path> as",
+    "                             <path>/<codePath><ext>, checking every path-safety rule before writing.",
     "                             With --file: write that single file's Markdown to <path>.",
-    "  --root <path>              Override the export document root (default: the scan's own root).",
-    "  --base-layer <name>        Override the export base layer (default: the scan's own baseLayer).",
-    "  --extension <suffix>       Override the export file extension (default: the scan's own extension).",
+    "  --extension <suffix>       File suffix appended to each exported Markdown file (default: .md).",
     "  --json                     Emit structured JSON output.",
     "  -v, --version              Print the generator's version.",
     "  -h, --help                 Print this help.",
@@ -219,10 +211,9 @@ async function main(): Promise<void> {
 
   if (args.file !== undefined) {
     const { scan, graph } = await readStoredFormGraph(inputStoredForm);
-    const exportLocation: Location = {
-      root: args.root ?? scan.head.location.root,
-      baseLayer: args.baseLayer ?? scan.head.location.baseLayer,
-      extension: args.extension ?? scan.head.location.extension
+    const exportLocation: ExportLocation = {
+      root: "",
+      extension: args.extension ?? ".md"
     };
     const locationError = validateExportLocation(exportLocation, scan.files.map((file) => file.codePath));
     if (locationError !== undefined) {
@@ -282,10 +273,9 @@ async function main(): Promise<void> {
   // Whole-scan directory export (--output <dir> without --file).
   const { storedFormPath: resolvedScanPath, scan } = await readStoredFormFile(inputStoredForm);
   const codePaths = scan.files.map((file) => file.codePath);
-  const exportLocation: Location = {
-    root: args.root ?? scan.head.location.root,
-    baseLayer: args.baseLayer ?? scan.head.location.baseLayer,
-    extension: args.extension ?? scan.head.location.extension
+  const exportLocation: ExportLocation = {
+    root: "",
+    extension: args.extension ?? ".md"
   };
   const locationError = validateExportLocation(exportLocation, codePaths);
   if (locationError !== undefined) {

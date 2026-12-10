@@ -92,11 +92,11 @@ describe("the manifests' docs", () => {
     });
     expect(graph.files["python/pyproject.toml"].dependencies.map((dependency) => dependency.label)).toEqual(["click@>=8.1"]);
     // A linked dependency names the package the other manifest publishes and links its symbol, as a package.json's does.
-    expect(graph.files["java/app/pom.xml"].dependencies.map((dependency) => [dependency.label, dependency.link])).toEqual([
-      ["pom.com.acme.tally:tally-core", "../core/pom.xml.md#symbol-comacmetallytally-core"],
-      ["pom.com.acme.tally:tally-parent", "../pom.xml.md#symbol-comacmetallytally-parent"]
+    expect(graph.files["java/app/pom.xml"].dependencies.map((dependency) => [dependency.label, dependency.to, dependency.toSymbol])).toEqual([
+      ["pom.com.acme.tally:tally-core", "java/core/pom.xml", "symbol-comacmetallytally-core"],
+      ["pom.com.acme.tally:tally-parent", "java/pom.xml", "symbol-comacmetallytally-parent"]
     ]);
-    expect(graph.files["rust/stockctl/Cargo.toml"].dependencies.map((dependency) => [dependency.label, dependency.link])).toEqual([["Cargo.stock", "../stock/Cargo.toml.md#symbol-stock"]]);
+    expect(graph.files["rust/stockctl/Cargo.toml"].dependencies.map((dependency) => [dependency.label, dependency.to, dependency.toSymbol])).toEqual([["Cargo.stock", "rust/stock/Cargo.toml", "symbol-stock"]]);
   });
 });
 
@@ -120,9 +120,9 @@ describe("the Entry lines", () => {
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     const cliFile = read.value.files.find((file) => file.codePath === "python/src/tally/cli.py")!;
-    const text = renderStoredFileMarkdown(cliFile, read.value.head.location);
+    const text = renderStoredFileMarkdown(cliFile, { root: "", extension: ".md" });
     expect(text).toContain("- Entry: command `tally` of [`python/pyproject.toml`](../../pyproject.toml.md)");
     expect(parseLiveDoc(text).entries[0].declarer).toEqual({ label: "python/pyproject.toml", link: "../../pyproject.toml.md" });
-    expect(graph.files["python/src/tally/cli.py"].entries[0].declarer).toEqual({ label: "python/pyproject.toml", link: "../../pyproject.toml.md" });
+    expect(graph.files["python/src/tally/cli.py"].entries[0].declarer).toBe("python/pyproject.toml");
   });
 });

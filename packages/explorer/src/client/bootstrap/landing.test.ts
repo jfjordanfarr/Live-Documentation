@@ -1,30 +1,30 @@
 import { describe, expect, it } from "vitest";
 
-import type { Entry } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import type { StoredEntry } from "@live-documentation/stored-form";
 
 import { landingOf, underSampleRoot } from "./landing";
 
-function graphOf(entries: Record<string, Entry[]>, archetypes: Record<string, string> = {}): LiveDocGraph {
+function graphOf(entries: Record<string, StoredEntry[]>, archetypes: Record<string, string> = {}): LiveDocGraph {
   const files: Record<string, GraphFile> = {};
   for (const [codePath, lines] of Object.entries(entries)) {
-    files[codePath] = { codePath, docPath: `${codePath}.md`, layer: 4, archetype: archetypes[codePath] ?? "implementation", entries: lines, authored: "", symbols: [], dependencies: [], edges: [], outbound: [], inbound: [] };
+    files[codePath] = { codePath, archetype: archetypes[codePath] ?? "implementation", entries: lines, authored: "", symbols: [], dependencies: [], edges: [], outbound: [], inbound: [] };
   }
-  return { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md", files };
+  return { root: ".live-documentation", files };
 }
 
-const command: Entry = { reason: "command", command: "start", declarer: { label: "package.json", link: "../package.json.md" } };
+const command: StoredEntry = { reason: "command", command: "start", declarer: "package.json" };
 
 describe("landingOf", () => {
   it("lands on the one program, command, module or declared entry outside the sample roots", () => {
     expect(landingOf(graphOf({ "src/cli.ts": [command], "src/lib.ts": [], "package.json": [{ reason: "tooling" }] }))).toEqual({ kind: "file", codePath: "src/cli.ts" });
     expect(landingOf(graphOf({ "src/index.ts": [{ reason: "declared" }], "src/lib.ts": [] }))).toEqual({ kind: "file", codePath: "src/index.ts" });
-    expect(landingOf(graphOf({ "samples/a/main.py": [{ reason: "program" }], "src/app.ts": [{ reason: "module", declarer: { label: "package.json", link: "../package.json.md" } }] }), ["samples"])).toEqual({ kind: "file", codePath: "src/app.ts" });
+    expect(landingOf(graphOf({ "samples/a/main.py": [{ reason: "program" }], "src/app.ts": [{ reason: "module", declarer: "package.json" }] }), ["samples"])).toEqual({ kind: "file", codePath: "src/app.ts" });
   });
 
   it("lands on the root when several such entries exist, or none that a reading starts at", () => {
     expect(landingOf(graphOf({ "src/cli.ts": [command], "src/serve.ts": [command] }))).toEqual({ kind: "root" });
-    expect(landingOf(graphOf({ "package.json": [{ reason: "tooling" }], "src/api.ts": [{ reason: "opening", symbol: { name: "GET api", link: "#symbol-get-api" } }] }))).toEqual({ kind: "root" });
+    expect(landingOf(graphOf({ "package.json": [{ reason: "tooling" }], "src/api.ts": [{ reason: "opening", symbol: { name: "GET api", slug: "symbol-get-api" } }] }))).toEqual({ kind: "root" });
     expect(landingOf(graphOf({ "samples/a/main.py": [{ reason: "program" }], "src/lib.ts": [] }), ["samples"])).toEqual({ kind: "root" });
   });
 

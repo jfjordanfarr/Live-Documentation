@@ -1,7 +1,7 @@
 /**
  * The link command run as a process, as an agent or a pipeline runs it, over the TypeScript Rosetta sample copied with
- * a configuration that is not this repository's (its docs under `notes/map`, ending `.live.md`), and the docs that
- * configuration places generated there: one line on standard output, the same bytes for the same input, the state as
+ * a configuration that is not this repository's (its derived root at `notes/scan.fpk`), and the scan generated there:
+ * one line on standard output, the same bytes for the same input, the state as
  * the page reads it back from the address under `--json`, and a refusal in one line on standard error with exit 1.
  * That the address opens what it says in the page itself is held by `tests/e2e/link-command.spec.ts`.
  */
@@ -18,7 +18,7 @@ import { copyFixture } from "../../../scripts/oracle/fixture";
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 const linkScript = path.join(repoRoot, "scripts", "live-docs", "link.ts");
-const CONFIG = { root: "notes", baseLayer: "map", extension: ".live.md" };
+const CONFIG = { root: "notes" };
 const PROCESSOR = "src/processor.ts";
 const MAIN = "src/main.ts";
 let workspace = "";
@@ -76,8 +76,8 @@ describe("live-docs:link", () => {
     });
   }, 60_000);
 
-  it("takes a file by its Live Doc's path, wherever the configuration puts the docs", () => {
-    const run = link(["--pin", `notes/map/${PROCESSOR}.live.md`, "--json"]);
+  it("reads the configured custom root and resolves a file path regardless of case or path separators", () => {
+    const run = link(["--pin", "SRC\\Processor.TS", "--json"]);
     expect(run.status, run.stderr).toBe(0);
     expect((JSON.parse(run.stdout) as { state: { pins: unknown } }).state.pins).toEqual([{ file: PROCESSOR }]);
   }, 60_000);

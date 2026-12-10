@@ -61,7 +61,7 @@ describe("classic scripts against the compiler's binder", () => {
 
   it("a classic script offers what it declares at its own level, and a module or a wrapped library offers no global", async () => {
     const fileIndex: WorkspaceFileIndex = new Set(files);
-    const { symbols } = await buildWorkspaceIndexes({ targetFiles: files.map((file) => path.join(FIXTURE, file)), workspaceRoot: FIXTURE, liveDocsRoot: ".live-documentation/source", docExtension: ".md", fileIndex });
+    const { symbols } = await buildWorkspaceIndexes({ targetFiles: files.map((file) => path.join(FIXTURE, file)), workspaceRoot: FIXTURE, fileIndex });
     const offered = async (file: string): Promise<Array<[string, string, boolean]>> => (await analyzeSourceFile(path.join(FIXTURE, file), FIXTURE, fileIndex, symbols))
       .symbols.map((symbol) => [symbol.name, symbol.kind, symbol.isGlobal === true]);
     expect(await offered("site/js/common.js")).toEqual([

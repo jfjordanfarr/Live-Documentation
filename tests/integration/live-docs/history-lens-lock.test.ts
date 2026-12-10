@@ -37,7 +37,7 @@ afterAll(() => {
   fs.rmSync(privateTemporary, { recursive: true, force: true });
 });
 
-const CONFIG = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+const CONFIG = { root: ".mdmd" };
 
 /** One file or more in each language and manifest the engine reads, so that every grammar and every reader is loaded. */
 const FILES: Record<string, string> = {

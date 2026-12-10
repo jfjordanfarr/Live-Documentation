@@ -18,7 +18,6 @@ interface InspectRunResult {
 
 interface InspectNodeDescriptor {
   codePath: string;
-  docPath?: string;
   symbols?: Array<{
     name: string;
     summary?: string;
@@ -61,7 +60,7 @@ beforeAll(async () => {
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), `inspect-${folder}-`));
     temporaryWorkspaces.push(workspace);
     fs.cpSync(source, workspace, { recursive: true });
-    const config = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md", glob: ["**/*"], ...(folder === "entry-points" ? { entryPoints: ["styles.css"] } : {}) };
+    const config = { root: ".mdmd", glob: ["**/*"], ...(folder === "entry-points" ? { entryPoints: ["styles.css"] } : {}) };
     fs.writeFileSync(path.join(workspace, ".live-docs.config.json"), JSON.stringify(config), "utf8");
     await generateLiveDocs({
       workspaceRoot: workspace,
@@ -544,7 +543,7 @@ describe("Live Docs inspect CLI", () => {
       kind: string;
       from: string;
       maxDepth: number;
-      starts: Array<{ codePath: string; test: boolean; entries: Array<{ reason: string; command?: string; declarer?: { label: string } }> }>;
+      starts: Array<{ codePath: string; test: boolean; entries: Array<{ reason: string; command?: string; declarer?: string }> }>;
       reached: Array<{ codePath: string; hops: number }>;
       unreachable: string[];
       testsOnly: string[];
@@ -555,7 +554,7 @@ describe("Live Docs inspect CLI", () => {
     // The fixture's own `.live-docs.config.json` is a tooling input too, read since discovery looks into hidden paths (2026-10-16).
     assert.deepStrictEqual(payload.starts.map((start) => start.codePath), [".live-docs.config.json", "package.json", "src/cli.ts", "src/lib.test.ts", "src/lib.ts", "styles.css", "tsconfig.json"]);
     const cli = payload.starts.find((start) => start.codePath === "src/cli.ts")!;
-    assert.deepStrictEqual(cli.entries.map((entry) => [entry.reason, entry.command, entry.declarer?.label]), [["command", "demo", "package.json"], ["command", "start", "package.json"]]);
+    assert.deepStrictEqual(cli.entries.map((entry) => [entry.reason, entry.command, entry.declarer]), [["command", "demo", "package.json"], ["command", "start", "package.json"]]);
     assert.strictEqual(payload.starts.find((start) => start.codePath === "src/lib.test.ts")!.test, true);
     assert.deepStrictEqual(payload.reached, [
       { codePath: "src/helper.ts", hops: 1 },
@@ -571,14 +570,14 @@ describe("Live Docs inspect CLI", () => {
     const lines = text.stdout.split("\n");
     assert.strictEqual(lines[0], "Files a path reaches from the entry points (max depth 25), nearest first.");
     assert.strictEqual(lines[1], "Entry points: 7 files");
-    assert.ok(lines.includes("  src/cli.ts [.mdmd/layer-4/src/cli.ts.mdmd.md]  command demo of package.json; command start of package.json"), text.stdout);
-    assert.ok(lines.includes("  src/lib.test.ts [.mdmd/layer-4/src/lib.test.ts.mdmd.md]  test"), text.stdout);
+    assert.ok(lines.includes("  src/cli.ts  command demo of package.json; command start of package.json"), text.stdout);
+    assert.ok(lines.includes("  src/lib.test.ts  test"), text.stdout);
     assert.ok(lines.includes("Reached: 4 files"), text.stdout);
-    assert.ok(lines.includes("  2 hops  src/plugin.ts [.mdmd/layer-4/src/plugin.ts.mdmd.md]"), text.stdout);
+    assert.ok(lines.includes("  2 hops  src/plugin.ts"), text.stdout);
     assert.ok(lines.includes("Unreachable from any entry: 1 file"), text.stdout);
-    assert.ok(lines.includes("  src/orphan.ts [.mdmd/layer-4/src/orphan.ts.mdmd.md]  implementation"), text.stdout);
+    assert.ok(lines.includes("  src/orphan.ts  implementation"), text.stdout);
     assert.ok(lines.includes("Reached only from tests: 1 file"), text.stdout);
-    assert.ok(lines.includes("  src/helper.ts [.mdmd/layer-4/src/helper.ts.mdmd.md]"), text.stdout);
+    assert.ok(lines.includes("  src/helper.ts"), text.stdout);
   });
 
   it("refuses the entries walk with a --to or a --direction, and still requires --from for everything else", () => {
@@ -605,7 +604,7 @@ describe("Live Docs inspect CLI", () => {
     assert.strictEqual(payload.kind, "groups");
 
     // The groups again by a union-find of this test's own over the generated docs' dependencies, apart from the engine's walk.
-    const graph = await readLiveDocGraph({ workspaceRoot: fixtures.entryPoints, config: normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }) });
+    const graph = await readLiveDocGraph({ workspaceRoot: fixtures.entryPoints, config: normalizeLiveDocumentationConfig({ root: ".mdmd" }) });
     const parent = new Map(Object.keys(graph.files).map((id) => [id, id]));
     const find = (id: string): string => (parent.get(id) === id ? id : find(parent.get(id)!));
     for (const file of Object.values(graph.files)) for (const to of file.outbound) parent.set(find(file.codePath), find(to));
@@ -634,8 +633,8 @@ describe("Live Docs inspect CLI", () => {
     const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
     assert.strictEqual(lines[0], `${plural(inGroups, "file")} in ${plural(payload.groups.length, "group")}; ${plural(payload.alone.length, "file")} alone.`);
     assert.ok(lines.includes(`Alone: ${plural(payload.alone.length, "file")}`), text.stdout);
-    assert.ok(lines.includes("  8 files  src/lib.ts [.mdmd/layer-4/src/lib.ts.mdmd.md]"), text.stdout);
-    assert.ok(lines.includes("  tsconfig.json [.mdmd/layer-4/tsconfig.json.mdmd.md]"), text.stdout);
+    assert.ok(lines.includes("  8 files  src/lib.ts"), text.stdout);
+    assert.ok(lines.includes("  tsconfig.json"), text.stdout);
 
     // The lint's connectivity warning names the same files alone, from the same computation (2026-11-02).
     const lint = runLintCli(fixtures.entryPoints);
@@ -673,7 +672,7 @@ describe("a history question about a file named in another case", () => {
   it("answers for the file the commit held, by its own spelling, as for the name as spelled", () => {
     const spelled = runInspectCli(repository, ["--at", commit, "--from", "src/app/view.ts", "--json"]);
     assert.strictEqual(spelled.exitCode, 0, spelled.stderr);
-    for (const named of ["SRC/App/View.TS", ".MDMD/Layer-4/src/app/VIEW.ts.mdmd.md"]) {
+    for (const named of ["SRC/App/View.TS", "src\\APP\\view.ts"]) {
       const folded = runInspectCli(repository, ["--at", commit, "--from", named, "--json"]);
       assert.strictEqual(folded.exitCode, 0, `${named}: ${folded.stderr}`);
       assert.deepStrictEqual(JSON.parse(folded.stdout), JSON.parse(spelled.stdout), named);

@@ -73,7 +73,7 @@ export async function readStoredFormFile(fromStoredForm: string): Promise<Loaded
  */
 export async function readStoredFormGraph(fromStoredForm: string): Promise<LoadedStoredFormGraph> {
   const loaded = await readStoredFormFile(fromStoredForm);
-  const graph = graphOf(loaded.scan) as unknown as LiveDocGraph;
+  const graph: LiveDocGraph = graphOf(loaded.scan);
   return { ...loaded, graph };
 }
 
@@ -82,11 +82,10 @@ export async function readStoredFormGraph(fromStoredForm: string): Promise<Loade
  * directly from a stored-form scan.
  *
  * Does not fail when run outside a configured workspace: when neither `--workspace`
- * nor `--config` is passed, uses {@link invocationFolder} and the scan's own
- * `root`, `baseLayer`, and `extension`.
+ * nor `--config` is passed, uses {@link invocationFolder} and the scan's own `root`.
  */
 export async function configForStoredForm(
-  graph: Pick<LiveDocGraph, "root" | "baseLayer" | "extension">,
+  graph: Pick<LiveDocGraph, "root">,
   options: { workspace?: string; configPath?: string }
 ): Promise<StoredFormConfigResult> {
   let workspaceRoot: string;
@@ -112,9 +111,7 @@ export async function configForStoredForm(
 
   const config = normalizeLiveDocumentationConfig({
     ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-    root: graph.root,
-    baseLayer: graph.baseLayer,
-    extension: graph.extension,
+    ...(graph.root !== "" ? { root: graph.root } : {}),
     ...configInput
   });
 

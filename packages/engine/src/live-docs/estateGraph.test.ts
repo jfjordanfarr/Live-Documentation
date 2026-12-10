@@ -4,11 +4,11 @@ import { parseLiveDoc, renderLiveDoc, type LiveDoc, type SymbolBlock } from "./d
 import { deriveEstateGraph, contains } from "./estateGraph";
 import { deriveLiveDocGraph, type LiveDocGraph } from "./graph";
 
-const location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
+const location = { root: ".live-documentation", extension: ".md" };
 
 function doc(codePath: string, parts: Partial<LiveDoc>): { docPath: string; doc: LiveDoc } {
   const text = renderLiveDoc({ codePath, layer: 4, archetype: "implementation", entries: [], authored: "### Purpose\nX.\n\n### Notes\nNone.", symbols: [], dependencies: [], ...parts });
-  return { docPath: `${location.root}/${location.baseLayer}/${codePath}${location.extension}`, doc: parseLiveDoc(text) };
+  return { docPath: `${location.root}/${codePath}${location.extension}`, doc: parseLiveDoc(text) };
 }
 
 function symbol(name: string, slug: string, kind: string): SymbolBlock {
@@ -82,7 +82,7 @@ describe("deriveEstateGraph", () => {
     expect(deriveEstateGraph([{ folder: "", graph: portal }], location)).toBe(portal);
   });
 
-  it("keys every file from the estate's root, in path order, and keeps each doc's path inside its scan", () => {
+  it("keys every file from the estate's root, in path order", () => {
     expect(Object.keys(estate.files)).toEqual([
       "Contracts/Contracts.csproj",
       "Database/Oracle/CENTRAL.ACCOUNT.sql",
@@ -97,7 +97,6 @@ describe("deriveEstateGraph", () => {
       "Portal/Scripts/portal.js",
       "Portal/Services/GatewayClient.cs"
     ]);
-    expect(estate.files["Hub/App.config"].docPath).toBe("Hub/.live-documentation/source/App.config.md");
     expect(estate.files["Hub/App.config"].codePath).toBe("Hub/App.config");
   });
 

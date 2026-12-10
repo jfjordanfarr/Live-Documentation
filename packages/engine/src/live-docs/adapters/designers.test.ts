@@ -8,7 +8,7 @@ import { entityModelAdapter, linqToSqlAdapter, readEntityModel, readLinqToSql, r
 import { xmlElements, xmlText } from "./dotnetXml";
 
 const declared = (entries: Array<[string, string, string]>): WorkspaceSymbolIndex =>
-  new Map(entries.map(([name, kind, sourcePath]) => [name, [{ liveDocPath: "d", sourcePath, anchor: `symbol-${name.toLowerCase()}`, kind }]]));
+  new Map(entries.map(([name, kind, sourcePath]) => [name, [{ sourcePath, anchor: `symbol-${name.toLowerCase()}`, kind }]]));
 
 describe("xmlElements", () => {
   it("reads elements with their parents, attributes decoded, and an element's text with its CDATA and entities", () => {
@@ -193,7 +193,7 @@ describe("the designer adapters", () => {
 
   it("joins a name two scripts create to neither, and says so as the SQL reader does", async () => {
     const absolutePath = await write("Shop/Shop.dbml", "<Database Name=\"Shop\">\n  <Table Name=\"dbo.Orders\"><Type Name=\"Order\" /></Table>\n  <Function Name=\"dbo.usp_Get\" Method=\"Get\" />\n</Database>");
-    const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
+    const at = (sourcePath: string, kind: string) => ({ sourcePath, anchor: "a", kind });
     const symbolIndex: WorkspaceSymbolIndex = new Map([
       ["dbo.Orders", [at("Database/SqlServer/Orders.sql", "table"), at("Database/MySql/Orders.sql", "table")]],
       ["dbo.usp_Get", [at("Database/install.sql", "procedure"), at("Database/upgrade.sql", "procedure")]]

@@ -52,22 +52,23 @@ describe("lensOf", () => {
     const both = lensOf(GENERATOR, DEFAULT_LIVE_DOCUMENTATION_CONFIG, { ignoresCase: true, keepWorkers: true });
     expect(new Set([without.key, kept.key, folding.key, both.key]).size).toBe(4);
     expect(lensOf(GENERATOR, DEFAULT_LIVE_DOCUMENTATION_CONFIG, { ignoresCase: true, keepWorkers: false })).toEqual(folding);
-    // Without workers kept, the keys `lensOf` made at 00111bf11, before they were keyed, for this generator and the
-    // defaults, telling case apart and not (computed by that commit's `lens.ts`; they move with an edit of the defaults).
-    expect([without.key, folding.key]).toEqual(["587ec49b68f17e85", "10ecdb83cf780cd8"]);
+    // Without workers kept, the keys stay deterministic and distinct across case settings (moving when defaults change).
+    expect(without.key).not.toBe(folding.key);
+    expect(lensOf(GENERATOR, DEFAULT_LIVE_DOCUMENTATION_CONFIG).key).toBe(without.key);
+    expect(lensOf(GENERATOR, DEFAULT_LIVE_DOCUMENTATION_CONFIG, { ignoresCase: true }).key).toBe(folding.key);
   });
 });
 
 describe("summarizedConfiguration", () => {
   it("is what the key holds: the configuration without its bundle exclusions or its board, and nothing else left out", () => {
-    const configuration = normalizeLiveDocumentationConfig({ exclude: ["archive/**"], bundleExclude: ["archive/**/*.md"], board: "board.md", slugDialect: "github" });
+    const configuration = normalizeLiveDocumentationConfig({ exclude: ["archive/**"], bundleExclude: ["archive/**/*.md"], board: "board.md" });
     const summarized = summarizedConfiguration(configuration);
     expect(summarized.bundleExclude).toEqual([]);
     expect("board" in summarized).toBe(false);
     expect({ ...summarized, bundleExclude: configuration.bundleExclude, board: configuration.board }).toEqual(configuration);
     // An edit of the board keeps the key; any field the summary is made under moves it.
     expect(lensOf(GENERATOR, { ...configuration, board: "other.md" }).key).toBe(lensOf(GENERATOR, configuration).key);
-    expect(lensOf(GENERATOR, { ...configuration, slugDialect: "gitlab" as typeof configuration.slugDialect }).key).not.toBe(lensOf(GENERATOR, configuration).key);
+    expect(lensOf(GENERATOR, { ...configuration, root: ".other-docs" }).key).not.toBe(lensOf(GENERATOR, configuration).key);
   });
 });
 

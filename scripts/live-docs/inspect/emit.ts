@@ -29,7 +29,6 @@ import { resolveAnchorToSymbolName } from "./resolve";
 /** Descriptor for a node in path output. */
 export interface NodeDescriptor {
   codePath: string;
-  docPath?: string;
   description?: string;
   symbols?: SymbolDescriptor[];
 }
@@ -76,7 +75,6 @@ export function describeNode(graph: LiveDocGraph, codePath: string, verbose: boo
   if (!verbose) {
     return {
       codePath: file.codePath,
-      docPath: file.docPath,
       ...(file.description !== undefined ? { description: file.description } : {})
     };
   }
@@ -84,7 +82,6 @@ export function describeNode(graph: LiveDocGraph, codePath: string, verbose: boo
   const symbols = buildSymbolDescriptors(file);
   return {
     codePath: file.codePath,
-    docPath: file.docPath,
     ...(file.description !== undefined ? { description: file.description } : {}),
     symbols: symbols.length > 0 ? symbols : undefined
   };
@@ -192,9 +189,7 @@ export function emitPathResult(
 
   console.log(`Path from ${pathNodes[0]} to ${pathNodes[pathNodes.length - 1]}, ${pathNodes.length - 1} hop(s): each file ${each} the next${askedClause(asked, pathNodes[0], pathNodes[pathNodes.length - 1])}.`);
   hops.forEach((hop, index) => {
-    const fromDoc = hop.from.docPath ? ` [${hop.from.docPath}]` : "";
-    const toDoc = hop.to.docPath ? ` [${hop.to.docPath}]` : "";
-    console.log(`  ${index + 1}. ${hop.from.codePath}${fromDoc} ${each} ${hop.to.codePath}${toDoc}`);
+    console.log(`  ${index + 1}. ${hop.from.codePath} ${each} ${hop.to.codePath}`);
   });
 }
 
@@ -327,7 +322,7 @@ export function emitNeighbourResult(
     const heading = way.direction === "inbound" ? "is used by" : "uses";
     console.log(`${from} ${heading} ${way.count} file${way.count === 1 ? "" : "s"} directly (${way.direction}).`);
     for (const file of way.files) {
-      console.log(`  ${file.docPath ? `${file.codePath} [${file.docPath}]` : file.codePath}`);
+      console.log(`  ${file.codePath}`);
     }
     if (way.cut > 0) {
       console.log(`  … and ${way.cut} more, not listed`);
@@ -428,8 +423,7 @@ export function emitReachableResult(
     console.log(`${entry.direction} (${way}): ${entry.files.length} ${entry.files.length === 1 ? "file" : "files"}`);
     for (const file of entry.files) {
       const descriptor = describeNode(graph, file.node, verbose);
-      const where = descriptor.docPath ? `${descriptor.codePath} [${descriptor.docPath}]` : descriptor.codePath;
-      console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${where}`);
+      console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${descriptor.codePath}`);
     }
   }
 }
@@ -454,41 +448,37 @@ export function emitReachableFromEntries(result: Reachability, graph: LiveDocGra
     return;
   }
 
-  const where = (codePath: string): string => {
-    const docPath = graph.files[codePath]?.docPath;
-    return docPath ? `${codePath} [${docPath}]` : codePath;
-  };
   const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
   console.log(`Files a path reaches from the entry points (max depth ${maxDepth}), nearest first.`);
   console.log(`Entry points: ${count(result.starts.length, "file")}`);
   for (const start of result.starts) {
     const reasons = [...start.entries.map(entryWords), ...(start.test ? ["test"] : [])].join("; ");
-    console.log(`  ${where(start.codePath)}  ${reasons}`);
+    console.log(`  ${start.codePath}  ${reasons}`);
   }
   console.log(`Reached: ${count(result.reached.length, "file")}`);
   for (const file of result.reached) {
-    console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${where(file.codePath)}`);
+    console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${file.codePath}`);
   }
   console.log(`Unreachable from any entry: ${count(result.unreachable.length, "file")}`);
   for (const codePath of result.unreachable) {
-    console.log(`  ${where(codePath)}  ${graph.files[codePath]?.archetype ?? "implementation"}`);
+    console.log(`  ${codePath}  ${graph.files[codePath]?.archetype ?? "implementation"}`);
   }
   console.log(`Unsupported, so neither reached nor unreachable (no reader read them): ${count(result.unsupported.length, "file")}`);
   for (const codePath of result.unsupported) {
-    console.log(`  ${where(codePath)}`);
+    console.log(`  ${codePath}`);
   }
   console.log(`${PARTLY_READ}, so neither reached nor unreachable (lines their reader could not read): ${count(result.partlyRead.length, "file")}`);
   for (const codePath of result.partlyRead) {
-    console.log(`  ${where(codePath)}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
+    console.log(`  ${codePath}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
   }
   console.log(`${NOT_READ}, so neither reached nor unreachable (their reader read none of their lines): ${count(result.notRead.length, "file")}`);
   for (const codePath of result.notRead) {
-    console.log(`  ${where(codePath)}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
+    console.log(`  ${codePath}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
   }
   console.log(`Reached only from tests: ${count(result.testsOnly.length, "file")}`);
   for (const codePath of result.testsOnly) {
-    console.log(`  ${where(codePath)}`);
+    console.log(`  ${codePath}`);
   }
   const names = leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
   console.log(`Left unlinked, so no line is drawn (by reason, as the docs say): ${count(names, "name")}`);
@@ -518,21 +508,17 @@ export function emitGroups(result: FileGroups, graph: LiveDocGraph, json: boolea
     return;
   }
 
-  const where = (codePath: string): string => {
-    const docPath = graph.files[codePath]?.docPath;
-    return docPath ? `${codePath} [${docPath}]` : codePath;
-  };
   const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
   const width = String(groups[0]?.size ?? 0).length;
 
   console.log(`${count(files - alone.length, "file")} in ${count(groups.length, "group")}; ${count(alone.length, "file")} alone.`);
   console.log("Groups, largest first, each by its most connected file:");
   for (const group of groups) {
-    console.log(`  ${String(group.size).padStart(width)} files  ${where(group.seed)}`);
+    console.log(`  ${String(group.size).padStart(width)} files  ${group.seed}`);
   }
   console.log(`Alone: ${count(alone.length, "file")}`);
   for (const codePath of alone) {
-    console.log(`  ${where(codePath)}`);
+    console.log(`  ${codePath}`);
   }
 }
 
@@ -553,10 +539,6 @@ export function emitCommunities(
   }
 
   const count = (n: number, singular: string, plural = `${singular}s`): string => `${n} ${n === 1 ? singular : plural}`;
-  const where = (codePath: string): string => {
-    const docPath = graph.files[codePath]?.docPath;
-    return docPath ? `${codePath} [${docPath}]` : codePath;
-  };
   const { mainComponent, crossLinks, otherGroups, alone } = result;
   const qText = mainComponent.modularity.toFixed(4);
 
@@ -579,7 +561,7 @@ export function emitCommunities(
     const subsNote = comm.subCommunities.length > 0
       ? `, ${count(comm.subCommunities.length, "sub-community", "sub-communities")}`
       : "";
-    console.log(`  ${String(comm.files.length).padStart(width)} files  ${comm.name}  (${where(comm.hub)}${subsNote})`);
+    console.log(`  ${String(comm.files.length).padStart(width)} files  ${comm.name}  (${comm.hub}${subsNote})`);
     if (verbose && comm.subCommunities.length > 0) {
       for (const sub of comm.subCommunities) {
         console.log(`      ${String(sub.files.length).padStart(width)} files  ${sub.name}  (${sub.hub})`);
@@ -635,10 +617,6 @@ export function emitDualDirectionResult(
 
   console.log(`Dual-direction search from ${from} to ${to}${narrowedClause(asked)}:\n`);
 
-  const docOf = (node: string): string => {
-    const docPath = graph.files[node]?.docPath ?? "";
-    return docPath ? ` [${docPath}]` : "";
-  };
   // An end named for the sentence: a file as itself, a directory as "a file of" it.
   // Each end as the walk took it: an outer end taken without the inner is named so (the review's fourth pass).
   const taken = (end: string): string => ((asked?.narrowed === "from" && end === from) || (asked?.narrowed === "to" && end === to) ? `${end} outside ${end === from ? to : from}` : end);
@@ -649,7 +627,7 @@ export function emitDualDirectionResult(
     const pathNodes = outboundResult.path;
     console.log(`  FORWARD PATH (outbound, ${pathNodes.length - 1} hop(s)): each file uses the next.`);
     for (let i = 0; i < pathNodes.length - 1; i++) {
-      console.log(`    ${i + 1}. ${pathNodes[i]}${docOf(pathNodes[i])} uses ${pathNodes[i + 1]}${docOf(pathNodes[i + 1])}`);
+      console.log(`    ${i + 1}. ${pathNodes[i]} uses ${pathNodes[i + 1]}`);
     }
     console.log();
   } else {
@@ -663,7 +641,7 @@ export function emitDualDirectionResult(
     const pathNodes = inboundResult.path;
     console.log(`  REVERSE PATH (inbound, ${pathNodes.length - 1} hop(s)): each file is used by the next.`);
     for (let i = 0; i < pathNodes.length - 1; i++) {
-      console.log(`    ${i + 1}. ${pathNodes[i]}${docOf(pathNodes[i])} is used by ${pathNodes[i + 1]}${docOf(pathNodes[i + 1])}`);
+      console.log(`    ${i + 1}. ${pathNodes[i]} is used by ${pathNodes[i + 1]}`);
     }
     console.log();
   } else {

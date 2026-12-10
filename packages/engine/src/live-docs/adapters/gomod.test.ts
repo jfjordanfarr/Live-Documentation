@@ -64,7 +64,7 @@ describe("goModAdapter", () => {
   const analyze = (file: string, fileIndex: string[], symbolIndex?: WorkspaceSymbolIndex) =>
     goModAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: new Set(fileIndex), symbolIndex });
   const goModule = (name: string, sourcePath: string): [string, ResolvedSymbolLocation[]] =>
-    [name, [{ liveDocPath: `${sourcePath}.md`, sourcePath, anchor: `symbol-${name}`, kind: "package" }]];
+    [name, [{ sourcePath, anchor: `symbol-${name}`, kind: "package" }]];
 
   beforeEach(async () => {
     workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gomod-adapter-"));

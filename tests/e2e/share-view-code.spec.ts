@@ -39,14 +39,13 @@ async function textContrast(page: Page, selector: string): Promise<number> {
 function makeMiniScan(): Scan {
   return {
     head: {
-      location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+      root: ".live-documentation",
       scanner: "live-documentation 0.0.0",
       leftOut: []
     },
     files: [
       {
         codePath: "src/app.ts",
-        layer: 4,
         archetype: "implementation",
         entries: [{ reason: "module" }],
         authored: "### Purpose\nApplication entry coordinating configuration.\n",
@@ -65,7 +64,6 @@ function makeMiniScan(): Scan {
       },
       {
         codePath: "src/config.ts",
-        layer: 4,
         archetype: "implementation",
         entries: [],
         authored: "### Purpose\nLoads runtime configuration.\n",

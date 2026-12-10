@@ -71,8 +71,6 @@ describe("buildTestCoverageMap", () => {
     name,
     codePath: id,
     codeRelativePath: id,
-    docPath: `${id}.md`,
-    docRelativePath: `${id}.md`,
     archetype,
     dependencies: [],
     dependents: [],
@@ -111,8 +109,6 @@ describe("shared related-document projection for 2D and 3D (Show Docs)", () => {
     name: id.split("/").pop() ?? id,
     codePath: id,
     codeRelativePath: id,
-    docPath: `.mdmd/${id}.md`,
-    docRelativePath: `.mdmd/${id}.md`,
     archetype,
     dependencies: [],
     dependents: [],
@@ -142,8 +138,7 @@ describe("shared related-document projection for 2D and 3D (Show Docs)", () => {
       { sourceId: "src/a.ts", targetPath: "docs/guide.md", direction: "cited-by" },
       { sourceId: "src/b.ts", targetPath: "README.md", direction: "cited-by" },
       { sourceId: "related:README.md", targetPath: "docs/guide.md", direction: "cites" },
-      // Live Doc alias and dangling source are ignored.
-      { sourceId: "src/a.ts", targetPath: ".mdmd/src/a.ts.md", direction: "cites" },
+      // Dangling source is ignored.
       { sourceId: "src/missing.ts", targetPath: "docs/orphan.md", direction: "cites" }
     ];
 
@@ -153,8 +148,8 @@ describe("shared related-document projection for 2D and 3D (Show Docs)", () => {
     expect(guide).toMatchObject({
       archetype: "related-doc",
       name: "guide.md",
+      codePath: "docs/guide.md",
       codeRelativePath: "docs/guide.md",
-      docPath: "docs/guide.md",
       publicSymbols: []
     });
     expect(projected.links).toEqual([

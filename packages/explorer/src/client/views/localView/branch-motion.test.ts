@@ -7,7 +7,7 @@ import { DEFAULT_SCENE_TUNING, hostOf, layoutScene, planBranches, type SceneMeas
 import { buildBranches } from "./branches";
 
 function node(id: string, symbols: string[] = ["value"]): ExplorerNodePayload {
-  return { id, name: id.slice(id.lastIndexOf("/") + 1), codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`,
+  return { id, name: id.slice(id.lastIndexOf("/") + 1), codePath: id, codeRelativePath: id,
     archetype: "implementation", dependencies: [], dependents: [], missingDependencies: [], publicSymbols: symbols };
 }
 

@@ -19,11 +19,12 @@
  */
 
 import { DOCUMENT_ARCHETYPE, hasReader, isUnsupported } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { entryWords, lineSpansWords, type Entry, type LineSpan } from "@live-documentation/engine/live-docs/document";
+import { entryWords, lineSpansWords, type LineSpan } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { leftUnlinkedByReason, type LeftUnlinkedReason } from "@live-documentation/engine/live-docs/leftUnlinked";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
+import type { StoredEntry } from "@live-documentation/stored-form";
 
 /** A name and how many of something it has. */
 export interface Count {
@@ -31,10 +32,9 @@ export interface Count {
   count: number;
 }
 
-/** The bundle's shape: where its docs are, how many files by kind, directory and extension, and when they were generated. */
+/** The bundle's shape: where its scan lives, how many files by kind, directory and extension, and when they were generated. */
 export interface BundleShape {
   root: string;
-  baseLayer: string;
   files: number;
   /** Documented references between two files of the scan: the bundle's stats' total, which the sidebar prints too. */
   references: number;
@@ -83,7 +83,7 @@ export interface StartFile extends FileByArchetype {
   /** Why it is an entry, in words: the Entry lines', and `test` for a test, which a runner starts. */
   reasons: string[];
   /** The Entry lines themselves. */
-  entries: Entry[];
+  entries: StoredEntry[];
   test: boolean;
   /** The sample root the file lies under, when it is a sample program's rather than the scanned system's. */
   sample?: string;
@@ -210,7 +210,6 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
   const leftOutByFile = files.map(file => connectionsToLeftOut(file.dependencies)).filter(count => count > 0);
   const shape: BundleShape = {
     root: graph.root,
-    baseLayer: graph.baseLayer,
     files: files.length,
     references: options.references,
     byArchetype: counts(files, archetypeOf),

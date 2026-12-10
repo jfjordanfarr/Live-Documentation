@@ -150,7 +150,7 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
   /** The tick model the scrubber shows, whose marks play follows when it plays the marks (2026-11-19). */
   let shownModel: TickModel | null = null;
   let emphasizedStep: number | null = null;
-  const todayIds = new Set([...options.nodesById.values()].filter(node => node.docPath && node.archetype !== "related-doc").map(node => node.id));
+  const todayIds = new Set([...options.nodesById.values()].filter(node => !node.id.startsWith("history:") && node.archetype !== "related-doc").map(node => node.id));
   let ticksKey = "";
   let ticks: Ticks = { major: [], minor: [] };
   let context: HistoryContext = { visible: false, pins: { files: [], directories: [] }, subject: null, showAuthors: false, tuning: { axis: "time", granularity: "auto", playRate: 2, changeEmphasis: "glow" } };

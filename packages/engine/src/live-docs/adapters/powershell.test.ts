@@ -981,7 +981,7 @@ describe("a PowerShell script's SQL names that several scripts create", () => {
   it("joins a table and a procedure two scripts create to neither, and says so as the SQL reader does", async () => {
     // The one joining rule of every reader (`soleCreator`), ruled on 2026-12-04: two scripts that create one name may be
     // two engines' or one database's history, and nothing in the text says which.
-    const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
+    const at = (sourcePath: string, kind: string) => ({ sourcePath, anchor: "a", kind });
     const symbolIndex = new Map([
       ["dbo.Orders", [at("Db/SqlServer/Orders.sql", "table"), at("Db/MySql/Orders.sql", "table")]],
       ["dbo.usp_Purge", [at("Db/install.sql", "procedure"), at("Db/upgrade.sql", "procedure")]]

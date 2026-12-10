@@ -18,11 +18,10 @@ interface Bundle {
     files: Record<
       string,
       {
-        docPath: string;
         archetype?: string;
         inbound?: string[];
         outbound?: string[];
-        citedBy?: Array<{ label: string; link: string }>;
+        citedBy?: string[];
       }
     >;
   };
@@ -41,11 +40,9 @@ test("the 3D picture draws both citing and related documents under unified Show 
   const firstClassDocs = Object.keys(files).filter(id => isDocumentArchetypeLike(files[id]?.archetype));
   expect(firstClassDocs.length, "this repository's Markdown docs are first-class document nodes").toBeGreaterThan(0);
 
-  const liveDocs = new Set(Object.values(files).map(file => file.docPath.replace(/\\/g, "/")));
   const validLegacyLinks = (bundle.relatedDocLinks ?? []).filter(link => {
     if (!link.sourceId || !link.targetPath) return false;
-    if (liveDocs.has(link.targetPath.replace(/\\/g, "/"))) return false;
-    if (link.sourceId.startsWith("related:")) return !liveDocs.has(link.sourceId.slice(8).replace(/\\/g, "/"));
+    if (link.sourceId.startsWith("related:")) return true;
     return files[link.sourceId] !== undefined;
   });
   const legacySyntheticDocs = validLegacyLinks

@@ -9,7 +9,7 @@
 
 import JSZip from "jszip";
 
-import { renderLiveDoc } from "@live-documentation/engine/live-docs/document";
+import { docPathOf, renderStoredFileMarkdown } from "@live-documentation/engine/live-docs/export";
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 
 import type { SourcesFacts } from "./panels/sources-facts";
@@ -40,9 +40,10 @@ export interface DownloadContext {
 function collectDocs(bundleType: DownloadBundleType, ctx: DownloadContext): DocEntry[] {
   const docs: DocEntry[] = [];
 
+  const exportLocation = { root: "", extension: ".md" };
   if (bundleType === "live" || bundleType === "all") {
     for (const file of Object.values(ctx.files)) {
-      docs.push({ relativePath: file.docPath, content: renderLiveDoc(file), type: "live" });
+      docs.push({ relativePath: docPathOf(exportLocation, file.codePath), content: renderStoredFileMarkdown(file, exportLocation), type: "live" });
     }
   }
 

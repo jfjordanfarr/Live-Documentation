@@ -22,7 +22,7 @@ import { summarizeChange, treeOptions, type WorkerReport } from "./summarizeChan
  */
 describe("a commit's tree as the history writes it, emptying the images and recordings the configuration excludes", () => {
   const isolated = { ...process.env, GIT_CONFIG_GLOBAL: emptyGitConfigFile(), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
-  const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", exclude: ["archive/**"] });
+  const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", exclude: ["archive/**"] });
   let scratch: string;
   let repository: string;
   let commit: string;
@@ -83,7 +83,7 @@ function change(number: number): MainlineChange {
 
 /** A lens of stand-ins, which keeps workers from change to change where `keepWorkers` says so, as `lensOf` keys it. */
 function standInLens(keepWorkers: boolean): HistoryLens {
-  const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4" });
+  const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd" });
   return { key: "stand-in", configuration, ...(keepWorkers ? { keepWorkers: true } : {}) } as unknown as HistoryLens;
 }
 
@@ -298,7 +298,7 @@ describe("the run's last lines", () => {
  * of the cache's key (2026-11-20) nothing held the command's end, the task the pool sends.
  */
 describe("the task a worker is sent", () => {
-  const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4" });
+  const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd" });
   const generator = { version: "0.0.0", code: "0a1b2c3d4e5f6a7b", commit: "dec184ec", modified: null };
   const context = (ignoresCase: boolean) => ({ configuration, lens: lensOf(generator, configuration, { ignoresCase }), cacheFolder: "cache", keepIndex: false });
 
@@ -340,7 +340,7 @@ describe("a worker's summary", () => {
       await fs.writeFile(path.join(tree, "src", "m.py"), "def greet():\n    \"\"\"Greets.\"\"\"\n    return 1\n");
       execFileSync("git", ["init", "--quiet", "-b", "main"], { cwd: tree, env: isolated });
       execFileSync("git", ["add", "--all"], { cwd: tree, env: isolated });
-      const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4" });
+      const configuration = normalizeLiveDocumentationConfig({ root: ".mdmd" });
       const cache = path.join(scratch, "cache");
       const task = { tree, configuration, lens: "stand-in", commit: "0".repeat(40), summaryPath: path.join(cache, "s.json.gz"), textStore: path.join(cache, "texts"), indexPath: path.join(cache, "s.index.json.gz") };
       await expect(summarizeChange(task, () => undefined, () => false)).resolves.toEqual({ published: false, unmapped: [] });

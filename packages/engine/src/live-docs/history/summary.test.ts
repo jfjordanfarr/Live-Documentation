@@ -5,11 +5,11 @@ import { deriveLiveDocGraph, type LiveDocGraph } from "../graph";
 import { shapeOfSummary } from "./shape";
 import { descriptionText, sectionsOfDescription, summarizeGraph, textHash } from "./summary";
 
-const LOCATION = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+const LOCATION = { root: ".live-documentation", extension: ".md" };
 
 function doc(codePath: string, fields: Partial<LiveDoc> = {}): { docPath: string; doc: LiveDoc } {
   return {
-    docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
+    docPath: `${LOCATION.root}/${codePath}${LOCATION.extension}`,
     doc: { codePath, layer: 4, archetype: "implementation", entries: [], authored: DEFAULT_AUTHORED_BLOCK, symbols: [], dependencies: [], ...fields }
   };
 }
@@ -21,16 +21,16 @@ function graphOf(...docs: Array<{ docPath: string; doc: LiveDoc }>): LiveDocGrap
 
 const twoFiles = graphOf(
   doc("src/a.ts", {
-    entries: [{ reason: "declared" }, { reason: "command", command: "make-a", declarer: { label: "package.json", link: "../package.json.mdmd.md" } }],
+    entries: [{ reason: "declared" }, { reason: "command", command: "make-a", declarer: { label: "package.json", link: "../package.json.md" } }],
     authored: "### Purpose\nThe first file.",
-    citedBy: [{ label: "docs/plan.md", link: "../../../docs/plan.md" }],
+    citedBy: [{ label: "docs/plan.md", link: "../../docs/plan.md" }],
     reExports: [
-      { name: "Widget", slug: "widget", from: { label: "src/b.ts", link: "b.ts.mdmd.md" }, flags: ["type-only"] },
-      { name: "gone", from: { label: "src/gone.ts", link: "gone.ts.mdmd.md" }, flags: [] }
+      { name: "Widget", slug: "widget", from: { label: "src/b.ts", link: "b.ts.md" }, flags: ["type-only"] },
+      { name: "gone", from: { label: "src/gone.ts", link: "gone.ts.md" }, flags: [] }
     ],
     dependencies: [
-      { label: "src/b.ts", link: "b.ts.mdmd.md", qualifiers: [] },
-      { label: "src/b.ts.Widget", link: "b.ts.mdmd.md#widget", qualifiers: ["re-export", "type-only"] },
+      { label: "src/b.ts", link: "b.ts.md", qualifiers: [] },
+      { label: "src/b.ts.Widget", link: "b.ts.md#widget", qualifiers: ["re-export", "type-only"] },
       { label: "node:fs", symbols: ["readFile"], qualifiers: [] }
     ],
     symbols: [
@@ -40,8 +40,8 @@ const twoFiles = graphOf(
         kind: "function",
         flags: ["default"],
         references: [
-          { role: "Parameters", parameters: [{ name: "parts", types: [{ name: "Widget", link: "b.ts.mdmd.md#widget", array: true }, { name: "string" }] }] },
-          { role: "Returns", types: [{ name: "Widget", link: "b.ts.mdmd.md#widget", promise: true }, { name: "Own", link: "#own" }] }
+          { role: "Parameters", parameters: [{ name: "parts", types: [{ name: "Widget", link: "b.ts.md#widget", array: true }, { name: "string" }] }] },
+          { role: "Returns", types: [{ name: "Widget", link: "b.ts.md#widget", promise: true }, { name: "Own", link: "#own" }] }
         ],
         sections: [{ title: "Summary", body: ["Makes a widget."] }]
       },
@@ -101,8 +101,8 @@ describe("summarizeGraph", () => {
     }
   });
 
-  it("says unread where the doc that stood carried no authored block today's reader finds, and nothing where no doc stood", () => {
-    const { summary, texts } = summarizeGraph(twoFiles, "lens", "abc", new Map(), new Map([[".mdmd/layer-4/src/a.ts.mdmd.md", "unread"]]));
+  it("says unread where the file carried no authored block today's reader finds, and nothing where none stood", () => {
+    const { summary, texts } = summarizeGraph(twoFiles, "lens", "abc", new Map(), new Map([["src/a.ts", "unread"]]));
     expect(summary.files[0]).toMatchObject({ unread: true });
     expect(summary.files[0].authored).toBeUndefined();
     expect(summary.files[1].authored).toBeUndefined();

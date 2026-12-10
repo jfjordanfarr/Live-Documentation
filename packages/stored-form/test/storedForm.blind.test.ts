@@ -50,7 +50,7 @@ const text = (s: string): Uint8Array => {
   const b = Buffer.from(s);
   return Buffer.concat([Buffer.from([b.length]), b]);
 };
-const head = (root: string, baseLayer: string, extension: string, version = 2): Uint8Array => Buffer.concat([Buffer.from([version]), text(root), text(baseLayer), text(extension), text("s"), Buffer.from([0])]);
+const head = (root: string, version = 3): Uint8Array => Buffer.concat([Buffer.from([version]), text(root), text("s"), Buffer.from([0])]);
 const paths = (entries: [number, string][]): Uint8Array => Buffer.concat(entries.map(([shared, rest]) => Buffer.concat([Buffer.from([shared]), text(rest)])));
 
 async function base(): Promise<Frame[]> {
@@ -76,22 +76,21 @@ describe("refusals the blind readers made", () => {
     // everyFact's wires are 01 01 01 00 00: the last file has none, and a `first` after its count of none is refused.
     ["wires-n0-with-first", (f) => change(f, 5, () => ({ raw: Buffer.from([1, 1, 1, 0, 0, 2]) })), /the wires has 1 bytes after its last fact/u],
     ["wires-self", (f) => change(f, 5, () => ({ raw: Buffer.from([1, 0, 1, 0, 0]) })), /a wire of file 0 names file 0/u],
-    ["head-version-1", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([1]), h.raw.subarray(1)]) })), /version is 1/u],
-    ["head-version-3", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([3]), h.raw.subarray(1)]) })), /version is 3/u],
+    ["head-version-2", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([2]), h.raw.subarray(1)]) })), /version is 2/u],
+    ["head-version-4", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([4]), h.raw.subarray(1)]) })), /version is 4/u],
     ["head-count-1", (f) => change(f, 1, () => ({ count: 1 })), /the first section is not the head/u],
     ["kind-7", (f) => [...f.slice(0, at(f, 4)), { kind: 7, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 4))], /a section of kind 7/u],
     ["strings-count-0", (f) => [...f.slice(0, at(f, 2)), { kind: 2, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 2))], /a section of no strings/u],
     // Bit 5, a file unread whole (2026-12-04), only with bit 4, its unread runs; bit 6, what it left unlinked; bit 7,
     // fileBytes (2026-12-07); bit 8, description (2026-12-08, already set on file 0 in everyFact() as two-byte varint
-    // `[r.raw[2], r.raw[3]]`); bit 9 (`r.raw[3] | 0x04`) the layout does not define.
-    ["records-file-mark-bit-5-alone", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 2), Buffer.from([r.raw[2] | 0x20]), r.raw.subarray(3)]) })), /marked unread whole and has no unread lines/u],
-    ["records-file-mark-bit-9", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 3), Buffer.from([r.raw[3] | 0x04]), r.raw.subarray(4)]) })), /sets a mark the layout does not define/u],
+    // `[r.raw[1], r.raw[2]]`); bit 9 (`r.raw[2] | 0x04`) the layout does not define.
+    ["records-file-mark-bit-5-alone", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 1), Buffer.from([r.raw[1] | 0x20]), r.raw.subarray(2)]) })), /marked unread whole and has no unread lines/u],
+    ["records-file-mark-bit-9", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 2), Buffer.from([r.raw[2] | 0x04]), r.raw.subarray(3)]) })), /sets a mark the layout does not define/u],
     ["paths-not-longest-shared", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [3, "/b.ts"], [4, "c.ts"]]) })), /shared beginning is written shorter/u],
     ["paths-repeat", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [4, "b.ts"], [8, ""]]) })), /the paths are not in order/u],
     ["paths-differ-from-records", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [4, "b.ts"], [4, "d.ts"]]) })), /the paths name "src\/d.ts" where the records hold "src\/c.ts"/u],
-    ["root-absolute", (f) => change(f, 1, () => ({ raw: head("/abs", "layer-4", ".mdmd.md") })), /root "\/abs" is not a relative path/u],
-    ["root-trailing-slash", (f) => change(f, 1, () => ({ raw: head(".mdmd/", "layer-4", ".mdmd.md") })), /root ".mdmd\/" is not a plain relative path/u],
-    ["extension-slash", (f) => change(f, 1, () => ({ raw: head(".mdmd", "layer-4", "/x") })), /extension holds a slash/u],
+    ["root-absolute", (f) => change(f, 1, () => ({ raw: head("/abs") })), /root "\/abs" is not a relative path/u],
+    ["root-trailing-slash", (f) => change(f, 1, () => ({ raw: head(".live-documentation/") })), /root "\.live-documentation\/" is not a plain relative path/u],
     ["zlib-wrapped", async (f) => framed(f, (raw, i) => (i === 0 ? deflateSync(raw) : deflateRawSync(raw))), /the head is not a whole raw deflate stream/u],
     ["after-deflate-end", async (f) => framed(f, (raw, i) => (i === 0 ? plus(deflateRawSync(raw), 0) : deflateRawSync(raw))), /the head is not a whole raw deflate stream/u]
   ];
@@ -154,20 +153,17 @@ describe("refusals the blind readers made", () => {
   }
 });
 
-describe("the extension", () => {
-  const scan = (extension: string): Scan => ({ ...everyFact(), head: { ...everyFact().head, location: { ...everyFact().head.location, extension } } });
+describe("the root folder", () => {
+  const scan = (root: string): Scan => ({ ...everyFact(), head: { ...everyFact().head, root } });
 
-  it("holds no slash, backslash, colon, NUL or bidirectional control, and a location may not be all empty: writer and reader both refuse them", async () => {
-    for (const extension of ["/x", "\\x", ":x", ".md\u0000", ".md\u202E"]) {
-      expect(() => createWriter(scan(extension).head), JSON.stringify(extension)).toThrow(/extension/u);
+  it("allows an empty root (portable/browser scans) or a plain relative folder, and refuses unsafe folders in writer and reader", async () => {
+    for (const root of ["/abs", "\\abs", "a/../b", ".live-documentation/", "a\u0000b", "a\u202Eb"]) {
+      expect(() => createWriter(scan(root).head), JSON.stringify(root)).toThrow(/root/u);
       const frames = await base();
-      expect((await readScan(await framed(change(frames, 1, () => ({ raw: head(".mdmd", "layer-4", extension) }))))).ok, JSON.stringify(extension)).toBe(false);
+      expect((await readScan(await framed(change(frames, 1, () => ({ raw: head(root) }))))).ok, JSON.stringify(root)).toBe(false);
     }
-    expect(() => createWriter({ ...everyFact().head, location: { root: "", baseLayer: "", extension: "" } })).toThrow(/location is empty/u);
-    const frames = await base();
-    expect((await readScan(await framed(change(frames, 1, () => ({ raw: head("", "", "") }))))).ok).toBe(false);
     expect((await writeScan(scan(""))).ok).toBe(true);
-    expect((await writeScan(scan(".mdmd.md"))).ok).toBe(true);
+    expect((await writeScan(scan(".live-documentation"))).ok).toBe(true);
   });
 });
 
@@ -198,7 +194,7 @@ describe("the read's window ahead", () => {
       });
       // The strings hold every path, so that the paths are no longer than the strings that hold them.
       const strings = { kind: 2, count: files, raw: Buffer.concat(names.map((n) => text(n))) };
-      const bytes = await framed([{ kind: 1, count: 0, raw: head("", "", ".md") }, strings, ...records, { kind: 4, count: files, raw: paths(coded) }, { kind: 5, count: files, raw: new Uint8Array(files) }, { kind: 6, count: 0, raw: new Uint8Array(32) }]);
+      const bytes = await framed([{ kind: 1, count: 0, raw: head("") }, strings, ...records, { kind: 4, count: files, raw: paths(coded) }, { kind: 5, count: files, raw: new Uint8Array(files) }, { kind: 6, count: 0, raw: new Uint8Array(32) }]);
       // What is held at a moment, not what was let go and not yet collected: the inflation's own copies (the inflater's
       // chunks, the stream's copies of them, the joining) are three times the bytes it inflates, and whether a
       // collection had come to them decided this case until 2026-11-27. So each sample is taken after two forced

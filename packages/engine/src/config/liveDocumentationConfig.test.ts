@@ -64,15 +64,11 @@ describe("normalizeLiveDocumentationConfig", () => {
     const config = normalizeLiveDocumentationConfig();
 
     expect(config.root).toBe(DEFAULT_LIVE_DOCUMENTATION_CONFIG.root);
-    expect(config.baseLayer).toBe(DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer);
-    expect(config.extension).toBe(DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension);
     expect(config.glob).toEqual(DEFAULT_LIVE_DOCUMENTATION_CONFIG.glob);
     expect(config.archetypeOverrides).toEqual({});
     expect(config.sampleRoots).toEqual([]);
     expect(config.entryPoints).toEqual([]);
     expect(config.exclude).toEqual([]);
-    expect(config.requireRelativeLinks).toBe(true);
-    expect(config.slugDialect).toBe("github");
     expect(config.bundleExclude).toEqual([]);
   });
 
@@ -116,8 +112,6 @@ describe("normalizeLiveDocumentationConfig", () => {
   it("merges overrides and de-duplicates glob patterns", () => {
     const config = normalizeLiveDocumentationConfig({
       root: "  docs/ld  ",
-      baseLayer: "  layer-four  ",
-      extension: " mdmd.md  ",
       glob: [
         "  packages/**/src/**/*.ts  ",
         "packages/**/src/**/*.ts",
@@ -127,14 +121,10 @@ describe("normalizeLiveDocumentationConfig", () => {
       archetypeOverrides: {
         "tests/**/*.ts": "test",
         "assets/**/*.png": "asset"
-      },
-      requireRelativeLinks: false,
-      slugDialect: "azure-devops"
+      }
     });
 
     expect(config.root).toBe("docs/ld");
-    expect(config.baseLayer).toBe("layer-four");
-    expect(config.extension).toBe(".mdmd.md");
     expect(config.glob).toEqual([
       "packages/**/src/**/*.ts",
       "tests/**/integration/**/*.ts"
@@ -143,30 +133,16 @@ describe("normalizeLiveDocumentationConfig", () => {
       "tests/**/*.ts": "test",
       "assets/**/*.png": "asset"
     });
-    expect(config.requireRelativeLinks).toBe(false);
-    expect(config.slugDialect).toBe("azure-devops");
   });
 
   it("falls back to defaults when overrides are blank", () => {
     const config = normalizeLiveDocumentationConfig({
       root: "   ",
-      baseLayer: "",
-      extension: "",
       glob: []
     });
 
     expect(config.root).toBe(DEFAULT_LIVE_DOCUMENTATION_CONFIG.root);
-    expect(config.baseLayer).toBe(DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer);
-    expect(config.extension).toBe(DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension);
     expect(config.glob).toEqual(DEFAULT_LIVE_DOCUMENTATION_CONFIG.glob);
-  });
-
-  it("ensures extension values have a leading dot", () => {
-    const config = normalizeLiveDocumentationConfig({
-      extension: "md"
-    });
-
-    expect(config.extension).toBe(".md");
   });
 
   it("derives the canonical stored-form path under the configured root", () => {

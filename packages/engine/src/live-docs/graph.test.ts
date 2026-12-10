@@ -4,18 +4,20 @@ import path from "node:path";
 import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { graphOf, type StoredFile } from "@live-documentation/stored-form";
+
 import { composeDependencies, composeReExports, composeSymbolBlocks, computePublicSymbolHeadingInfo } from "./compose";
 import { buildWorkspaceIndexes } from "./discovery";
 import { renderLiveDoc, parseLiveDoc, type LiveDoc } from "./document";
 import { deriveLiveDocGraph, linkTarget, resolveDocLink } from "./graph";
 import { analyzeSourceFile } from "./sourceAnalysis";
 
-const location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
+const location = { root: ".live-documentation", extension: ".md" };
 
 /** A doc at `docPath` for `codePath`, rendered and parsed so the test reads what a consumer reads. */
 function doc(codePath: string, parts: Partial<LiveDoc>): { docPath: string; doc: LiveDoc } {
   const text = renderLiveDoc({ codePath, layer: 4, archetype: "implementation", entries: [], authored: "### Purpose\nX.\n\n### Notes\nNone.", symbols: [], dependencies: [], ...parts });
-  return { docPath: `${location.root}/${location.baseLayer}/${codePath}${location.extension}`, doc: parseLiveDoc(text) };
+  return { docPath: `${location.root}/${codePath}${location.extension}`, doc: parseLiveDoc(text) };
 }
 
 describe("deriveLiveDocGraph", () => {
@@ -73,23 +75,27 @@ describe("deriveLiveDocGraph", () => {
     expect("fileBytes" in sized.files["src/types.ts"]).toBe(false);
   });
 
-  it("keys the files by code path, in order, each carrying its parsed doc, Entry lines included", () => {
+  it("keys the files by code path, in order, each carrying its canonical fields, Entry lines included", () => {
     expect(Object.keys(graph.files)).toEqual(["src/graph/walk.ts", "src/index.ts", "src/types.ts"]);
-    expect(graph.files["src/types.ts"]).toMatchObject({ ...types.doc, docPath: types.docPath });
-    expect(graph.files["src/types.ts"].entries).toEqual([{ reason: "command", command: "types", declarer: { label: "package.json", link: "../package.json.md" } }]);
+    expect(graph.files["src/types.ts"]).toMatchObject({
+      codePath: "src/types.ts",
+      archetype: "implementation",
+      authored: types.doc.authored
+    });
+    expect(graph.files["src/types.ts"].entries).toEqual([{ reason: "command", command: "types", declarer: "package.json" }]);
     expect(graph.files["src/index.ts"].entries).toEqual([]);
   });
 
   it("makes one edge per dependency line and per linked type reference, resolved where a doc answers", () => {
     expect(graph.files["src/graph/walk.ts"].edges).toEqual([
       { kind: "import", label: "node:path" },
-      { kind: "import", label: "types.Widget", link: "../types.ts.md#symbol-widget", to: "src/types.ts", toSymbol: "symbol-widget", typeOnly: true },
-      { kind: "import", label: "missing", link: "../missing.ts.md" },
-      { kind: "re-export", label: "index", link: "../index.ts.md", to: "src/index.ts" },
-      { kind: "import", label: "types.POST api/widgets", link: "../types.ts.md#symbol-post-apiwidgets", to: "src/types.ts", toSymbol: "symbol-post-apiwidgets", basis: "contract" },
+      { kind: "import", label: "types.Widget", to: "src/types.ts", toSymbol: "symbol-widget", typeOnly: true },
+      { kind: "import", label: "missing", unresolved: true },
+      { kind: "re-export", label: "index", to: "src/index.ts" },
+      { kind: "import", label: "types.POST api/widgets", to: "src/types.ts", toSymbol: "symbol-post-apiwidgets", basis: "contract" },
       { kind: "import", label: "net.tcp://hub:8731/Hub", basis: "configuration" },
-      { kind: "returns", label: "Edge", link: "#symbol-edge", to: "src/graph/walk.ts", toSymbol: "symbol-edge", from: "symbol-walk" },
-      { kind: "parameter", label: "Widget", link: "../types.ts.md#symbol-widget", to: "src/types.ts", toSymbol: "symbol-widget", from: "symbol-walk", parameter: "from" }
+      { kind: "returns", label: "Edge", to: "src/graph/walk.ts", toSymbol: "symbol-edge", from: "symbol-walk" },
+      { kind: "parameter", label: "Widget", to: "src/types.ts", toSymbol: "symbol-widget", from: "symbol-walk", parameter: "from" }
     ]);
   });
 
@@ -144,10 +150,10 @@ describe("an author's documentation reference in the graph", () => {
 
   it("holds each linked reference that lands on a doc, from the symbol that makes it, apart from the edges", () => {
     expect(graph.files["src/Words.cs"].documentation).toEqual([
-      { label: "Store", link: "./Store.cs.md#symbol-store", to: "src/Store.cs", toSymbol: "symbol-store", from: "symbol-words" },
-      { label: "Store.Put", element: "inheritdoc", link: "./Store.cs.md#symbol-put", to: "src/Store.cs", toSymbol: "symbol-put", from: "symbol-words" },
-      { label: "Words.Own", link: "#symbol-own", to: "src/Words.cs", toSymbol: "symbol-own", from: "symbol-words" },
-      { label: "Store", link: "./Store.cs.md#symbol-store", to: "src/Store.cs", toSymbol: "symbol-store", from: "symbol-own" }
+      { label: "Store", to: "src/Store.cs", toSymbol: "symbol-store", from: "symbol-words" },
+      { label: "Store.Put", element: "inheritdoc", to: "src/Store.cs", toSymbol: "symbol-put", from: "symbol-words" },
+      { label: "Words.Own", to: "src/Words.cs", toSymbol: "symbol-own", from: "symbol-words" },
+      { label: "Store", to: "src/Store.cs", toSymbol: "symbol-store", from: "symbol-own" }
     ]);
     // A word is not a use: no edge, and neither file is the other's neighbour, so no walk follows it.
     expect(graph.files["src/Words.cs"]).toMatchObject({ edges: [], outbound: [], inbound: [] });
@@ -166,9 +172,8 @@ describe("what a file left unlinked, in the graph (2026-12-04)", () => {
   const caller = doc("src/Orders.cs", { leftUnlinked });
   const graph = deriveLiveDocGraph([caller, doc("db/usp_Purge.sql", { symbols: [{ name: "dbo.usp_Purge", slug: "symbol-dbousp_purge", kind: "procedure", flags: [], references: [], sections: [] }] })], location);
 
-  it("is held on the file as its doc says it, and the markdown a person downloads from the file is the doc as written", () => {
+  it("is held on the file as its doc says it", () => {
     expect(graph.files["src/Orders.cs"].leftUnlinked).toEqual(leftUnlinked);
-    expect(renderLiveDoc(graph.files["src/Orders.cs"])).toBe(renderLiveDoc(caller.doc));
     expect("leftUnlinked" in graph.files["db/usp_Purge.sql"]).toBe(false);
   });
 
@@ -179,11 +184,11 @@ describe("what a file left unlinked, in the graph (2026-12-04)", () => {
 });
 
 describe("linkTarget", () => {
-  const from = ".live-documentation/source/src/graph/walk.ts.md";
+  const from = ".live-documentation/src/graph/walk.ts.md";
 
-  it("resolves a relative link to the doc and the file it mirrors", () => {
+  it("resolves a relative link to the doc and the file it exports", () => {
     expect(linkTarget(from, "../types.ts.md#symbol-widget", location)).toEqual({
-      docPath: ".live-documentation/source/src/types.ts.md",
+      docPath: ".live-documentation/src/types.ts.md",
       codePath: "src/types.ts",
       anchor: "symbol-widget"
     });
@@ -194,9 +199,9 @@ describe("linkTarget", () => {
   });
 
   it("returns nothing for a link that leaves the docs, is absolute, or is not a Live Doc", () => {
-    expect(linkTarget(from, "../../../../README.md", location)).toBeUndefined();
+    expect(linkTarget(from, "../../../README.md", location)).toBeUndefined();
     expect(linkTarget(from, "https://example.com/x.md", location)).toBeUndefined();
-    expect(linkTarget(from, "../../../../src/graph/walk.ts", location)).toBeUndefined();
+    expect(linkTarget(from, "../../../src/graph/walk.ts", location)).toBeUndefined();
     expect(linkTarget(from, "../types.ts", location)).toBeUndefined();
   });
 
@@ -204,11 +209,11 @@ describe("linkTarget", () => {
     expect(linkTarget(from, "../Types.ts.MD", location)?.codePath).toBe("src/Types.ts");
   });
 
-  it("resolves links cleanly when extension is empty or location folders are empty", () => {
-    const noExt = { root: ".live-documentation", baseLayer: "source", extension: "" };
-    const noExtFrom = ".live-documentation/source/src/graph/walk.ts";
+  it("resolves links cleanly when extension is empty or location root is empty", () => {
+    const noExt = { root: ".live-documentation", extension: "" };
+    const noExtFrom = ".live-documentation/src/graph/walk.ts";
     expect(linkTarget(noExtFrom, "../types.ts#symbol-widget", noExt)).toEqual({
-      docPath: ".live-documentation/source/src/types.ts",
+      docPath: ".live-documentation/src/types.ts",
       codePath: "src/types.ts",
       anchor: "symbol-widget"
     });
@@ -217,25 +222,19 @@ describe("linkTarget", () => {
       codePath: "src/graph/walk.ts",
       anchor: "symbol-edge"
     });
-    const noFolders = { root: "", baseLayer: "", extension: ".md" };
-    expect(linkTarget("src/graph/walk.ts.md", "../types.ts.md#w", noFolders)).toEqual({
+    const noRoot = { root: "", extension: ".md" };
+    expect(linkTarget("src/graph/walk.ts.md", "../types.ts.md#w", noRoot)).toEqual({
       docPath: "src/types.ts.md",
       codePath: "src/types.ts",
       anchor: "w"
-    });
-    const rootOnly = { root: ".live-documentation", baseLayer: "", extension: ".md" };
-    expect(linkTarget(".live-documentation/src/graph/walk.ts.md", "../types.ts.md", rootOnly)).toEqual({
-      docPath: ".live-documentation/src/types.ts.md",
-      codePath: "src/types.ts",
-      anchor: undefined
     });
   });
 });
 
 
-describe("TypeScript binding facts through analysis, composition, markdown and graph", () => {
+describe("TypeScript binding facts through analysis, composition, stored scan and graph", () => {
   let workspace: string;
-  let graph: ReturnType<typeof deriveLiveDocGraph>;
+  let graph: ReturnType<typeof graphOf>;
   const sources: Record<string, string> = {
     "src/camera.ts": "export interface Camera { zoom: number } export default class Lens {}",
     "src/barrel.ts": 'export { Camera as PublicCamera, default as PublicLens } from "./camera";',
@@ -272,25 +271,24 @@ describe("TypeScript binding facts through analysis, composition, markdown and g
       await fs.mkdir(path.dirname(path.join(workspace, file)), { recursive: true });
       await fs.writeFile(path.join(workspace, file), text, "utf8");
     }
-    const liveDocsRoot = `${location.root}/${location.baseLayer}`;
-    const liveDocsRootAbsolute = path.join(workspace, liveDocsRoot);
     const { symbols: symbolIndex } = await buildWorkspaceIndexes({ workspaceRoot: workspace,
-      targetFiles: Object.keys(sources).map(file => path.join(workspace, file)), liveDocsRoot, docExtension: location.extension });
-    const documents = [];
+      targetFiles: Object.keys(sources).map(file => path.join(workspace, file)) });
+    const files: StoredFile[] = [];
     for (const sourceRelativePath of Object.keys(sources)) {
       const sourceAbsolute = path.join(workspace, sourceRelativePath);
       const analysis = await analyzeSourceFile(sourceAbsolute, workspace, undefined, symbolIndex);
       const headings = computePublicSymbolHeadingInfo(analysis.symbols);
-      const docDir = path.dirname(path.join(liveDocsRootAbsolute, `${sourceRelativePath}${location.extension}`));
-      documents.push(doc(sourceRelativePath, {
-        symbols: composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath, symbolIndex,
-          liveDocsRootAbsolute, dependencies: analysis.dependencies }),
-        dependencies: composeDependencies({ analysis, docDir, liveDocsRootAbsolute, docExtension: location.extension, headings, symbolIndex }),
-        reExports: analysis.reExportedSymbols?.length ? composeReExports({ reExports: analysis.reExportedSymbols, headings, docDir, liveDocsRootAbsolute,
-          docExtension: location.extension, symbolIndex }) : undefined
-      }));
+      files.push({
+        codePath: sourceRelativePath,
+        archetype: "implementation",
+        entries: [],
+        authored: "### Purpose\nX.\n\n### Notes\nNone.",
+        symbols: composeSymbolBlocks({ headings, sourceRelativePath, symbolIndex, dependencies: analysis.dependencies }),
+        dependencies: composeDependencies({ analysis, headings, symbolIndex }),
+        ...(analysis.reExportedSymbols?.length ? { reExports: composeReExports({ reExports: analysis.reExportedSymbols, headings, symbolIndex }) } : {})
+      });
     }
-    graph = deriveLiveDocGraph(documents, location);
+    graph = graphOf({ head: { root: location.root, scanner: "", leftOut: [] }, files });
   });
 
   afterAll(async () => { if (workspace) await fs.rm(workspace, { recursive: true, force: true }); });
@@ -334,7 +332,7 @@ describe("TypeScript binding facts through analysis, composition, markdown and g
     ]);
     const separate = consumer().symbols.find(symbol => symbol.slug === "symbol-separate")!;
     expect(separate.references).toContainEqual({ role: "Parameters", parameters: [{ name: "outer", types: [
-      { name: "Camera", link: "../camera.ts.md#symbol-camera" }, { name: "Camera" }
+      { name: "Camera", to: "src/camera.ts", toSymbol: "symbol-camera" }, { name: "Camera" }
     ] }] });
   });
 

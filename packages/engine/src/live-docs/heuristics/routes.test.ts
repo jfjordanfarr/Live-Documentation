@@ -76,11 +76,11 @@ describe("collectRouteCalls", () => {
 describe("inferRouteDependencies", () => {
   const symbolIndex: WorkspaceSymbolIndex = new Map([
     ["POST api/payments", [
-      { liveDocPath: "d", sourcePath: "Portal/Controllers/PaymentsController.cs",  anchor: "symbol-post-apipayments", kind: "route" },
-      { liveDocPath: "d", sourcePath: "Gateway/Controllers/PaymentsController.cs", anchor: "symbol-post-apipayments", kind: "route" }
+      { sourcePath: "Portal/Controllers/PaymentsController.cs",  anchor: "symbol-post-apipayments", kind: "route" },
+      { sourcePath: "Gateway/Controllers/PaymentsController.cs", anchor: "symbol-post-apipayments", kind: "route" }
     ]],
     ["GET api/payments/{paymentId}", [
-      { liveDocPath: "d", sourcePath: "Portal/Controllers/PaymentsController.cs",  anchor: "symbol-get-apipaymentspaymentid", kind: "route" }
+      { sourcePath: "Portal/Controllers/PaymentsController.cs",  anchor: "symbol-get-apipaymentspaymentid", kind: "route" }
     ]]
   ]);
   const fileIndex = new Set(["Portal/Portal.csproj", "Gateway/Gateway.csproj"]);

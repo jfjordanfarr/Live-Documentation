@@ -48,8 +48,7 @@ export function lensOf(generator: GeneratorIdentity, configuration: LiveDocument
  * Since 2026-11-19 the bundle's exclusions (`bundleExclude`) are applied where summaries are read (`bundled.ts`), and a
  * summary keeps every linked and citing document, so an edit of them rewrites the sequence from the cache. No module of
  * the engine or the generator reads the board (`board`, read by the Explorer's builder and the board command), so it
- * goes the same way. `requireRelativeLinks` and `slugDialect` are read by no module of either package either, by a
- * search of their sources, and stay in until that is shown by more than a search.
+ * goes the same way.
  */
 export function summarizedConfiguration(configuration: LiveDocumentationConfig): LiveDocumentationConfig {
   const { board: _read, ...summarized } = configuration;

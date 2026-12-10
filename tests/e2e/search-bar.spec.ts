@@ -93,7 +93,7 @@ test("a reader link's explicit anchor wins over a different declaration with tha
       {...base,name:"reader-fragment",slug:"heading-declaration",sections:[{title:"Summary",body:["The similarly spelled heading."]}]},
       {...base,name:"Actual anchor target",slug:"reader-fragment",sections:[{title:"Summary",body:["The explicitly anchored declaration."]}]}
     );
-    document.reExports=[...(document.reExports??[]),{name:"reader-fragment",slug:"alias-declaration",flags:[],from:{label:"other declaration",link:"#heading-declaration"}}];
+    document.reExports=[...(document.reExports??[]),{name:"reader-fragment",slug:"alias-declaration",flags:[],from:{label:"other declaration",to:file,toSymbol:"heading-declaration"}}];
     document.authored+="\n\n[Read the anchored declaration](#reader-fragment)\n";
     await route.fulfill({response,json:data});
   });

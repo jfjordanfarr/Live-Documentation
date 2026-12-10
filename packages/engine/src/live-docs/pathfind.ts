@@ -12,8 +12,9 @@
  * @module
  */
 
+import type { StoredEntry } from "@live-documentation/stored-form";
+
 import { isDocumentArchetype, isUnsupported } from "../config/liveDocumentationConfig";
-import type { Entry } from "./document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "./graph";
 
 /** Traversal direction for graph searches. */
@@ -177,10 +178,10 @@ export function isEntry(file: GraphFile): boolean {
   return file.entries.length > 0 || file.archetype === "test";
 }
 
-/** A file a reachability walk starts from: an entry of the docs with its lines, or a file asked for. */
+/** A file a reachability walk starts from: an entry of the scan with its lines, or a file asked for. */
 export interface Start {
   codePath: string;
-  entries: Entry[];
+  entries: StoredEntry[];
   /** The file is a test, an entry by its archetype. */
   test: boolean;
 }
@@ -343,7 +344,6 @@ export function fileGroups(graph: LiveDocGraph): FileGroups {
 /** Entry in the search frontier, representing a node that couldn't be explored further. */
 export interface FrontierEntry {
   node: string;
-  docPath?: string;
   reason: "terminal" | "max-depth" | "missing-doc";
   missingDependency?: string;
 }
@@ -404,7 +404,6 @@ export function searchGraph(
 
   const frontier: FrontierEntry[] = found.stops.map((stop) => ({
     node: stop.id,
-    docPath: graph.files[stop.id]?.docPath,
     reason: stop.reason
   }));
 
@@ -420,7 +419,6 @@ export function searchGraph(
         if (!edge.to) {
           missing.set(`${node}|${edge.label}`, {
             node,
-            docPath: file.docPath,
             reason: "missing-doc",
             missingDependency: edge.label
           });

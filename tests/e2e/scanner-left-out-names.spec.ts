@@ -103,6 +103,7 @@ test("a scan in the page never names what its list left out, in any view or anyt
     await page.locator('.nav-item[data-view="sources"]').click();
     const sources = page.locator("#view-sources");
     await expect(sources).toContainText("11 connections to files left out, from 4 files", { timeout: 15_000 });
+    await expect(sources.locator('[data-row="scan"]')).toHaveCount(0);
     await expect.soft(sources.locator('[data-row="left-out-by-list"]'), "what the scan left out, counted in Knowledge Sources").toContainText(/\d+ files? left out/u);
     seen["Knowledge Sources"] = await viewText(page);
     if (STILLS) await page.screenshot({ path: path.join(STILLS, "m6-knowledge-sources.jpg"), type: "jpeg", quality: 90 });

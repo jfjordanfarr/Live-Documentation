@@ -109,39 +109,7 @@ function usage(): string {
   ].join("\n");
 }
 
-/** Classifies a stored link string as an absolute web/URI or filesystem link, or undefined when relative. */
-function classifyAbsoluteLink(link: string): "web" | "filesystem" | undefined {
-  if (/^https?:\/\//iu.test(link)) return "web";
-  if (link.startsWith("/") || /^[a-zA-Z]:[\\/]/u.test(link) || /^[a-zA-Z][a-zA-Z0-9+.-]*:/u.test(link)) {
-    return "filesystem";
-  }
-  return undefined;
-}
-
-function checkStoredLink(file: string, link: string | undefined, issues: LintIssue[]): void {
-  if (link === undefined) return;
-  const kind = classifyAbsoluteLink(link);
-  if (kind === "web") {
-    issues.push({ file, message: `contains absolute link (${link})` });
-  } else if (kind === "filesystem") {
-    issues.push({ file, message: `contains absolute filesystem link (${link})` });
-  }
-}
-
 function validateFileLinks(file: StoredFile, issues: LintIssue[]): void {
-  for (const entry of file.entries) {
-    checkStoredLink(file.codePath, entry.symbol?.link, issues);
-    checkStoredLink(file.codePath, entry.declarer?.link, issues);
-  }
-  for (const symbol of file.symbols) {
-    checkStoredLink(file.codePath, symbol.source?.path, issues);
-  }
-  for (const citation of file.citedBy ?? []) {
-    checkStoredLink(file.codePath, citation.link, issues);
-  }
-  for (const reExport of file.reExports ?? []) {
-    checkStoredLink(file.codePath, reExport.from?.link, issues);
-  }
   for (const { target, kind } of absoluteLinks(file.authored)) {
     issues.push({
       file: file.codePath,
@@ -164,7 +132,7 @@ async function main(): Promise<void> {
   }
 
   if (args.fromStoredForm !== undefined && args.root !== undefined) {
-    throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
+    throw new UsageError("--from-stored-form names an explicit scan file and cannot be combined with --root.");
   }
 
   let scanPath: string;
@@ -198,7 +166,7 @@ async function main(): Promise<void> {
   }
 
   if (issues.length === 0) {
-    const graph = graphOf(scan) as unknown as LiveDocGraph;
+    const graph: LiveDocGraph = graphOf(scan);
     validateConnectivity(graph, warnings);
   }
 

@@ -7,7 +7,7 @@ import { components, fileGroups, getNeighbors, isEntry, pathTo, reachFrom, reach
 function graphOf(dependencies: Record<string, string[]>, unresolved: Record<string, string[]> = {}): LiveDocGraph {
   const files: Record<string, GraphFile> = {};
   const fileOf = (codePath: string): GraphFile => {
-    files[codePath] ??= { codePath, docPath: `${codePath}.md`, archetype: "implementation", entries: [], edges: [], outbound: [], inbound: [], symbols: [] } as unknown as GraphFile;
+    files[codePath] ??= { codePath, archetype: "implementation", entries: [], authored: "", dependencies: [], edges: [], outbound: [], inbound: [], symbols: [] };
     return files[codePath];
   };
   for (const [from, targets] of Object.entries(dependencies)) {
@@ -23,7 +23,7 @@ function graphOf(dependencies: Record<string, string[]>, unresolved: Record<stri
       fileOf(from).edges.push({ kind: "import", label } as GraphEdge);
     }
   }
-  return { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md", files } as LiveDocGraph;
+  return { root: ".live-documentation", files };
 }
 
 // a depends on b, b on c; d depends on c too; e stands alone.
@@ -76,7 +76,7 @@ describe("reachability", () => {
   // (tooling) stands alone; spare.ts depends on util.ts and nothing names it; orphan.ts and an unused image depend on
   // nothing; and nothing names a deploy script, whose doc says no reader read it.
   const entries = graphOf({ "cli.ts": ["core.ts"], "core.ts": ["util.ts"], "core.test.ts": ["core.ts", "helper.ts"], "package.json": [], "spare.ts": ["util.ts"], "orphan.ts": [], "logo.png": [], "deploy.sh": [] });
-  entries.files["cli.ts"].entries = [{ reason: "command", command: "run", declarer: { label: "package.json", link: "../package.json.md" } }];
+  entries.files["cli.ts"].entries = [{ reason: "command", command: "run", declarer: "package.json" }];
   entries.files["core.test.ts"].archetype = "test";
   entries.files["deploy.sh"].archetype = "unsupported";
   entries.files["package.json"].entries = [{ reason: "tooling" }];
@@ -261,8 +261,8 @@ describe("searchGraph", () => {
     const result = searchGraph(graph, "a", "d", "outbound", 10);
     expect(result.path).toBeUndefined();
     expect(result.frontier).toEqual([
-      { node: "c", docPath: "c.md", reason: "terminal" },
-      { node: "c", docPath: "c.md", reason: "missing-doc", missingDependency: "fs" }
+      { node: "c", reason: "terminal" },
+      { node: "c", reason: "missing-doc", missingDependency: "fs" }
     ]);
     expect(searchGraph(graph, "c", "e", "inbound", 10).frontier.map((entry) => entry.reason)).toEqual(["terminal", "terminal"]);
   });
@@ -270,7 +270,7 @@ describe("searchGraph", () => {
   it("marks the files held at the depth limit", () => {
     const result = searchGraph(graph, "a", "c", "outbound", 1);
     expect(result.path).toBeUndefined();
-    expect(result.frontier).toEqual([{ node: "b", docPath: "b.md", reason: "max-depth" }]);
+    expect(result.frontier).toEqual([{ node: "b", reason: "max-depth" }]);
   });
 });
 

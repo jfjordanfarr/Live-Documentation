@@ -10,12 +10,12 @@ import { runInNewContext } from "node:vm";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { bytesOfText, comparePaths, createWriter, docLinkOf, docPathOf, graphOf, inflationBound, MAX_SECTION, openScan, readScan, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, writeTextLines, type Scan, type ScanHead, type StoredFile, type StoredSymbol } from "../src/storedForm";
+import { bytesOfText, comparePaths, createWriter, graphOf, inflationBound, MAX_SECTION, openScan, readScan, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, writeTextLines, type Scan, type ScanHead, type StoredFile, type StoredSymbol } from "../src/storedForm";
 import { everyFact, random, seededScan } from "./testScans";
 
-const head: ScanHead = { location: { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }, scanner: "review 2", leftOut: [] };
-const smallHead: ScanHead = { location: { root: "", baseLayer: "", extension: ".md" }, scanner: "review 2", leftOut: [] };
-const file = (codePath: string, more: Partial<StoredFile> = {}): StoredFile => ({ codePath, layer: 4, entries: [], authored: "", symbols: [], dependencies: [], ...more });
+const head: ScanHead = { root: ".live-documentation", scanner: "review 2", leftOut: [] };
+const smallHead: ScanHead = { root: "", scanner: "review 2", leftOut: [] };
+const file = (codePath: string, more: Partial<StoredFile> = {}): StoredFile => ({ codePath, entries: [], authored: "", symbols: [], dependencies: [], ...more });
 const emptySymbol: StoredSymbol = { name: "", kind: "", flags: [], references: [], sections: [], documentation: [] };
 const sorted = (files: StoredFile[]): StoredFile[] => files.sort((a, b) => comparePaths(a.codePath, b.codePath));
 /** A file whose only targets are its one symbol's documentation references, which make no wire (section 4.5). */
@@ -295,32 +295,29 @@ describe("review 2: one file, one map (sections 3.2, 4.3 and 5)", () => {
   });
 
   it(
-    "two correct readers give one map with zero Unicode case-mapping dependence: Garay capital extension `.𐵐` (U+10D50) matches targets by exact bytes and docLinkOf preserves exact extension bytes without case folding",
+    "two correct readers give one map with zero Unicode case-mapping dependence: Garay characters match targets by exact bytes",
     async () => {
-      const location = { root: "", baseLayer: "d", extension: ".\u{10d50}" };
       expect("\u{10d50}".toLowerCase()).toBe("\u{10d70}");
-      // Exact target "y" lands on "y" and derives exact extension bytes; a distinct unscanned path "y.𐵰" does not fold to "y".
+      // Exact target "y" lands on "y"; a distinct unscanned path "y.𐵰" does not fold to "y".
       const scan: Scan = {
-        head: { location, scanner: "s", leftOut: [] },
+        head: { root: "", scanner: "s", leftOut: [] },
         files: sorted([documenting("x", ["y", "y.\u{10d70}"]), file("y")])
       };
       const graph = graphOf(await scanOf(await bytesOf(scan)));
-      expect(graph.files.x.documentation).toEqual([{ label: "r0", link: "./y.\u{10d50}", to: "y", from: "s" }]);
+      expect(graph.files.x.documentation).toEqual([{ label: "r0", to: "y", from: "s" }]);
       expect(graph.files.y.documentedBy).toEqual(["x"]);
-      expect(docLinkOf(location, "x", "y")).toBe("./y.\u{10d50}");
     }
   );
 
-  it("direct target paths and deterministic docLinkOf handle spaces, percent signs, Unicode, sibling folders, anchors and unscanned targets without loss", async () => {
-    const r = ".mdmd/layer-4";
-    const cases: [string, string | undefined, string, string | undefined, string | undefined][] = [
-      ["lib/a b.ts", undefined, "./a%20b.ts.mdmd.md", "lib/a b.ts", undefined],
-      ["lib/b%41.ts", undefined, "./b%2541.ts.mdmd.md", "lib/b%41.ts", undefined],
-      ["lib/bA.ts", "y", "./bA.ts.mdmd.md#y", "lib/bA.ts", "y"],
-      ["lib/\u00e9.ts", undefined, "./\u00e9.ts.mdmd.md", "lib/\u00e9.ts", undefined],
-      ["other/c.ts", undefined, "../other/c.ts.mdmd.md", "other/c.ts", undefined],
-      ["lib/a.ts", "%41", "./a.ts.mdmd.md#%41", "lib/a.ts", "%41"],
-      ["lib/not-scanned.ts", "sym", "./not-scanned.ts.mdmd.md#sym", undefined, undefined]
+  it("direct target paths handle spaces, percent signs, Unicode, sibling folders, anchors and unscanned targets without loss", async () => {
+    const cases: [string, string | undefined, string | undefined, string | undefined, true | undefined][] = [
+      ["lib/a b.ts", undefined, "lib/a b.ts", undefined, undefined],
+      ["lib/b%41.ts", undefined, "lib/b%41.ts", undefined, undefined],
+      ["lib/bA.ts", "y", "lib/bA.ts", "y", undefined],
+      ["lib/\u00e9.ts", undefined, "lib/\u00e9.ts", undefined, undefined],
+      ["other/c.ts", undefined, "other/c.ts", undefined, undefined],
+      ["lib/a.ts", "%41", "lib/a.ts", "%41", undefined],
+      ["lib/not-scanned.ts", "sym", undefined, undefined, true]
     ];
     const scan: Scan = {
       head,
@@ -334,8 +331,7 @@ describe("review 2: one file, one map (sections 3.2, 4.3 and 5)", () => {
       ])
     };
     const graph = graphOf(await scanOf(await bytesOf(scan)));
-    expect(graph.files["lib/a.ts"].docPath).toBe(`${r}/lib/a.ts.mdmd.md`);
-    expect(graph.files["lib/a.ts"].edges.map((e) => [e.link, e.to, e.toSymbol])).toEqual(cases.map(([, , link, to, toSymbol]) => [link, to, toSymbol]));
+    expect(graph.files["lib/a.ts"].edges.map((e) => [e.to, e.toSymbol, e.unresolved])).toEqual(cases.map(([, , to, toSymbol, unresolved]) => [to, toSymbol, unresolved]));
   });
 
   it("a text read back into bytes and written again is the same text, for mutants of a text that the text form accepts", async () => {
@@ -420,13 +416,13 @@ describe("review 2: one set of facts, one text (section 8)", () => {
   // The first review's sixth finding (the end line read by its value) by a different means: the head's lines.
   const text = textOfScan({ head: { ...head, leftOut: [{ reason: "r", count: 2, detail: "d" }] }, files: [file("a")] });
   for (const [from, to] of [
-    ['[null,"location",".mdmd","layer-4",".mdmd.md"]', '[null, "location",".mdmd","layer-4",".mdmd.md"]'],
-    ['[null,"location",".mdmd","layer-4",".mdmd.md"]', '[null,"location",".mdmd","layer\\u002d4",".mdmd.md"]'],
+    ['[null,"root",".live-documentation"]', '[null, "root",".live-documentation"]'],
+    ['[null,"root",".live-documentation"]', '[null,"root",".live\\u002ddocumentation"]'],
     ['[null,"scanner","review 2"]', '[null,"scanner","review 2"] '],
     ['[null,"left-out","r",2,"d"]', '[null,"left-out","r",2.0,"d"]'],
     ['[null,"left-out","r",2,"d"]', '[null,"left-out","r",2e0,"d"]'],
-    ['[null,"format","fact-pack",2]', '[null,"format","fact-pack",2.0]'],
-    ['["a","file",4,null,null]', '["a","file",4,null,null,null]']
+    ['[null,"format","fact-pack",3]', '[null,"format","fact-pack",3.0]'],
+    ['["a","file",null,null]', '["a","file",null,null,null]']
   ] as const) {
     it(`refuses the line ${JSON.stringify(to)}`, () => {
       const variant = text.replace(from, to);
@@ -460,91 +456,67 @@ describe("review 2: one set of facts, one text (section 8)", () => {
 });
 
 describe("review 2: every string is untrusted (sections 2.4, 4.1 and 9)", () => {
-  it(
-    "no document path lands on a scanned file: writer, reader, quick open, and text form all refuse collisions in either path order",
-    async () => {
-      const cases: Array<{ location: ScanHead["location"]; files: string[]; docPath: string }> = [
-        { location: { root: "src", baseLayer: "", extension: "" }, files: ["a.ts", "src/a.ts"], docPath: "src/a.ts" },
-        { location: { root: "a", baseLayer: "", extension: "" }, files: ["a/z.ts", "z.ts"], docPath: "a/z.ts" },
-        { location: { root: "", baseLayer: "", extension: ".md" }, files: ["a.ts", "a.ts.md"], docPath: "a.ts.md" }
-      ];
-      for (const { location, files: paths, docPath } of cases) {
-        const collisionHead: ScanHead = { location, scanner: "s", leftOut: [] };
-        const scanFiles = paths.map((p) => file(p));
-        expect(docPathOf(location, paths.find((p) => p !== docPath)!)).toBe(docPath);
-        // writeScan & createWriter.add
-        expect((await writeScan({ head: collisionHead, files: scanFiles })).ok, docPath).toBe(false);
-        const writer = createWriter(collisionHead);
-        await writer.add(scanFiles[0]);
-        await expect(writer.add(scanFiles[1])).rejects.toThrow(/collides with a scanned file/u);
-        // scanOfText
-        expect(scanOfText(textOfScan({ head: collisionHead, files: scanFiles })).ok, docPath).toBe(false);
-        // Crafted binary with colliding head location: both openScan and readScan refuse
-        const valid = await bytesOf({ head, files: scanFiles });
-        const frames = framesOf(valid);
-        const encodeStr = (s: string): Buffer => {
-          const b = Buffer.from(s, "utf8");
-          return Buffer.concat([Buffer.from([b.length]), b]);
-        };
-        const craftedHead = Buffer.concat([Buffer.from([2]), encodeStr(location.root), encodeStr(location.baseLayer), encodeStr(location.extension), encodeStr("s"), Buffer.from([0])]);
-        const crafted = framed(frames.map((f, i) => (i === 0 ? { ...f, raw: craftedHead } : f)));
-        const opened = await openScan(crafted);
-        expect(opened.ok ? "opened" : opened.reason, `openScan ${docPath}`).toMatch(/collides with a scanned file/u);
-        const read = await readScan(crafted);
-        expect(read.ok ? "read" : read.reason, `readScan ${docPath}`).toMatch(/collides with a scanned file/u);
-      }
-    }
-  );
+  it("a scan may hold both a file and a tracked mirror path (e.g. early-2025 history) without false collision refusal", async () => {
+    // Doc-path collision checking belongs in Markdown export (`storedFormExport.ts`), never in the .fpk store itself.
+    const scanFiles = sorted([file("a.ts"), file(".live-documentation/source/a.ts.md"), file("a.ts.md")]);
+    const written = await writeScan({ head, files: scanFiles });
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+    const read = await readScan(written.value);
+    expect(read.ok && read.value.files.map((f) => f.codePath)).toEqual([".live-documentation/source/a.ts.md", "a.ts", "a.ts.md"]);
+  });
 
-  it(
-    "a stored link names no URI scheme and no other host, as a browser's URL parser reads it: leading/trailing spaces, controls, DEL and backslashes are refused across all link fields",
-    async () => {
-      // The independent oracle is the WHATWG URL parser (Node's URL), against a base of the holding file's document.
-      const base = "https://docs.example/.mdmd/layer-4/a.mdmd.md";
-      const attacks = [
-        " javascript:alert(1)",
-        "java\tscript:alert(1)",
-        "jav\nascript:alert(1)",
-        "jav\rascript:alert(1)",
-        "\u0001javascript:alert(1)",
-        " //evil.example/x",
-        "\t//evil.example/x",
-        " https://evil.example/x",
-        "/\\evil.example/x",
-        "a\\b",
-        "a\u007fb",
-        "a.md "
-      ];
-      const carriers: Array<[string, (link: string) => StoredFile]> = [
-        ["citedBy", (link) => file("a", { citedBy: [{ label: "x", link }] })],
-        ["entry.symbol", (link) => file("a", { entries: [{ reason: "program", symbol: { name: "main", link } }] })],
-        ["entry.declarer", (link) => file("a", { entries: [{ reason: "module", declarer: { label: "pkg", link } }] })],
-        ["reExports", (link) => file("a", { reExports: [{ name: "X", from: { label: "b", link }, flags: [] }] })],
-        ["symbol.source", (link) => file("a", { symbols: [{ ...emptySymbol, name: "S", kind: "fn", source: { path: link, line: 1 } }] })]
-      ];
-      const named: string[] = [];
-      for (const [carrier, makeFile] of carriers) {
-        for (const link of attacks) {
-          const stored = await writeScan({ head, files: [makeFile(link)] });
-          const url = new URL(link, base);
-          if (stored.ok) named.push(`${carrier}: ${JSON.stringify(link)} was stored (resolves to ${url.protocol}//${url.host})`);
+  it("canonical path and anchor fields refuse traversal, absolute paths, schemes, backslashes, NUL, controls and bidi across all carriers", async () => {
+    const badPaths = [
+      "/etc/passwd",
+      "file:///etc/passwd",
+      "C:/x",
+      "\\\\server\\share",
+      "../escape",
+      "a/./b",
+      "a//b",
+      "a\\b",
+      "a\u0000b",
+      "a\u2069b",
+      ""
+    ];
+    const pathCarriers: Array<[string, (p: string) => StoredFile]> = [
+      ["citedBy", (p) => file("a", { citedBy: [p] })],
+      ["entry.declarer", (p) => file("a", { entries: [{ reason: "module", declarer: p }] })],
+      ["reExports.from.to", (p) => file("a", { reExports: [{ name: "X", from: { label: "b", to: p }, flags: [] }] })],
+      ["dependencies.to", (p) => file("a", { dependencies: [{ label: "x", to: p, qualifiers: [] }] })]
+    ];
+    const accepted: string[] = [];
+    for (const [carrier, makeFile] of pathCarriers) {
+      for (const badPath of badPaths) {
+        if ((await writeScan({ head, files: [makeFile(badPath)] })).ok) {
+          accepted.push(`${carrier}: ${JSON.stringify(badPath)}`);
         }
       }
-      expect(named).toEqual([]);
     }
-  );
+    expect(accepted).toEqual([]);
 
-  it("a link or target path naming a scheme or a place outside the folder is refused, and percent-encoded paths are literal names", async () => {
-    for (const link of ["HTTPS://x", "JavaScript:x", "x+y-z.w:q", "z:", "\\\\server\\share", "/etc/passwd", "a\u2069b"]) {
-      expect((await writeScan({ head, files: [file("a", { citedBy: [{ label: "x", link }] })] })).ok, JSON.stringify(link)).toBe(false);
+    const badAnchors = ["", "a#b", "a\tb", "a\nb", "a\u0000b", "a\u007fb", "a\u202Eb"];
+    const anchorCarriers: Array<[string, (a: string) => StoredFile]> = [
+      ["entry.symbol.slug", (a) => file("a", { entries: [{ reason: "program", symbol: { name: "main", slug: a } }] })],
+      ["symbol.slug", (a) => file("a", { symbols: [{ ...emptySymbol, name: "S", slug: a, kind: "fn" }] })],
+      ["reExports.slug", (a) => file("a", { reExports: [{ name: "X", slug: a, flags: [] }] })],
+      ["reExports.from.toSymbol", (a) => file("a", { reExports: [{ name: "X", from: { label: "b", to: "b.ts", toSymbol: a }, flags: [] }] })],
+      ["dependencies.toSymbol", (a) => file("a", { dependencies: [{ label: "x", to: "b.ts", toSymbol: a, qualifiers: [] }] })]
+    ];
+    const acceptedAnchors: string[] = [];
+    for (const [carrier, makeFile] of anchorCarriers) {
+      for (const badAnchor of badAnchors) {
+        if ((await writeScan({ head, files: [makeFile(badAnchor)] })).ok) {
+          acceptedAnchors.push(`${carrier}: ${JSON.stringify(badAnchor)}`);
+        }
+      }
     }
-    for (const badPath of ["file:///etc/passwd", "C:/x", "\\\\server\\share", "/etc/passwd", "../escape", "a\u2069b"]) {
-      expect((await writeScan({ head, files: [file("a", { dependencies: [{ label: "x", to: badPath, qualifiers: [] }] })] })).ok, JSON.stringify(badPath)).toBe(false);
-    }
+    expect(acceptedAnchors).toEqual([]);
+
     // A literal path containing "%68" is never percent-decoded and does not match an unrelated file.
     const scan = await scanOf(await bytesOf({ head: smallHead, files: [file("a", { dependencies: [{ label: "x", to: "%68ttps/a", qualifiers: [] }] })] }));
-    expect(graphOf(scan).files.a.edges[0].to).toBeUndefined();
-    expect(graphOf(scan).files.a.edges[0].link).toBe("./%2568ttps/a.md");
+    expect(graphOf(scan).files.a.edges[0]).toEqual({ kind: "import", label: "x", unresolved: true });
   });
 
   it("a file named for a member every plain object has is a file like any other in the whole graph", async () => {

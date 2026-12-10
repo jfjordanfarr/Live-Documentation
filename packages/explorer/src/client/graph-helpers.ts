@@ -221,21 +221,18 @@ export function projectRelatedDocuments(
   const allowedSources = options?.allowedSources ?? knownFiles;
   const docsOnly = allowedSources.size === 0
     || [...allowedSources].every(id => isDocumentArchetypeLike(nodesById.get(id)?.archetype));
-  const liveDocs = new Set(graph.nodes.map(node => node.docPath.replace(/\\/g, "/")));
 
   const syntheticDocs = new Set<string>();
   const linkMap = new Map<string, ProjectedDocLink>();
 
   for (const link of relatedDocLinks) {
     if (!link.sourceId || !link.targetPath) continue;
-    if (liveDocs.has(link.targetPath.replace(/\\/g, "/"))) continue;
 
     const targetIsKnownNode = knownFiles.has(link.targetPath);
     let sourceEndpoint = link.sourceId;
 
     if (isRelatedDocId(link.sourceId)) {
       const sourceDoc = link.sourceId.slice(RELATED_DOC_PREFIX.length);
-      if (liveDocs.has(sourceDoc.replace(/\\/g, "/"))) continue;
       if (knownFiles.has(sourceDoc)) {
         sourceEndpoint = sourceDoc;
       } else {
@@ -280,8 +277,6 @@ export function projectRelatedDocuments(
       name: docPath.split("/").pop() ?? docPath,
       codePath: docPath,
       codeRelativePath: docPath,
-      docPath,
-      docRelativePath: docPath,
       archetype: "related-doc",
       publicSymbols: [],
       dependencies: [],

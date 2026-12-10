@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { renderSymbolBlocks, type SymbolBlock } from "@live-documentation/engine/live-docs/document";
-import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
+import type { GraphFile, GraphSymbol } from "@live-documentation/engine/live-docs/graph";
 
 import type { ExplorerNodePayload } from "../shared/types";
 import { renderBundledDocumentNode, renderDocumentation, symbolBlockHtml, unreadLinesRow } from "./detailPanel";
@@ -12,12 +12,12 @@ import { INTERNAL_SYMBOL } from "./views/pin-state";
 
 const link = (href: string, text: string): string => `<a data-href="${href}">${text}</a>`;
 
-const block: SymbolBlock = {
+const block: GraphSymbol = {
   name: "a\nb",
   kind: "function",
   flags: [],
-  source: { path: "../src/a.ts", line: 3 },
-  references: [{ role: "Parameters", parameters: [{ name: "x``y", types: [{ name: "Plan", link: "./plan.ts.md#symbol-plan", array: true }] }] }],
+  sourceLine: 3,
+  references: [{ role: "Parameters", parameters: [{ name: "x``y", types: [{ name: "Plan", to: "src/plan.ts", toSymbol: "symbol-plan", array: true }] }] }],
   sections: [
     { title: "Summary", body: ["Opens an example:", "```ts", "const x = 1;"] },
     { title: "Remarks", body: ["After the example, *read* as text."] }
@@ -30,7 +30,7 @@ describe("public symbols in the reader", () => {
     expect(html).toContain('<h4 class="reader-symbol-title"><code>a\nb</code></h4>');
     expect(html).toContain('<span class="reader-symbol-kind">function</span>');
     expect(html).toContain('<span class="reader-symbol-line" title="Defined at src/a.ts:3">L3</span>');
-    expect(html).toContain('<dt>Parameters</dt><dd><code>x``y</code>: <a data-href="./plan.ts.md#symbol-plan"><code>Plan</code></a>[]</dd>');
+    expect(html).toContain('<dt>Parameters</dt><dd><code>x``y</code>: <a data-href="src/plan.ts#symbol-plan"><code>Plan</code></a>[]</dd>');
     expect(html).not.toContain(">source</a>");
     expect(html).not.toContain("— Summary");
     expect(html).not.toContain("&quot;");
@@ -44,13 +44,21 @@ describe("public symbols in the reader", () => {
   });
 
   it("differs from rendering the doc's written form, which showed the quoted name and swallowed what followed the fence", () => {
-    const written = renderMarkdown(renderSymbolBlocks([block]).join("\n"), { linkHandler: link });
+    const markdownBlock: SymbolBlock = {
+      name: block.name,
+      kind: block.kind,
+      flags: block.flags,
+      source: { path: "../src/a.ts", line: 3 },
+      references: [{ role: "Parameters", parameters: [{ name: "x``y", types: [{ name: "Plan", link: "./plan.ts.md#symbol-plan", array: true }] }] }],
+      sections: block.sections
+    };
+    const written = renderMarkdown(renderSymbolBlocks([markdownBlock]).join("\n"), { linkHandler: link });
     expect(written).not.toContain("<code>a\nb</code>");
     expect(symbolBlockHtml(block, link)).not.toBe(written);
   });
 
   it("renders attached external openings and contracts on public symbols", () => {
-    const doorway: SymbolBlock = {
+    const doorway: GraphSymbol = {
       name: "GetAlive",
       kind: "method",
       flags: [],
@@ -69,12 +77,12 @@ describe("public symbols in the reader", () => {
   });
 
   it("renders every public symbol in place without duplicating an Inspected symbol block at the top", () => {
-    const symbols: SymbolBlock[] = [
+    const symbols: GraphSymbol[] = [
       {
         name: "encodeViewCode",
         kind: "function",
         flags: [],
-        source: { path: "../src/view-code.ts", line: 42 },
+        sourceLine: 42,
         references: [{ role: "Returns", types: [{ name: "string" }] }],
         sections: [{ title: "Summary", body: ["Encodes a snapshot into a shareable view code."] }]
       },
@@ -82,7 +90,7 @@ describe("public symbols in the reader", () => {
         name: "parseHashParams",
         kind: "function",
         flags: [],
-        source: { path: "../src/view-code.ts", line: 88 },
+        sourceLine: 88,
         references: [],
         sections: [{ title: "Summary", body: ["Parses hash-encoded parameters safely."] }]
       },
@@ -90,15 +98,13 @@ describe("public symbols in the reader", () => {
         name: "VIEW_CODE_PREFIX",
         kind: "const",
         flags: [],
-        source: { path: "../src/view-code.ts", line: 10 },
+        sourceLine: 10,
         references: [],
         sections: []
       }
     ];
     const file: GraphFile = {
       codePath: "src/view-code.ts",
-      docPath: ".mdmd/layer-4/src/view-code.ts.mdmd.md",
-      layer: 4,
       archetype: "implementation",
       entries: [],
       authored: "",
@@ -114,8 +120,6 @@ describe("public symbols in the reader", () => {
       name: "view-code.ts",
       codePath: "src/view-code.ts",
       codeRelativePath: "src/view-code.ts",
-      docPath: file.docPath,
-      docRelativePath: file.docPath,
       archetype: "implementation",
       publicSymbols: symbols.map(s => s.name),
       dependencies: [],
@@ -143,18 +147,16 @@ describe("public symbols in the reader", () => {
   });
 
   it("adds a collapsed Jump-to-symbol index for >= 8 detailed symbols, folds > 32 bare symbols, and auto-opens folded inspected targets", () => {
-    const detailedSymbols: SymbolBlock[] = Array.from({ length: 9 }, (_, i) => ({
+    const detailedSymbols: GraphSymbol[] = Array.from({ length: 9 }, (_, i) => ({
       name: `fn${i}`,
       kind: "function",
       flags: [],
-      source: { path: "../src/many.ts", line: i + 1 },
+      sourceLine: i + 1,
       references: [],
       sections: [{ title: "Summary", body: [`Documents fn${i}.`] }]
     }));
     const manyFile: GraphFile = {
       codePath: "src/many.ts",
-      docPath: ".mdmd/layer-4/src/many.ts.mdmd.md",
-      layer: 4,
       archetype: "implementation",
       entries: [],
       authored: "",
@@ -169,8 +171,6 @@ describe("public symbols in the reader", () => {
       name: "many.ts",
       codePath: "src/many.ts",
       codeRelativePath: "src/many.ts",
-      docPath: manyFile.docPath,
-      docRelativePath: manyFile.docPath,
       archetype: "implementation",
       publicSymbols: detailedSymbols.map(s => s.name),
       dependencies: [],
@@ -182,16 +182,16 @@ describe("public symbols in the reader", () => {
     expect(manyHtml).not.toContain('<details class="reader-symbol-index" open>');
     expect(manyHtml).toContain('<span class="reader-symbol-index__count">9</span>');
 
-    const bareSymbols: SymbolBlock[] = Array.from({ length: 40 }, (_, i) => ({
+    const bareSymbols: GraphSymbol[] = Array.from({ length: 40 }, (_, i) => ({
       name: `id-${i}`,
       kind: "element",
       flags: [],
-      source: { path: "../src/template.html", line: i + 1 },
+      sourceLine: i + 1,
       references: [],
       sections: []
     }));
-    const bareFile: GraphFile = { ...manyFile, codePath: "src/template.html", docPath: ".mdmd/layer-4/src/template.html.mdmd.md", symbols: bareSymbols };
-    const bareNode: ExplorerNodePayload = { ...manyNode, id: "src/template.html", name: "template.html", codePath: "src/template.html", codeRelativePath: "src/template.html", docPath: bareFile.docPath, docRelativePath: bareFile.docPath, publicSymbols: bareSymbols.map(s => s.name) };
+    const bareFile: GraphFile = { ...manyFile, codePath: "src/template.html", symbols: bareSymbols };
+    const bareNode: ExplorerNodePayload = { ...manyNode, id: "src/template.html", name: "template.html", codePath: "src/template.html", codeRelativePath: "src/template.html", publicSymbols: bareSymbols.map(s => s.name) };
     const bareLinks: ReaderLinkContext = { nodesById: new Map([[bareNode.id, bareNode]]), files: { [bareFile.codePath]: bareFile } };
 
     const bareDefault = renderDocumentation(bareFile, bareNode, bareLinks);
@@ -209,8 +209,6 @@ describe("public symbols in the reader", () => {
       name: "tools.ts",
       codePath: "src/tools.ts",
       codeRelativePath: "src/tools.ts",
-      docPath: ".mdmd/layer-4/src/tools.ts.mdmd.md",
-      docRelativePath: ".mdmd/layer-4/src/tools.ts.mdmd.md",
       archetype: "implementation",
       publicSymbols: ["getTool"],
       dependencies: [],
@@ -219,8 +217,6 @@ describe("public symbols in the reader", () => {
     };
     const targetFile: GraphFile = {
       codePath: targetNode.codePath,
-      docPath: targetNode.docPath,
-      layer: 4,
       archetype: "implementation",
       entries: [],
       authored: "",
@@ -235,8 +231,6 @@ describe("public symbols in the reader", () => {
       name: "index.ts",
       codePath: "src/index.ts",
       codeRelativePath: "src/index.ts",
-      docPath: ".mdmd/layer-4/src/index.ts.mdmd.md",
-      docRelativePath: ".mdmd/layer-4/src/index.ts.mdmd.md",
       archetype: "implementation",
       publicSymbols: [],
       dependencies: [],
@@ -245,14 +239,12 @@ describe("public symbols in the reader", () => {
     };
     const barrelFile: GraphFile = {
       codePath: barrelNode.codePath,
-      docPath: barrelNode.docPath,
-      layer: 4,
       archetype: "implementation",
       entries: [],
       authored: "",
       symbols: [],
       reExports: [
-        { name: "getTool", slug: "symbol-gettool", from: { label: "tools.ts", link: "./tools.ts.mdmd.md#symbol-gettool" }, flags: [] },
+        { name: "getTool", slug: "symbol-gettool", from: { label: "tools.ts", to: "src/tools.ts", toSymbol: "symbol-gettool" }, flags: [] },
         { name: "ExternalType", flags: ["type-only"] }
       ],
       dependencies: [],
@@ -304,8 +296,6 @@ describe("the unread-lines parse-error callout in the detail panel", () => {
 describe("file-level description fallback in cards and detail panel", () => {
   const baseFile: GraphFile = {
     codePath: "src/router.ts",
-    docPath: ".mdmd/layer-4/src/router.ts.mdmd.md",
-    layer: 4,
     archetype: "implementation",
     entries: [],
     authored: "### Purpose\n_Pending authored purpose_\n\n### Notes\n_Pending notes_",
@@ -322,8 +312,6 @@ describe("file-level description fallback in cards and detail panel", () => {
     name: "router.ts",
     codePath: "src/router.ts",
     codeRelativePath: "src/router.ts",
-    docPath: ".mdmd/layer-4/src/router.ts.mdmd.md",
-    docRelativePath: ".mdmd/layer-4/src/router.ts.mdmd.md",
     archetype: "implementation",
     publicSymbols: [],
     dependencies: [],
@@ -380,8 +368,6 @@ describe("first-class Markdown document rendering and anchor resolution", () => 
     name: "router.ts",
     codePath: "src/router.ts",
     codeRelativePath: "src/router.ts",
-    docPath: ".mdmd/layer-4/src/router.ts.mdmd.md",
-    docRelativePath: ".mdmd/layer-4/src/router.ts.mdmd.md",
     archetype: "implementation",
     dependencies: [],
     dependents: ["docs/guide.md", "src/app.ts"],
@@ -393,8 +379,6 @@ describe("first-class Markdown document rendering and anchor resolution", () => 
     name: "app.ts",
     codePath: "src/app.ts",
     codeRelativePath: "src/app.ts",
-    docPath: ".mdmd/layer-4/src/app.ts.mdmd.md",
-    docRelativePath: ".mdmd/layer-4/src/app.ts.mdmd.md",
     archetype: "implementation",
     dependencies: [],
     dependents: [],
@@ -406,8 +390,6 @@ describe("first-class Markdown document rendering and anchor resolution", () => 
     name: "guide.md",
     codePath: "docs/guide.md",
     codeRelativePath: "docs/guide.md",
-    docPath: ".mdmd/layer-4/docs/guide.md.mdmd.md",
-    docRelativePath: ".mdmd/layer-4/docs/guide.md.mdmd.md",
     archetype: "document",
     dependencies: [{ targetId: "src/router.ts", label: "router", raw: "../src/router.ts", resolved: true, kind: "dependency" }],
     dependents: [],
@@ -416,8 +398,6 @@ describe("first-class Markdown document rendering and anchor resolution", () => 
   };
   const docFile: GraphFile = {
     codePath: "docs/guide.md",
-    docPath: ".mdmd/layer-4/docs/guide.md.mdmd.md",
-    layer: 4,
     archetype: "document",
     entries: [],
     authored: "",
@@ -434,8 +414,6 @@ describe("first-class Markdown document rendering and anchor resolution", () => 
   };
   const codeFile: GraphFile = {
     codePath: "src/router.ts",
-    docPath: ".mdmd/layer-4/src/router.ts.mdmd.md",
-    layer: 4,
     archetype: "implementation",
     entries: [],
     authored: "",
@@ -496,11 +474,11 @@ describe("first-class Markdown document rendering and anchor resolution", () => 
     expect(citedBySection).toContain("<code>docs/guide.md</code>");
   });
 
-  it("renders composed top-level source descriptions resolving doc-relative links with reference definitions", () => {
+  it("renders composed top-level source descriptions resolving source-relative links with reference definitions", () => {
     const fileWithDesc: GraphFile = {
       ...codeFile,
       authored: "",
-      description: "Follows [the guide](../../../docs/guide.md#error-handling) and [by ref][guide].\n\n[guide]: ../../../docs/guide.md \"The guide\""
+      description: "Follows [the guide](../docs/guide.md#error-handling) and [by ref][guide].\n\n[guide]: ../docs/guide.md \"The guide\""
     };
     const html = renderDocumentation(fileWithDesc, codeNode, context);
     expect(html).toContain('data-reader-section="description"');

@@ -56,7 +56,7 @@ describe("pomAdapter", () => {
   const analyze = (file: string, fileIndex: string[], symbolIndex?: WorkspaceSymbolIndex) =>
     pomAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: new Set(fileIndex), symbolIndex });
   const artifact = (name: string, sourcePath: string): [string, ResolvedSymbolLocation[]] =>
-    [name, [{ liveDocPath: `${sourcePath}.md`, sourcePath, anchor: `symbol-${name}`, kind: "package" }]];
+    [name, [{ sourcePath, anchor: `symbol-${name}`, kind: "package" }]];
   const pom = (...body: string[]): string => ["<?xml version=\"1.0\"?>", "<project>", "  <modelVersion>4.0.0</modelVersion>", ...body.map((line) => `  ${line}`), "</project>"].join("\n");
 
   beforeEach(async () => {

@@ -2,13 +2,13 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { LIVE_DOCUMENTATION_FILE_EXTENSION } from "../config/liveDocumentationConfig";
 import {
   collectExportedSymbols,
   computePublicSymbolHeadingInfo,
   composeSymbolBlocks
 } from "./core";
 import { renderSymbolBlocks } from "./document";
+import { storedFileToLiveDoc } from "./export";
 
 
 describe("TypeScript docstring bridging", () => {
@@ -113,17 +113,15 @@ export async function orchestrate<T>(options: { workspaceRoot: string; includePa
       language: "ts"
     });
 
-    const docAbsolute = path.join(
-      workspaceRoot,
-      ".live-documentation",
-      "source",
-      `${sourceRelativePath}${LIVE_DOCUMENTATION_FILE_EXTENSION}`
-    );
-    const docDir = path.dirname(docAbsolute);
-
     const headings = computePublicSymbolHeadingInfo(symbols);
-
-    const rendered = renderSymbolBlocks(composeSymbolBlocks({ headings, docDir, sourceAbsolute, sourceRelativePath }));
+    const blocks = storedFileToLiveDoc({
+      codePath: sourceRelativePath,
+      entries: [],
+      authored: "",
+      symbols: composeSymbolBlocks({ headings, sourceRelativePath }),
+      dependencies: []
+    }).symbols;
+    const rendered = renderSymbolBlocks(blocks);
 
     const summaryIndex = rendered.indexOf("##### `orchestrate` — Summary");
     expect(summaryIndex).toBeGreaterThan(-1);

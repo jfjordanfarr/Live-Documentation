@@ -19,7 +19,7 @@ Build its Explorer with `npm run live-docs:visualize:tidepool`, which writes `di
 
 The page, [index.html](index.html), names the stylesheet, the script, the images and every sound; the stylesheet names the font and two images. Those are the only ways the generator records a use of an asset: an attribute in HTML (`src`, `href`, `srcset`, `poster`) and a `url()` in CSS. Code that names an asset another way is not seen: the canvas test reads `tests/snapshot.png` with `readFileSync`, so the snapshot stands unconnected, as a real project's would.
 
-`.live-documentation/source/` holds the authored blocks of five Live Docs, nothing else; the generator carries them into the docs it writes, so that their links to the documents give Show Related Docs something to show. The documents' own links to source files give Show Citing Docs its share.
+The Markdown documents (`README.md`, `docs/`, `src/audio/README.md`) are scanned directly as first-class document nodes, and their links to source files connect them into the graph under Show Docs.
 
 ## How the binary files were made
 

@@ -45,7 +45,6 @@ export type ExplorerLinkKind =
  */
 export interface ExplorerDependencyReference {
     targetId?: string;
-    targetDocPath?: string;
     targetSymbol?: string;
     /** Symbol on this file that references the target */
     sourceSymbol?: string;
@@ -142,8 +141,6 @@ export interface ExplorerNodePayload {
     name: string;
     codePath: string;
     codeRelativePath: string;
-    docPath: string;
-    docRelativePath: string;
     archetype: string;
     dependencies: ExplorerDependencyReference[];
     dependents: string[];

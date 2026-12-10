@@ -110,12 +110,13 @@ async function scan(workspace: string, generateArgs: string[]): Promise<Scanned>
   if (!read.ok) throw new Error(read.reason);
   surfaces["the stored form's text"] = textOfScan(read.value);
   const docs: Record<string, string> = {};
+  const exportLocation = { root: "", extension: ".md" };
   for (const file of read.value.files) {
-    const markdown = renderStoredFileMarkdown(file, read.value.head.location);
+    const markdown = renderStoredFileMarkdown(file, exportLocation);
     docs[`source/${file.codePath}.md`] = markdown;
     surfaces[`exported/${file.codePath}.md`] = markdown;
   }
-  const fromStored = graphOf(read.value) as unknown as LiveDocGraph;
+  const fromStored: LiveDocGraph = graphOf(read.value);
   const graph = await readLiveDocGraph({ workspaceRoot: workspace, config });
   for (const [name, each] of [["the workspace scan", graph], ["the stored form", fromStored]] as const) {
     const projected = explorerGraphOf(each);

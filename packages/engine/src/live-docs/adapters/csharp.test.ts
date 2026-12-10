@@ -987,7 +987,7 @@ describe("csharpAdapter", () => {
           await write("R/SneakyHttp.cs", ["using System.Net.Http; namespace R { class SneakyHttp { private readonly HttpClient client; void Sneaky(params FakeList[] client) { client.GetStringAsync(\"/api/orders\"); } } }"]);
 
           const routeIndex = new Map<string, ResolvedSymbolLocation[]>([
-            ["GET api/orders", [{ liveDocPath: "d", sourcePath: "R/OrdersController.cs", anchor: "a", kind: "route" }]]
+            ["GET api/orders", [{ sourcePath: "R/OrdersController.cs", anchor: "a", kind: "route" }]]
           ]);
 
           expect(await links("R/Params.cs")).toEqual([]);
@@ -1175,8 +1175,8 @@ describe("csharpAdapter", () => {
       ]);
 
       const keys = new Map<string, ResolvedSymbolLocation[]>([
-        ["Portal.Url",  [{ liveDocPath: "d", sourcePath: "Web.config", anchor: "symbol-portalurl",  kind: "setting" }]],
-        ["Portal.Flag", [{ liveDocPath: "d", sourcePath: "Web.config", anchor: "symbol-portalflag", kind: "setting" }]]
+        ["Portal.Url",  [{ sourcePath: "Web.config", anchor: "symbol-portalurl",  kind: "setting" }]],
+        ["Portal.Flag", [{ sourcePath: "Web.config", anchor: "symbol-portalflag", kind: "setting" }]]
       ]);
       const globals = await analyze("Globals.cs", keys);
       const flags   = await analyze("Flags.cs", keys);
@@ -1219,7 +1219,7 @@ describe("csharpAdapter", () => {
       ]);
 
       // The endpoint's name is held in a constant of the file, read where it is declared since no constant is folded.
-      const { dependencies } = await analyze("Proxy.cs", new Map([["Hub", [{ liveDocPath: "d", sourcePath: "Web.config", anchor: "symbol-hub", kind: "endpoint" }]]]));
+      const { dependencies } = await analyze("Proxy.cs", new Map([["Hub", [{ sourcePath: "Web.config", anchor: "symbol-hub", kind: "endpoint" }]]]));
 
       expect(dependencies).toEqual([
         { specifier: "IHub.cs",    resolvedPath: "IHub.cs",    symbols: ["IHub"], kind: "import" },
@@ -1671,7 +1671,7 @@ describe("csharpAdapter", () => {
           "public class Partner { private static readonly HttpClient Http = new HttpClient(); public async System.Threading.Tasks.Task Get(string id) { await Http.GetAsync(\"https://partner.example.com/api/orders/\" + id); } }"
         ]);
         const server = "Gateway/Controllers/OrdersController.cs";
-        const symbolIndex = new Map([["GET api/orders/{id}", [{ liveDocPath: "d", sourcePath: server, anchor: "a", kind: "route" }]]]);
+        const symbolIndex = new Map([["GET api/orders/{id}", [{ sourcePath: server, anchor: "a", kind: "route" }]]]);
         const fileIndex = new Set(["Gateway/Gateway.csproj", server, "Gateway/Services/Partner.cs"]);
 
         const result = await csharpAdapter.analyze({ absolutePath: partnerPath, workspaceRoot, fileIndex, symbolIndex });
@@ -1742,7 +1742,7 @@ describe("csharpAdapter", () => {
 
       it("reads no HttpClient method's call on a name some other declaration of the file gives another type, in any form", async () => {
         const server = "Gateway/Controllers/OrdersController.cs";
-        const symbolIndex = new Map([["GET api/orders", [{ liveDocPath: "d", sourcePath: server, anchor: "a", kind: "route" }]]]);
+        const symbolIndex = new Map([["GET api/orders", [{ sourcePath: server, anchor: "a", kind: "route" }]]]);
         const locals = [
           "foreach (var client in caches) await client.GetStringAsync(\"api/orders\");",
           "var all = caches.Select(client => client.GetStringAsync(\"api/orders\")).ToArray();",
@@ -1787,7 +1787,7 @@ describe("csharpAdapter", () => {
           "}"
         ]);
         const server = "Gateway/Controllers/OrdersController.cs";
-        const route = { liveDocPath: "d", sourcePath: server, anchor: "a", kind: "route" };
+        const route = { sourcePath: server, anchor: "a", kind: "route" };
         const symbolIndex = new Map([["GET Orders", [route]], ["GET orders/{id}", [route]], ["DELETE orders/{id}", [route]], ["POST orders/{id}", [route]], ["PUT orders/{id}", [route]], ["PATCH orders/{id}", [route]]]);
 
         const result = await csharpAdapter.analyze({ absolutePath: cachePath, workspaceRoot, fileIndex: new Set(["Other/Other.csproj", "Gateway/Gateway.csproj", server, "Gateway/Services/Cache.cs"]), symbolIndex });
@@ -1958,7 +1958,7 @@ describe("csharpAdapter", () => {
       ]);
       const gateway = "Gateway/Controllers/PaymentsController.cs";
       const portal  = "Portal/Controllers/PaymentsController.cs";
-      const route   = (sourcePath: string, anchor: string) => ({ liveDocPath: "d", sourcePath, anchor, kind: "route" });
+      const route   = (sourcePath: string, anchor: string) => ({ sourcePath, anchor, kind: "route" });
       const symbolIndex = new Map([
         ["POST api/payments",            [route(portal, "symbol-post-apipayments"), route(gateway, "symbol-post-apipayments")]],
         ["GET api/payments/{paymentId}", [route(gateway, "symbol-get-apipaymentspaymentid")]],
@@ -1990,7 +1990,7 @@ describe("csharpAdapter", () => {
         "    }",
         "}"
       ]);
-      const symbolIndex = new Map([["GET api/receipts/{id}", [{ liveDocPath: "d", sourcePath: "Gateway/Controllers/PaymentsController.cs", anchor: "symbol-get-apireceiptsid", kind: "route" }]]]);
+      const symbolIndex = new Map([["GET api/receipts/{id}", [{ sourcePath: "Gateway/Controllers/PaymentsController.cs", anchor: "symbol-get-apireceiptsid", kind: "route" }]]]);
 
       const result = await csharpAdapter.analyze({ absolutePath: clientPath, workspaceRoot, fileIndex: new Set(["Portal/Services/ReceiptsClient.cs"]), symbolIndex });
 
@@ -2016,9 +2016,9 @@ describe("csharpAdapter", () => {
         "}"
       ]);
       const symbolIndex = new Map([
-        ["dbo.usp_PostPayment", [{ liveDocPath: "d", sourcePath: "Database/dbo.usp_PostPayment.sql", anchor: "symbol-dbousp_postpayment", kind: "procedure" }]],
-        ["dbo.Payment",         [{ liveDocPath: "d", sourcePath: "Database/dbo.Payment.sql",         anchor: "symbol-dbopayment",         kind: "table" }]],
-        ["PaymentsDb",          [{ liveDocPath: "d", sourcePath: "PaymentService/App.config",         anchor: "symbol-paymentsdb",         kind: "connection-string" }]]
+        ["dbo.usp_PostPayment", [{ sourcePath: "Database/dbo.usp_PostPayment.sql", anchor: "symbol-dbousp_postpayment", kind: "procedure" }]],
+        ["dbo.Payment",         [{ sourcePath: "Database/dbo.Payment.sql",         anchor: "symbol-dbopayment",         kind: "table" }]],
+        ["PaymentsDb",          [{ sourcePath: "PaymentService/App.config",         anchor: "symbol-paymentsdb",         kind: "connection-string" }]]
       ]);
 
       const result = await csharpAdapter.analyze({ absolutePath: contextPath, workspaceRoot, fileIndex: written, symbolIndex });
@@ -2045,10 +2045,10 @@ describe("csharpAdapter", () => {
         "}"
       ]);
       const symbolIndex = new Map([
-        ["CountOrders",         [{ liveDocPath: "d", sourcePath: "Database/procs.sql",   anchor: "symbol-countorders",         kind: "procedure" }]],
-        ["archive.CountOrders", [{ liveDocPath: "d", sourcePath: "Database/archive.sql", anchor: "symbol-archivecountorders",  kind: "procedure" }]],
-        ["archive.OrdersKept",  [{ liveDocPath: "d", sourcePath: "Database/archive.sql", anchor: "symbol-archiveorderskept",   kind: "table" }]],
-        ["archive.PurgeOrders", [{ liveDocPath: "d", sourcePath: "Database/archive.sql", anchor: "symbol-archivepurgeorders",  kind: "procedure" }]]
+        ["CountOrders",         [{ sourcePath: "Database/procs.sql",   anchor: "symbol-countorders",         kind: "procedure" }]],
+        ["archive.CountOrders", [{ sourcePath: "Database/archive.sql", anchor: "symbol-archivecountorders",  kind: "procedure" }]],
+        ["archive.OrdersKept",  [{ sourcePath: "Database/archive.sql", anchor: "symbol-archiveorderskept",   kind: "table" }]],
+        ["archive.PurgeOrders", [{ sourcePath: "Database/archive.sql", anchor: "symbol-archivepurgeorders",  kind: "procedure" }]]
       ]);
 
       const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
@@ -2116,7 +2116,7 @@ describe("csharpAdapter", () => {
         "  }",
         "}"
       ]);
-      const located = (name: string, kind = "table"): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: `Database/${name}.sql`, anchor: `symbol-${name.toLowerCase()}`, kind }]];
+      const located = (name: string, kind = "table"): [string, ResolvedSymbolLocation[]] => [name, [{ sourcePath: `Database/${name}.sql`, anchor: `symbol-${name.toLowerCase()}`, kind }]];
       const symbolIndex = new Map<string, ResolvedSymbolLocation[]>([
         located("dbo.Time"), located("dbo.process"), located("dbo.operations"), located("dbo.Orders"), located("dbo.Lines"), located("dbo.Archive"),
         located("dbo.Refunds"), located("dbo.Customers"), located("dbo.CountOrders", "procedure"), located("dbo.data"), located("dbo.job")
@@ -2134,7 +2134,7 @@ describe("csharpAdapter", () => {
     // The adversarial review of 2026-12-04 (the sql-naming-census record, section 10): each false line or name it made,
     // mended, as a plain case; what the rules cannot tell from the text, as known faults below.
     describe("the adversarial review of 2026-12-04", () => {
-      const located = (name: string, kind = "table"): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: `Database/${name}.sql`, anchor: `symbol-${name.toLowerCase()}`, kind }]];
+      const located = (name: string, kind = "table"): [string, ResolvedSymbolLocation[]] => [name, [{ sourcePath: `Database/${name}.sql`, anchor: `symbol-${name.toLowerCase()}`, kind }]];
       const contract = async (file: string, lines: string[], index: Map<string, ResolvedSymbolLocation[]>) => {
         await write(file, lines);
         const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: written, symbolIndex: index });
@@ -2220,7 +2220,7 @@ describe("csharpAdapter", () => {
         "  }",
         "}"
       ]);
-      const located = (name: string, file: string, kind = "procedure"): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: file, anchor: `symbol-${name.toLowerCase()}`, kind }]];
+      const located = (name: string, file: string, kind = "procedure"): [string, ResolvedSymbolLocation[]] => [name, [{ sourcePath: file, anchor: `symbol-${name.toLowerCase()}`, kind }]];
       const symbolIndex = new Map<string, ResolvedSymbolLocation[]>([
         located("GetOrder", "Database/GetOrder.sql"), located("ShipOrder", "Database/ShipOrder.sql"), located("RawOrder", "Database/RawOrder.sql"),
         located("TextOnly", "Database/TextOnly.sql"), located("Built", "Database/Built.sql"),
@@ -2242,7 +2242,7 @@ describe("csharpAdapter", () => {
     // A name several scripts create, where a SQL Server database project lists one of them (the eighth milestone of the
     // sql-database-bounds record, 2026-12-04): the ways it must not be joined, each written before the rule.
     describe("a name several scripts create, where a database project lists some of them", () => {
-      const procedure = (name: string, file: string): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: file, anchor: `symbol-${name.toLowerCase()}`, kind: "procedure" }]];
+      const procedure = (name: string, file: string): [string, ResolvedSymbolLocation[]] => [name, [{ sourcePath: file, anchor: `symbol-${name.toLowerCase()}`, kind: "procedure" }]];
       const caller = (name: string): string[] => [
         "using System.Data;",
         "using System.Data.SqlClient;",
@@ -2360,7 +2360,7 @@ describe("csharpAdapter", () => {
           "  }",
           "}"
         ]);
-        const table = (file: string): ResolvedSymbolLocation => ({ liveDocPath: "d", sourcePath: file, anchor: "symbol-send", kind: "table" });
+        const table = (file: string): ResolvedSymbolLocation => ({ sourcePath: file, anchor: "symbol-send", kind: "table" });
         const symbolIndex = new Map([["Send", [table("Db/Tables/Send.sql"), table("Migrator/DbScripts/2020-10-06_00_Send.sql")]]]);
 
         const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
@@ -2376,7 +2376,7 @@ describe("csharpAdapter", () => {
     // string of SQL, a constant the same class declares is read with its value. Each case names a table, so that no
     // by-name line can stand in for the reading; the estate's shape names a procedure no scan of its own holds.
     describe("inside a string of SQL, a constant the same class declares is read with its value", () => {
-      const tables = new Map<string, ResolvedSymbolLocation[]>([["Ledger", [{ liveDocPath: "d", sourcePath: "Database/dbo.Ledger.sql", anchor: "symbol-ledger", kind: "table" }]]]);
+      const tables = new Map<string, ResolvedSymbolLocation[]>([["Ledger", [{ sourcePath: "Database/dbo.Ledger.sql", anchor: "symbol-ledger", kind: "table" }]]]);
       const lines = async (file: string, index: Map<string, ResolvedSymbolLocation[]> = tables) => (await analyze(file, index)).dependencies.map((entry) => entry.specifier);
       const own = (body: string[]) => ["namespace Shop {", "  class Books {", "    const string Table = \"Ledger\";", ...body, "  }", "}"];
 
@@ -2435,7 +2435,7 @@ describe("csharpAdapter", () => {
 
     describe("a constant folded into a string of SQL, where the compiler reads another name", () => {
       const decoy = new Map([
-        ["DecoyTable", [{ liveDocPath: "d", sourcePath: "Database/dbo.DecoyTable.sql", anchor: "symbol-decoytable", kind: "table" }]]
+        ["DecoyTable", [{ sourcePath: "Database/dbo.DecoyTable.sql", anchor: "symbol-decoytable", kind: "table" }]]
       ]);
       const joined = async (file: string) => (await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: written, symbolIndex: decoy }))?.dependencies.map((entry) => entry.specifier);
 

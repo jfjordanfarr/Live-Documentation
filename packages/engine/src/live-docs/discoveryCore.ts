@@ -195,23 +195,21 @@ interface GeneratedOutputs {
 }
 
 /**
- * The generated output folders (`<docsRoot>/<baseLayer>`, `<docsRoot>/history`, `<docsRoot>/cache`) and generated files
- * (`<docsRoot>/scan.fpk`, `<docsRoot>/index.json`) inside the workspace, excluding only generated outputs so
- * hand-authored Markdown files in sibling subfolders under `<docsRoot>` are discovered as first-class documents.
+ * The derived output folders (`<docsRoot>/history`, `<docsRoot>/cache`) and scan file (`<docsRoot>/scan.fpk`)
+ * inside the workspace, excluding only derived outputs so tracked files anywhere else — including historical
+ * committed artifacts under `<docsRoot>` during history replay — remain visible.
  */
 function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConfig): GeneratedOutputs {
   const docsRoot = docsRootWithin(workspaceRoot, config);
   if (docsRoot === undefined) {
     return { folders: [], files: [] };
   }
-  const baseLayer = normalizeWorkspacePath(path.join(docsRoot, config.baseLayer));
   const historyDir = normalizeWorkspacePath(path.join(docsRoot, "history"));
   const cacheDir = normalizeWorkspacePath(path.join(docsRoot, "cache"));
-  const indexFile = normalizeWorkspacePath(path.join(docsRoot, "index.json"));
   const scanFile = normalizeWorkspacePath(path.join(docsRoot, STORED_FORM_FILENAME));
   return {
-    folders: [...new Set([baseLayer, historyDir, cacheDir])],
-    files: [scanFile, indexFile]
+    folders: [historyDir, cacheDir],
+    files: [scanFile]
   };
 }
 
@@ -222,9 +220,9 @@ function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConf
  *
  * - `.git` at any depth: the repository's own store.
  * - `node_modules` at any depth: installed packages, not the project's source.
- * - Generated Live Documentation outputs inside the configured docs root: the base layer
- *   (`<root>/<baseLayer>`), the history store (`<root>/history`), and the derived graph index
- *   (`<root>/index.json`). Sibling hand-authored documentation under `<root>` is discovered normally.
+ * - Derived Live Documentation outputs inside the configured docs root: the stored scan
+ *   (`<root>/scan.fpk`), the extraction cache (`<root>/cache`), and the history store
+ *   (`<root>/history`). Any tracked files elsewhere under `<root>` are discovered normally.
  * - Lock files, by name: {@link LOCK_FILE_NAMES}.
  * - Non-Markdown prose documents ({@link isNonMarkdownDocument}): `.rst`, `.adoc`, `.asciidoc`, and
  *   conventional plain-text documents (`LICENSE`, `COPYING`, `NOTICE`, `CHANGELOG`, `AUTHORS`,
@@ -232,7 +230,7 @@ function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConf
  *   first-class `document` files.
  *
  * @param relativePath - Workspace-relative path with forward slashes.
- * @param outputs - Generated output folders and files inside the configured docs root.
+ * @param outputs - Derived output folders and files inside the configured docs root.
  */
 function isNeverDocumented(relativePath: string, outputs: GeneratedOutputs): boolean {
   const segments = relativePath.split("/");
@@ -252,7 +250,7 @@ function isNeverDocumented(relativePath: string, outputs: GeneratedOutputs): boo
  * `undefined` when it is not a folder within the workspace: the workspace
  * itself, or somewhere outside it.
  */
-export function docsRootWithin(workspaceRoot: string, config: LiveDocumentationConfig): string | undefined {
+export function docsRootWithin(workspaceRoot: string, config: Pick<LiveDocumentationConfig, "root">): string | undefined {
   const relative = normalizeWorkspacePath(path.relative(workspaceRoot, path.resolve(workspaceRoot, config.root)));
   if (relative === "" || relative === ".." || relative.startsWith("../") || path.isAbsolute(relative)) {
     return undefined;
@@ -558,15 +556,11 @@ export interface WorkspaceIndexes {
  *
  * @param options.targetFiles - Absolute paths to all files being processed.
  * @param options.workspaceRoot - Absolute path to the workspace root.
- * @param options.liveDocsRoot - Workspace-relative path to the Live Docs root (e.g., ".live-documentation/source").
- * @param options.docExtension - File extension for Live Docs (e.g., ".md").
  * @param options.fileIndex - The workspace file index, for the adapters that resolve string references.
  */
 export async function buildWorkspaceIndexes(options: {
   targetFiles: string[];
   workspaceRoot: string;
-  liveDocsRoot: string;
-  docExtension: string;
   fileIndex?: WorkspaceFileIndex;
   /** Called after each file, with the file just indexed. */
   onProgress?: (done: number, total: number, absolutePath?: string) => void;
@@ -593,11 +587,6 @@ export async function buildWorkspaceIndexes(options: {
   for (const absolutePath of options.targetFiles) {
     const sourcePath = normalizeWorkspacePath(
       path.relative(options.workspaceRoot, absolutePath)
-    );
-
-    // Compute the Live Doc path for this source file
-    const liveDocPath = normalizeWorkspacePath(
-      path.join(options.liveDocsRoot, `${sourcePath}${options.docExtension}`)
     );
 
     // Try to extract symbols from the file
@@ -667,7 +656,6 @@ export async function buildWorkspaceIndexes(options: {
       const symbol = heading.symbol;
       const provider = symbol.isReExport ? exportDependencies.find(dependency => dependency.symbols.includes(symbol.name)) : undefined;
       const location: ResolvedSymbolLocation = {
-        liveDocPath,
         sourcePath,
         anchor: heading.slug,
         kind: symbol.kind,
@@ -692,13 +680,13 @@ export async function buildWorkspaceIndexes(options: {
       // A name the symbol answers to outside its language, by its own kind, anchored on the symbol: a call matched to a
       // route lands on the action that answers it, a proxy joined to a contract on the interface that declares it.
       const bound = (binding: { name: string; kind: string }, role: "opening" | "contract"): ResolvedSymbolLocation =>
-        ({ liveDocPath, sourcePath, anchor: heading.slug, kind: binding.kind, binding: role, ...(symbol.location ? { line: symbol.location.line } : {}) });
+        ({ sourcePath, anchor: heading.slug, kind: binding.kind, binding: role, ...(symbol.location ? { line: symbol.location.line } : {}) });
       for (const opening of symbol.openings ?? []) register(opening.name, bound(opening, "opening"));
       for (const contract of symbol.contracts ?? []) register(contract.name, bound(contract, "contract"));
     }
     // Anchored as the doc's `Re-Exported Symbol Anchors` section anchors them, two that one anchor would name told apart.
     for (const { entry, slug } of anchorReExports(reExports, headings)) {
-      register(entry.name, { liveDocPath, sourcePath, anchor: slug, kind: entry.kind, isReExport: true,
+      register(entry.name, { sourcePath, anchor: slug, kind: entry.kind, isReExport: true,
         ...(entry.sourceModulePath ? { reExport: { sourcePath: entry.sourceModulePath, exportedName: entry.name } } : {}) });
     }
 

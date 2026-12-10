@@ -255,10 +255,14 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
   const extensions = shape.byExtension.map(entry => `${escapeHtml(entry.name || "no extension")} ${entry.count.toLocaleString()}`).join(", ");
   // What was left out stands together, the files first and the connections to them after: a person reads how much was
   // left out, then what of the kept code reaches it (root, 2026-12-03; History stood between them until then).
+  const scanPath = shape.root ? `${shape.root}/scan.fpk` : "scan.fpk";
+  const scanRow = scannedInPage
+    ? ""
+    : `<div class="sources-row" data-row="scan"><span class="sources-row-label">Scan</span><span class="sources-row-value">${escapeHtml(scanPath)}</span></div>`;
   return `
     <section class="sources-panel" data-section="bundle">
       <h2><span class="sources-title">This bundle</span></h2>
-      <div class="sources-row" data-row="docs"><span class="sources-row-label">Docs</span><span class="sources-row-value">${escapeHtml(`${shape.root}/${shape.baseLayer}`)}</span></div>
+      ${scanRow}
       <div class="sources-row" data-row="scope"><span class="sources-row-label">Counts</span><span class="sources-row-value">${SCOPE_WORDS}</span></div>
       <div class="sources-row" data-row="files"><span class="sources-row-label">Files</span><span class="sources-row-value">${shape.files.toLocaleString()}: ${escapeHtml(archetypes)}</span></div>
       <div class="sources-row" data-row="references"><span class="sources-row-label">References between files</span><span class="sources-row-value">${shape.references.toLocaleString()}</span></div>

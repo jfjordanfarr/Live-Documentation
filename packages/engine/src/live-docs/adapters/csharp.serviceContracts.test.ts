@@ -64,9 +64,9 @@ describe("csharpAdapter: SOAP service contracts", () => {
       if (!file.endsWith(".cs")) continue;
       for (const symbol of (await analyze(file)).symbols) {
         const anchor = `symbol-${symbol.name}`;
-        add(symbol.name, { liveDocPath: `${file}.md`, sourcePath: file, anchor, kind: symbol.kind });
-        for (const o of symbol.openings ?? []) add(o.name, { liveDocPath: `${file}.md`, sourcePath: file, anchor, kind: o.kind, binding: "opening" });
-        for (const c of symbol.contracts ?? []) add(c.name, { liveDocPath: `${file}.md`, sourcePath: file, anchor, kind: c.kind, binding: "contract" });
+        add(symbol.name, { sourcePath: file, anchor, kind: symbol.kind });
+        for (const o of symbol.openings ?? []) add(o.name, { sourcePath: file, anchor, kind: o.kind, binding: "opening" });
+        for (const c of symbol.contracts ?? []) add(c.name, { sourcePath: file, anchor, kind: c.kind, binding: "contract" });
       }
     }
     return index;

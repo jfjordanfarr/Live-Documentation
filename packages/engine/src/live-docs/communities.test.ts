@@ -360,8 +360,6 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
     // Build a synthetic LiveDocGraph with 3 connected verticals in the main component + 1 secondary island + 1 lone file.
     const makeFile = (codePath: string, targets: string[]): GraphFile => ({
       codePath,
-      docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
-      layer: 4,
       archetype: "implementation",
       entries: [],
       authored: "",
@@ -393,9 +391,7 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
     const filesTable = graphFilesByPath();
     for (const file of filesList) filesTable[file.codePath] = file;
     const graph: LiveDocGraph = {
-      root: ".mdmd",
-      baseLayer: "layer-4",
-      extension: ".mdmd.md",
+      root: ".live-documentation",
       files: filesTable
     };
 
@@ -480,8 +476,6 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
   it("ignores document-archetype files and edges when partitioning code communities so a README never glues unrelated code groups into the main component", () => {
     const makeFile = (codePath: string, targets: string[], archetype = "implementation"): GraphFile => ({
       codePath,
-      docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
-      layer: 4,
       archetype,
       entries: [],
       authored: "",
@@ -512,9 +506,7 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
     filesTable["docs/guide.md"] = makeFile("docs/guide.md", [...alpha, ...beta, "scripts/helper.test.ts", "README.md"], "document");
 
     const graph: LiveDocGraph = {
-      root: ".mdmd",
-      baseLayer: "layer-4",
-      extension: ".mdmd.md",
+      root: ".live-documentation",
       files: filesTable
     };
 
@@ -536,8 +528,6 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
   it("partitions a docs-only graph over its document cross-links when no code-to-code edges exist", () => {
     const makeDoc = (codePath: string, targets: string[]): GraphFile => ({
       codePath,
-      docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
-      layer: 4,
       archetype: "document",
       entries: [],
       authored: "",
@@ -560,9 +550,7 @@ describe("deterministic Leiden emergent communities (packages/engine)", () => {
     }
 
     const summary = graphCommunities({
-      root: ".mdmd",
-      baseLayer: "layer-4",
-      extension: ".mdmd.md",
+      root: ".live-documentation",
       files: filesTable
     });
     expect(summary.mainComponent.partitioned).toBe(true);

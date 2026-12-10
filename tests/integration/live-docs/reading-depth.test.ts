@@ -32,7 +32,7 @@ import { buildRepository, git } from "./scripted-repository";
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsconfigPath = path.join(repoRoot, "tsconfig.base.json");
 const worker = path.join(repoRoot, "packages", "generator", "src", "history", "summarizeChange.ts");
-const CONFIG = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+const CONFIG = { root: ".mdmd" };
 
 // A private, short temporary folder for the repositories, the trees and tsx's socket, shared with no other run.
 const privateTemporary = fs.mkdtempSync(path.join(os.tmpdir(), "rd-"));

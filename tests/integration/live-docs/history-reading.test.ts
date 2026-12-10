@@ -1,10 +1,10 @@
 /**
  * The history command over a repository that holds what this repository's own history never did (the independent
  * review of 2026-11-19): a folder the configuration excludes that included code imports, re-exports and takes an asset
- * from; documents the bundle excludes; and symbolic links to a document, to code and to a linked document. Its mirror
- * is generated in a checkout and committed, so that the check at the head holds the history's last step to it, and its
- * summaries and sequence are held to what each must say: every linked document in a summary, the bundle's exclusions
- * applied in the sequence, and an edit of them changing the sequence without a new summary.
+ * from; documents the bundle excludes; and symbolic links to a document, to code and to a linked document. Its scan
+ * (`<root>/scan.fpk`) is generated in the checkout, so that the check at the head holds the history's last step to it,
+ * and its summaries and sequence are held to what each must say: every linked document in a summary, the bundle's
+ * exclusions applied in the sequence, and an edit of them changing the sequence without a new summary.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -13,18 +13,14 @@ import * as path from "node:path";
 import * as zlib from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { docPathOf, readScan } from "@live-documentation/stored-form";
+import { comparePaths, readScan, writeScan } from "@live-documentation/stored-form";
 
-import { normalizeLiveDocumentationConfig, type LiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
-import { parseLiveDoc } from "../../../packages/engine/src/live-docs/document";
-import { deriveLiveDocGraph, type LiveDocGraph } from "../../../packages/engine/src/live-docs/graph";
+import { normalizeLiveDocumentationConfig, storedFormPath, type LiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import type { HistorySequence } from "../../../packages/engine/src/live-docs/history/format";
-import { writeStoredTree } from "../../../packages/engine/src/live-docs/history/git";
 import { momentAt, seek } from "../../../packages/engine/src/live-docs/history/sequence";
 import type { CommitSummary } from "../../../packages/engine/src/live-docs/history/summary";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
-import { committedLiveDocGraph } from "../../../packages/generator/src/history/headCheck";
-import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
+import { workspaceScanGraph } from "../../../packages/generator/src/history/headCheck";
 import { FIXTURE_GIT_ENV } from "./scripted-repository";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
@@ -38,8 +34,6 @@ const childTempEnv: NodeJS.ProcessEnv = { ...process.env, TMPDIR: privateTempora
 
 const CONFIG = {
   root: ".mdmd",
-  baseLayer: "layer-4",
-  extension: ".mdmd.md",
   exclude: ["generated/**", "assets/**", "archive/**"],
   bundleExclude: ["archive/*.record.md", "notes/plan.md"]
 };
@@ -81,40 +75,14 @@ function lastLinks(): string[] {
   return [...seek(read, read.steps.length).docLinks].map((key) => key.replace("\u0000", " -> ")).sort();
 }
 
-/** Exports a pre-cutover Markdown mirror from `generateLiveDocs`'s in-memory stored form for committed-mirror history tests. */
-async function exportCommittedMirror(workspaceRoot: string, config: LiveDocumentationConfig): Promise<void> {
-  const generated = await generateLiveDocs({
+/** Generates `<root>/scan.fpk` in a workspace for `--check-head` tests. */
+async function generateScan(workspaceRoot: string, config: LiveDocumentationConfig): Promise<void> {
+  await generateLiveDocs({
     workspaceRoot,
     config,
-    storedFormPath: false,
     cache: false,
     logger: { info: () => undefined, warn: () => undefined, error: () => undefined }
   });
-  const decoded = await readScan(generated.storedFormBytes);
-  if (!decoded.ok) throw new Error(decoded.reason);
-  for (const file of decoded.value.files) {
-    const target = path.join(workspaceRoot, docPathOf(decoded.value.head.location, file.codePath));
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, renderStoredFileMarkdown(file, decoded.value.head.location), "utf8");
-  }
-}
-
-/** Reads committed Markdown docs written out under `tree/<root>/<baseLayer>` directly through `parseLiveDoc` + `deriveLiveDocGraph`. */
-function readExportedMirrorOnDisk(tree: string, config: LiveDocumentationConfig): LiveDocGraph {
-  const baseDir = path.join(tree, config.root, config.baseLayer);
-  const parsed: Array<{ docPath: string; doc: ReturnType<typeof parseLiveDoc> }> = [];
-  const walk = (dir: string): void => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(config.extension)) {
-        const docPath = path.relative(tree, full).split(path.sep).join("/");
-        parsed.push({ docPath, doc: parseLiveDoc(fs.readFileSync(full, "utf8")) });
-      }
-    }
-  };
-  walk(baseDir);
-  return deriveLiveDocGraph(parsed, config);
 }
 
 beforeAll(async () => {
@@ -123,7 +91,11 @@ beforeAll(async () => {
   git(["init", "--quiet", "-b", "main"]);
   write(".live-docs.config.json", `${JSON.stringify(CONFIG, null, 2)}\n`);
   write("src/index.ts", 'export * from "../generated/api";\nimport { thing } from "../generated/types";\nimport logo from "../assets/logo.png";\n\n/** The thing and the logo. */\nexport const both = [thing, logo];\n');
-  write("src/a.ts", "/** A. */\nexport const a = 1;\n");
+  // The top-level description of `src/a.ts` links a linked document, a document the bundle excludes and one it keeps.
+  write(
+    "src/a.ts",
+    `/**\n * A — see [the alias](../docs/alias.md), [the guide](../docs/guide.md), [the layer-1 guide](../.mdmd/layer-1/guide.md), [the day](../archive/day.record.md) and [what is kept](../archive/kept.md).\n */\n\n/** A. */\nexport const a = 1;\n`
+  );
   write("src/b.ts", "/** B. */\nexport const b = 2;\n");
   write("generated/api.ts", "/** The API. */\nexport interface Api {\n  name: string;\n}\n\n/** The API's value. */\nexport const api = 1;\n");
   write("generated/types.ts", "/** A thing. */\nexport const thing = 2;\n");
@@ -140,15 +112,11 @@ beforeAll(async () => {
   link(".mdmd/layer-1/guide.md", "../../notes/x/guide.md");
   // A document the bundle excludes that cites a file: the cache keeps the citation, the sequence leaves it out.
   write("notes/plan.md", "# Plan\n\nSee [a](../src/a.ts).\n");
-  const config = normalizeLiveDocumentationConfig(CONFIG);
-  await exportCommittedMirror(repository, config);
-  // The authored words of `src/a.ts` link a linked document, a document the bundle excludes and one it keeps.
-  const doc = path.join(repository, ".mdmd", "layer-4", "src", "a.ts.mdmd.md");
-  const text = fs.readFileSync(doc, "utf8");
-  fs.writeFileSync(doc, text.replace("### Notes\n", "### Notes\n- See [the alias](../../../docs/alias.md), [the guide](../../../docs/guide.md), [the layer-1 guide](../../layer-1/guide.md), [the day](../../../archive/day.record.md) and [what is kept](../../../archive/kept.md).\n"), "utf8");
   git(["add", "--all"]);
   git(["commit", "--quiet", "-m", "A repository with an excluded folder, documents the bundle excludes and links"]);
   commit = git(["rev-parse", "HEAD"]);
+  const config = normalizeLiveDocumentationConfig(CONFIG);
+  await generateScan(repository, config);
 }, 300_000);
 
 afterAll(() => {
@@ -156,7 +124,7 @@ afterAll(() => {
 });
 
 describe("the history over excluded code, documents the bundle excludes and symbolic links", () => {
-  it("holds its last step to the Live Docs committed at the head", () => {
+  it("holds its last step to the scan standing at the head", () => {
     const run = history(["--check-head", "--keep-index"]);
     expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stderr).toMatch(/the last step's \d+ files/u);
@@ -237,7 +205,7 @@ describe("the history over a document whose name holds parentheses", () => {
     const here = path.join(privateTemporary, "parentheses");
     fs.mkdirSync(path.join(here, "src"), { recursive: true });
     fs.mkdirSync(path.join(here, "notes"), { recursive: true });
-    fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md", bundleExclude: ["notes/**"] })}\n`);
+    fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify({ root: ".mdmd", bundleExclude: ["notes/**"] })}\n`);
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     fs.writeFileSync(path.join(here, "notes", "plan (draft).md"), "# Plan\n\nSee [a](../src/a.ts).\n");
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A document with parentheses in its name"]]) {
@@ -258,16 +226,16 @@ describe("the history over a document whose name holds parentheses", () => {
 describe("the history over a citing document whose name holds # or a percent-escape", () => {
   async function checkedHistory(name: string): Promise<number | null> {
     const here = fs.mkdtempSync(path.join(privateTemporary, "citing-"));
-    const config = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+    const config = { root: ".mdmd" };
     fs.mkdirSync(path.join(here, "src"), { recursive: true });
     fs.mkdirSync(path.join(here, "docs"), { recursive: true });
     fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify(config)}\n`);
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     fs.writeFileSync(path.join(here, "docs", name), "# A note\n\nSee [a](../src/a.ts).\n");
-    await exportCommittedMirror(here, normalizeLiveDocumentationConfig(config));
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A citing document with an awkward name"]]) {
       execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV });
     }
+    await generateScan(here, normalizeLiveDocumentationConfig(config));
     return spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", "--check-head"], { encoding: "utf8", env: childTempEnv }).status;
   }
 
@@ -280,85 +248,76 @@ describe("the history over a citing document whose name holds # or a percent-esc
   }, 300_000);
 });
 
-/** A repository of its own, its mirror generated in a checkout and committed: its top level, its configuration and a quiet logger. */
-async function mirrored(name: string, files: Record<string, string>): Promise<{ here: string; config: ReturnType<typeof normalizeLiveDocumentationConfig>; run: (args: string[]) => string }> {
+/** A repository of its own with its configuration and initial source files written. */
+function makeRepo(name: string, files: Record<string, string>): { here: string; config: ReturnType<typeof normalizeLiveDocumentationConfig>; run: (args: string[]) => string } {
   const here = fs.mkdtempSync(path.join(privateTemporary, `${name}-`));
-  const config = normalizeLiveDocumentationConfig({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
-  fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify({ root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" })}\n`);
+  const config = normalizeLiveDocumentationConfig({ root: ".mdmd" });
+  fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify({ root: ".mdmd" })}\n`);
   for (const [file, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(here, file)), { recursive: true });
     fs.writeFileSync(path.join(here, file), text);
   }
-  await exportCommittedMirror(here, config);
   const run = (args: string[]): string => execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV, encoding: "utf8" }).trim();
   run(["init", "--quiet", "-b", "main"]);
   return { here, config, run };
 }
 
 /**
- * The check at the head reads the committed docs from git's object store, following a doc that is a symbolic link
- * through the commit's own listing as the tree writer does (the independent review of 2026-11-20, finding 2): the first
- * form of that reader knew the targets of the links among the docs alone, so that a doc reached through a link outside
- * the base layer, or through a folder that is a link, read as a link to nothing and the check failed falsely.
+ * The check at the head reads `<root>/scan.fpk` afresh via `workspaceScanGraph`: returning `undefined` when no scan
+ * stands there, returning the canonical graph when it does, and throwing loudly when the scan file is corrupt.
  */
-describe("the committed docs read from the object store, through symbolic links", () => {
-  it("reads a doc that is a link to a link outside the base layer, and one reached through a folder that is a link, as the tree writer writes them", async () => {
-    const { here, config, run } = await mirrored("linked-docs", { "src/a.ts": "/** A. */\nexport const a = 1;\n", "src/b.ts": "/** B. */\nexport const b = 2;\n" });
-    const docs = path.join(here, ".mdmd", "layer-4", "src");
-    // a's doc: a link to `shared/a.ts.mdmd.md`, itself a link to the file in `real/`.
-    fs.mkdirSync(path.join(here, "real"));
-    fs.renameSync(path.join(docs, "a.ts.mdmd.md"), path.join(here, "real", "a.ts.mdmd.md"));
-    fs.mkdirSync(path.join(here, "shared"));
-    fs.symlinkSync("../real/a.ts.mdmd.md", path.join(here, "shared", "a.ts.mdmd.md"));
-    fs.symlinkSync("../../../shared/a.ts.mdmd.md", path.join(docs, "a.ts.mdmd.md"));
-    // b's doc: a link through `store`, a folder that is a link to `store-real`.
-    fs.mkdirSync(path.join(here, "store-real", "docs"), { recursive: true });
-    fs.renameSync(path.join(docs, "b.ts.mdmd.md"), path.join(here, "store-real", "docs", "b.ts.mdmd.md"));
-    fs.symlinkSync("store-real", path.join(here, "store"));
-    fs.symlinkSync("../../../store/docs/b.ts.mdmd.md", path.join(docs, "b.ts.mdmd.md"));
-    run(["add", "--all"]);
-    run(["commit", "--quiet", "-m", "Docs that are links through links and through a folder that is a link"]);
-    const commit = run(["rev-parse", "HEAD"]);
+describe("the workspace scan read for the check at the head", () => {
+  it("returns undefined when absent, reads the scan graph when present, and fails loudly when corrupt", async () => {
+    const { here, config } = makeRepo("scan-read", { "src/a.ts": "/** A. */\nexport const a = 1;\n", "src/b.ts": "/** B. */\nexport const b = 2;\n" });
+    expect(await workspaceScanGraph(here, config)).toBeUndefined();
 
-    const committed = await committedLiveDocGraph(here, commit, config);
-    // The oracle: the commit's tree as the history's tree writer writes it, read from the disk by the doc reader.
-    const tree = fs.mkdtempSync(path.join(privateTemporary, "linked-tree-"));
-    // The folder that is a link is not written as one, and what is read through it is written as a copy.
-    expect((await writeStoredTree(path.join(here, ".git"), commit, tree)).map((entry) => entry.path)).toEqual(["store"]);
-    const onDisk = readExportedMirrorOnDisk(tree, config);
-    expect(Object.keys(committed.files)).toEqual(expect.arrayContaining(["src/a.ts", "src/b.ts"]));
-    expect(Object.keys(committed.files).sort()).toEqual(Object.keys(onDisk.files).sort());
-    for (const file of ["src/a.ts", "src/b.ts"]) expect(committed.files[file], file).toEqual(onDisk.files[file]);
+    await generateScan(here, config);
+    const graph = await workspaceScanGraph(here, config);
+    expect(graph).toBeDefined();
+    expect(Object.keys(graph!.files)).toEqual(expect.arrayContaining(["src/a.ts", "src/b.ts"]));
+
+    fs.writeFileSync(storedFormPath(here, config), "not a valid fpk binary", "utf8");
+    await expect(workspaceScanGraph(here, config)).rejects.toThrow();
   }, 120_000);
 });
 
 /**
- * A committed doc whose file the head's tree cannot hold under its own name (the independent review of 2026-11-20,
+ * A scan entry whose file the head's tree cannot hold under its own name (the independent review of 2026-11-20,
  * finding 4): here a name that is not UTF-8, which the tree writer leaves out on every disk, standing for the names
- * Windows reserves and the names a folding disk takes for one, which this disk holds. The check at the head reads the
- * committed docs from git's object store, where the name stands, and must not compare what the history never read.
+ * Windows reserves and the names a folding disk takes for one, which this disk holds. The check at the head reads
+ * `<root>/scan.fpk` and must pass over what the history never read.
  */
-describe("the check at the head over a doc whose file the head's tree left out", () => {
+describe("the check at the head over a scan entry whose file the head's tree left out", () => {
   it("passes, naming the file it did not compare and why", async () => {
-    const { here, run } = await mirrored("left-out", { "src/a.ts": "/** A. */\nexport const a = 1;\n", "src/cafe.ts": "/** A cafe. */\nexport const cafe = 2;\n" });
-    // The file and its doc renamed to a name holding é as Latin-1 writes it, a byte that is not UTF-8. The doc carries
-    // the code path a generator writes for that name: the byte read as U+FFFD, as node gives such a name and as the
-    // history's tree writer names the entry it leaves out, so that the file is passed over by its code path.
-    const doc = path.join(here, ".mdmd", "layer-4", "src", "cafe.ts.mdmd.md");
-    // Stage the Latin-1 (0xe9) non-UTF-8 paths directly into git's index so NTFS (UTF-16 filenames only) builds the exact same commit.
-    const docBytes = fs.readFileSync(doc, "utf8").replaceAll("cafe.ts", "caf\uFFFD.ts");
-    const srcBytes = fs.readFileSync(path.join(here, "src", "cafe.ts"));
-    fs.rmSync(path.join(here, "src", "cafe.ts"));
-    fs.rmSync(doc);
+    const { here, config, run } = makeRepo("left-out", { "src/a.ts": "/** A. */\nexport const a = 1;\n" });
     run(["add", "--all"]);
     const hashBlob = (content: string | Buffer): string =>
       execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: here, env: FIXTURE_GIT_ENV, input: content, encoding: "utf8" }).trim();
+    // Stage the Latin-1 (0xe9) non-UTF-8 path directly into git's index so NTFS (UTF-16 filenames only) builds the exact same commit.
     execFileSync("git", ["update-index", "--index-info"], {
       cwd: here,
       env: FIXTURE_GIT_ENV,
-      input: `100644 ${hashBlob(srcBytes)}\t"src/caf\\351.ts"\n100644 ${hashBlob(docBytes)}\t".mdmd/layer-4/src/caf\\351.ts.mdmd.md"\n`
+      input: `100644 ${hashBlob("/** A cafe. */\nexport const cafe = 2;\n")}\t"src/caf\\351.ts"\n`
     });
-    run(["commit", "--quiet", "-m", "A file whose name is not UTF-8, and its doc"]);
+    run(["commit", "--quiet", "-m", "A file whose name is not UTF-8"]);
+
+    // Generate the workspace scan and append the U+FFFD-mapped non-UTF-8 file entry that a native scan on Linux would hold.
+    await generateScan(here, config);
+    const fpkPath = storedFormPath(here, config);
+    const raw = fs.readFileSync(fpkPath);
+    const decoded = await readScan(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
+    if (!decoded.ok) throw new Error(decoded.reason);
+    const withNonUtf8 = {
+      head: decoded.value.head,
+      files: [
+        ...decoded.value.files,
+        { codePath: "src/caf\uFFFD.ts", archetype: "implementation", entries: [], authored: "### Purpose\nA cafe.", symbols: [], dependencies: [] }
+      ].sort((a, b) => comparePaths(a.codePath, b.codePath))
+    };
+    const encoded = await writeScan(withNonUtf8);
+    if (!encoded.ok) throw new Error(encoded.reason);
+    fs.writeFileSync(fpkPath, encoded.value);
+
     const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", "--check-head"], { encoding: "utf8", env: childTempEnv });
     expect(result.status, result.stderr).toBe(0);
     expect(result.stderr).toContain("its name is not valid UTF-8");
@@ -382,12 +341,13 @@ describe("the history over a file the generator could not map", () => {
     spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1", ...args], { encoding: "utf8", env: childTempEnv });
 
   beforeAll(async () => {
-    const made = await mirrored("unmapped", { "src/a.ts": "/** A. */\nexport const a = 1;\n", "src/table.ts": "/** A table. */\nexport const oldTable = [1];\n" });
+    const made = makeRepo("unmapped", { "src/a.ts": "/** A. */\nexport const a = 1;\n", "src/table.ts": "/** A table. */\nexport const oldTable = [1];\n" });
     here = made.here;
     made.run(["add", "--all"]);
-    made.run(["commit", "--quiet", "-m", "A table and its doc"]);
-    // The table nested beyond what any process reads, its doc of the last commit standing, as a person's workspace keeps
-    // the doc of a file its generator could not map.
+    made.run(["commit", "--quiet", "-m", "A table"]);
+    // Generate `<root>/scan.fpk` while `src/table.ts` still maps cleanly, so the scan retains an entry for it.
+    await generateScan(here, made.config);
+    // The table nested beyond what any process reads; the workspace scan still holds the earlier entry for it.
     fs.writeFileSync(path.join(here, "src", "table.ts"), `export const newTable = ${"[".repeat(2000)}1${"]".repeat(2000)};\n`);
     made.run(["add", "--all"]);
     made.run(["commit", "--quiet", "-m", "A table nested too deep to read"]);
@@ -425,7 +385,7 @@ describe("the history over a repository whose configuration is saved as UTF-16 w
   it("reads the configuration and finishes", () => {
     const here = fs.mkdtempSync(path.join(privateTemporary, "utf16-"));
     fs.mkdirSync(path.join(here, "src"), { recursive: true });
-    const text = `${JSON.stringify({ root: "docs-root", baseLayer: "files", extension: ".md" }, null, 2)}\r\n`;
+    const text = `${JSON.stringify({ root: "docs-root" }, null, 2)}\r\n`;
     fs.writeFileSync(path.join(here, ".live-docs.config.json"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]));
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A configuration saved as UTF-16"]]) {

@@ -24,10 +24,10 @@ export interface ReaderLinkContext {
   bundledMarkdown?: Readonly<Record<string, string>>;
 }
 
-/** Resolve against the document's real path; neither the docs root nor its extension is special. */
-function resolveDocLink(relativePath: string, fromDocPath: string): string | null {
-  if (!relativePath) return fromDocPath;
-  const parts = relativePath.startsWith("/") ? [] : fromDocPath.split("/").slice(0, -1);
+/** Resolve a relative link against the referencing file's workspace path. */
+function resolveRelativePath(relativePath: string, fromPath: string): string | null {
+  if (!relativePath) return fromPath;
+  const parts = relativePath.startsWith("/") ? [] : fromPath.split("/").slice(0, -1);
   for (const part of relativePath.split("/")) {
     if (!part || part === ".") continue;
     if (part === "..") {
@@ -36,6 +36,51 @@ function resolveDocLink(relativePath: string, fromDocPath: string): string | nul
     } else parts.push(part);
   }
   return parts.join("/");
+}
+
+/** Resolve a canonical workspace-relative target path (plus optional symbol slug/fragment) to a bundled file, directory, or document. */
+export function resolveCanonicalTarget(
+  path: string,
+  fragment: string | undefined,
+  context: ReaderLinkContext,
+  visited?: Set<string>
+): InspectionTarget | null {
+  const direct = context.nodesById.get(path);
+  if (direct && direct.archetype !== "related-doc") {
+    return fileInspection(direct, fragment, context, visited);
+  }
+  for (const node of context.nodesById.values()) {
+    if (node.archetype === "related-doc") continue;
+    if (node.codePath === path || node.id === path) {
+      return fileInspection(node, fragment, context, visited);
+    }
+  }
+  if (context.bundledMarkdown && Object.hasOwn(context.bundledMarkdown, path)) {
+    return { kind: "bundled-doc", path, ...(fragment ? { fragment } : {}) };
+  }
+  const directory = path.replace(/\/+$/u, "");
+  const prefix = directory ? `${directory}/` : "";
+  if ([...context.nodesById.keys()].some(id => filePathOf(id).startsWith(prefix))) return { kind: "directory", directory };
+  return null;
+}
+
+/** Render a canonical workspace-relative target (`to`, optional `toSymbol`) as a navigable reader link or unavailable span. */
+export function canonicalRefHtml(
+  to: string,
+  toSymbol: string | undefined,
+  text: string,
+  context?: ReaderLinkContext,
+  fallbackLinkHandler?: (href: string, text: string) => string
+): string {
+  if (context) {
+    const target = resolveCanonicalTarget(to, toSymbol, context);
+    if (target) return readerLink(target, text);
+    return `<span class="unavailable-link" title="Not included in this bundle">${text}</span>`;
+  }
+  if (fallbackLinkHandler) {
+    return fallbackLinkHandler(toSymbol ? `${to}#${toSymbol}` : to, text);
+  }
+  return text;
 }
 
 
@@ -72,7 +117,7 @@ export function fileInspection(
   const reExport = file?.reExports?.find(entry => entry.slug === fragment)
     ?? (anchored ? undefined : file?.reExports?.find(entry => entry.name === fragment));
   if (reExport?.from) {
-    const origin = resolveReaderTarget(reExport.from.link, node.docPath, context, visited);
+    const origin = resolveCanonicalTarget(reExport.from.to, reExport.from.toSymbol, context, visited);
     if (origin?.kind === "file") return origin;
   }
   const exact = anchored ?? file?.symbols.find(entry => entry.name === fragment);
@@ -93,7 +138,7 @@ export function fileInspection(
 /** Resolve a documentation link to an exact bundled file, symbol, directory or authored document. */
 export function resolveReaderTarget(
   href: string,
-  fromDocPath: string,
+  fromPath: string,
   context: ReaderLinkContext,
   visited?: Set<string>
 ): InspectionTarget | null {
@@ -103,21 +148,9 @@ export function resolveReaderTarget(
   // The path and fragment as the engine reads them, by the markdown link rule's one path rule.
   const target = linkPath(href);
   const fragment = target.fragment || undefined;
-  const path = resolveDocLink(target.path, fromDocPath);
+  const path = resolveRelativePath(target.path, fromPath);
   if (path === null) return null;
-  for (const node of context.nodesById.values()) {
-    if (node.archetype === "related-doc") continue;
-    if (node.docPath === path || node.codePath === path || node.id === path) {
-      return fileInspection(node, fragment, context, visited);
-    }
-  }
-  if (context.bundledMarkdown && Object.hasOwn(context.bundledMarkdown, path)) {
-    return { kind: "bundled-doc", path, ...(fragment ? { fragment } : {}) };
-  }
-  const directory = path.replace(/\/+$/u, "");
-  const prefix = directory ? `${directory}/` : "";
-  if ([...context.nodesById.keys()].some(id => filePathOf(id).startsWith(prefix))) return { kind: "directory", directory };
-  return null;
+  return resolveCanonicalTarget(path, fragment, context, visited);
 }
 
 /** An escaped, inert-until-activated link to known evidence within the bundle. */
@@ -131,12 +164,12 @@ export function readerLink(target: InspectionTarget, text: string): string {
   return `<a href="#" class="bundled-doc-link" data-doc-path="${escapeHtml(target.path)}"${target.fragment ? ` data-fragment="${escapeHtml(target.fragment)}"` : ""}>${text}</a>`;
 }
 
-/** Authored Live Doc prose and bundled Markdown use exactly the same navigation rules. */
-export function createReaderLinkHandler(fromDocPath: string, context: ReaderLinkContext): (href: string, text: string) => string {
+/** Authored prose and bundled Markdown use exactly the same navigation rules. */
+export function createReaderLinkHandler(fromPath: string, context: ReaderLinkContext): (href: string, text: string) => string {
   return (href, text) => {
     href = href.trim();
     if (href.startsWith("<") && href.endsWith(">")) href = href.slice(1, -1);
-    const target = resolveReaderTarget(href, fromDocPath, context);
+    const target = resolveReaderTarget(href, fromPath, context);
     if (target) {
       // A local authored heading does not name another evidence item or a generated symbol.
       if (href.startsWith("#") && target.kind === "file" && !target.symbol) {

@@ -61,7 +61,7 @@ const commands: Array<[string, string]> = [
 /** The smallest board the grammar accepts: one thing, from the workspace's `src`. */
 const BOARD = "# Sample board\n\n## Metadata\n- Layer: 3\n\n## Authored\n### Purpose\nA board.\n\n### Notes\nNone.\n\n## Declared\n\n### Things\n\n#### `app`\n- Kind: web\n- From: `src`\n\n### Connections\n_No connections declared_\n";
 
-const MDMD = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+const MDMD = { root: ".mdmd" };
 
 /**
  * The workspaces the cases run in, made in `beforeAll`. `stand` is a folder a person stands in, holding a repository
@@ -88,15 +88,15 @@ function ran(name: string): Run {
 beforeAll(async () => {
   at.own = makeWorkspace(MDMD);
   at.given = makeWorkspace(MDMD);
-  fs.writeFileSync(path.join(at.given, "other.json"), JSON.stringify({ root: "docs", baseLayer: "mirror" }), "utf8");
+  fs.writeFileSync(path.join(at.given, "other.json"), JSON.stringify({ root: "docs" }), "utf8");
   at.mapped = makeWorkspace(MDMD);
   at.boarded = makeWorkspace({ board: "board.md" });
   fs.writeFileSync(path.join(at.boarded, "board.md"), BOARD, "utf8");
   at.unboarded = makeWorkspace({});
   at.stand = makeWorkspace({});
   fs.cpSync(path.join(at.stand, "src"), path.join(at.stand, "mine", "src"), { recursive: true });
-  fs.writeFileSync(path.join(at.stand, "standing.json"), JSON.stringify({ root: "docs", baseLayer: "mirror" }), "utf8");
-  at.other = makeWorkspace({ root: "docs", baseLayer: "mirror" });
+  fs.writeFileSync(path.join(at.stand, "standing.json"), JSON.stringify({ root: "docs" }), "utf8");
+  at.other = makeWorkspace({ root: "docs" });
   fs.mkdirSync(path.join(at.other, "src", "deep"));
   fs.writeFileSync(path.join(at.other, "src", "deep", "b.ts"), "export const b = 2;\n", "utf8");
   at.bare = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "generate-cli-bare-")));
@@ -231,7 +231,7 @@ describe("the folder a person runs a command from", () => {
     for (const name of ["npm in another repository", "npm in a folder of another repository"]) {
       const result = ran(name);
       expect(result.status, `${name}: ${result.stderr}`).toBe(0);
-      expect(result.stdout, name).toContain("Base layer processed 3 file(s) (dry-run)");
+      expect(result.stdout, name).toContain("Processed 3 file(s) (dry-run)");
       expect(result.stdout, name).toContain(`Would write stored form to ${path.join(at.other, "docs", "scan.fpk")}`);
     }
     expect(ran("npm in another repository").stdout).not.toContain("the nearest folder above");
@@ -241,7 +241,7 @@ describe("the folder a person runs a command from", () => {
   it("is the workspace itself when no folder at or above it holds a configuration", () => {
     const result = ran("npm in a folder with no configuration above");
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("Base layer processed 1 file(s) (dry-run)");
+    expect(result.stdout).toContain("Processed 1 file(s) (dry-run)");
     expect(result.stdout).toContain(`Would write stored form to ${path.join(at.bare, "sub", ".live-documentation", "scan.fpk")}`);
   });
 });

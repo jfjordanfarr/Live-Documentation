@@ -76,7 +76,7 @@ In the Explorer, select a file or symbol through the search bar (making it the n
 npm run live-docs:lint
 ```
 
-Verifies `<root>/scan.fpk` integrity, checks that all stored links are relative, and warns about disconnected code files.
+Verifies `<root>/scan.fpk` integrity and warns about disconnected code files.
 
 ---
 
@@ -103,10 +103,6 @@ Place `.live-docs.config.json` at the root of the folder you document (or pass `
 ```json
 {
   "root": ".live-documentation",
-  "baseLayer": "source",
-  "extension": ".md",
-  "slugDialect": "github",
-  "requireRelativeLinks": true,
   "exclude": ["vendor/**"],
   "bundleExclude": ["docs/archive/**"]
 }
@@ -115,10 +111,6 @@ Place `.live-docs.config.json` at the root of the folder you document (or pass `
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `root` | `.live-documentation` | Where derived scan outputs (`scan.fpk`, `cache/`, `history/`) live |
-| `baseLayer` | `source` | Subfolder layout recorded in `.fpk` and used by `live-docs:export-markdown` |
-| `extension` | `.md` | File extension recorded in `.fpk` and used by `live-docs:export-markdown` |
-| `slugDialect` | `github` | Header anchor style (`github`, `azure-devops`, `gitlab`) |
-| `requireRelativeLinks` | `true` | Enforce relative links in `live-docs:lint` and Markdown exports |
 | `glob` | `["**/*"]` | Which files are scanned (everything except lock files and ignored paths) |
 | `archetypeOverrides` | `{}` | Map of workspace-relative paths or globs to explicit archetypes (`implementation`, `test`, `asset`, `unsupported`, `stub`, `component`, `interaction`, `data-model`, `workflow`, `integration`, `testing`) |
 | `exclude` | `[]` | Paths or globs discovery skips (vendored trees, self-documented subfolders) |
@@ -152,7 +144,7 @@ Browsers restrict `fetch()` from `file://` origins. Serve `dist/explorer` with `
 
 ### Missing or stale scan
 
-Run `npm run live-docs:generate` to rebuild `<root>/scan.fpk` from current source files, then `npm run live-docs:lint` to verify scan integrity and relative links.
+Run `npm run live-docs:generate` to rebuild `<root>/scan.fpk` from current source files, then `npm run live-docs:lint` to verify scan integrity.
 
 ---
 

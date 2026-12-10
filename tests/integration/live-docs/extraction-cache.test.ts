@@ -62,8 +62,9 @@ async function renderMarkdownSnapshot(bytes: Uint8Array): Promise<Record<string,
     throw new Error(`readScan failed: ${decoded.reason}`);
   }
   const snapshot: Record<string, string> = {};
+  const exportLocation = { root: "", extension: ".md" };
   for (const file of decoded.value.files) {
-    snapshot[`${file.codePath}${decoded.value.head.location.extension}`] = renderStoredFileMarkdown(file, decoded.value.head.location);
+    snapshot[`${file.codePath}${exportLocation.extension}`] = renderStoredFileMarkdown(file, exportLocation);
   }
   return Object.fromEntries(Object.entries(snapshot).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }

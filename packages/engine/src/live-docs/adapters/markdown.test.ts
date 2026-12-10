@@ -3,10 +3,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { normalizeLiveDocumentationConfig } from "../../config/liveDocumentationConfig";
 import { composeDependencies, composeDescription, composeSymbolBlocks, computePublicSymbolHeadingInfo } from "../compose";
 import { buildWorkspaceIndexes } from "../discovery";
-import { parseLiveDoc, renderLiveDoc, type LiveDoc } from "../document";
+import { parseLiveDoc, renderLiveDoc } from "../document";
+import { storedFileToLiveDoc } from "../export";
 import { deriveLiveDocGraph } from "../graph";
 import { analyzeSourceFile } from "../sourceAnalysis";
 import type { WorkspaceFileIndex } from "./index";
@@ -24,8 +24,7 @@ afterAll(async () => {
 });
 
 async function createWorkspace(
-  files: Record<string, string>,
-  options: { docLocation?: { root: string; baseLayer: string; extension: string } } = {}
+  files: Record<string, string>
 ): Promise<{
   workspaceRoot: string;
   fileIndex: WorkspaceFileIndex;
@@ -37,10 +36,7 @@ async function createWorkspace(
     await fs.mkdir(path.dirname(abs), { recursive: true });
     await fs.writeFile(abs, content, "utf8");
   }
-  const fileIndex: WorkspaceFileIndex = Object.assign(
-    new Set(Object.keys(files)),
-    options.docLocation ? { docLocation: options.docLocation } : {}
-  );
+  const fileIndex: WorkspaceFileIndex = new Set(Object.keys(files));
   const targetFiles = Object.keys(files).map((relativePath) => path.join(workspaceRoot, relativePath));
   return { workspaceRoot, fileIndex, targetFiles };
 }
@@ -158,13 +154,9 @@ describe("markdownAdapter", () => {
       ].join("\n")
     });
 
-    const liveDocsRoot = ".live-documentation/source";
-    const docExtension = ".md";
     const { symbols: symbolIndex } = await buildWorkspaceIndexes({
       targetFiles,
       workspaceRoot,
-      liveDocsRoot,
-      docExtension,
       fileIndex
     });
 
@@ -180,15 +172,9 @@ describe("markdownAdapter", () => {
 
     const headingsA = computePublicSymbolHeadingInfo(analysisA.symbols);
     const headingsB = computePublicSymbolHeadingInfo(analysisB.symbols);
-    const liveDocsRootAbsolute = path.resolve(workspaceRoot, liveDocsRoot);
-    const docDirA = path.dirname(path.resolve(liveDocsRootAbsolute, `docs/a.md${docExtension}`));
-    const docDirB = path.dirname(path.resolve(liveDocsRootAbsolute, `docs/b.md${docExtension}`));
 
     const depsB = composeDependencies({
       analysis: analysisB,
-      docDir: docDirB,
-      liveDocsRootAbsolute,
-      docExtension,
       headings: headingsB,
       symbolIndex
     });
@@ -197,52 +183,45 @@ describe("markdownAdapter", () => {
     const overviewSlug2 = headingsA[3].slug;
     expect(overviewSlug1).not.toBe(overviewSlug2);
     expect(depsB).toEqual([
-      { label: "a.overview", link: `./a.md.md#${overviewSlug1}`, qualifiers: [] },
-      { label: "a.overview-1", link: `./a.md.md#${overviewSlug2}`, qualifiers: [] }
+      { label: "a.overview", to: "docs/a.md", toSymbol: overviewSlug1, qualifiers: [] },
+      { label: "a.overview-1", to: "docs/a.md", toSymbol: overviewSlug2, qualifiers: [] }
     ]);
 
-    // Round-trip through renderLiveDoc -> parseLiveDoc -> deriveLiveDocGraph to verify exact `to` + `toSymbol`.
-    const docA: LiveDoc = {
+    // Round-trip through storedFileToLiveDoc -> renderLiveDoc -> parseLiveDoc -> deriveLiveDocGraph to verify exact `to` + `toSymbol`.
+    const location = { root: ".live-documentation", extension: ".md" };
+    const docA = storedFileToLiveDoc({
       codePath: "docs/a.md",
-      layer: 4,
       archetype: "document",
       entries: [],
       authored: "### Purpose\nGuide doc.",
       symbols: composeSymbolBlocks({
         headings: headingsA,
-        docDir: docDirA,
-        sourceAbsolute: path.join(workspaceRoot, "docs/a.md"),
         sourceRelativePath: "docs/a.md",
-        symbolIndex,
-        liveDocsRootAbsolute
+        symbolIndex
       }),
       dependencies: []
-    };
-    const docB: LiveDoc = {
+    }, location);
+    const docB = storedFileToLiveDoc({
       codePath: "docs/b.md",
-      layer: 4,
       archetype: "document",
       entries: [],
       authored: "### Purpose\nIndex doc.",
       symbols: composeSymbolBlocks({
         headings: headingsB,
-        docDir: docDirB,
-        sourceAbsolute: path.join(workspaceRoot, "docs/b.md"),
         sourceRelativePath: "docs/b.md",
-        symbolIndex,
-        liveDocsRootAbsolute
+        symbolIndex
       }),
       dependencies: depsB
-    };
+    }, location);
 
     const parsedA = parseLiveDoc(renderLiveDoc(docA));
     const parsedB = parseLiveDoc(renderLiveDoc(docB));
     const graph = deriveLiveDocGraph(
       [
-        { docPath: `${liveDocsRoot}/docs/a.md${docExtension}`, doc: parsedA },
-        { docPath: `${liveDocsRoot}/docs/b.md${docExtension}`, doc: parsedB }
+        { docPath: ".live-documentation/docs/a.md.md", doc: parsedA },
+        { docPath: ".live-documentation/docs/b.md.md", doc: parsedB }
       ],
-      { root: ".live-documentation", baseLayer: "source", extension: docExtension }
+      location
     );
 
     expect(graph.files["docs/b.md"].edges.map((e) => ({ to: e.to, toSymbol: e.toSymbol }))).toEqual([
@@ -251,46 +230,34 @@ describe("markdownAdapter", () => {
     ]);
   });
 
-  it("resolves links to code files, code symbols/anchors, line anchors, assets, reference links, percent-encoded paths, and Live Doc mirrors while ignoring non-workspace targets", async () => {
-    const config = normalizeLiveDocumentationConfig({
-      root: ".mdmd",
-      baseLayer: "layer-4",
-      extension: ".mdmd.md"
+  it("resolves links to code files, code symbols/anchors, line anchors, assets, reference links, and percent-encoded paths while ignoring non-workspace targets", async () => {
+    const { workspaceRoot, fileIndex, targetFiles } = await createWorkspace({
+      "src/foo.ts": [
+        "export function bar(): number { return 1; }",
+        "export interface LiveDocGraph { id: string; }"
+      ].join("\n"),
+      "docs/arch.png": "PNG",
+      "docs/plan (draft).md": "# Plan\n\n## Error Handling\nHow errors flow.\n",
+      "docs/guide.markdown": [
+        "---",
+        "ignored: [secret](../src/foo.ts)",
+        "---",
+        "# Guide",
+        "",
+        "Code by symbol anchor: [bar](../src/foo.ts#symbol-bar) and [graph](../src/foo.ts#LiveDocGraph).",
+        "Line anchor only: [lines](../src/foo.ts#L1-L2).",
+        "Image asset: ![architecture](./arch.png).",
+        "Reference link with percent encoding: [draft][plan-ref].",
+        "Non-matching fragment keeps file link: [missing anchor](./plan%20(draft).md#does-not-exist).",
+        "Ignored targets: [web](https://example.com/a.md), <https://example.com>, [mail](mailto:a@b.com), [proto](//cdn.example/x.js), [self](#guide), [self file](./guide.markdown), [missing](./nowhere.md), [escape](../../../etc/passwd), `[code](../src/foo.ts)`.",
+        "",
+        "[plan-ref]: ./plan%20(draft).md#error-handling"
+      ].join("\n")
     });
-    const { workspaceRoot, fileIndex, targetFiles } = await createWorkspace(
-      {
-        "src/foo.ts": [
-          "export function bar(): number { return 1; }",
-          "export interface LiveDocGraph { id: string; }"
-        ].join("\n"),
-        "src/mirrorTarget.ts": "export function mirroredFn(): void {}\n",
-        "docs/arch.png": "PNG",
-        "docs/plan (draft).md": "# Plan\n\n## Error Handling\nHow errors flow.\n",
-        "docs/guide.markdown": [
-          "---",
-          "ignored: [secret](../src/foo.ts)",
-          "---",
-          "# Guide",
-          "",
-          "Code by symbol anchor: [bar](../src/foo.ts#symbol-bar) and [graph](../src/foo.ts#LiveDocGraph).",
-          "Line anchor only: [lines](../src/foo.ts#L1-L2).",
-          "Image asset: ![architecture](./arch.png).",
-          "Reference link with percent encoding: [draft][plan-ref].",
-          "Live Doc mirror link: [mirror](../.mdmd/layer-4/src/mirrorTarget.ts.mdmd.md#symbol-mirroredfn).",
-          "Non-matching fragment keeps file link: [missing anchor](./plan%20(draft).md#does-not-exist).",
-          "Ignored targets: [web](https://example.com/a.md), <https://example.com>, [mail](mailto:a@b.com), [proto](//cdn.example/x.js), [self](#guide), [self file](./guide.markdown), [missing](./nowhere.md), [escape](../../../etc/passwd), `[code](../src/foo.ts)`.",
-          "",
-          "[plan-ref]: ./plan%20(draft).md#error-handling"
-        ].join("\n")
-      },
-      { docLocation: config }
-    );
 
     const { symbols: symbolIndex } = await buildWorkspaceIndexes({
       targetFiles,
       workspaceRoot,
-      liveDocsRoot: ".mdmd/layer-4",
-      docExtension: ".mdmd.md",
       fileIndex
     });
 
@@ -321,13 +288,6 @@ describe("markdownAdapter", () => {
         symbols: ["bar", "LiveDocGraph"],
         kind: "import",
         symbolTargets: { LiveDocGraph: "LiveDocGraph", bar: "bar" }
-      },
-      {
-        specifier: "src/mirrorTarget.ts",
-        resolvedPath: "src/mirrorTarget.ts",
-        symbols: ["mirroredFn"],
-        kind: "import",
-        symbolTargets: { mirroredFn: "mirroredFn" }
       }
     ]);
 
@@ -339,8 +299,6 @@ describe("markdownAdapter", () => {
     const { symbols: sym2 } = await buildWorkspaceIndexes({
       targetFiles: tf2,
       workspaceRoot: ws2,
-      liveDocsRoot: ".live-documentation/source",
-      docExtension: ".md",
       fileIndex: fi2
     });
     const refResult = await analyzeSourceFile(path.join(ws2, "docs/ref.md"), ws2, fi2, sym2);
@@ -405,13 +363,8 @@ describe("markdownAdapter", () => {
     expect(rList!.description).toBe("Checklist");
     expect(rEmpty!.description).toBeUndefined();
 
-    // Ensure composeDescription rebases relative inline links in the extracted description cleanly.
-    const rebased = composeDescription(rIntro!.description, {
-      sourceDir: workspaceRoot,
-      docDir: path.join(workspaceRoot, ".live-documentation/source"),
-      workspaceRoot
-    });
-    expect(rebased).toBe("First line of the opening paragraph with [a link](../../guide.md).");
+    // composeDescription keeps relative inline links relative to the source file without rebasing to a mirror dir.
+    expect(composeDescription(rIntro!.description)).toBe("First line of the opening paragraph with [a link](./guide.md).");
   });
 
   it("extracts per-heading documentation summaries with link URLs stripped and skips fenced code, lists, and tables", async () => {

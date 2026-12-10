@@ -394,7 +394,7 @@ async function main(): Promise<void> {
 
   const dryRunSuffix = args.check ? " (check)" : args.dryRun ? " (dry-run)" : "";
   console.log(
-    `[live-docs] Base layer processed ${result.processed} file(s)${dryRunSuffix}: ${result.written} mapped, ${result.skipped} skipped.`
+    `[live-docs] Processed ${result.processed} file(s)${dryRunSuffix}: ${result.written} mapped, ${result.skipped} skipped.`
   );
 
   const unreadPaths = new Set(result.unreadLines.map(({ sourcePath }) => sourcePath));

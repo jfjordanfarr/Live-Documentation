@@ -48,7 +48,7 @@ function startRealWorker(store: string): { summarize: (task: WorkerTask) => Prom
 describe("a real worker over a file the generator cannot map", () => {
   it("warns of the file, by its path and the reason, which names no path of the worker's tree", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "unmapped-"));
-    const config = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+    const config = { root: ".mdmd" };
     // A deeply nested expression whose parse overflows TypeScript's call stack: unmapped by the generator.
     const deep = "src/deep.ts";
     const [commit] = buildRepository(repository, [{ message: "A deeply nested file", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, [deep]: `export const deep = ${"[".repeat(2000)}1${"]".repeat(2000)};\n`, "src/a.ts": "export const a = 1;\n" } }]);

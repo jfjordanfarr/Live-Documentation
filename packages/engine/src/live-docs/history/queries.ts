@@ -16,7 +16,8 @@
  * @module
  */
 
-import { type DocLocation, type GraphFile, graphFilesByPath, type LiveDocGraph } from "../graph";
+import type { LiveDocumentationConfig } from "../../config/liveDocumentationConfig";
+import { type GraphFile, graphFilesByPath, type LiveDocGraph } from "../graph";
 import { directoryRenames } from "./directories";
 import type { CommitInfo, HistorySequence } from "./format";
 import { linksOf, type FileRows, type RowLink, type Rows, type RowSymbol } from "./rows";
@@ -40,19 +41,15 @@ export function stepsMatching(sequence: HistorySequence, reference: string): num
 
 /**
  * The graph a shape describes, for the pathfinder: every file with its
- * archetype and its edges' ends, and nothing of its doc. Each file's
- * `docPath` is where its doc stood at that change; `symbols`, `entries`,
- * `dependencies` and `edges` are empty, since the shape does not carry them,
- * and a file's entry mark is read with {@link entryMarked}.
+ * archetype and its edges' ends. `symbols`, `entries`, `dependencies` and
+ * `edges` are empty, since the shape does not carry them, and a file's entry
+ * mark is read with {@link entryMarked}.
  */
-export function graphOfShape(shape: Shape, location: DocLocation): LiveDocGraph {
+export function graphOfShape(shape: Shape, config: Pick<LiveDocumentationConfig, "root"> = { root: "" }): LiveDocGraph {
   const files = graphFilesByPath();
-  const docsFolder = [location.root, location.baseLayer].map((segment) => segment.replace(/^(?:\.\/)+|\/+$/gu, "")).join("/");
   for (const path of [...shape.files.keys()].sort(compare)) {
     files[path] = {
       codePath: path,
-      docPath: `${docsFolder}/${path}${location.extension}`,
-      layer: 4,
       archetype: shape.files.get(path)!.archetype,
       entries: [],
       authored: "",
@@ -72,7 +69,7 @@ export function graphOfShape(shape: Shape, location: DocLocation): LiveDocGraph 
     file.outbound.sort(compare);
     file.inbound.sort(compare);
   }
-  return { root: location.root, baseLayer: location.baseLayer, extension: location.extension, files };
+  return { root: config.root, files };
 }
 
 /**

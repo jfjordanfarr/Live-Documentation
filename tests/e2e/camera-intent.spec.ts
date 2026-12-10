@@ -743,14 +743,19 @@ async function visitStep(browser: Browser, step: StepFraming) {
 
 const band = (directory: string): string => `.local-directory-band:has(> .local-directory-label[data-directory="${directory}"])`;
 
-/** The label of an opened directory and the first row it holds under the label, on screen. */
+/** The label of an opened directory and the first row it holds in its leading segment under the label, on screen. */
 const labelAndFirstRow = (page: Page, directory: string): Promise<{ label: Box; row: Box[] }> => page.evaluate(directory => {
   const box = (rect: DOMRect) => ({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
   const label = document.querySelector(`.local-directory-label[data-directory="${directory}"]`)!;
-  const band = label.closest(".local-directory-band")!, head = label.getBoundingClientRect();
-  const held = [...band.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-band")]
-    .filter(element => element.parentElement?.closest(".local-directory-band") === band).map(element => element.getBoundingClientRect())
-    .filter(rect => rect.top >= head.top);
+  const band = label.closest<HTMLElement>(".local-directory-band")!, head = label.getBoundingClientRect();
+  const direct = [...band.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-band")]
+    .filter(element => element.parentElement?.closest(".local-directory-band") === band);
+  const leftmost = band.dataset.segments?.split(";")[0]?.split(":")[0];
+  const inLeading = leftmost
+    ? direct.filter(element => (element.closest<HTMLElement>("[data-column]")?.dataset.column ?? element.dataset.segments?.split(";")[0]?.split(":")[0]) === leftmost)
+    : direct;
+  const leadingUnder = inLeading.map(element => element.getBoundingClientRect()).filter(rect => rect.top >= head.top);
+  const held = leadingUnder.length ? leadingUnder : direct.map(element => element.getBoundingClientRect()).filter(rect => rect.top >= head.top);
   const top = Math.min(...held.map(rect => rect.top));
   return { label: box(head), row: held.filter(rect => rect.top <= top + 8).map(box) };
 }, directory);

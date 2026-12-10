@@ -21,7 +21,7 @@ vi.mock("./measurer", () => ({ capturedMeasurer: (): SceneMeasurer & { metrics: 
 vi.mock("./routes", () => ({ routeScene: () => [] }));
 
 function node(id: string): ExplorerNodePayload {
-  return { id, name: id, codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`,
+  return { id, name: id, codePath: id, codeRelativePath: id,
     archetype: "implementation", dependencies: [], dependents: [], missingDependencies: [], publicSymbols: ["value"] };
 }
 

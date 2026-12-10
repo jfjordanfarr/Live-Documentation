@@ -3,23 +3,13 @@
  * along with the extension and filename tables that tell supported source files,
  * media assets, and unsupported files apart.
  *
- * Defaults scan the entire workspace into `.live-documentation/source` without
+ * Defaults scan the entire workspace into `.live-documentation/scan.fpk` without
  * hardcoding any workspace-specific layout. `parseLiveDocumentationConfigBytes`
  * decodes UTF-8/UTF-16 byte-order marks from raw bytes instead of reading disk
  * so browser bundles can import config helpers without Node's filesystem.
  */
 
 import path from "../tooling/enginePath";
-
-/**
- * Dialect used to generate header-anchor slugs in Live Doc markdown.
- *
- * Each platform slugifies `## Heading Text` differently (e.g. GitHub lowercases
- * and strips punctuation, Azure DevOps preserves casing). The chosen dialect
- * controls how `{#symbol-...}` anchors are produced so that cross-references
- * resolve correctly on the target hosting platform.
- */
-export type LiveDocumentationSlugDialect = "github" | "azure-devops" | "gitlab";
 
 /**
  * Classifies a tracked workspace artifact into a structural role.
@@ -79,17 +69,13 @@ export function isUnsupported(file: { readonly archetype?: string } | undefined)
  * this shape. Obtain an instance via {@link normalizeLiveDocumentationConfig}
  * which fills missing fields from {@link DEFAULT_LIVE_DOCUMENTATION_CONFIG}.
  *
- * This interface is the single source of truth for how the pipeline maps
- * workspace source artifacts to their Live Doc mirror files and which slug
- * dialect to use.
+ * This interface is the single source of truth for how the pipeline discovers
+ * workspace files and where derived outputs (`scan.fpk`, `cache/`, `history/`)
+ * live.
  */
 export interface LiveDocumentationConfig {
-  /** Filesystem root where staged Live Docs are written. */
+  /** Filesystem root where derived Live Documentation outputs (`scan.fpk`, `cache/`, `history/`) live. */
   root: string;
-  /** Mirror folder inside the root that represents the base layer (`"source"` by default). */
-  baseLayer: string;
-  /** File extension (including suffix) applied to generated Live Docs. */
-  extension: string;
   /** Glob patterns that select source artefacts which should receive Live Docs. */
   glob: string[];
   /** Optional overrides that assign archetypes to matching paths. */
@@ -111,10 +97,6 @@ export interface LiveDocumentationConfig {
    * folder is named with its contents, as `vendor/**`.
    */
   exclude: string[];
-  /** Enforce workspace-relative markdown links for wiki portability. */
-  requireRelativeLinks: boolean;
-  /** Header-slug dialect used when generating anchors. */
-  slugDialect: LiveDocumentationSlugDialect;
   /**
    * Workspace-relative glob patterns for markdown files that Live Docs may link
    * to but that the Explorer must not bundle or show as related documents
@@ -123,14 +105,14 @@ export interface LiveDocumentationConfig {
    */
   bundleExclude: string[];
   /**
-   * Whether each doc carries a `Cited By` section naming the documents whose
-   * markdown links name its file or its doc, the reverse of the links a doc's
-   * authored words make, so that a README or a design note that points at a
-   * file is related to it as the file's own words would make it. True by
-   * default, the owner's rule of 2026-01-06; false keeps the related documents
-   * to what the docs' authored words name, so that no document comes along
-   * uninvited (the owner, 2026-10-22). What a document links to is read from
-   * the documents discovery finds, held to `exclude` and `bundleExclude`.
+   * Whether each file carries a `Cited By` list naming the documents whose
+   * markdown links name it, the reverse of the links a file's authored words
+   * make, so that a README or a design note that points at a file is related to
+   * it as the file's own words would make it. True by default, the owner's rule
+   * of 2026-01-06; false keeps the related documents to what the file's own
+   * words name, so that no document comes along uninvited (the owner,
+   * 2026-10-22). What a document links to is read from the documents discovery
+   * finds, held to `exclude` and `bundleExclude`.
    */
   citedBy: boolean;
   /**
@@ -152,14 +134,8 @@ export interface LiveDocumentationConfig {
  */
 export type LiveDocumentationConfigInput = Partial<LiveDocumentationConfig>;
 
-// Consumer-friendly defaults (callers can override `root`, `baseLayer`, and `extension`
-// via `.live-docs.config.json` when integrating with a custom documentation tree).
-/** Default root directory for the Live Docs mirror (`".live-documentation"`). */
+/** Default root directory for derived Live Documentation outputs (`".live-documentation"`). */
 export const LIVE_DOCUMENTATION_DEFAULT_ROOT = ".live-documentation";
-/** Default base-layer subdirectory within the root (`"source"`). */
-export const LIVE_DOCUMENTATION_DEFAULT_BASE_LAYER = "source";
-/** Default file extension for generated Live Doc files (`".md"`). */
-export const LIVE_DOCUMENTATION_FILE_EXTENSION = ".md";
 /** Canonical filename for the compact binary stored-form scan under the configured docs root. */
 export const STORED_FORM_FILENAME = "scan.fpk";
 
@@ -288,15 +264,11 @@ export const LIVE_DOCUMENTATION_DEFAULT_GLOBS: readonly string[] = ["**/*"];
  */
 export const DEFAULT_LIVE_DOCUMENTATION_CONFIG: LiveDocumentationConfig = {
   root: LIVE_DOCUMENTATION_DEFAULT_ROOT,
-  baseLayer: LIVE_DOCUMENTATION_DEFAULT_BASE_LAYER,
-  extension: LIVE_DOCUMENTATION_FILE_EXTENSION,
   glob: [...LIVE_DOCUMENTATION_DEFAULT_GLOBS],
   archetypeOverrides: {},
   sampleRoots: [],
   entryPoints: [],
   exclude: [],
-  requireRelativeLinks: true,
-  slugDialect: "github",
   bundleExclude: [],
   citedBy: true
 };
@@ -305,9 +277,9 @@ export const DEFAULT_LIVE_DOCUMENTATION_CONFIG: LiveDocumentationConfig = {
  * Merges a partial config input with {@link DEFAULT_LIVE_DOCUMENTATION_CONFIG},
  * producing a fully-resolved {@link LiveDocumentationConfig}.
  *
- * Handles edge cases: blank strings fall back to defaults, globs are deduped,
- * and file extensions are normalized to start with `"."`. This is the canonical
- * entry point for every CLI and server path that needs a config object.
+ * Handles edge cases: blank strings fall back to defaults and globs are
+ * deduped. This is the canonical entry point for every CLI and server path
+ * that needs a config object.
  *
  * @param input - Partial overrides, typically parsed from `.live-docs.config.json`
  *   or CLI flags. When `undefined`, returns the default config unchanged.
@@ -335,22 +307,11 @@ export function normalizeLiveDocumentationConfig(
 
   return {
     root: normalizeStringOption(input?.root, DEFAULT_LIVE_DOCUMENTATION_CONFIG.root),
-    baseLayer: normalizeStringOption(
-      input?.baseLayer,
-      DEFAULT_LIVE_DOCUMENTATION_CONFIG.baseLayer
-    ),
-    extension: normalizeExtensionOption(
-      input?.extension,
-      DEFAULT_LIVE_DOCUMENTATION_CONFIG.extension
-    ),
     glob,
     archetypeOverrides,
     sampleRoots: [...new Set(sampleRoots)],
     entryPoints,
     exclude,
-    requireRelativeLinks:
-      input?.requireRelativeLinks ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.requireRelativeLinks,
-    slugDialect: input?.slugDialect ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.slugDialect,
     bundleExclude,
     citedBy: typeof input?.citedBy === "boolean" ? input.citedBy : DEFAULT_LIVE_DOCUMENTATION_CONFIG.citedBy,
     ...(board ? { board } : {})
@@ -379,16 +340,6 @@ export function parseLiveDocumentationConfigBytes(bytes: Uint8Array): LiveDocume
 function normalizeStringOption(value: string | undefined, fallback: string): string {
   const normalized = value?.trim();
   return normalized && normalized.length > 0 ? normalized : fallback;
-}
-
-function normalizeExtensionOption(value: string | undefined, fallback: string): string {
-  const normalized = value?.trim();
-  if (!normalized) {
-    return fallback;
-  }
-
-  const ensured = normalized.startsWith(".") ? normalized : `.${normalized}`;
-  return ensured.length > 1 ? ensured : fallback;
 }
 
 /** Workspace-relative paths or globs as a configuration names them: trimmed, with forward slashes, without a leading `./`, deduplicated. */

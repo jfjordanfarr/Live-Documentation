@@ -8,16 +8,16 @@
  * reader when a file or symbol name is clicked.
  */
 
-import type { TypeRef } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 import { pathTo, walk } from "@live-documentation/engine/live-docs/pathfind";
 import { readMarkdownLinks, type LinkDefinitions } from "@live-documentation/engine/tooling/markdownLinks";
+import type { StoredType } from "@live-documentation/stored-form";
 
 import type { ExplorerNodePayload } from "../../../shared/types";
 import { escapeHtml } from "../../graph-helpers";
 import { renderMarkdown } from "../../markdown";
 import { createItemMenu } from "../../panels/item-menu";
-import { createReaderLinkHandler, type ReaderLinkContext } from "../../reader-links";
+import { canonicalRefHtml, createReaderLinkHandler, type ReaderLinkContext } from "../../reader-links";
 import { authoredSections, isPlaceholderPurpose } from "../../reader-sections";
 import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
 import type { InspectionTarget } from "../../types";
@@ -128,7 +128,7 @@ export class CardReading {
   /** Open the full file or symbol documentation in the shared reading dialog. */
   private openReader(node: ExplorerNodePayload, symbol?: string): void {
     if (node.archetype === "related-doc") {
-      this.options.inspect({ kind: "bundled-doc", path: node.docPath });
+      this.options.inspect({ kind: "bundled-doc", path: node.codePath });
       return;
     }
     this.options.inspect({ kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}), presentation: "reading" });
@@ -180,7 +180,7 @@ export class CardReading {
     const file = this.options.links.files[node.id];
     if (!file) {
       if (node.archetype !== "related-doc") return;
-      const rawMarkdown = this.options.links.bundledMarkdown?.[node.docPath];
+      const rawMarkdown = this.options.links.bundledMarkdown?.[node.codePath];
       const summary = documentSummaryOf(rawMarkdown);
       const hasMore = Boolean(rawMarkdown && summary && rawMarkdown.trim().length > summary.length);
       const purpose = summary ? this.block(node, summary, hasMore) : null;
@@ -234,9 +234,8 @@ export class CardReading {
       const symbol = file.symbols.find(entry => entry.name === name);
       if (!symbol) continue;
       const text = symbol.sections.find(section => section.title === "Summary")?.body.join("\n").trim() ?? "";
-      const link = createReaderLinkHandler(node.docPath, this.options.links);
-      const types = (values: TypeRef[]): string => values.map(type => {
-        const name = (type.link ? link(type.link, escapeHtml(type.name)) : escapeHtml(type.name)) + (type.array ? "[]" : "");
+      const types = (values: readonly StoredType[]): string => values.map(type => {
+        const name = (type.to !== undefined ? canonicalRefHtml(type.to, type.toSymbol, escapeHtml(type.name), this.options.links) : escapeHtml(type.name)) + (type.array ? "[]" : "");
         return type.promise ? `Promise&lt;${name}&gt;` : name;
       }).join(", ");
       const references = symbol.references.map(reference => {
@@ -449,7 +448,7 @@ export class CardReading {
     element.className = "local-reading-block local-reading-slot";
     element.dataset.hasMore = String(hasMore);
     prose.className = "local-reading-prose";
-    prose.innerHTML = renderMarkdown(text, { linkHandler: createReaderLinkHandler(node.docPath, this.options.links), definitions });
+    prose.innerHTML = renderMarkdown(text, { linkHandler: createReaderLinkHandler(node.codePath, this.options.links), definitions });
     const openMore = document.createElement("button");
     openMore.type = "button";
     openMore.className = "local-reading-more";
@@ -1321,7 +1320,7 @@ function documentSummaryOf(markdown: string | undefined): string {
   return chosen.length > 240 ? `${chosen.slice(0, 239)}…` : chosen;
 }
 
-/** Purpose prose together with its CommonMark link reference definitions (both authored Purpose and composed description resolve relative to `docPath`). */
+/** Purpose prose together with its CommonMark link reference definitions (both authored Purpose and composed description resolve relative to `codePath`). */
 function purposeSourceOf(file: GraphFile): { text: string; definitions: LinkDefinitions } | null {
   const purpose = authoredSections(file.authored).find(section => section.heading?.toLowerCase() === "purpose");
   if (purpose && !isPlaceholderPurpose(purpose)) {

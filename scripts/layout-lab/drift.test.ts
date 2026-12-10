@@ -6,7 +6,7 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../packages/e
 import { carryPositions, diagonalOf, extentOf, measureDrift, rangeOf, renderDriftReports, toggledArchetype } from "./drift";
 
 const node = (id: string, archetype = "implementation", symbols = 1): ExplorerNodePayload => ({ id, name: id.split("/").pop()!,
-  codePath: id, codeRelativePath: id, docPath: `docs/${id}.md`, docRelativePath: `docs/${id}.md`, archetype,
+  codePath: id, codeRelativePath: id, archetype,
   publicSymbols: Array.from({ length: symbols }, (_, i) => `s${i}`), dependencies: [], dependents: [], missingDependencies: [] });
 
 /** Two clusters that never reference each other, each with a test file of its own: the shape that drifts. */

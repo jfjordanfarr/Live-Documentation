@@ -62,7 +62,7 @@ describe("the notices readers give", () => {
       { reason: "paths several projects hold, left unlinked", names: ["~/Admin.master", "~/Site.master"] },
       { reason: "strings computed in part, not read", names: ["line 4"] }
     ]);
-    expect(renderStoredFileMarkdown(fileOf("b.ts"), decoded.value.head.location)).toContain([
+    expect(renderStoredFileMarkdown(fileOf("b.ts"), { root: decoded.value.head.root, extension: ".md" })).toContain([
       "<!-- LIVE-DOC:BEGIN Left Unlinked -->",
       "### Left Unlinked",
       "- paths several projects hold, left unlinked",
@@ -74,7 +74,7 @@ describe("the notices readers give", () => {
     ].join("\n"));
     // A file with nothing to say has no section.
     expect(fileOf("d.ts").leftUnlinked).toBeUndefined();
-    expect(renderStoredFileMarkdown(fileOf("d.ts"), decoded.value.head.location)).not.toContain("Left Unlinked");
+    expect(renderStoredFileMarkdown(fileOf("d.ts"), { root: decoded.value.head.root, extension: ".md" })).not.toContain("Left Unlinked");
     // The run's count matches: a name said twice of one file is one name.
     expect(result.notices).toEqual([
       { reason: "paths several projects hold, left unlinked", subjects: ["a.ts: ~/Default.aspx", "b.ts: ~/Admin.master", "b.ts: ~/Site.master"] },

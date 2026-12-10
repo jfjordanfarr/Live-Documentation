@@ -4,18 +4,15 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { LINKS_SECTION, parseLiveDoc, renderLiveDoc, type LiveDoc } from "@live-documentation/engine/live-docs/document";
-import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { LINKS_SECTION, parseLiveDoc } from "@live-documentation/engine/live-docs/document";
+import { codeRelativeLink, deriveLiveDocGraph, type ExportLocation } from "@live-documentation/engine/live-docs/graph";
 import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
 import type { FileHost } from "@live-documentation/engine/tooling/workspaceFiles";
 import {
-  docLinkOf,
-  docPathOf,
   graphOf,
   readScan,
   writeScan,
-  type Location,
   type Scan,
   type StoredFile
 } from "@live-documentation/stored-form";
@@ -23,6 +20,8 @@ import {
 import { runLiveDocs } from "./generatorCore";
 import {
   checkExportPaths,
+  docLinkOf,
+  docPathOf,
   renderStoredFileMarkdown,
   storedFileToLiveDoc,
   validateExportLocation
@@ -30,21 +29,24 @@ import {
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const ESTATE_ROOT = path.join(REPO_ROOT, "tests", "integration", "programs", "csharp", "estate");
-const LOCATION: Location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
+const LOCATION: ExportLocation = { root: ".live-documentation", extension: ".md" };
 
 describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () => {
-  it("imports zero Node built-in modules so browser bundles require no Node stand-ins", () => {
-    const source = fs.readFileSync(path.join(__dirname, "storedFormExport.ts"), "utf8");
-    const specifiers = [...source.matchAll(/(?:from|import)\s+["']([^"']+)["']/gu)].map((match) => match[1]);
-    expect(specifiers.length).toBeGreaterThan(0);
-    expect(specifiers.filter((spec) => isBuiltin(spec))).toEqual([]);
+  it("imports zero Node built-in modules in both the engine exporter and generator re-export", () => {
+    for (const file of [
+      path.join(__dirname, "storedFormExport.ts"),
+      path.join(REPO_ROOT, "packages", "engine", "src", "live-docs", "export.ts")
+    ]) {
+      const source = fs.readFileSync(file, "utf8");
+      const specifiers = [...source.matchAll(/(?:from|import)\s+["']([^"']+)["']/gu)].map((match) => match[1]);
+      expect(specifiers.length, file).toBeGreaterThan(0);
+      expect(specifiers.filter((spec) => isBuiltin(spec)), file).toEqual([]);
+    }
   });
 
-  it("round-trips the Estate sample from .fpk back to Markdown with 1:1 graph equality against both graphOf(scan) and direct LiveDoc rendering", async () => {
+  it("round-trips the Estate sample from .fpk back to Markdown with 1:1 graph equality against both graphOf(scan) and onFile rendering", async () => {
     const config = normalizeLiveDocumentationConfig({
       root: LOCATION.root,
-      baseLayer: LOCATION.baseLayer,
-      extension: LOCATION.extension,
       exclude: ["expected/**"]
     });
     const silentLogger = { info: () => undefined, warn: () => undefined, error: () => undefined };
@@ -56,7 +58,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
       grammars: NODE_GRAMMAR_HOST
     };
 
-    const directDocs: Array<{ docPath: string; doc: LiveDoc }> = [];
+    const directDocs: Array<{ docPath: string; doc: ReturnType<typeof parseLiveDoc> }> = [];
     const storedRun = await runLiveDocs({
       workspaceRoot: ESTATE_ROOT,
       config,
@@ -65,8 +67,11 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
       storedForm: {
         scanner: "live-documentation 0.0.0"
       },
-      onDocument: (doc, docPath) => {
-        directDocs.push({ docPath, doc: parseLiveDoc(renderLiveDoc(doc)) });
+      onFile: (file) => {
+        directDocs.push({
+          docPath: docPathOf(LOCATION, file.codePath),
+          doc: parseLiveDoc(renderStoredFileMarkdown(file, LOCATION))
+        });
       }
     });
     expect(storedRun.failed).toEqual([]);
@@ -78,21 +83,22 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
 
     const scan = decoded.value;
     const storedGraph = graphOf(scan);
+    const exportLocation: ExportLocation = { root: scan.head.root, extension: ".md" };
 
     const pathCheck = checkExportPaths(
       scan.files.map((f) => f.codePath),
-      scan.head.location
+      exportLocation
     );
     expect(pathCheck.ok).toBe(true);
 
     // Export every StoredFile to Markdown, parse it back through parseLiveDoc, and derive the graph.
     const parsedDocs = scan.files.map((file) => {
-      const markdown = renderStoredFileMarkdown(file, scan.head.location);
+      const markdown = renderStoredFileMarkdown(file, exportLocation);
       const doc = parseLiveDoc(markdown);
-      return { docPath: docPathOf(scan.head.location, file.codePath), doc };
+      return { docPath: docPathOf(exportLocation, file.codePath), doc };
     });
-    const exportedGraph = deriveLiveDocGraph(parsedDocs, scan.head.location);
-    const markdownGraph = deriveLiveDocGraph(directDocs, config);
+    const exportedGraph = deriveLiveDocGraph(parsedDocs, exportLocation);
+    const markdownGraph = deriveLiveDocGraph(directDocs, exportLocation);
 
     expect(JSON.parse(JSON.stringify(exportedGraph))).toEqual(JSON.parse(JSON.stringify(storedGraph)));
 
@@ -104,8 +110,6 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
       const ef = exportedGraph.files[key];
       const mf = markdownGraph.files[key];
       expect(ef.codePath, key).toBe(mf.codePath);
-      expect(ef.docPath, key).toBe(mf.docPath);
-      expect(ef.layer, key).toBe(mf.layer);
       expect(ef.archetype, key).toBe(mf.archetype);
       expect(ef.entries, key).toEqual(mf.entries);
       expect(ef.unreadLines, key).toEqual(mf.unreadLines);
@@ -127,15 +131,15 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
   }, 60_000);
 
   it("round-trips every StoredFile field including unreadWhole, openings, contracts, self-type #anchor, and percent-encoded filenames", async () => {
-    const location: Location = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+    const location: ExportLocation = { root: ".mdmd", extension: ".mdmd.md" };
     const specialPath = "src/R&D/plan (draft) #2.ts";
     const linkToSpecial = docLinkOf(location, "src/a.ts", specialPath, "symbol-plan", true);
     const depLinkToSpecial = docLinkOf(location, "src/a.ts", specialPath, undefined, false);
+    const codeLinkToSpecial = codeRelativeLink("src/a.ts", specialPath, "symbol-plan");
 
     const files: StoredFile[] = [
       {
         codePath: specialPath,
-        layer: 4,
         archetype: "implementation",
         entries: [{ reason: "declared" }],
         fileBytes: 512,
@@ -147,7 +151,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
             slug: "symbol-plan",
             kind: "class",
             flags: ["default"],
-            source: { path: "../../../src/R%26D/plan%20%28draft%29%20%232.ts", line: 1 },
+            sourceLine: 1,
             contracts: [{ name: "{http://tempuri.org/}IPlanService", kind: "service-contract" }],
             references: [],
             sections: [{ title: "Summary", body: ["Represents a draft plan."] }],
@@ -155,18 +159,16 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
           }
         ],
         dependencies: [],
-        // Empty citedBy / reExports on a StoredFile must not produce empty Markdown sections rejected by parseLiveDoc.
         citedBy: [],
         reExports: []
       },
       {
         codePath: "src/a.ts",
-        layer: 4,
         archetype: "implementation",
         entries: [
-          { reason: "program", symbol: { name: "main", link: "#symbol-main" } },
-          { reason: "command", command: "run", declarer: { label: "package.json", link: "../package.json.mdmd.md" } },
-          { reason: "opening", symbol: { name: "GET api/plans", link: "#symbol-main" } }
+          { reason: "program", symbol: { name: "main", slug: "symbol-main" } },
+          { reason: "command", command: "run", declarer: "package.json" },
+          { reason: "opening", symbol: { name: "GET api/plans", slug: "symbol-main" } }
         ],
         fileBytes: 2048,
         generatedAt: "2026-12-08T00:00:00.000Z",
@@ -178,7 +180,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
             slug: "symbol-main",
             kind: "function",
             flags: ["default"],
-            source: { path: "../../src/a.ts", line: 12 },
+            sourceLine: 12,
             openings: [
               { name: "GET api/plans", kind: "route" },
               { name: "POST api/plans", kind: "route" }
@@ -210,7 +212,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
               {
                 title: LINKS_SECTION,
                 body: [
-                  `- [\`Plan\`](${linkToSpecial})`,
+                  `- [\`Plan\`](${codeLinkToSpecial})`,
                   "- [`SelfResult`](#symbol-self) (inheritdoc)",
                   "- `UnresolvedRef`"
                 ]
@@ -239,15 +241,14 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
         ],
         unreadLines: [{ from: 40, to: 45 }, { from: 60, to: 60 }],
         leftUnlinked: [{ reason: "paths several projects hold, left unlinked", names: ["~/Site.master", "~/Admin.master"] }],
-        citedBy: [{ label: "README.md", link: "../../README.md" }],
+        citedBy: ["README.md"],
         reExports: [
-          { name: "Plan", slug: "plan-reexport", from: { label: specialPath, link: depLinkToSpecial }, flags: ["type-only"] },
+          { name: "Plan", slug: "plan-reexport", from: { label: specialPath, to: specialPath }, flags: ["type-only"] },
           { name: "ExternalThing", flags: [] }
         ]
       },
       {
         codePath: "src/broken.cs",
-        layer: 4,
         archetype: "unsupported",
         entries: [],
         fileBytes: 99,
@@ -260,7 +261,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
     ];
 
     const scan: Scan = {
-      head: { location, scanner: "test-scanner 1.0", leftOut: [] },
+      head: { root: location.root, scanner: "test-scanner 1.0", leftOut: [] },
       files
     };
 
@@ -274,7 +275,7 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
 
     const storedGraph = graphOf(decoded.value);
 
-    // Verify bareSelf `#symbol-self` link derivation directly in storedFileToLiveDoc.
+    // Verify bareSelf `#symbol-self` link derivation and Links section rewriting in storedFileToLiveDoc.
     const docA = storedFileToLiveDoc(decoded.value.files[1], location);
     expect(docA.symbols[0].references[0]).toEqual({
       role: "Returns",
@@ -285,6 +286,10 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
     });
     expect(docA.dependencies[0].link).toBe(depLinkToSpecial);
     expect(docA.dependencies[0].link).toContain("plan%20%28draft%29%20%232.ts.mdmd.md");
+    expect(docA.symbols[0].sections[1].body[0]).toBe(`- [\`Plan\`](${linkToSpecial})`);
+    expect(docA.symbols[0].source).toEqual({ path: "../../src/a.ts", line: 12 });
+    expect(docA.citedBy).toEqual([{ label: "README.md", link: "../../README.md" }]);
+    expect(docA.entries[1].declarer).toEqual({ label: "package.json", link: "../package.json.mdmd.md" });
 
     // Verify renderStoredFileMarkdown -> parseLiveDoc -> deriveLiveDocGraph matches graphOf(scan) 1:1.
     const parsedDocs = decoded.value.files.map((file) => {
@@ -293,11 +298,9 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
     });
     const exportedGraph = deriveLiveDocGraph(parsedDocs, location);
 
-    // Special file had empty citedBy/reExports on StoredFile -> omitted cleanly in Markdown.
     expect(exportedGraph.files[specialPath].citedBy).toBeUndefined();
     expect(exportedGraph.files[specialPath].reExports).toBeUndefined();
 
-    // Check unreadWhole & fileBytes & description & openings & contracts & leftUnlinked survived cleanly.
     expect(exportedGraph.files["src/broken.cs"].unreadLines).toEqual([{ from: 1, to: 8 }]);
     expect(exportedGraph.files["src/broken.cs"].unreadWhole).toBe(true);
     expect(exportedGraph.files["src/broken.cs"].fileBytes).toBe(99);
@@ -318,7 +321,6 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
   it("throws a clear grammar verification error when a StoredFile cannot be read back by parseLiveDoc", () => {
     const badFile: StoredFile = {
       codePath: "src/invalid.ts",
-      layer: 4,
       entries: [],
       authored: "",
       symbols: [],
@@ -328,7 +330,6 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
 
     const injectedHeading: StoredFile = {
       codePath: "src/inject.ts",
-      layer: 4,
       entries: [],
       authored: "### Purpose\nSneaky.\n## Generated\nMore text.",
       symbols: [],
@@ -339,8 +340,8 @@ describe("storedFormExport: storedFileToLiveDoc & renderStoredFileMarkdown", () 
 });
 
 describe("storedFormExport: Section 9 checkExportPaths & validateExportLocation", () => {
-  const mdmdLoc: Location = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
-  const noExtLoc: Location = { root: "exported", baseLayer: "", extension: "" };
+  const mdmdLoc: ExportLocation = { root: ".mdmd", extension: ".mdmd.md" };
+  const noExtLoc: ExportLocation = { root: "exported", extension: "" };
 
   it("accepts clean relative paths including special Markdown characters", () => {
     const res = checkExportPaths(
@@ -350,10 +351,10 @@ describe("storedFormExport: Section 9 checkExportPaths & validateExportLocation"
     expect(res.ok).toBe(true);
     if (!res.ok) throw new Error("expected ok");
     expect(res.docPaths).toEqual([
-      { codePath: "src/a.ts", docPath: ".mdmd/layer-4/src/a.ts.mdmd.md" },
-      { codePath: "src/console.ts", docPath: ".mdmd/layer-4/src/console.ts.mdmd.md" },
-      { codePath: "src/aux_helper.ts", docPath: ".mdmd/layer-4/src/aux_helper.ts.mdmd.md" },
-      { codePath: "src/R&D/plan (draft) #2.ts", docPath: ".mdmd/layer-4/src/R&D/plan (draft) #2.ts.mdmd.md" }
+      { codePath: "src/a.ts", docPath: ".mdmd/src/a.ts.mdmd.md" },
+      { codePath: "src/console.ts", docPath: ".mdmd/src/console.ts.mdmd.md" },
+      { codePath: "src/aux_helper.ts", docPath: ".mdmd/src/aux_helper.ts.mdmd.md" },
+      { codePath: "src/R&D/plan (draft) #2.ts", docPath: ".mdmd/src/R&D/plan (draft) #2.ts.mdmd.md" }
     ]);
   });
 
@@ -377,11 +378,10 @@ describe("storedFormExport: Section 9 checkExportPaths & validateExportLocation"
   });
 
   it("refuses trailing dots and trailing spaces in any path segment", () => {
-    // Trailing dot on directory segment and on filename segment (when no extension follows or extension ends in dot)
     for (const [codePath, loc] of [
       ["dir./a.ts", mdmdLoc],
       ["src/a.", noExtLoc],
-      ["src/a.ts", { root: ".mdmd", baseLayer: "layer-4", extension: ".md." }]
+      ["src/a.ts", { root: ".mdmd", extension: ".md." }]
     ] as const) {
       const res = checkExportPaths([codePath], loc);
       expect(res.ok, `${codePath} under ${loc.extension}`).toBe(false);
@@ -390,11 +390,10 @@ describe("storedFormExport: Section 9 checkExportPaths & validateExportLocation"
       }
     }
 
-    // Trailing space on directory segment and on filename segment
     for (const [codePath, loc] of [
       ["dir /a.ts", mdmdLoc],
       ["src/a ", noExtLoc],
-      ["src/a.ts", { root: ".mdmd", baseLayer: "layer-4", extension: ".md " }]
+      ["src/a.ts", { root: ".mdmd", extension: ".md " }]
     ] as const) {
       const res = checkExportPaths([codePath], loc);
       expect(res.ok, `${codePath} under ${loc.extension}`).toBe(false);
@@ -428,7 +427,7 @@ describe("storedFormExport: Section 9 checkExportPaths & validateExportLocation"
       "src/a\u007fb.ts",
       "src/a\u202eb.ts"
     ]) {
-      const res = checkExportPaths([bad], { root: "", baseLayer: "", extension: ".md" });
+      const res = checkExportPaths([bad], { root: "", extension: ".md" });
       expect(res.ok, JSON.stringify(bad)).toBe(false);
     }
   });
@@ -467,17 +466,16 @@ describe("storedFormExport: Section 9 checkExportPaths & validateExportLocation"
     }
   });
 
-  it("validates export location overrides against Section 4.1 rules", () => {
+  it("validates export location overrides against path-safety and collision rules", () => {
     expect(validateExportLocation(mdmdLoc, ["src/a.ts"])).toBeUndefined();
-    expect(validateExportLocation({ root: "", baseLayer: "", extension: "" }, ["src/a.ts"])).toMatch(/all empty/i);
-    expect(validateExportLocation({ root: "../escape", baseLayer: "", extension: ".md" })).toMatch(/invalid --root/i);
-    expect(validateExportLocation({ root: ".docs", baseLayer: "a:b", extension: ".md" })).toMatch(/invalid --base-layer/i);
-    expect(validateExportLocation({ root: ".docs", baseLayer: "", extension: ".md:ads" })).toMatch(/invalid --extension/i);
+    expect(validateExportLocation({ root: "", extension: "" }, ["src/a.ts"])).toMatch(/both root and extension empty/i);
+    expect(validateExportLocation({ root: "../escape", extension: ".md" })).toMatch(/invalid root/i);
+    expect(validateExportLocation({ root: ".docs", extension: ".md:ads" })).toMatch(/invalid --extension/i);
     expect(
-      validateExportLocation({ root: "src", baseLayer: "", extension: "" }, ["a.ts", "src/a.ts"])
+      validateExportLocation({ root: "src", extension: "" }, ["a.ts", "src/a.ts"])
     ).toMatch(/collides with a scanned file/i);
     expect(
-      validateExportLocation({ root: "", baseLayer: "", extension: ".md" }, ["a.ts", "a.ts.md"])
+      validateExportLocation({ root: "", extension: ".md" }, ["a.ts", "a.ts.md"])
     ).toMatch(/collides with a scanned file/i);
   });
 });

@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { localMapSettled } from "./still-picture";
 
-// A described subject whose symbol rows still cross when the continuing search improves on the ranked order after first
-// paint (PaymentService.cs dropped to three rows once synthetic endpoint duplicates were merged into doorway rows).
-const SUBJECT = "packages/engine/src/live-docs/graph.ts";
+// A described subject whose symbol rows cross when the continuing search improves on the ranked order after first paint
+// (`graph.ts` lost its legacy mirror exports in the baseLayer retirement and now settles on start 0).
+const SUBJECT = "packages/engine/src/live-docs/pathfind.ts";
 
 interface RowFrame { moving: boolean; order: string[]; overlaps: number; exposed: number }
 

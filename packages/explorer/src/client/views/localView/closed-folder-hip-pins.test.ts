@@ -34,8 +34,6 @@ function makeNode(id: string): ExplorerNodePayload {
     name,
     codePath: id,
     codeRelativePath: id,
-    docPath: `${id}.md`,
-    docRelativePath: `${id}.md`,
     archetype: "implementation",
     dependencies: [],
     dependents: [],

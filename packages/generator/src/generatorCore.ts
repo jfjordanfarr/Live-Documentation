@@ -48,8 +48,7 @@ import {
   DEFAULT_AUTHORED_BLOCK,
   UNSUPPORTED_AUTHORED_BLOCK,
   everyLineUnread,
-  type LineSpan,
-  type LiveDoc
+  type LineSpan
 } from "@live-documentation/engine/live-docs/document";
 import { connectionsToLeftOut, LEFT_OUT_NOTICE, withholdLeftOutPaths } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { markProcess } from "@live-documentation/engine/live-docs/processMark";
@@ -76,7 +75,7 @@ import {
   workspaceReads
 } from "@live-documentation/engine/tooling/workspaceFiles";
 import { workspaceListing } from "@live-documentation/engine/tooling/workspaceListing";
-import type { LeftOut } from "@live-documentation/stored-form";
+import type { LeftOut, StoredFile } from "@live-documentation/stored-form";
 
 import { createStoredFormCollector } from "./storedFormSink";
 
@@ -129,8 +128,8 @@ export interface GenerateLiveDocsOptions {
    * Every scan always emits `storedFormBytes`.
    */
   storedForm?: StoredFormOutputOptions;
-  /** Optional per-document hook called with each mapped file's structured `LiveDoc` and workspace-relative `docPath`. */
-  onDocument?: (doc: LiveDoc, docPath: string) => void | Promise<void>;
+  /** Optional per-file hook called with each mapped file's canonical `StoredFile` record. */
+  onFile?: (file: StoredFile) => void | Promise<void>;
   /**
    * Controls the persistent per-file extraction cache (Path 1).
    * - `undefined` / `true`: enabled (under Node's default host, persisted at `<root>/cache/extraction-v1.json`).
@@ -199,7 +198,6 @@ export type LiveDocWriteKind = "mapped" | "skipped";
 /** Per-file outcome record emitted by the generator. */
 export interface LiveDocWriteRecord {
   sourcePath: string;
-  docPath: string;
   change: LiveDocWriteKind;
   /** The archetype its scan record says; absent for a file the run skipped. */
   archetype?: string;
@@ -337,7 +335,6 @@ export async function runLiveDocs(
     new Set(keptPaths),
     {
       archetypeOf: (file: string) => resolveArchetype(file, normalizedConfig, false, gathered.tests),
-      docLocation: normalizedConfig,
       ...(extractionCache ? { extractionCache } : {})
     },
     reads,
@@ -346,9 +343,6 @@ export async function runLiveDocs(
   logger.info(`Built file index with ${fileIndex.size} workspace paths`);
 
   // Build the workspace-wide indexes: symbols for type links and manifests for entries.
-  const liveDocsRoot = normalizeWorkspacePath(
-    path.join(normalizedConfig.root, normalizedConfig.baseLayer)
-  );
   if (options.onProgress) {
     indexing = { seen: new Set(), targets: new Set(allTargetFiles), total: allTargetFiles.length };
     options.onProgress({ phase: "indexing", done: 0, total: allTargetFiles.length });
@@ -356,8 +350,6 @@ export async function runLiveDocs(
   const { symbols: symbolIndex, entries: entryIndex, tests, unmapped: unindexed } = await buildWorkspaceIndexes({
     targetFiles: allTargetFiles,
     workspaceRoot,
-    liveDocsRoot,
-    docExtension: normalizedConfig.extension,
     fileIndex,
     onProgress: options.onProgress ? (_done, _total, absolutePath) => { if (absolutePath) takenIn(absolutePath); } : undefined
   });
@@ -368,7 +360,7 @@ export async function runLiveDocs(
   // The documents that cite each file, for `Cited By` when Markdown documents are outside `fileIndex`
   // (e.g. narrowed globs). Scanned Markdown files already carry first-class edges in the graph and are never re-read.
   const citedByIndex = normalizedConfig.citedBy
-    ? citingDocuments(await readMarkdownDocuments(workspaceRoot, normalizedConfig, host, reads, fileIndex, options.leaveOut, (message) => logger.warn(message)), fileIndex, normalizedConfig, normalizedConfig.bundleExclude)
+    ? citingDocuments(await readMarkdownDocuments(workspaceRoot, normalizedConfig, host, reads, fileIndex, options.leaveOut, (message) => logger.warn(message)), fileIndex, normalizedConfig.bundleExclude)
     : new Map<string, string[]>();
   if (normalizedConfig.citedBy) {
     logger.info(`Read the documents' links: ${[...citedByIndex.values()].reduce((sum, documents) => sum + documents.length, 0)} citations of ${citedByIndex.size} files`);
@@ -386,21 +378,10 @@ export async function runLiveDocs(
   let written = 0;
   let skipped = 0;
 
-  const liveDocsRootAbsolute = path.resolve(
-    workspaceRoot,
-    normalizedConfig.root,
-    normalizedConfig.baseLayer
-  );
-  const docExtension = normalizedConfig.extension;
-
   // The stored form is told every path this run will hand it, so that it writes each file's facts as soon as the files
   // before it in its order have come, rather than holding every file's facts to the end (2026-12-04, `storedFormSink.ts`).
   const collector = createStoredFormCollector({
-    location: {
-      root: normalizeStoredFolder(normalizedConfig.root),
-      baseLayer: normalizeStoredFolder(normalizedConfig.baseLayer),
-      extension: normalizedConfig.extension
-    },
+    root: normalizeStoredFolder(normalizedConfig.root),
     scanner: options.storedForm?.scanner ?? DEFAULT_SCANNER,
     leftOut: options.storedForm?.leftOut ?? []
   }, {
@@ -424,7 +405,6 @@ export async function runLiveDocs(
       logger.warn(`Skipping ${absoluteSourcePath} (outside workspace)`);
       results.push({
         sourcePath: absoluteSourcePath,
-        docPath: "",
         change: "skipped"
       });
       skipped += 1;
@@ -473,22 +453,12 @@ export async function runLiveDocs(
       const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true || hasUnreadLines);
       const analysis: SourceAnalysisResult = reading.unsupported === true || binary ? { symbols: [], dependencies: [] } : reading;
       const fileBytes = cachedMeta ? cachedMeta.fileBytes : await reads.sizeOf?.(absoluteSourcePath);
-      const docPaths = resolveLiveDocPaths(
-        workspaceRoot,
-        normalizedConfig,
-        normalizedSourcePath,
-        docExtension
-      );
       const noReader = reading.unsupported === true || noReaderHandles(normalizedSourcePath);
       const defaultAuthored = archetype === UNSUPPORTED_ARCHETYPE && noReader ? UNSUPPORTED_AUTHORED_BLOCK : DEFAULT_AUTHORED_BLOCK;
 
       const generated = composeGenerated({
         analysis,
-        docAbsolutePath: docPaths.absolute,
-        workspaceRoot,
         sourceRelativePath: normalizedSourcePath,
-        liveDocsRootAbsolute,
-        docExtension,
         symbolIndex,
         entryIndex,
         citedBy: citedByIndex.get(normalizedSourcePath) ?? [],
@@ -499,9 +469,8 @@ export async function runLiveDocs(
       const unreadWhole = generated.unreadLines !== undefined && everyLineUnread(await readSourceText(absoluteSourcePath, fileIndex), generated.unreadLines);
 
       // No clock timestamp is written into the stored form so two scans of the same sources produce identical bytes.
-      const doc: LiveDoc = {
+      const file: StoredFile = {
         codePath: normalizedSourcePath,
-        layer: 4,
         archetype,
         ...(fileBytes !== undefined ? { fileBytes } : {}),
         authored: defaultAuthored,
@@ -509,11 +478,10 @@ export async function runLiveDocs(
         ...(unreadWhole ? { unreadWhole: true as const } : {})
       };
 
-      await options.onDocument?.(doc, docPaths.relative);
-      await collector.add(doc, docPaths.relative);
+      await options.onFile?.(file);
+      await collector.add(file);
       results.push({
         sourcePath: normalizedSourcePath,
-        docPath: docPaths.relative,
         change: "mapped",
         archetype
       });
@@ -577,7 +545,7 @@ export async function runLiveDocs(
   };
 }
 
-/** Normalizes a config folder path (`root` or `baseLayer`) to the plain relative folder shape required by `stored-form`. */
+/** Normalizes a config `root` folder path to the plain relative folder shape required by `stored-form`. */
 function normalizeStoredFolder(folder: string): string {
   return folder
     .replace(/\\/gu, "/")
@@ -763,40 +731,16 @@ async function scansWithin(
   return [...folders].sort();
 }
 
-function resolveLiveDocPaths(
-  workspaceRoot: string,
-  config: LiveDocumentationConfig,
-  sourcePath: string,
-  extension: string
-): { absolute: string; relative: string } {
-  const docRelative = path.join(
-    config.root,
-    config.baseLayer,
-    `${sourcePath}${extension}`
-  );
-  const absolute = path.resolve(workspaceRoot, docRelative);
-  return {
-    absolute,
-    relative: normalizeWorkspacePath(docRelative)
-  };
-}
-
-/** Composes the generated parts of a file's scan facts from its source analysis and citing documents. */
+/** Composes the generated parts of a file's canonical scan facts from its source analysis and citing documents. */
 function composeGenerated(params: {
   analysis: SourceAnalysisResult;
-  docAbsolutePath: string;
-  workspaceRoot: string;
   sourceRelativePath: string;
-  liveDocsRootAbsolute: string;
-  docExtension: string;
   symbolIndex?: WorkspaceSymbolIndex;
   entryIndex: WorkspaceEntryIndex;
   /** The workspace-relative paths of the documents whose links name the file. */
   citedBy: readonly string[];
   config: LiveDocumentationConfig;
-}): Pick<LiveDoc, "entries" | "unreadLines" | "description" | "symbols" | "dependencies" | "leftUnlinked" | "citedBy" | "reExports"> {
-  const docDir = path.dirname(params.docAbsolutePath);
-  const sourceAbsolute = path.resolve(params.workspaceRoot, params.sourceRelativePath);
+}): Pick<StoredFile, "entries" | "unreadLines" | "description" | "symbols" | "dependencies" | "leftUnlinked" | "citedBy" | "reExports"> {
   const headings = computePublicSymbolHeadingInfo(params.analysis.symbols);
 
   const entries = composeEntries({
@@ -804,27 +748,18 @@ function composeGenerated(params: {
     sourceRelativePath: params.sourceRelativePath,
     headings,
     declaredBy: params.entryIndex.get(params.sourceRelativePath) ?? [],
-    config: params.config,
-    docDir,
-    liveDocsRootAbsolute: params.liveDocsRootAbsolute,
-    docExtension: params.docExtension
+    config: params.config
   });
 
   const symbols = composeSymbolBlocks({
     headings,
-    docDir,
-    sourceAbsolute,
     sourceRelativePath: params.sourceRelativePath,
     symbolIndex: params.symbolIndex,
-    liveDocsRootAbsolute: params.liveDocsRootAbsolute,
     dependencies: params.analysis.dependencies
   });
 
   const dependencies = composeDependencies({
     analysis: params.analysis,
-    docDir,
-    liveDocsRootAbsolute: params.liveDocsRootAbsolute,
-    docExtension: params.docExtension,
     headings,
     symbolIndex: params.symbolIndex
   });
@@ -832,19 +767,11 @@ function composeGenerated(params: {
   const reExports = composeReExports({
     reExports: params.analysis.reExportedSymbols ?? [],
     headings,
-    docDir,
-    liveDocsRootAbsolute: params.liveDocsRootAbsolute,
-    docExtension: params.docExtension,
     symbolIndex: params.symbolIndex
   });
 
-  const citedBy = composeCitedBy({ documents: params.citedBy, docDir, workspaceRoot: params.workspaceRoot });
-
-  const description = composeDescription(params.analysis.description, {
-    sourceDir: path.dirname(sourceAbsolute),
-    docDir,
-    workspaceRoot: params.workspaceRoot
-  });
+  const citedBy = composeCitedBy(params.citedBy);
+  const description = composeDescription(params.analysis.description);
   const unreadLines = params.analysis.unreadLines ?? [];
   const leftUnlinked = composeLeftUnlinked(params.analysis.notices ?? []);
   return {

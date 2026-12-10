@@ -20,6 +20,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import type { StoredFile } from "@live-documentation/stored-form";
+
 import {
   composeCitedBy,
   composeDependencies,
@@ -33,6 +35,7 @@ import {
 import type { DeclaredBy, DependencyEntry, PublicSymbolEntry, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "./coreTypes";
 import { createSymbolSlug } from "./coreUtils";
 import { DEFAULT_AUTHORED_BLOCK, parseLiveDoc, renderLiveDoc, symbolName, type LiveDoc } from "./document";
+import { storedFileToLiveDoc } from "./export";
 import { resolveDocLink } from "./graph";
 
 // ============================================================================
@@ -110,9 +113,9 @@ function segment(name: string): string {
 // Writing a doc the way the generator does
 // ============================================================================
 
-const WORKSPACE = "/w";
-const DOCS_ROOT = "/w/docs/layer-4";
-const EXTENSION = ".mdmd.md";
+const EXPORT_ROOT = "docs";
+const EXTENSION = ".md";
+const EXPORT_LOCATION = { root: EXPORT_ROOT, extension: EXTENSION };
 
 /** What a source file hands the composer: its path, symbols, manifests that name it, dependencies, re-exports and citing documents. */
 interface Handed {
@@ -129,37 +132,35 @@ interface Handed {
   notices: SourceNotice[];
 }
 
-/** The doc the generator would write for what was handed, through the real composer. */
+/** The exported doc the pipeline produces for what was handed, through the real composer and Markdown exporter. */
 function compose(handed: Handed): LiveDoc {
-  const docAbsolute = path.posix.join(DOCS_ROOT, `${handed.codePath}${EXTENSION}`);
-  const docDir = path.posix.dirname(docAbsolute);
   const analysis = { symbols: handed.symbols, dependencies: handed.dependencies, reExportedSymbols: handed.reExports, ...(handed.program !== undefined ? { program: { symbol: handed.program } } : {}) };
   const headings = computePublicSymbolHeadingInfo(handed.symbols);
-  const citedBy = composeCitedBy({ documents: handed.citedBy, docDir, workspaceRoot: WORKSPACE });
-  const reExports = composeReExports({ reExports: handed.reExports, headings, docDir, liveDocsRootAbsolute: DOCS_ROOT, docExtension: EXTENSION });
+  const citedBy = composeCitedBy(handed.citedBy);
+  const reExports = composeReExports({ reExports: handed.reExports, headings });
   const leftUnlinked = composeLeftUnlinked(handed.notices);
   const description = composeDescription(handed.description);
-  return {
+  const file: StoredFile = {
     codePath: handed.codePath,
-    layer: 4,
     archetype: "implementation",
-    entries: composeEntries({ analysis, sourceRelativePath: handed.codePath, headings, declaredBy: handed.declaredBy, config: { entryPoints: [] }, docDir, liveDocsRootAbsolute: DOCS_ROOT, docExtension: EXTENSION }),
+    entries: composeEntries({ analysis, sourceRelativePath: handed.codePath, headings, declaredBy: handed.declaredBy, config: { entryPoints: [] } }),
     generatedAt: "2026-11-19T00:00:00.000Z",
     authored: DEFAULT_AUTHORED_BLOCK,
     ...(description !== undefined ? { description } : {}),
-    symbols: composeSymbolBlocks({ headings, docDir, sourceAbsolute: path.posix.join(WORKSPACE, handed.codePath), sourceRelativePath: handed.codePath, symbolIndex: handed.symbolIndex, liveDocsRootAbsolute: DOCS_ROOT, dependencies: handed.dependencies }),
-    dependencies: composeDependencies({ analysis, docDir, liveDocsRootAbsolute: DOCS_ROOT, docExtension: EXTENSION, headings, symbolIndex: handed.symbolIndex }),
+    symbols: composeSymbolBlocks({ headings, sourceRelativePath: handed.codePath, symbolIndex: handed.symbolIndex, dependencies: handed.dependencies }),
+    dependencies: composeDependencies({ analysis, headings, symbolIndex: handed.symbolIndex }),
     ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}),
     ...(citedBy.length > 0 ? { citedBy } : {}),
     ...(reExports.length > 0 ? { reExports } : {})
   };
+  return storedFileToLiveDoc(file, EXPORT_LOCATION);
 }
 
 /** Everything one name can be handed as, in one doc: every place a doc carries a name, a path or free text from a source file. */
 function everywhere(name: string): Handed {
   const folder = segment(name);
   const typeHome = `${folder}/types.ts`;
-  const symbolIndex: WorkspaceSymbolIndex = new Map([[name, [{ liveDocPath: `docs/layer-4/${typeHome}${EXTENSION}`, sourcePath: typeHome, anchor: createSymbolSlug(name), kind: "type" }]]]);
+  const symbolIndex: WorkspaceSymbolIndex = new Map([[name, [{ sourcePath: typeHome, anchor: createSymbolSlug(name), kind: "type" }]]]);
   return {
     // Half the docs stand at the workspace root, so that their links begin with neither `./` nor `../` where a name begins with a dot.
     codePath: name.length % 2 === 0 ? `${folder}.ts` : `src/${folder}.ts`,
@@ -389,7 +390,7 @@ function checkEverywhere(name: string): void {
     throw new Error(`${what} for the name ${JSON.stringify(name)}`);
   };
   // Every link leads to the path it was made from, as the graph reads it and as a browser does.
-  const docPath = `docs/layer-4/${handed.codePath}${EXTENSION}`;
+  const docPath = `${EXPORT_ROOT}/${handed.codePath}${EXTENSION}`;
   const leadsTo = (link: string | undefined, target: string, what: string): void => {
     if (link !== undefined && /\p{Cs}/u.test(link)) {
       // No URL can hold a lone surrogate: the link is written as a JSON string, deliberately, and still leads there.
@@ -406,9 +407,9 @@ function checkEverywhere(name: string): void {
     if (opened !== `/${target}`) fail(`a browser opens the ${what} link at ${JSON.stringify(opened)}, not ${JSON.stringify(`/${target}`)}`);
   };
   leadsTo(read.citedBy?.[0]?.link, `${folder}/README.md`, "citing document's");
-  leadsTo(read.entries.find((entry) => entry.reason === "command")?.declarer?.link, `docs/layer-4/${folder}/package.json${EXTENSION}`, "manifest's");
-  leadsTo(read.dependencies.find((dependency) => dependency.label.endsWith(name) && dependency.link)?.link, `docs/layer-4/${folder}/m.ts${EXTENSION}`, "dependency's");
-  leadsTo(read.reExports?.find((entry) => entry.from)?.from?.link, `docs/layer-4/${folder}/r.ts${EXTENSION}`, "re-export's");
+  leadsTo(read.entries.find((entry) => entry.reason === "command")?.declarer?.link, `${EXPORT_ROOT}/${folder}/package.json${EXTENSION}`, "manifest's");
+  leadsTo(read.dependencies.find((dependency) => dependency.label.endsWith(name) && dependency.link)?.link, `${EXPORT_ROOT}/${folder}/m.ts${EXTENSION}`, "dependency's");
+  leadsTo(read.reExports?.find((entry) => entry.from)?.from?.link, `${EXPORT_ROOT}/${folder}/r.ts${EXTENSION}`, "re-export's");
   leadsTo(read.symbols[0].source?.path, handed.codePath, "source's");
   if (read.codePath !== handed.codePath) fail("the code path reads back otherwise");
   if (symbolName(read.symbols[0]) !== name) fail(`the symbol reads back as ${JSON.stringify(symbolName(read.symbols[0]))}`);
@@ -498,60 +499,51 @@ describe("hostile names through the composer, the writer and the reader", () => 
     }
   });
 
-  it("writes POSIX markdown links that resolve cleanly when the workspace and docs live on Windows drive paths", () => {
-    const winWorkspace = "D:\\work\\Shop";
-    const winDocsRoot = "d:\\work\\Shop\\docs\\layer-4";
+  it("writes POSIX markdown links that resolve cleanly for punctuation-heavy folder names", () => {
     for (const folder of ["%201 (symbol)", "plan (draft)", "R&D", "a b "]) {
       const codePath = `${folder}/index.ts`;
-      const docPath = `docs/layer-4/${codePath}${EXTENSION}`;
-      const docDir = path.win32.dirname(path.win32.join(winDocsRoot, `${codePath}${EXTENSION}`));
+      const docPath = `${EXPORT_ROOT}/${codePath}${EXTENSION}`;
       const targetDoc = `${folder}/README.md`;
       const targetDep = `${folder}/dep.ts`;
       const targetManifest = `${folder}/package.json`;
-      const symbolIndex: WorkspaceSymbolIndex = new Map([["Widget", [{ liveDocPath: `docs/layer-4/${targetDep}${EXTENSION}`, sourcePath: targetDep, anchor: "symbol-widget", kind: "type" }]]]);
+      const symbolIndex: WorkspaceSymbolIndex = new Map([["Widget", [{ sourcePath: targetDep, anchor: "symbol-widget", kind: "type" }]]]);
       const symbols: PublicSymbolEntry[] = [{ name: "render", kind: "function", location: { line: 1, character: 1 }, typeReferences: [{ name: "Widget", role: "return" }] }];
       const dependencies: DependencyEntry[] = [{ specifier: "./dep", resolvedPath: targetDep, symbols: ["Widget"], kind: "import", isTypeOnly: false }];
       const reExports: ReExportedSymbolInfo[] = [{ name: "Widget", kind: "const", sourceModulePath: targetDep }];
       const analysis = { symbols, dependencies, reExportedSymbols: reExports };
       const headings = computePublicSymbolHeadingInfo(symbols);
-      const doc: LiveDoc = {
+      const file: StoredFile = {
         codePath,
-        layer: 4,
         archetype: "implementation",
         entries: composeEntries({
           analysis,
           sourceRelativePath: codePath,
           headings,
           declaredBy: [{ declarer: targetManifest, reason: "command", name: "shop" }],
-          config: { entryPoints: [] },
-          docDir,
-          liveDocsRootAbsolute: winDocsRoot,
-          docExtension: EXTENSION
+          config: { entryPoints: [] }
         }),
         generatedAt: "2026-12-05T00:00:00.000Z",
         authored: DEFAULT_AUTHORED_BLOCK,
         symbols: composeSymbolBlocks({
           headings,
-          docDir,
-          sourceAbsolute: path.win32.join(winWorkspace, codePath),
           sourceRelativePath: codePath,
           symbolIndex,
-          liveDocsRootAbsolute: winDocsRoot,
           dependencies
         }),
-        dependencies: composeDependencies({ analysis, docDir, liveDocsRootAbsolute: winDocsRoot, docExtension: EXTENSION, headings, symbolIndex }),
-        citedBy: composeCitedBy({ documents: [targetDoc], docDir, workspaceRoot: winWorkspace }),
-        reExports: composeReExports({ reExports, headings, docDir, liveDocsRootAbsolute: winDocsRoot, docExtension: EXTENSION })
+        dependencies: composeDependencies({ analysis, headings, symbolIndex }),
+        citedBy: composeCitedBy([targetDoc]),
+        reExports: composeReExports({ reExports, headings })
       };
 
+      const doc = storedFileToLiveDoc(file, EXPORT_LOCATION);
       const read = parseLiveDoc(renderLiveDoc(doc));
       expect(read.citedBy?.[0]?.link).not.toContain("\\");
       expect(resolveDocLink(docPath, read.citedBy![0].link)).toBe(targetDoc);
       expect(read.symbols[0].source?.path).not.toContain("\\");
       expect(resolveDocLink(docPath, read.symbols[0].source!.path)).toBe(codePath);
-      expect(resolveDocLink(docPath, read.dependencies[0].link!)).toBe(`docs/layer-4/${targetDep}${EXTENSION}`);
-      expect(resolveDocLink(docPath, read.entries[0].declarer!.link)).toBe(`docs/layer-4/${targetManifest}${EXTENSION}`);
-      expect(resolveDocLink(docPath, read.reExports![0].from!.link!)).toBe(`docs/layer-4/${targetDep}${EXTENSION}`);
+      expect(resolveDocLink(docPath, read.dependencies[0].link!)).toBe(`${EXPORT_ROOT}/${targetDep}${EXTENSION}`);
+      expect(resolveDocLink(docPath, read.entries[0].declarer!.link)).toBe(`${EXPORT_ROOT}/${targetManifest}${EXTENSION}`);
+      expect(resolveDocLink(docPath, read.reExports![0].from!.link!)).toBe(`${EXPORT_ROOT}/${targetDep}${EXTENSION}`);
     }
   });
 });

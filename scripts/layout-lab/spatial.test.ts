@@ -8,7 +8,7 @@ import type { ScopeRun } from "./scopes";
 import { spatialReport } from "./spatial";
 
 const node = (id: string, archetype = "implementation", symbols = 0): ExplorerNodePayload => ({ id, name: id,
-  codePath: id, codeRelativePath: id, docPath: `docs/${id}.md`, docRelativePath: `docs/${id}.md`, archetype,
+  codePath: id, codeRelativePath: id, archetype,
   publicSymbols: Array.from({ length: symbols }, (_, i) => `symbol${i}`), dependencies: [], dependents: [], missingDependencies: [] });
 const graph: ExplorerGraphPayload = { nodes: [node("a", "implementation", 7), node("b"), node("test", "test"), node("asset", "asset")], links: [
   { source: "a", target: "b", kind: "dependency", referenceCount: 3 },
@@ -58,7 +58,7 @@ it("reports the declared structure separately, with uniform hubs and references 
 
 describe("the spatial report's correspondence to the page", () => {
   const node = (id: string): ExplorerNodePayload => ({ id, name: id, codePath: id, codeRelativePath: id,
-    docPath: `docs/${id}.md`, docRelativePath: `docs/${id}.md`, archetype: "implementation", publicSymbols: ["run"],
+    archetype: "implementation", publicSymbols: ["run"],
     dependencies: [], dependents: [], missingDependencies: [] });
   const graph: ExplorerGraphPayload = {
     nodes: ["a", "b", "c", "d", "e", "isolated"].map(node),

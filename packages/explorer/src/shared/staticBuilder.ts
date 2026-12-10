@@ -20,7 +20,7 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
-import { fileAt, resolveDocLink, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readEstateGraph, readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import { HISTORY_DIRECTORY, HISTORY_FILE, HISTORY_FORMAT, type HistorySequence } from "@live-documentation/engine/live-docs/history/format";
 import { headOf } from "@live-documentation/engine/live-docs/history/sequence";
@@ -165,9 +165,8 @@ export async function buildStaticExplorer(
         const links = files.flatMap(file => [
             ...(isDocumentArchetype(file)
                 ? []
-                : relatedDocsOf(file, graph, config.bundleExclude).map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cites" as const }))),
+                : relatedDocsOf(file, config.bundleExclude).map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cites" as const }))),
             ...(file.citedBy ?? [])
-                .map(entry => resolveDocLink(file.docPath, entry.link) ?? entry.label)
                 .filter(targetPath => !fileAt(graph.files, targetPath) && !excluded(targetPath, config.bundleExclude))
                 .map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cited-by" as const }))
         ]);

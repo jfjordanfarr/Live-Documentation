@@ -8,7 +8,7 @@ import { shapeSignalsOf } from "./branch-shape";
 import { buildBranches } from "./branches";
 
 function node(id: string, symbols: string[] = ["value"], archetype = "implementation"): ExplorerNodePayload {
-  return { id, name: id.slice(id.lastIndexOf("/") + 1), codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`,
+  return { id, name: id.slice(id.lastIndexOf("/") + 1), codePath: id, codeRelativePath: id,
     archetype, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: symbols };
 }
 

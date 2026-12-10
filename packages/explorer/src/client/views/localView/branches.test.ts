@@ -13,7 +13,7 @@ import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edg
 import type { LocalEdge } from "./types";
 
 function node(id: string, archetype = "implementation"): ExplorerNodePayload {
-  return { id, name: id, codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`,
+  return { id, name: id, codePath: id, codeRelativePath: id,
     archetype, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: ["value"] };
 }
 
@@ -797,11 +797,11 @@ describe("a symbol pin's partners in its own file (2026-11-03)", () => {
 
 describe("documented symbol identities through projection and disclosure", () => {
   it("keeps kinds, overloads and exact local anchors distinct in pins and one-hop rows", () => {
-    const location = { root: "docs", baseLayer: "source", extension: ".md" };
+    const location = { root: "docs", extension: ".md" };
     const symbol = (name: string, slug: string, references: LiveDoc["symbols"][number]["references"] = []) =>
       ({ name, slug, kind: "function", flags: [], sections: [], references });
     const doc = (codePath: string, symbols: LiveDoc["symbols"], dependencies: LiveDoc["dependencies"] = []) => ({
-      docPath: `docs/source/${codePath}.md`,
+      docPath: `docs/${codePath}.md`,
       doc: parseLiveDoc(renderLiveDoc({ codePath, layer: 4, archetype: "implementation", entries: [], authored: "### Purpose\nTest.", symbols, dependencies }))
     });
     const projected = explorerGraphOf(deriveLiveDocGraph([

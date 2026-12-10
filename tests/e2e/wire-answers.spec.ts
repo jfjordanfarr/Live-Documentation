@@ -57,7 +57,7 @@ const bandPoint = (page: Page, selector = ".wire-band:not(.run-band)"): Promise<
   const view = document.querySelector("#view-map")!.getBoundingClientRect();
   const bands = [...document.querySelectorAll<SVGPathElement>(".wire-band")];
   for (const band of document.querySelectorAll<SVGPathElement>(selector)) {
-    for (const at of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+    for (const at of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.15, 0.85, 0.1, 0.9]) {
       const local = band.getPointAtLength(band.getTotalLength() * at), point = local.matrixTransform(band.getScreenCTM()!);
       const hit = document.elementFromPoint(point.x, point.y);
       const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");

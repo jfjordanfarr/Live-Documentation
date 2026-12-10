@@ -5,7 +5,7 @@ import { marbleOf, spatialNodeStyle, spatialNodeStyles } from "../views/forceGra
 import type { SpatialGraphData } from "../views/forceGraphData";
 import { spatialLegendRows, type SpatialLegendRow } from "./spatial-legend";
 
-const node = (id: string, archetype: string): SpatialGraphData["nodes"][number] => ({ id, name: id, codePath: id, codeRelativePath: id, docPath: "", docRelativePath: "",
+const node = (id: string, archetype: string): SpatialGraphData["nodes"][number] => ({ id, name: id, codePath: id, codeRelativePath: id,
   archetype, publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [], ...(archetype === "directory" ? { directoryPath: id } : {}) });
 const link = (source: string, target: string, kind: SpatialGraphData["links"][number]["kind"]): SpatialGraphData["links"][number] =>
   ({ source, target, kind, count: 1, forward: 1, backward: 0 });

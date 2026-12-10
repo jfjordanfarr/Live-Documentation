@@ -6,7 +6,7 @@ import { buildSelfLoopEdges } from "./subgraph-builder";
 import { symbolDisclosurePlan, unconnectedRow, unconnectedSymbols, type CardExpansionLevel } from "./unconnected-symbols";
 
 const node = (id: string, publicSymbols: string[], extended?: ExplorerNodePayload["publicSymbolsExtended"]): ExplorerNodePayload => ({
-  id, name: id, codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`, archetype: "implementation",
+  id, name: id, codePath: id, codeRelativePath: id, archetype: "implementation",
   dependencies: [], dependents: [], missingDependencies: [], publicSymbols, ...(extended ? { publicSymbolsExtended: extended } : null)
 });
 

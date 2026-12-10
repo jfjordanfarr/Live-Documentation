@@ -10,7 +10,7 @@ const STDOUT = [
   "[live-docs] Built symbol index with 1628 unique symbol names and an entry index with 0 declared files",
   "[live-docs] Read the documents' links: 0 citations of 0 files",
   "[live-docs] Wrote stored form to /cache/runs/tsqlt/scan.fpk (94.8 KB).",
-  "[live-docs] Base layer processed 465 file(s): 465 created, 0 updated, 0 unchanged, 0 skipped, 0 deleted.",
+  "[live-docs] Processed 465 file(s): 465 mapped, 0 skipped.",
   "[live-docs] Unsupported, so their docs hold no symbols or links: 37 .sqlpromptsnippet, 11 .txt, 1 CNAME.",
   "[live-docs] 2 files read as UTF-16: a.sql, b.ps1.",
   "[live-docs] 1 file read as Windows-1252, since it is not UTF-8: ansi.sql.",
@@ -138,7 +138,6 @@ describe("reading the leave-out preview", () => {
 describe("counting a stored form by kind", () => {
   const file = (codePath: string, symbols: number, targets: Array<string | undefined>): StoredFile => ({
     codePath,
-    layer: 4,
     entries: [],
     authored: "",
     symbols: Array.from({ length: symbols }, (_, index) => ({ name: `s${index}`, kind: "function", flags: [], references: [], sections: [], documentation: [] })),

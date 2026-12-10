@@ -57,7 +57,8 @@ const FILES = [
   ".git/hooks/pre-commit.js",
   ".github/workflows/ci.yml",
   ".gitignore",
-  ".live-documentation/index.json",
+  ".live-documentation/cache/extract.json",
+  ".live-documentation/history/history.json",
   ".live-documentation/notes.md",
   ".live-documentation/scan.fpk",
   ".live-documentation/source/helper.ts",
@@ -71,7 +72,7 @@ const FILES = [
   "dist/README.md",
   "dist/bundle.js",
   "docs/guide.rst",
-  "docs/ld/index.json",
+  "docs/ld/scan.fpk",
   "node_modules/dep/index.js",
   "package-lock.json",
   "packages/app/LICENSE-APACHE-2.0",
@@ -87,7 +88,7 @@ const FILES = [
   "vendor/lib.ts"
 ];
 
-/** What the default discovers in that workspace: every file (including Markdown documents and hand-authored notes beside the base layer) except generated outputs, lock files, non-Markdown documents, and what .gitignore ignores. */
+/** What the default discovers in that workspace: every file (including Markdown documents, hand-authored notes, and legacy tracked `.live-documentation/source/` files) except derived outputs (`scan.fpk`, `cache/`, `history/`), lock files, non-Markdown documents, and what .gitignore ignores. */
 const DOCUMENTED = [
   ".agents/skills/map/SKILL.md",
   ".config.json",
@@ -95,9 +96,11 @@ const DOCUMENTED = [
   ".github/workflows/ci.yml",
   ".gitignore",
   ".live-documentation/notes.md",
+  ".live-documentation/source/helper.ts",
+  ".live-documentation/source/readme.md",
   "Makefile",
   "README.md",
-  "docs/ld/index.json",
+  "docs/ld/scan.fpk",
   "src/data.json",
   "src/index.ts",
   "src/license.ts",
@@ -146,7 +149,7 @@ describe("discoverTargetFiles", () => {
     return files.map((file) => path.relative(workspace, file).split(path.sep).join("/"));
   }
 
-  it("documents every file by default including Markdown and hand-authored docs outside baseLayer/history, and never .git, node_modules, generated outputs, lock files, non-Markdown documents or what .gitignore ignores", async () => {
+  it("documents every file by default including Markdown and tracked files under root outside scan.fpk/cache/history, and never .git, node_modules, derived outputs, lock files, non-Markdown documents or what .gitignore ignores", async () => {
     expect(await discover()).toEqual(DOCUMENTED);
   });
 
@@ -156,8 +159,8 @@ describe("discoverTargetFiles", () => {
       ".config.json",
       ".devcontainer/devcontainer.json",
       ".live-documentation/notes.md",
+      ".live-documentation/source/readme.md",
       "README.md",
-      "docs/ld/index.json",
       "src/data.json"
     ]);
     expect(await discover({}, ["**/*"])).toEqual(DOCUMENTED);
@@ -191,13 +194,14 @@ describe("discoverTargetFiles", () => {
     expect(await discover({}, include)).toEqual([".devcontainer.json", ".devcontainer/devcontainer.json", source]);
   });
 
-  it("derives the docs root from the configuration, however it is spelled", async () => {
+  it("derives the derived-output root from the configuration, however it is spelled", async () => {
     for (const root of ["docs/ld", "./docs/ld/", path.join(workspace, "docs", "ld")]) {
       const files = await discover({ root });
-      expect(files, root).toContain(".live-documentation/index.json");
       expect(files, root).toContain(".live-documentation/scan.fpk");
+      expect(files, root).toContain(".live-documentation/cache/extract.json");
+      expect(files, root).toContain(".live-documentation/history/history.json");
       expect(files, root).toContain(".live-documentation/source/helper.ts");
-      expect(files, root).not.toContain("docs/ld/index.json");
+      expect(files, root).not.toContain("docs/ld/scan.fpk");
     }
   });
 
@@ -240,10 +244,11 @@ describe("discoverTargetFiles", () => {
     return discoverDocuments({ workspaceRoot: workspace, config: normalizeLiveDocumentationConfig(config) });
   }
 
-  it("finds the documents of the whole workspace, whatever the globs name, but the generated docs' own folder, the ignored build and what the configuration excludes", async () => {
+  it("finds the documents of the whole workspace, whatever the globs name, except derived outputs, the ignored build and what the configuration excludes", async () => {
     const all = [
       ".agents/skills/map/SKILL.md",
       ".live-documentation/notes.md",
+      ".live-documentation/source/readme.md",
       "CHANGELOG",
       "COPYING.txt",
       "LICENSE",
@@ -254,8 +259,6 @@ describe("discoverTargetFiles", () => {
     expect(await documents()).toEqual(all);
     expect(await documents({ glob: ["src/**/*.ts"] })).toEqual(all);
     expect(await documents({ exclude: ["packages/**", "docs/guide.rst"] })).toEqual(all.filter((file) => !file.startsWith("packages/") && file !== "docs/guide.rst"));
-    // The base layer follows the configuration: with the docs elsewhere, the readme under `.live-documentation/source` is a document like any other.
-    expect(await documents({ root: "docs/ld" })).toContain(".live-documentation/source/readme.md");
     await fs.rm(path.join(workspace, ".gitignore"));
     expect(await documents()).toContain("dist/README.md");
   });
@@ -994,7 +997,7 @@ describe("the index pass", () => {
     await fs.writeFile(path.join(root, "a.ts"), "export const a = 1;\n");
     await fs.writeFile(path.join(root, "b.ts"), "export const b = 1;\n");
     const indexes = async (): Promise<Awaited<ReturnType<typeof buildWorkspaceIndexes>>> =>
-      buildWorkspaceIndexes({ targetFiles: [path.join(root, "a.ts"), path.join(root, "b.ts")], workspaceRoot: root, liveDocsRoot: ".mdmd/layer-4", docExtension: ".mdmd.md" });
+      buildWorkspaceIndexes({ targetFiles: [path.join(root, "a.ts"), path.join(root, "b.ts")], workspaceRoot: root });
     const readFile = nodeFs.promises.readFile;
     // Only the first read of `a.ts` fails, as a transient failure would.
     const failingOnce = (error: Error): (() => void) => {
@@ -1050,8 +1053,8 @@ describe("explicit leaveOut list over a host", () => {
     const root = "/virtual/tfs-solution";
     const { host, listed } = virtualHost(root, {
       "": { files: ["README.md", "LICENSE", "app.ts", "package-lock.json"], folders: [".git", ".live-documentation", "docs", "node_modules", "packages", "src"] },
-      ".live-documentation": { files: ["index.json", "notes.md"], folders: ["source", "history"] },
-      ".live-documentation/source": { files: ["app.ts.md"], folders: [] },
+      ".live-documentation": { files: ["scan.fpk", "notes.md"], folders: ["cache", "history"] },
+      ".live-documentation/cache": { files: ["extract.json"], folders: [] },
       ".live-documentation/history": { files: ["history.json"], folders: [] },
       "packages": { files: ["Newtonsoft.Json.dll"], folders: ["Newtonsoft.Json"] },
       "packages/Newtonsoft.Json": { files: ["lib.cs"], folders: [] },
@@ -1076,7 +1079,7 @@ describe("explicit leaveOut list over a host", () => {
     expect(listed).not.toContain("src/bin");
     expect(listed).not.toContain(".git");
     expect(listed).not.toContain("node_modules");
-    expect(listed).not.toContain(".live-documentation/source");
+    expect(listed).not.toContain(".live-documentation/cache");
     expect(listed).not.toContain(".live-documentation/history");
 
     // `isLeftOut` distinguishes left-out/excluded/never-documented paths from genuinely missing ones.
@@ -1085,8 +1088,8 @@ describe("explicit leaveOut list over a host", () => {
     expect(result.isLeftOut("src/schema.gen.ts")).toBe(true);
     expect(result.isLeftOut("src/bin/out.dll")).toBe(true);
     expect(result.isLeftOut("LICENSE")).toBe(true);
-    expect(result.isLeftOut(".live-documentation/index.json")).toBe(true);
-    expect(result.isLeftOut(".live-documentation/source/app.ts.md")).toBe(true);
+    expect(result.isLeftOut(".live-documentation/scan.fpk")).toBe(true);
+    expect(result.isLeftOut(".live-documentation/cache/extract.json")).toBe(true);
     expect(result.isLeftOut(".live-documentation/history/history.json")).toBe(true);
     expect(result.isLeftOut("README.md")).toBe(false);
     expect(result.isLeftOut("package-lock.json")).toBe(true);
@@ -1098,7 +1101,7 @@ describe("explicit leaveOut list over a host", () => {
     expect(docs).toEqual([".live-documentation/notes.md", "LICENSE", "README.md", "docs/guide.md"]);
     expect(listed).not.toContain("packages");
     expect(listed).not.toContain("src/bin");
-    expect(listed).not.toContain(".live-documentation/source");
+    expect(listed).not.toContain(".live-documentation/cache");
     expect(listed).not.toContain(".live-documentation/history");
   });
 

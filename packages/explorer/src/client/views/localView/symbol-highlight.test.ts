@@ -22,8 +22,6 @@ describe("symbol-highlight", () => {
       name: id,
       codePath: `/${id}`,
       codeRelativePath: id,
-      docPath: `/.live-documentation/source/${id}.md`,
-      docRelativePath: `.live-documentation/source/${id}.md`,
       archetype,
       dependencies: [],
       dependents: [],

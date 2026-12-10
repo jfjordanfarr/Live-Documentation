@@ -3087,8 +3087,16 @@ export class LocalViewController implements LocalViewApi {
       return { left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top, width: rect.width, height: rect.height };
     };
     const head = local(label);
-    const held = [...band.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-band")]
-      .filter(element => element.parentElement?.closest(".local-directory-band") === band).map(local).filter(box => box.top >= head.top);
+    const direct = [...band.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-band")]
+      .filter(element => element.parentElement?.closest(".local-directory-band") === band);
+    // In Flow, a multi-column membrane spans distant columns across intervening cards while its label sits over its
+    // leftmost segment; read the first row from that leading segment so a card several columns away never pulls the head.
+    const leftmost = band.dataset.segments?.split(";")[0]?.split(":")[0];
+    const inLeading = leftmost
+      ? direct.filter(element => (element.closest<HTMLElement>("[data-column]")?.dataset.column ?? element.dataset.segments?.split(";")[0]?.split(":")[0]) === leftmost)
+      : direct;
+    const leadingUnder = inLeading.map(local).filter(box => box.top >= head.top);
+    const held = leadingUnder.length ? leadingUnder : direct.map(local).filter(box => box.top >= head.top);
     const top = Math.min(...held.map(box => box.top));
     return unionOf([head, ...held.filter(box => box.top <= top + 8)])!;
   }

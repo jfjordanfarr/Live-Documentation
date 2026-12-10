@@ -144,11 +144,6 @@ export type WorkspaceEntryIndex = Map<string, DeclaredBy[]>;
  */
 export interface ResolvedSymbolLocation {
   /**
-   * Workspace-relative path to the Live Doc file (e.g., ".live-documentation/source/src/types.ts.md").
-   */
-  liveDocPath: string;
-
-  /**
    * Workspace-relative path to the source file (e.g., "src/types.ts").
    */
   sourcePath: string;
@@ -200,8 +195,8 @@ export interface ResolvedSymbolLocation {
  * @example
  * ```typescript
  * const index: WorkspaceSymbolIndex = new Map([
- *   ["Widget", [{ liveDocPath: ".live-documentation/source/src/types.ts.md", sourcePath: "src/types.ts", anchor: "symbol-widget", kind: "interface" }]],
- *   ["processWidget", [{ liveDocPath: ".live-documentation/source/src/core.ts.md", sourcePath: "src/core.ts", anchor: "symbol-processwidget", kind: "function" }]]
+ *   ["Widget", [{ sourcePath: "src/types.ts", anchor: "symbol-widget", kind: "interface" }]],
+ *   ["processWidget", [{ sourcePath: "src/core.ts", anchor: "symbol-processwidget", kind: "function" }]]
  * ]);
  * ```
  *

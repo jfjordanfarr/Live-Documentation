@@ -15,7 +15,7 @@ describe("cargoAdapter", () => {
   const analyze = (file: string, fileIndex: string[], symbolIndex?: WorkspaceSymbolIndex) =>
     cargoAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: new Set(fileIndex), symbolIndex });
   const crate = (name: string, sourcePath: string): [string, ResolvedSymbolLocation[]] =>
-    [name, [{ liveDocPath: `${sourcePath}.md`, sourcePath, anchor: `symbol-${name}`, kind: "package" }]];
+    [name, [{ sourcePath, anchor: `symbol-${name}`, kind: "package" }]];
 
   beforeEach(async () => {
     workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cargo-adapter-"));

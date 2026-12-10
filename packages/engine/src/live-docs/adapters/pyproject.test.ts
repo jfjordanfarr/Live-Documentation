@@ -41,7 +41,7 @@ describe("pyprojectAdapter", () => {
   const analyze = (file: string, fileIndex: string[], symbolIndex?: WorkspaceSymbolIndex) =>
     pyprojectAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: new Set(fileIndex), symbolIndex });
   const distribution = (name: string, sourcePath: string): [string, ResolvedSymbolLocation[]] =>
-    [name, [{ liveDocPath: `${sourcePath}.md`, sourcePath, anchor: `symbol-${name}`, kind: "package" }]];
+    [name, [{ sourcePath, anchor: `symbol-${name}`, kind: "package" }]];
 
   beforeEach(async () => {
     workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "pyproject-adapter-"));

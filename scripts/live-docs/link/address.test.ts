@@ -20,7 +20,7 @@ import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { UsageError } from "../cli";
 import { addressOf, parseLinkArgs, snapshotOf, stateOf } from "./address";
 
-const CONFIG = { root: "docs", baseLayer: "mirror", extension: ".md" };
+const CONFIG = { root: "docs" };
 let workspace = "";
 let config: LiveDocumentationConfig;
 let graph: LiveDocGraph;
@@ -91,8 +91,8 @@ describe("snapshotOf", () => {
     });
   });
 
-  it("reads a file named by its Live Doc's path, through the configuration", () => {
-    expect(snapshot("--pin", "docs/mirror/src/a.ts.md").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "*" }]);
+  it("reads a file named with backslashes or in another case", () => {
+    expect(snapshot("--pin", "SRC\\A.TS").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "*" }]);
   });
 
   it("pins a symbol by the name the page gives it, and by its bare name when one symbol answers", () => {

@@ -671,42 +671,16 @@ export function updateSections() {}
     });
   });
 
-  describe("composeDescription relative link rebasing", () => {
-    it("rebases source-relative Markdown links to the Live Doc directory while keeping external, fragment, and code-span links intact", () => {
+  describe("composeDescription", () => {
+    it("preserves source-relative Markdown links without rebasing while normalizing line endings and blank edges", () => {
       const raw =
+        "  \r\nSee [Turn 11](../../../../../AI-Agent-Workspace/record.md#turn-11), " +
+        "`[literal](../not-a-link.md)`, [web](https://example.com/a), and [here](#local).\r\n  ";
+      expect(composeDescription(raw)).toBe(
         "See [Turn 11](../../../../../AI-Agent-Workspace/record.md#turn-11), " +
-        "`[literal](../not-a-link.md)`, [web](https://example.com/a), and [here](#local).";
-      const composed = composeDescription(raw, {
-        sourceDir: "/repo/packages/explorer/src/client/views",
-        docDir: "/repo/.mdmd/layer-4/packages/explorer/src/client/views",
-        workspaceRoot: "/repo"
-      });
-      expect(composed).toBe(
-        "See [Turn 11](../../../../../../../AI-Agent-Workspace/record.md#turn-11), " +
         "`[literal](../not-a-link.md)`, [web](https://example.com/a), and [here](#local)."
       );
-    });
-
-    it("rebases CommonMark link reference definitions alongside inline links with parentheses and titles", () => {
-      const raw = [
-        "Drafts [angle](<../notes/plan (draft).md>), [escaped](../notes/plan%20\\(draft\\).md),",
-        "[titled](../notes/plan%20(draft).md \"The plan\"), and [by ref][plan] + [by angle][other].",
-        "",
-        "[plan]: ../notes/plan%20(draft).md \"The plan\"",
-        "[other]: <../app/(auth)/notes.md>"
-      ].join("\n");
-      const composed = composeDescription(raw, {
-        sourceDir: "/repo/src",
-        docDir: "/repo/.live-documentation/source/src",
-        workspaceRoot: "/repo"
-      });
-      expect(composed).toBe([
-        "Drafts [angle](<../../../notes/plan%20%28draft%29.md>), [escaped](../../../notes/plan%20%28draft%29.md),",
-        "[titled](../../../notes/plan%20%28draft%29.md \"The plan\"), and [by ref][plan] + [by angle][other].",
-        "",
-        "[plan]: ../../../notes/plan%20%28draft%29.md \"The plan\"",
-        "[other]: <../../../app/%28auth%29/notes.md>"
-      ].join("\n"));
+      expect(composeDescription("   \n\t  ")).toBeUndefined();
     });
   });
 });

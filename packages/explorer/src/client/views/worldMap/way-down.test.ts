@@ -126,8 +126,6 @@ describe("what one way down pins", () => {
 function graphFile(codePath: string, symbols: GraphFile["symbols"]): GraphFile {
   return {
     codePath,
-    docPath: `.mdmd/layer-4/${codePath}.mdmd.md`,
-    layer: 4,
     entries: [],
     authored: "",
     symbols,

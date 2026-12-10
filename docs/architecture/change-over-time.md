@@ -1,6 +1,6 @@
 # Change over Time
 
-_Current as of 2026-12-09. Audience: contributors. Describes the shipped history pipeline (`live-docs-history/3`), the version-control seam, the lens-keyed cache, and the 2D/3D history scrubber. For CLI flags (`live-docs:history`, `inspect --at`, `inspect --between`, `visualize --history`), see [CLI Reference](../guides/cli-reference.md). Open visual-acceptance items live in [direction.md](../../AI-Agent-Workspace/Memory/direction.md)._
+_Current as of 2026-12-10. Audience: contributors. Describes the shipped history pipeline (`live-docs-history/3`), the version-control seam, the lens-keyed cache, and the 2D/3D history scrubber. For CLI flags (`live-docs:history`, `inspect --at`, `inspect --between`, `visualize --history`), see [CLI Reference](../guides/cli-reference.md). Open visual-acceptance items live in [direction.md](../../AI-Agent-Workspace/Memory/direction.md)._
 
 ## Purpose
 
@@ -36,7 +36,7 @@ All core mechanisms have landed:
 ## Decisions so far
 
 - **Location:** Lives in the Local Map (3D and 2D), never on the World Map (2026-10-08; 2D rungs 2–3 added 2026-11-18/19).
-- **One lens over committed mirrors:** Regenerate each commit with today's generator in place over that commit's committed mirror, preserving authored prose and related-doc links while pruning stale generated docs (2026-10-16, 2026-10-20).
+- **One lens over tracked commits (updated 2026-12-10):** Each sampled commit is scanned in memory into `.fpk` (`storedFormPath: false`) under today's generator and configuration. Mirror-era `authoredReading` was retired on 2026-12-10; related-document links come from source top-level descriptions and first-class Markdown documents, and previously committed mirror directories (`.live-documentation/source/**`, `.mdmd/layer-4/**`) replay honestly as tracked `document` files rather than being hidden by `generatedOutputsOf()`.
 - **Renames:** Trust git's `-M` rename inference (`"Trust what git says"`); below-threshold changes show as delete + create. Whole-directory renames follow git's majority-destination rule, never merging into a directory that already existed (2026-10-16, 2026-10-18).
 - **Major and minor ticks:** Changes to pinned graph shape (birth, death, rename, resize, edge change, or descendant change) draw as major ticks stepped by Page Up / Page Down; content-only git edits draw as minor ticks (2026-10-17).
 - **Scrubbing before play:** Dragging coalesces crossed steps into one placement per frame without simulation ticks, then eases smoothly once the thumb rests; play is secondary (2026-10-17). Date axis is the default so quiet stretches read honestly as gaps (2026-10-22).
@@ -53,7 +53,7 @@ All core mechanisms have landed:
 - **Header:** Names the lens (generator version, checkout commit, normalized configuration), source repository (VCS system, branch/head, sampling rule, shallow/truncation boundary, author presence), and three interned string tables (paths, archetypes, symbol names).
 - **Body:** Full base snapshot followed by one delta per commit: metadata (hash, date, subject, optional author), files created/deleted/renamed/resized, whole-directory renames, directed counted edge diffs, content-only file touches, symbol rows (gone, changed, born, reordered by anchor; symbol rename inferred only for a unique same-kind non-empty-description gone/born pair in the same file), related-doc links, and full keyframes every 256 steps so seeking never replays from step 0.
 - **Words store (`explorer-history-words/`):** Written alongside the sequence (`history-words-<hash>/<index>.json`), partitioned per directory and ordered by path then step for compression. Fetched lazily only when a card or evidence reader displays prose at a past moment.
-- **Replay & head verification:** Every written step is replayed immediately against its source summary; `--check-head` (automatic when running unmodified against this repository's head) compares the final step's files, symbols, words, and links field-for-field against a fresh read of the committed Live Docs.
+- **Replay & head verification:** Every written step is replayed immediately against its source summary; `--check-head` (automatic when running against a clean working tree at `HEAD` with `<root>/scan.fpk` present and no `--config` override) compares the final step's files, symbols, words, and links field-for-field against a fresh read of `<root>/scan.fpk` via `readLiveDocGraph`.
 
 ### Version-control seam (`versionControl.ts`)
 

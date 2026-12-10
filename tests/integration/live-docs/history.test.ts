@@ -15,8 +15,6 @@ import { pathToFileURL } from "node:url";
 import * as zlib from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { docPathOf, readScan } from "@live-documentation/stored-form";
-
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import type { HistorySequence } from "../../../packages/engine/src/live-docs/history/format";
@@ -32,7 +30,6 @@ import { buildStaticExplorer } from "../../../packages/explorer/src/shared/stati
 import type { StaticExplorerData } from "../../../packages/explorer/src/shared/staticExplorerData";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { computeHistory } from "../../../packages/generator/src/history/computeHistory";
-import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 import { buildRepository, CHECKED_CONFIG, CHECKED_SCRIPT, FIXTURE_GIT_ENV, git, MODEL, SCRIPT, SCRIPTED_CONFIG as CONFIG } from "./scripted-repository";
 
 /**
@@ -181,11 +178,9 @@ describe("the history command over a scripted repository", () => {
     expect(steps[6].touched).toEqual(["src/engine/model.ts"]);
     expect(steps[6].resized).toEqual([]);
     expect(seek(sequence, 0).files.get("src/app/main.ts")?.entry).toBe(true);
-    // The committed mirror's orphan is the generator of its day's, not this lens's reading of the source.
-    expect(sequence.paths).not.toContain("lib/ghost.ts");
   });
 
-  it("carries the documents each commit's authored words linked to, only those that stood then, and none from a doc the lens prunes", () => {
+  it("carries the documents each commit's source descriptions linked to, only those that stood then", () => {
     const main = "src/app/main.ts";
     const links = (step: number): string[] => [...seek(sequence, step).docLinks].map((key) => key.replace("\u0000", " -> ")).sort();
     const early = [`lib/legacy.ts -> docs/old-notes.md`, `${main} -> docs/design.md`];
@@ -194,13 +189,12 @@ describe("the history command over a scripted repository", () => {
     expect(links(1)).toEqual(early);
     expect(links(2)).toEqual(early);
     expect(links(3)).toEqual([...early, `${main} -> docs/later.md`].sort());
-    // The legacy helper's link leaves with it, and the main file's doc drops the design.
+    // The legacy helper's link leaves with it, and the main file drops the design link.
     for (const step of [4, 5, 6]) expect(links(step), `step ${step}`).toEqual([`${main} -> docs/later.md`]);
     expect(changeAt(sequence, 3).docLinksAdded).toEqual([[main, "docs/later.md"]]);
     expect(changeAt(sequence, 4).docLinksRemoved).toEqual([["lib/legacy.ts", "docs/old-notes.md"], [main, "docs/design.md"]]);
-    // A doc link is a change of its file's shape, never a content-only touch, and the orphan's link never counts.
+    // A doc link is a change of its file's shape, never a content-only touch.
     expect(changeAt(sequence, 4).touched).toEqual([]);
-    expect([...seek(sequence, 0).docLinks].some((key) => key.startsWith("lib/ghost.ts"))).toBe(false);
   });
 
   it("names the directory renamed whole, and no other", () => {
@@ -223,21 +217,18 @@ describe("the history command over a scripted repository", () => {
     }
   });
 
-  it("keeps each commit's rows, and that day's words once each by hash, saying unread where the mirror's form hides them", async () => {
+  it("keeps each commit's rows and symbol descriptions once each by hash", async () => {
     const cache = path.join(repository, ".mdmd", "history", sequence.lens.key);
     const summary = (step: number): CommitSummary => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(cache, `${commits[step]}.json.gz`))).toString("utf8")) as CommitSummary;
     const first = summary(0);
     const file = (path: string): SummaryFile => first.files.find((entry) => entry.path === path)!;
     const store = path.join(cache, TEXT_STORE_DIRECTORY);
-    // The main file's doc stood with its words, which the text store holds as that day's.
-    expect(await readText(store, file("src/app/main.ts").authored!)).toContain("as [the design](../../../../docs/design.md) lays out");
-    // The big helper's doc stood in an older form: its words are unread, never the generator's placeholder.
-    expect(file("lib/big.ts")).toMatchObject({ unread: true });
-    expect(file("lib/big.ts").authored).toBeUndefined();
-    // No doc of the model stood at the first commit: it has no words of that day at all.
+    // Mirror-era authored blocks are retired: summaries hold no mirror-authored prose or unread markers.
+    expect(file("src/app/main.ts").authored).toBeUndefined();
+    expect(file("lib/big.ts").unread).toBeUndefined();
     expect(file("src/core/model.ts").authored).toBeUndefined();
     expect(file("src/core/model.ts").unread).toBeUndefined();
-    // Its rows are the generator's own, in the doc's order, each description named by hash.
+    // Its rows are the generator's own, in order, each symbol description named by hash.
     expect(file("src/core/model.ts").symbols.map((symbol) => [symbol.name, symbol.kind])).toEqual([["Model", "interface"], ["makeModel", "function"]]);
     expect(file("src/core/model.ts").symbols[1].references).toEqual([{ role: "returns", type: "Model", to: "src/core/model.ts", toSymbol: file("src/core/model.ts").symbols[0].slug }]);
     expect(sectionsOfDescription(await readText(store, file("src/core/model.ts").symbols[1].text!))[0]).toEqual({ title: "Summary", body: ["Makes a model."] });
@@ -451,7 +442,7 @@ describe("the bundle's history", () => {
     expect(window.words?.folder).toBe("explorer-history-words");
     const last = momentAt(window, 2).rows;
     const mainPart = JSON.parse(fs.readFileSync(path.join(output, "explorer-history-words", wordsPartFile(window.words!, "src/app/main.ts")!), "utf8")) as WordsPart;
-    expect(textInPart(mainPart, last.get("src/app/main.ts")!.authored as number)).toContain("Its later form is in [the plan]");
+    expect(textInPart(mainPart, last.get("src/app/main.ts")!.symbols[0].text as number)).toContain("Runs the app.");
     const named = new Set([...Array(3).keys()].flatMap((step) => [...momentAt(window, step).rows.values()].flatMap(textsOfFile)));
     const carried = fs.readdirSync(path.join(output, "explorer-history-words")).flatMap((part) => (JSON.parse(fs.readFileSync(path.join(output, "explorer-history-words", part), "utf8")) as WordsPart).ids);
     expect(new Set(carried)).toEqual(named);
@@ -564,16 +555,12 @@ describe("inspect's history questions", () => {
     expect(words.stdout).not.toMatch(/\b(Born|Dead)\b/u);
   });
 
-  it("prints a file's words at a commit, and says plainly where that day's words cannot be read or none were written", () => {
+  it("prints a file's symbol descriptions at a commit, and reports no authored block when none was recorded", () => {
     const main = runInspect(repository, ["--at", commits[0], "--from", "src/app/main.ts", "--words"]);
     expect(main.exitCode, main.stderr).toBe(0);
-    expect(main.stdout).toContain("Authored:\n  ### Purpose\n  Runs the app, as [the design](../../../../docs/design.md) lays out.");
-    // The design link left the main file's words at the fifth commit, and its later words are read there.
-    const later = runInspect(repository, ["--at", commits[4], "--from", "src/app/main.ts", "--words", "--json"]);
-    expect((JSON.parse(later.stdout) as { authored: { state: string; text: string } }).authored.text).not.toContain("the design");
+    expect(main.stdout).toContain("Descriptions: 1 symbol\n  main\n    Summary:\n      Runs the app.");
     const big = runInspect(repository, ["--at", commits[0], "--from", "lib/big.ts", "--words"]);
     expect(big.exitCode, big.stderr).toBe(0);
-    expect(big.stdout).toContain("Not readable: the doc that stood at");
     expect(big.stdout).toContain("Descriptions: 1 symbol\n  big\n    Summary:\n      Counts to a big number, one step at a time.");
     const model = runInspect(repository, ["--at", commits[0], "--from", "src/core/model.ts", "--words", "--json"]);
     expect(JSON.parse(model.stdout)).toMatchObject({ kind: "at-words", answeredFrom: "words", authored: { state: "none" }, descriptions: [{ name: "Model" }, { name: "makeModel", sections: [{ title: "Summary", body: ["Makes a model."] }] }] });
@@ -599,10 +586,10 @@ describe("inspect's history questions", () => {
 });
 
 /**
- * A second repository, built from the checked script, whose head commits the mirror the generator writes there: what
- * the history must read of any repository, and what it holds itself to and mends.
+ * A second repository, built from the checked script, whose workspace holds `<root>/scan.fpk` generated at `HEAD`:
+ * what the history must read of any repository, and what it holds itself to and mends.
  */
-describe("the history over a repository that commits its mirror", () => {
+describe("the history over a repository with a generated workspace scan", () => {
   let checked: string;
   let ids: string[];
   let history: string;
@@ -612,19 +599,8 @@ describe("the history over a repository that commits its mirror", () => {
     checked = fs.mkdtempSync(path.join(os.tmpdir(), "history-checked-"));
     temporary.push(checked);
     ids = buildRepository(checked, CHECKED_SCRIPT);
-    // Export a pre-cutover Markdown mirror from the generated stored form to test `--check-head` against committed docs.
     const checkedConfig = normalizeLiveDocumentationConfig(CHECKED_CONFIG);
-    const generated = await generateLiveDocs({ workspaceRoot: checked, config: checkedConfig, storedFormPath: false, cache: false, logger: { info: () => undefined, warn: () => undefined, error: () => undefined } });
-    const decoded = await readScan(generated.storedFormBytes);
-    if (!decoded.ok) throw new Error(decoded.reason);
-    for (const file of decoded.value.files) {
-      const target = path.join(checked, docPathOf(decoded.value.head.location, file.codePath));
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, renderStoredFileMarkdown(file, decoded.value.head.location), "utf8");
-    }
-    git(checked, ["add", "--all"]);
-    git(checked, ["commit", "--quiet", "-m", "Commit the mirror"], { GIT_AUTHOR_DATE: "2026-03-04T10:00:00+00:00", GIT_COMMITTER_DATE: "2026-03-04T10:00:00+00:00" });
-    ids.push(git(checked, ["rev-parse", "HEAD"]).trim());
+    await generateLiveDocs({ workspaceRoot: checked, config: checkedConfig, cache: false, logger: { info: () => undefined, warn: () => undefined, error: () => undefined } });
     history = path.join(checked, ".mdmd", "history");
     first = runCli(historyScript, ["--workspace", checked, "--jobs", "2", "--check-head"]);
   });
@@ -649,30 +625,57 @@ describe("the history over a repository that commits its mirror", () => {
     ]);
   });
 
-  it("holds the last step to the mirror committed at the head when asked, and says so", () => {
-    // The configuration, the ignore file and the three modules, each documented.
+  it("holds the last step to <root>/scan.fpk when asked and when the working tree is clean at HEAD, and skips when dirty or absent", () => {
+    // The configuration, the ignore file and the three modules, each scanned.
+    const headShort = ids[ids.length - 1].slice(0, 8);
     expect(first.stdout).toMatch(/Checked: the last step's 5 files, \d+ symbols with their words, and \d+ links/u);
-    expect(first.stdout).toContain(`are those of the Live Docs committed at ${ids[2].slice(0, 8)}, read afresh.`);
+    expect(first.stdout).toContain(`match .mdmd/scan.fpk at ${headShort}, read afresh.`);
+
+    // Unasked with a clean working tree and a current scan: applies automatically.
+    const unaskedClean = runCli(historyScript, ["--workspace", checked, "--jobs", "1"]);
+    expect(unaskedClean.exitCode, unaskedClean.stderr).toBe(0);
+    expect(unaskedClean.stdout).toContain(`match .mdmd/scan.fpk at ${headShort}, read afresh.`);
+
+    // Unasked when a tracked file has uncommitted edits: skips cleanly and explains why.
+    const mainFile = path.join(checked, "src", "main.ts");
+    const savedMain = fs.readFileSync(mainFile, "utf8");
+    fs.appendFileSync(mainFile, "\n// dirty\n");
+    try {
+      const unaskedDirty = runCli(historyScript, ["--workspace", checked, "--jobs", "1"]);
+      expect(unaskedDirty.exitCode, unaskedDirty.stderr).toBe(0);
+      expect(unaskedDirty.stdout).toContain("Not checked: the check at the head was skipped:");
+      expect(unaskedDirty.stdout).toContain("uncommitted changes");
+    } finally {
+      fs.writeFileSync(mainFile, savedMain, "utf8");
+    }
+
+    // Without a scan on disk: unasked skips cleanly, while --check-head refuses and names `live-docs:generate`.
+    const clone = fs.mkdtempSync(path.join(os.tmpdir(), "history-noscan-"));
+    temporary.push(clone);
+    git(os.tmpdir(), ["clone", "--quiet", checked, clone]);
+    const unaskedNoScan = runCli(historyScript, ["--workspace", clone, "--jobs", "1"]);
+    expect(unaskedNoScan.exitCode, unaskedNoScan.stderr).toBe(0);
+    expect(unaskedNoScan.stdout).toContain("Not checked: the check at the head was skipped: no scan stands at .mdmd/scan.fpk");
+    const askedNoScan = runCli(historyScript, ["--workspace", clone, "--jobs", "1", "--check-head"]);
+    expect(askedNoScan.exitCode).toBe(1);
+    expect(askedNoScan.stderr).toContain("no scan stands there");
+    expect(askedNoScan.stderr).toContain("npm run live-docs:generate");
   });
 
-  it("says the check was skipped, and why, when it was not asked and this generator did not make the mirror", () => {
-    const unasked = runCli(historyScript, ["--workspace", checked, "--jobs", "1"]);
-    expect(unasked.exitCode, unasked.stderr).toBe(0);
-    expect(unasked.stdout).toContain("Not checked: the check at the head was skipped: it applies when asked with --check-head, or when this generator runs unmodified from the commit the history ends at");
-    expect(unasked.stdout).toMatch(/and here this generator(?: runs from \w+ and the history ends at| is installed|'s code differs from its commit)/u);
-  });
-
-  it("refuses a last step that differs from the committed mirror, naming the difference", () => {
+  it("refuses a last step that differs from a stale <root>/scan.fpk, naming the difference", () => {
     const stale = fs.mkdtempSync(path.join(os.tmpdir(), "history-stale-"));
     temporary.push(stale);
     git(os.tmpdir(), ["clone", "--quiet", checked, stale]);
-    // The source changes and the mirror is not regenerated.
+    // Carry over the older scan from `checked`, then advance the source without regenerating `scan.fpk`.
+    fs.mkdirSync(path.join(stale, ".mdmd"), { recursive: true });
+    fs.copyFileSync(path.join(checked, ".mdmd", "scan.fpk"), path.join(stale, ".mdmd", "scan.fpk"));
     fs.appendFileSync(path.join(stale, "src", "select.ts"), "\n/** Selects the last of many. */\nexport function last(queries: string[]): string {\n  return queries[queries.length - 1];\n}\n");
     git(stale, ["commit", "--quiet", "-am", "Select the last of many"]);
     const refused = runCli(historyScript, ["--workspace", stale, "--jobs", "2", "--check-head"]);
     expect(refused.exitCode).toBe(1);
-    expect(refused.stderr).toContain("the history's last step is not the graph of the Live Docs committed at");
+    expect(refused.stderr).toContain("the history's last step is not the graph of .mdmd/scan.fpk at");
     expect(refused.stderr).toContain("the symbols of src/select.ts differ");
+    expect(refused.stderr).toContain("npm run live-docs:generate");
   });
 
   it("goes on from the sequence it wrote when the line has only grown, to the bytes a whole derivation writes, and derives whole where the record is missing or another's or the line was rewritten", () => {
@@ -687,14 +690,14 @@ describe("the history over a repository that commits its mirror", () => {
     };
     const once = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
     expect(once.exitCode, once.stderr).toBe(0);
-    expect(once.stderr).toContain("every step replayed to the shape and the rows it was derived from, 2 steps");
+    expect(once.stderr).toContain("every step replayed to the shape and the rows it was derived from, 1 steps");
     const earlierRecord = fs.readFileSync(path.join(written, "history-resume.json"), "utf8");
     // The line grows by a change of the source.
     fs.appendFileSync(path.join(grown, "src", "select.ts"), "\n/** Selects the last of many. */\nexport function last(queries: string[]): string {\n  return queries[queries.length - 1];\n}\n");
     git(grown, ["commit", "--quiet", "-am", "Select the last of many"]);
     const went = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
     expect(went.exitCode, went.stderr).toBe(0);
-    expect(went.stderr).toContain("went on from the sequence the last run wrote, its 3 changes replayed when it was written, and replayed the 1 new steps");
+    expect(went.stderr).toContain("went on from the sequence the last run wrote, its 2 changes replayed when it was written, and replayed the 1 new steps");
     expect(went.stdout).toContain("1 regenerated");
     const continued = bytes();
     // A run stopped between the sequence and its record leaves a sequence without one, or the next run finds beside the
@@ -709,7 +712,7 @@ describe("the history over a repository that commits its mirror", () => {
     expect(bytes()).toEqual(continued);
     const whole = runCli(historyScript, ["--workspace", grown, "--jobs", "2", "--rederive"]);
     expect(whole.exitCode, whole.stderr).toBe(0);
-    expect(whole.stderr).toContain("every step replayed to the shape and the rows it was derived from, 3 steps; the sequence the last run wrote was not gone on from: asked with --rederive");
+    expect(whole.stderr).toContain("every step replayed to the shape and the rows it was derived from, 2 steps; the sequence the last run wrote was not gone on from: asked with --rederive");
     expect(bytes()).toEqual(continued);
     // The last change rewritten: the sequence written names a change the line no longer holds, so every step is derived.
     git(grown, ["reset", "--quiet", "--hard", "HEAD~1"]);
@@ -819,7 +822,7 @@ describe("the history over a repository that commits its mirror", () => {
     fs.rmSync(path.join(history, "history.json"));
     const stopped = runCli(historyScript, ["--workspace", checked, "--jobs", "1", "--stop-after", "0", "--remove-superseded"]);
     expect(stopped.exitCode, stopped.stderr).toBe(3);
-    expect(stopped.stdout).toContain(`History incomplete: stopped after 0 minutes, as asked: the cache at .mdmd/history/${lens} holds 2 of the 3 changes sampled`);
+    expect(stopped.stdout).toContain(`History incomplete: stopped after 0 minutes, as asked: the cache at .mdmd/history/${lens} holds 1 of the 2 changes sampled`);
     expect(fs.existsSync(path.join(history, "history.json"))).toBe(false);
     expect(fs.existsSync(whole)).toBe(true);
     expect(fs.existsSync(partial)).toBe(false);
@@ -827,7 +830,7 @@ describe("the history over a repository that commits its mirror", () => {
     const done = runCli(historyScript, ["--workspace", checked, "--jobs", "1", "--remove-superseded"]);
     expect(done.exitCode, done.stderr).toBe(0);
     expect(fs.existsSync(whole)).toBe(false);
-    expect(JSON.parse(fs.readFileSync(path.join(history, lens, "whole.json"), "utf8"))).toMatchObject({ head: ids[ids.length - 1], changes: 3 });
+    expect(JSON.parse(fs.readFileSync(path.join(history, lens, "whole.json"), "utf8"))).toMatchObject({ head: ids[ids.length - 1], changes: 2 });
   });
 });
 
@@ -1028,7 +1031,6 @@ async function regeneratedShape(root: string, commit: string): Promise<{ shape: 
   const tree = path.join(scratch, "tree");
   git(root, ["worktree", "add", "--detach", "--quiet", tree, commit]);
   try {
-    fs.rmSync(path.join(tree, CONFIG.root, CONFIG.baseLayer), { recursive: true, force: true });
     const config = normalizeLiveDocumentationConfig(CONFIG);
     await generateLiveDocs({ workspaceRoot: tree, config, logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
     const graph = await readLiveDocGraph({ workspaceRoot: tree, config });

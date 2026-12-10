@@ -15,9 +15,8 @@ export function everyFact(): Scan {
   const files: StoredFile[] = [
     {
       codePath: "src/a.ts",
-      layer: 4,
       archetype: "implementation",
-      entries: [{ reason: "program", symbol: { name: "main", link: "#main" } }, { reason: "command", command: "build", declarer: { label: "package.json", link: "../package.json.mdmd.md" } }, { reason: "tooling" }],
+      entries: [{ reason: "program", symbol: { name: "main", slug: "main" } }, { reason: "command", command: "build", declarer: "package.json" }, { reason: "tooling" }],
       generatedAt: "2026-11-22T00:00:00.000Z",
       authored: "### Purpose\nSays hello.\n\n### Notes\n<script>alert(1)</script> is text here, never markup.",
       symbols: [
@@ -26,14 +25,14 @@ export function everyFact(): Scan {
           slug: "main",
           kind: "function",
           flags: ["default"],
-          source: { path: "../../src/a.ts", line: 3 },
+          sourceLine: 3,
           references: [
             { role: "Returns", types: [{ name: "Widget", to: "src/b.ts", toSymbol: "widget", promise: true }] },
             { role: "Parameters", parameters: [{ name: "items", types: [{ name: "Item", to: "src/b.ts", array: true }, { name: "string" }] }] }
           ],
           sections: [
             { title: "Summary", body: ["Starts the program.", "Line two, with a tab\tand ünïcödé 😀."] },
-            { title: "Links", body: ["- [`Widget`](./b.ts.mdmd.md#widget)", "- [`Gone`](./gone.ts.mdmd.md) (exception)", "- [`Self`](#thing) (inheritdoc)", "- `Unlinked`"] }
+            { title: "Links", body: ["- [`Widget`](./b.ts#widget)", "- [`Gone`](./gone.ts) (exception)", "- [`Self`](#thing) (inheritdoc)", "- `Unlinked`"] }
           ],
           documentation: [
             { name: "Widget", to: "src/b.ts", toSymbol: "widget" },
@@ -49,21 +48,20 @@ export function everyFact(): Scan {
         { label: "node:fs", symbols: ["readFileSync"], qualifiers: [] },
         { label: "outside", to: "outside.ts", qualifiers: ["configuration"] }
       ],
-      citedBy: [{ label: "README.md", link: "../../README.md" }],
+      citedBy: ["README.md"],
       description: "Entry point module for widget orchestration.\n\nRuns once per build."
     },
     {
       codePath: "src/b.ts",
-      layer: 4,
       entries: [],
       authored: "### Purpose\n_Pending authored purpose_",
       symbols: [{ name: "Widget", slug: "widget", kind: "class", flags: [], references: [{ role: "Implements", types: [{ name: "Thing", to: "src/a.ts", toSymbol: "thing" }] }], sections: [], documentation: [] }],
       dependencies: [{ label: "src/a.ts", to: "src/a.ts", qualifiers: ["re-export"] }],
-      reExports: [{ name: "Thing", slug: "thing", from: { label: "src/a.ts", link: "a.ts.mdmd.md" }, flags: ["type-only"] }, { name: "Other", flags: [] }]
+      reExports: [{ name: "Thing", slug: "thing", from: { label: "src/a.ts", to: "src/a.ts", toSymbol: "thing" }, flags: ["type-only"] }, { name: "Other", flags: [] }]
     },
-    { codePath: "src/c.ts", layer: 4, entries: [], authored: "", symbols: [], dependencies: [], citedBy: [], reExports: [] }
+    { codePath: "src/c.ts", entries: [], authored: "", symbols: [], dependencies: [], citedBy: [], reExports: [] }
   ];
-  return { head: { location: { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }, scanner: "a test 1.0", leftOut: [{ reason: "excluded by configuration", count: 2, detail: "AI-Agent-Workspace/**" }] }, files };
+  return { head: { root: ".live-documentation", scanner: "a test 1.0", leftOut: [{ reason: "excluded by configuration", count: 2, detail: "AI-Agent-Workspace/**" }] }, files };
 }
 
 /** A small deterministic generator of numbers from a seed (mulberry32). */
@@ -109,15 +107,14 @@ export function seededScan(seed: number, count: number): Scan {
   const files = paths.map((codePath): StoredFile => {
     const file: StoredFile = {
       codePath,
-      layer: 4,
-      entries: next() < 0.1 ? [{ reason: "module", declarer: { label: "package.json", link: "package.json.mdmd.md" } }] : [],
+      entries: next() < 0.1 ? [{ reason: "module", declarer: "package.json" }] : [],
       authored: next() < 0.7 ? "### Purpose\n_Pending authored purpose_" : `### Purpose\n${pick(words)} ${Math.floor(next() * 1e6)}`,
       symbols: Array.from({ length: Math.floor(next() * 4) }, (_, k) => ({
         name: `${pick(words)}${k}`,
         ...(next() < 0.8 ? { slug: `s${k}` } : {}),
         kind: pick(kinds),
         flags: next() < 0.1 ? ["default"] : [],
-        ...(next() < 0.5 ? { source: { path: `../${codePath}`, line: Math.floor(next() * 500) } } : {}),
+        ...(next() < 0.5 ? { sourceLine: 1 + Math.floor(next() * 500) } : {}),
         references: next() < 0.5 ? [{ role: "Returns" as const, types: [type()] }, { role: "Parameters" as const, parameters: [{ name: "p", types: [type(), type()] }] }] : [],
         sections: next() < 0.5 ? [{ title: "Summary", body: [`${pick(words)} ${Math.floor(next() * 1e9)}`] }] : [],
         documentation: next() < 0.2 ? [{ name: pick(words), ...(target() ?? {}), ...(next() < 0.5 ? { element: "exception" } : {}) }] : []
@@ -129,8 +126,8 @@ export function seededScan(seed: number, count: number): Scan {
     };
     if (next() < 0.3) file.archetype = pick(["implementation", "test", "config"]);
     if (next() < 0.5) file.generatedAt = `2026-11-${String(1 + Math.floor(next() * 28)).padStart(2, "0")}`;
-    if (next() < 0.1) file.citedBy = [{ label: "README.md", link: "README.md" }];
+    if (next() < 0.1) file.citedBy = ["README.md"];
     return file;
   });
-  return { head: { location: { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" }, scanner: `seed ${seed}`, leftOut: [] }, files };
+  return { head: { root: ".live-documentation", scanner: `seed ${seed}`, leftOut: [] }, files };
 }

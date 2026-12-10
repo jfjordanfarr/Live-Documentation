@@ -2,110 +2,60 @@
  * The derived graph index.
  *
  * @remarks
- * The Live Docs are the store. This module derives the graph from them: each
- * file of the graph is one parsed doc, exactly as `parseLiveDoc` returns it,
- * plus what only the whole corpus can say: which file each link lands on, and
- * which files point here. Every consumer of the docs reads this shape; the
- * generator also writes it to `<root>/index.json` after each run, for readers
- * outside this code base, and never commits it. Nothing here touches the file
- * system, so the Explorer client reads a graph the same way the CLI does.
+ * `<root>/scan.fpk` is the sole derived base substrate; its canonical graph
+ * types live in `@live-documentation/stored-form` and are re-exported here.
+ * This module also provides {@link deriveLiveDocGraph} for round-trip
+ * verification of on-demand exported Markdown Live Docs, and pure relative-link
+ * helpers shared by the engine and Explorer client without touching disk.
  *
  * @module
  */
 
+import type {
+  DocumentationEdge,
+  EdgeBasis,
+  EdgeKind,
+  Graph,
+  GraphEdge,
+  GraphFile,
+  GraphSymbol,
+  StoredDependency,
+  StoredEntry,
+  StoredReExport,
+  StoredReference,
+  StoredType
+} from "@live-documentation/stored-form";
+
 import { linkPath } from "../tooling/markdownLinks";
-import { LINKS_SECTION, readDocumentationReference, type LiveDoc, type SymbolBlock, type TypeRef } from "./document";
+import { documentationReferenceLine, encodeLinkPath, LINKS_SECTION, readDocumentationReference, type LiveDoc, type SymbolBlock, type TypeRef } from "./document";
 import { KEPT_NAME_KINDS } from "./openings";
+
+export type {
+  DocumentationEdge,
+  EdgeBasis,
+  EdgeKind,
+  GraphEdge,
+  GraphFile,
+  GraphSymbol,
+  StoredDependency,
+  StoredEntry,
+  StoredReExport,
+  StoredReference,
+  StoredType
+};
 
 // ============================================================================
 // The model
 // ============================================================================
 
-/** Where the docs are, relative to the workspace, and what they are named. */
-export interface DocLocation {
+/** Where on-demand exported Markdown Live Docs sit relative to a workspace, and what suffix they carry. */
+export interface ExportLocation {
   root: string;
-  baseLayer: string;
   extension: string;
 }
 
-/** The graph of a workspace: every doc, with its links resolved. */
-export interface LiveDocGraph extends DocLocation {
-  /** Every doc, keyed by the source file's workspace-relative path, in path order. */
-  files: Record<string, GraphFile>;
-}
-
-/** One doc of the graph: the parsed doc, and what the corpus adds to it. */
-export interface GraphFile extends LiveDoc {
-  /** Workspace-relative path of the doc, with forward slashes. */
-  docPath: string;
-  /** Every reference the doc makes: its dependency lines, then its linked type references. */
-  edges: GraphEdge[];
-  /** Files this one has a resolved edge to, other than itself, sorted. */
-  outbound: string[];
-  /** Files that have a resolved edge to this one, other than itself, sorted. */
-  inbound: string[];
-  /**
-   * The declarations this file's documentation names, each from the symbol whose comment names it: the author's word
-   * that the two are related, read from the symbols' `Links` sections where a reference is linked. Present only when
-   * there is one.
-   *
-   * @remarks
-   * A relation of its own kind, held apart from {@link edges}, {@link outbound} and {@link inbound}: a word is not a
-   * use, so that reachability, the paths and the dead-code answer, which read those three, never follow it, and a class
-   * named only in a comment is still one nothing uses (root's ruling of 2026-11-22 on the owner's word of 2026-11-21).
-   */
-  documentation?: DocumentationEdge[];
-  /** Files whose documentation names a declaration of this one, other than itself, sorted; present only when there is one. */
-  documentedBy?: string[];
-}
-
-/** One reference a symbol's documentation makes to a declaration of the corpus, resolved as an edge's link is. */
-export interface DocumentationEdge {
-  /** The reference as its author wrote it. */
-  label: string;
-  /** The element that carries it, when it is not a `see` or a `seealso`: `exception`, `inheritdoc`, `permission`. */
-  element?: string;
-  /** The link as written on the doc. */
-  link: string;
-  /** The file the link resolved to. */
-  to: string;
-  /** The slug of the symbol the link names on the target. */
-  toSymbol?: string;
-  /** The slug of the symbol on this file whose documentation makes the reference. */
-  from?: string;
-}
-
-/** How an edge arose: a dependency line, or a type reference on a symbol. */
-export type EdgeKind = "import" | "re-export" | "returns" | "parameter" | "extends" | "implements" | "constraint";
-
-/** How an edge was observed when not from source: see `DependencyBasis`. */
-export type EdgeBasis = "contract" | "configuration";
-
-/** One reference a doc makes, resolved against the corpus. */
-export interface GraphEdge {
-  kind: EdgeKind;
-  /** The dependency label, or the type name, as written. */
-  label: string;
-  /** The link as written on the doc. A dependency line without one names an external module. */
-  link?: string;
-  /** The file the link resolved to; absent when there is no link or no doc answers to it. */
-  to?: string;
-  /** The slug of the symbol the link names on the target. */
-  toSymbol?: string;
-  /** The slug of the symbol on this file whose type reference carries the edge; absent on a dependency line. */
-  from?: string;
-  /** For a `parameter` edge, the parameter whose type is referenced. */
-  parameter?: string;
-  /** The dependency is type-only. */
-  typeOnly?: boolean;
-  /** The dependency was observed from a contract or from configuration rather than from source. */
-  basis?: EdgeBasis;
-  /** For a name kept without a link, the kind of opening it names, as its line says (`KEPT_NAME_KINDS` in `openings.ts`). */
-  opening?: string;
-}
-
-/** The name of the file the generator writes the graph to, under the docs root. */
-export const GRAPH_INDEX_FILE = "index.json";
+/** The graph of a workspace: its derived-output root and every file keyed by canonical path. */
+export type LiveDocGraph = Graph;
 
 // ============================================================================
 // Derivation
@@ -122,7 +72,7 @@ export function graphFilesByPath(): Record<string, GraphFile> {
 
 /**
  * The graph's file at a path, or nothing when the graph holds none there, whatever the table's own members: the one
- * way to ask a graph whether a path is a file of it, whether the table was derived here or read back from an index.
+ * way to ask a graph whether a path is a file of it, whether the table was derived here or read back from a scan.
  */
 export function fileAt(files: Readonly<Record<string, GraphFile>>, codePath: string): GraphFile | undefined {
   return Object.hasOwn(files, codePath) ? files[codePath] : undefined;
@@ -130,63 +80,97 @@ export function fileAt(files: Readonly<Record<string, GraphFile>>, codePath: str
 
 /**
  * The same graph with its files in a table that holds no key but its files' paths ({@link graphFilesByPath}), for a
- * graph parsed from an index, whose table JSON gave a plain object's members.
+ * graph parsed from JSON, whose table JSON gave a plain object's members.
  */
 export function withFilesByPath(graph: LiveDocGraph): LiveDocGraph {
   return { ...graph, files: Object.assign(graphFilesByPath(), graph.files) };
 }
 
 /**
- * Derives the graph from parsed docs.
+ * Derives the canonical graph from parsed Markdown Live Docs (used to verify
+ * on-demand Markdown exports round-trip cleanly against `graphOf(scan)`).
  *
- * @param docs - Every doc of the workspace, each with its workspace-relative path.
- * @param location - Where the docs are, so that links between them resolve.
+ * @param docs - Every exported doc, each with its workspace-relative doc path.
+ * @param location - Export root and extension under which links between docs resolve.
  */
-export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDoc }>, location: DocLocation): LiveDocGraph {
+export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDoc }>, location: ExportLocation): LiveDocGraph {
   const files = graphFilesByPath();
+  const docPaths = new Map<string, string>();
+  const rawDocs = new Map<string, LiveDoc>();
   const sorted = [...docs].sort((a, b) => compare(a.doc.codePath, b.doc.codePath));
   for (const { docPath, doc } of sorted) {
-    const existing = fileAt(files, doc.codePath);
-    if (existing) {
-      throw new Error(`two docs describe ${doc.codePath}: ${existing.docPath} and ${docPath}`);
+    const existingDocPath = docPaths.get(doc.codePath);
+    if (existingDocPath !== undefined) {
+      throw new Error(`two docs describe ${doc.codePath}: ${existingDocPath} and ${docPath}`);
     }
+    docPaths.set(doc.codePath, docPath);
+    rawDocs.set(doc.codePath, doc);
     files[doc.codePath] = {
       codePath: doc.codePath,
-      docPath,
-      layer: doc.layer,
-      archetype: doc.archetype,
-      entries: doc.entries,
+      ...(doc.archetype !== undefined ? { archetype: doc.archetype } : {}),
+      entries: [],
       ...(doc.unreadLines !== undefined ? { unreadLines: doc.unreadLines } : {}),
       ...(doc.unreadWhole ? { unreadWhole: true as const } : {}),
       ...(doc.fileBytes !== undefined ? { fileBytes: doc.fileBytes } : {}),
-      generatedAt: doc.generatedAt,
+      ...(doc.generatedAt !== undefined ? { generatedAt: doc.generatedAt } : {}),
       authored: doc.authored,
       ...(doc.description !== undefined ? { description: doc.description } : {}),
-      symbols: doc.symbols,
-      dependencies: doc.dependencies,
-      // What its reader drew no line for, and why: held as the doc says it, apart from the edges, never a line.
+      symbols: [],
+      dependencies: [],
       ...(doc.leftUnlinked !== undefined ? { leftUnlinked: doc.leftUnlinked } : {}),
-      citedBy: doc.citedBy,
-      reExports: doc.reExports,
+      ...(doc.citedBy !== undefined ? { citedBy: doc.citedBy.map((entry) => entry.label) } : {}),
       edges: [],
       outbound: [],
       inbound: []
     };
   }
-  const resolve = (file: GraphFile, link: string): Pick<GraphEdge, "link" | "to" | "toSymbol"> => {
-    const target = linkTarget(file.docPath, link, location);
-    if (target && fileAt(files, target.codePath)) {
-      return { link, to: target.codePath, toSymbol: target.anchor };
-    }
-    return { link };
+
+  const resolveLink = (fromDocPath: string, link: string): { target?: LinkTarget; inCorpus: boolean } => {
+    const target = linkTarget(fromDocPath, link, location);
+    return { target, inCorpus: target !== undefined && fileAt(files, target.codePath) !== undefined };
   };
+
   for (const file of Object.values(files)) {
-    for (const dependency of file.dependencies) {
+    const docPath = docPaths.get(file.codePath)!;
+    const doc = rawDocs.get(file.codePath)!;
+
+    file.entries = doc.entries.map((entry): StoredEntry => {
+      const out: StoredEntry = { reason: entry.reason };
+      if (entry.symbol !== undefined) {
+        const slug = entry.symbol.link?.startsWith("#") ? entry.symbol.link.slice(1) : undefined;
+        out.symbol = slug ? { name: entry.symbol.name, slug } : { name: entry.symbol.name };
+      }
+      if (entry.command !== undefined) out.command = entry.command;
+      if (entry.declarer !== undefined) {
+        const target = linkTarget(docPath, entry.declarer.link, location);
+        out.declarer = target?.codePath ?? entry.declarer.label;
+      }
+      return out;
+    });
+
+    for (const dependency of doc.dependencies) {
       const edge: GraphEdge = {
         kind: dependency.qualifiers.includes("re-export") ? "re-export" : "import",
-        label: dependency.label,
-        ...(dependency.link ? resolve(file, dependency.link) : {})
+        label: dependency.label
       };
+      const dep: StoredDependency = {
+        label: dependency.label,
+        ...(dependency.symbols !== undefined ? { symbols: [...dependency.symbols] } : {}),
+        qualifiers: [...dependency.qualifiers]
+      };
+      if (dependency.link) {
+        const { target, inCorpus } = resolveLink(docPath, dependency.link);
+        if (target) {
+          dep.to = target.codePath;
+          if (target.anchor !== undefined) dep.toSymbol = target.anchor;
+        }
+        if (inCorpus && target) {
+          edge.to = target.codePath;
+          if (target.anchor !== undefined) edge.toSymbol = target.anchor;
+        } else {
+          edge.unresolved = true;
+        }
+      }
       if (dependency.qualifiers.includes("type-only")) {
         edge.typeOnly = true;
       }
@@ -198,29 +182,114 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
       if (opening) {
         edge.opening = opening;
       }
+      file.dependencies.push(dep);
       file.edges.push(edge);
     }
-    for (const symbol of file.symbols) {
-      for (const reference of symbol.references) {
-        if (reference.role === "Parameters") {
-          for (const parameter of reference.parameters) {
-            for (const type of parameter.types) {
-              pushReference(file, symbol, type, "parameter", resolve, parameter.name);
-            }
-          }
+
+    const documentation: DocumentationEdge[] = [];
+    const mapType = (symbol: SymbolBlock, type: TypeRef, kind: EdgeKind, parameter?: string): StoredType => {
+      const out: StoredType = { name: type.name };
+      if (type.link) {
+        const { target, inCorpus } = resolveLink(docPath, type.link);
+        if (target) {
+          out.to = target.codePath;
+          if (target.anchor !== undefined) out.toSymbol = target.anchor;
+        }
+        const edge: GraphEdge = { kind, label: type.name };
+        if (inCorpus && target) {
+          edge.to = target.codePath;
+          if (target.anchor !== undefined) edge.toSymbol = target.anchor;
         } else {
-          for (const type of reference.types) {
-            pushReference(file, symbol, type, REFERENCE_KIND[reference.role], resolve);
+          edge.unresolved = true;
+        }
+        if (symbol.slug) edge.from = symbol.slug;
+        if (parameter !== undefined) edge.parameter = parameter;
+        file.edges.push(edge);
+      }
+      if (type.array) out.array = true;
+      if (type.promise) out.promise = true;
+      return out;
+    };
+
+    for (const symbol of doc.symbols) {
+      const references: StoredReference[] = symbol.references.map((reference) =>
+        reference.role === "Parameters"
+          ? {
+              role: "Parameters" as const,
+              parameters: reference.parameters.map((parameter) => ({
+                name: parameter.name,
+                types: parameter.types.map((type) => mapType(symbol, type, "parameter", parameter.name))
+              }))
+            }
+          : {
+              role: reference.role,
+              types: reference.types.map((type) => mapType(symbol, type, REFERENCE_KIND[reference.role]))
+            }
+      );
+
+      const sections = symbol.sections.map((section) => {
+        if (section.title !== LINKS_SECTION) {
+          return { title: section.title, body: [...section.body] };
+        }
+        const body = section.body.map((line) => {
+          const reference = readDocumentationReference(line);
+          if (reference?.link === undefined) return line;
+          const { target, inCorpus } = resolveLink(docPath, reference.link);
+          if (inCorpus && target) {
+            const docEdge: DocumentationEdge = { label: reference.name, to: target.codePath };
+            if (reference.element !== undefined) docEdge.element = reference.element;
+            if (target.anchor !== undefined) docEdge.toSymbol = target.anchor;
+            if (symbol.slug) docEdge.from = symbol.slug;
+            documentation.push(docEdge);
+          }
+          if (target) {
+            return documentationReferenceLine({
+              ...reference,
+              link: codeRelativeLink(file.codePath, target.codePath, target.anchor)
+            });
+          }
+          return line;
+        });
+        return { title: section.title, body };
+      });
+
+      file.symbols.push({
+        name: symbol.name,
+        ...(symbol.slug !== undefined ? { slug: symbol.slug } : {}),
+        kind: symbol.kind,
+        flags: [...symbol.flags],
+        ...(symbol.source !== undefined ? { sourceLine: symbol.source.line } : {}),
+        ...(symbol.openings !== undefined ? { openings: symbol.openings.map((b) => ({ name: b.name, kind: b.kind })) } : {}),
+        ...(symbol.contracts !== undefined ? { contracts: symbol.contracts.map((b) => ({ name: b.name, kind: b.kind })) } : {}),
+        references,
+        sections
+      });
+    }
+
+    if (doc.reExports !== undefined) {
+      file.reExports = doc.reExports.map((entry): StoredReExport => {
+        const out: StoredReExport = { name: entry.name, flags: [...entry.flags] };
+        if (entry.slug !== undefined) out.slug = entry.slug;
+        if (entry.from !== undefined) {
+          const target = linkTarget(docPath, entry.from.link, location);
+          if (target) {
+            out.from = {
+              label: entry.from.label,
+              to: target.codePath,
+              ...(target.anchor !== undefined ? { toSymbol: target.anchor } : {})
+            };
           }
         }
-      }
+        return out;
+      });
     }
+
     file.outbound = unique(file.edges.map((edge) => edge.to).filter((to): to is string => to !== undefined && to !== file.codePath));
-    const documentation = documentationOf(file, resolve);
     if (documentation.length > 0) {
       file.documentation = documentation;
     }
   }
+
   for (const file of Object.values(files)) {
     for (const to of file.outbound) {
       files[to].inbound.push(file.codePath);
@@ -231,53 +300,10 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
       (files[to].documentedBy ??= []).push(file.codePath);
     }
   }
-  return { root: location.root, baseLayer: location.baseLayer, extension: location.extension, files };
-}
-
-/** The linked references of a file's symbols' `Links` sections that land on a doc of the corpus, in the doc's order. */
-function documentationOf(file: GraphFile, resolve: (file: GraphFile, link: string) => Pick<GraphEdge, "link" | "to" | "toSymbol">): DocumentationEdge[] {
-  const references: DocumentationEdge[] = [];
-  for (const symbol of file.symbols) {
-    for (const section of symbol.sections) {
-      if (section.title !== LINKS_SECTION) continue;
-      for (const line of section.body) {
-        const reference = readDocumentationReference(line);
-        if (reference?.link === undefined) continue;
-        const { to, toSymbol } = resolve(file, reference.link);
-        if (to === undefined) continue;
-        const edge: DocumentationEdge = { label: reference.name, link: reference.link, to };
-        if (reference.element !== undefined) edge.element = reference.element;
-        if (toSymbol !== undefined) edge.toSymbol = toSymbol;
-        if (symbol.slug) edge.from = symbol.slug;
-        references.push(edge);
-      }
-    }
-  }
-  return references;
+  return { root: location.root, files };
 }
 
 const REFERENCE_KIND = { Returns: "returns", Extends: "extends", Implements: "implements", Constraints: "constraint" } as const;
-
-function pushReference(
-  file: GraphFile,
-  symbol: SymbolBlock,
-  type: TypeRef,
-  kind: EdgeKind,
-  resolve: (file: GraphFile, link: string) => Pick<GraphEdge, "link" | "to" | "toSymbol">,
-  parameter?: string
-): void {
-  if (!type.link) {
-    return;
-  }
-  const edge: GraphEdge = { kind, label: type.name, ...resolve(file, type.link) };
-  if (symbol.slug) {
-    edge.from = symbol.slug;
-  }
-  if (parameter !== undefined) {
-    edge.parameter = parameter;
-  }
-  file.edges.push(edge);
-}
 
 function unique(values: string[]): string[] {
   return [...new Set(values)].sort(compare);
@@ -291,29 +317,52 @@ function compare(a: string, b: string): number {
 // Links
 // ============================================================================
 
-/** The Live Doc a link in a doc points at, and the source file that doc mirrors. */
+/**
+ * Formats a POSIX relative Markdown link from `fromCodePath` to `toCodePath`
+ * (and optional `#toSymbol` fragment), percent-encoded for Markdown link safety.
+ * Same-file links with a symbol anchor return bare `#${toSymbol}`.
+ */
+export function codeRelativeLink(fromCodePath: string, toCodePath: string, toSymbol?: string): string {
+  if (toCodePath === fromCodePath && toSymbol !== undefined) {
+    return `#${toSymbol}`;
+  }
+  const fromSlash = fromCodePath.lastIndexOf("/");
+  const fromParts = fromSlash === -1 ? [] : fromCodePath.slice(0, fromSlash).split("/");
+  const toParts = toCodePath.split("/");
+  let common = 0;
+  while (common < fromParts.length && common < toParts.length - 1 && fromParts[common] === toParts[common]) {
+    common += 1;
+  }
+  const up = fromParts.length - common;
+  const tail = toParts.slice(common).join("/");
+  const relative = up > 0 ? `${"../".repeat(up)}${tail}` : `./${tail}`;
+  const encoded = encodeLinkPath(relative);
+  return toSymbol !== undefined ? `${encoded}#${toSymbol}` : encoded;
+}
+
+/** The exported Live Doc a link in a doc points at, and the source file that doc describes. */
 export interface LinkTarget {
   /** Workspace-relative path of the target doc, with forward slashes. */
   docPath: string;
-  /** Workspace-relative path of the source file the target doc mirrors. */
+  /** Workspace-relative path of the source file the target doc describes. */
   codePath: string;
   /** The fragment of the link, without `#`. */
   anchor?: string;
 }
 
 /**
- * Resolves a doc-relative link to the Live Doc it names.
+ * Resolves a doc-relative link inside exported Markdown Live Docs to the target it names.
  *
  * @param docPath - Workspace-relative path of the doc holding the link, with forward slashes.
  * @param link - The link as written, relative to the doc, with an optional `#fragment`. A bare fragment names the doc itself.
- * @param location - Where the docs are.
- * @returns The target, or undefined when the link leaves the docs or does not name a Live Doc.
+ * @param location - Export root and extension.
+ * @returns The target, or undefined when the link leaves the export or does not carry the export extension.
  */
-export function linkTarget(docPath: string, link: string, location: DocLocation): LinkTarget | undefined {
+export function linkTarget(docPath: string, link: string, location: ExportLocation): LinkTarget | undefined {
   const fragment = link.split("#", 2)[1];
   const resolved = resolveDocLink(docPath, link);
-  const folders = [normalizePath(location.root), normalizePath(location.baseLayer)].filter((segment) => segment !== "");
-  const prefix = folders.length > 0 ? `${folders.join("/")}/` : "";
+  const rootFolder = normalizePath(location.root);
+  const prefix = rootFolder !== "" ? `${rootFolder}/` : "";
   if (resolved === undefined || !resolved.startsWith(prefix)) {
     return undefined;
   }

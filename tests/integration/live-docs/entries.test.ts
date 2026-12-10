@@ -64,7 +64,7 @@ describe("the Entry lines", () => {
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     const cliFile = read.value.files.find((file) => file.codePath === "src/cli.ts")!;
-    const text = renderStoredFileMarkdown(cliFile, read.value.head.location);
+    const text = renderStoredFileMarkdown(cliFile, { root: "", extension: ".md" });
     const cliBytes = fs.statSync(path.join(workspace, "src/cli.ts")).size;
     expect(text).toContain([
       "- Code Path: `src/cli.ts`",
@@ -73,7 +73,7 @@ describe("the Entry lines", () => {
       `- File Bytes: ${cliBytes}`
     ].join("\n"));
     expect(parseLiveDoc(text).entries[0].declarer).toEqual({ label: "package.json", link: "../package.json.md" });
-    expect(graph.files["src/cli.ts"].entries[0].declarer).toEqual({ label: "package.json", link: "../package.json.md" });
+    expect(graph.files["src/cli.ts"].entries[0].declarer).toBe("package.json");
   });
 
   it("record a dynamic import with a literal path as an import edge", () => {

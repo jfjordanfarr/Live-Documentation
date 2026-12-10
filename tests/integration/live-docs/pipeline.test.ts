@@ -23,8 +23,6 @@ function workspace(): { root: string; source: string; scan: string } {
     path.join(root, ".live-docs.config.json"),
     JSON.stringify({
       root: ".live-documentation",
-      baseLayer: "source",
-      extension: ".md",
       glob: ["src/**/*.ts"],
     })
   );
@@ -54,8 +52,8 @@ describe("the Live Docs pipeline", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(fs.existsSync(scan)).toBe(true);
     expect(result.stdout).toContain("live-docs:lint — 1 file(s) validated");
-    expect(result.stdout).toContain("Base layer processed 1 file(s)");
-    expect(result.stdout.indexOf("Base layer processed 1 file(s)")).toBeLessThan(
+    expect(result.stdout).toContain("Processed 1 file(s)");
+    expect(result.stdout.indexOf("Processed 1 file(s)")).toBeLessThan(
       result.stdout.indexOf("Running live-docs:lint")
     );
   });

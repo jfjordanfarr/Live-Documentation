@@ -68,7 +68,7 @@ describe("dotnetConfigAdapter", () => {
     await fs.writeFile(configPath, HUB_CONFIG, "utf8");
     const symbolIndex: WorkspaceSymbolIndex = new Map([
       ["net.tcp://payments:8732/PaymentService", [
-        { liveDocPath: "d/PaymentService/App.config.md", sourcePath: "PaymentService/App.config", anchor: "symbol-nettcppayments8732paymentservice", kind: "address" }
+        { sourcePath: "PaymentService/App.config", anchor: "symbol-nettcppayments8732paymentservice", kind: "address" }
       ]]
     ]);
 

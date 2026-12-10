@@ -313,7 +313,7 @@ const DIRECTORY_ARCHETYPE = "directory";
 
 /** A closed directory as a node of the picture: its path for an id, no symbols, no references. */
 export function closedDirectoryNode(closed: ClosedDirectory): ExplorerNodePayload {
-  return { id: closed.path, name: closed.name, codePath: closed.path, codeRelativePath: closed.path, docPath: "", docRelativePath: "",
+  return { id: closed.path, name: closed.name, codePath: closed.path, codeRelativePath: closed.path,
     archetype: DIRECTORY_ARCHETYPE, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: [] };
 }
 
@@ -336,7 +336,7 @@ const ROOT_UNSUPPORTED_ARCHETYPE = "root-unsupported";
  */
 export function rootUnsupportedNode(): ExplorerNodePayload {
   const id = "⁣unsupported";
-  return { id, name: id, codePath: id, codeRelativePath: id, docPath: "", docRelativePath: "",
+  return { id, name: id, codePath: id, codeRelativePath: id,
     archetype: ROOT_UNSUPPORTED_ARCHETYPE, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: [] };
 }
 

@@ -4,8 +4,8 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../shared/typ
 import { fileAllowedByFilters, isCodeArchetype } from "../types";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type LabelledNode } from "./forceGraphData";
 
-const node = (id: string, symbols = 0): ExplorerNodePayload => ({ id, name: id, codePath: id, codeRelativePath: id, docPath: `docs/${id}.md`,
-  docRelativePath: `docs/${id}.md`, archetype: "implementation", publicSymbols: Array.from({ length: symbols }, (_, index) => `s${index}`),
+const node = (id: string, symbols = 0): ExplorerNodePayload => ({ id, name: id, codePath: id, codeRelativePath: id,
+  archetype: "implementation", publicSymbols: Array.from({ length: symbols }, (_, index) => `s${index}`),
   dependencies: [], dependents: [], missingDependencies: [] });
 const graph = (): ExplorerGraphPayload => ({ nodes: [node("a"), node("b")], links: [
   { source: "a", target: "b", kind: "dependency", referenceCount: 3 },
@@ -21,16 +21,14 @@ it("shares one counted relationship for parallel and reciprocal facts without mu
   expect(JSON.stringify(input)).toBe(before);
 });
 
-it("includes authored documentation links while excluding Live Doc aliases, hidden code sources and dangling sources", () => {
+it("includes authored documentation links while excluding hidden code sources and dangling sources", () => {
   const data = spatialGraphOf(graph(), file => file.id === "a", [
     { sourceId: "a", targetPath: "README.md", direction: "cites" }, { sourceId: "a", targetPath: "README.md", direction: "cites" },
     { sourceId: "related:README.md", targetPath: "design.md", direction: "cites" },
-    { sourceId: "a", targetPath: "docs/a.md", direction: "cites" }, { sourceId: "a", targetPath: "docs\\a.md", direction: "cites" },
-    { sourceId: "related:docs/a.md", targetPath: "excluded.md", direction: "cites" },
     { sourceId: "b", targetPath: "hidden.md", direction: "cites" }, { sourceId: "missing", targetPath: "dangling.md", direction: "cites" }
   ]);
   expect(data.nodes.map(file => file.id)).toEqual(["a", "related:README.md", "related:design.md"]);
-  expect(data.nodes[1]).toMatchObject({ archetype: "related-doc", publicSymbols: [], docPath: "README.md" });
+  expect(data.nodes[1]).toMatchObject({ archetype: "related-doc", publicSymbols: [], codePath: "README.md" });
   expect(data.links).toEqual([
     { source: "a", target: "related:README.md", kind: "related-doc", count: 2, forward: 2, backward: 0 },
     { source: "related:README.md", target: "related:design.md", kind: "related-doc", count: 1, forward: 1, backward: 0 }
@@ -142,7 +140,6 @@ it("surfaces documentation nodes and doc-to-doc links in docs-only mode when eve
     { sourceId: "a", targetPath: "README.md", direction: "cites" as const },
     { sourceId: "b", targetPath: "docs/guide.md", direction: "cited-by" as const },
     { sourceId: "related:README.md", targetPath: "docs/guide.md", direction: "cites" as const },
-    { sourceId: "a", targetPath: "docs/a.md", direction: "cites" as const },
     { sourceId: "missing", targetPath: "dangling.md", direction: "cites" as const }
   ];
   const flow = spatialGraphOf(graph(), () => false, relatedDocLinks, "flow");

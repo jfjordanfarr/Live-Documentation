@@ -5,11 +5,11 @@ import { deriveBoardGraph } from "./boardGraph";
 import { parseLiveDoc, renderLiveDoc, type LiveDoc } from "./document";
 import { deriveLiveDocGraph } from "./graph";
 
-const location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
+const location = { root: ".live-documentation", extension: ".md" };
 
 function doc(codePath: string, parts: Partial<LiveDoc>): { docPath: string; doc: LiveDoc } {
   const text = renderLiveDoc({ codePath, layer: 4, archetype: "implementation", entries: [], authored: "### Purpose\nX.\n\n### Notes\nNone.", symbols: [], dependencies: [], ...parts });
-  return { docPath: `${location.root}/${location.baseLayer}/${codePath}${location.extension}`, doc: parseLiveDoc(text) };
+  return { docPath: `${location.root}/${codePath}${location.extension}`, doc: parseLiveDoc(text) };
 }
 
 const graph = deriveLiveDocGraph(

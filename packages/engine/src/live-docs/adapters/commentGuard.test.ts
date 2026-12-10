@@ -562,7 +562,7 @@ async function read(files: Record<string, string>, subject: string): Promise<Set
   }
   const fileIndex: WorkspaceFileIndex = new Set(Object.keys(files));
   const targetFiles = Object.keys(files).map((file) => path.join(workspaceRoot, file));
-  const { symbols } = await buildWorkspaceIndexes({ targetFiles, workspaceRoot, liveDocsRoot: ".live-documentation/source", docExtension: ".md", fileIndex });
+  const { symbols } = await buildWorkspaceIndexes({ targetFiles, workspaceRoot, fileIndex });
   return factsOf(await analyzeSourceFile(path.join(workspaceRoot, subject), workspaceRoot, fileIndex, symbols));
 }
 

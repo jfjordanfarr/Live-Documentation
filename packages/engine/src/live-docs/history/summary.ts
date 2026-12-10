@@ -29,7 +29,7 @@
 import { createHash } from "node:crypto";
 
 import type { DocSection } from "../document";
-import { linkTarget, type EdgeBasis, type GraphEdge, type LiveDocGraph } from "../graph";
+import { fileAt, type EdgeBasis, type GraphEdge, type LiveDocGraph } from "../graph";
 
 /** The version of the format of one change's summary in the cache. */
 // 4 since 2026-11-19: a file's `citedBy` holds the citing documents' paths, where 3 held the doc's labels.
@@ -198,8 +198,8 @@ export function summarizeGraph(
   const docLinks: CommitSummary["docLinks"] = [];
   for (const file of Object.values(graph.files).sort((a, b) => compare(a.codePath, b.codePath))) {
     if (file.archetype === undefined) {
-      // The generator writes an archetype on every doc; a doc without one is a generator bug, not a shape to record.
-      throw new Error(`${file.docPath} carries no archetype`);
+      // The generator writes an archetype on every file; one without it is a generator bug, not a shape to record.
+      throw new Error(`${file.codePath} carries no archetype`);
     }
     // The graph pushes one edge per dependency line, in order, then one per linked type of each symbol, in order.
     const dependencyEdges = file.edges.slice(0, file.dependencies.length);
@@ -207,7 +207,7 @@ export function summarizeGraph(
     let next = 0;
     const symbols = file.symbols.map((symbol): SymbolRow => {
       if (!symbol.slug) {
-        throw new Error(`${file.docPath} lists ${symbol.name} without an anchor`);
+        throw new Error(`${file.codePath} lists ${symbol.name} without an anchor`);
       }
       const references: RowReference[] = [];
       for (const line of symbol.references) {
@@ -219,7 +219,7 @@ export function summarizeGraph(
           const reference: RowReference = { role, ...(parameter !== undefined ? { parameter } : {}), type: type.name };
           if (type.array) reference.array = true;
           if (type.promise) reference.promise = true;
-          if (type.link) {
+          if (type.to !== undefined) {
             Object.assign(reference, target(referenceEdges[next++]));
           }
           references.push(reference);
@@ -235,11 +235,11 @@ export function summarizeGraph(
       };
     });
     if (next !== referenceEdges.length) {
-      throw new Error(`${file.docPath} carries ${referenceEdges.length} reference edges where its symbols link ${next} types`);
+      throw new Error(`${file.codePath} carries ${referenceEdges.length} reference edges where its symbols link ${next} types`);
     }
     const dependencies = dependencyEdges.map((edge, index): DependencyRow => {
       if (edge.kind !== "import" && edge.kind !== "re-export") {
-        throw new Error(`${file.docPath} carries a ${edge.kind} edge where a dependency line was expected`);
+        throw new Error(`${file.codePath} carries a ${edge.kind} edge where a dependency line was expected`);
       }
       const taken = file.dependencies[index].symbols;
       return {
@@ -255,22 +255,17 @@ export function summarizeGraph(
       reason: entry.reason,
       ...(entry.symbol ? { symbol: entry.symbol.name } : {}),
       ...(entry.command !== undefined ? { command: entry.command } : {}),
-      ...(entry.declarer ? { declarer: entry.declarer.label } : {})
+      ...(entry.declarer !== undefined ? { declarer: entry.declarer } : {})
     }));
-    const reExports = (file.reExports ?? []).map((entry): ReExportRow => {
-      const origin = entry.from ? linkTarget(file.docPath, entry.from.link, graph) : undefined;
-      return {
-        name: entry.name,
-        ...(entry.slug ? { slug: entry.slug } : {}),
-        ...(origin && graph.files[origin.codePath] ? { from: origin.codePath } : {}),
-        ...(entry.from ? { fromLabel: entry.from.label } : {}),
-        ...(entry.flags.length > 0 ? { flags: [...entry.flags] } : {})
-      };
-    });
-    // The citing document's path, as the doc reader reads the line's name back, whatever the name holds; the reader of
-    // the summary holds it to the bundle's exclusions.
-    const citedBy = (file.citedBy ?? []).map((entry) => entry.label);
-    const reading = authored === undefined ? "read" : authored.get(file.docPath);
+    const reExports = (file.reExports ?? []).map((entry): ReExportRow => ({
+      name: entry.name,
+      ...(entry.slug ? { slug: entry.slug } : {}),
+      ...(entry.from && fileAt(graph.files, entry.from.to) ? { from: entry.from.to } : {}),
+      ...(entry.from ? { fromLabel: entry.from.label } : {}),
+      ...(entry.flags.length > 0 ? { flags: [...entry.flags] } : {})
+    }));
+    const citedBy = [...(file.citedBy ?? [])];
+    const reading = authored === undefined ? "read" : authored.get(file.codePath);
     files.push({
       path: file.codePath,
       archetype: file.archetype,

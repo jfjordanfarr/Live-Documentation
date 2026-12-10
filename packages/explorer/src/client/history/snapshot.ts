@@ -45,8 +45,6 @@ export function snapshotGraphOf(shape: Shape): ExplorerGraphPayload {
       name: path.slice(path.lastIndexOf("/") + 1),
       codePath: path,
       codeRelativePath: path,
-      docPath: "",
-      docRelativePath: "",
       archetype: file.archetype,
       dependencies: [],
       dependents: (inbound.get(path) ?? []).sort(compare),

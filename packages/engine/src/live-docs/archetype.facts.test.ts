@@ -30,7 +30,7 @@ async function firstPass(files: Record<string, string>) {
   const relative = Object.keys(files).sort();
   const { tests } = await buildWorkspaceIndexes({
     targetFiles: relative.map((file) => path.join(root, file)), workspaceRoot: root,
-    liveDocsRoot: ".mdmd/layer-4", docExtension: ".mdmd.md", fileIndex: new Set(relative)
+    fileIndex: new Set(relative)
   });
   const config = normalizeLiveDocumentationConfig({});
   return { tests, archetype: (file: string) => resolveArchetype(file, config, false, tests) };

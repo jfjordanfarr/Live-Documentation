@@ -289,8 +289,6 @@ describe("unsupported and partly-read 2D card rendering", () => {
     name: "LineSeparatorDirective.cs",
     codePath: "App/LineSeparatorDirective.cs",
     codeRelativePath: "App/LineSeparatorDirective.cs",
-    docPath: ".mdmd/layer-4/App/LineSeparatorDirective.cs.mdmd.md",
-    docRelativePath: ".mdmd/layer-4/App/LineSeparatorDirective.cs.mdmd.md",
     archetype: "unsupported",
     dependencies: [],
     dependents: [],
@@ -429,8 +427,6 @@ describe("unsupported and partly-read 2D card rendering", () => {
       name: "README.md",
       codePath: "README.md",
       codeRelativePath: "README.md",
-      docPath: "README.md",
-      docRelativePath: "README.md",
       archetype: "related-doc",
       publicSymbols: []
     }));

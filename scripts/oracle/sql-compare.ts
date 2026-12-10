@@ -425,7 +425,7 @@ async function readWithAdapter(root: string, files: string[]): Promise<AdapterRe
   for (const [file, entries] of symbols) {
     for (const symbol of entries) {
       const locations = symbolIndex.get(symbol.name) ?? [];
-      locations.push({ liveDocPath: `${file}.md`, sourcePath: file, anchor: "", kind: symbol.kind });
+      locations.push({ sourcePath: file, anchor: "", kind: symbol.kind });
       symbolIndex.set(symbol.name, locations);
     }
   }

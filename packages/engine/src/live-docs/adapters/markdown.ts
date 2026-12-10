@@ -37,7 +37,6 @@ import type {
   SourceAnalysisResult,
   WorkspaceSymbolIndex
 } from "../coreTypes";
-import type { DocLocation } from "../graph";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
 
@@ -763,22 +762,6 @@ function resolveTargetFragment(
 // Link Target Resolution
 // ============================================================================
 
-/**
- * Strips `<root>/<baseLayer>/` and `<extension>` from a workspace-relative Live Doc mirror path,
- * returning the underlying source path (e.g. `.live-documentation/source/src/a.ts.md` -> `src/a.ts`).
- */
-function mirrorCodePath(candidatePath: string, location: DocLocation): string | undefined {
-  const folders = [location.root, location.baseLayer]
-    .map((segment) => normalizeWorkspacePath(segment).replace(/^\/+|\/+$/gu, ""))
-    .filter((segment) => segment !== "" && segment !== ".");
-  const prefix = folders.length > 0 ? `${folders.join("/")}/` : "";
-  if (!candidatePath.startsWith(prefix)) return undefined;
-  const rest = candidatePath.slice(prefix.length);
-  if (!rest.toLowerCase().endsWith(location.extension.toLowerCase())) return undefined;
-  const codePath = rest.slice(0, rest.length - location.extension.length);
-  return codePath || undefined;
-}
-
 /** Resolves a relative or workspace-root-relative path from `sourceDir`, rejecting escapes outside the workspace. */
 function normalizeLinkCandidate(rawTargetPath: string, sourceDir: string): string | undefined {
   const forward = rawTargetPath.replace(/\\/gu, "/");
@@ -801,8 +784,8 @@ function normalizeLinkCandidate(rawTargetPath: string, sourceDir: string): strin
 }
 
 /**
- * Resolves a Markdown link candidate against `fileIndex` (including Live Doc mirror links via
- * `fileIndex.docLocation`), falling back to `pathKind` when invoked standalone without a `fileIndex`.
+ * Resolves a Markdown link candidate against `fileIndex`, falling back to `pathKind` when invoked
+ * standalone without a `fileIndex`.
  */
 function resolveWorkspaceLinkTarget(
   candidatePath: string,
@@ -810,16 +793,7 @@ function resolveWorkspaceLinkTarget(
   fileIndex: WorkspaceFileIndex | undefined
 ): string | undefined {
   if (fileIndex !== undefined) {
-    if (fileIndex.has(candidatePath)) {
-      return candidatePath;
-    }
-    if (fileIndex.docLocation !== undefined) {
-      const underlying = mirrorCodePath(candidatePath, fileIndex.docLocation);
-      if (underlying !== undefined && fileIndex.has(underlying)) {
-        return underlying;
-      }
-    }
-    return undefined;
+    return fileIndex.has(candidatePath) ? candidatePath : undefined;
   }
 
   return pathKind(path.resolve(workspaceRoot, candidatePath)) === "file"

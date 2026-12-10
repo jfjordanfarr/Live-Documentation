@@ -23,7 +23,7 @@ import {
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { graphCommunities } from "@live-documentation/engine/live-docs/communities";
-import { resolveDocLink, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import {
   fileGroups,
@@ -354,7 +354,7 @@ async function main(): Promise<void> {
 
 /** A file's related documents, both ways: documents it links to (first-class edges or authored words) and documents that cite it (first-class inbound document edges or legacy `Cited By`). */
 function documentsOf(file: GraphFile, graph: LiveDocGraph, config: LiveDocumentationConfig): { cites: string[]; citedBy: string[] } {
-  const cites = new Set<string>(relatedDocsOf(file, config, config.bundleExclude));
+  const cites = new Set<string>(relatedDocsOf(file, config.bundleExclude));
   for (const targetId of file.outbound) {
     const target = graph.files[targetId];
     if (target && isDocumentArchetype(target) && !excluded(targetId, config.bundleExclude)) {
@@ -363,7 +363,6 @@ function documentsOf(file: GraphFile, graph: LiveDocGraph, config: LiveDocumenta
   }
   const citedBy = new Set<string>(
     (file.citedBy ?? [])
-      .map((entry) => resolveDocLink(file.docPath, entry.link) ?? entry.label)
       .filter((docPath) => !excluded(docPath, config.bundleExclude))
   );
   for (const sourceId of file.inbound) {

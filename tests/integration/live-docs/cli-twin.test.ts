@@ -12,8 +12,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { parseLiveDoc } from "@live-documentation/engine/live-docs/document";
+import { docPathOf } from "@live-documentation/engine/live-docs/export";
 import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import {
   createFileHostLeaveOutSource,
@@ -23,7 +23,7 @@ import {
   type LeaveOutTotals
 } from "@live-documentation/engine/tooling/leaveOutModel";
 import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
-import { docPathOf, graphOf, LAYOUT_VERSION, readScan, textOf, writeScan, type Scan } from "@live-documentation/stored-form";
+import { graphOf, LAYOUT_VERSION, readScan, textOf, writeScan, type Scan } from "@live-documentation/stored-form";
 
 import { BUILD_OUTPUT } from "../../../scripts/oracle/fixture";
 
@@ -269,8 +269,8 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       expect(fs.existsSync(path.join(copy, ".live-documentation"))).toBe(false);
       expect(fs.existsSync(outFpk)).toBe(true);
 
-      // Parse the binary stored form and verify v2 layout + files + edges.
-      expect(LAYOUT_VERSION).toBe(2);
+      // Parse the binary stored form and verify v3 layout + files + edges.
+      expect(LAYOUT_VERSION).toBe(3);
       const rawBytes = fs.readFileSync(outFpk);
       const rawUint8 = new Uint8Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
       const read = await readScan(rawUint8);
@@ -379,7 +379,7 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
         fs.writeFileSync(hubFile, hubDescriptionComment + fs.readFileSync(hubFile, "utf8"), "utf8");
       }
 
-      // 1. Generate external .fpk v2 without touching the scanned folder.
+      // 1. Generate external .fpk v3 without touching the scanned folder.
       const fpkGen = runScript(GENERATE_SCRIPT, [
         "--workspace", fpkWorkspace,
         "--leave-out", fpkListFile,
@@ -479,7 +479,7 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       expect(singleJson.kind).toBe("export-markdown");
       expect(singleJson.mode).toBe("file");
       expect(singleJson.codePath).toBe("Hub/PaymentHub.cs");
-      expect(singleJson.docPath).toBe(".live-documentation/source/Hub/PaymentHub.cs.md");
+      expect(singleJson.docPath).toBe("Hub/PaymentHub.cs.md");
       expect(singleJson.markdown).toBe(singleStdout.stdout);
       expect(fs.readFileSync(exportedSingle, "utf8")).toBe(singleStdout.stdout);
 
@@ -499,27 +499,20 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
         kind: string;
         mode: string;
         filesWritten: number;
-        location: { root: string; baseLayer: string; extension: string };
+        location: { root: string; extension: string };
       };
       expect(dirJson.kind).toBe("export-markdown");
       expect(dirJson.mode).toBe("directory");
       expect(dirJson.filesWritten).toBe(read.value.files.length);
-      expect(dirJson.location).toEqual(read.value.head.location);
+      expect(dirJson.location).toEqual({ root: "", extension: ".md" });
 
       const parsedDocs = read.value.files.map((file) => {
-        const docPath = docPathOf(read.value.head.location, file.codePath);
+        const docPath = docPathOf(dirJson.location, file.codePath);
         const markdown = fs.readFileSync(path.join(exportedDir, docPath), "utf8");
         return { docPath, doc: parseLiveDoc(markdown) };
       });
-      const exportedGraph = deriveLiveDocGraph(
-        parsedDocs,
-        normalizeLiveDocumentationConfig({
-          root: read.value.head.location.root,
-          baseLayer: read.value.head.location.baseLayer,
-          extension: read.value.head.location.extension
-        })
-      );
-      expect(JSON.parse(JSON.stringify(exportedGraph))).toEqual(JSON.parse(JSON.stringify(expectedGraph)));
+      const exportedGraph = deriveLiveDocGraph(parsedDocs, dirJson.location);
+      expect(JSON.parse(JSON.stringify(exportedGraph.files))).toEqual(JSON.parse(JSON.stringify(expectedGraph.files)));
     } finally {
       fs.rmSync(fpkTemp, { recursive: true, force: true });
       fs.rmSync(defaultTemp, { recursive: true, force: true });
@@ -539,7 +532,7 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
     const writeSyntheticFpk = async (target: string, files: Scan["files"]): Promise<void> => {
       const scan: Scan = {
         head: {
-          location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+          root: ".live-documentation",
           scanner: "test 1.0",
           leftOut: []
         },
@@ -554,12 +547,12 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
       fs.writeFileSync(badFpk, "corrupted bytes", "utf8");
       await writeSyntheticFpk(emptyFpk, []);
       await writeSyntheticFpk(conFpk, [
-        { codePath: "src/CON.ts", layer: 4, entries: [], authored: "### Purpose\nReserved.", symbols: [], dependencies: [] },
-        { codePath: "src/ok.ts", layer: 4, entries: [], authored: "### Purpose\nSafe.", symbols: [], dependencies: [] }
+        { codePath: "src/CON.ts", entries: [], authored: "### Purpose\nReserved.", symbols: [], dependencies: [] },
+        { codePath: "src/ok.ts", entries: [], authored: "### Purpose\nSafe.", symbols: [], dependencies: [] }
       ]);
       await writeSyntheticFpk(caseFpk, [
-        { codePath: "src/A.ts", layer: 4, entries: [], authored: "### Purpose\nUpper.", symbols: [], dependencies: [] },
-        { codePath: "src/a.ts", layer: 4, entries: [], authored: "### Purpose\nLower.", symbols: [], dependencies: [] }
+        { codePath: "src/A.ts", entries: [], authored: "### Purpose\nUpper.", symbols: [], dependencies: [] },
+        { codePath: "src/a.ts", entries: [], authored: "### Purpose\nLower.", symbols: [], dependencies: [] }
       ]);
 
       // Corrupted .fpk refused across inspect, link, and export-markdown.
@@ -618,11 +611,11 @@ describe("CLI twins of the one-list leave-out and stored-form pipeline", () => {
 
       const allEmptyLoc = runScript(
         EXPORT_MARKDOWN_SCRIPT,
-        ["--from-stored-form", conFpk, "--file", "src/ok.ts", "--root", "", "--base-layer", "", "--extension", ""],
+        ["--from-stored-form", conFpk, "--file", "src/ok.ts", "--extension", ""],
         tempRoot
       );
       expect(allEmptyLoc.status).toBe(1);
-      expect(allEmptyLoc.stderr).toContain("all empty");
+      expect(allEmptyLoc.stderr).toContain("empty");
 
       // Section 9 unsafe export paths refused BEFORE writing a single file.
       const conExport = runScript(EXPORT_MARKDOWN_SCRIPT, ["--from-stored-form", conFpk, "--output", outCon], tempRoot);

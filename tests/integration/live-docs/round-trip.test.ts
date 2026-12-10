@@ -40,8 +40,9 @@ describe("the Live Doc grammar over real docs", () => {
     expect(decoded.ok).toBe(true);
     if (!decoded.ok) return;
     expect(decoded.value.files.length).toBeGreaterThan(100);
+    const exportLocation = { root: "", extension: ".md" };
     for (const file of decoded.value.files) {
-      const rendered = renderStoredFileMarkdown(file, decoded.value.head.location);
+      const rendered = renderStoredFileMarkdown(file, exportLocation);
       expectRoundTripText(rendered, file.codePath);
     }
   });
@@ -55,8 +56,9 @@ describe("the Live Doc grammar over real docs", () => {
     expect(decoded.ok).toBe(true);
     if (!decoded.ok) return;
     expect(decoded.value.files.length).toBeGreaterThan(100);
+    const exportLocation = { root: "", extension: ".md" };
     for (const file of decoded.value.files) {
-      const lf = renderStoredFileMarkdown(file, decoded.value.head.location);
+      const lf = renderStoredFileMarkdown(file, exportLocation);
       const crlf = lf.split("\n").join("\r\n");
       expect(parseLiveDoc(crlf), file.codePath).toEqual(parseLiveDoc(lf));
     }
@@ -72,7 +74,7 @@ describe("the Live Doc grammar over real docs", () => {
     if (!decoded.ok) return;
     const documentFile = decoded.value.files.find((file) => file.codePath === "packages/engine/src/live-docs/document.ts");
     expect(documentFile).toBeDefined();
-    const doc = renderStoredFileMarkdown(documentFile!, decoded.value.head.location);
+    const doc = renderStoredFileMarkdown(documentFile!, { root: "", extension: ".md" });
     expect(parseLiveDoc(asWindowsWrites(doc))).toEqual(parseLiveDoc(doc));
     const board = fs.readFileSync(path.join(REPO_ROOT, rawConfig.board), "utf8");
     expect(parseBoard(asWindowsWrites(board))).toEqual(parseBoard(board));
@@ -95,8 +97,9 @@ describe("the Live Doc grammar over real docs", () => {
       const decoded = await readScan(result.storedFormBytes);
       expect(decoded.ok).toBe(true);
       if (!decoded.ok) return;
+      const exportLocation = { root: "", extension: ".md" };
       for (const file of decoded.value.files) {
-        const rendered = renderStoredFileMarkdown(file, decoded.value.head.location);
+        const rendered = renderStoredFileMarkdown(file, exportLocation);
         expectRoundTripText(rendered, file.codePath);
       }
 

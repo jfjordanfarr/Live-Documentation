@@ -17,7 +17,7 @@ import { throwIfMachineFailure } from "../tooling/sourceText";
 import type { Board } from "./board";
 import { folderOf } from "./boardGraph";
 import { contains, deriveEstateGraph, type EstateScan } from "./estateGraph";
-import { graphFilesByPath, type DocLocation, type LiveDocGraph } from "./graph";
+import { graphFilesByPath, type LiveDocGraph } from "./graph";
 
 registerNodeDiskFallback();
 
@@ -45,12 +45,12 @@ export async function readStoredFormGraph(absoluteFpkPath: string): Promise<Live
   if (!read.ok) {
     throw new Error(`Invalid scan at ${absoluteFpkPath}: ${read.reason}`);
   }
-  return graphOf(read.value) as unknown as LiveDocGraph;
+  return graphOf(read.value);
 }
 
 /**
  * Reads the workspace's stored-form scan at `<root>/scan.fpk` and derives its
- * graph. Never falls back to a `<root>/<baseLayer>` Markdown mirror.
+ * graph.
  */
 export async function readLiveDocGraph(args: {
   workspaceRoot: string;
@@ -82,7 +82,7 @@ export interface EstateReading {
  */
 export async function readEstateGraph(args: {
   workspaceRoot: string;
-  config: DocLocation;
+  config: Pick<LiveDocumentationConfig, "root">;
   board: Board;
   boardPath: string;
 }): Promise<EstateReading> {
@@ -122,8 +122,6 @@ export async function readEstateGraph(args: {
     return {
       graph: {
         root: args.config.root,
-        baseLayer: args.config.baseLayer,
-        extension: args.config.extension,
         files: graphFilesByPath()
       },
       scans,

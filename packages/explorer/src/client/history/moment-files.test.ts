@@ -38,7 +38,7 @@ describe("a moment of the history as the 2D map would draw it at file level", ()
     const picture = fileLevelPicture(base);
     expect(picture.graph).toEqual(snapshotGraphOf(base));
     const view = picture.graph.nodes.find(node => node.id === "src/app/view.ts")!;
-    expect(view).toMatchObject({ archetype: "implementation", symbolCount: 2, publicSymbols: [], docPath: "" });
+    expect(view).toMatchObject({ archetype: "implementation", symbolCount: 2, publicSymbols: [] });
     expect(picture.graph.nodes.find(node => node.id === "tests/main.test.ts")).toMatchObject({ archetype: "test", symbolCount: 0 });
     expect(picture.directories).toEqual(["", "lib", "src", "src/app", "src/core", "tests"]);
   });

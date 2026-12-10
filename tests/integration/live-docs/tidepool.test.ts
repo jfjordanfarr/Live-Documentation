@@ -62,7 +62,7 @@ it("keeps each directory's mix of kinds, and connects every asset but the test s
     expect(decoded.ok).toBe(true);
     if (decoded.ok) {
       const poolStored = decoded.value.files.find(file => file.codePath === "src/pool.ts")!;
-      expect(renderStoredFileMarkdown(poolStored, decoded.value.head.location)).not.toContain("## Cited By");
+      expect(renderStoredFileMarkdown(poolStored, { root: "", extension: ".md" })).not.toContain("## Cited By");
     }
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });

@@ -13,9 +13,9 @@ import type { ScopeRun } from "./scopes";
 
 /** A bundle of files in two folders, each folder's files referencing the next, with a test of each folder. */
 function bundle(): StaticExplorerData {
-  const location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
+  const location = { root: ".live-documentation", extension: ".md" };
   const doc = (codePath: string, archetype: string, uses: string[]) => ({
-    docPath: `${location.root}/${location.baseLayer}/${codePath}.md`,
+    docPath: `${location.root}/${codePath}.md`,
     doc: parseLiveDoc(renderLiveDoc({ codePath, layer: 4, archetype, entries: [], authored: "### Purpose\nTest.\n\n### Notes\nNone.", symbols: [],
       dependencies: uses.map(target => ({ label: target, link: `${"../".repeat(codePath.split("/").length - 1)}${target}.md`, qualifiers: [] })) }))
   });
@@ -28,7 +28,7 @@ function bundle(): StaticExplorerData {
   } as StaticExplorerData;
 }
 
-const node = (id: string, symbols = 1): ExplorerNodePayload => ({ id, name: id, codePath: id, codeRelativePath: id, docPath: `docs/${id}.md`, docRelativePath: `docs/${id}.md`,
+const node = (id: string, symbols = 1): ExplorerNodePayload => ({ id, name: id, codePath: id, codeRelativePath: id,
   archetype: "implementation", publicSymbols: Array.from({ length: symbols }, (_, i) => `s${i}`), dependencies: [], dependents: [], missingDependencies: [] });
 /** Sixty-four files in a ring of references: four leaves of the tree at the least, so that far ones are taken whole. */
 const ring: ExplorerGraphPayload = {

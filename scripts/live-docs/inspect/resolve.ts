@@ -1,6 +1,7 @@
 /**
- * What the inspect CLI accepts: a code path, a doc path, or either with a
- * `#Symbol` suffix, resolved against the graph.
+ * What the inspect CLI accepts: a workspace-relative code path (with forward or
+ * backward slashes, case-folded when unique), or a path with a `#Symbol` suffix,
+ * resolved against the graph.
  *
  * @module
  */
@@ -16,43 +17,34 @@ import { normalizeWorkspacePath } from "@live-documentation/engine/tooling/pathU
 import { UsageError } from "../cli";
 
 /**
- * Resolves an artifact identifier (code path, doc path, or relative path) to a
+ * Resolves an artifact identifier (workspace-relative or absolute path) to a
  * canonical code path in the graph.
  *
  * @param input - The user-provided identifier
  * @param workspaceRoot - Absolute path to workspace root
- * @param config - Live Documentation configuration
+ * @param _config - Live Documentation configuration
  * @param graph - The Live Doc graph
  * @returns The resolved code path, or undefined if not found
  */
 export function resolveArtifactIdentifier(
   input: string,
   workspaceRoot: string,
-  config: LiveDocumentationConfig,
+  _config: LiveDocumentationConfig,
   graph: LiveDocGraph
 ): string | undefined {
   const normalizedInput = normalizeInputIdentifier(input, workspaceRoot);
-  const candidates = [normalizedInput, stripLiveDocDecorations(normalizedInput, config)];
-  for (const candidate of candidates) {
-    if (graph.files[candidate]) {
-      return candidate;
-    }
-    const byDocPath = Object.values(graph.files).find((file) => file.docPath === candidate);
-    if (byDocPath) {
-      return byDocPath.codePath;
-    }
+  if (graph.files[normalizedInput]) {
+    return normalizedInput;
   }
   // On Windows a path's case is not the person's to get right: a name that one file answers to in another case is that
   // file. Two files that differ only in case, as a repository made on Linux may hold, are named back to the person.
-  for (const candidate of candidates) {
-    const folded = candidate.toLowerCase();
-    const matches = Object.values(graph.files).filter((file) => file.codePath.toLowerCase() === folded || file.docPath.toLowerCase() === folded);
-    if (matches.length === 1) {
-      return matches[0].codePath;
-    }
-    if (matches.length > 1) {
-      throw new UsageError(`${input} names ${matches.length} files that differ only in case: ${matches.map((file) => file.codePath).sort().join(", ")}; give one as it is spelled.`);
-    }
+  const folded = normalizedInput.toLowerCase();
+  const matches = Object.values(graph.files).filter((file) => file.codePath.toLowerCase() === folded);
+  if (matches.length === 1) {
+    return matches[0].codePath;
+  }
+  if (matches.length > 1) {
+    throw new UsageError(`${input} names ${matches.length} files that differ only in case: ${matches.map((file) => file.codePath).sort().join(", ")}; give one as it is spelled.`);
   }
   return undefined;
 }
@@ -116,40 +108,6 @@ export function normalizeInputIdentifier(input: string, workspaceRoot: string): 
 
   const normalized = normalizeWorkspacePath(candidate);
   return normalized.startsWith("./") ? normalized.slice(2) : normalized;
-}
-
-/**
- * Strips Live Doc path decorations (root, baseLayer, extension) from a path
- * to recover the original code path.
- *
- * @param value - The potentially decorated path
- * @param config - Live Documentation configuration
- * @returns The stripped path
- */
-export function stripLiveDocDecorations(value: string, config: LiveDocumentationConfig): string {
-  let candidate = value;
-
-  const docRoot = normalizeWorkspacePath(config.root);
-  const docBase = normalizeWorkspacePath(path.join(config.root, config.baseLayer));
-  const baseOnly = normalizeWorkspacePath(config.baseLayer);
-
-  if (candidate.startsWith(`${docBase}/`)) {
-    candidate = candidate.slice(docBase.length + 1);
-  }
-
-  if (candidate.startsWith(`${docRoot}/`)) {
-    candidate = candidate.slice(docRoot.length + 1);
-  }
-
-  if (candidate.startsWith(`${baseOnly}/`)) {
-    candidate = candidate.slice(baseOnly.length + 1);
-  }
-
-  if (candidate.endsWith(config.extension)) {
-    candidate = candidate.slice(0, -config.extension.length);
-  }
-
-  return candidate;
 }
 
 /**

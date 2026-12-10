@@ -195,6 +195,6 @@ export function withholdLeftOutPaths(
  * with no link. The one count every surface says (a file's reader in the Explorer, Knowledge Sources), read from the
  * doc's lines as the graph and the stored form carry them.
  */
-export function connectionsToLeftOut(dependencies: readonly { link?: string; qualifiers: readonly string[] }[]): number {
-  return dependencies.filter((line) => !line.link && line.qualifiers.includes(LEFT_OUT_QUALIFIER)).length;
+export function connectionsToLeftOut(dependencies: readonly { link?: string; to?: string; qualifiers: readonly string[] }[]): number {
+  return dependencies.filter((line) => !line.link && !line.to && line.qualifiers.includes(LEFT_OUT_QUALIFIER)).length;
 }

@@ -8,7 +8,7 @@ import type { Shape } from "@live-documentation/engine/live-docs/history/shape";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../shared/types";
 import { arrivedAt, arrivedGraph, birthSteps, firstCommitOrder, MEASURED_SCAN, pathOrder, progressWords, scanProgress, scanSchedule } from "./scanGrowth";
 
-const node = (id: string): ExplorerNodePayload => ({ id, name: id, codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`,
+const node = (id: string): ExplorerNodePayload => ({ id, name: id, codePath: id, codeRelativePath: id,
   publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [] } as unknown as ExplorerNodePayload);
 
 const graph: ExplorerGraphPayload = {

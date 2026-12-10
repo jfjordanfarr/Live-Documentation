@@ -49,13 +49,13 @@ describe("the Explorer's lookups of a path, over files named as a plain object's
     const payload = explorerGraphOf(graph);
     expect(payload.nodes.map((node) => node.id).sort()).toEqual([...NAMES, "refs.json"].sort());
     const refs = payload.nodes.find((node) => node.id === "refs.json")!;
-    expect(refs.dependencies.map((dependency) => [dependency.targetId, dependency.targetDocPath]).sort()).toEqual(NAMES.map((name) => [name, graph.files[name].docPath]).sort());
+    expect(refs.dependencies.map((dependency) => dependency.targetId).sort()).toEqual([...NAMES].sort());
   });
 
   it("the reader's links: a file so named is the file, and a name no file has is none", () => {
     const context = { nodesById: new Map(), files: graph.files };
-    for (const name of NAMES) expect(fileInspection({ id: name, docPath: graph.files[name].docPath, publicSymbols: [] } as never, "no-such-symbol", context)).toEqual({ kind: "file", nodeId: name });
-    expect(fileInspection({ id: "valueOf", docPath: "valueOf.md", publicSymbols: [] } as never, "no-such-symbol", context)).toEqual({ kind: "file", nodeId: "valueOf" });
+    for (const name of NAMES) expect(fileInspection({ id: name, codePath: name, publicSymbols: [] } as never, "no-such-symbol", context)).toEqual({ kind: "file", nodeId: name });
+    expect(fileInspection({ id: "valueOf", codePath: "valueOf", publicSymbols: [] } as never, "no-such-symbol", context)).toEqual({ kind: "file", nodeId: "valueOf" });
   });
 
   it("the sources' facts: the walk from the configuration reaches each named file, each classed by its archetype", () => {

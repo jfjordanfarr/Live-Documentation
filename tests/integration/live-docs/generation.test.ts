@@ -54,9 +54,9 @@ describe("Live Docs generator", () => {
       const firstBytes = await fs.readFile(scanFile);
       assert.strictEqual(Buffer.compare(firstBytes, Buffer.from(firstRun.storedFormBytes)), 0);
 
-      // No Markdown mirror directory is written on disk.
+      // Only scan.fpk (and cache/) are written under config.root; no Markdown mirror tree is written on disk.
       const mirrorExists = await fs
-        .stat(path.join(workspaceRoot, config.root, config.baseLayer))
+        .stat(path.join(workspaceRoot, config.root, "source"))
         .then(() => true, () => false);
       assert.strictEqual(mirrorExists, false);
 
@@ -64,7 +64,7 @@ describe("Live Docs generator", () => {
       assert.strictEqual(decoded.ok, true);
       if (!decoded.ok) return;
 
-      const exported = renderStoredFileMarkdown(decoded.value.files[0], decoded.value.head.location);
+      const exported = renderStoredFileMarkdown(decoded.value.files[0], { root: "", extension: ".md" });
       assert.match(exported, /### Public Symbols/);
       assert.match(exported, /Greeter/);
       assert.match(exported, /greet/);

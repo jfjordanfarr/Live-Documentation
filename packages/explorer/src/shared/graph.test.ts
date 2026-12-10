@@ -13,9 +13,9 @@ import {
 
 describe("documented reference multiplicity in the Explorer projection", () => {
   it("counts each documented fact once, including repeated parameters, and keeps inheritance and reciprocal imports", () => {
-    const location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
+    const location = { root: ".live-documentation", extension: ".md" };
     const doc = (codePath: string, parts: Partial<LiveDoc>) => ({
-      docPath: `${location.root}/${location.baseLayer}/${codePath}.md`,
+      docPath: `${location.root}/${codePath}.md`,
       doc: parseLiveDoc(renderLiveDoc({ codePath, layer: 4, archetype: "implementation", entries: [], authored: "### Purpose\nTest.\n\n### Notes\nNone.", symbols: [], dependencies: [], ...parts }))
     });
     const target = { name: "Widget", link: "./types.ts.md#symbol-widget" };
@@ -52,9 +52,9 @@ describe("documented reference multiplicity in the Explorer projection", () => {
 });
 
 describe("the stats' reference total", () => {
-  const location = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
+  const location = { root: ".live-documentation", extension: ".md" };
   const doc = (codePath: string, parts: Partial<LiveDoc>) => ({
-    docPath: `${location.root}/${location.baseLayer}/${codePath}.md`,
+    docPath: `${location.root}/${codePath}.md`,
     doc: parseLiveDoc(renderLiveDoc({ codePath, layer: 4, archetype: "implementation", entries: [], authored: "### Purpose\nTest.\n\n### Notes\nNone.", symbols: [], dependencies: [], ...parts }))
   });
 

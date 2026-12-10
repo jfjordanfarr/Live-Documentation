@@ -274,14 +274,15 @@ export const UNSUPPORTED_AUTHORED_BLOCK = ["### Purpose", "_Pending authored pur
  * "module of packages/generator/package.json", "opening GET api/payments",
  * "tooling", "declared".
  */
-export function entryWords(entry: Entry): string {
+export function entryWords(entry: { reason: EntryReason; symbol?: { name: string }; command?: string; declarer?: string | { label: string } }): string {
+  const declarer = typeof entry.declarer === "string" ? entry.declarer : entry.declarer?.label;
   switch (entry.reason) {
     case "program":
       return entry.symbol ? `program ${entry.symbol.name}` : "program";
     case "command":
-      return `command ${entry.command} of ${entry.declarer?.label}`;
+      return `command ${entry.command} of ${declarer}`;
     case "module":
-      return `module of ${entry.declarer?.label}`;
+      return `module of ${declarer}`;
     case "opening":
       return `opening ${entry.symbol?.name}`;
     default:

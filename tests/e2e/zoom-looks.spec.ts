@@ -366,7 +366,7 @@ test("in the connections look every row's name stands inside its own button: who
   // The five-file picture of this repository, where the still picture's instrument found six names running past their
   // buttons once the default arrival had pulled back (2026-11-22): the look gave a name the room up to More, and its
   // button, still narrowed by the Read, the Pin and the type marks that look does not draw, was 22 units short of it.
-  const six = ["committedLiveDocGraph", "sourcesFacts (function)", "resolveSymbolReference", "emitNeighbourResult", "emitReachableResult", "emitSymbolPathResult"];
+  const six = ["renderStoredFileMarkdown", "sourcesFacts (function)", "resolveSymbolReference", "emitNeighbourResult", "emitReachableResult", "emitSymbolPathResult"];
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })

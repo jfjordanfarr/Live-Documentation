@@ -154,8 +154,6 @@ export function base64ToBytes(b64: string): Uint8Array {
 // Multi-folder stored-form merge & World Map board synthesis
 // ============================================================================
 
-const utf8Encoder = new TextEncoder();
-
 function isBidiOrControlCode(code: number): boolean {
   return (
     code <= 0x1f ||
@@ -168,35 +166,6 @@ function isBidiOrControlCode(code: number): boolean {
     (code >= 0x202a && code <= 0x202e) ||
     (code >= 0x2066 && code <= 0x2069)
   );
-}
-
-/** Percent-encodes link-unsafe characters in a path segment (matches `storedForm.ts` `encodeLinkPath`). */
-function encodeLinkSegment(segment: string): string {
-  let out = "";
-  for (let i = 0; i < segment.length; i += 1) {
-    const ch = segment[i];
-    const code = segment.charCodeAt(i);
-    if (
-      isBidiOrControlCode(code) ||
-      code === 0x20 ||
-      ch === "%" ||
-      ch === "&" ||
-      ch === "#" ||
-      ch === "?" ||
-      ch === "(" ||
-      ch === ")" ||
-      ch === "<" ||
-      ch === ">" ||
-      ch === "\\"
-    ) {
-      for (const byte of utf8Encoder.encode(ch)) {
-        out += `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
-      }
-    } else {
-      out += ch;
-    }
-  }
-  return out;
 }
 
 /**
@@ -245,18 +214,10 @@ function boardThingNameOf(folder: string, usedLower: Set<string>): string {
   return disambiguateFolderName(sanitized, usedLower);
 }
 
-/** Rewrites a doc-relative `symbol.source.path` when its file moves one directory deeper under `folderRoot`. */
-function rewriteSymbolSourcePath(sourcePath: string, folderRoot: string): string {
-  const match = /^((?:\.\.\/)+)(.+)$/u.exec(sourcePath);
-  if (!match) return sourcePath;
-  return `${match[1]}../${encodeLinkSegment(folderRoot)}/${match[2]}`;
-}
-
 /** Rewrites every internal canonical path inside a {@link StoredFile} using `mapPath`. */
 function rewriteStoredFile(
   file: StoredFile,
-  mapPath: (p: string) => string,
-  addedFolderRoot?: string
+  mapPath: (p: string) => string
 ): StoredFile {
   const mapRefs = (refs: StoredReference[]): StoredReference[] =>
     refs.map((ref) =>
@@ -277,14 +238,6 @@ function rewriteStoredFile(
   const symbols: StoredSymbol[] = file.symbols.map((sym) => ({
     ...sym,
     flags: [...sym.flags],
-    ...(sym.source
-      ? {
-          source: {
-            path: addedFolderRoot ? rewriteSymbolSourcePath(sym.source.path, addedFolderRoot) : sym.source.path,
-            line: sym.source.line
-          }
-        }
-      : {}),
     ...(sym.openings ? { openings: sym.openings.map((o) => ({ ...o })) } : {}),
     ...(sym.contracts ? { contracts: sym.contracts.map((c) => ({ ...c })) } : {}),
     references: mapRefs(sym.references),
@@ -305,12 +258,12 @@ function rewriteStoredFile(
     entries: file.entries.map((entry) => ({
       ...entry,
       ...(entry.symbol ? { symbol: { ...entry.symbol } } : {}),
-      ...(entry.declarer ? { declarer: { ...entry.declarer } } : {})
+      ...(entry.declarer !== undefined ? { declarer: mapPath(entry.declarer) } : {})
     })),
     symbols,
     dependencies,
-    ...(file.citedBy ? { citedBy: file.citedBy.map((c) => ({ ...c })) } : {}),
-    ...(file.reExports ? { reExports: file.reExports.map((r) => ({ ...r, flags: [...r.flags], ...(r.from ? { from: { ...r.from } } : {}) })) } : {}),
+    ...(file.citedBy ? { citedBy: file.citedBy.map(mapPath) } : {}),
+    ...(file.reExports ? { reExports: file.reExports.map((r) => ({ ...r, flags: [...r.flags], ...(r.from ? { from: { ...r.from, to: mapPath(r.from.to) } } : {}) })) } : {}),
     ...(file.unreadLines ? { unreadLines: file.unreadLines.map((u) => ({ ...u })) } : {}),
     ...(file.leftUnlinked ? { leftUnlinked: file.leftUnlinked.map((g) => ({ reason: g.reason, names: [...g.names] })) } : {})
   };
@@ -467,7 +420,7 @@ export async function mergeStoredScans(
       folders.push(folderRoot);
       const prefixPath = (p: string): string => `${folderRoot}/${p}`;
       for (const file of scan.files) {
-        const rewritten = rewriteStoredFile(file, prefixPath, folderRoot);
+        const rewritten = rewriteStoredFile(file, prefixPath);
         mergedFiles.push(rewritten);
         scanOf.set(rewritten.codePath, partition);
       }
@@ -480,7 +433,7 @@ export async function mergeStoredScans(
   const firstHead = decoded[0].scan.head;
   const mergedScan: Scan = {
     head: {
-      location: { ...firstHead.location },
+      root: firstHead.root,
       scanner: firstHead.scanner,
       leftOut: mergeLeftOutEntries(
         decoded.map((entry) => entry.scan.head.leftOut),
@@ -581,7 +534,7 @@ export async function hydrateStoredScan(
     made[view.paths[i]] = view.file(view.paths[i])!;
     if (due()) await said(reading + i + 1);
   }
-  const graph = { root: view.root, baseLayer: view.baseLayer, extension: view.extension, files: made } as unknown as LiveDocGraph;
+  const graph: LiveDocGraph = { root: view.root, files: made };
   await explorerGraphInTurns(graph, (done) => said(reading + files + done), SLICE_MS);
   await said(total(), true);
 

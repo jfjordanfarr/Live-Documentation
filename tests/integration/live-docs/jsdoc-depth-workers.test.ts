@@ -19,7 +19,7 @@ const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 const tsconfigPath = path.join(repoRoot, "tsconfig.base.json");
 const historyScript = path.join(repoRoot, "scripts", "live-docs", "history.ts");
-const CONFIG = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
+const CONFIG = { root: ".mdmd" };
 
 // A private, short temporary folder for the trees and for tsx's socket, shared with no other run on the machine.
 const privateTemporary = fs.mkdtempSync(path.join(os.tmpdir(), "jd-"));

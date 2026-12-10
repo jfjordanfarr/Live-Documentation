@@ -5,7 +5,7 @@ import type { StoredFile } from "@live-documentation/stored-form";
 import { checkLines, checkProcedures, strictFindings, type LineOracle, type ProcedureOracle } from "./expectations";
 
 function file(codePath: string, dependencies: Array<{ label: string; to?: string; toSymbol?: string; symbols?: string[] }>): StoredFile {
-  return { codePath, layer: 4, entries: [], authored: "", symbols: [], dependencies: dependencies.map((dependency) => ({ qualifiers: [], ...dependency })) };
+  return { codePath, entries: [], authored: "", symbols: [], dependencies: dependencies.map((dependency) => ({ qualifiers: [], ...dependency })) };
 }
 
 const oracle: ProcedureOracle = {

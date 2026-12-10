@@ -26,7 +26,7 @@
 import { minimatch } from "minimatch";
 
 import { readMarkdownLinks } from "../tooling/markdownLinks";
-import { linkTarget, resolveDocLink, type DocLocation } from "./graph";
+import { resolveDocLink } from "./graph";
 
 /** The suffixes of a markdown document, whose links are markdown links. */
 const MARKDOWN_SUFFIXES = [".md", ".markdown"];
@@ -49,18 +49,15 @@ export function isMarkdownDocument(relativePath: string): boolean {
 }
 
 /**
- * The workspace-relative paths of the documents a file's authored Live Doc words
- * or composed top-level source description link to, each once, sorted: what the
- * file cites. Both `authored` and `description` live in the Live Doc's relative
- * coordinate frame (`composeDescription` rebases source-relative links to `docPath`).
+ * The workspace-relative paths of the documents a file's authored words or
+ * composed top-level source description link to, each once, sorted: what the
+ * file cites. Both `authored` and `description` resolve relative to `codePath`.
  *
- * @param file - The file: its doc path and authored block, plus optional code path and composed description.
- * @param location - Where the Live Docs are, so that a link to one is told from a link to a document.
+ * @param file - The file: its workspace-relative code path, authored block, and optional composed description.
  * @param exclude - Workspace-relative glob patterns of documents that are neither bundled nor linked (`bundleExclude`).
  */
 export function relatedDocsOf(
-  file: { docPath: string; authored: string; codePath?: string; description?: string },
-  location: DocLocation,
+  file: { codePath: string; authored: string; description?: string },
   exclude: readonly string[] = []
 ): string[] {
   const documents = new Set<string>();
@@ -69,9 +66,8 @@ export function relatedDocsOf(
       if (!isMarkdownDocument(link.split("#", 2)[0])) {
         continue;
       }
-      const resolved = resolveDocLink(file.docPath, link);
-      // A Live Doc is a file of the graph, wired by its own edges, not a document beside it.
-      if (resolved === undefined || resolved === file.docPath || (file.codePath !== undefined && resolved === file.codePath) || linkTarget(file.docPath, link, location)) {
+      const resolved = resolveDocLink(file.codePath, link);
+      if (resolved === undefined || resolved === file.codePath) {
         continue;
       }
       if (excluded(resolved, exclude)) {
@@ -95,18 +91,16 @@ export interface DocumentText {
 
 /**
  * The documents that cite each file: for every documented file that a
- * document's markdown links name, by its own path or its doc's, the citing
- * documents' workspace-relative paths, each once, sorted, by the file's path.
- * A document that cites no file is in no entry, as a document no doc cites is
- * in no bundle: a document is related to the code by a link, one way or the
- * other, or not at all.
+ * document's markdown links name, the citing documents' workspace-relative
+ * paths, each once, sorted, by the file's path. A document that cites no file
+ * is in no entry, as a document no file cites is in no bundle: a document is
+ * related to the code by a link, one way or the other, or not at all.
  *
  * @param documents - The workspace's markdown documents, as discovery finds them; another kind of document has no markdown links.
- * @param files - The workspace-relative paths of the documented files, the generator's file index.
- * @param location - Where the Live Docs are, so that a link to a doc names its file.
+ * @param files - The workspace-relative paths of the scanned files, the generator's file index.
  * @param exclude - Workspace-relative glob patterns of documents that are neither bundled nor linked (`bundleExclude`).
  */
-export function citingDocuments(documents: Iterable<DocumentText>, files: ReadonlySet<string>, location: DocLocation, exclude: readonly string[] = []): Map<string, string[]> {
+export function citingDocuments(documents: Iterable<DocumentText>, files: ReadonlySet<string>, exclude: readonly string[] = []): Map<string, string[]> {
   const cited = new Map<string, Set<string>>();
   for (const document of documents) {
     // A scanned Markdown file is already in `files` with first-class outbound edges in the graph; skip writing a duplicate `Cited By` entry.
@@ -114,7 +108,7 @@ export function citingDocuments(documents: Iterable<DocumentText>, files: Readon
       continue;
     }
     for (const link of markdownLinkTargets(document.text)) {
-      const file = citedFile(document.path, link, files, location);
+      const file = citedFile(document.path, link, files);
       if (file === undefined) {
         continue;
       }
@@ -126,12 +120,8 @@ export function citingDocuments(documents: Iterable<DocumentText>, files: Readon
   return new Map([...cited].sort(([a], [b]) => compare(a, b)).map(([file, citers]) => [file, [...citers].sort(compare)]));
 }
 
-/** The documented file a document's link names, by the file's own path or its doc's; undefined for anything else. */
-function citedFile(documentPath: string, link: string, files: ReadonlySet<string>, location: DocLocation): string | undefined {
-  const doc = linkTarget(documentPath, link, location);
-  if (doc) {
-    return files.has(doc.codePath) ? doc.codePath : undefined;
-  }
+/** The scanned file a document's link names; undefined for anything else. */
+function citedFile(documentPath: string, link: string, files: ReadonlySet<string>): string | undefined {
   const resolved = resolveDocLink(documentPath, link);
   return resolved !== undefined && files.has(resolved) ? resolved : undefined;
 }

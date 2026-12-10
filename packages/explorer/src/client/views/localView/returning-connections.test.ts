@@ -6,7 +6,7 @@ import { BACKWARD_STRENGTHS, backwardStrength, connectionCount, foldedCycleConne
 import type { LocalEdge } from "./types";
 
 function node(id: string): ExplorerNodePayload {
-  return { id, name: id, codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`,
+  return { id, name: id, codePath: id, codeRelativePath: id,
     archetype: "implementation", dependencies: [], dependents: [], missingDependencies: [], publicSymbols: ["value"] };
 }
 

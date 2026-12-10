@@ -17,7 +17,7 @@ export interface NamedFile {
 
 /** What `live-docs:generate` said about one run, read from its two streams. */
 export interface GeneratorReport {
-  /** "Base layer processed N file(s)": every file the run took up, mapped or not. */
+  /** "Processed N file(s)" (or earlier "Base layer processed N file(s)"): every file the run took up, mapped or not. */
   processed?: number;
   /** "Unsupported, so their docs hold no symbols or links": the kinds of the files no reader read, with their counts. */
   unsupportedKinds: Array<{ kind: string; files: number }>;
@@ -122,7 +122,7 @@ export function readGeneratorOutput(stdout: string, stderr: string): GeneratorRe
 /** Reads one `[live-docs]` line, prefix removed, that either stream may carry; an unknown line of the error stream is a warning. */
 function readCommonLine(body: string, report: GeneratorReport, fromErrorStream: boolean): void {
   let match: RegExpExecArray | null;
-  if ((match = /^Base layer processed (\d+) file\(s\)/u.exec(body)) !== null) {
+  if ((match = /^(?:Base layer )?[Pp]rocessed (\d+) file\(s\)/u.exec(body)) !== null) {
     report.processed = Number(match[1]);
   } else if ((match = /^Unsupported, so their docs hold no symbols or links: (.*)\.$/u.exec(body)) !== null) {
     for (const part of match[1].split(", ")) {

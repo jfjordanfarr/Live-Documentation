@@ -175,7 +175,7 @@ export async function readerLines(root: string, files: readonly string[], classi
   registerNodeDiskFallback();
   const fileIndex: WorkspaceFileIndex = new Set(files);
   const targetFiles = files.map((file) => path.join(root, file));
-  const { symbols } = await buildWorkspaceIndexes({ targetFiles, workspaceRoot: root, liveDocsRoot: ".live-documentation/source", docExtension: ".md", fileIndex });
+  const { symbols } = await buildWorkspaceIndexes({ targetFiles, workspaceRoot: root, fileIndex });
   const lines: ScriptLine[] = [];
   for (const file of files) {
     const analysis = await analyzeSourceFile(path.join(root, file), root, fileIndex, symbols);

@@ -15,29 +15,17 @@
  * one, and the lens's configuration is applied verbatim, so that its docs root
  * is never documented as source.
  *
- * The mirror committed at that change is regenerated in place, as a person's
- * workspace is every day: today's generator writes every generated section
- * afresh and keeps that day's authored words, which is where the doc links of
- * the day are (the owner, 2026-10-18: "just run the latest version of the tool
- * over prior snapshots of the workspace"). Until 2026-10-20 the mirror was
- * deleted first and the authored words lost. A committed doc whose source this
- * run does not document is pruned even when it holds authored words, so that
- * the files and wires of the shape are exactly those of a fresh generation: an
- * orphan kept for its words, or a doc of a file today's lens excludes, never
- * enters the reading. A link counts only when its document stands in the
- * change's tree.
+ * The generator builds the change's stored form (`.fpk`) in memory (`storedFormPath: false`,
+ * `cache: false`) directly over the scratch working tree using the lens's configuration, and
+ * summarizes the decoded graph. Document links come from files' composed source descriptions
+ * and first-class Markdown documents, and a link counts only when its target document stands
+ * in the change's tree.
  *
- * Since 2026-11-19 the summary keeps each file's symbol rows and dependency
- * lines and names its prose by hash (see `summary.ts`). Before the generator
- * runs, every doc of the committed mirror is read once for whether its
- * authored block can be read at all: a doc in a form with no `## Authored`
- * heading, as this repository's mirror before 2026-09-27, gets the
- * generator's placeholder, and the summary says "unread" for it rather than
- * pass the placeholder off as that day's words. The texts go to the lens's
- * text store first and the summary, gzipped, is written to a temporary name
- * and renamed into place after, so that a run stopped halfway never leaves a
- * summary the cache would trust nor one that names a text the store lacks.
- * After each change, the process sends the history command its peak resident
+ * The summary keeps each file's symbol rows and dependency lines and names symbol description
+ * prose by hash (see `summary.ts`). The texts go to the lens's text store first and the
+ * summary, gzipped, is written to a temporary name and renamed into place after, so that a
+ * run stopped halfway never leaves a summary the cache would trust nor one that names a text
+ * the store lacks. After each change, the process sends the history command its peak resident
  * memory, which sizes the pool.
  *
  * Run as a process, it is a worker (`--worker <git directory> <folder>`), sent its tasks over the channel to the command,
@@ -46,7 +34,6 @@
  * @module
  */
 
-import { glob } from "glob";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { getHeapStatistics } from "node:v8";
@@ -55,11 +42,10 @@ import { gzipSync } from "node:zlib";
 import { isMediaAsset, type LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { matchesPathPattern } from "@live-documentation/engine/live-docs/archetype";
 import { docsRootWithin } from "@live-documentation/engine/live-docs/discovery";
-import { authoredBlockOf, LiveDocSyntaxError, parseLiveDoc } from "@live-documentation/engine/live-docs/document";
 import { execFileAsync } from "@live-documentation/engine/live-docs/gitUtils";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { openGitStore } from "@live-documentation/engine/live-docs/history/git";
-import { summarizeGraph, type AuthoredReading } from "@live-documentation/engine/live-docs/history/summary";
+import { summarizeGraph } from "@live-documentation/engine/live-docs/history/summary";
 import { putTexts } from "@live-documentation/engine/live-docs/history/textStore";
 import type { WorkingTree, WorkingTreeOptions } from "@live-documentation/engine/live-docs/history/versionControl";
 import { machineFailure, processMarks, type ProcessMark } from "@live-documentation/engine/live-docs/processMark";
@@ -109,7 +95,6 @@ export async function summarizeChange(task: SummaryTask, warn: (line: string) =>
   // The configuration the summary is made under (`summarizedConfiguration`), as the command hands it: with no bundle
   // exclusion, so that every linked and citing document is kept and the exclusions are applied where summaries are read.
   const { tree, configuration } = task;
-  const { reading: authored, blocks: authoredBlocks } = await authoredReading(tree, configuration);
   const result = await generateLiveDocs({
     workspaceRoot: tree,
     config: configuration,
@@ -127,17 +112,9 @@ export async function summarizeChange(task: SummaryTask, warn: (line: string) =>
   if (!decoded.ok) {
     throw new Error(`generated stored form could not be read back: ${decoded.reason}`);
   }
-  const graph = graphOf(decoded.value) as unknown as LiveDocGraph;
-  // Attach any pre-cutover committed `<root>/<baseLayer>` authored blocks from that past commit's tree so historical
-  // timelines keep their original authored words and doc links while live generation writes zero Markdown mirror files.
-  for (const file of Object.values(graph.files)) {
-    const committedAuthored = authoredBlocks.get(file.docPath);
-    if (committedAuthored !== undefined) {
-      file.authored = committedAuthored;
-    }
-  }
+  const graph = graphOf(decoded.value);
   const standing = await standingFiles(tree, task.unwritten ?? []);
-  const { summary, texts } = summarizeGraph(graph, task.lens, task.commit, standingRelatedDocs(graph, standing, configuration), authored);
+  const { summary, texts } = summarizeGraph(graph, task.lens, task.commit, standingRelatedDocs(graph, standing, configuration), new Map());
   if (task.unwritten && task.unwritten.length > 0) {
     summary.unwritten = task.unwritten.map((entry): [string, string] => [entry.path, entry.reason]);
   }
@@ -193,43 +170,6 @@ export function treeOptions(configuration: LiveDocumentationConfig, tree: string
 }
 
 /**
- * What can be read of the authored block of each pre-cutover doc committed at the change, by its workspace-relative
- * path: a doc with an `## Authored` heading is `read` (and its authored text is carried into `blocks` for attachment
- * onto the in-memory graph); one without is `unread`.
- */
-async function authoredReading(
-  tree: string,
-  configuration: LiveDocumentationConfig
-): Promise<{ reading: AuthoredReading; blocks: Map<string, string> }> {
-  const pattern = path.posix.join(configuration.root, configuration.baseLayer, "**", `*${configuration.extension}`);
-  // `dot`, since a hidden file's doc lives under a hidden path segment.
-  const docs = await glob(pattern, { cwd: tree, nodir: true, dot: true, posix: true, windowsPathsNoEscape: true });
-  const reading = new Map<string, "read" | "unread">();
-  const blocks = new Map<string, string>();
-  for (const doc of docs) {
-    const text = await fs.readFile(path.join(tree, doc), "utf8");
-    const hasHeading = AUTHORED_HEADING.test(text);
-    reading.set(doc, hasHeading ? "read" : "unread");
-    if (hasHeading) {
-      let authored: string;
-      try {
-        authored = parseLiveDoc(text).authored;
-      } catch (error) {
-        if (!(error instanceof LiveDocSyntaxError)) {
-          throw error;
-        }
-        authored = authoredBlockOf(text);
-      }
-      blocks.set(doc, authored);
-    }
-  }
-  return { reading, blocks };
-}
-
-// The heading `authoredBlockOf` looks for, under which the generator carries a doc's authored words forward.
-const AUTHORED_HEADING = /^## Authored[ \t]*$/mu;
-
-/**
  * The files that stand in the change's tree, by their repository-relative paths, read from the tree's own listing
  * (its index, which the history command made from the change's tree and named in this process's environment): a
  * regular file stands, and so does a symbolic link the tree writer wrote as a copy of the file it leads to, which is
@@ -256,11 +196,11 @@ export async function standingFiles(tree: string, unwritten: ReadonlyArray<{ pat
   return standing;
 }
 
-/** Each file's related documents, every one the docs link to with no bundle exclusion, that stand as files in the change's tree. */
+/** Each file's related documents, every one its descriptions link to with no bundle exclusion, that stand as files in the change's tree. */
 function standingRelatedDocs(graph: LiveDocGraph, standing: ReadonlySet<string>, configuration: LiveDocumentationConfig): Map<string, string[]> {
   const related = new Map<string, string[]>();
   for (const file of Object.values(graph.files)) {
-    const present = relatedDocsOf(file, graph, configuration.bundleExclude).filter((document) => standing.has(document));
+    const present = relatedDocsOf(file, configuration.bundleExclude).filter((document) => standing.has(document));
     if (present.length > 0) {
       related.set(file.codePath, present);
     }

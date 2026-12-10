@@ -102,9 +102,9 @@ describe("a shape for the pathfinder", () => {
   ]);
 
   it("walks from the entries the shape marks, and the tests", () => {
-    const graph = graphOfShape(at, { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" });
+    const graph = graphOfShape(at, { root: ".live-documentation" });
     expect(graph.files["lib.ts"].inbound).toEqual(["lib.test.ts", "main.ts"]);
-    expect(graph.files["main.ts"].docPath).toBe(".mdmd/layer-4/main.ts.mdmd.md");
+    expect(graph.root).toBe(".live-documentation");
     const walk = reachability(graph, undefined, Infinity, entryMarked(at));
     expect(walk.starts.map((start) => start.codePath)).toEqual(["lib.test.ts", "main.ts"]);
     expect(walk.reached).toEqual([{ codePath: "lib.ts", hops: 1 }]);

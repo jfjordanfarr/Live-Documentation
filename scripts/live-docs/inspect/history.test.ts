@@ -18,10 +18,10 @@ function momentOf(...codePaths: string[]): Moment {
 describe("codePathOf", () => {
   const config = normalizeLiveDocumentationConfig({});
 
-  it("reads a doc's path as its file's, its docs folder and suffix in any case, with backslashes", () => {
+  it("normalizes backslashes and leading ./ prefixes without stripping mirror prefixes", () => {
     expect(codePathOf("src\\app\\view.ts", config)).toBe("src/app/view.ts");
-    expect(codePathOf(".live-documentation/source/src/app/view.ts.md", config)).toBe("src/app/view.ts");
-    expect(codePathOf(".Live-Documentation\\Source\\src\\app\\view.ts.MD", config)).toBe("src/app/view.ts");
+    expect(codePathOf("./src/app/view.ts", config)).toBe("src/app/view.ts");
+    expect(codePathOf(".live-documentation/source/src/app/view.ts.md", config)).toBe(".live-documentation/source/src/app/view.ts.md");
   });
 });
 

@@ -1,23 +1,30 @@
 /**
- * From analysis to document: the resolution step of generation.
+ * From analysis to canonical scan facts: the resolution step of generation.
  *
  * @remarks
  * A source file's analysis names symbols and dependencies. Composing turns
- * them into what a Live Doc records: headings with unique anchors, links to
- * the docs that declare the types a symbol uses, links to the docs of the
- * files it depends on, and the documentation sections. The result is a
- * {@link LiveDoc} fragment that `renderLiveDoc` writes out.
+ * them into canonical stored-form facts: headings with unique anchors, direct
+ * workspace-relative target paths for types, dependencies, entries, re-exports,
+ * and documentation references, plus normalized documentation prose.
  *
  * @module
  */
 
+import type {
+  StoredDependency,
+  StoredDocumentation,
+  StoredEntry,
+  StoredReExport,
+  StoredReference,
+  StoredSymbol,
+  StoredType
+} from "@live-documentation/stored-form";
 
 import type { LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import { getSyntaxByPath } from "../languages";
 import { compareText } from "../tooling/compareText";
 import path from "../tooling/enginePath";
 import { slug } from "../tooling/githubSlugger";
-import { linkPath, readMarkdownLinks } from "../tooling/markdownLinks";
 import { matchesPathPattern } from "./archetype";
 import { RESERVED_HEADING_NAMES } from "./coreConstants";
 import type {
@@ -34,23 +41,15 @@ import type {
   WorkspaceSymbolIndex
 } from "./coreTypes";
 import {
-  formatRelativePathFromDoc,
   createSymbolSlug,
   toModuleLabel,
   displayDependencyKey,
   createProximityAwareComparator
 } from "./coreUtils";
-import { documentationReferenceLine, encodeLinkPath, LINKS_SECTION, symbolName, type CitedBy, type Dependency, type DocSection, type Entry, type LeftUnlinked, type ReExport, type ReferenceLine, type SymbolBlock, type TypeRef } from "./document";
+import { documentationReferenceLine, LINKS_SECTION, symbolName, type DocSection, type LeftUnlinked } from "./document";
+import { codeRelativeLink } from "./graph";
 import { LEFT_OUT_QUALIFIER } from "./leftOutPaths";
 import { MANIFEST_KINDS, OPENING_KINDS, isToolingFile } from "./openings";
-
-/**
- * The link from a doc's folder to a file: the relative path, written as a link's path ({@link encodeLinkPath}), so
- * that a path holding a space, a parenthesis or a `#` opens the file in a markdown viewer and resolves in the graph.
- */
-function linkTo(docDir: string, targetAbsolute: string): string {
-  return encodeLinkPath(formatRelativePathFromDoc(docDir, targetAbsolute));
-}
 
 // ============================================================================
 // Public Symbol Heading Computation
@@ -190,25 +189,19 @@ function ensureUniqueSymbolSlugs(headings: { slug: string }[]): void {
 // ============================================================================
 
 /**
- * Composes the `Public Symbols` section of a Live Doc.
+ * Composes canonical {@link StoredSymbol} entries for a scanned file.
  *
  * @param args.headings - The symbols with their display names and anchors, from {@link computePublicSymbolHeadingInfo}.
- * @param args.docDir - Absolute directory of the Live Doc being written; links are relative to it.
- * @param args.sourceAbsolute - Absolute path of the source file, for the `Source:` links.
- * @param args.sourceRelativePath - Workspace-relative source path, so a type declared in this file links within the doc.
- * @param args.symbolIndex - The workspace symbol index that resolves a type name to the doc that declares it.
+ * @param args.sourceRelativePath - Workspace-relative source path, so same-file targets resolve cleanly.
+ * @param args.symbolIndex - The workspace symbol index that resolves a type name to its declaring file and anchor.
  * @param args.dependencies - The known module providers for imported signature types.
- * @param args.liveDocsRootAbsolute - Absolute path of the Live Docs root.
  */
 export function composeSymbolBlocks(args: {
   headings: PublicSymbolHeadingInfo[];
-  docDir: string;
-  sourceAbsolute: string;
   sourceRelativePath: string;
   symbolIndex?: WorkspaceSymbolIndex;
-  liveDocsRootAbsolute?: string;
   dependencies?: readonly DependencyEntry[];
-}): SymbolBlock[] {
+}): StoredSymbol[] {
   return args.headings.map((info) => {
     const symbol = info.symbol;
     const flags: string[] = [];
@@ -218,26 +211,19 @@ export function composeSymbolBlocks(args: {
     if (symbol.isTypeOnly) {
       flags.push("type-only");
     }
-    const block: SymbolBlock = {
+    const { sections, documentation } = composeDocSections(symbol, args.sourceRelativePath, (target) => documentationTarget(target, args));
+    const block: StoredSymbol = {
       name: info.displayName,
-      slug: info.slug || undefined,
+      ...(info.slug ? { slug: info.slug } : {}),
       kind: symbol.kind ? symbol.kind : "symbol",
       flags,
+      ...(symbol.location && symbol.location.line >= 1 ? { sourceLine: symbol.location.line } : {}),
+      ...(symbol.openings && symbol.openings.length > 0 ? { openings: symbol.openings.map((binding) => ({ name: binding.name, kind: binding.kind })) } : {}),
+      ...(symbol.contracts && symbol.contracts.length > 0 ? { contracts: symbol.contracts.map((binding) => ({ name: binding.name, kind: binding.kind })) } : {}),
       references: composeReferences(symbol.typeReferences, args),
-      sections: composeDocSections(symbol, (target) => documentationLink(target, args))
+      sections,
+      documentation
     };
-    if (symbol.location) {
-      block.source = {
-        path: linkTo(args.docDir, args.sourceAbsolute),
-        line: symbol.location.line
-      };
-    }
-    if (symbol.openings && symbol.openings.length > 0) {
-      block.openings = symbol.openings.map((binding) => ({ name: binding.name, kind: binding.kind }));
-    }
-    if (symbol.contracts && symbol.contracts.length > 0) {
-      block.contracts = symbol.contracts.map((binding) => ({ name: binding.name, kind: binding.kind }));
-    }
     return block;
   });
 }
@@ -246,27 +232,21 @@ export function composeSymbolBlocks(args: {
 // Type References
 // ============================================================================
 
-interface ResolvedTypeLocation {
-  location: ResolvedSymbolLocation;
-  /** True if the type is defined in the same file (intra-file reference). */
-  isSelfReference: boolean;
-}
-
 /**
- * Resolves a type name to its Live Doc location using the workspace symbol index.
+ * Resolves a type name to its declaring symbol location using the workspace symbol index.
  *
  * @remarks
- * A type the file itself declares links within the doc, whatever other files
+ * A type the file itself declares resolves within the file, whatever other files
  * declare under the same name. Otherwise the candidates are the files written
  * in the same language, a classic script's globals aside: one that declares the
  * type wins over a barrel that only re-exports it, then the file closest to the
- * one being rendered.
+ * one being composed.
  */
-function resolveTypeToLiveDoc(
+function resolveTypeTarget(
   typeName: string,
   index: WorkspaceSymbolIndex,
   currentSourcePath: string
-): ResolvedTypeLocation | undefined {
+): ResolvedSymbolLocation | undefined {
   const locations = index.get(typeName);
   if (!locations || locations.length === 0) {
     return undefined;
@@ -275,7 +255,7 @@ function resolveTypeToLiveDoc(
   const here = locations.filter((loc) => loc.sourcePath === currentSourcePath);
   const declaredHere = here.find((loc) => !loc.isReExport);
   if (declaredHere) {
-    return { location: declaredHere, isSelfReference: true };
+    return declaredHere;
   }
 
   const language = languageOf(currentSourcePath);
@@ -284,17 +264,16 @@ function resolveTypeToLiveDoc(
     .filter((loc) => loc.sourcePath !== currentSourcePath && languageOf(loc.sourcePath) === language && !loc.isGlobal)
     .sort(compareDeclarationsFirst(currentSourcePath));
   if (elsewhere.length > 0) {
-    return { location: elsewhere[0], isSelfReference: false };
+    return elsewhere[0];
   }
 
-  return here.length > 0 ? { location: here[0], isSelfReference: true } : undefined;
+  return here.length > 0 ? here[0] : undefined;
 }
 
-/** A type the file itself declares: its own symbol when the file publishes it, else no link, never a namesake elsewhere. */
-function resolveLocalType(typeName: string, index: WorkspaceSymbolIndex, currentSourcePath: string): ResolvedTypeLocation | undefined {
+/** A type the file itself declares: its own symbol when the file publishes it, else undefined, never a namesake elsewhere. */
+function resolveLocalType(typeName: string, index: WorkspaceSymbolIndex, currentSourcePath: string): ResolvedSymbolLocation | undefined {
   const root = typeName.split(".")[0];
-  const declared = (index.get(typeName) ?? index.get(root) ?? []).find((location) => location.sourcePath === currentSourcePath && !location.isReExport);
-  return declared ? { location: declared, isSelfReference: true } : undefined;
+  return (index.get(typeName) ?? index.get(root) ?? []).find((location) => location.sourcePath === currentSourcePath && !location.isReExport);
 }
 
 /** Resolve only recorded import/re-export providers; an unresolved import never falls back to a namesake. */
@@ -302,7 +281,7 @@ function resolveImportedType(
   binding: Extract<NonNullable<TypeReference["binding"]>, { kind: "import" }>,
   dependencies: readonly DependencyEntry[],
   index: WorkspaceSymbolIndex
-): ResolvedTypeLocation | undefined {
+): ResolvedSymbolLocation | undefined {
   const dependency = dependencies.find(entry => entry.specifier === binding.specifier && (entry.kind === "import" || entry.kind === "require"));
   if (!dependency?.resolvedPath) return undefined;
   const name = dependency.symbolTargets?.[binding.exportedName] ?? binding.exportedName;
@@ -324,7 +303,7 @@ function resolveImportedType(
     if (!declared) break;
     location = declared;
   }
-  return { location, isSelfReference: false };
+  return location;
 }
 
 /** Orders candidates: a file that declares the symbol before one that re-exports it, then by proximity. */
@@ -345,14 +324,14 @@ function languageOf(sourcePath: string): string {
 
 function composeReferences(
   typeReferences: TypeReference[] | undefined,
-  args: { docDir: string; sourceRelativePath: string; symbolIndex?: WorkspaceSymbolIndex; liveDocsRootAbsolute?: string; dependencies?: readonly DependencyEntry[] }
-): ReferenceLine[] {
+  args: { sourceRelativePath: string; symbolIndex?: WorkspaceSymbolIndex; dependencies?: readonly DependencyEntry[] }
+): StoredReference[] {
   if (!typeReferences || typeReferences.length === 0) {
     return [];
   }
 
-  const compose = (refs: TypeReference[]): TypeRef[] => {
-    const types: TypeRef[] = [];
+  const compose = (refs: TypeReference[]): StoredType[] => {
+    const types: StoredType[] = [];
     const seen = new Set<string>();
     for (const ref of refs) {
       const type = composeTypeRef(ref, args);
@@ -365,7 +344,7 @@ function composeReferences(
     return types;
   };
 
-  const lines: ReferenceLine[] = [];
+  const lines: StoredReference[] = [];
   const byRole = (role: TypeReference["role"]) => typeReferences.filter((ref) => ref.role === role);
 
   const returnTypes = byRole("return");
@@ -407,27 +386,22 @@ function composeReferences(
 
 function composeTypeRef(
   ref: TypeReference,
-  args: { docDir: string; sourceRelativePath: string; symbolIndex?: WorkspaceSymbolIndex; liveDocsRootAbsolute?: string; dependencies?: readonly DependencyEntry[] }
-): TypeRef {
-  const type: TypeRef = { name: ref.name };
+  args: { sourceRelativePath: string; symbolIndex?: WorkspaceSymbolIndex; dependencies?: readonly DependencyEntry[] }
+): StoredType {
+  const type: StoredType = { name: ref.name };
 
-  const resolved = args.symbolIndex && ref.binding?.kind !== "bound" && ref.binding?.kind !== "global"
+  const location = args.symbolIndex && ref.binding?.kind !== "bound" && ref.binding?.kind !== "global"
     ? ref.binding?.kind === "import"
       ? resolveImportedType(ref.binding, args.dependencies ?? [], args.symbolIndex)
       : ref.binding?.kind === "local"
         ? resolveLocalType(ref.name, args.symbolIndex, args.sourceRelativePath)
-        : resolveTypeToLiveDoc(ref.name, args.symbolIndex, args.sourceRelativePath)
+        : resolveTypeTarget(ref.name, args.symbolIndex, args.sourceRelativePath)
     : undefined;
 
-  if (resolved && args.liveDocsRootAbsolute) {
-    const { location, isSelfReference } = resolved;
-    const fragment = location.anchor ? `#${location.anchor}` : "";
-    if (isSelfReference) {
-      type.link = fragment;
-    } else {
-      // liveDocPath is workspace-relative; the Live Docs root sits two levels below the workspace root.
-      const targetDocAbsolute = path.resolve(args.liveDocsRootAbsolute, "..", "..", location.liveDocPath);
-      type.link = `${linkTo(args.docDir, targetDocAbsolute)}${fragment}`;
+  if (location) {
+    type.to = location.sourcePath;
+    if (location.anchor) {
+      type.toSymbol = location.anchor;
     }
   }
 
@@ -445,36 +419,38 @@ function composeTypeRef(
 // ============================================================================
 
 /**
- * The link to the declaration a documentation reference names, as the reader resolved it: within the doc when this
- * file declares it, else to the doc of the file that does, each at the anchor of the symbol at the target's line (an
- * overload's own), or of the first of its name in that file. Undefined where no doc of the workspace index answers for
- * the file and symbol, so that the line stays the name as written.
+ * The canonical target of a documentation reference, as the reader resolved it: within this file when this file
+ * declares it, else the file that does, each at the anchor of the symbol at the target's line (an overload's own), or
+ * of the first of its name in that file. Undefined where no indexed file answers for the file and symbol.
  */
-function documentationLink(
+function documentationTarget(
   target: SymbolDocumentationTarget,
-  args: { headings: PublicSymbolHeadingInfo[]; docDir: string; sourceRelativePath: string; symbolIndex?: WorkspaceSymbolIndex; liveDocsRootAbsolute?: string }
-): string | undefined {
+  args: { headings: PublicSymbolHeadingInfo[]; sourceRelativePath: string; symbolIndex?: WorkspaceSymbolIndex }
+): { to: string; toSymbol?: string } | undefined {
   if (target.path === args.sourceRelativePath) {
     const named = args.headings.filter((info) => info.symbol.name === target.symbol);
     const heading = named.find((info) => info.symbol.location?.line === target.line) ?? named[0];
-    return heading?.slug ? `#${heading.slug}` : undefined;
+    return heading?.slug ? { to: args.sourceRelativePath, toSymbol: heading.slug } : undefined;
   }
-  if (!args.symbolIndex || !args.liveDocsRootAbsolute) return undefined;
+  if (!args.symbolIndex) return undefined;
   const located = (args.symbolIndex.get(target.symbol) ?? []).filter((location) => location.sourcePath === target.path && !location.isReExport);
   const location = located.find((candidate) => candidate.line === target.line) ?? located[0];
   if (!location) return undefined;
-  // liveDocPath is workspace-relative; the Live Docs root sits two levels below the workspace root.
-  const targetDocAbsolute = path.resolve(args.liveDocsRootAbsolute, "..", "..", location.liveDocPath);
-  return `${linkTo(args.docDir, targetDocAbsolute)}${location.anchor ? `#${location.anchor}` : ""}`;
+  return location.anchor ? { to: location.sourcePath, toSymbol: location.anchor } : { to: location.sourcePath };
 }
 
-function composeDocSections(symbol: PublicSymbolEntry, linkFor: (target: SymbolDocumentationTarget) => string | undefined): DocSection[] {
+function composeDocSections(
+  symbol: PublicSymbolEntry,
+  sourceRelativePath: string,
+  targetFor: (target: SymbolDocumentationTarget) => { to: string; toSymbol?: string } | undefined
+): { sections: DocSection[]; documentation: StoredDocumentation[] } {
   const documentation = symbol.documentation;
   if (!documentation) {
-    return [];
+    return { sections: [], documentation: [] };
   }
 
   const sections: DocSection[] = [];
+  const docRefs: StoredDocumentation[] = [];
   const pushSection = (title: string, body: string[] | undefined): void => {
     // A section's body is lines: an item that spans several, a description of many lines, is split into them as
     // example code is, at a line or paragraph separator too, and blank lines at its end go, since a blank line followed
@@ -552,10 +528,35 @@ function composeDocSections(symbol: PublicSymbolEntry, linkFor: (target: SymbolD
         case "cref": {
           // The author's word, a line for each declaration it names; the name as written where it names none.
           const reference = { name: link.target, element: link.element, text: link.text?.trim() || undefined };
-          const links = Array.from(new Set((link.targets ?? []).map(linkFor).filter((target): target is string => target !== undefined)));
-          return links.length > 0
-            ? links.map((target) => documentationReferenceLine({ ...reference, link: target }))
-            : [documentationReferenceLine(reference)];
+          const seenTargets = new Set<string>();
+          const resolved: Array<{ to: string; toSymbol?: string }> = [];
+          for (const rawTarget of link.targets ?? []) {
+            const target = targetFor(rawTarget);
+            if (!target) continue;
+            const key = `${target.to}\u0000${target.toSymbol ?? ""}`;
+            if (seenTargets.has(key)) continue;
+            seenTargets.add(key);
+            resolved.push(target);
+          }
+          if (resolved.length > 0) {
+            return resolved.map((target) => {
+              docRefs.push({
+                name: link.target,
+                ...(link.element !== undefined ? { element: link.element } : {}),
+                to: target.to,
+                ...(target.toSymbol !== undefined ? { toSymbol: target.toSymbol } : {})
+              });
+              return documentationReferenceLine({
+                ...reference,
+                link: codeRelativeLink(sourceRelativePath, target.to, target.toSymbol)
+              });
+            });
+          }
+          docRefs.push({
+            name: link.target,
+            ...(link.element !== undefined ? { element: link.element } : {})
+          });
+          return [documentationReferenceLine(reference)];
         }
         default: {
           const suffix = link.text?.trim() ? ` — ${link.text.trim()}` : "";
@@ -573,7 +574,7 @@ function composeDocSections(symbol: PublicSymbolEntry, linkFor: (target: SymbolD
     pushSection("Unsupported Doc Tags", documentation.unsupportedTags.map((tag) => `- \`${tag}\``));
   }
 
-  return sections;
+  return { sections, documentation: docRefs };
 }
 
 /** What prose in a section body cannot hold as itself: a lone surrogate, and a control character other than a tab or a line break. */
@@ -582,16 +583,10 @@ const PROSE_UNSHOWN = /\p{Cs}|[\x00-\x08\x0b\x0c\x0e-\x1f]/gu;
 
 /**
  * Normalizes a file-level description extracted from source comments so that
- * it survives the Live Doc grammar and UTF-8 serialization cleanly.
- *
- * When `rebase` is supplied, local relative Markdown links written relative to
- * the source file's directory are rebased relative to the Live Doc's directory
- * so they remain valid in exported Markdown, SlopCop audits, and the Explorer.
+ * it survives UTF-8 and Markdown serialization cleanly. Relative Markdown links
+ * stay relative to the source file itself (`codePath`).
  */
-export function composeDescription(
-  raw?: string,
-  rebase?: { sourceDir: string; docDir: string; workspaceRoot: string }
-): string | undefined {
+export function composeDescription(raw?: string): string | undefined {
   if (!raw) {
     return undefined;
   }
@@ -602,81 +597,7 @@ export function composeDescription(
   if (!lines) {
     return undefined;
   }
-  const normalized = lines.join("\n");
-  return rebase ? rebaseDescriptionLinks(normalized, rebase) : normalized;
-}
-
-const EXTERNAL_LINK_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u;
-
-function rebaseDescriptionLinks(
-  text: string,
-  rebase: { sourceDir: string; docDir: string; workspaceRoot: string }
-): string {
-  const { links, definitionSpans } = readMarkdownLinks(text);
-  if (links.length === 0 && definitionSpans.length === 0) return text;
-
-  const rebaseDestination = (dest: string): string | undefined => {
-    if (!dest || dest.startsWith("#") || dest.startsWith("/") || EXTERNAL_LINK_SCHEME.test(dest)) {
-      return undefined;
-    }
-    const parsed = linkPath(dest);
-    if (!parsed.path) return undefined;
-    const targetAbsolute = path.resolve(rebase.sourceDir, parsed.path);
-    const relFromRoot = path.relative(rebase.workspaceRoot, targetAbsolute);
-    if (relFromRoot.startsWith("..") || path.isAbsolute(relFromRoot)) {
-      return undefined;
-    }
-
-    // Preserve any query string and fragment while rebasing the path from sourceDir to docDir.
-    const hashIdx = dest.indexOf("#");
-    const beforeHash = hashIdx >= 0 ? dest.slice(0, hashIdx) : dest;
-    const queryIdx = beforeHash.indexOf("?");
-    const query = queryIdx >= 0 ? beforeHash.slice(queryIdx) : "";
-    const fragment = parsed.fragment ? `#${parsed.fragment}` : "";
-    const rebasedDest = `${linkTo(rebase.docDir, targetAbsolute)}${query}${fragment}`;
-    return rebasedDest === dest ? undefined : rebasedDest;
-  };
-
-  const edits: Array<{ start: number; end: number; replacement: string }> = [];
-  for (const link of links) {
-    if (link.kind !== "inline") continue;
-    const rebasedDest = rebaseDestination(link.destination);
-    if (!rebasedDest) continue;
-
-    // Locate the destination inside the inline link's `(...)` tail (after `](`).
-    const parenOpen = text.indexOf("(", link.textEnd);
-    if (parenOpen < 0 || parenOpen >= link.end) continue;
-    const rawInside = text.slice(parenOpen + 1, link.end - 1);
-    const trimmedStart = rawInside.length - rawInside.trimStart().length;
-    const afterLead = rawInside.slice(trimmedStart);
-    let destStartOffset: number;
-    let destEndOffset: number;
-    if (afterLead.startsWith("<")) {
-      const closeAngle = afterLead.indexOf(">");
-      if (closeAngle < 0) continue;
-      destStartOffset = parenOpen + 1 + trimmedStart + 1;
-      destEndOffset = parenOpen + 1 + trimmedStart + closeAngle;
-    } else {
-      const ws = afterLead.search(/[\s]/u);
-      destStartOffset = parenOpen + 1 + trimmedStart;
-      destEndOffset = ws >= 0 ? destStartOffset + ws : link.end - 1;
-    }
-    edits.push({ start: destStartOffset, end: destEndOffset, replacement: rebasedDest });
-  }
-
-  for (const span of definitionSpans) {
-    const rebasedDest = rebaseDestination(span.destination);
-    if (!rebasedDest) continue;
-    edits.push({ start: span.destinationStart, end: span.destinationEnd, replacement: rebasedDest });
-  }
-
-  if (edits.length === 0) return text;
-  edits.sort((a, b) => b.start - a.start);
-  let out = text;
-  for (const edit of edits) {
-    out = out.slice(0, edit.start) + edit.replacement + out.slice(edit.end);
-  }
-  return out;
+  return lines.join("\n");
 }
 
 function normalizeDocText(value?: string): string[] | undefined {
@@ -709,31 +630,21 @@ function normalizeDocText(value?: string): string[] | undefined {
 // ============================================================================
 
 /**
- * Composes the `Dependencies` section of a Live Doc.
+ * Composes canonical {@link StoredDependency} entries for a scanned file.
  *
  * @remarks
- * A dependency that resolves inside the workspace becomes one line per imported
- * symbol, linking to a target anchor when the workspace index knows it and to
- * the file otherwise, or one line for the whole module when no symbol is named. An external dependency keeps
- * its specifier and the symbols taken from it. A dependency observed from a
- * contract or from configuration carries its basis as a qualifier, on lines of
- * its own even when a source-observed dependency names the same file.
- *
- * @param args.analysis - Analyzer output describing imported and re-exported modules.
- * @param args.docDir - Directory containing the Live Doc being written.
- * @param args.liveDocsRootAbsolute - Absolute path to the Live Docs mirror root.
- * @param args.docExtension - File extension for Live Docs (e.g., ".md").
- * @param args.headings - Symbol heading info for anchor resolution within the current file.
- * @param args.symbolIndex - The workspace symbol index, for anchors in other files.
+ * A dependency that resolves inside the workspace becomes one entry per imported
+ * symbol, naming a target anchor when the workspace index knows it and the file
+ * otherwise, or one entry for the whole module when no symbol is named. An external
+ * dependency keeps its specifier and the symbols taken from it. A dependency
+ * observed from a contract or from configuration carries its basis as a qualifier,
+ * on entries of its own even when a source-observed dependency names the same file.
  */
 export function composeDependencies(args: {
   analysis: SourceAnalysisResult;
-  docDir: string;
-  liveDocsRootAbsolute: string;
-  docExtension: string;
   headings: PublicSymbolHeadingInfo[];
   symbolIndex?: WorkspaceSymbolIndex;
-}): Dependency[] {
+}): StoredDependency[] {
   if (args.analysis.dependencies.length === 0) {
     return [];
   }
@@ -772,7 +683,7 @@ export function composeDependencies(args: {
   }
 
   const keys = Array.from(grouped.keys()).sort();
-  const dependencies: Dependency[] = [];
+  const dependencies: StoredDependency[] = [];
 
   for (const key of keys) {
     const bucket = grouped.get(key)!;
@@ -795,15 +706,10 @@ export function composeDependencies(args: {
 
     if (dependency.resolvedPath) {
       const moduleLabel = toModuleLabel(dependency.resolvedPath);
-      const docAbsolute = path.resolve(
-        args.liveDocsRootAbsolute,
-        `${dependency.resolvedPath}${args.docExtension}`
-      );
-      const docRelative = linkTo(args.docDir, docAbsolute);
       const symbols = Array.from(bucket.symbols).sort();
 
       if (symbols.length === 0) {
-        dependencies.push({ label: moduleLabel, link: docRelative, qualifiers });
+        dependencies.push({ label: moduleLabel, to: dependency.resolvedPath, qualifiers });
         continue;
       }
 
@@ -815,19 +721,23 @@ export function composeDependencies(args: {
         const slug = args.symbolIndex
           ? workspaceSlug
           : resolveSymbolSlug(anchorName, slugIndex) ?? createSymbolSlug(anchorName);
-        const fragment = slug ? `#${slug}` : "";
         // Avoid redundancy like "Reader.Reader" when the symbol is named like its module (common in Java)
         const label =
           symbolName.toLowerCase() === moduleLabel.toLowerCase()
             ? symbolName
             : `${moduleLabel}.${symbolName}`;
-        dependencies.push({ label, link: `${docRelative}${fragment}`, qualifiers: nameQualifiers(symbolName) });
+        dependencies.push({
+          label,
+          to: dependency.resolvedPath,
+          ...(slug ? { toSymbol: slug } : {}),
+          qualifiers: nameQualifiers(symbolName)
+        });
       }
       continue;
     }
 
     const externalSymbols = Array.from(bucket.symbols).sort();
-    const external: Dependency = { label: dependency.specifier, qualifiers };
+    const external: StoredDependency = { label: dependency.specifier, qualifiers };
     if (externalSymbols.length > 0) {
       external.symbols = externalSymbols;
     }
@@ -938,21 +848,10 @@ export function composeLeftUnlinked(notices: readonly SourceNotice[]): LeftUnlin
 }
 
 /**
- * Composes the `Cited By` section: one line per document whose markdown links
- * name the file or its doc, the document's workspace-relative path as the
- * label and a link to it relative to the doc, in path order, so that a doc is
- * written the same way every run. Which documents cite the file is the
- * engine's rule, `citingDocuments`.
- *
- * @param args.documents - The citing documents' workspace-relative paths.
- * @param args.docDir - Absolute directory of the Live Doc being written; links are relative to it.
- * @param args.workspaceRoot - Absolute path of the workspace, where the documents' paths start.
+ * Returns the citing documents' canonical workspace-relative paths, sorted.
  */
-export function composeCitedBy(args: { documents: readonly string[]; docDir: string; workspaceRoot: string }): CitedBy[] {
-  return [...args.documents].sort().map((document) => ({
-    label: document,
-    link: linkTo(args.docDir, path.resolve(args.workspaceRoot, document))
-  }));
+export function composeCitedBy(documents: readonly string[]): string[] {
+  return [...documents].sort();
 }
 
 // ============================================================================
@@ -960,28 +859,8 @@ export function composeCitedBy(args: { documents: readonly string[]; docDir: str
 // ============================================================================
 
 /**
- * Composes the `Entry` lines of a doc: why something outside the code starts
- * the file, in a fixed order so that a doc is written the same way every run.
- *
- * @remarks
- * `program` comes from the file's own analysis, its symbol linked when the doc
- * has it. `command` and `module` come from the manifests that declare the file,
- * as the workspace entry index recorded them. `opening` is one line per route,
- * address, procedure, table, view or function the file serves. A file is
- * `tooling` by its name or place ({@link isToolingFile}) or by what it
- * publishes, a package or a project, which makes a manifest known only by its
- * content, a PowerShell module's `.psd1`, one. `declared` is the
- * configuration's `entryPoints`. A test is an entry by its archetype and gets
- * no line here.
- *
- * @param args.analysis - The file's analysis, for the program entry point.
- * @param args.sourceRelativePath - Workspace-relative source path, for the rules by name.
- * @param args.headings - The symbols with their anchors, for the program's symbol, the openings and a manifest's package.
- * @param args.declaredBy - What manifests declare about the file.
- * @param args.config - The configuration, for the declared entry points.
- * @param args.docDir - Absolute directory of the Live Doc being written; links are relative to it.
- * @param args.liveDocsRootAbsolute - Absolute path to the Live Docs root.
- * @param args.docExtension - File extension for Live Docs.
+ * Composes canonical {@link StoredEntry} records for a file: why something
+ * outside the code starts the file, in a fixed order so every run agrees.
  */
 export function composeEntries(args: {
   analysis: SourceAnalysisResult;
@@ -989,11 +868,8 @@ export function composeEntries(args: {
   headings: PublicSymbolHeadingInfo[];
   declaredBy: readonly DeclaredBy[];
   config: Pick<LiveDocumentationConfig, "entryPoints">;
-  docDir: string;
-  liveDocsRootAbsolute: string;
-  docExtension: string;
-}): Entry[] {
-  const entries: Entry[] = [];
+}): StoredEntry[] {
+  const entries: StoredEntry[] = [];
 
   const program = args.analysis.program;
   if (program) {
@@ -1003,33 +879,29 @@ export function composeEntries(args: {
       // The heading at the declaration's line tells the entry from a namesake; without a line, the first by name.
       const named = args.headings.filter((info) => info.symbol.name === program.symbol);
       const heading = named.find((info) => program.line !== undefined && info.symbol.location?.line === program.line) ?? named[0];
-      entries.push({ reason: "program", symbol: heading?.slug ? { name: program.symbol, link: `#${heading.slug}` } : { name: program.symbol } });
+      entries.push({ reason: "program", symbol: heading?.slug ? { name: program.symbol, slug: heading.slug } : { name: program.symbol } });
     }
   }
 
-  const declarerOf = (declarer: string): { label: string; link: string } => ({
-    label: declarer,
-    link: linkTo(args.docDir, path.resolve(args.liveDocsRootAbsolute, `${declarer}${args.docExtension}`))
-  });
   const commands = args.declaredBy
     .filter((declared) => declared.reason === "command")
     .sort((a, b) => compareText(a.name ?? "", b.name ?? "") || compareText(a.declarer, b.declarer));
   for (const declared of commands) {
-    entries.push({ reason: "command", command: declared.name ?? "", declarer: declarerOf(declared.declarer) });
+    entries.push({ reason: "command", command: declared.name ?? "", declarer: declared.declarer });
   }
   const modules = args.declaredBy.filter((declared) => declared.reason === "module").sort((a, b) => compareText(a.declarer, b.declarer));
   for (const declared of modules) {
-    entries.push({ reason: "module", declarer: declarerOf(declared.declarer) });
+    entries.push({ reason: "module", declarer: declared.declarer });
   }
 
   for (const info of args.headings) {
     if (!info.slug) continue;
     if (OPENING_KINDS.has(info.symbol.kind)) {
-      entries.push({ reason: "opening", symbol: { name: info.symbol.name, link: `#${info.slug}` } });
+      entries.push({ reason: "opening", symbol: { name: info.symbol.name, slug: info.slug } });
     }
-    // An opening a named symbol answers is an entry by that name, linked to the symbol that answers it.
+    // An opening a named symbol answers is an entry by that name, anchored on the symbol that answers it.
     for (const opening of info.symbol.openings ?? []) {
-      entries.push({ reason: "opening", symbol: { name: opening.name, link: `#${info.slug}` } });
+      entries.push({ reason: "opening", symbol: { name: opening.name, slug: info.slug } });
     }
   }
 
@@ -1049,11 +921,11 @@ export function composeEntries(args: {
 // ============================================================================
 
 /**
- * A file's re-exports in the order its doc writes them, by name, each with its anchor: its name's anchor, and where it
+ * A file's re-exports in canonical order, by name, each with its anchor: its name's anchor, and where it
  * is already a public symbol's or another re-export's, as `Foo` and `foo` share one, told apart as two symbols' anchors
- * are (`symbol-foo-1`). One doc's anchors are one namespace, its public symbols' first. The doc's headings
- * ({@link composeReExports}) and the workspace index (`discovery.ts`) both take the anchors from here, so that a link to
- * a re-export lands on the heading it names.
+ * are (`symbol-foo-1`). One file's anchors are one namespace, its public symbols' first. {@link composeReExports}
+ * and the workspace index (`discoveryCore.ts`) both take the anchors from here, so that a target naming a re-export
+ * lands on its anchor.
  *
  * @param headings - The file's public symbol headings, whose anchors stand as they are.
  */
@@ -1064,36 +936,31 @@ export function anchorReExports<T extends { name: string }>(reExports: readonly 
 }
 
 /**
- * Composes the `Re-Exported Symbol Anchors` section: one anchor per symbol a
- * barrel re-exports. Its own heading uses the exported name; the provider link
- * uses that provider's actual indexed heading when the workspace index is present.
+ * Composes canonical {@link StoredReExport} records: one anchor per symbol a
+ * barrel re-exports, recording its canonical provider path and anchor slug when
+ * the workspace index knows it.
  */
 export function composeReExports(args: {
   reExports: ReExportedSymbolInfo[];
   /** The file's public symbol headings, whose anchors a re-export's is held apart from. */
   headings: readonly { slug: string }[];
-  docDir: string;
-  liveDocsRootAbsolute: string;
-  docExtension: string;
   symbolIndex?: WorkspaceSymbolIndex;
-}): ReExport[] {
+}): StoredReExport[] {
   return anchorReExports(args.reExports, args.headings).map(({ entry, slug: slugValue }) => {
     const flags: string[] = [];
     if (entry.isTypeOnly) {
       flags.push("type-only");
     }
-    const reExport: ReExport = { name: entry.name, slug: slugValue, flags };
+    const reExport: StoredReExport = { name: entry.name, slug: slugValue, flags };
     if (entry.sourceModulePath) {
-      const moduleDocAbsolute = path.resolve(
-        args.liveDocsRootAbsolute,
-        `${entry.sourceModulePath}${args.docExtension}`
-      );
-      const relative = linkTo(args.docDir, moduleDocAbsolute);
       const providerSlug = args.symbolIndex
         ? resolveSymbolSlugFromIndex(entry.name, entry.sourceModulePath, args.symbolIndex, entry.kind)
         : createSymbolSlug(entry.name);
-      const fragment = providerSlug ? `#${providerSlug}` : "";
-      reExport.from = { label: toModuleLabel(entry.sourceModulePath), link: `${relative}${fragment}` };
+      reExport.from = {
+        label: toModuleLabel(entry.sourceModulePath),
+        to: entry.sourceModulePath,
+        ...(providerSlug ? { toSymbol: providerSlug } : {})
+      };
     }
     return reExport;
   });

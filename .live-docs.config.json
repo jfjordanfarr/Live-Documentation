@@ -9,9 +9,7 @@
     "packages/explorer/src/client/styles/scanner.css"
   ],
   "exclude": [
-    "AI-Agent-Workspace/**",
-    "tests/integration/fixtures/link-targets/.live-documentation/**",
-    "tests/integration/programs/typescript/tidepool/.live-documentation/**"
+    "AI-Agent-Workspace/**"
   ],
   "bundleExclude": [
     "AI-Agent-Workspace/ChatHistory/**/!(*.SUMMARIZED).md",

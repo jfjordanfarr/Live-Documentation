@@ -2474,7 +2474,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const body = bodies.get(nextWrapped.get(comm.id)!)!.shape;
           scopeHops.set(comm.id, 0);
           shellNodes.push({ id: comm.id, name: comm.name, codePath: comm.hub, codeRelativePath: byId.get(comm.hub)?.codeRelativePath ?? comm.hub,
-            docPath: "", docRelativePath: "", archetype: "shell", shellFiles: comm.files.length, shellBody: body.radius, publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [] });
+            archetype: "shell", shellFiles: comm.files.length, shellBody: body.radius, publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [] });
         }
       } else if (held) {
         shellWires = held.wires;
@@ -2506,7 +2506,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const body = bodies.get(nextWrapped.get(shell.id)!)!.shape;
           scopeHops.set(shell.id, pinnedShells.has(shell.id) ? 0 : hopsShown + 1);
           shellNodes.push({ id: shell.id, name: shell.name, codePath: shell.directory, codeRelativePath: shell.directory,
-            docPath: "", docRelativePath: "", archetype: "shell", shellFiles: shell.files.length, shellBody: body.radius, publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [] });
+            archetype: "shell", shellFiles: shell.files.length, shellBody: body.radius, publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [] });
         }
       } else {
         // A bubble is its hub's node, at its body's size and named by what it holds; its skin says there is more.

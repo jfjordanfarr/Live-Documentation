@@ -130,7 +130,7 @@ const ACTING_UNKEYED: Record<string, string> = {
   "packages/generator/src/history/generatorIdentity.ts": "computes the key itself; its git calls read this tool's checkout, never a commit's tree",
   // Since 2026-11-20, in place of writing the head's whole tree for the check.
   "packages/generator/src/history/headCheck.ts":
-    "reads the Live Docs committed at the head from git's object store for the check at the head, after every summary is made; nothing it reads reaches a summary"
+    "checks whether the working tree is clean at the head for the check at the head, after every summary is made; nothing it reads reaches a summary"
 };
 
 /** The names of an interface's members, read by the TypeScript parser. */
