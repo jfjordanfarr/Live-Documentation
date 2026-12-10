@@ -240,3 +240,62 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
     await expect(modCard.locator(".symbol-doorway"), `${modId} symbol doorways`).toHaveCount(0);
   }
 });
+
+test("doorway route badges stay visible and collision-free across Reading to Connections look without changing card height", async ({ page }) => {
+  const gateway = "Gateway/Controllers/PaymentsController.cs";
+  await openAtReading(page, {
+    selectedNodeId: gateway,
+    pinSet: { entries: [{ nodeId: gateway, symbol: "*" }] }
+  }, { palette: "graphiteVivid", worldTheme: "light" });
+
+  const card = page.locator(`.node-card[data-id="${gateway}"]`);
+  const readingHeight = await card.evaluate(el => (el as HTMLElement).offsetHeight);
+
+  // Zoom out 3 steps into Connections look (`data-lod="far"`).
+  const zoomOut = page.getByRole("button", { name: "Zoom Out", exact: true });
+  for (let i = 0; i < 3; i += 1) {
+    await zoomOut.click();
+    await localMapSettled(page);
+  }
+  await expect(page.locator("#map-container")).toHaveAttribute("data-lod", "far");
+
+  const connections = await card.evaluate(el => {
+    const cardEl = el as HTMLElement;
+    const rows = ["Post", "Get"].map(sym => {
+      const row = cardEl.querySelector<HTMLElement>(`.symbol-row[data-symbol="${sym}"]`)!;
+      const label = row.querySelector<HTMLElement>(".symbol-label-text")!.getBoundingClientRect();
+      const more = row.querySelector<HTMLElement>(".local-symbol-more")!.getBoundingClientRect();
+      const badgeEl = row.querySelector<HTMLElement>(".symbol-doorway-badge")!;
+      const badgeStyle = getComputedStyle(badgeEl);
+      const badge = badgeEl.getBoundingClientRect();
+      const inDot = row.querySelector<HTMLElement>(".symbol-anchor.dot.inbound")!.getBoundingClientRect();
+      const outDot = row.querySelector<HTMLElement>(".symbol-anchor.dot.outbound")!.getBoundingClientRect();
+      return {
+        sym,
+        text: badgeEl.querySelector(".symbol-doorway-badge__label")?.textContent ?? "",
+        visible: badgeStyle.visibility === "visible" && Number(badgeStyle.opacity) > 0.9,
+        badgeTop: badge.top,
+        badgeBottom: badge.bottom,
+        badgeLeft: badge.left,
+        badgeRight: badge.right,
+        labelBottom: label.bottom,
+        moreBottom: more.bottom,
+        inDotRight: inDot.right,
+        outDotLeft: outDot.left
+      };
+    });
+    return { height: cardEl.offsetHeight, rows };
+  });
+
+  expect(connections.height, "card box height is invariant between Reading and Connections look").toBe(readingHeight);
+  for (const row of connections.rows) {
+    expect(row.visible, `${row.sym} doorway badge stays visible in Connections look`).toBe(true);
+    expect(row.badgeTop, `${row.sym} badge sits below held symbol label`).toBeGreaterThanOrEqual(row.labelBottom - 1);
+    expect(row.badgeTop, `${row.sym} badge sits below held More button`).toBeGreaterThanOrEqual(row.moreBottom - 1);
+    expect(row.badgeLeft, `${row.sym} badge clears inbound port dot`).toBeGreaterThan(row.inDotRight);
+    expect(row.outDotLeft, `${row.sym} badge clears outbound port dot`).toBeGreaterThan(row.badgeRight);
+  }
+  expect(connections.rows[0].text).toBe("POST api/payments");
+  expect(connections.rows[1].text).toBe("GET api/payments/{paymentId}");
+  expect(connections.rows[1].badgeTop, "Post doorway badge stays above Get row").toBeGreaterThan(connections.rows[0].badgeBottom + 4);
+});

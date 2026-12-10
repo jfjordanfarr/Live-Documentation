@@ -21,7 +21,7 @@ import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, EXPLICIT_UNFOLD_DIRECT_LIMIT, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, TAB_CORNER, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
-import { chevronMarkup, COUNTED_ROOM, HANDLE_FLOOR, HANDLE_INDENT, HANDLE_LINE } from "./directory-handle";
+import { chevronMarkup, COUNTED_OVERVIEW_ROOM, HANDLE_INDENT, HANDLE_LINE, OVERVIEW_HANDLE_FLOOR } from "./directory-handle";
 import type { ColumnRole } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 import { countOf, seamsOf } from "./word-seams";
@@ -36,9 +36,48 @@ export interface CardPresentation {
   symbolOrder: SymbolOrder;
   testBacking: readonly ExplorerNodePayload[];
   docBacking: readonly DocBackingEntry[];
+  /** Whether another file in the graph shares the same bare filename (case-insensitive), for test badge disambiguation. */
+  hasBareNameCollision?: (name: string) => boolean;
   /** Pressed state is read at construction; a press itself goes through the live action below. */
   isPinned(symbol: string): boolean;
   isDirectlyPinned(symbol: string): boolean;
+}
+
+/** Bare filenames that are generic config/entry names and should always carry their parent folder on test badges. */
+const GENERIC_TEST_BADGE_NAMES = new Set([
+  "tsconfig.json",
+  "package.json",
+  "jsconfig.json",
+  "vitest.config.ts",
+  "vitest.config.js",
+  "jest.config.ts",
+  "jest.config.js",
+  "playwright.config.ts",
+  "eslint.config.js",
+  "index.ts",
+  "index.js"
+]);
+
+/**
+ * Human-readable label for a test-backing badge on a 2D card.
+ *
+ * Includes the test file's immediate parent directory segment (e.g. `tests/tsconfig.json`) whenever the test
+ * lives in a different directory than the card, shares its bare filename with another file in the graph, or
+ * has a generic config/index filename so readers never mistake `tests/tsconfig.json` for root `tsconfig.json`.
+ */
+export function formatTestBadgeLabel(
+  card: Pick<ExplorerNodePayload, "codeRelativePath">,
+  testNode: Pick<ExplorerNodePayload, "name" | "codeRelativePath">,
+  hasBareNameCollision = false
+): string {
+  const testDir = parentDirectory(testNode.codeRelativePath);
+  if (!testDir) return testNode.name;
+  const cardDir = parentDirectory(card.codeRelativePath);
+  if (testDir !== cardDir || hasBareNameCollision || GENERIC_TEST_BADGE_NAMES.has(testNode.name.toLowerCase())) {
+    const parentSegment = testDir.split("/").pop();
+    if (parentSegment) return `${parentSegment}/${testNode.name}`;
+  }
+  return testNode.name;
 }
 
 /**
@@ -252,10 +291,13 @@ export function createNodeCard(
   const hasPublicSymbols = Boolean(node.publicSymbols && node.publicSymbols.length > 0);
   const isAsset = archetype === "asset";
   const isDocument = archetype === "related-doc" || archetype === "document";
-  const isNoSymbolKind = isAsset || (isDocument && !hasPublicSymbols);
+  const isUnsupported = unsupportedReason(node) !== null;
+  const isNoSymbolKind = isAsset || ((isDocument || isUnsupported) && !hasPublicSymbols);
 
   // A file no reader read, which the card says (`notSupported`) and draws standing back (local.css).
-  card.classList.toggle("local-file-unsupported", unsupportedReason(node) !== null);
+  // Symbol-less unsupported cards use node-wide hubs and compact vertical padding instead of an empty Internals box.
+  card.classList.toggle("local-file-unsupported", isUnsupported);
+  card.classList.toggle("local-file-unsupported--compact", isUnsupported && !hasPublicSymbols);
   // A hand-authored documentation card, styled via `palette.ts` `kind.document` tokens (local.css).
   card.classList.toggle("local-file-document", isDocument);
 
@@ -439,7 +481,8 @@ export function createNodeCard(
       backing.slice(0, 3).forEach(testNode => {
         const tag = document.createElement("span");
         tag.className = "node-tests__item";
-        tag.textContent = testNode.name;
+        tag.textContent = formatTestBadgeLabel(node, testNode, presentation.hasBareNameCollision?.(testNode.name) ?? false);
+        tag.title = testNode.codeRelativePath;
         coverage.appendChild(tag);
       });
       if (backing.length > 3) {
@@ -544,7 +587,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   const floor = document.createElement("span");
   floor.className = "local-directory-closed__floor";
   floor.setAttribute("aria-hidden", "true");
-  floor.style.setProperty("--closed-floor", String(HANDLE_FLOOR));
+  floor.style.setProperty("--closed-floor", String(OVERVIEW_HANDLE_FLOOR));
   floor.style.setProperty("--closed-indent", String(HANDLE_INDENT));
   for (const piece of seamsOf(closed.name)) floor.append(Object.assign(document.createElement("span"), { textContent: piece }), " ");
   box.append(name, count, room, more, held, floor);
@@ -563,7 +606,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   if (closed.joined) {
     box.append(joinedCounts(context, closed));
     box.classList.add("local-directory-closed--counted");
-    box.style.setProperty("--closed-counted-room", String(COUNTED_ROOM));
+    box.style.setProperty("--closed-counted-room", String(COUNTED_OVERVIEW_ROOM));
   }
   // One listener for the box and its handle: the handle's own click, a pointer's or the keyboard's, arrives here too.
   box.addEventListener("click", event => { event.stopPropagation(); context.openDirectory(closed.path); });
@@ -848,21 +891,92 @@ const SVG = "http://www.w3.org/2000/svg";
 /** What each skin with cells holds, kept beside its box so that the far looks' drawing can be made from the card reading's rooms. */
 const SKINS = new WeakMap<HTMLElement, { contents: ClosedContents; reading: SVGSVGElement; width: number; height: number }>();
 
+/** Measured geometry of a closed directory's skin, read in one layout pass before any SVG/style writes. */
+interface MeasuredClosedSkin {
+  box: HTMLElement;
+  skin: { contents: ClosedContents; reading: SVGSVGElement; width: number; height: number };
+  width: number;
+  height: number;
+  tab: { moreShift: string; tabReading: string; tabRise: string } | null;
+  cells: { left: number; top: number; width: number; height: number } | null;
+}
+
+/** Read layout geometry for one closed directory skin without mutating the DOM; returns null if unchanged or disconnected. */
+function measureClosedSkin(box: HTMLElement): MeasuredClosedSkin | null {
+  const skin = SKINS.get(box);
+  if (!skin || !box.isConnected) return null;
+  const width = box.offsetWidth, height = box.offsetHeight;
+  if (!width || (width === skin.width && height === skin.height)) return null;
+  const style = getComputedStyle(box);
+  const name = box.querySelector<HTMLElement>(".local-directory-closed__name");
+  const text = box.querySelector<HTMLElement>(".local-directory-closed__text");
+  const more = box.querySelector<HTMLElement>(".local-directory-actions");
+  let tab: MeasuredClosedSkin["tab"] = null;
+  if (name && text && more) {
+    const border = parseFloat(style.borderLeftWidth) || 0;
+    const right = box.clientWidth - parseFloat(style.paddingRight) + 3;
+    const textTop = text.offsetParent === name ? name.offsetTop + text.offsetTop : text.offsetTop;
+    const textRight = (text.offsetParent === name ? name.offsetLeft : 0) + text.offsetLeft + text.offsetWidth;
+    const moreLeft = Math.min(right - more.offsetWidth, textRight + 4);
+    tab = {
+      moreShift: `${(moreLeft - more.offsetLeft).toFixed(2)}px`,
+      tabReading: (border + moreLeft + more.offsetWidth + 6).toFixed(2),
+      tabRise: (border + textTop - TAB_LIFT + text.offsetHeight + 4).toFixed(2)
+    };
+  }
+  const count = box.querySelector<HTMLElement>(".local-directory-closed__count");
+  let cells: MeasuredClosedSkin["cells"] = null;
+  if (count) {
+    const left = count.offsetLeft, top = count.offsetTop, cellW = count.offsetWidth;
+    const cellH = box.clientHeight - parseFloat(style.paddingBottom) - top;
+    cells = { left, top, width: cellW, height: cellH };
+  }
+  return { box, skin, width, height, tab, cells };
+}
+
+/** Apply pre-measured tab outline, More shift, and reading-size cells for one closed directory skin (write-only). */
+function applyClosedSkin(measured: MeasuredClosedSkin): void {
+  const { box, skin, width, height, tab, cells } = measured;
+  skin.width = width;
+  skin.height = height;
+  if (tab) {
+    box.style.setProperty("--tab-more-shift", tab.moreShift);
+    box.dataset.tabReading = tab.tabReading;
+    box.dataset.tabRise = tab.tabRise;
+  }
+  drawTabsWithSize(box, width, height);
+  if (cells) {
+    const svg = skin.reading;
+    svg.setAttribute("width", cells.width.toFixed(2));
+    svg.setAttribute("height", cells.height.toFixed(2));
+    svg.setAttribute("viewBox", `0 0 ${cells.width.toFixed(2)} ${cells.height.toFixed(2)}`);
+    svg.style.left = `${cells.left}px`;
+    svg.style.top = `${cells.top}px`;
+    svg.innerHTML = fieldMarkup(cellField(skin.contents, fieldBands({ width: cells.width, height: cells.height })), cells.width, cells.height);
+  }
+}
+
+/**
+ * Draw a batch of closed directory skins in two phases (all reads, then all writes) so large directory renders
+ * incur a single layout pass instead of N interleaved reflows.
+ */
+export function drawClosedSkins(boxes: Iterable<HTMLElement>): void {
+  const measured: MeasuredClosedSkin[] = [];
+  for (const box of boxes) {
+    const item = measureClosedSkin(box);
+    if (item) measured.push(item);
+  }
+  for (const item of measured) applyClosedSkin(item);
+}
+
 /**
  * Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
  * size has not changed. Called both synchronously after layout measurement (so transition captures never race the
  * initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
  */
 export function drawClosedSkin(box: HTMLElement): void {
-  const skin = SKINS.get(box);
-  if (!skin || !box.isConnected) return;
-  const width = box.offsetWidth, height = box.offsetHeight;
-  if (!width || (width === skin.width && height === skin.height)) return;
-  skin.width = width;
-  skin.height = height;
-  placeTab(box);
-  drawTabs(box);
-  drawCells(box, skin.reading, skin.contents);
+  const item = measureClosedSkin(box);
+  if (item) applyClosedSkin(item);
 }
 
 /** How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells. */
@@ -902,36 +1016,20 @@ function observeLayout(box: HTMLElement, draw: () => void): void {
 }
 
 /**
- * The folder's tab at reading size, from the box as laid out: More stands right after the name on the tab, and the tab
- * reaches from the box's left to past More, down to under the name (lifted by {@link TAB_LIFT}). More keeps its place in
- * the layout, at the box's right as in every shape, and is drawn moved to the name (--tab-more-shift), so that the far
- * looks, which move it from its layout box, read the same box whatever the shape. Written on the box in its border
- * box's units: the tab's width and rise.
- */
-function placeTab(box: HTMLElement): void {
-  const name = box.querySelector<HTMLElement>(".local-directory-closed__name"), text = box.querySelector<HTMLElement>(".local-directory-closed__text");
-  const more = box.querySelector<HTMLElement>(".local-directory-actions");
-  if (!name || !text || !more) return;
-  const style = getComputedStyle(box), border = parseFloat(style.borderLeftWidth) || 0;
-  const right = box.clientWidth - parseFloat(style.paddingRight) + 3;
-  const textTop = text.offsetParent === name ? name.offsetTop + text.offsetTop : text.offsetTop;
-  const textRight = (text.offsetParent === name ? name.offsetLeft : 0) + text.offsetLeft + text.offsetWidth;
-  const moreLeft = Math.min(right - more.offsetWidth, textRight + 4);
-  box.style.setProperty("--tab-more-shift", `${(moreLeft - more.offsetLeft).toFixed(2)}px`);
-  box.dataset.tabReading = (border + moreLeft + more.offsetWidth + 6).toFixed(2);
-  box.dataset.tabRise = (border + textTop - TAB_LIFT + text.offsetHeight + 4).toFixed(2);
-}
-
-/**
  * The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
  * connections look out the held name fills a box by its own measure, so that one box had room for a step beside it
  * and its neighbour had none, a difference of form that meant nothing; there every folder is drawn plain, the same
  * rounded outline without a step (the root's decision). The same outlines clip the skin's light (--tab-clip-<look>).
  */
 export function drawTabs(box: HTMLElement): void {
+  if (!box.offsetWidth) return;
+  drawTabsWithSize(box, box.offsetWidth, box.offsetHeight);
+}
+
+function drawTabsWithSize(box: HTMLElement, width: number, height: number): void {
   const outline = box.querySelector<SVGSVGElement>(":scope > .local-closed-outline");
-  if (!outline || !box.offsetWidth) return;
-  const width = box.offsetWidth, height = box.offsetHeight, rise = Number(box.dataset.tabRise), tab = Number(box.dataset.tabReading);
+  if (!outline || !width) return;
+  const rise = Number(box.dataset.tabRise), tab = Number(box.dataset.tabReading);
   if (!Number.isFinite(rise) || !Number.isFinite(tab)) return;
   outline.setAttribute("width", String(width));
   outline.setAttribute("height", String(height));
@@ -941,20 +1039,6 @@ export function drawTabs(box: HTMLElement): void {
     outline.querySelector(`[data-look="${look}"]`)?.setAttribute("d", path);
     box.style.setProperty(`--tab-clip-${look}`, `path("${path}")`);
   }
-}
-
-/** The skin's field at reading size: below the name, as wide as the count line, down to the foot of the box's content. */
-function drawCells(box: HTMLElement, svg: SVGSVGElement, contents: ClosedContents): void {
-  const count = box.querySelector<HTMLElement>(".local-directory-closed__count");
-  if (!count) return;
-  const left = count.offsetLeft, top = count.offsetTop, width = count.offsetWidth;
-  const height = box.clientHeight - parseFloat(getComputedStyle(box).paddingBottom) - top;
-  svg.setAttribute("width", width.toFixed(2));
-  svg.setAttribute("height", height.toFixed(2));
-  svg.setAttribute("viewBox", `0 0 ${width.toFixed(2)} ${height.toFixed(2)}`);
-  svg.style.left = `${left}px`;
-  svg.style.top = `${top}px`;
-  svg.innerHTML = fieldMarkup(cellField(contents, fieldBands({ width, height })), width, height);
 }
 
 /**
@@ -1508,9 +1592,9 @@ function createSymbolSection(
   const archetype = (node.archetype || "").toLowerCase();
   const isAsset = archetype === "asset";
   const isDocument = archetype === "related-doc" || archetype === "document";
-  const isNoSymbolKind = isAsset || (isDocument && !hasPublicSymbols);
-
   const unsupported = unsupportedReason(node);
+  const isNoSymbolKind = isAsset || ((isDocument || unsupported !== null) && !hasPublicSymbols);
+
   const parseErrorLabel = parseErrorCardLabel(node.unreadLines);
   if (unkept > 0) {
     wrapper.appendChild(unkeptSymbols(unkept));

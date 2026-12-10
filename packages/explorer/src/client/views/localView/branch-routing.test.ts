@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { BezierTuning } from "../../types";
-import { curveTo, routeBacktracks, threadedRoute, type RoutePoint } from "./branch-routing";
+import { canThreadDuringMove, curveTo, routeBacktracks, threadedRoute, type RoutePoint } from "./branch-routing";
 
 const tuning: BezierTuning = { stubFactor: 0.4, stubMin: 24, stubMaxOffset: 20, verticalOffset: 0.1 };
 
@@ -98,5 +98,20 @@ describe("threaded routes", () => {
     expect(c1x).toBeGreaterThan(0);
     expect(c2x).toBeLessThan(200);
     expect(curveTo({ x: 0, y: 0 }, { x: 10, y: 80 }, tuning).startsWith("Q")).toBe(true);
+  });
+
+  it("allows lane threading during a layout move only when pins, clearances, and lanes stay strictly monotone left-to-right", () => {
+    expect(canThreadDuringMove(from, to, [lane], { leaving: 250, arriving: 660 })).toBe(true);
+    expect(canThreadDuringMove(from, to, [], { leaving: 250, arriving: 660 })).toBe(true);
+    // Destination lane sitting left of the gliding source pin or right of the target pin must fall back to a direct curve.
+    expect(canThreadDuringMove({ x: 400, y: 150 }, to, [lane], { leaving: 410, arriving: 660 })).toBe(false);
+    expect(canThreadDuringMove(from, { x: 500, y: 300 }, [lane], { leaving: 250, arriving: 490 })).toBe(false);
+    // Destination clearance overshooting past the arriving pin (e.g. entering cards at destination x) must reject threading.
+    expect(canThreadDuringMove(from, to, [lane], { leaving: 900, arriving: 660 })).toBe(false);
+    expect(canThreadDuringMove(from, to, [], { leaving: 700, arriving: 660 })).toBe(false);
+    // Non-finite column bounds (empty column while entering cards are excluded) must reject threading.
+    expect(canThreadDuringMove(from, to, [lane], { leaving: -Infinity, arriving: Infinity })).toBe(false);
+    // Reversed gliding endpoints must reject threading.
+    expect(canThreadDuringMove(to, from, [])).toBe(false);
   });
 });

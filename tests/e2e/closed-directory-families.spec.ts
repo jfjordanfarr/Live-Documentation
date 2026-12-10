@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { handleParts } from "../../packages/explorer/src/client/views/localView/directory-handle";
+import { closedLookFloor, handleParts } from "../../packages/explorer/src/client/views/localView/directory-handle";
 import { LOOK_SCALES } from "../../packages/explorer/src/client/views/localView/ladder-steps";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { AT_READING_SIZE, LOCAL_MAP, localMapSettled } from "./still-picture";
@@ -101,18 +101,19 @@ for (const lines of ["fallback", "segoe"] as const) {
           expect.soft(new Set(siblings.map(box => box.cells !== "")).size, `${family}: the cells' row in all or in none`).toBe(1);
           for (const box of siblings) {
             const which = `${family}, ${box.directory}`;
-            // The name is fitted on its own: never below the floor, never above the look's size or what the box's height holds.
-            expect.soft(box.scale, `${which}: never below the floor`).toBeGreaterThanOrEqual(Math.min(LOOK_SCALES.connections, box.room.height / box.room.line) - 0.001);
+            const floor = closedLookFloor(LOOK_SCALES[look]);
+            // The name is fitted on its own: never below the look's floor, never above the look's size or what the box's height holds.
+            expect.soft(box.scale, `${which}: never below the floor`).toBeGreaterThanOrEqual(Math.min(floor, box.room.height / box.room.line) - 0.001);
             expect.soft(box.scale, `${which}: never above the look's size`).toBeLessThanOrEqual(LOOK_SCALES[look] + 0.001);
             expect.soft(box.drawnScale, `${which}: drawn at its scale`).toBeCloseTo(box.scale, 2);
             // And no smaller than its own fit: a name on one line below the look's size would not stand in its box a step larger.
-            if (box.lines.length === 1 && box.scale < LOOK_SCALES[look] - 0.001 && box.scale > LOOK_SCALES.connections + 0.001) {
+            if (box.lines.length === 1 && box.scale < LOOK_SCALES[look] - 0.001 && box.scale > floor + 0.001) {
               const larger = box.scale + 0.05;
               const fits = box.widest <= box.room.width / larger - box.room.indent + 1e-6 && box.room.line * larger <= box.room.height + 1e-6;
               expect.soft(fits, `${which}: "${box.lines[0]}" at ${box.scale} would not stand a step larger`).toBe(false);
             }
             // Whole on its line or lines at that size, unless it stands at the floor.
-            if (box.scale > LOOK_SCALES.connections + 0.001) expect.soft(box.lines.join(""), `${which}: whole above the floor`).toBe(box.directory.split("/").pop());
+            if (box.scale > floor + 0.001) expect.soft(box.lines.join(""), `${which}: whole above the floor`).toBe(box.directory.split("/").pop());
             // The held name stands inside its box.
             expect.soft(box.name.bottom, `${which}: the name above the box's foot`).toBeLessThanOrEqual(box.frame.bottom + 0.5);
             expect.soft(box.name.right, `${which}: the name inside the box`).toBeLessThanOrEqual(box.frame.right + 0.5);

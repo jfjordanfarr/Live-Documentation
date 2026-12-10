@@ -53,6 +53,23 @@ export function shortRowHeight(scale: number): number {
   return Math.ceil(headHeight({ nameTop: (ROW_MORE - NAME_LINE) / 2, line: NAME_LINE, moreTop: 0, moreHeight: ROW_MORE }, 1, scale) + HEAD_SPACE);
 }
 
+/** Held scale of a doorway route/opening badge in the connections look (`reading.css`). */
+export const DOORWAY_BADGE_SCALE = 1.75;
+/** Unscaled height of a doorway route/opening badge in the connections look, in CSS px. */
+export const DOORWAY_BADGE_HEIGHT = 15;
+/** Clear vertical gap between the held symbol/card head and its doorway badge in the connections look, in CSS px. */
+export const DOORWAY_BADGE_GAP = 3;
+/** Total extra height reserved below a doorway row's (or card's) held head for its visible doorway badge at connections look. */
+export const DOORWAY_BADGE_EXTRA = Math.ceil(DOORWAY_BADGE_GAP + DOORWAY_BADGE_HEIGHT * DOORWAY_BADGE_SCALE);
+
+/**
+ * A short doorway row's zoom-invariant height at a held scale: holds one line of the symbol name beside More plus its
+ * visible doorway route/opening badge below it at the connections look without resizing cards across zoom looks.
+ */
+export function shortDoorwayRowHeight(scale: number): number {
+  return Math.ceil(headHeight({ nameTop: (ROW_MORE - NAME_LINE) / 2, line: NAME_LINE, moreTop: 0, moreHeight: ROW_MORE }, 1, scale) + DOORWAY_BADGE_EXTRA + HEAD_SPACE);
+}
+
 /** A count at a card's foot as laid out, in the map's own units on one vertical axis: its top, bottom, left, width and optional outer frame. */
 export interface FootCount {
   top: number;

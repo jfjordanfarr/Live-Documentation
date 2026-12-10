@@ -21,11 +21,11 @@ import { createReaderLinkHandler, type ReaderLinkContext } from "../../reader-li
 import { authoredSections, isPlaceholderPurpose } from "../../reader-sections";
 import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
 import type { InspectionTarget } from "../../types";
-import { drawClosedSkin, drawHeldLooks } from "./card-factory";
+import { drawClosedSkins, drawHeldLooks } from "./card-factory";
 import { CELLS } from "./closed-looks";
-import { CLOSED_COUNT_PAD, CLOSED_COUNTS_BETWEEN, CLOSED_FOOT, closedFamily, countPressHeight, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
+import { CLOSED_COUNT_PAD, CLOSED_COUNTS_BETWEEN, CLOSED_FOOT, closedFamily, closedLookFloor, countPressHeight, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
 import { chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
-import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount, type HeadBand } from "./ladder-rooms";
+import { DOORWAY_BADGE_EXTRA, DOORWAY_BADGE_GAP, dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount, type HeadBand } from "./ladder-rooms";
 import { LAST_STEP, LOOK_BANDS, LOOK_SCALES, overviewEdge, STEP_RATIO, type ZoomLook } from "./ladder-steps";
 import { onLayoutGrid } from "./layout-grid";
 import { COMPACT_AIR, filesNameScale, OVERVIEW_FILES_ATTRIBUTE, pinnedRowScales, wholeNameScale } from "./overview-files";
@@ -182,7 +182,11 @@ export class CardReading {
       ? this.block(node, summary.text, false, summary.definitions)
       : null;
     purpose?.element.classList.add("local-reading-purpose");
-    if (purpose) card.querySelector(".node-path")?.after(purpose.element);
+    if (purpose) {
+      // An unsupported file with an authored Purpose block keeps normal reading padding instead of compact unsupported height.
+      card.classList.remove("local-file-unsupported--compact");
+      card.querySelector(".node-path")?.after(purpose.element);
+    }
     // The Purpose's first line as plain text, which the connections look draws under the file's held name when it fits.
     if (purpose && summary) {
       const kept = document.createElement("span");
@@ -365,10 +369,9 @@ export class CardReading {
     const rooms = [...this.cards.values()].flatMap(({ card }) => measureRooms(card));
     rooms.push(...closedBoxWrites([...this.container.querySelectorAll<HTMLElement>(".local-directory-closed")]));
     for (const write of rooms) applyRoomWrite(write);
-    for (const box of this.container.querySelectorAll<HTMLElement>(".local-closed--cells")) {
-      drawClosedSkin(box);
-      drawHeldLooks(box);
-    }
+    const closedSkins = [...this.container.querySelectorAll<HTMLElement>(".local-closed--cells")];
+    drawClosedSkins(closedSkins);
+    for (const box of closedSkins) drawHeldLooks(box);
   }
 
   /** Every kept-visible description shows; the books and the names say what each one would do next. */
@@ -633,7 +636,7 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
       writes.push([row, "--row-line", line.toFixed(3)], [row, "--row-label-x", laid((labelRect.left - wrapperRect.left) / k).toFixed(2)], [row, "--row-label-w", String(labelWidth)]);
       // A description shown at reading size, written and not folded, whose first line the connections look may keep.
       const described = !row.classList.contains("local-row-short") && !!row.querySelector(".local-row-kept")?.textContent;
-      heads.push({ row, label, text: inner, name, top: laid((rowRect.top - cardRect.top) / k), height: row.clientHeight, room: rowHeight, internals: row.classList.contains("internals-row"), described,
+      heads.push({ row, label, text: inner, name, top: laid((rowRect.top - cardRect.top) / k), height: row.clientHeight, room: rowHeight, internals: row.classList.contains("internals-row"), doorway: row.classList.contains("symbol-doorway"), described,
         nameTop, nameHeight, line, moreTop, moreHeight: moreButton?.offsetHeight || 17, segments, measure: measureName,
         across: (control: number) => roomWidth - (more ? gap + more : 0) * control });
     }
@@ -690,14 +693,19 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
     line: parseFloat(cardStyle.getPropertyValue("--title-line")) || 15
   };
   const held = title.querySelector<HTMLElement>(".local-file-name-held");
+  const cardDoorway = card.querySelector<HTMLElement>(":scope > .card-doorway-badge");
+  const hasPurpose = card.querySelector(":scope > .local-reading-purpose") !== null;
+  const hasSymbolRows = heads.length > 0;
   let headGap = 0;
-  if (!filesOnly && held && !card.querySelector(":scope > .local-reading-purpose")) {
+  if (!filesOnly && held && (!hasPurpose || cardDoorway !== null)) {
     const measureName = textMeasure(getComputedStyle(held));
     const twoLineRooms: TitleRooms = { ...rooms, headH: Math.max(rooms.headH, 2 * rooms.line * LOOK_SCALES.connections) };
     const connTitle = heldTitle(twoLineRooms, "far", { text: LOOK_SCALES.connections, control: LOOK_SCALES.connections }, null);
     const connHeader = chooseNameHeader(held.dataset.name ?? "", connTitle.room, measureName);
-    // Keep 6 px of air below a 2-line held name so it clears the first symbol row's -2 px wrapper both at rest and mid-morph.
-    const neededHeadH = Math.max(connHeader.lines.length * connTitle.room.line, connHeader.controls.top + connTitle.room.controlsHeight) * connTitle.scale + 6;
+    const titleH = Math.max(connHeader.lines.length * connTitle.room.line, connHeader.controls.top + connTitle.room.controlsHeight) * connTitle.scale;
+    // Keep 6 px of air below a 2-line held name (or file doorway badge) when symbol rows stand below it so it clears
+    // the first row's -2 px wrapper both at rest and mid-morph; symbol-less cards need only 2 px to stay compact.
+    const neededHeadH = titleH + (cardDoorway ? DOORWAY_BADGE_EXTRA : 0) + (hasSymbolRows ? 6 : 2);
     if (neededHeadH > rooms.headH + 0.5) {
       headGap = Math.ceil(neededHeadH - rooms.headH);
       rooms.headH = fixed(rooms.headH + headGap);
@@ -736,9 +744,16 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
     const name: HeldName = { held, actions, nameY: fixed(laid((titleRect.top - headerRect.top) / k)), text: held.dataset.name ?? "",
       measure: textMeasure(getComputedStyle(held)), rooms, overviewScale };
     const header = connectionsHeaderHeight(name);
-    const kept = fileKeptWrites(card, name, { x: laid((titleRect.left - cardRect.left) / k) - card.clientLeft, y: laid((titleRect.top - cardRect.top) / k) - card.clientTop });
+    const titleOrigin = { x: laid((titleRect.left - cardRect.left) / k) - card.clientLeft, y: laid((titleRect.top - cardRect.top) / k) - card.clientTop };
+    const doorwayExtra = cardDoorway ? DOORWAY_BADGE_EXTRA : 0;
+    if (cardDoorway) {
+      const cardDoorwayTop = layoutTopFrom(cardDoorway, card) + headGap;
+      const cardDoorwayDy = titleOrigin.y + header + DOORWAY_BADGE_GAP - cardDoorwayTop;
+      writes.push([card, "--card-doorway-dy", cardDoorwayDy.toFixed(2)]);
+    }
+    const kept = fileKeptWrites(card, name, titleOrigin, doorwayExtra);
     const keptOn = kept.some(([, prop, val]) => prop === "local-file-kept-on" && val === true);
-    const below = { titleTop: titleTopInCard, header, keptOn };
+    const below = { titleTop: titleTopInCard, header: header + doorwayExtra, keptOn };
     const refoldOut = refoldWrites(card, refold, { free: freeBelow(card, grid, internalsBottom, headGap, below), shift: headGap });
     const lastGrid = [...card.querySelectorAll<HTMLElement>(".symbol-grid")].at(-1) ?? grid;
     const shift = headGap + refoldOut.extraGap;
@@ -774,6 +789,8 @@ interface LookHead {
   height: number;
   room: number;
   internals: boolean;
+  /** External doorway row carrying a route/opening badge that stays visible in the connections look. */
+  doorway: boolean;
   /** Its description is shown at reading size, so that the connections look may keep its first line (2026-11-13). */
   described: boolean;
   nameTop: number;
@@ -805,20 +822,36 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
   const drawn = heads.filter(head => !head.internals);
   const want = drawn.map(head => seamLineCount(head.segments, head.across(connections) / connections,
     nameLinesHeld(Math.max(head.room, slotRow), head.nameTop, head.line, connections), head.measure));
-  const headOf = (index: number, lines: number): number => headHeight(drawn[index], lines, connections);
+  const nameHeadOf = (index: number, lineCount: number): number => headHeight(drawn[index], lineCount, connections);
   const room = drawn.length ? drawn[drawn.length - 1].top + drawn[drawn.length - 1].height - drawn[0].top : 0;
-  // Every head keeps the least space after it.
-  const lines = fitLines(want, headOf, room + gap - drawn.length * HEAD_SPACE);
+  // Every head keeps the least space after it; symbol names always lead over doorway route badges.
+  const headsRoom = room + gap - drawn.length * HEAD_SPACE;
+  const lines = fitLines(want, nameHeadOf, headsRoom);
+  // Keep a doorway row's route/opening badge visible in the connections look whenever the row's own name leaves room
+  // for it inside the row and card without cutting any symbol name or distorting even gaps on multi-line names.
+  let usedRoom = drawn.reduce((sum, _, index) => sum + nameHeadOf(index, lines[index]), 0);
+  const badgeOn = drawn.map((head, index) => {
+    if (!head.doorway) return false;
+    const base = nameHeadOf(index, lines[index]);
+    if (base + DOORWAY_BADGE_EXTRA > Math.max(head.room, slotRow) + 0.5) return false;
+    if (usedRoom + DOORWAY_BADGE_EXTRA > headsRoom + 0.5) return false;
+    usedRoom += DOORWAY_BADGE_EXTRA;
+    return true;
+  });
+  const headOf = (index: number, lineCount: number): number =>
+    nameHeadOf(index, lineCount) + (badgeOn[index] ? DOORWAY_BADGE_EXTRA : 0);
   const placed = evenRows(drawn.map((head, index) => ({ top: head.top, height: head.height, head: headOf(index, lines[index]) })), gap);
-  const at = new Map(drawn.map((head, index) => [head, { shift: placed[index].shift, height: placed[index].height, lines: lines[index] }]));
-  const evenOf = (head: LookHead): { shift: number; height: number; lines: number } => at.get(head) ?? { shift: 0, height: head.room, lines: 0 };
+  const at = new Map(drawn.map((head, index) => [head, { shift: placed[index].shift, height: placed[index].height, lines: lines[index], badge: badgeOn[index] }]));
+  const evenOf = (head: LookHead): { shift: number; height: number; lines: number; badge: boolean } => at.get(head) ?? { shift: 0, height: head.room, lines: 0, badge: false };
   // A row's room at a look. The overview look draws a row only when its symbol is pinned by name, in its even share
   // where the card keeps its size and in its own row where files only lays it out alone: its head has the lesser of the
   // two. Across, the room is what More leaves, held at a scale no larger than the row holds it.
   const roomsOf = (head: LookHead, look: ZoomLook) => {
-    const room = look === "overview" ? Math.min(evenOf(head).height, head.room) : evenOf(head).height;
-    const across = (held: number): number => head.across(Math.min(Math.max(1, held), Math.max(1, (room - head.moreTop - HIGHLIGHT_BELOW) / head.moreHeight)));
-    return { room, across, linesAt: (scale: number): number => nameLinesHeld(room, head.nameTop, head.line, scale) };
+    const even = evenOf(head);
+    const room = look === "overview" ? Math.min(even.height, head.room) : even.height;
+    const nameRoom = look === "connections" && even.badge ? Math.max(0, room - DOORWAY_BADGE_EXTRA) : room;
+    const across = (held: number): number => head.across(Math.min(Math.max(1, held), Math.max(1, (nameRoom - head.moreTop - HIGHLIGHT_BELOW) / head.moreHeight)));
+    return { room, nameRoom, across, linesAt: (scale: number): number => nameLinesHeld(nameRoom, head.nameTop, head.line, scale) };
   };
   // At the overview look a name comes down in size before it is cut (2026-11-15), as a file's name does, and its row's
   // More and dots with it, as a file's More follows its name: the largest scale at which every segment fits a line and
@@ -832,14 +865,13 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
     return { scale: wholeNameScale(whole), pinned: head.row.classList.contains("symbol-pinned-named") };
   }));
   // In the connections look, a described row whose name takes one line keeps its description's first line under the name
-  // as part of its head, giving way before any name loses a line (`fitKept`).
+  // as part of its head, giving way before any name loses a line (`fitKept`). Doorway rows displaying a route badge keep the badge there instead.
   const headWith = (index: number, count: number, kept: boolean): number => headOf(index, count + (kept ? 1 : 0));
-  const headsRoom = room + gap - drawn.length * HEAD_SPACE;
-  const kept = fitKept(want, drawn.map(head => head.described), headWith, headsRoom).kept;
+  const kept = fitKept(want, drawn.map((head, index) => head.described && !badgeOn[index]), headWith, headsRoom).kept;
   const keptHead = (index: number): number => headOf(index, lines[index] + (kept[index] ? 1 : 0));
   // The connections look's own places where rows keep a line, the heads spaced evenly with it; none where none is kept.
   const keptPlaced = kept.some(Boolean) ? evenRows(drawn.map((head, index) => ({ top: head.top, height: head.height, head: keptHead(index) })), gap) : null;
-  const connectionsAt = new Map(drawn.map((head, index) => [head, { lines: lines[index], height: keptPlaced?.[index].height ?? placed[index].height, kept: kept[index] }]));
+  const connectionsAt = new Map(drawn.map((head, index) => [head, { lines: lines[index], height: keptPlaced?.[index].height ?? placed[index].height, kept: kept[index], badge: badgeOn[index] }]));
   // The even places as written, from what `markFirstPin` reads back when the rows are ordered without a reading: the first
   // drawn row's top (`data-rows-top`), the rows' heights and the heads, whole (`data-head-even`, `data-head-even-connections`).
   const written = (head: (index: number) => number): string[] => evenPlaces(bandsFrom(drawn[0]?.top ?? 0,
@@ -852,6 +884,7 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
   drawn.forEach((head, index) => {
     const place = keptPlaced?.[index];
     writes.push([head.row, "local-row-kept-on", kept[index]],
+      [head.row, "local-doorway-badge-on", badgeOn[index]],
       [head.row, "--row-even-y-connections", keptWritten ? keptWritten[index] : ""],
       [head.row, "--row-even-h-connections", place ? place.height.toFixed(2) : ""],
       [head.row, "--row-fill-even-connections", place ? nameFill(place.height, head.nameTop, head.nameHeight).toFixed(3) : ""],
@@ -868,9 +901,10 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
       const { across, linesAt } = roomsOf(head, look);
       // The connections look's room is the row's share as that look places it, with the kept lines where there are any.
       const room = kept?.height ?? roomsOf(head, look).room;
+      const nameRoom = look === "connections" && even.badge ? Math.max(0, room - DOORWAY_BADGE_EXTRA) : room;
       const wantedScale = look === "overview" ? overviewScales[index] : LOOK_SCALES[look];
       // The stylesheet's held scales at the look for a name its room cannot hold on one line, and its room across.
-      const scale = Math.max(1, Math.min(nameFill(room, head.nameTop, head.nameHeight), wantedScale));
+      const scale = Math.max(1, Math.min(nameFill(nameRoom, head.nameTop, head.nameHeight), wantedScale));
       const lineWidth = across(wantedScale) / scale;
       const count = kept?.lines || (look === "connections" && even.lines ? even.lines : seamLineCount(head.segments, lineWidth, linesAt(scale), head.measure));
       // A name its lines cannot hold whole is cut by the stylesheet, with an ellipsis at the end of its last line; its
@@ -927,7 +961,7 @@ function closedBoxWrites(boxes: readonly HTMLElement[]): RoomWrite[] {
   }
   for (const family of families.values()) {
     for (const look of HELD_LOOKS) {
-      const drawn = closedFamily(family, LOOK_SCALES[look], HANDLE_FLOOR, CELLS.cell);
+      const drawn = closedFamily(family, LOOK_SCALES[look], closedLookFloor(LOOK_SCALES[look]), CELLS.cell);
       family.forEach(({ box, held, left, top, cells, room }, index) => {
         const { scale, lines, under, counts, countsGone } = drawn.boxes[index];
         // Counts the box holds nowhere at this look give way, whole (reading.css).
@@ -974,12 +1008,12 @@ function heldCounts(box: HTMLElement, measure: (text: string) => number, line: n
  * hold a line at the held size the line is not drawn, and how much it lacks is written for whoever reads the page
  * (`data-file-kept-short`): nothing is drawn smaller to fit.
  */
-function fileKeptWrites(card: HTMLElement, name: HeldName, at: { x: number; y: number }): RoomWrite[] {
+function fileKeptWrites(card: HTMLElement, name: HeldName, at: { x: number; y: number }, doorwayExtra = 0): RoomWrite[] {
   const line = card.querySelector<HTMLElement>(":scope > .local-file-kept");
   if (!line) return [];
   const purpose = card.querySelector<HTMLElement>(":scope > .local-reading-purpose");
   const asked = !!line.textContent && purpose?.dataset.readingOpen !== "false";
-  const below = connectionsHeaderHeight(name);
+  const below = connectionsHeaderHeight(name) + doorwayExtra;
   const { fits, short } = fileLineRoom(name.rooms.headH, below, LOOK_SCALES.connections);
   return [[card, "local-file-kept-on", asked && fits], [card, "--file-kept-x", at.x.toFixed(2)], [card, "--file-kept-y", (at.y + below + FILE_KEPT_AIR).toFixed(2)],
     [card, "data-file-kept-short", asked && !fits ? short.toFixed(1) : ""]];

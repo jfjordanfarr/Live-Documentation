@@ -7,6 +7,7 @@ import {
   describeJoinedCounts,
   formatOpeningBadge,
   formatRuntimeEntryBadge,
+  formatTestBadgeLabel,
   isSymbolDoorway,
   partitionRuntimeEntries,
   type CardContext
@@ -368,7 +369,7 @@ describe("unsupported and partly-read 2D card rendering", () => {
     ]);
   });
 
-  it("keeps plain Not supported yet wording for files with no reader", () => {
+  it("keeps plain Not supported yet wording for files with no reader and renders them compactly without Internals", () => {
     const card = buildCard(baseNode({
       id: ".github/workflows/ci.yml",
       name: "ci.yml",
@@ -376,11 +377,47 @@ describe("unsupported and partly-read 2D card rendering", () => {
       codeRelativePath: ".github/workflows/ci.yml"
     }));
     expect(card.classList.contains("local-file-unsupported")).toBe(true);
+    expect(card.classList.contains("local-file-unsupported--compact")).toBe(true);
+    expect(card.findAll(el => el.classList.contains("symbol-row"))).toHaveLength(0);
+    expect(card.findAll(el => el.classList.contains("hub"))).toHaveLength(2);
     const notes = card.findAll(el => el.classList.contains("local-unsupported"));
     expect(notes).toHaveLength(1);
     expect(notes[0].classList.contains("local-parse-error")).toBe(false);
     expect(notes[0].textContent).toBe("Not supported yet");
     expect(notes[0].title).toBe("Live Documentation cannot read .yml files yet.");
     expect(notes[0].getAttribute("aria-label")).toBe("Not supported yet. Live Documentation cannot read .yml files yet.");
+  });
+
+  it("disambiguates test-backing badges with the parent folder when in another directory, colliding, or generic config", () => {
+    // tests/tsconfig.json backing root tsconfig.base.json must never render bare "tsconfig.json".
+    expect(formatTestBadgeLabel(
+      { codeRelativePath: "tsconfig.base.json" },
+      { name: "tsconfig.json", codeRelativePath: "tests/tsconfig.json" },
+      false
+    )).toBe("tests/tsconfig.json");
+    // Same-directory unique test keeps its bare name.
+    expect(formatTestBadgeLabel(
+      { codeRelativePath: "packages/explorer/src/client/views/localView/card-factory.ts" },
+      { name: "card-factory.test.ts", codeRelativePath: "packages/explorer/src/client/views/localView/card-factory.test.ts" },
+      false
+    )).toBe("card-factory.test.ts");
+    // Same-directory test whose bare name collides elsewhere in the graph includes parent folder.
+    expect(formatTestBadgeLabel(
+      { codeRelativePath: "packages/a/src/utils.ts" },
+      { name: "utils.test.ts", codeRelativePath: "packages/a/src/utils.test.ts" },
+      true
+    )).toBe("src/utils.test.ts");
+    // Cross-directory test includes its immediate parent directory segment.
+    expect(formatTestBadgeLabel(
+      { codeRelativePath: "packages/explorer/src/client/views/localView/controller.ts" },
+      { name: "local-map.spec.ts", codeRelativePath: "tests/e2e/local-map.spec.ts" },
+      false
+    )).toBe("e2e/local-map.spec.ts");
+    // Generic config file even in same directory includes parent folder.
+    expect(formatTestBadgeLabel(
+      { codeRelativePath: "tests/helper.ts" },
+      { name: "tsconfig.json", codeRelativePath: "tests/tsconfig.json" },
+      false
+    )).toBe("tests/tsconfig.json");
   });
 });

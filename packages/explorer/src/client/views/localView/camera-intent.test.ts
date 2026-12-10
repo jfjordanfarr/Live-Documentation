@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LAYOUT_RANGES } from "../../layout-presets";
 import { getDefaultTuning } from "../../persistence/local-storage";
 import { ARRIVAL_WAITS } from "../../types";
-import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalLookChange, arrivalPose, arrivalReleased, arrivalRestStartsAgain, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
+import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalLookChange, arrivalPose, arrivalReleased, arrivalRestStartsAgain, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
 import { STEP_RATIO, zoomLook } from "./ladder-steps";
 import { framePadding, type Bounds } from "./layout-measure";
 
@@ -141,6 +141,29 @@ describe("an arrival's end frame", () => {
     expect(downDrawn.top, "top edge stays inside frame").toBeGreaterThan(0);
     expect(downDrawn.bottom, "bottom edge stays inside frame").toBeLessThan(frame.height);
     expect(downDrawn.top, "symmetric vertical margins").toBeCloseTo(frame.height - downDrawn.bottom, 6);
+  });
+
+  it("frames all pinned cards inside the padded viewport on multi-pin links without magnifying above the ceiling", () => {
+    const reading = 1.2;
+    // 14 pinned cards spanning 3,600 x 1,400 px: must zoom out past ARRIVAL_FLOOR_RATIO so every pin stays inside padding.
+    const widePins = box(100, 80, 3600, 1400);
+    const wide = multiPinArrivalFrame(widePins, frame, reading);
+    const { horizontal, vertical } = framePadding(frame);
+    expect(wide.k).toBeLessThan(reading * ARRIVAL_FLOOR_RATIO);
+    const drawn = onScreen(widePins, wide);
+    expect(drawn.left).toBeGreaterThanOrEqual(horizontal - 1e-6);
+    expect(drawn.right).toBeLessThanOrEqual(frame.width - horizontal + 1e-6);
+    expect(drawn.top).toBeGreaterThanOrEqual(vertical - 1e-6);
+    expect(drawn.bottom).toBeLessThanOrEqual(frame.height - vertical + 1e-6);
+    expect(drawn.left + drawn.right).toBeCloseTo(frame.width, 6);
+    expect(drawn.top + drawn.bottom).toBeCloseTo(frame.height, 6);
+    // Two tight neighbouring pins never magnify past the reading ceiling.
+    const tightPins = box(400, 300, 520, 220);
+    const tight = multiPinArrivalFrame(tightPins, frame, reading);
+    expect(tight.k).toBe(reading);
+    const tightDrawn = onScreen(tightPins, tight);
+    expect(tightDrawn.left + tightDrawn.right).toBeCloseTo(frame.width, 6);
+    expect(tightDrawn.top + tightDrawn.bottom).toBeCloseTo(frame.height, 6);
   });
 });
 

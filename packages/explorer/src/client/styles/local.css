@@ -371,6 +371,13 @@ span.local-disclosure { cursor: default; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::before,
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::after { opacity: 0.33; }
 :root .node-card.local-file-unsupported:not(:hover):not(:focus-within):not(.selected) { border-color: color-mix(in srgb, var(--line-border) 45%, transparent); background: color-mix(in srgb, var(--ground-card) 45%, transparent); }
+/* Compact height for symbol-less unsupported cards (no empty reserved Internals box or dead vertical padding while keeping >= 24 px controls). */
+.node-card.local-file-unsupported--compact { --card-pad-top: 8; padding: 8px 12px; }
+.node-card.local-file-unsupported--compact > .node-title { margin-bottom: 2px; }
+.node-card.local-file-unsupported--compact > .node-symbols { margin-top: 4px; }
+.node-card.local-file-unsupported--compact > .node-symbols > .node-meta { margin: 0; }
+/* Disambiguated test-backing badges (e.g. tests/tsconfig.json) wrap cleanly inside narrow cards without horizontal clipping. */
+.local-slot-card .node-tests__item { max-width: 100%; overflow-wrap: anywhere; }
 /* Partly-read and whole-file parse-error note on a 2D card (2026-12-08): carries `.local-unsupported` so it stays at
    full opacity while the rest of the card recedes, and `.node-meta` so middle/far/overview looks hide it cleanly;
    `contain: inline-size` keeps card width and layout-lab geometry unchanged even on long line-span lists. */
@@ -1145,7 +1152,7 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 /* A closed directory's whole box opens it; its name, after a disclosure chevron pointing right, is the handle that says so. */
 .local-directory-closed { box-sizing: border-box; width: 100%; min-width: 160px; position: relative; padding: 10px 12px; border: 1px solid var(--line-border); border-radius: 12px; background: rgba(var(--ground-sheen-rgb), 0.019608); color: var(--text-panel-muted); cursor: pointer; box-shadow: 4px 4px 0 -1px var(--ground-deep), 4px 4px 0 0 var(--line-border); }
 /* A counted closed box keeps generous bottom padding around its name and Show button across all zoom looks (including 2-line names). */
-.local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: calc((var(--closed-counted-room, 99) + 28) * 1px); }
+.local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: calc((var(--closed-counted-room, 130) + 28) * 1px); }
 .local-directory-closed:hover { border-color: var(--state-selected); color: var(--text-normal); }
 /* The name needs no press area of its own: a press anywhere on the box opens the directory, as the name does. From
    2026-12-01 to 2026-12-03 it was given one by a padding taken back by margins, 10 px about it at reading and down to
@@ -1160,8 +1167,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    with a pixel to spare against the canvas's measure of the same text. */
 .local-directory-closed__floor {
     display: block; width: min-content; height: 0; overflow: hidden; visibility: hidden;
-    padding-left: calc(var(--closed-indent, 16) * var(--closed-floor, 2.2) * 1px); padding-right: 2px;
-    font-size: calc(13px * var(--closed-floor, 2.2)); font-weight: 600; line-height: 0;
+    padding-left: calc(var(--closed-indent, 16) * var(--closed-floor, 2.88) * 1px); padding-right: 2px;
+    font-size: calc(13px * var(--closed-floor, 2.88)); font-weight: 600; line-height: 0;
 }
 .local-directory-closed__floor > span { display: inline-block; white-space: pre; }
 .local-directory-closed__count { margin-top: 4px; padding-left: 16px; font-size: 11px; }
