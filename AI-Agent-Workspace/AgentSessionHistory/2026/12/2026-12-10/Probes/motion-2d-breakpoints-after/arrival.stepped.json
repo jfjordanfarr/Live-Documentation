@@ -1,0 +1,376 @@
+{
+ "scenario": "arrival",
+ "did": "Opened pathfind.ts by its link and held the pointer on its card while it rested at reading size; the act is the pointer leaving, which starts the look's lead and the ease back to its neighbours.",
+ "clock": "stepped",
+ "viewport": {
+  "width": 1800,
+  "height": 1100
+ },
+ "step": 80,
+ "comparison": null,
+ "builds": [
+  {
+   "scenario": "arrival",
+   "label": "build",
+   "step": 80,
+   "animating": [],
+   "atRest": {
+    "tests/integration/live-docs/parity-ledger.json": [
+     1510.837,
+     -507.839,
+     495.792,
+     247.007
+    ],
+    ".mdmd/layer-3/architectural-decisions.mdmd.md": [
+     3266.507,
+     409.561,
+     422.845,
+     307.59
+    ],
+    "packages/engine/src/live-docs/pathfind.ts": [
+     -101.413,
+     -12.047,
+     635.503,
+     604.941
+    ],
+    "packages/explorer/src/shared/types.ts": [
+     -85.34,
+     823.751,
+     603.357,
+     430.611
+    ],
+    "packages/explorer/src/client/search/graph-search.ts": [
+     1559.056,
+     -13.284,
+     399.353,
+     485.012
+    ],
+    "packages/explorer/src/client/search/search-bar.ts": [
+     2210.632,
+     -36.775,
+     344.952,
+     358.282
+    ],
+    "packages/explorer/src/client/history/moment-paths.test.ts": [
+     2210.632,
+     462.726,
+     344.952,
+     220.869
+    ],
+    "packages/explorer/src/client/pathfind.ts": [
+     738.094,
+     74.5,
+     584.811,
+     931
+    ],
+    "packages/explorer/src/client/pathfind.test.ts": [
+     1542.983,
+     722.367,
+     431.499,
+     170.622
+    ],
+    "packages/explorer/src/client/index.ts": [
+     2791.734,
+     606.147,
+     286.842,
+     306.354
+    ]
+   },
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.094,
+       74.5,
+       584.811,
+       931
+      ]
+     },
+     "layout": {
+      "camera": "translate(-409.396px, -662.932px) scale(1.23639)",
+      "cards": 10,
+      "sum": 54663.093
+     }
+    },
+    {
+     "frame": 2,
+     "at": 80,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       736.644,
+       76.43,
+       583.107,
+       928.286
+      ]
+     },
+     "layout": {
+      "camera": "translate(-408.262px, -658.998px) scale(1.23278)",
+      "cards": 10,
+      "sum": 54553.707
+     }
+    },
+    {
+     "frame": 3,
+     "at": 160,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       722.212,
+       96.054,
+       565.685,
+       900.552
+      ]
+     },
+     "layout": {
+      "camera": "translate(-396.286px, -618.895px) scale(1.19595)",
+      "cards": 10,
+      "sum": 53437.741
+     }
+    },
+    {
+     "frame": 4,
+     "at": 240,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       685.127,
+       150.998,
+       516.012,
+       821.473
+      ]
+     },
+     "layout": {
+      "camera": "translate(-358.073px, -505.561px) scale(1.09093)",
+      "cards": 10,
+      "sum": 50276.188
+     }
+    },
+    {
+     "frame": 5,
+     "at": 320,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       635.634,
+       244.585,
+       427.705,
+       680.892
+      ]
+     },
+     "layout": {
+      "camera": "translate(-273.706px, -308.172px) scale(0.90424)",
+      "cards": 10,
+      "sum": 44738.4
+     }
+    },
+    {
+     "frame": 6,
+     "at": 400,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       609.477,
+       350.381,
+       319.826,
+       509.153
+      ]
+     },
+     "layout": {
+      "camera": "translate(-136.334px, -75.5673px) scale(0.676165)",
+      "cards": 10,
+      "sum": 38145.553
+     }
+    },
+    {
+     "frame": 7,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       615.262,
+       403.505,
+       260.542,
+       414.774
+      ]
+     },
+     "layout": {
+      "camera": "translate(-40.6827px, 47.2439px) scale(0.550829)",
+      "cards": 10,
+      "sum": 34623.795
+     }
+    },
+    {
+     "frame": 8,
+     "at": 560,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       623.251,
+       425.224,
+       234.785,
+       373.769
+      ]
+     },
+     "layout": {
+      "camera": "translate(6.351px, 99.2401px) scale(0.496373)",
+      "cards": 10,
+      "sum": 33121.191
+     }
+    },
+    {
+     "frame": 9,
+     "at": 640,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       626.757,
+       432.282,
+       226.169,
+       360.053
+      ]
+     },
+     "layout": {
+      "camera": "translate(22.9177px, 116.426px) scale(0.478158)",
+      "cards": 10,
+      "sum": 32622.751
+     }
+    },
+    {
+     "frame": 10,
+     "at": 720,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.237,
+       433.177,
+       225.066,
+       358.297
+      ]
+     },
+     "layout": {
+      "camera": "translate(25.0701px, 118.618px) scale(0.475826)",
+      "cards": 10,
+      "sum": 32559.108
+     }
+    },
+    {
+     "frame": 11,
+     "at": 800,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.237,
+       433.177,
+       225.066,
+       358.297
+      ]
+     },
+     "layout": {
+      "camera": "translate(25.0701px, 118.618px) scale(0.475826)",
+      "cards": 10,
+      "sum": 32559.108
+     }
+    },
+    {
+     "frame": 12,
+     "at": 880,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.237,
+       433.177,
+       225.066,
+       358.297
+      ]
+     },
+     "layout": {
+      "camera": "translate(25.0701px, 118.618px) scale(0.475826)",
+      "cards": 10,
+      "sum": 32559.108
+     }
+    },
+    {
+     "frame": 13,
+     "at": 960,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.237,
+       433.177,
+       225.066,
+       358.297
+      ]
+     },
+     "layout": {
+      "camera": "translate(25.0701px, 118.618px) scale(0.475826)",
+      "cards": 10,
+      "sum": 32559.108
+     }
+    },
+    {
+     "frame": 14,
+     "at": 1040,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.237,
+       433.177,
+       225.066,
+       358.297
+      ]
+     },
+     "layout": {
+      "camera": "translate(25.0701px, 118.618px) scale(0.475826)",
+      "cards": 10,
+      "sum": 32559.108
+     }
+    },
+    {
+     "frame": 15,
+     "at": 1120,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.237,
+       433.177,
+       225.066,
+       358.297
+      ]
+     },
+     "layout": {
+      "camera": "translate(25.0701px, 118.618px) scale(0.475826)",
+      "cards": 10,
+      "sum": 32559.108
+     }
+    },
+    {
+     "frame": 16,
+     "at": 1200,
+     "moving": false,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.237,
+       433.177,
+       225.066,
+       358.297
+      ]
+     },
+     "layout": {
+      "camera": "translate(25.0701px, 118.618px) scale(0.475826)",
+      "cards": 10,
+      "sum": 32559.108
+     }
+    }
+   ],
+   "load": {
+    "before": 1.49,
+    "after": 1.45
+   },
+   "errors": []
+  }
+ ]
+}

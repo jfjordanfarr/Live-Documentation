@@ -1,0 +1,5795 @@
+{
+ "scenario": "arrival",
+ "did": "Opened pathfind.ts by its link: it arrives at reading size, rests there, and eases back to its neighbours.",
+ "clock": "real",
+ "viewport": {
+  "width": 1800,
+  "height": 1100
+ },
+ "grid": {
+  "from": -100,
+  "to": 4200,
+  "step": 50,
+  "foldAfter": 4
+ },
+ "builds": [
+  {
+   "scenario": "arrival",
+   "label": "build",
+   "actEpochMs": 1796881806260.3,
+   "actTaskMs": null,
+   "layoutMs": 348,
+   "pictures": [
+    -16.6,
+    111,
+    {
+     "at": 125.6,
+     "little": 0
+    },
+    {
+     "at": 137.5,
+     "same": true
+    },
+    {
+     "at": 150.7,
+     "little": 0
+    },
+    {
+     "at": 166.3,
+     "little": 0
+    },
+    {
+     "at": 182.8,
+     "little": 0
+    },
+    {
+     "at": 199.5,
+     "little": 0
+    },
+    {
+     "at": 216.7,
+     "little": 0
+    },
+    {
+     "at": 233.1,
+     "little": 0
+    },
+    {
+     "at": 250.2,
+     "little": 0
+    },
+    {
+     "at": 266.5,
+     "little": 0
+    },
+    {
+     "at": 283,
+     "little": 0
+    },
+    {
+     "at": 299.3,
+     "little": 0
+    },
+    {
+     "at": 315.7,
+     "little": 0
+    },
+    {
+     "at": 332.6,
+     "little": 0
+    },
+    {
+     "at": 349.6,
+     "little": 0
+    },
+    {
+     "at": 366.2,
+     "little": 0
+    },
+    {
+     "at": 382.8,
+     "little": 0
+    },
+    {
+     "at": 399.3,
+     "little": 0
+    },
+    {
+     "at": 415.9,
+     "little": 0
+    },
+    {
+     "at": 432.8,
+     "little": 0
+    },
+    {
+     "at": 449.3,
+     "little": 0
+    },
+    {
+     "at": 465.9,
+     "little": 0
+    },
+    {
+     "at": 482.8,
+     "little": 0
+    },
+    {
+     "at": 499.1,
+     "little": 0
+    },
+    {
+     "at": 515.9,
+     "little": 0
+    },
+    {
+     "at": 532.4,
+     "little": 0
+    },
+    {
+     "at": 549.2,
+     "little": 0
+    },
+    {
+     "at": 565.8,
+     "little": 0
+    },
+    {
+     "at": 583.2,
+     "little": 0
+    },
+    {
+     "at": 599.3,
+     "little": 0
+    },
+    {
+     "at": 615.9,
+     "little": 0
+    },
+    {
+     "at": 632.6,
+     "little": 0
+    },
+    {
+     "at": 649.1,
+     "little": 0.0001
+    },
+    {
+     "at": 665.8,
+     "little": 0.0001
+    },
+    {
+     "at": 682.6,
+     "little": 0.0001
+    },
+    {
+     "at": 699.3,
+     "little": 0.0001
+    },
+    {
+     "at": 715.8,
+     "little": 0.0001
+    },
+    {
+     "at": 732.6,
+     "little": 0.0001
+    },
+    {
+     "at": 749.3,
+     "little": 0.0001
+    },
+    {
+     "at": 765.9,
+     "little": 0.0001
+    },
+    {
+     "at": 782.5,
+     "little": 0.0001
+    },
+    {
+     "at": 799.6,
+     "little": 0.0001
+    },
+    {
+     "at": 816.2,
+     "little": 0.0001
+    },
+    {
+     "at": 833.2,
+     "little": 0.0001
+    },
+    {
+     "at": 849.8,
+     "little": 0.0001
+    },
+    {
+     "at": 866.8,
+     "little": 0.0001
+    },
+    {
+     "at": 883.5,
+     "little": 0.0001
+    },
+    {
+     "at": 900.6,
+     "little": 0.0001
+    },
+    {
+     "at": 917,
+     "little": 0.0001
+    },
+    {
+     "at": 933,
+     "little": 0.0001
+    },
+    {
+     "at": 950,
+     "little": 0.0001
+    },
+    {
+     "at": 972.4,
+     "little": 0.0001
+    },
+    {
+     "at": 986.9,
+     "little": 0.0001
+    },
+    {
+     "at": 1001.6,
+     "little": 0.0001
+    },
+    {
+     "at": 1018.1,
+     "little": 0.0001
+    },
+    {
+     "at": 1035.8,
+     "little": 0.0001
+    },
+    {
+     "at": 1051.4,
+     "little": 0.0001
+    },
+    {
+     "at": 1067.7,
+     "little": 0.0001
+    },
+    {
+     "at": 1084.6,
+     "little": 0.0001
+    },
+    {
+     "at": 1102.1,
+     "little": 0.0001
+    },
+    {
+     "at": 1135.1,
+     "little": 0.0001
+    },
+    1187.6,
+    {
+     "at": 1229.4,
+     "little": 0
+    },
+    {
+     "at": 1269.2,
+     "little": 0.0027
+    },
+    1307.6,
+    1345.7,
+    {
+     "at": 1383.9,
+     "little": 0.0001
+    },
+    1423.2,
+    1464.6,
+    1498.3,
+    {
+     "at": 1534.2,
+     "little": 0
+    },
+    {
+     "at": 1569.5,
+     "little": 0
+    },
+    {
+     "at": 1608.1,
+     "little": 0
+    },
+    {
+     "at": 1644.1,
+     "little": 0
+    },
+    {
+     "at": 1675.3,
+     "little": 0
+    },
+    {
+     "at": 2966.6,
+     "little": 0
+    },
+    {
+     "at": 2999.5,
+     "little": 0.0005
+    },
+    3029,
+    3058,
+    3087,
+    3116.5,
+    3146.4,
+    3177.5,
+    3207.4,
+    3238.3,
+    3269.8,
+    3301,
+    3331.4,
+    3362.7,
+    3393.6,
+    3422.5,
+    3450.7,
+    3478.8,
+    3505.7,
+    3533.3,
+    3560,
+    3586.4,
+    3612.8,
+    3639.2,
+    {
+     "at": 3666.7,
+     "little": 0
+    },
+    {
+     "at": 3697.1,
+     "little": 0
+    },
+    {
+     "at": 3729.6,
+     "little": 0
+    },
+    {
+     "at": 3762.1,
+     "little": 0
+    },
+    {
+     "at": 3797.3,
+     "little": 0
+    },
+    {
+     "at": 3822,
+     "same": true
+    },
+    {
+     "at": 3846.7,
+     "same": true
+    },
+    3943.3,
+    4006.4,
+    {
+     "at": 4058.2,
+     "little": 0.0017
+    },
+    4103.5,
+    4129.7,
+    {
+     "at": 4162,
+     "little": 0.0029
+    }
+   ],
+   "frames": [
+    {
+     "at": 37.2,
+     "ran": 42.6,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "look": null,
+     "drawn": 66.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 0
+    },
+    {
+     "at": 53.9,
+     "ran": 66.4,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "look": null,
+     "drawn": 66.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 0
+    },
+    {
+     "at": 70.6,
+     "ran": 242.5,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "look": null,
+     "drawn": 243.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 0
+    },
+    {
+     "at": 237.2,
+     "ran": 243.8,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "look": null,
+     "drawn": 244.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 0
+    },
+    {
+     "at": 253.9,
+     "ran": 415.4,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "look": null,
+     "unread": true
+    },
+    {
+     "at": 403.8,
+     "ran": 1010.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1099.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       978,
+       606,
+       473,
+       753
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 4,
+     "cards": 10
+    },
+    {
+     "at": 1087.2,
+     "ran": 1102.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1110.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       839.2,
+       298.5,
+       537.7,
+       856
+      ]
+     },
+     "cardsMoved": 317.2,
+     "cardsEntered": 2,
+     "cards": 10
+    },
+    {
+     "at": 1120.5,
+     "ran": 1122.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1172.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       805.7,
+       224.3,
+       553.3,
+       880.8
+      ]
+     },
+     "cardsMoved": 76.5,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1153.8,
+     "ran": 1174,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1192.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       780.2,
+       167.9,
+       565.2,
+       899.7
+      ]
+     },
+     "cardsMoved": 58.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1220.5,
+     "ran": 1230.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1234.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       749.8,
+       100.4,
+       579.4,
+       922.3
+      ]
+     },
+     "cardsMoved": 69.6,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1303.8,
+     "ran": 1308.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1313.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.5,
+       75.4,
+       584.6,
+       930.7
+      ]
+     },
+     "cardsMoved": 25.8,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1337.2,
+     "ran": 1346.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1352.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1370.5,
+     "ran": 1385.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1389.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1420.5,
+     "ran": 1427.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1430.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1453.8,
+     "ran": 1466.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1469,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1487.1,
+     "ran": 1499.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1500.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1520.5,
+     "ran": 1535.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1535.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1553.8,
+     "ran": 1570.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1570.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1570.5,
+     "ran": 1571.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1579,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1603.9,
+     "ran": 1609.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1609.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1637.1,
+     "ran": 1645,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1645.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1670.5,
+     "ran": 1676.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1676.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1687.2,
+     "ran": 1687.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1687.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1703.8,
+     "ran": 1704.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1704.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1720.5,
+     "ran": 1721,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1721.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1737.1,
+     "ran": 1737.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1737.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1753.8,
+     "ran": 1754.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1754.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1770.5,
+     "ran": 1771,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1771.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1787.2,
+     "ran": 1788.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1789,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1803.8,
+     "ran": 1805.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1806,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1820.5,
+     "ran": 1821.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1821.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1837.1,
+     "ran": 1837.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1837.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1853.8,
+     "ran": 1854.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1854.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1870.5,
+     "ran": 1871,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1871.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1887.1,
+     "ran": 1887.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1887.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1903.9,
+     "ran": 1905.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1906,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1920.5,
+     "ran": 1921.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1922.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1937.1,
+     "ran": 1938.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1939.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1953.8,
+     "ran": 1955.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1956.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1970.5,
+     "ran": 1971,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1971.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1987.1,
+     "ran": 1987.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1987.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2003.9,
+     "ran": 2004.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2005.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2020.4,
+     "ran": 2021.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2022.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2037.1,
+     "ran": 2038.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2039,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2053.8,
+     "ran": 2055,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2055.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2070.5,
+     "ran": 2071.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2071.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2087.1,
+     "ran": 2087.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2087.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2103.8,
+     "ran": 2104.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2104.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2120.5,
+     "ran": 2120.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2121,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2137.1,
+     "ran": 2137.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2137.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2153.8,
+     "ran": 2155.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2156.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2170.5,
+     "ran": 2171.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2172.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2187.1,
+     "ran": 2188.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2189.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2203.9,
+     "ran": 2204.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2205.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2220.5,
+     "ran": 2221.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2222.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2237.1,
+     "ran": 2237.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2237.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2253.8,
+     "ran": 2254.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2254.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2270.4,
+     "ran": 2271,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2271.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2287.1,
+     "ran": 2287.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2287.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2303.8,
+     "ran": 2305,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2305.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2320.5,
+     "ran": 2321.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2324.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2337.2,
+     "ran": 2338.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2339.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2353.8,
+     "ran": 2355,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2355.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2370.5,
+     "ran": 2370.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2371.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2387.1,
+     "ran": 2387.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2387.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2403.8,
+     "ran": 2404.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2404.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2420.4,
+     "ran": 2420.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2421.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2437.2,
+     "ran": 2437.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2437.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2453.8,
+     "ran": 2455,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2455.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2470.5,
+     "ran": 2471.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2472.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2487.1,
+     "ran": 2487.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2487.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2503.8,
+     "ran": 2504.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2504.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2520.5,
+     "ran": 2521,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2521.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2537.1,
+     "ran": 2537.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2537.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2553.8,
+     "ran": 2554.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2555.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2570.5,
+     "ran": 2571.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2572.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2587.2,
+     "ran": 2588.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2589.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2603.8,
+     "ran": 2605,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2605.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2620.5,
+     "ran": 2621.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2622.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2637.1,
+     "ran": 2638.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2639.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2653.8,
+     "ran": 2654.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2655.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2670.4,
+     "ran": 2671,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2671.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2687.1,
+     "ran": 2687.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2687.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2703.7,
+     "ran": 2704.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2705.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2720.4,
+     "ran": 2721.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2722.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2737.1,
+     "ran": 2738.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2739.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2753.8,
+     "ran": 2754.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2754.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2770.4,
+     "ran": 2771,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2771.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2787.1,
+     "ran": 2787.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2787.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2803.8,
+     "ran": 2804.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2804.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2820.5,
+     "ran": 2821,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2821.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2837.2,
+     "ran": 2837.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2837.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2853.8,
+     "ran": 2854.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2854.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2870.5,
+     "ran": 2870.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2871.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2887.1,
+     "ran": 2887.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2887.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2903.8,
+     "ran": 2904.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2904.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2920.5,
+     "ran": 2921.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2924.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2937.1,
+     "ran": 2937.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2940.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       738.1,
+       74.5,
+       584.8,
+       931
+      ]
+     },
+     "cardsMoved": 0.1,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2953.8,
+     "ran": 2967.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2971.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       737.9,
+       74.8,
+       584.6,
+       930.6
+      ]
+     },
+     "cardsMoved": 0.6,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2970.4,
+     "ran": 2971.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2975,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       737.4,
+       75.4,
+       584,
+       929.7
+      ]
+     },
+     "cardsMoved": 1.7,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2987.1,
+     "ran": 3000.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3004.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       736.5,
+       76.7,
+       582.9,
+       927.9
+      ]
+     },
+     "cardsMoved": 3.3,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3020.5,
+     "ran": 3029.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3034.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       732.6,
+       81.8,
+       578.3,
+       920.7
+      ]
+     },
+     "cardsMoved": 13.5,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3053.7,
+     "ran": 3059,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3063,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       725.4,
+       91.6,
+       569.6,
+       906.8
+      ]
+     },
+     "cardsMoved": 25.6,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3087.1,
+     "ran": 3088,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3092.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       714.1,
+       107.5,
+       555.5,
+       884.3
+      ]
+     },
+     "cardsMoved": 41.3,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3103.8,
+     "ran": 3117.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3121.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       706.8,
+       118,
+       546,
+       869.3
+      ]
+     },
+     "cardsMoved": 27.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3137.1,
+     "ran": 3147.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3153.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       689.4,
+       144.2,
+       522.2,
+       831.4
+      ]
+     },
+     "cardsMoved": 67.7,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3170.4,
+     "ran": 3178.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3182.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       669.2,
+       177.5,
+       491.5,
+       782.5
+      ]
+     },
+     "cardsMoved": 85.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3203.8,
+     "ran": 3208.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3214.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       648,
+       217.3,
+       454,
+       722.7
+      ]
+     },
+     "cardsMoved": 100.5,
+     "cardsEntered": 2,
+     "cards": 10
+    },
+    {
+     "at": 3237.1,
+     "ran": 3239.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3245.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       628.8,
+       261.9,
+       410.7,
+       653.8
+      ]
+     },
+     "cardsMoved": 153.7,
+     "cardsEntered": 1,
+     "cards": 10
+    },
+    {
+     "at": 3270.4,
+     "ran": 3270.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3277.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       614.8,
+       309.4,
+       362.9,
+       577.8
+      ]
+     },
+     "cardsMoved": 162.4,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3287.1,
+     "ran": 3301.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3305.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       611.1,
+       331.4,
+       340,
+       541.3
+      ]
+     },
+     "cardsMoved": 74.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3320.4,
+     "ran": 3332.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3339.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       609.4,
+       364.9,
+       304.1,
+       484.1
+      ]
+     },
+     "cardsMoved": 113.3,
+     "cardsEntered": 1,
+     "cards": 10
+    },
+    {
+     "at": 3353.8,
+     "ran": 3363.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3369.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       611.8,
+       388.3,
+       278,
+       442.6
+      ]
+     },
+     "cardsMoved": 102,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3387.1,
+     "ran": 3394.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3400.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       615.6,
+       404.6,
+       259.3,
+       412.8
+      ]
+     },
+     "cardsMoved": 71.1,
+     "cardsEntered": 1,
+     "cards": 10
+    },
+    {
+     "at": 3420.4,
+     "ran": 3423.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3427.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       619.3,
+       415.8,
+       246.1,
+       391.7
+      ]
+     },
+     "cardsMoved": 63,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3437.1,
+     "ran": 3451.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3458,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       621,
+       420,
+       241.1,
+       383.8
+      ]
+     },
+     "cardsMoved": 23.6,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3470.4,
+     "ran": 3479.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3483.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       623.7,
+       426.1,
+       233.7,
+       372
+      ]
+     },
+     "cardsMoved": 34.5,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3503.7,
+     "ran": 3506.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3513.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       625.5,
+       429.9,
+       229.1,
+       364.7
+      ]
+     },
+     "cardsMoved": 21.4,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3520.4,
+     "ran": 3534.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3538.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       626.1,
+       431.1,
+       227.6,
+       362.3
+      ]
+     },
+     "cardsMoved": 6.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3553.7,
+     "ran": 3561,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3565.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       626.9,
+       432.6,
+       225.8,
+       359.5
+      ]
+     },
+     "cardsMoved": 8.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3587.1,
+     "ran": 3587.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3591.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.1,
+       225.2,
+       358.4
+      ]
+     },
+     "cardsMoved": 3,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3603.7,
+     "ran": 3613.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3618.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0.4,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3637.1,
+     "ran": 3640.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3757.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0.1,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3753.8,
+     "ran": 3770.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3783.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3770.5,
+     "ran": 3896.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3908.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3887.1,
+     "ran": 3964.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3977,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3953.7,
+     "ran": 3981.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4033.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4053.7,
+     "ran": 4063.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4136,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4120.4,
+     "ran": 4136.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4136.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4137.1,
+     "ran": 4137.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4137.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4153.8,
+     "ran": 4163,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4163.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4170.4,
+     "ran": 4170.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4171,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4187,
+     "ran": 4187.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4187.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4203.7,
+     "ran": 4204.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4204.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4220.4,
+     "ran": 4221,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4221,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4237.1,
+     "ran": 4237.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4237.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4253.7,
+     "ran": 4254.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4254.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4270.4,
+     "ran": 4270.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4271,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4287.1,
+     "ran": 4287.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4287.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4303.7,
+     "ran": 4304.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4304.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4320.3,
+     "ran": 4321,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4321,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4337,
+     "ran": 4337.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4337.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4353.7,
+     "ran": 4354.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4355.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4370.4,
+     "ran": 4370.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4371,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4387.1,
+     "ran": 4387.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4387.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4403.7,
+     "ran": 4404.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4404.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4420.4,
+     "ran": 4420.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4420.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4437.1,
+     "ran": 4437.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4437.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4453.7,
+     "ran": 4455,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4455.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4470.4,
+     "ran": 4471.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4472.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4487,
+     "ran": 4488.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4489,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4503.7,
+     "ran": 4505,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4505.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4520.4,
+     "ran": 4521.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4522.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4537.1,
+     "ran": 4538.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4538.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4553.7,
+     "ran": 4554.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4554.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4570.3,
+     "ran": 4570.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4570.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4587,
+     "ran": 4587.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4587.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4603.7,
+     "ran": 4604.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4604.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4620.4,
+     "ran": 4620.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4620.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4637.1,
+     "ran": 4637.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4637.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4653.7,
+     "ran": 4654.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4654.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4670.4,
+     "ran": 4671.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4672.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4687.1,
+     "ran": 4688.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4689.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4703.8,
+     "ran": 4705,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4705.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4720.4,
+     "ran": 4721.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4722.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4737.1,
+     "ran": 4738.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4739.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4753.7,
+     "ran": 4755,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4755.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4770.3,
+     "ran": 4771.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4772.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4787.1,
+     "ran": 4788.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4789.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4803.7,
+     "ran": 4804.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4804.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4820.4,
+     "ran": 4820.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4821,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4837,
+     "ran": 4838.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4838.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4853.7,
+     "ran": 4855,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4855.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4870.3,
+     "ran": 4871.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4872.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4887,
+     "ran": 4888.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4889.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4903.7,
+     "ran": 4905.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4905.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4920.3,
+     "ran": 4921.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4922.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4937,
+     "ran": 4938.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4938.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4953.7,
+     "ran": 4955,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4955.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4970.4,
+     "ran": 4971.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4972.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 4987,
+     "ran": 4988.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 4989,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5003.7,
+     "ran": 5004.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5004.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5020.4,
+     "ran": 5021,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5021.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5037.1,
+     "ran": 5037.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5037.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5053.7,
+     "ran": 5054.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5054.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5070.3,
+     "ran": 5070.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5071.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5087,
+     "ran": 5087.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5087.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5103.7,
+     "ran": 5105.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5105.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5120.3,
+     "ran": 5121.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5122.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5137,
+     "ran": 5138.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5139.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5153.7,
+     "ran": 5155,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5155.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5170.3,
+     "ran": 5172,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5172.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5187.1,
+     "ran": 5188.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5189.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5203.7,
+     "ran": 5205.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5205.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5220.4,
+     "ran": 5221.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5222.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5237,
+     "ran": 5238.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5239.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5253.6,
+     "ran": 5255,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5255.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5270.4,
+     "ran": 5271.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5272.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5287,
+     "ran": 5288.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5289.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5303.7,
+     "ran": 5305,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5305.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5320.4,
+     "ran": 5322,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5322.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5337,
+     "ran": 5337.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5337.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5353.7,
+     "ran": 5354.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5354.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5370.3,
+     "ran": 5371.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5372.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5387,
+     "ran": 5388.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5389,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5403.7,
+     "ran": 5405,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5405.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5420.4,
+     "ran": 5421.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5422.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5437,
+     "ran": 5438.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5438.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5453.6,
+     "ran": 5454.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5455.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5470.4,
+     "ran": 5471.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5472.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5487,
+     "ran": 5488.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5488.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5503.7,
+     "ran": 5505,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5505.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5520.4,
+     "ran": 5521.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5522.1,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5537,
+     "ran": 5538.2,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5538.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5553.7,
+     "ran": 5554.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5555.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5570.4,
+     "ran": 5571.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5572.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5587,
+     "ran": 5588.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5589,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5603.6,
+     "ran": 5604.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5604.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5620.3,
+     "ran": 5621.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5622,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5637,
+     "ran": 5637.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5637.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5653.7,
+     "ran": 5655,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5655.5,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5670.3,
+     "ran": 5671.7,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5672.3,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5687,
+     "ran": 5688.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5689,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5703.7,
+     "ran": 5705,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5705.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5720.3,
+     "ran": 5721.6,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5721.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5737,
+     "ran": 5738.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5738.8,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5753.7,
+     "ran": 5754.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5755.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5770.3,
+     "ran": 5771.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5772.2,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5787,
+     "ran": 5788.4,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5789,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5803.7,
+     "ran": 5805.1,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5805.6,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5820.3,
+     "ran": 5820.9,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5821,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5837,
+     "ran": 5837.5,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5837.7,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5853.7,
+     "ran": 5854.3,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5854.4,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 5870.3,
+     "ran": 5870.8,
+     "moving": false,
+     "layoutMs": 348,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 5870.9,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       627.2,
+       433.2,
+       225.1,
+       358.3
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    }
+   ],
+   "tasks": [
+    [
+     80.8,
+     161
+    ],
+    [
+     416.4,
+     594
+    ],
+    [
+     1010.7,
+     88
+    ],
+    [
+     1122.2,
+     50
+    ],
+    [
+     3640.1,
+     116
+    ],
+    [
+     3785.5,
+     122
+    ],
+    [
+     3914.1,
+     62
+    ],
+    [
+     3980.4,
+     53
+    ],
+    [
+     4062.7,
+     73
+    ]
+   ],
+   "plant": null,
+   "load": {
+    "before": 1.33,
+    "after": 1.7
+   },
+   "cpuThrottle": 1,
+   "search": false,
+   "errors": [],
+   "ended": "still",
+   "numbers": {
+    "actTaskMs": null,
+    "layoutMs": 348,
+    "firstPictureMs": 111,
+    "moveFrom": null,
+    "moveTo": null,
+    "moveFrames": 0,
+    "moveLongestGapMs": null,
+    "longestGapMs": 1530.7,
+    "longestGapFrom": 1498.3,
+    "lastPictureMs": 4129.7,
+    "pictures": 33,
+    "longestTaskMs": 594
+   },
+   "proof": null
+  }
+ ]
+}
