@@ -95,6 +95,8 @@ export interface WireAnswersHost {
   scale: () => number;
   enabled: () => boolean;
   dragging: () => boolean;
+  /** Whether the camera or layout is actively moving/easing: suppresses pointer-rest tooltips mid-flight. */
+  moving?: () => boolean;
 }
 
 /** The wires' answers on one 2D map: the panel, and the pointer, the press and the keyboard that ask for it. */
@@ -156,25 +158,42 @@ export class WireAnswers {
 
   /** Puts the words where their wire now stands, after the camera moved; a band the drawing took away takes them with it. */
   follow(): void {
-    // The picture moved under a pointer that did not: the hand's spot stands only where the pointer last found a wire.
+    // The picture moved under a pointer that did not: the hand's spot stands only where the pointer last found a wire,
+    // and any pending pointer-rest timer is cancelled so wires sliding beneath a resting pointer cannot spawn a mid-ease tooltip.
     this.point(null, null);
+    this.cancelRest();
     const shown = this.shown;
     if (!shown) return;
     if (!shown.band.isConnected || !this.host.enabled()) { this.close(); return; }
+    if (this.isMoving() && !shown.pinned && shown.band !== document.activeElement) { this.close(); return; }
     this.place(shown.anchor);
   }
 
   /** After a drawing of the wires: a band the drawing kept is lit again, a band it took away takes its words with it. */
   redrawn(): void {
     this.point(null, null);
+    const moving = this.isMoving();
+    if (moving) this.cancelRest();
     const shown = this.shown;
     if (!shown) return;
     const fresh = shown.band.isConnected ? shown.band : this.bandByKey(shown.band.dataset.connectionKey);
     if (!fresh || !this.host.enabled()) { this.close(); return; }
+    if (moving && !shown.pinned && fresh !== document.activeElement) { this.close(); return; }
     if (fresh !== shown.band) shown.band = fresh;
     const answer = answerOf(fresh);
     if (answer) this.write(answer, shown.pinned);
     this.place(shown.anchor);
+  }
+
+  private isMoving(): boolean {
+    return this.host.moving?.() ?? false;
+  }
+
+  private cancelRest(): void {
+    window.clearTimeout(this.restTimer);
+    this.restTimer = 0;
+    this.rest = NO_REST;
+    this.touched = null;
   }
 
   /** Lights a shown answer's wire again, after another hover, of a card crossed on the way to the panel, put its light out. */
@@ -359,14 +378,13 @@ export class WireAnswers {
     if (this.hand.hidden) this.hand.hidden = false;
   }
 
-  /** A rest begins, goes on or ends as the pointer moves; a drag is no rest, and takes a peek away. */
+  /** A rest begins, goes on or ends as the pointer moves; a drag or active camera/layout motion is no rest, and takes a peek away. */
   private readonly pointerMove = (event: PointerEvent): void => {
     if (!this.host.enabled()) { this.point(null, null); return; }
-    if (this.host.dragging()) {
-      window.clearTimeout(this.restTimer);
-      this.rest = NO_REST;
+    if (this.host.dragging() || this.isMoving()) {
+      this.cancelRest();
       this.point(null, null);
-      if (this.shown && !this.shown.pinned) this.close();
+      if (this.shown && !this.shown.pinned && this.shown.band !== document.activeElement) this.close();
       return;
     }
     const at = { x: event.clientX, y: event.clientY };
@@ -403,6 +421,12 @@ export class WireAnswers {
   };
 
   private lookAtRest(band: SVGElement | null, at: { x: number; y: number } | null, target: EventTarget | null = null): void {
+    if (this.isMoving()) {
+      this.cancelRest();
+      this.point(null, null);
+      if (this.shown && !this.shown.pinned && this.shown.band !== document.activeElement) this.close();
+      return;
+    }
     const now = performance.now();
     this.touched = band;
     if (at) this.touchedAt = at;

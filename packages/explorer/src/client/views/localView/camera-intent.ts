@@ -123,6 +123,25 @@ export function arrivalEndFrame(content: Bounds, subject: Bounds, frame: Frame, 
 }
 
 /**
+ * The arrival frame when the map opens with multiple distinct pinned files: fits the union bounding box of
+ * all pinned cards cleanly inside the frame's padding (never magnifying above `ceiling`, typically reading scale
+ * or `readingScale * OVERVIEW_NEAREST` once compact overview-files cards are active), centred on the pinned
+ * union so every pinned card lands visible instead of zooming onto a single pin and clipping the rest.
+ */
+export function multiPinArrivalFrame(pinned: Bounds, frame: Frame, ceiling: number): MapTransform {
+  const { horizontal, vertical } = framePadding(frame);
+  const roomW = Math.max(1, frame.width - 2 * horizontal);
+  const roomH = Math.max(1, frame.height - 2 * vertical);
+  const whole = Math.min(roomW / Math.max(1, pinned.width), roomH / Math.max(1, pinned.height));
+  const k = Math.min(whole, ceiling);
+  return {
+    x: frame.width / 2 - (pinned.left + pinned.width / 2) * k,
+    y: frame.height / 2 - (pinned.top + pinned.height / 2) * k,
+    k
+  };
+}
+
+/**
  * The camera moved by the least pan, its scale kept, that brings what was asked inside the frame's padding: all of it
  * where it fits together, and where it does not, the more particular of it, the things asked dropped from the first (a
  * row asked for is kept before the name of the file it is in). What is already inside moves nothing. In the picture's

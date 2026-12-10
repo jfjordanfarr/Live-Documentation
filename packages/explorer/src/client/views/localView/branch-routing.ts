@@ -106,3 +106,31 @@ export function threadedRoute(from: RoutePoint, to: RoutePoint, passages: readon
   if (end !== to) commands.push(`L ${to.x} ${to.y}`);
   return { d: commands.join(" "), pieces };
 }
+
+/**
+ * Whether a multi-column route's lanes and column clearances remain strictly monotone left-to-right between
+ * two live gliding pins during a layout move. When cards are still in flight between old and new columns,
+ * unaligned lanes or destination-column clearances would draw detached horizontal bars and U-turns across
+ * card faces; falling back to a direct pin-to-pin curve until the cards arrive keeps every wire anchored.
+ */
+export function canThreadDuringMove(
+  from: RoutePoint,
+  to: RoutePoint,
+  passages: readonly Passage[],
+  clearance?: Clearance
+): boolean {
+  if (!Number.isFinite(from.x) || !Number.isFinite(to.x) || from.x >= to.x) return false;
+  if (clearance) {
+    if (!Number.isFinite(clearance.leaving) || !Number.isFinite(clearance.arriving)) return false;
+    if (clearance.leaving < from.x - 1e-6 || clearance.arriving > to.x + 1e-6) return false;
+  }
+  let cursor = clearance ? Math.max(from.x, clearance.leaving) : from.x;
+  const endLimit = clearance ? Math.min(to.x, clearance.arriving) : to.x;
+  if (cursor > endLimit + 1e-6) return false;
+  for (const passage of passages) {
+    if (!Number.isFinite(passage.left) || !Number.isFinite(passage.right) || !Number.isFinite(passage.y)) return false;
+    if (passage.left < cursor - 1e-6 || passage.right < passage.left - 1e-6) return false;
+    cursor = passage.right;
+  }
+  return cursor <= endLimit + 1e-6;
+}

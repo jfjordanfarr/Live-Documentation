@@ -957,3 +957,39 @@ test("default arrival on graph.ts holds the focused card inside the frame even w
   await expect(page.locator("#local-legend-kinds .legend-word")).toHaveText(["Implementation", "Test", "Asset", "Document"]);
   await context.close();
 });
+
+test("multi-pin link arrival frames every pinned card inside the viewport instead of zooming onto a single card", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const pinnedFiles = [
+    "Gateway/Controllers/PaymentsController.cs",
+    "Hub/PaymentHub.cs",
+    "Contracts/IPaymentHub.cs",
+    "Contracts/IPaymentService.cs",
+    "PaymentService/PaymentService.cs",
+    "Database/SqlServer/dbo.usp_PostPayment.sql"
+  ];
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: PERSISTED_UI_KEY,
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, directoryLayout: "flow" } } })
+  });
+  const page = await context.newPage();
+  // Simulate a `live-docs link --pin ...` URL with default arrival framing (no AT_READING_SIZE override) and no selectedNodeId.
+  const url = `${ESTATE}?s=${compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "2d",
+    selectedNodeId: null,
+    pinSet: { entries: pinnedFiles.map(nodeId => ({ nodeId, symbol: "*" })) }
+  })}`;
+  await page.goto(url);
+  await page.locator(`#map-container .node-card[data-id="${pinnedFiles[0]}"]`).waitFor({ timeout: 25_000 });
+  await still(page);
+  const frame = await frameOf(page);
+  for (const id of pinnedFiles) {
+    const box = await boxOf(page, card(id));
+    expect(box, `${id} card rendered`).not.toBeNull();
+    expect(inside(box, frame), `${id} card ${JSON.stringify(box)} stays inside frame ${JSON.stringify(frame)}`).toBe(true);
+  }
+  await context.close();
+});

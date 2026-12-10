@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, footStackHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, ROW_MORE, rowsBeforeFirstPin, shortRowHeight } from "./ladder-rooms";
+import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, footStackHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, ROW_MORE, rowsBeforeFirstPin, shortDoorwayRowHeight, shortRowHeight } from "./ladder-rooms";
 import { LOOK_SCALES } from "./ladder-steps";
 
 describe("nameFill", () => {
@@ -181,6 +181,8 @@ describe("shortRowHeight", () => {
     const css = readFileSync(path.resolve(__dirname, "../../styles/reading.css"), "utf8");
     const stated = /\.symbol-row\.local-row-short:not\(\.internals-row\) \{ height: (\d+)px; \}/u.exec(css);
     expect(Number(stated?.[1])).toBe(shortRowHeight(LOOK_SCALES.connections));
+    const doorwayStated = /\.symbol-row\.symbol-doorway\.local-row-short:not\(\.internals-row\) \{ height: (\d+)px; \}/u.exec(css);
+    expect(Number(doorwayStated?.[1])).toBe(shortDoorwayRowHeight(LOOK_SCALES.connections));
   });
 });
 

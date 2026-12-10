@@ -330,3 +330,29 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
   expect(await badge.getAttribute("title")).toBe(PARTLY_READ_REASON);
   expect(await row.getAttribute("aria-description")).toBe(PARTLY_READ_REASON);
 });
+
+test("symbol-less unsupported cards render compactly without empty Internals boxes and disambiguate cross-directory test badges", async ({ page }) => {
+  await landOnTheTopLevel(page);
+  const unsupported = page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`);
+  await expect(unsupported).toHaveClass(/local-file-unsupported--compact/u);
+  await expect(unsupported.locator(".symbol-row")).toHaveCount(0);
+  const geom = await unsupported.evaluate(card => {
+    const el = card as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const more = el.querySelector<HTMLElement>(".local-file-more")?.getBoundingClientRect();
+    return { height: el.offsetHeight, screenHeight: rect.height, moreHeight: more?.height ?? 0 };
+  });
+  expect(geom.height, "compact unsupported card collapses empty reserved height").toBeLessThan(95);
+  expect(geom.height, "compact unsupported card remains comfortably clickable").toBeGreaterThanOrEqual(48);
+  expect(geom.moreHeight, "card actions preserve accessible hit target height").toBeGreaterThanOrEqual(20);
+
+  // Root tsconfig.base.json backed by tests/tsconfig.json disambiguates the badge with its parent folder.
+  const tsconfigCard = page.locator('#map-container .node-card[data-id="tsconfig.base.json"]');
+  if (await tsconfigCard.count() > 0) {
+    const badges = await tsconfigCard.locator(".node-tests__item").allTextContents();
+    if (badges.length > 0) {
+      expect(badges, "tsconfig.base.json never renders ambiguous bare tsconfig.json test badge").not.toContain("tsconfig.json");
+      expect(badges).toContain("tests/tsconfig.json");
+    }
+  }
+});

@@ -85,6 +85,8 @@ interface Move {
   leaving: HTMLElement[];
   /** Elements new to the picture: they fade in at their place. */
   entering: HTMLElement[];
+  /** Newly created pass-through lanes that stand at destination coordinates while cards are still gliding. */
+  enteringLanes?: HTMLElement[];
   /** Boxed rows (or children of legacy display:contents rows), with their displacement from the new place. */
   rows: RowMotion[];
   /** Boxes whose height travels, clipped below; `across` keeps what stands out at their sides, as a card's rows' dots do. */
@@ -1203,6 +1205,7 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
   const scale = controller.runtime.mapTransform.k || 1;
   const leaving = [...leavingCards];
   const entering = [...enteringCards];
+  const enteringLanes: HTMLElement[] = [];
   // The elements of the scene: a section for the root and for each directory, a drawn directory's with its outline
   // and label; a spacer for each lane; each kept by its key across renders, created when new.
   const elements = new Map<SceneBox, HTMLElement>();
@@ -1213,8 +1216,10 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
     keptBoxes.add(key);
     let element = stage.boxes.get(key);
     if (!element) {
-      if (box.kind === "lane") element = laneElement(box.lane!.key);
-      else {
+      if (box.kind === "lane") {
+        element = laneElement(box.lane!.key);
+        if (previous) enteringLanes.push(element);
+      } else {
         element = document.createElement("section");
         element.className = `local-directory-band${box.kind === "root" ? " local-directory-root" : ""}`;
         element.dataset.directory = box.directory;
@@ -1298,7 +1303,7 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
   }
   // A foot that follows its growing rows in the card's own flow needs no motion of its own.
   const rows = (oldRows ? rowMotions(stage, oldRows, scale) : []).filter(motion => !(motion.foot && footFlows.has(motion.element.parentElement)));
-  startMove(controller, stage, previous, pose, moveMs, { to: pose, bandPadding: sceneTuning.bandPadding, leaving, entering, rows, frame: 0, ...reading });
+  startMove(controller, stage, previous, pose, moveMs, { to: pose, bandPadding: sceneTuning.bandPadding, leaving, entering, enteringLanes, rows, frame: 0, ...reading });
 }
 
 /**
@@ -1383,7 +1388,15 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
   root.dataset.moving = "true";
   const initialPose = tweenPose(from, to, 0);
   applyPose(stage, initialPose, move.bandPadding, false);
-  for (const element of move.entering) element.style.opacity = "0";
+  for (const element of move.entering) {
+    element.style.opacity = "0";
+    element.dataset.entering = "true";
+  }
+  for (const lane of move.enteringLanes ?? []) {
+    lane.style.opacity = "0";
+    lane.dataset.entering = "true";
+  }
+  for (const element of move.leaving) element.dataset.leaving = "true";
   for (const motion of move.rows) shiftRow(motion, motion.delta);
   let heldId = controller.lastInteracted;
   let heldSymbol = controller.lastInteractedSymbol;
@@ -1455,6 +1468,7 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
       applyPose(stage, frame, move.bandPadding, true);
       for (const { element, from, to } of move.heights ?? []) element.style.height = `${from + (to - from) * eased}px`;
       for (const element of move.entering) element.style.opacity = String(eased);
+      for (const lane of move.enteringLanes ?? []) lane.style.opacity = String(eased);
       for (const element of move.leaving) element.style.opacity = String(1 - eased);
       for (const motion of move.rows) shiftRow(motion, motion.delta * (1 - eased));
       stage.pose = frame;
@@ -1489,7 +1503,14 @@ function endMove(stage: BranchStage, finished: boolean): void {
   if (!move) return;
   cancelAnimationFrame(move.frame);
   for (const element of move.leaving) element.remove();
-  for (const element of move.entering) element.style.opacity = "";
+  for (const element of move.entering) {
+    element.style.opacity = "";
+    delete element.dataset.entering;
+  }
+  for (const lane of move.enteringLanes ?? []) {
+    lane.style.opacity = "";
+    delete lane.dataset.entering;
+  }
   for (const motion of move.rows) {
     shiftRow(motion, null);
     motion.element.classList.remove("local-row-moving");
@@ -2239,19 +2260,36 @@ function offsetInCard(element: HTMLElement, card: HTMLElement): { top: number; l
  * Measures multi-pill `.local-symbol-disclosures` groups at the connections look (2.2× held scale) right after
  * `CardReading.measure()`, using `footStackHold` so two pills sit side-by-side at reading scale (`k = 1`) and wrap
  * cleanly onto two stacked lines at 2.2× without overflowing a 232 px card or colliding with Internals / `+E connections`.
+ * Batches clear, read, and write passes across all cards so large directory opens trigger one layout pass instead of N.
  */
 function measureDisclosureGroups(controller: LocalViewController, stage: BranchStage): void {
   const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
+  const targets: Array<{ card: HTMLElement; groups: HTMLElement[] }> = [];
   for (const wrapper of stage.wrappers.values()) {
     const card = wrapper.querySelector<HTMLElement>(".node-card.local-slot-card");
-    if (card) measureCardDisclosureGroups(card, filesOnly);
+    if (!card) continue;
+    const groups = [...card.querySelectorAll<HTMLElement>(":scope > .local-symbol-disclosures")];
+    if (!groups.length) continue;
+    targets.push({ card, groups });
   }
+  if (!targets.length) return;
+  for (const { groups } of targets) {
+    for (const group of groups) {
+      for (const btn of group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")) {
+        btn.classList.remove("local-foot-held");
+        btn.style.removeProperty("--foot-dx");
+        btn.style.removeProperty("--foot-dy");
+      }
+    }
+  }
+  if (filesOnly) return;
+  const pendingWrites = targets.flatMap(({ card, groups }) => computeCardDisclosureGroupWrites(card, groups));
+  for (const write of pendingWrites) write();
 }
 
 /** Measures multi-pill `.local-symbol-disclosures` groups on a single fixed-slot card at the connections look. */
 function measureCardDisclosureGroups(card: HTMLElement, filesOnly: boolean): void {
   if (!card.classList.contains("local-slot-card")) return;
-  const scale = LOOK_SCALES.connections;
   const groups = [...card.querySelectorAll<HTMLElement>(":scope > .local-symbol-disclosures")];
   if (!groups.length) return;
   for (const group of groups) {
@@ -2262,7 +2300,13 @@ function measureCardDisclosureGroups(card: HTMLElement, filesOnly: boolean): voi
     }
   }
   if (filesOnly) return;
+  for (const write of computeCardDisclosureGroupWrites(card, groups)) write();
+}
 
+/** Pure DOM-read phase for one card's disclosure groups, returning deferred DOM writes to apply after all reads finish. */
+function computeCardDisclosureGroupWrites(card: HTMLElement, groups: readonly HTMLElement[]): Array<() => void> {
+  const writes: Array<() => void> = [];
+  const scale = LOOK_SCALES.connections;
   const cardStyle = getComputedStyle(card);
   const contentLeft = card.clientLeft + (parseFloat(cardStyle.paddingLeft) || 0);
   const contentRight = card.offsetWidth - (parseFloat(cardStyle.borderRightWidth) || 0) - (parseFloat(cardStyle.paddingRight) || 0);
@@ -2304,12 +2348,16 @@ function measureCardDisclosureGroups(card: HTMLElement, filesOnly: boolean): voi
 
   const grids = [...card.querySelectorAll<HTMLElement>(".symbol-grid")];
   let addedCardH = 0;
+  let footGapNow = parseFloat(card.style.getPropertyValue("--foot-gap")) || 0;
+  let nextRefoldGap: number | null = null;
+  let nextFootGapFinal: number | null = null;
+  let setFootScale = false;
 
   for (const group of groups) {
     const pills = [...group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")].filter(btn => btn.offsetHeight > 0);
     if (!pills.length) continue;
     const isSeam = group.classList.contains("local-refold-symbols");
-    const prevGap = isSeam ? 0 : (parseFloat(card.style.getPropertyValue("--foot-gap")) || 0);
+    const prevGap = isSeam ? 0 : footGapNow;
     const grid = isSeam ? (grids[0] ?? null) : (grids.at(-1) ?? null);
     const free = freeBelowGrid(grid);
     const pillBoxes: FootCount[] = pills.map(btn => {
@@ -2323,34 +2371,43 @@ function measureCardDisclosureGroups(card: HTMLElement, filesOnly: boolean): voi
       : [];
     const stacked = footStackHold(pillBoxes, belowBoxes, free, contentLeft, contentRight, scale, CONTROLS_GAP, 6);
     const anyHeld = stacked.pills.some(item => item.held);
-    for (const [index, btn] of pills.entries()) {
-      const placed = stacked.pills[index];
-      btn.classList.toggle("local-foot-held", placed.held);
-      if (placed.held) {
-        btn.style.setProperty("--foot-dx", `${placed.dx.toFixed(2)}px`);
-        btn.style.setProperty("--foot-dy", `${placed.dy.toFixed(2)}px`);
+    writes.push(() => {
+      for (const [index, btn] of pills.entries()) {
+        const placed = stacked.pills[index];
+        btn.classList.toggle("local-foot-held", placed.held);
+        if (placed.held) {
+          btn.style.setProperty("--foot-dx", `${placed.dx.toFixed(2)}px`);
+          btn.style.setProperty("--foot-dy", `${placed.dy.toFixed(2)}px`);
+        }
       }
-    }
+    });
     if (!anyHeld) continue;
-    card.style.setProperty("--foot-scale", String(scale));
+    setFootScale = true;
     if (isSeam) {
       if (stacked.extraGap > 0) {
-        card.style.setProperty("--refold-gap", String(stacked.extraGap));
+        nextRefoldGap = stacked.extraGap;
         addedCardH += stacked.extraGap;
       }
     } else {
       const nextFootGap = Math.max(prevGap, stacked.extraGap);
       if (nextFootGap !== prevGap) {
-        card.style.setProperty("--foot-gap", String(nextFootGap));
+        footGapNow = nextFootGap;
+        nextFootGapFinal = nextFootGap;
         addedCardH += nextFootGap - prevGap;
       }
     }
   }
 
-  if (addedCardH > 0) {
-    const prevCardH = parseFloat(card.style.getPropertyValue("--title-card-h"));
-    if (Number.isFinite(prevCardH)) card.style.setProperty("--title-card-h", Number((prevCardH + addedCardH).toFixed(1)).toString());
+  const prevCardH = addedCardH > 0 ? parseFloat(card.style.getPropertyValue("--title-card-h")) : NaN;
+  if (setFootScale || nextRefoldGap !== null || nextFootGapFinal !== null || Number.isFinite(prevCardH)) {
+    writes.push(() => {
+      if (setFootScale) card.style.setProperty("--foot-scale", String(scale));
+      if (nextRefoldGap !== null) card.style.setProperty("--refold-gap", String(nextRefoldGap));
+      if (nextFootGapFinal !== null) card.style.setProperty("--foot-gap", String(nextFootGapFinal));
+      if (Number.isFinite(prevCardH)) card.style.setProperty("--title-card-h", Number((prevCardH + addedCardH).toFixed(1)).toString());
+    });
   }
+  return writes;
 }
 
 /** A foot's words on the references a card returns in a cycle. */

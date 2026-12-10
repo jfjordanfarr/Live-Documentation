@@ -13,7 +13,7 @@ import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import type { BezierTuning, DirectionMarks, DirectoryLayout, ExplorerState, LocalMapTuning, MapReads } from "../../types";
 import { computeSelfLoopStubs, DEFAULT_SELF_LOOP_PARAMS, type LaceEdges, type SelfLoopParams } from "../connection-geometry";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
-import { curveTo, LANE_MARGIN, routeBacktracks, threadedRoute, type Clearance, type Passage, type RoutePiece } from "./branch-routing";
+import { canThreadDuringMove, curveTo, LANE_MARGIN, routeBacktracks, threadedRoute, type Clearance, type Passage, type RoutePiece } from "./branch-routing";
 import { edgeKey, isClosedDirectory, type BranchGraph } from "./branches";
 import {
   computeDirectoryConduits,
@@ -156,7 +156,8 @@ export function drawConnections(context: ConnectionsContext): number {
         reading: null as PictureReading | null,
         lookup: null as ((anchor: HTMLElement | null) => AnchorMeasurement | null) | null,
         columnBounds: null as ColumnBoundsEntry[] | null,
-        lanes: null as Map<string, { top: number; slots: number[] }> | null,
+        allColumnBounds: null as ColumnBoundsEntry[] | null,
+        lanes: null as Map<string, { top: number; slots: number[]; presence: number }> | null,
         conduitBoxes: null as Array<[string, AnchorMeasurement]> | null,
         conduitPins: null as Map<string, MeasuredEntityPins> | null,
         conduitLabels: null as AnchorMeasurement[] | null,
@@ -168,21 +169,42 @@ export function drawConnections(context: ConnectionsContext): number {
     const reading = pictureReading(runtime, effectiveReads(state), containerRect);
     const { measure, lookup } = createAnchorMeasurer(runtime.container, reading, containerRect);
 
+    const movingNow = runtime.contentRoot?.dataset.moving === "true";
     let columnBounds: ColumnBoundsEntry[] | null = null;
-    let lanes: Map<string, { top: number; slots: number[] }> | null = null;
+    let allColumnBounds: ColumnBoundsEntry[] | null = null;
+    let lanes: Map<string, { top: number; slots: number[]; presence: number }> | null = null;
     if (branches) {
       // Each column's horizontal extent, from the wrappers of its items as the renderer placed them: a card's and a
-      // closed directory's box alike, which has no pin to measure (2026-10-08).
-      columnBounds = branches.columns.map((_, column) => {
+      // closed directory's box alike, which has no pin to measure (2026-10-08). Leaving wrappers carry stale column
+      // indices while fading out and are always excluded. During a layout move, retained column bounds exclude entering
+      // wrappers so gliding cards' clearances never jump to destination x, while passage bounds include entering cards
+      // so wires whose endpoints already clear a column thread cleanly through lanes without popping on the final frame.
+      allColumnBounds = branches.columns.map((_, column) => {
         const wrappers = [...runtime.container.querySelectorAll<HTMLElement>(`.local-column[data-column="${column}"]`)]
+          .filter(element => !element.dataset.leaving)
           .flatMap(element => { const m = measure(element); return m ? [m] : []; });
-        return { left: Math.min(...wrappers.map(wrapper => wrapper.leftX)), right: Math.max(...wrappers.map(wrapper => wrapper.rightX)), wrappers };
+        return {
+          left: wrappers.length ? Math.min(...wrappers.map(wrapper => wrapper.leftX)) : Infinity,
+          right: wrappers.length ? Math.max(...wrappers.map(wrapper => wrapper.rightX)) : -Infinity,
+          wrappers
+        };
       });
-      // Each lane as the renderer placed it: its top, and where each slot rests below that top.
-      lanes = new Map<string, { top: number; slots: number[] }>();
+      columnBounds = movingNow
+        ? branches.columns.map((_, column) => {
+          const wrappers = [...runtime.container.querySelectorAll<HTMLElement>(`.local-column[data-column="${column}"]`)]
+            .filter(element => !element.dataset.leaving && !element.dataset.entering)
+            .flatMap(element => { const m = measure(element); return m ? [m] : []; });
+          return wrappers.length
+            ? { left: Math.min(...wrappers.map(wrapper => wrapper.leftX)), right: Math.max(...wrappers.map(wrapper => wrapper.rightX)), wrappers }
+            : allColumnBounds![column];
+        })
+        : allColumnBounds;
+      // Each lane as the renderer placed it: its top, slot offsets, and opacity presence (entering lanes fade in).
+      lanes = new Map<string, { top: number; slots: number[]; presence: number }>();
       runtime.container.querySelectorAll<HTMLElement>(".local-pass-through[data-lane]").forEach(element => {
+        if (element.dataset.leaving) return;
         const m = measure(element);
-        if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number) });
+        if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number), presence: m.presence });
       });
       // Pre-measure every link endpoint (and every node hub in overview) inside the single reset pass.
       for (const edge of branches.subgraph.links) {
@@ -231,7 +253,7 @@ export function drawConnections(context: ConnectionsContext): number {
       }
     }
 
-    return { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitPins, conduitLabels, structureHoverCards, structureHoverClosed };
+    return { extents, reading, lookup, columnBounds, allColumnBounds, lanes, conduitBoxes, conduitPins, conduitLabels, structureHoverCards, structureHoverClosed };
   });
 
   if (context.onLayoutExtents) {
@@ -246,7 +268,7 @@ export function drawConnections(context: ConnectionsContext): number {
   let drawn = 0, doubling = 0, conduitsDrawn = 0, hoverWiresDrawn = 0;
 
   if (measured.extents && measured.reading && measured.lookup) {
-    const { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitPins, conduitLabels, structureHoverCards, structureHoverClosed } = measured;
+    const { extents, reading, lookup, columnBounds, allColumnBounds, lanes, conduitBoxes, conduitPins, conduitLabels, structureHoverCards, structureHoverClosed } = measured;
     const shown = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
     const bounds = { ...extents.content, left: shown.left, right: shown.right };
     if (branches || conduitPlan || structureHoverPlan) {
@@ -254,7 +276,7 @@ export function drawConnections(context: ConnectionsContext): number {
       placeOverlay(layer, bounds);
     }
     if (branches && columnBounds && lanes) {
-      const result = drawBranchWires(context, layer, seen, pathPairs, branches, bounds, columnBounds, lanes, lookup, isOverview);
+      const result = drawBranchWires(context, layer, seen, pathPairs, branches, bounds, columnBounds, allColumnBounds ?? columnBounds, lanes, lookup, isOverview);
       drawn = result.drawn;
       doubling = result.doubling;
     }
@@ -323,7 +345,8 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
         boxes: [] as Array<[string, AnchorMeasurement]>,
         pins: null as Map<string, MeasuredEntityPins> | null,
         columnBounds: null as ColumnBoundsEntry[] | null,
-        lanes: null as Map<string, { top: number; slots: number[] }> | null,
+        allColumnBounds: null as ColumnBoundsEntry[] | null,
+        lanes: null as Map<string, { top: number; slots: number[]; presence: number }> | null,
         labels: [] as AnchorMeasurement[]
       };
     }
@@ -340,17 +363,19 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
     });
     const pins = measureConduitPins(context, conduitPlan, measure);
     let columnBounds: ColumnBoundsEntry[] | null = null;
-    let lanes: Map<string, { top: number; slots: number[] }> | null = null;
+    let lanes: Map<string, { top: number; slots: number[]; presence: number }> | null = null;
     if (branches) {
       columnBounds = branches.columns.map((_, column) => {
         const wrappers = [...runtime.container.querySelectorAll<HTMLElement>(`.local-column[data-column="${column}"]`)]
+          .filter(element => !element.dataset.leaving)
           .flatMap(element => { const m = measure(element); return m ? [m] : []; });
         return { left: Math.min(...wrappers.map(wrapper => wrapper.leftX)), right: Math.max(...wrappers.map(wrapper => wrapper.rightX)), wrappers };
       });
-      lanes = new Map<string, { top: number; slots: number[] }>();
+      lanes = new Map<string, { top: number; slots: number[]; presence: number }>();
       runtime.container.querySelectorAll<HTMLElement>(".local-pass-through[data-lane]").forEach(element => {
+        if (element.dataset.leaving) return;
         const m = measure(element);
-        if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number) });
+        if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number), presence: m.presence });
       });
     }
     const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")]
@@ -648,26 +673,31 @@ function drawWire(
  * after the band has its route, so that they take its colour at their point, its opacity and its fading.
  */
 function attendWire(layer: WireLayer, seen: Set<string>, wireKey: string, ends: { providerId: string; consumerId?: string; from: Point; to: Point },
-  answer: WireAnswer | null, marks: DirectionMarks, svgNamespace: string, bandClass?: string): void {
+  answer: WireAnswer | null, marks: DirectionMarks, svgNamespace: string, bandClass?: string, moving = false): void {
   const wire = layer.elements.get(wireKey) as SVGPathElement | undefined;
   if (!wire) return;
   if (answer) {
-    const band = elementFor(layer, seen, JSON.stringify([wireKey, "band"]), () => {
-      const made = document.createElementNS(svgNamespace, "path") as SVGPathElement;
-      made.classList.add("wire-band");
-      if (bandClass) made.classList.add(bandClass);
-      made.setAttribute("tabindex", "-1");
-      made.setAttribute("role", "img");
-      return made;
-    });
-    const d = wire.getAttribute("d") ?? "";
-    if (band.getAttribute("d") !== d) band.setAttribute("d", d);
-    band.style.setProperty("--wire-width", wire.style.strokeWidth || "2.2px");
-    band.dataset.targetId = ends.providerId;
-    if (ends.consumerId) band.dataset.sourceId = ends.consumerId;
-    band.dataset.fromY = String(Math.round(ends.from.y));
-    band.dataset.toY = String(Math.round(ends.to.y));
-    setAnswer(band, answer);
+    const bandKey = JSON.stringify([wireKey, "band"]);
+    if (moving) {
+      if (layer.elements.has(bandKey)) seen.add(bandKey);
+    } else {
+      const band = elementFor(layer, seen, bandKey, () => {
+        const made = document.createElementNS(svgNamespace, "path") as SVGPathElement;
+        made.classList.add("wire-band");
+        if (bandClass) made.classList.add(bandClass);
+        made.setAttribute("tabindex", "-1");
+        made.setAttribute("role", "img");
+        return made;
+      });
+      const d = wire.getAttribute("d") ?? "";
+      if (band.getAttribute("d") !== d) band.setAttribute("d", d);
+      band.style.setProperty("--wire-width", wire.style.strokeWidth || "2.2px");
+      band.dataset.targetId = ends.providerId;
+      if (ends.consumerId) band.dataset.sourceId = ends.consumerId;
+      band.dataset.fromY = String(Math.round(ends.from.y));
+      band.dataset.toY = String(Math.round(ends.to.y));
+      setAnswer(band, answer);
+    }
   }
   if (marks !== "none") markWire(wire, marks);
 }
@@ -814,7 +844,8 @@ function drawBranchWires(
   branches: BranchGraph,
   bounds: { left: number; top: number; right: number; bottom: number; width: number; height: number },
   columnBounds: readonly ColumnBoundsEntry[],
-  lanes: ReadonlyMap<string, { top: number; slots: number[] }>,
+  passageColumnBounds: readonly ColumnBoundsEntry[],
+  lanes: ReadonlyMap<string, { top: number; slots: number[]; presence: number }>,
   measure: (anchor: HTMLElement | null) => AnchorMeasurement | null,
   isOverview: boolean
 ): { drawn: number; doubling: number } {
@@ -838,6 +869,9 @@ function drawBranchWires(
     for (const anchor of [providerAnchor!, consumerAnchor!]) if (anchor.classList.contains("hub")) hubsEnding.add(anchor);
     return { provider, consumer };
   };
+  // While cards tween from an old arrangement (such as 2D Structure's folder grid) into a new Flow pose (`data-moving="true"`),
+  // forward wires temporarily cross mid-flight; never paint them amber (`.doubling`) or count them as backward until the move settles (2026-12-05).
+  const moving = runtime.contentRoot?.dataset.moving === "true";
   // Where a wire leaves its offering column and enters its using column: their extents widened by the lane margin, as
   // a passage is, so that a pin standing short of its column's edge, in a narrower band's card, runs straight to the
   // gutter before its curve dives (2026-11-07).
@@ -846,34 +880,59 @@ function drawBranchWires(
     arriving: columnBounds[b].left - bounds.left - LANE_MARGIN
   });
   // A wire that skips columns threads the lanes the order reserved for one of its member references, by that
-  // reference's key; null when a passage is missing, and the wire is drawn as the native curve.
-  const threadFor = (key: string, a: number, b: number, from: Point, to: Point): { d: string; pieces: RoutePiece[]; slots: string[] } | null => {
+  // reference's key; null when a passage is missing (or misaligned during an active move), and the wire falls back cleanly.
+  const threadFor = (key: string, a: number, b: number, from: Point, to: Point): { d: string; pieces: RoutePiece[]; slots: string[]; lanePresence: number } | null => {
     if (b <= a + 1) return null;
     const passages: Passage[] = [];
     const slots: string[] = [];
+    let lanePresence = 1;
     for (let column = a + 1; column < b; column++) {
       const passage = branches.order.passages.get(`${key}\0${column}`);
       const lane = passage ? lanes.get(passage.lane) : undefined;
       const slot = passage && lane ? lane.slots[passage.index] : undefined;
-      if (!passage || !lane || slot === undefined) return null;
+      const colBox = passageColumnBounds[column];
+      if (!passage || !lane || slot === undefined || !Number.isFinite(colBox.left) || !Number.isFinite(colBox.right)) return null;
       passages.push({
-        left: columnBounds[column].left - bounds.left - LANE_MARGIN,
-        right: columnBounds[column].right - bounds.left + LANE_MARGIN,
+        left: colBox.left - bounds.left - LANE_MARGIN,
+        right: colBox.right - bounds.left + LANE_MARGIN,
         y: lane.top - bounds.top + slot
       });
       slots.push(`${passage.lane}\0${passage.index}`);
+      lanePresence = Math.min(lanePresence, lane.presence);
     }
-    return { ...threadedRoute(from, to, passages, state.tuning.bezier, clearance(a, b)), slots };
+    const clear = clearance(a, b);
+    if (moving) {
+      // Wait until entering pass-through lanes have faded visibly into the scene before bending retained wires
+      // around entering columns, and test actual pin positions so wires never bend through invisible space or backtrack.
+      if (lanePresence < 0.45) return null;
+      const clearAligned = canThreadDuringMove(from, to, passages, clear);
+      const pinAligned = clearAligned || canThreadDuringMove(from, to, passages);
+      if (!pinAligned) return null;
+      const routed = threadedRoute(from, to, passages, state.tuning.bezier, clearAligned ? clear : undefined);
+      if (routeBacktracks(routed.pieces, state.tuning.bezier)) return null;
+      return { ...routed, slots, lanePresence };
+    }
+    return { ...threadedRoute(from, to, passages, state.tuning.bezier, clear), slots, lanePresence };
   };
   // A forward wire's route: through its lanes, or the one curve across the gutter; leaving and entering its columns straight either way.
-  const routeFor = (key: string, a: number, b: number, from: Point, to: Point): { d: string; pieces: RoutePiece[]; slots: string[] } =>
-    threadFor(key, a, b, from, to) ?? { ...threadedRoute(from, to, [], state.tuning.bezier, clearance(a, b)), slots: [] };
+  // During a layout move, fall back to a direct pin-to-pin curve whenever column clearances are unaligned so wires never
+  // shoot horizontally into destination coordinates or backtrack across gliding card faces.
+  const routeFor = (key: string, a: number, b: number, from: Point, to: Point): { d: string; pieces: RoutePiece[]; slots: string[]; lanePresence?: number } => {
+    const threaded = threadFor(key, a, b, from, to);
+    if (threaded) return threaded;
+    const clear = clearance(a, b);
+    if (moving) {
+      if (canThreadDuringMove(from, to, [], clear)) {
+        const direct = threadedRoute(from, to, [], state.tuning.bezier, clear);
+        if (!routeBacktracks(direct.pieces, state.tuning.bezier)) return { ...direct, slots: [] };
+      }
+      return { d: `M ${from.x} ${from.y} ${curveTo(from, to, state.tuning.bezier)}`, pieces: [], slots: [] };
+    }
+    return { ...threadedRoute(from, to, [], state.tuning.bezier, clear), slots: [] };
+  };
   const names = new Map(branches.subgraph.nodes.map(node => [node.id, node.name] as const));
   const nameOf = (nodeId: string): string => names.get(nodeId) ?? nodeId;
   const marks = state.tuning.localMap.directionMarks ?? "none";
-  // While cards tween from an old arrangement (such as 2D Structure's folder grid) into a new Flow pose (`data-moving="true"`),
-  // forward wires temporarily cross mid-flight; never paint them amber (`.doubling`) or count them as backward until the move settles (2026-12-05).
-  const moving = runtime.contentRoot?.dataset.moving === "true";
   // The pairs' lines stand for the length of the move back in from files only (2026-11-13), as at the overview.
   if (isOverview) {
     const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, marks, pathPairs, moving);
@@ -920,15 +979,17 @@ function drawBranchWires(
     const gradientId = drawWire(layer, seen, from, to, "outbound", edge, context.svgNamespace, state.tuning.bezier, routed.d, line ? "gathered" : undefined, presence, doubles, onActivePath);
     if (line) dressLine(edge, "gathered");
     attendWire(layer, seen, JSON.stringify([key, line ? "gathered" : "wire"]), { providerId: edge.targetId, consumerId: edge.sourceId, from, to },
-      { words: wireWords([edge], nameOf), carries: [edge] }, marks, context.svgNamespace);
+      { words: wireWords([edge], nameOf), carries: [edge] }, marks, context.svgNamespace, undefined, moving);
     if (line) return;
     // The first wire drawn through a slot lends its run and its gradient to the bundle's shared run there.
+    // Scale bundle-run opacity by the lane's own presence so entering lanes fade in smoothly rather than flashing early.
+    const runPresence = presence * (routed.lanePresence ?? 1);
     routed.slots.forEach((slot, i) => {
       const existing = runs.get(slot);
-      if (existing) { existing.presence = Math.max(existing.presence, presence); return; }
+      if (existing) { existing.presence = Math.max(existing.presence, runPresence); return; }
       const passage = branches.order.passages.get(`${key}\0${a + 1 + i}`)!;
       const edges = branches.order.lanes.get(passage.lane)?.bundles[passage.index]?.edges ?? [key];
-      runs.set(slot, { curve: routed.pieces[2 * i], lane: routed.pieces[2 * i + 1], gradient: gradientId, members: edges.length, presence, edges });
+      runs.set(slot, { curve: routed.pieces[2 * i], lane: routed.pieces[2 * i + 1], gradient: gradientId, members: edges.length, presence: runPresence, edges });
     });
   });
   // A bundle's shared run answers for all its wires, the offering and who uses it, since along it they lie on one
@@ -940,7 +1001,7 @@ function drawBranchWires(
     const members = byKey ? run.edges.flatMap(member => byKey.get(member) ?? []) : [];
     if (members.length) {
       attendWire(layer, seen, JSON.stringify([key, "bundle"]), { providerId: members[0].targetId, from: run.curve.from, to: run.lane.to },
-        { words: runWords(members, nameOf), carries: members }, "none", context.svgNamespace, "run-band");
+        { words: runWords(members, nameOf), carries: members }, "none", context.svgNamespace, "run-band", moving);
     }
   }
   markHubs(runtime.container, hubsEnding);
@@ -1028,7 +1089,7 @@ function drawOverviewWires(
     dressGathered(path, gatheredCount(wire), description, wire.back);
     if (!wire.back) {
       attendWire(layer, seen, JSON.stringify([edgeKey(gathered), "gathered"]), { providerId: wire.providerId, consumerId: wire.consumerId, from, to },
-        { words: wireWords(wire.members, nameOf), carries: wire.members }, marks, svgNamespace);
+        { words: wireWords(wire.members, nameOf), carries: wire.members }, marks, svgNamespace, undefined, moving);
     }
   }
   // A pinned symbol's own wires, drawn after the gathered ones and so above them: with files only too (2026-11-15),
@@ -1056,7 +1117,7 @@ function drawOverviewWires(
     const onActivePath = pathPairs !== null && pathPairs.has(`${edge.sourceId}\0${edge.targetId}`);
     drawWire(layer, seen, from, to, "outbound", edge, svgNamespace, state.tuning.bezier, routeFor(edgeKey(edge), a, b, from, to).d, "own", presence, false, onActivePath);
     attendWire(layer, seen, JSON.stringify([edgeKey(edge), "own"]), { providerId: edge.targetId, consumerId: edge.sourceId, from, to },
-      { words: wireWords([edge], nameOf), carries: [edge] }, marks, svgNamespace);
+      { words: wireWords([edge], nameOf), carries: [edge] }, marks, svgNamespace, undefined, moving);
   }
   return { drawn, doubling };
 }
@@ -1576,10 +1637,11 @@ function writeDirectoryConduits(
   labels: readonly AnchorMeasurement[],
   measuredPins: ReadonlyMap<string, MeasuredEntityPins> | null = null,
   columnBounds: readonly ColumnBoundsEntry[] | null = null,
-  lanes: ReadonlyMap<string, { top: number; slots: number[] }> | null = null
+  lanes: ReadonlyMap<string, { top: number; slots: number[]; presence: number }> | null = null
 ): number {
   const { state, svgNamespace, branches, runtime } = context;
   const { nodesById, shown, litKeys } = plan;
+  const moving = runtime.contentRoot?.dataset.moving === "true";
 
   const shownPairKeys = new Set(shown.map(c => `${c.fromKind}:${c.fromId}->${c.toKind}:${c.toId}`));
   const labelOf = (kind: ConduitEndpointKind, id: string): string => {
@@ -1606,30 +1668,31 @@ function writeDirectoryConduits(
     ? new Map(branches.columns.flatMap((nodes, column) => nodes.map(node => [node.id, column] as const)))
     : null;
 
-  const passagesFor = (key: string, fromId: string, toId: string): { passages: Passage[]; clearance: Clearance } | null => {
+  const passagesFor = (key: string, fromId: string, toId: string, fromPt: Point, toPt: Point): { passages: Passage[]; clearance: Clearance } | null => {
     if (!branches || !columnOf || !columnBounds || !lanes) return null;
     const a = columnOf.get(fromId);
     const b = columnOf.get(toId);
     if (a === undefined || b === undefined || b <= a + 1) return null;
     const passages: Passage[] = [];
+    let lanePresence = 1;
     for (let col = a + 1; col < b; col++) {
       const passage = branches.order.passages.get(`${key}\0${col}`);
       const lane = passage ? lanes.get(passage.lane) : undefined;
       const slot = passage && lane ? lane.slots[passage.index] : undefined;
-      if (!passage || !lane || slot === undefined) return null;
+      if (!passage || !lane || slot === undefined || !Number.isFinite(columnBounds[col].left) || !Number.isFinite(columnBounds[col].right)) return null;
       passages.push({
         left: columnBounds[col].left - bounds.left - LANE_MARGIN,
         right: columnBounds[col].right - bounds.left + LANE_MARGIN,
         y: lane.top - bounds.top + slot
       });
+      lanePresence = Math.min(lanePresence, lane.presence);
     }
-    return {
-      passages,
-      clearance: {
-        leaving: columnBounds[a].right - bounds.left + LANE_MARGIN,
-        arriving: columnBounds[b].left - bounds.left - LANE_MARGIN
-      }
+    const clear: Clearance = {
+      leaving: columnBounds[a].right - bounds.left + LANE_MARGIN,
+      arriving: columnBounds[b].left - bounds.left - LANE_MARGIN
     };
+    if (moving && (lanePresence < 0.45 || !canThreadDuringMove(fromPt, toPt, passages, clear))) return null;
+    return { passages, clearance: clear };
   };
 
   const pinCenterOf = (entityKey: string, side: "inbound" | "outbound"): { point: Point; el?: HTMLElement } | null => {
@@ -1662,7 +1725,9 @@ function writeDirectoryConduits(
     const fromPinInfo = pinCenterOf(fromEntityKey, "outbound");
     const toPinInfo = pinCenterOf(toEntityKey, "inbound");
     const key = conduitKey(conduit);
-    const laneData = passagesFor(key, conduit.fromId, conduit.toId);
+    const fromAnchorPt = fromPinInfo?.point ?? { x: fromInfo.rect.right, y: (fromInfo.rect.top + fromInfo.rect.bottom) / 2 };
+    const toAnchorPt = toPinInfo?.point ?? { x: toInfo.rect.left, y: (toInfo.rect.top + toInfo.rect.bottom) / 2 };
+    const laneData = passagesFor(key, conduit.fromId, conduit.toId, fromAnchorPt, toAnchorPt);
     const reverseKey = `${conduit.toKind}:${conduit.toId}->${conduit.fromKind}:${conduit.fromId}`;
     const routed = conduitRoute(fromInfo.rect, toInfo.rect, state.tuning.bezier, {
       bidirectional: shownPairKeys.has(reverseKey),

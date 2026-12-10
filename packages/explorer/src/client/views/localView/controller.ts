@@ -27,7 +27,7 @@ import {
 import { easeInOutCubic } from "./branch-motion";
 import { createStage, dropStage, filesPictureOf, refreshReadingGeometry, refreshReadingPresentation, renderBranches, syncHandleParents, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
-import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, FILES_FLOOR_RATIO, framingTravel, keepFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
+import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
@@ -65,7 +65,7 @@ import {
 } from "./layout-measure";
 import { runMirrorMotion, type MirrorMotion } from "./mirror-motion";
 import { clampMirrorX, mirrorAxis, reflectedSpan } from "./mirror-turn";
-import { fitChoice, heldIndex, OVERVIEW_FILES_ATTRIBUTE, overviewFilesShown, rowsFrame, type PictureSize } from "./overview-files";
+import { fitChoice, heldIndex, OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_NEAREST, overviewFilesShown, rowsFrame, type PictureSize } from "./overview-files";
 import {
   zoomByFactor as zoomByFactorFn,
   zoomAtPoint as zoomAtPointFn,
@@ -176,6 +176,10 @@ export class LocalViewController implements LocalViewApi {
   private portalSource: "none" | "path" | "hover" = "none";
   /** Whether the camera moves to Fit's frame, which already holds the picture with its rows: files only then holds nothing. */
   private fitFraming = false;
+  /** Whether a multi-pin link arrival crossed into compact overview-files and owes one reframe onto the compact pinned union. */
+  private multiPinReframePending = false;
+  /** Cached count of nodes sharing each case-insensitive bare filename across the graph, for test badge disambiguation. */
+  private bareNameCountsCache: Map<string, number> | null = null;
   /** Where the pointer last stood over the map, in the page's pixels; null once it has left. */
   private pointerAt: { x: number; y: number } | null = null;
   private lastPointerType = "mouse";
@@ -223,6 +227,7 @@ export class LocalViewController implements LocalViewApi {
       symbolOrder: this.options.state.tuning.localMap.symbolOrder,
       testBacking: this.moment ? [] : this.options.testCoverage.get(node.id) ?? [],
       docBacking: this.moment ? [] : this.options.docCoverage?.get(node.id) ?? [],
+      hasBareNameCollision: name => this.hasBareNameCollision(name),
       isPinned: symbol => this.isPinned(node.id, symbol),
       isDirectlyPinned: symbol => this.pins.entries.some(pin => pin.nodeId === node.id && pin.symbol === symbol)
     }),
@@ -575,6 +580,7 @@ export class LocalViewController implements LocalViewApi {
 
   private readonly handleWheel = (event: WheelEvent): void => {
     this.fitFraming = false;
+    this.multiPinReframePending = false;
     this.setFollowing(false);
     this.readingCalibrationPending = false;
     this.readingFrameTarget = null;
@@ -635,7 +641,8 @@ export class LocalViewController implements LocalViewApi {
       overlay: this.overlay,
       scale: () => this.mapTransform.k,
       enabled: () => this.isShown(),
-      dragging: () => this.runtime.isDragging || this.pinch !== null
+      dragging: () => this.runtime.isDragging || this.pinch !== null,
+      moving: () => this.cameraMoving || this.isArrivalEasing() || !!this.stage?.move || !!this.mirrorMotion
     });
     this.viewport.style.cursor = "grab";
     this.bindItemEvents();
@@ -1613,6 +1620,22 @@ export class LocalViewController implements LocalViewApi {
   settleArrival(): void {
     this.moveFramePlace = null;
     if (this.stage?.move || !this.isShown()) return;
+    if (this.multiPinReframePending) {
+      this.multiPinReframePending = false;
+      const distinctPinned = new Set(this.pins.entries.map(entry => entry.nodeId));
+      const pinnedBounds = distinctPinned.size > 1 ? this.measurePinnedCardsBounds(distinctPinned) : null;
+      if (pinnedBounds) {
+        const frame = this.frameRect();
+        const ceiling = this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE)
+          ? this.readingReferenceScale * OVERVIEW_NEAREST
+          : this.readingReferenceScale;
+        const next = multiPinArrivalFrame(pinnedBounds, frame, ceiling);
+        this.animateCamera(next);
+        this.mapInitialTransform = { ...next };
+      }
+      this.sayCut();
+      return;
+    }
     if (this.focusRequest) {
       const element = this.container.querySelector<HTMLElement>(this.focusRequest);
       this.focusRequest = null;
@@ -2033,6 +2056,7 @@ export class LocalViewController implements LocalViewApi {
     this.endArrivalByHand();
     this.setFollowing(false);
     this.fitFraming = false;
+    this.multiPinReframePending = false;
     this.readingCalibrationPending = false;
     this.readingFrameTarget = null;
     this.focusRequest = null;
@@ -2044,6 +2068,7 @@ export class LocalViewController implements LocalViewApi {
     this.endArrivalByHand();
     this.setFollowing(false);
     this.fitFraming = false;
+    this.multiPinReframePending = false;
     this.readingCalibrationPending = false;
     this.readingFrameTarget = null;
     this.focusRequest = null;
@@ -2611,6 +2636,7 @@ export class LocalViewController implements LocalViewApi {
       if (moving) this.container.dataset.camera = "moving";
       else delete this.container.dataset.camera;
       this.container.parentElement?.classList.toggle("camera-moving", moving);
+      if (moving) this.wireAnswers.follow();
       // At rest again: the wires' bands take the width the new scale asks (answerWires).
       if (!moving) {
         // Two frames on, not now: the frame the camera stops in is the frame an arrival changes its look in, and the
@@ -2825,6 +2851,7 @@ export class LocalViewController implements LocalViewApi {
     if (this.fitFraming && this.runtime.mapAnimationTarget) {
       delete container.dataset.overviewHeld;
       refreshReadingGeometry(this, stage, change, false, { held: null, moveMs: this.overviewMoveMs(), keepWidths: true });
+      if (this.multiPinReframePending && !stage.move) this.settleArrival();
       return;
     }
     const wrappers = [...stage.wrappers];
@@ -3152,6 +3179,25 @@ export class LocalViewController implements LocalViewApi {
     if (lever === "reading") return reading;
     // Return to Reading Size keeps its meaning under every Arrival: the subject at reading size, the person's to move.
     if (asked) { this.arrivedSubject = null; return reading; }
+    // When arriving on a link with multiple pinned files (and no explicit single-symbol focus or unpinned subject
+    // override), frame the union of all pinned cards cleanly instead of zooming onto one pin and clipping the rest.
+    const distinctPinned = new Set(this.pins.entries.map(entry => entry.nodeId));
+    const subjectInPins = !this.subject || distinctPinned.has(this.subject.id);
+    if (distinctPinned.size > 1 && subjectInPins && !this.lastInteractedSymbol) {
+      const pinnedBounds = this.measurePinnedCardsBounds(distinctPinned);
+      if (pinnedBounds) {
+        this.cancelArrival();
+        this.arrivedSubject = subject;
+        this.readingFrameTarget = null;
+        const alreadyOverviewFiles = this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
+        const ceiling = alreadyOverviewFiles ? reading.k * OVERVIEW_NEAREST : reading.k;
+        const framed = multiPinArrivalFrame(pinnedBounds, frame, ceiling);
+        const entersOverview = zoomLook(framed.k / reading.k, this.look) === "overview";
+        this.fitFraming = entersOverview;
+        this.multiPinReframePending = entersOverview && !alreadyOverviewFiles && !!this.stage;
+        return framed;
+      }
+    }
     if (lever === "neighbours" || prefersReducedMotion() || this.arrivedSubject === subject) {
       this.cancelArrival();
       this.arrivedSubject = subject;
@@ -3602,12 +3648,37 @@ export class LocalViewController implements LocalViewApi {
     if (press?.card.hasPointerCapture(press.pointerId)) press.card.releasePointerCapture(press.pointerId);
   }
 
+  /** Union bounding box of every rendered card in `nodeIds`, in unscaled container coordinates. */
+  private measurePinnedCardsBounds(nodeIds: ReadonlySet<string>): Bounds | null {
+    const cards: HTMLElement[] = [];
+    for (const id of nodeIds) {
+      const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(id)}"]`);
+      if (card) cards.push(card);
+    }
+    if (cards.length < 2) return null;
+    return withTransformReset(this.container, origin => measureElementsBounds(cards, origin));
+  }
+
+  /** Whether more than one node in the current graph shares `name` (case-insensitive bare filename). */
+  private hasBareNameCollision(name: string): boolean {
+    if (!this.bareNameCountsCache) {
+      const counts = new Map<string, number>();
+      for (const node of this.options.nodesById.values()) {
+        const key = node.name.toLowerCase();
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      this.bareNameCountsCache = counts;
+    }
+    return (this.bareNameCountsCache.get(name.toLowerCase()) ?? 0) > 1;
+  }
+
   /** A movement, rather than a tap on readable prose, takes ownership of the camera. */
   private beginCameraGesture(): void {
     this.endArrivalByHand();
     if (this.portalSource === "none") this.exitPortals.clear();
     this.stepNewcomer = null;
     this.fitFraming = false;
+    this.multiPinReframePending = false;
     this.directoryArrivalPending = false;
     this.focusRequest = null;
     this.readingCalibrationPending = false;

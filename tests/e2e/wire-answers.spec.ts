@@ -768,3 +768,50 @@ test.describe("Direction Marks", () => {
     });
   }
 });
+
+test("Wire Answers stays silent during arrival camera easing and opens cleanly once resting on a still wire", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: PERSISTED_UI_KEY,
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, arrivalRest: 0.4 } } })
+  });
+  const page = await context.newPage();
+  await page.goto(`/?view=local&node=${encodeURIComponent("packages/explorer/src/client/pathfind.ts")}`);
+  await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
+  // Wait until the initial settle finishes and arrival enters its reading rest before picking a wire on screen.
+  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>("#map-container")?.dataset.arrival ?? null), { timeout: 10_000, intervals: [20] }).toBe("resting");
+  // Hold the pointer over a wire as the arrival eases out from reading scale to connections look.
+  const wireBefore = await bandPoint(page);
+  expect(wireBefore, "a wire in view before arrival eases").not.toBeNull();
+  await page.mouse.move(wireBefore!.x, wireBefore!.y);
+  let sawEasing = false;
+  let tooltipDuringMotion = false;
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    const sample = await page.evaluate(() => {
+      const map = document.querySelector<HTMLElement>("#map-container");
+      const panel = document.querySelector<HTMLElement>(".wire-answer");
+      return {
+        arrival: map?.dataset.arrival ?? null,
+        camera: map?.dataset.camera ?? null,
+        shown: !!panel && !panel.hidden
+      };
+    });
+    if (sample.arrival === "easing") sawEasing = true;
+    if ((sample.camera === "moving" || sample.arrival === "easing") && sample.shown) tooltipDuringMotion = true;
+    if (sawEasing && !sample.arrival && !sample.camera) break;
+    await page.waitForTimeout(40);
+  }
+  expect(sawEasing, "observed arrival easing phase").toBe(true);
+  expect(tooltipDuringMotion, "no Wire Answers tooltip spawns while the camera is easing").toBe(false);
+  expect(await answer(page), "no stuck tooltip right as arrival finishes").toBeNull();
+  // Once still, moving onto a wire and resting spawns Wire Answers normally.
+  await still(page);
+  const wireAfter = await bandPoint(page);
+  expect(wireAfter, "a wire in view after arrival settles").not.toBeNull();
+  await page.mouse.move(wireAfter!.x, wireAfter!.y, { steps: 3 });
+  await page.waitForTimeout(REST_DWELL + 150);
+  expect(await answer(page), "tooltip opens after resting on a still wire").not.toBeNull();
+  await context.close();
+});
