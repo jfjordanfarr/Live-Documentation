@@ -5,7 +5,7 @@
  * what they return.
  */
 
-import { depthOf, facing, project, ring, type Box, type Camera, type Pivot, type Point2, type Point3 } from "./projection";
+import { depthOf, facing, pointInPolygon, project, ring, type Box, type Camera, type Pivot, type Point2, type Point3 } from "./projection";
 
 /** One board unit, the unit of a board's Layout lines, in board pixels. */
 export const UNIT = 60;
@@ -253,6 +253,45 @@ export function silhouette(camera: Camera, pivot: Pivot, placed: Placed, count =
     }
   }
   return convexHull(points);
+}
+
+/**
+ * A piece's interactive hit silhouette on the picture plane: the convex hull of its floating solid together with its
+ * ground footprint and shadow on the board plane (`z = 0`), so clicking the lower footprint, strands gap, or shadow of
+ * a piece selects that piece rather than falling through to an enclosing region.
+ */
+export function pieceFootprintSilhouette(camera: Camera, pivot: Pivot, placed: Placed, count = 24): Point2[] {
+  const points: Point2[] = [];
+  const pushFootprint = (dx: number, dy: number, z: number): void => {
+    if (placed.form === "tank") {
+      for (const p of ring(placed.cx + dx, placed.cy + dy, placed.r, z, count)) {
+        points.push(project(camera, pivot, p[0], p[1], p[2]));
+      }
+    } else {
+      for (const [x, y] of corners({ x: placed.x + dx, y: placed.y + dy, w: placed.w, d: placed.d })) {
+        points.push(project(camera, pivot, x, y, z));
+      }
+    }
+  };
+  pushFootprint(0, 0, 0);
+  pushFootprint(6, 6, 0);
+  pushFootprint(0, 0, placed.z0);
+  pushFootprint(0, 0, placed.z0 + placed.h);
+  return convexHull(points);
+}
+
+/**
+ * The nearest piece whose projected solid-and-footprint silhouette contains `point` (in picture-plane coordinates), or
+ * `null` when no piece occupies it. Checks pieces nearest-first so foreground pieces win over background ones.
+ */
+export function hitPieceFootprint(camera: Camera, pivot: Pivot, pieces: readonly Placed[], point: Point2): string | null {
+  const nearestFirst = drawOrder(camera, pivot, [...pieces]).reverse();
+  for (const placed of nearestFirst) {
+    if (pointInPolygon(pieceFootprintSilhouette(camera, pivot, placed), point)) {
+      return placed.name;
+    }
+  }
+  return null;
 }
 
 /**

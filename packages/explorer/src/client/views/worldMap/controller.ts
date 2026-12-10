@@ -25,6 +25,7 @@ import {
   corners,
   coveredArea,
   drawOrder,
+  hitPieceFootprint,
   inRect,
   labelAnchor,
   labelMoves,
@@ -138,6 +139,13 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
 /** What the pointer is on. */
 export type Hover = WorldFocus;
 
+/** Portable World Map state carried in shared `?s=` links. */
+export interface WorldMapUrlState {
+  pinned?: Hover | null;
+  under?: boolean;
+  layout?: WorldLayout;
+}
+
 /** What the controller is given: where to draw, the board and its join, the graph, and the doors out of the view. */
 export interface WorldMapOptions {
   root: HTMLElement;
@@ -169,6 +177,10 @@ export interface WorldMapOptions {
   onOpenWire?: (wire: { from: string; to: string; files: string[] }) => void;
   /** Told which thing with a folder is pinned on the board, and that none is, as the pin changes. */
   onPinnedThing?: (thing: { name: string; folder: string } | null) => void;
+  /** Initial World Map state restored from a shared `?s=` link without overwriting viewer localStorage. */
+  initialState?: WorldMapUrlState;
+  /** Notified whenever user interaction changes the World Map's shareable state (pinned target, Built on, or layout). */
+  onStateChange?: (state: { pinned: Hover | null; under: boolean; layout: WorldLayout }) => void;
 }
 
 /**
@@ -258,6 +270,8 @@ export class WorldMapController {
   private readonly carriesQuestion: () => boolean;
   private readonly onOpenWire?: WorldMapOptions["onOpenWire"];
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
+  private readonly onStateChange?: WorldMapOptions["onStateChange"];
+  private pendingInitialPin: Hover | null = null;
 
   private readonly world: HTMLElement;
   private readonly svg: SVGSVGElement;
@@ -267,6 +281,9 @@ export class WorldMapController {
   private readonly hud: HTMLElement;
   private readonly crumbs: HTMLElement;
   private readonly tools: HTMLElement;
+  /** Accessible visible tooltip for toolbar and help icon controls on hover or keyboard focus. */
+  private readonly tooltip: HTMLElement;
+  private tooltipTarget: HTMLButtonElement | null = null;
   /** One keyboard stop per piece, in the board's own order, kept across draws so that focus survives a turn. */
   private readonly focusTargets = new Map<string, SVGGElement>();
   /** The piece the keyboard is on, whose peek stands beside it as a pinned panel does. */
@@ -316,6 +333,7 @@ export class WorldMapController {
   private tour: { on: boolean; at: number; start?: { camera: Camera; screen: Screen; under: boolean } } = { on: false, at: 0 };
   /** What the last press landed on; a click and a double-click are retargeted to the surface by the pointer capture. */
   private lastPressed: Element | null = null;
+  private lastPressedPoint: Point2 | null = null;
   /** What the next frame must bring up to date for the pointer: the whole drawing, or the pan and zoom alone; and that frame. */
   private pending: "draw" | "camera" | null = null;
   private frame = 0;
@@ -334,6 +352,8 @@ export class WorldMapController {
     this.carriesQuestion = options.carriesQuestion ?? (() => false);
     this.onOpenWire = options.onOpenWire;
     this.onPinnedThing = options.onPinnedThing;
+    this.onStateChange = options.onStateChange;
+    this.pendingInitialPin = options.initialState?.pinned ?? null;
 
     this.root.innerHTML = "";
     this.world = element("div", "world", this.root);
@@ -386,6 +406,10 @@ export class WorldMapController {
     // One World Map on the page, so one id.
     this.help.id = "world-help";
     this.helpButton.setAttribute("aria-controls", this.help.id);
+    this.tooltip = element("div", "world-tooltip", this.world);
+    this.tooltip.id = "world-toolbar-tooltip";
+    this.tooltip.setAttribute("role", "tooltip");
+    this.tooltip.hidden = true;
     this.tourBox = element("div", "world-tour", this.world);
     this.tourBox.innerHTML = `<div class="step"></div><div class="text"></div><div class="row"><button data-tour="back">back</button><button data-tour="next" class="primary">next</button><button data-tour="done">done</button></div>`;
     // Outside the walkthrough's box, which is hidden when it ends: a region that is not displayed says nothing.
@@ -398,6 +422,15 @@ export class WorldMapController {
     this.pivot = { x: this.bench.x + this.bench.w / 2, y: this.bench.y + this.bench.d / 2 };
     this.restoreTheme();
     this.restoreLayout();
+    if (options.initialState?.layout) {
+      this.layout = options.initialState.layout;
+      this.world.dataset.layout = this.layout;
+    }
+    if (options.initialState?.under === true) {
+      this.under = true;
+      this.world.classList.add("under");
+    }
+    this.syncButtons();
     // A palette chosen later draws the board again in its colours: its faces and tints are written when drawn.
     this.disposers.push(whenPaletteChanges(() => this.draw()));
     this.writeHelp();
@@ -414,6 +447,16 @@ export class WorldMapController {
     this.writeCrumbs();
     this.draw();
     this.fit();
+    if (this.pendingInitialPin) {
+      const target = this.pendingInitialPin;
+      this.pendingInitialPin = null;
+      if (this.isValidFocus(target)) {
+        this.pinned = target;
+        this.evidence.dataset.pin = "";
+        this.applyHover();
+        this.sayPinnedThing();
+      }
+    }
   }
 
     /** Removes every listener and empties the root. */
@@ -1584,6 +1627,7 @@ export class WorldMapController {
       flow.title = FLOW_WORDS;
       flow.removeAttribute("aria-description");
     }
+    this.syncTooltip();
   }
 
   private showEvidence(h: Hover | null): void {
@@ -1845,10 +1889,15 @@ export class WorldMapController {
           return `<span class="f">${escapeHtml(door.name)} <span class="k">· ${escapeHtml(door.kind)}, declared</span></span>`;
         }
         const symbol = resolveDoorSymbol(fileAt(this.graph.files, door.file), door.name, door.kind);
+        const doorAttrs = `data-open-served-piece="${escapeHtml(piece.name)}" data-open-served-name="${escapeHtml(door.name)}" data-open-served-kind="${escapeHtml(door.kind)}" data-open-served-file="${escapeHtml(door.file)}"`;
         const doorLink = this.onOpenDoor
-          ? `<a href="#" class="door" data-open-served-piece="${escapeHtml(piece.name)}" data-open-served-name="${escapeHtml(door.name)}" data-open-served-kind="${escapeHtml(door.kind)}" data-open-served-file="${escapeHtml(door.file)}"${symbol ? ` data-open-served-symbol="${escapeHtml(symbol)}"` : ""}>${escapeHtml(door.name)}</a>`
+          ? `<a href="#" class="door" ${doorAttrs}${symbol ? ` data-open-served-symbol="${escapeHtml(symbol)}"` : ""} data-copy-file="${escapeHtml(door.file)}"${symbol ? ` data-copy-symbol="${escapeHtml(symbol)}"` : ""}>${escapeHtml(door.name)}</a>`
           : escapeHtml(door.name);
-        const symbolPart = symbol && symbol !== door.name ? ` · ${escapeHtml(symbol)}` : "";
+        const symbolPart = symbol && symbol !== door.name
+          ? ` · ${this.onOpenDoor
+            ? `<a href="#" class="door-symbol" ${doorAttrs} data-open-served-symbol-name="${escapeHtml(symbol)}" data-copy-file="${escapeHtml(door.file)}" data-copy-symbol="${escapeHtml(symbol)}">${escapeHtml(symbol)}</a>`
+            : escapeHtml(symbol)}`
+          : "";
         return `<span class="f">${doorLink} <span class="k">· ${escapeHtml(door.kind)}${symbolPart} in ${this.fileLink(door.file, inside(door.file))}</span></span>`;
       });
       const standsList = full && piece.standsOn.length ? `<div class="list">${piece.standsOn.map((item) => `<span class="f">${escapeHtml(item.label)} <span class="k">in ${this.fileLink(item.manifest, inside(item.manifest))}</span></span>`).join("")}</div>` : "";
@@ -1900,9 +1949,12 @@ export class WorldMapController {
         return { head: title(escapeHtml(door.label), "a door declared"), body: `<div class="k">a door ${this.pinLink("piece", door.piece)} promises on the board that nothing on the board uses; a thing that called it would draw a wire</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
       }
       const target = this.doorTarget(door);
+      const symbolLink = target?.symbol && full && this.onOpenDoor
+        ? `<a href="#" class="door-symbol" data-open-door-symbol="${escapeHtml(door.key)}" data-copy-file="${escapeHtml(target.file)}" data-copy-symbol="${escapeHtml(target.symbol)}">${escapeHtml(target.symbol)}</a>`
+        : target?.symbol ? escapeHtml(target.symbol) : "";
       const where = target
         ? target.symbol && target.symbol !== door.label
-          ? `<div><span class="k">symbol</span> ${escapeHtml(target.symbol)} <span class="k">in</span> ${this.fileLink(target.file)}</div>`
+          ? `<div><span class="k">symbol</span> ${symbolLink} <span class="k">in</span> ${this.fileLink(target.file)}</div>`
           : `<div class="src">in ${this.fileLink(target.file)}</div>`
         : "";
       const openLabel = target?.symbol && target.symbol !== door.label
@@ -1943,6 +1995,55 @@ export class WorldMapController {
     this.evidence.dataset.pin = "";
     this.applyHover();
     this.sayPinnedThing();
+    this.emitStateChange();
+  }
+
+  /** Current shareable World Map state for `?s=` links. */
+  urlState(): { pinned: Hover | null; under: boolean; layout: WorldLayout } {
+    return { pinned: this.pinned, under: this.under, layout: this.layout };
+  }
+
+  /**
+   * Applies World Map state restored from a shared `?s=` link or Back/Forward traversal without overwriting viewer
+   * `localStorage` preferences or triggering a fresh URL write.
+   */
+  applyUrlState(next?: WorldMapUrlState): void {
+    this.pendingInitialPin = null;
+    if (next?.layout === "structure" || next?.layout === "flow") {
+      this.layout = next.layout;
+      this.world.dataset.layout = this.layout;
+    } else {
+      this.restoreLayout();
+    }
+    const nextUnder = next?.under === true;
+    const underChanged = this.under !== nextUnder;
+    this.under = nextUnder;
+    this.world.classList.toggle("under", nextUnder);
+    this.syncButtons();
+    if (underChanged || this.doors.length === 0 || (nextUnder && this.tokens.length === 0)) {
+      this.draw();
+    }
+    const validPin = next?.pinned && this.isValidFocus(next.pinned) ? next.pinned : null;
+    this.pinned = validPin;
+    this.evidence.dataset.pin = "";
+    this.applyHover();
+    this.sayPinnedThing();
+  }
+
+  private isValidFocus(h: Hover): boolean {
+    if (h.kind === "piece") return this.model.pieces.some((piece) => piece.name === h.id);
+    if (h.kind === "region") return this.model.regions.some((region) => region.name === h.id);
+    if (h.kind === "road") return this.model.roads.some((road) => road.id === h.id);
+    if (h.kind === "crossing") return this.model.crossings.some((crossing) => crossing.id === h.id);
+    if (h.kind === "door") return this.doors.some((door) => door.key === h.id);
+    if (h.kind === "token") return this.tokens.some((token) => token.key === h.id);
+    return false;
+  }
+
+  private emitStateChange(): void {
+    if (!this.tour.on) {
+      this.onStateChange?.(this.urlState());
+    }
   }
 
   /**
@@ -1986,6 +2087,9 @@ export class WorldMapController {
     this.evidence.dataset.pin = "";
     this.applyHover();
     this.sayPinnedThing();
+    if (from !== null) {
+      this.emitStateChange();
+    }
     if (returnFocus && keyboardWasHere && from?.kind === "piece") {
       this.focusTargets.get(from.id)?.focus();
     }
@@ -2117,12 +2221,16 @@ export class WorldMapController {
       const orbit = event.button === 2 || event.button === 1 || event.shiftKey;
       const target = event.target as Element;
       this.lastPressed = target;
-      const pieceNode = orbit ? null : target.closest<SVGElement>(".w-piece");
-      const piece = pieceNode?.dataset.piece;
+      const origin: Point2 = [this.svgLeft(), this.svgTop()];
+      const sx = event.clientX - origin[0];
+      const sy = event.clientY - origin[1];
+      this.lastPressedPoint = [sx, sy];
+      const hitConnector = target.closest("[data-door], [data-road], [data-crossing], [data-token]");
+      const pieceNode = orbit || hitConnector ? null : target.closest<SVGElement>(".w-piece");
+      const piece = pieceNode?.dataset.piece ?? (orbit || hitConnector ? undefined : (this.pieceAtPoint(sx, sy) ?? undefined));
       svg.setPointerCapture(event.pointerId);
       window.clearTimeout(this.restTimer);
-      const origin: Point2 = [this.svgLeft(), this.svgTop()];
-      const [px, py] = fromScreen(this.screen, event.clientX - origin[0], event.clientY - origin[1]);
+      const [px, py] = fromScreen(this.screen, sx, sy);
       const { width, height } = this.viewport();
       this.drag = {
         x0: event.clientX,
@@ -2150,6 +2258,7 @@ export class WorldMapController {
       const origin = this.drag?.origin ?? [this.svgLeft(), this.svgTop()];
       this.lastPointer = [event.clientX - origin[0], event.clientY - origin[1]];
       if (this.drag) {
+        svg.classList.remove("hover-piece");
         const drag = this.drag;
         if (Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) > 3) {
           drag.moved = true;
@@ -2172,7 +2281,9 @@ export class WorldMapController {
         }
         return;
       }
-      this.lookAtRest(this.hoverAt(event.target as Element));
+      const underPointer = this.hoverAt(event.target as Element, this.lastPointer);
+      svg.classList.toggle("hover-piece", underPointer?.kind === "piece");
+      this.lookAtRest(underPointer);
     });
 
     on(svg, "pointerup", () => {
@@ -2196,7 +2307,7 @@ export class WorldMapController {
         // The panel waited out the turn or the pan where it stood; it takes its place again now.
         this.showEvidence(this.pinned ?? this.hover);
       } else if (drag && !drag.moved && !drag.orbit) {
-        const h = this.hoverAt(drag.target);
+        const h = this.hoverAt(drag.target, [drag.x0 - drag.origin[0], drag.y0 - drag.origin[1]]);
         if (h) {
           this.pin(h);
         } else {
@@ -2209,6 +2320,7 @@ export class WorldMapController {
       window.clearTimeout(this.restTimer);
       this.rest = NO_REST;
       this.touched = null;
+      svg.classList.remove("hover-piece");
       if (!this.drag && !this.pinned) {
         this.hover = null;
         this.applyHover();
@@ -2217,6 +2329,9 @@ export class WorldMapController {
     this.disposers.push(() => window.clearTimeout(this.restTimer));
 
     on(this.root, "wheel", (event: WheelEvent) => {
+      if (event.target instanceof Element && event.target.closest(".world-help, .world-evidence, .world-tour")) {
+        return;
+      }
       event.preventDefault();
       const sx = event.clientX - this.svgLeft();
       const sy = event.clientY - this.svgTop();
@@ -2233,7 +2348,9 @@ export class WorldMapController {
         this.enterDoor(door);
         return;
       }
-      const piece = this.lastPressed?.closest<SVGElement>(".w-piece")?.dataset.piece;
+      const hitConnector = this.lastPressed?.closest("[data-road], [data-crossing], [data-token]");
+      const piece = this.lastPressed?.closest<SVGElement>(".w-piece")?.dataset.piece
+        ?? (!hitConnector && this.lastPressedPoint ? (this.pieceAtPoint(this.lastPressedPoint[0], this.lastPressedPoint[1]) ?? undefined) : undefined);
       if (piece) {
         this.enter(piece);
       }
@@ -2250,9 +2367,13 @@ export class WorldMapController {
         return;
       }
       if (this.tour.on) {
+        this.hideTooltip();
         this.endTour();
       } else if (this.help.classList.contains("on")) {
+        this.hideTooltip();
         this.toggleHelp(false);
+      } else if (!this.tooltip.hidden) {
+        this.hideTooltip();
       } else if (this.pinned) {
         this.unpin();
       } else {
@@ -2326,6 +2447,40 @@ export class WorldMapController {
       for (const button of tools()) {
         button.tabIndex = button === at ? 0 : -1;
       }
+      if (at) {
+        this.showTooltip(at);
+      }
+    });
+    on(this.tools, "focusout", (event: FocusEvent) => {
+      const related = event.relatedTarget as Element | null;
+      if (!related || !this.tools.contains(related)) {
+        this.hideTooltip();
+      }
+    });
+    on(this.tools, "pointerover", (event: PointerEvent) => {
+      const button = (event.target as Element).closest("button");
+      if (button) {
+        this.showTooltip(button);
+      }
+    });
+    on(this.tools, "pointerout", (event: PointerEvent) => {
+      const related = event.relatedTarget as Element | null;
+      const next = related?.closest("button") ?? null;
+      if (!next || !this.tools.contains(next)) {
+        this.hideTooltip();
+      }
+    });
+    on(this.helpButton, "pointerenter", () => this.showTooltip(this.helpButton));
+    on(this.helpButton, "pointerleave", () => {
+      if (this.tooltipTarget === this.helpButton) {
+        this.hideTooltip();
+      }
+    });
+    on(this.helpButton, "focus", () => this.showTooltip(this.helpButton));
+    on(this.helpButton, "blur", () => {
+      if (this.tooltipTarget === this.helpButton) {
+        this.hideTooltip();
+      }
     });
     on(this.tools, "keydown", (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) {
@@ -2342,7 +2497,7 @@ export class WorldMapController {
     });
 
     on(this.evidence, "click", (event: MouseEvent) => {
-      const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[data-pin-id], a[data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-served-file]");
+      const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[data-pin-id], a[data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file]");
       if (!anchor) {
         return;
       }
@@ -2354,6 +2509,9 @@ export class WorldMapController {
       } else if (anchor.dataset.openDoor !== undefined) {
         event.preventDefault();
         this.enterDoor(anchor.dataset.openDoor);
+      } else if (anchor.dataset.openDoorSymbol !== undefined) {
+        event.preventDefault();
+        this.enterDoor(anchor.dataset.openDoorSymbol);
       } else if (anchor.dataset.openServedFile !== undefined) {
         event.preventDefault();
         this.enterServedDoor(
@@ -2361,7 +2519,7 @@ export class WorldMapController {
           anchor.dataset.openServedName ?? "",
           anchor.dataset.openServedKind || undefined,
           anchor.dataset.openServedFile,
-          anchor.dataset.openServedSymbol || undefined
+          anchor.dataset.openServedSymbol || anchor.dataset.openServedSymbolName || undefined
         );
       } else if (anchor.dataset.openRoad !== undefined) {
         event.preventDefault();
@@ -2475,7 +2633,13 @@ export class WorldMapController {
     }
   }
 
-  private hoverAt(target: Element): Hover | null {
+  private pieceAtPoint(sx: number, sy: number): string | null {
+    const [px, py] = fromScreen(this.screen, sx, sy);
+    const placed = this.model.pieces.map((piece) => this.place(piece.name));
+    return hitPieceFootprint(this.camera, this.pivot, placed, [px, py]);
+  }
+
+  private hoverAt(target: Element, point?: Point2): Hover | null {
     const door = target.closest<SVGElement>("[data-door]");
     const road = target.closest<SVGElement>("[data-road]");
     const crossing = target.closest<SVGElement>("[data-crossing]");
@@ -2497,10 +2661,61 @@ export class WorldMapController {
     if (piece?.dataset.piece) {
       return { kind: "piece", id: piece.dataset.piece };
     }
+    if (point) {
+      const hit = this.pieceAtPoint(point[0], point[1]);
+      if (hit) {
+        return { kind: "piece", id: hit };
+      }
+    }
     if (region?.dataset.region) {
       return { kind: "region", id: region.dataset.region };
     }
     return null;
+  }
+
+  private showTooltip(button: HTMLButtonElement): void {
+    const text = button.title.trim();
+    if (!text) {
+      this.hideTooltip();
+      return;
+    }
+    if (this.tooltipTarget && this.tooltipTarget !== button) {
+      this.tooltipTarget.removeAttribute("aria-describedby");
+    }
+    this.tooltipTarget = button;
+    this.tooltip.textContent = text;
+    this.tooltip.hidden = false;
+    button.setAttribute("aria-describedby", this.tooltip.id);
+    this.positionTooltip(button);
+  }
+
+  private positionTooltip(button: HTMLButtonElement): void {
+    const worldRect = this.world.getBoundingClientRect();
+    const btnRect = button.getBoundingClientRect();
+    const tipRect = this.tooltip.getBoundingClientRect();
+    const pad = 12;
+    const centeredLeft = btnRect.left - worldRect.left + (btnRect.width - tipRect.width) / 2;
+    const left = clamp(centeredLeft, pad, Math.max(pad, worldRect.width - tipRect.width - pad));
+    const placeAbove = button === this.helpButton || (btnRect.bottom + 6 + tipRect.height > worldRect.bottom - pad);
+    const top = placeAbove
+      ? Math.max(pad, btnRect.top - worldRect.top - tipRect.height - 6)
+      : btnRect.bottom - worldRect.top + 6;
+    this.tooltip.style.left = `${Math.round(left)}px`;
+    this.tooltip.style.top = `${Math.round(top)}px`;
+  }
+
+  private syncTooltip(): void {
+    if (!this.tooltip.hidden && this.tooltipTarget) {
+      this.showTooltip(this.tooltipTarget);
+    }
+  }
+
+  private hideTooltip(): void {
+    if (this.tooltipTarget) {
+      this.tooltipTarget.removeAttribute("aria-describedby");
+      this.tooltipTarget = null;
+    }
+    this.tooltip.hidden = true;
   }
 
   // ==========================================================================
@@ -2525,6 +2740,7 @@ export class WorldMapController {
     if (reset) {
       reset.title = resetStands ? "Put things back where you had them (R)" : "Reset layout (R)";
     }
+    this.syncTooltip();
   }
 
     /** Shows the grid and snaps a dropped piece to it, or stops. */
@@ -2540,6 +2756,7 @@ export class WorldMapController {
     this.world.classList.toggle("under", value);
     this.syncButtons();
     this.draw();
+    this.emitStateChange();
   }
 
   /** Switches between the white board and the dark one, remembering the choice. */
@@ -2589,6 +2806,7 @@ export class WorldMapController {
     }
     this.syncButtons();
     this.applyHover();
+    this.emitStateChange();
   }
 
   private restoreLayout(): void {
@@ -2725,6 +2943,9 @@ export class WorldMapController {
     this.help.classList.toggle("on", on);
     this.helpButton.classList.toggle("on", on);
     this.helpButton.setAttribute("aria-expanded", String(on));
+    if (on) {
+      this.hideTooltip();
+    }
   }
 
   /** The walkthrough's steps: what each says, what it does, and which of the view's states it changes to show its point. */

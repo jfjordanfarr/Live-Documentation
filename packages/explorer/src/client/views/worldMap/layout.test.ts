@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, corners, coveredArea, drawOrder, inRect, labelAnchor, labelMoves, panelBeside, panelDocked, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { autoPlace, corners, coveredArea, drawOrder, hitPieceFootprint, inRect, labelAnchor, labelMoves, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
 import { REST_ELEVATION, TOP_DOWN, pointInPolygon, project, ring, type Point2 } from "./projection";
 
 describe("solids and placement", () => {
@@ -147,6 +147,37 @@ describe("outlines and labels", () => {
     const lidMiddle = project(camera, pivot, cube.cx, cube.cy, cube.z0 + cube.h);
     // The lid's far corner is half the lid's diagonal, 42√2, behind its middle, foreshortened by the elevation.
     expect(labelAnchor(camera, pivot, cube)[1]).toBeCloseTo(lidMiddle[1] - 42 * Math.SQRT2 * Math.sin(REST_ELEVATION), 6);
+  });
+
+  it("includes a piece's lower ground footprint and strands gap in hit-testing, preferring foreground pieces", () => {
+    const camera = { theta: 0, phi: REST_ELEVATION };
+    const portal = placePiece("portal", "cube", [60, 60]);
+    const contracts = placePiece("contracts", "tile", [420, 240]);
+    const drum = placePiece("sqlserver", "drum", [960, 60]);
+    const pieces = [portal, contracts, drum];
+
+    // Points on each piece's ground footprint (z = 0) and shadow offset (+6, +6, 0) sit below its floating z0 = 46 solid
+    // yet must resolve to that piece rather than falling through to an enclosing region.
+    for (const piece of pieces) {
+      const groundCenter = project(camera, pivot, piece.cx, piece.cy, 0);
+      const shadowCenter = project(camera, pivot, piece.cx + 6, piece.cy + 6, 0);
+      const strandsMid = project(camera, pivot, piece.cx, piece.cy, piece.z0 / 2);
+      const hull = pieceFootprintSilhouette(camera, pivot, piece);
+      expect(pointInPolygon(hull, groundCenter), `${piece.name} ground footprint`).toBe(true);
+      expect(pointInPolygon(hull, shadowCenter), `${piece.name} shadow footprint`).toBe(true);
+      expect(hitPieceFootprint(camera, pivot, pieces, groundCenter), `${piece.name} hit at ground`).toBe(piece.name);
+      expect(hitPieceFootprint(camera, pivot, pieces, strandsMid), `${piece.name} hit in strands gap`).toBe(piece.name);
+    }
+
+    // Open region space well clear of every piece returns null so the region itself stays selectable.
+    const empty = project(camera, pivot, 240, 240, 0);
+    expect(hitPieceFootprint(camera, pivot, pieces, empty)).toBeNull();
+
+    // When two pieces overlap in projection, the nearer piece wins.
+    const far = placePiece("far", "cube", [100, 100]);
+    const near = placePiece("near", "cube", [130, 130]);
+    const shared = project(camera, pivot, 130, 130, 0);
+    expect(hitPieceFootprint(camera, pivot, [far, near], shared)).toBe("near");
   });
 });
 

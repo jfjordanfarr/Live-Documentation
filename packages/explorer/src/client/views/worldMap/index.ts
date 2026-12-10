@@ -8,11 +8,11 @@ import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGrap
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
-import { WorldMapController, type WorldLayout, type WorldMapApi, type WorldMapOptions } from "./controller";
+import { WorldMapController, type WorldLayout, type WorldMapApi, type WorldMapOptions, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
 import { buildWorldModel } from "./model";
 
-export type { OpenedDoor, OpenedThing, WorldLayout } from "./controller";
+export type { OpenedDoor, OpenedThing, WorldLayout, WorldMapUrlState } from "./controller";
 export { heldFiles, resolveDoorSymbol, resolveDoorTarget, resolveWorldThingEntry } from "./way-down";
 
 /** What the World Map view is given: where to draw, the graph, the bundle's board when it carries one, and the doors into the other views. */
@@ -32,6 +32,12 @@ export interface WorldMapViewOptions {
   onOpenWire?: WorldMapOptions["onOpenWire"];
   /** Told which thing with a folder is pinned on the board, and that none is. */
   onPinnedThing?: WorldMapOptions["onPinnedThing"];
+  /** True when hydrated inside the zero-CLI standalone browser scanning page. */
+  scannedInPage?: boolean;
+  /** Initial World Map state restored from a shared `?s=` link. */
+  initialState?: WorldMapUrlState;
+  /** Notified whenever user interaction changes the World Map's shareable state (pinned target, Built on, or layout). */
+  onStateChange?: WorldMapOptions["onStateChange"];
 }
 
 /** One file-backed exterior door served by a board piece, keyed identically to `WorldMapController`'s drawn doors. */
@@ -58,6 +64,10 @@ export interface WorldMapView {
   focusExternal: (target: { pieceName: string; doorKey?: string }) => void;
   /** The board's active layout (`"structure"` or `"flow"`). */
   layout: () => WorldLayout;
+  /** Current shareable World Map state (`pinned`, `under`, `layout`) for `?s=` links; undefined when no board exists. */
+  urlState: () => WorldMapUrlState | undefined;
+  /** Restores World Map state from a shared `?s=` link or Back/Forward entry without overwriting viewer localStorage. */
+  applyUrlState: (state?: WorldMapUrlState) => void;
   /** Draws the pinned panel again, for a setting that changes what it offers. */
   refresh: () => void;
   /** The handle a test drives; absent when the bundle carries no board. */
@@ -66,9 +76,14 @@ export interface WorldMapView {
 
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
-  const { root, graph, board, onOpenFile, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing } = options;
+  const { root, graph, board, onOpenFile, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, onStateChange } = options;
   if (!board) {
-    return noBoard(root, "This bundle carries no board. Build it with <code>npm run live-docs:visualize -- --board &lt;board.md&gt;</code> to draw a World Map.");
+    return noBoard(
+      root,
+      scannedInPage
+        ? "This single-folder scan carries no multi-system board yet. Explore its files in Local Map or Knowledge Center."
+        : "This bundle carries no board. Build it with <code>npm run live-docs:visualize -- --board &lt;board.md&gt;</code> to draw a World Map."
+    );
   }
   let parsed;
   try {
@@ -108,9 +123,10 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   });
   let controller: WorldMapController | null = null;
   let rendered = false;
+  let pendingState: WorldMapUrlState | undefined = initialState;
   const render = (): void => {
     if (!controller) {
-      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, model, graph, onOpenFile, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing });
+      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, model, graph, onOpenFile, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, onStateChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
     }
     if (!rendered) {
@@ -131,7 +147,14 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       render();
       controller?.focusExternal(target);
     },
-    layout: () => controller?.currentLayout() ?? "flow",
+    layout: () => controller?.currentLayout() ?? pendingState?.layout ?? "flow",
+    urlState: () => controller?.urlState() ?? pendingState,
+    applyUrlState: (next) => {
+      pendingState = next;
+      if (controller && rendered) {
+        controller.applyUrlState(next);
+      }
+    },
     refresh: () => controller?.redrawPanel(),
     get api() {
       return controller?.api;
@@ -141,7 +164,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], focusExternal: () => undefined, layout: () => "flow", refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], focusExternal: () => undefined, layout: () => "flow", urlState: () => undefined, applyUrlState: () => undefined, refresh: () => undefined };
 }
 
 function escape(text: string): string {

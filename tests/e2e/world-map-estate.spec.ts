@@ -402,4 +402,258 @@ test.describe("The estate on the World Map", () => {
     await expect(page.locator("#view-graph.active canvas")).toBeVisible();
     await expect(page.locator("#graph-svg")).toHaveAttribute("data-directory-scope", JSON.stringify(["Hub"]));
   });
+
+  test("help popover stays inside 1280x800 viewport and wheeling over help or pinned panel scrolls them without zooming the canvas", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+    const kBefore = await page.evaluate(() => window.__worldMap!.state().k);
+
+    await page.getByRole("button", { name: "Help", exact: true }).click();
+    const help = page.locator("#view-world .world-help");
+    await expect(help).toBeVisible();
+
+    const helpMetrics = await help.evaluate((panel) => {
+      const box = panel.getBoundingClientRect();
+      const view = document.querySelector("#view-world")!.getBoundingClientRect();
+      const tools = document.querySelector("#view-world .world-tools")!.getBoundingClientRect();
+      return {
+        top: box.top,
+        bottom: box.bottom,
+        left: box.left,
+        right: box.right,
+        viewTop: view.top,
+        viewBottom: view.bottom,
+        viewRight: view.right,
+        toolsBottom: tools.bottom,
+        overflowY: getComputedStyle(panel).overflowY,
+        scrollHeight: panel.scrollHeight,
+        clientHeight: panel.clientHeight
+      };
+    });
+    expect(helpMetrics.overflowY).toBe("auto");
+    expect(helpMetrics.top, "clears top toolbar").toBeGreaterThanOrEqual(helpMetrics.toolsBottom);
+    expect(helpMetrics.bottom, "stays inside bottom viewport").toBeLessThanOrEqual(helpMetrics.viewBottom);
+    expect(helpMetrics.right, "stays inside right viewport").toBeLessThanOrEqual(helpMetrics.viewRight);
+
+    // Wheeling over the help popover never zooms the World Map canvas behind it.
+    await page.mouse.move((helpMetrics.left + helpMetrics.right) / 2, (helpMetrics.top + helpMetrics.bottom) / 2);
+    await page.mouse.wheel(0, 240);
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => window.__worldMap!.state().k), "canvas zoom unchanged after wheeling help").toBeCloseTo(kBefore, 6);
+    if (helpMetrics.scrollHeight > helpMetrics.clientHeight) {
+      expect(await help.evaluate((panel) => panel.scrollTop), "help popover scrolled instead of canvas").toBeGreaterThan(0);
+    }
+
+    await page.keyboard.press("Escape");
+    await expect(help).toBeHidden();
+
+    // Unfolded pinned panel also scrolls via wheel without zooming the canvas.
+    await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
+    const evidence = page.locator("#view-world .world-evidence");
+    await evidence.locator("details.files summary").click();
+    const evBox = (await evidence.boundingBox())!;
+    const kBeforePanel = await page.evaluate(() => window.__worldMap!.state().k);
+    await page.mouse.move(evBox.x + evBox.width / 2, evBox.y + evBox.height / 2);
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => window.__worldMap!.state().k), "canvas zoom unchanged after wheeling pinned panel").toBeCloseTo(kBeforePanel, 6);
+    expect(await evidence.evaluate((panel) => panel.scrollTop), "pinned panel scrolled on wheel").toBeGreaterThan(0);
+  });
+
+  test("pinned panels wrap long WCF addresses and contract URIs cleanly without horizontal clipping", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+    const evidence = page.locator("#view-world .world-evidence");
+    for (const target of [
+      { kind: "piece" as const, id: "payments" },
+      { kind: "piece" as const, id: "hub" },
+      { kind: "door" as const, id: "ghost:hub:configuration:net.tcp://payments-staging.onprem.example:8732/PaymentService" }
+    ]) {
+      await page.evaluate(({ kind, id }) => window.__worldMap!.pin(kind, id), target);
+      await expect(evidence).toHaveClass(/pinned/);
+      const fit = await evidence.evaluate((panel) => {
+        const panelBox = panel.getBoundingClientRect();
+        const linksRight = [...panel.querySelectorAll("a, .h")].reduce((max, el) => Math.max(max, el.getBoundingClientRect().right), 0);
+        return {
+          scrollWidth: panel.scrollWidth,
+          clientWidth: panel.clientWidth,
+          linksOverflow: linksRight - panelBox.right
+        };
+      });
+      expect(fit.scrollWidth, `${target.id} scrollWidth <= clientWidth`).toBeLessThanOrEqual(fit.clientWidth + 1);
+      expect(fit.linksOverflow, `${target.id} child links stay inside right edge`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("clicking doorway symbol links like Post and Get inside portal's pinned panel lands in 2D Flow with 1 pin", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+    await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
+    const evidence = page.locator("#view-world .world-evidence");
+    await expect(evidence).toHaveClass(/pinned/);
+
+    // Clicking the symbol link "Post" inside portal's pinned panel opens Portal/Controllers/PaymentsController.cs with 1 pin in 2D Flow.
+    const postLink = evidence.locator('a.door-symbol[data-open-served-symbol-name="Post"]');
+    await expect(postLink).toHaveText("Post");
+    await postLink.click();
+    await expect(page.locator("#view-map.active")).toHaveCount(1);
+    await localMapStill(page);
+    await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
+    await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
+    const postSnap = currentSnapshot(page);
+    expect(postSnap.selectedNodeId).toBe("Portal/Controllers/PaymentsController.cs");
+    expect(postSnap.pinSet.entries).toEqual([{ nodeId: "Portal/Controllers/PaymentsController.cs", symbol: "Post" }]);
+    const postRow = page.locator('#view-map .node-card[data-id="Portal/Controllers/PaymentsController.cs"] .symbol-row[data-symbol="Post"]');
+    await expect(postRow.getByRole("button", { name: "Unpin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+    // Returning to World Map and clicking "Get" (on the same file!) still refreshes and pins Get cleanly.
+    await page.goBack();
+    await expect(page.locator("#view-world.active")).toBeVisible();
+    await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
+    const getLink = evidence.locator('a.door-symbol[data-open-served-symbol-name="Get"]');
+    await expect(getLink).toHaveText("Get");
+    await getLink.click();
+    await expect(page.locator("#view-map.active")).toHaveCount(1);
+    await localMapStill(page);
+    await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
+    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: "Portal/Controllers/PaymentsController.cs", symbol: "Get" }]);
+  });
+
+  test("clicking a piece's lower footprint selects the piece rather than its enclosing region, and toolbar buttons show accessible visible tooltips", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+
+    // Click portal's lower ground footprint / shadow (directly below its floating cube, over the CLOUD region).
+    const shadowPt = await page.evaluate(() => {
+      const shadow = document.querySelector<SVGPolygonElement>('#view-world polygon.w-shadow[data-piece="portal"]')!;
+      const box = shadow.getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height * 0.7 };
+    });
+    await page.mouse.click(shadowPt.x, shadowPt.y);
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned), "lower footprint hits portal, not CLOUD").toEqual({ kind: "piece", id: "portal" });
+
+    // Hovering and focusing toolbar buttons shows a visible, viewport-clamped tooltip that dismisses on Escape.
+    const tooltip = page.locator("#view-world .world-tooltip");
+    await expect(tooltip).toBeHidden();
+    const builtOn = page.locator("#view-world .world-tools").getByRole("button", { name: "Built on", exact: true });
+    await builtOn.hover();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveText("Built on (U)");
+    const tipMetrics = await page.evaluate(() => {
+      const tip = document.querySelector("#view-world .world-tooltip")!.getBoundingClientRect();
+      const tools = document.querySelector("#view-world .world-tools")!.getBoundingClientRect();
+      const world = document.querySelector("#view-world .world")!.getBoundingClientRect();
+      return {
+        tipTop: tip.top,
+        tipLeft: tip.left,
+        tipRight: tip.right,
+        toolsBottom: tools.bottom,
+        worldLeft: world.left,
+        worldRight: world.right
+      };
+    });
+    expect(tipMetrics.tipTop, "tooltip sits below toolbar without overlapping buttons").toBeGreaterThanOrEqual(tipMetrics.toolsBottom);
+    expect(tipMetrics.tipLeft).toBeGreaterThanOrEqual(tipMetrics.worldLeft);
+    expect(tipMetrics.tipRight).toBeLessThanOrEqual(tipMetrics.worldRight);
+
+    // Focusing rightmost button ("Save board") keeps tooltip cleanly inside viewport and Escape dismisses it.
+    const saveBtn = page.locator("#view-world .world-tools").getByRole("button", { name: "Save board", exact: true });
+    await saveBtn.focus();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveText("Save board");
+    const rightTip = await page.evaluate(() => ({
+      tipRight: document.querySelector("#view-world .world-tooltip")!.getBoundingClientRect().right,
+      worldRight: document.querySelector("#view-world .world")!.getBoundingClientRect().right
+    }));
+    expect(rightTip.tipRight).toBeLessThanOrEqual(rightTip.worldRight);
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+  });
+
+  test("World Map pinned target, built on toggle, and Structure/Flow layout encode in ?s= and restore across reload and fresh contexts", async ({ browser, page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+
+    await page.locator("#view-world .world-tools").getByRole("button", { name: "Structure", exact: true }).click();
+    await page.locator("#view-world .world-tools").getByRole("button", { name: "Built on", exact: true }).click();
+    await page.evaluate(() => window.__worldMap!.pin("piece", "payments"));
+
+    await expect.poll(() => currentSnapshot(page).worldMap).toEqual({
+      pinned: { kind: "piece", id: "payments" },
+      under: true,
+      layout: "structure"
+    });
+    const sharedUrl = page.url();
+
+    // Reloading restores the exact pinned piece, built-on layer, and Structure layout.
+    await page.reload();
+    await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
+    const reloaded = await page.evaluate(() => window.__worldMap!.state());
+    expect(reloaded.pinned).toEqual({ kind: "piece", id: "payments" });
+    expect(reloaded.under).toBe(true);
+    expect(reloaded.layout).toBe("structure");
+    await expect(page.locator("#view-world .world-evidence")).toHaveClass(/pinned/);
+    await expect(page.locator("#view-world .world-evidence")).toContainText("payments");
+
+    // Opening the shared URL in a fresh context with Flow saved locally honors the link without overwriting recipient localStorage.
+    const recipient = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const rPage = await recipient.newPage();
+      await rPage.goto(ESTATE);
+      await rPage.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
+      await rPage.locator("#view-world .world-tools").getByRole("button", { name: "Flow", exact: true }).click();
+      const layoutKey = await rPage.evaluate(() => Object.keys(localStorage).find((k) => k.endsWith(".layout"))!);
+      expect(await rPage.evaluate((key) => localStorage.getItem(key), layoutKey)).toBe("flow");
+
+      await rPage.goto(sharedUrl);
+      await rPage.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
+      const rState = await rPage.evaluate(() => window.__worldMap!.state());
+      expect(rState.pinned).toEqual({ kind: "piece", id: "payments" });
+      expect(rState.under).toBe(true);
+      expect(rState.layout).toBe("structure");
+      expect(await rPage.evaluate((key) => localStorage.getItem(key), layoutKey), "shared link does not overwrite recipient localStorage").toBe("flow");
+    } finally {
+      await recipient.close();
+    }
+
+    // Wire pin also round-trips cleanly in ?s=.
+    const roadId = await page.evaluate(() => window.__worldMap!.roads().find((id) => id.startsWith("gateway>hub:"))!);
+    await page.evaluate((id) => window.__worldMap!.pin("road", id), roadId);
+    await expect.poll(() => currentSnapshot(page).worldMap?.pinned).toEqual({ kind: "road", id: roadId });
+    await page.reload();
+    await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "road", id: roadId });
+  });
+
+  test("2D Local Map sidebar stats line shows honest filtered counts when Display filters are unchecked and stays clean when all are checked", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
+    await page.locator("#map-container .branch-mode").waitFor({ timeout: 30_000 });
+    await localMapStill(page);
+
+    const stats = page.locator("#stats-line");
+    // Unfiltered (all 5 checked): clean default stats line with no "shown" suffix.
+    await expect(stats).not.toContainText("shown");
+
+    // Unchecking Show Code displays "· X of Y files shown" matching 3D phrasing.
+    await page.locator("#filter-toggle-code").uncheck();
+    await expect(stats).toHaveText(/· [\d,]+ of [\d,]+ files shown$/u);
+
+    // Unchecking all file kinds except Show Docs displays "· X of Y documents shown" matching 3D docs-only mode.
+    await page.locator("#filter-toggle-tests").uncheck();
+    await page.locator("#filter-toggle-assets").uncheck();
+    await page.locator("#filter-toggle-unsupported").uncheck();
+    await expect(stats).toHaveText(/· [1-9][\d,]* of [1-9][\d,]* documents? shown$/u);
+
+    // Unchecking Show Docs too (all 5 off) shows "· 0 of Y files shown".
+    await page.locator("#filter-toggle-docs").uncheck();
+    await expect(stats).toHaveText(/· 0 of [\d,]+ files shown$/u);
+
+    // Re-checking all 5 restores the clean default footer.
+    for (const id of ["code", "tests", "assets", "docs", "unsupported"]) {
+      await page.locator(`#filter-toggle-${id}`).check();
+    }
+    await expect(stats).not.toContainText("shown");
+  });
 });

@@ -672,3 +672,67 @@ describe("shared link 2D Structure vs Flow layout preservation (2026-12-06)", ()
     expect(resolveSharedLocalLayout(legacyUnset, undefined)).toBeNull();
   });
 });
+
+describe("World Map exploration state in ?s= links (2026-12-10)", () => {
+  it("omits wm for DEFAULT_SNAPSHOT and older links without wm decode cleanly", () => {
+    expect(snapshotToPayload(DEFAULT_SNAPSHOT).wm).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, view: "world" }).wm).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, view: "world", worldMap: { pinned: null, under: false } }).wm).toBeUndefined();
+    for (const version of [1, 2, 3]) {
+      expect(payloadToSnapshot({ v: version, w: "world" }).worldMap).toBeUndefined();
+    }
+  });
+
+  it("round-trips every World Map pin kind, built on toggle, and Structure/Flow layout compactly", () => {
+    const pins = [
+      { kind: "piece", id: "payments" },
+      { kind: "region", id: "ON-PREM" },
+      { kind: "road", id: "gateway>hub:net.tcp://hub.onprem.example:8731/PaymentHub:configuration" },
+      { kind: "door", id: "offers:gateway:POST api/payments" },
+      { kind: "crossing", id: "CLOUD>ON-PREM" },
+      { kind: "token", id: "Newtonsoft.Json@13.0.3" }
+    ] as const;
+    for (const pinned of pins) {
+      const snap: UrlStateSnapshot = {
+        ...DEFAULT_SNAPSHOT,
+        view: "world",
+        worldMap: { pinned, under: true, layout: "structure" }
+      };
+      const payload = snapshotToPayload(snap);
+      expect(payload.wm).toEqual({ p: { k: pinned.kind, i: pinned.id }, u: true, l: "structure" });
+      const restored = decompressSnapshot(compressSnapshot(snap));
+      expect(restored.view).toBe("world");
+      expect(restored.worldMap).toEqual({ pinned, under: true, layout: "structure" });
+    }
+    const flowOnly: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, view: "world", worldMap: { layout: "flow" } };
+    expect(snapshotToPayload(flowOnly).wm).toEqual({ l: "flow" });
+    expect(decompressSnapshot(compressSnapshot(flowOnly)).worldMap).toEqual({ layout: "flow" });
+  });
+
+  it("ignores malformed wm fields without losing valid navigation", () => {
+    const bad = payloadToSnapshot({
+      v: 3,
+      w: "world",
+      wm: { p: { k: "unknown" as never, i: "x" }, u: "yes" as never, l: "grid" as never }
+    });
+    expect(bad.view).toBe("world");
+    expect(bad.worldMap).toBeUndefined();
+
+    const partial = payloadToSnapshot({
+      v: 3,
+      w: "world",
+      wm: { p: { k: "piece", i: "" }, u: true, l: "structure" }
+    });
+    expect(partial.worldMap).toEqual({ under: true, layout: "structure" });
+  });
+
+  it("preserves worldMap state across scrubSnapshot (board-level validation happens inside WorldMapController)", () => {
+    const snap: UrlStateSnapshot = {
+      ...DEFAULT_SNAPSHOT,
+      view: "world",
+      worldMap: { pinned: { kind: "piece", id: "payments" }, under: true, layout: "flow" }
+    };
+    const scrubbed = scrubSnapshot(snap, new Map([["a.ts", {}]]));
+    expect(scrubbed.worldMap).toEqual(snap.worldMap);
+  });
+});

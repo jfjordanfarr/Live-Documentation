@@ -135,6 +135,15 @@ test.describe("self-contained scanning page on file://", () => {
       await page2.getByRole("button", { name: "3D", exact: true }).click();
       await expect(page2.locator("#graph-svg canvas")).toHaveCount(1, { timeout: 15_000 });
 
+      // Verify World Map empty state inside the zero-CLI scanning page uses honest local-first copy with no CLI command.
+      await page2.locator('.nav-item[data-view="world"]').click();
+      const worldEmpty = page2.locator("#view-world .world-empty");
+      await expect(worldEmpty).toBeVisible();
+      await expect(worldEmpty).toContainText("single-folder scan");
+      await expect(worldEmpty).toContainText("Local Map");
+      await expect(worldEmpty).not.toContainText("npm run");
+      await expect(worldEmpty).not.toContainText("live-docs:visualize");
+
       // Self-save Blank Scanner HTML from the Filled copy and reopen it on a third fresh file:// tab.
       const blankHtml = await page2.evaluate(() => window.__liveDocsScanner!.serializeBlankHtml());
       const blankFile = path.join(tmpOut, "live-documentation-scanner-blank.html");
