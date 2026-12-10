@@ -1,6 +1,6 @@
 /**
  * The parity ledger's test (2026-11-22, the root's ruling on how the table of
- * `.mdmd/layer-2/parity.mdmd.md` is kept true). Each row's command runs over the
+ * `docs/parity.md` is kept true). Each row's command runs over the
  * estate sample or a two-commit scripted repository with its history: an
  * equivalent fails the test when its output stops holding what the row expects,
  * and a gap fails it when its symptom goes, so that a mend which closes a gap

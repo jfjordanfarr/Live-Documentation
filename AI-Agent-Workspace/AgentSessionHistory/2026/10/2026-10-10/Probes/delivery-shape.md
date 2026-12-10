@@ -1,6 +1,6 @@
 # This repository's board as its delivery shape: the probe of the World Map's second ticket, October 10, 2026
 
-_A design probe by the root Claude Code agent (Fable 5.1) on 2026-10-10, at the owner's word in [Turn 13 of the October 9 session](../../2026-10-09/2026-10-09.1.record.md#turn-13): "Let's try T2, the repository's board as its delivery shape." It is the probe that ticket T2 of [the World Map's plan](../../../../../../.mdmd/layer-3/world-map.mdmd.md#open-questions) asks for. The candidate boards are disposable text, kept here verbatim; the bundles built from them are not committed; the six pictures under `delivery-shape/` are. Nothing under `packages/` changed._
+_A design probe by the root Claude Code agent (Fable 5.1) on 2026-10-10, at the owner's word in [Turn 13 of the October 9 session](../../2026-10-09/2026-10-09.1.record.md#turn-13): "Let's try T2, the repository's board as its delivery shape." It is the probe that ticket T2 of [the World Map's plan](../../../../../../docs/architecture/world-map.md#open-questions) asks for. The candidate boards are disposable text, kept here verbatim; the bundles built from them are not committed; the six pictures under `delivery-shape/` are. Nothing under `packages/` changed._
 
 ## The question
 

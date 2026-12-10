@@ -5,9 +5,9 @@ _A survey gathered on 2026-10-15 for the owner's question of that day ([Turn 7 o
 ## What is already on disk
 
 - The engine depends on `@vscode/tree-sitter-wasm` 0.3.0 and `web-tree-sitter` 0.27 ([the engine's manifest](https://github.com/jfjordanfarr/Live-Documentation/blob/53453e9ba/.mdmd/layer-4/packages/engine/package.json.mdmd.md)). The bundle's `wasm/` directory holds sixteen grammars: bash, c-sharp, cpp, css, go, ini, java, javascript, php, powershell, python, regex, ruby, rust, tsx, typescript.
-- Read through tree-sitter today: C#, Python, Java, Go and Rust. TypeScript and JavaScript go through the TypeScript compiler API, which resolves modules as the compiler does, which a grammar cannot. Hand-written scanners: C (registered for `.c` and `.h` only, as [the TH04 probe](../Probes/live-docs-over-th04/README.md) found), Ruby, PowerShell, SQL, ASP.NET markup, .NET configuration, HTML, CSS and JSON ([the vision's status](../../../../../../.mdmd/layer-1/vision.mdmd.md#where-this-stands)).
+- Read through tree-sitter today: C#, Python, Java, Go and Rust. TypeScript and JavaScript go through the TypeScript compiler API, which resolves modules as the compiler does, which a grammar cannot. Hand-written scanners: C (registered for `.c` and `.h` only, as [the TH04 probe](../Probes/live-docs-over-th04/README.md) found), Ruby, PowerShell, SQL, ASP.NET markup, .NET configuration, HTML, CSS and JSON ([the vision's status](../../../../../../docs/vision.md#where-this-stands)).
 - On disk and unused: cpp, bash, php, powershell, ruby, css, ini, regex, javascript. There is no separate C grammar in the bundle; the C++ grammar parses C.
-- The rule in force: "C, Ruby and PowerShell keep their hand-written scanners until an oracle exists to measure a replacement" ([the vision's order of work](../../../../../../.mdmd/layer-1/vision.mdmd.md#where-this-stands), step 2), and "nothing grades itself" (AGENTS.md).
+- The rule in force: "C, Ruby and PowerShell keep their hand-written scanners until an oracle exists to measure a replacement" ([the vision's order of work](../../../../../../docs/vision.md#where-this-stands), step 2), and "nothing grades itself" (AGENTS.md).
 
 ## What the world uses
 
@@ -17,7 +17,7 @@ _A survey gathered on 2026-10-15 for the owner's question of that day ([Turn 7 o
 
 ## Oracles that exist
 
-The SCIP project lists indexers for TypeScript, Python, Java (with Scala and Kotlin), Go, Rust (rust-analyzer), C# and Visual Basic (scip-dotnet), C and C++ (scip-clang, which needs a compilation database), Ruby (scip-ruby, on Sorbet), PHP (scip-php) and Dart ([the SCIP repository](https://github.com/sourcegraph/scip)); Sourcegraph's page marks scip-clang, scip-ruby and scip-dotnet generally available ([precise code navigation](https://sourcegraph.com/docs/code-search/code-navigation/precise_code_navigation)). This repository's oracle already runs six of them ([the decisions log](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md)). Bash and PowerShell have no indexer; their oracle would be hand-verified fixtures, the vision's third tier.
+The SCIP project lists indexers for TypeScript, Python, Java (with Scala and Kotlin), Go, Rust (rust-analyzer), C# and Visual Basic (scip-dotnet), C and C++ (scip-clang, which needs a compilation database), Ruby (scip-ruby, on Sorbet), PHP (scip-php) and Dart ([the SCIP repository](https://github.com/sourcegraph/scip)); Sourcegraph's page marks scip-clang, scip-ruby and scip-dotnet generally available ([precise code navigation](https://sourcegraph.com/docs/code-search/code-navigation/precise_code_navigation)). This repository's oracle already runs six of them ([the decisions log](../../../../../../docs/architecture/architectural-decisions.md)). Bash and PowerShell have no indexer; their oracle would be hand-verified fixtures, the vision's third tier.
 
 ## Side by side
 

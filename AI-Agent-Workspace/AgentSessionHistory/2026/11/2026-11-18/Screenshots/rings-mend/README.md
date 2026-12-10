@@ -1,6 +1,6 @@
 # The rings' mend: pictures before and after
 
-_Historical evidence, taken 2026-11-18 by the builder of the mend. The design it shows is in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md); the owner's question that asked for it is [Turn 12 of the November 16 record](../../../2026-11-16/2026-11-16.1.record.md#turn-12)._
+_Historical evidence, taken 2026-11-18 by the builder of the mend. The design it shows is in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md); the owner's question that asked for it is [Turn 12 of the November 16 record](../../../2026-11-16/2026-11-16.1.record.md#turn-12)._
 
 **The setup.** This repository's Explorer at 1280 × 800, built twice from the same graph:
 - "Before" is main at `686ab1af`. Its ten client source files were written into the builder's worktree, the Explorer was built, and the bundle was served on its own port.

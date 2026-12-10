@@ -4,7 +4,7 @@
  *
  * @remarks
  * Written 2026-11-22, the third step of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Until then each file was read three to five times in one
+ * (`docs/architecture/engine-and-hosts.md`, section 6). Until then each file was read three to five times in one
  * scan, each reader opening it from Node's disk for itself: the index pass to learn its symbols, the generator to test
  * whether it is binary and again to say how its text was decoded, its own reader, and the readers whose tables are
  * built from many files (C#'s types, a project's reach, PowerShell's definitions), each with a read of its own.
@@ -46,7 +46,7 @@ export interface FolderChildren {
  * Process-level disk fallback registered by Node entry points (`registerNodeDiskFallback` in `nodeHost.ts`) for
  * standalone reader calls that omit a run's `WorkspaceFileIndex` / `WorkspaceReads` (such as adapter unit tests and
  * standalone CLI/oracle tools). Browser scans never register a disk fallback and never bundle `nodeHost.ts`
- * (Step 9 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+ * (Step 9 of `docs/architecture/engine-and-hosts.md`).
  */
 export interface DiskFallback {
   readFileBytes(absolutePath: string): Promise<Uint8Array>;

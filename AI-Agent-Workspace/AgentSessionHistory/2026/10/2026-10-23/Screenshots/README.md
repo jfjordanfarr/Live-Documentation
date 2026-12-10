@@ -75,7 +75,7 @@ My first priorities would be visible path feedback in both representations, read
 
 ## Subsequent repair evidence
 
-The [shared path-feedback playtest](path-feedback/README.md) records the first approved repair, with twelve new captures, after this baseline review. The numbered findings above retain what the original page showed; completion belongs to the [current remediation checklist](../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md#remediation-work).
+The [shared path-feedback playtest](path-feedback/README.md) records the first approved repair, with twelve new captures, after this baseline review. The numbered findings above retain what the original page showed; completion belongs to the [current remediation checklist](../../../../../../docs/architecture/live-documentation-explorer.md#remediation-work).
 
 ## Identity and framing follow-up
 

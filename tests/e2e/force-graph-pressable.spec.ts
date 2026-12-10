@@ -114,9 +114,9 @@ for (const [name, picture] of [["the owner's picture, tests opened", ownersPictu
       }
       console.log(`${name}, ${layout}:\n  ${report.join("\n  ")}`);
       if (picture === ownersPicture && layout === "structure") {
-        // With unified Show Docs (2026-12-06), `.mdmd` is a real openable documentation directory rather than a dead bubble.
-        expect(report.find(line => line.startsWith("directory:.mdmd:")), "the .mdmd bubble is walked").toBeDefined();
-        expect(report.find(line => line.startsWith("directory:.mdmd:")), "the .mdmd bubble opens when pressed").toContain("hand; pressed, the address changed, what is drawn changed");
+        // With unified Show Docs (2026-12-06), `docs` is a real openable documentation directory rather than a dead bubble.
+        expect(report.find(line => line.startsWith("directory:docs:")), "the docs bubble is walked").toBeDefined();
+        expect(report.find(line => line.startsWith("directory:docs:")), "the docs bubble opens when pressed").toContain("hand; pressed, the address changed, what is drawn changed");
       }
     });
   }

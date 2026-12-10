@@ -65,7 +65,7 @@ What the eye finds: the fold is fast, most of the motion over within 300 ms, and
 
 ## One search bar for the whole Explorer, the evening of October 14
 
-_Pictures of the search bar's first build, taken by the root Claude Code agent (Fable 5.1) with a script of its own against both bundles served from `dist/explorer`, before the full gate. The design is the owner's of this evening ([Turns 5 and 6 of the day's record](../2026-10-14.1.record.md#turn-5); [the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#one-search-at-the-top-and-a-path-starts-at-the-newest-pin-recorded-2026-10-14)): one search at the top in place of the Ctrl+P dialog and the FROM/TO toolbar, grouped directory, file, symbol; a chosen row pinned and newest; once anything is pinned, a map marker and a second field for the end of a path, asked at once from the newest pin._
+_Pictures of the search bar's first build, taken by the root Claude Code agent (Fable 5.1) with a script of its own against both bundles served from `dist/explorer`, before the full gate. The design is the owner's of this evening ([Turns 5 and 6 of the day's record](../2026-10-14.1.record.md#turn-5); [the decision](../../../../../../docs/architecture/architectural-decisions.md#one-search-at-the-top-and-a-path-starts-at-the-newest-pin-recorded-2026-10-14)): one search at the top in place of the Ctrl+P dialog and the FROM/TO toolbar, grouped directory, file, symbol; a chosen row pinned and newest; once anything is pinned, a map marker and a second field for the end of a path, asked at once from the newest pin._
 
 Every picture is 1600×1000, tests shown, assets hidden.
 

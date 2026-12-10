@@ -76,7 +76,7 @@ const INLINE_LINK = /(!?)\[[^\]]*\]\(([^)]+)\)/g;
 const REFERENCE_LINK = /(!?)\[[^\]]*\]\[([^\]]*)\]/g;
 const EXTERNAL_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 /** A link target whose headings can be read: markdown, by its extension. A source file's `#L10` is no heading. */
-const MARKDOWN_TARGET = /\.(?:md|mdmd)$/i;
+const MARKDOWN_TARGET = /\.md$/i;
 /**
  * A citation of a line or a range of lines in a file, as a transcript is cited: `#L12`, `#L12-L40`, and with the
  * columns GitHub writes for a selection inside lines, `#L12C3-L14C8`. A range written `#L12-14` is not GitHub's form

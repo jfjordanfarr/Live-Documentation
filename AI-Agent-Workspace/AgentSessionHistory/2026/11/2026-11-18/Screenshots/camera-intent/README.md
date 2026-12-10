@@ -1,6 +1,6 @@
 # The camera's intent: a step's reveal, and Tuning's Arrival
 
-_Historical evidence, taken in the night of 2026-11-18 to 19 by the builder of the camera-intent round, on the branch `camera-intent-on-main` (main at `534f76e0` with the round's change); the "main" pictures are main at `534f76e0` itself. The design is in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md) and the step's rule in [Interaction and Accessibility](../../../../../../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md)._
+_Historical evidence, taken in the night of 2026-11-18 to 19 by the builder of the camera-intent round, on the branch `camera-intent-on-main` (main at `534f76e0` with the round's change); the "main" pictures are main at `534f76e0` itself. The design is in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md) and the step's rule in [Interaction and Accessibility](../../../../../../../docs/design-system/interaction-and-accessibility.md)._
 
 **The setup.** This repository's Explorer and the estate sample, built by `npm run build`, `npm run live-docs:visualize` and `npm run live-docs:visualize:estate`, served on port 8790, Chromium at 1440 × 900, device scale 1, the continuing search off (`searchStarts: 0`) so that the picture is the first one drawn. Arrival was chosen through the saved tuning; a link carries it the same way (below).
 

@@ -83,7 +83,7 @@ Nine tenths of the deck's time is the instrument reading and panning the page; t
 
 ## After the two changes
 
-Built the same evening, by the owner's go at Turn 15 after the judgment of Turn 14 ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#the-local-maps-work-stays-with-the-view-and-the-wires-keep-their-elements-recorded-2026-10-16)): the render owed while the map is not the view shown and the search gated to it, and the wires' elements kept by key and written in place. The same driver, the same bundle otherwise, the same machine:
+Built the same evening, by the owner's go at Turn 15 after the judgment of Turn 14 ([the decision](../../../../../../../docs/architecture/architectural-decisions.md#the-local-maps-work-stays-with-the-view-and-the-wires-keep-their-elements-recorded-2026-10-16)): the render owed while the map is not the view shown and the search gated to it, and the wires' elements kept by key and written in place. The same driver, the same bundle otherwise, the same machine:
 
 | | before | after |
 | --- | ---: | ---: |

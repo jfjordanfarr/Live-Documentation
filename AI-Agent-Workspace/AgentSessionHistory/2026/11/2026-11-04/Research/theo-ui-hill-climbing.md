@@ -40,7 +40,7 @@ My assessment: the case supports trying repeated model critique as a design-impr
 
 ## A proposed Explorer experiment
 
-Start with one complete 2D learning journey. The [vision](../../../../../../.mdmd/layer-1/vision.mdmd.md) makes understanding software the purpose, and [current direction](../../../../../Memory/direction.md#next) asks for a portrait card that teaches its subject before outward exploration. The owner's [payment-cycle observation](../2026-11-04.1.record.md#turn-5) gives us a concrete test: a correct return wire should help a viewer recognize the three-file relationship.
+Start with one complete 2D learning journey. The [vision](../../../../../../docs/vision.md) makes understanding software the purpose, and [current direction](../../../../../Memory/direction.md#next) asks for a portrait card that teaches its subject before outward exploration. The owner's [payment-cycle observation](../2026-11-04.1.record.md#turn-5) gives us a concrete test: a correct return wire should help a viewer recognize the three-file relationship.
 
 | Task for a reviewer using the interface | Evidence to collect |
 | --- | --- |

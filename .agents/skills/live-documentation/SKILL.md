@@ -9,7 +9,7 @@ Live Documentation scans source files into one compact binary stored form (`<roo
 
 ## 1. Read the subject's facts
 
-- Read `.live-docs.config.json` at the repository root for `root` (default `.live-documentation`; `.mdmd` in this repository). The scan lives at `<root>/scan.fpk`. Never assume the root; run `npm run live-docs:generate` if `<root>/scan.fpk` is missing or stale after edits.
+- Read `.live-docs.config.json` at the repository root for `root` (default `.live-documentation`). The scan lives at `<root>/scan.fpk`. Never assume the root; run `npm run live-docs:generate` if `<root>/scan.fpk` is missing or stale after edits.
 - Export one file's full Live Doc Markdown on demand: `npm run -s live-docs:export-markdown -- --file <path>` (or pass `--from-stored-form <file.fpk>` to read an explicit scan file).
 - Read the whole exported doc. `Metadata` gives the archetype and the `Entry` lines, one per reason something outside the code starts the file (`program`, `command`, `module`, `opening`, `tooling`, `declared`; a test is an entry by its archetype). `Description` holds the file's top-level comment or docstring extracted from source. `Public Symbols` is what the file offers, each with its kind, source line and summary. `Dependencies` is what it uses: a line that links a doc and a symbol was resolved to that file; a bare name is an external package or something the generator could not follow; a qualifier such as `(contract)`, `(configuration)` or `(declared)` says how an edge across a process boundary was observed.
 - For a vague name, symbol, or directory: use `live-docs:inspect` (which accepts files, directories, and `path#Symbol`), search source files directly, or use the Explorer's search field.
@@ -28,7 +28,7 @@ Run from the repository root. Every command reads `<root>/scan.fpk` by default (
 | The disconnected groups: the main structure, the islands and the lone files, each by its most connected file | `npm run live-docs:inspect -- --groups` |
 | What a change to X would touch | `--from <path> --reachable --direction inbound`, then read the reached files' descriptions with `export-markdown --file <path>` |
 
-The guide to the command is [cli-reference](../../../.mdmd/layer-1/guides/cli-reference.mdmd.md), and to the question of impact, [tracing-impact](../../../.mdmd/layer-1/guides/tracing-impact.mdmd.md).
+The guide to the command is [cli-reference](../../../docs/guides/cli-reference.md), and to the question of impact, [tracing-impact](../../../docs/guides/tracing-impact.md).
 
 ## 3. Answer, then hand over the picture
 

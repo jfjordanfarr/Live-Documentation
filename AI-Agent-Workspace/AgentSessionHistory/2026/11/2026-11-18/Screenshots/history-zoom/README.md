@@ -1,6 +1,6 @@
 # The history track zoomed by the wheel
 
-_Historical evidence, taken 2026-11-19 by the builder of the round. The owner's question behind it is [Turn 26 of the November 18 record](../../2026-11-18.1.record.md#turn-26). The behaviour is described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md)._
+_Historical evidence, taken 2026-11-19 by the builder of the round. The owner's question behind it is [Turn 26 of the November 18 record](../../2026-11-18.1.record.md#turn-26). The behaviour is described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md)._
 
 **The setup.** This repository's Explorer, built from the branch `history-zoom` with the focus mend (`a0cd0a2f`). The history runs to 2026-11-13 (818 steps). The map is 3D, Connections, with the engine's `pathfind.ts` pinned, at step 762, in an 834 by 650 window. In each round the wheel turned toward the screen three times by 300 pixels, with the pointer held at 93% of the track's width. The graphics card drew every picture. Each picture is the scrubber alone, except the last, which is the whole page.
 

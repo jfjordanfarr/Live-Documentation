@@ -1,6 +1,6 @@
 # The history in the 2D Local Map: the first rung
 
-_Historical evidence, taken 2026-11-19 by the builder of the round. The owner's request behind it is [Turn 34 of the November 18 record](../../2026-11-18.1.record.md#turn-34). The behaviour is described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md)._
+_Historical evidence, taken 2026-11-19 by the builder of the round. The owner's request behind it is [Turn 34 of the November 18 record](../../2026-11-18.1.record.md#turn-34). The behaviour is described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md)._
 
 **The setup.** The Explorer is built from the branch `history-2d`. Pictures 01 to 06 use the scripted history sample (`samples/history/`, 7 steps) with the scan root opened and Show Tests on. Pictures 07 to 09 use this repository with its history to 2026-11-13, with the engine's `pathfind.ts` pinned. All are in 2D with the default tuning, Changed Files at Dim. The graphics card drew every picture. Pictures 01 to 09 were taken before the mend that lifts the zoom controls (+, −, ⟲) above the open scrubber; in them the scrubber hides those controls.
 

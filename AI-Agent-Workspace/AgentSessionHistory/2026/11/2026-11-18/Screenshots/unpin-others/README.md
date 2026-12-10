@@ -1,6 +1,6 @@
 # Fold others away, Unpin others and Wrap this group again
 
-_Historical evidence, taken 2026-11-19 between 05:57 and 06:15 UTC by the builder of the round, from the branch `unpin-others` merged with main. The behaviour is described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md) (the pinning paragraph); the owner's asks are [Turn 31](../../2026-11-18.1.record.md#turn-31) and [Turn 33](../../2026-11-18.1.record.md#turn-33) of the November 18 record._
+_Historical evidence, taken 2026-11-19 between 05:57 and 06:15 UTC by the builder of the round, from the branch `unpin-others` merged with main. The behaviour is described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md) (the pinning paragraph); the owner's asks are [Turn 31](../../2026-11-18.1.record.md#turn-31) and [Turn 33](../../2026-11-18.1.record.md#turn-33) of the November 18 record._
 
 **The setup.** The estate sample at 1440 × 900, served from this branch's own build on port 8824. Pins: `Portal/Services/GatewayClient.cs` (the subject), `PaymentService/PaymentService.cs` and `Portal/Models/PaymentResultModel.cs`, all whole, with the directory `Portal` opened. Every menu was opened and every item chosen from the keyboard (Enter on More, or Shift+F10 on a 3D name), so that the focus returns as it does for a person using one.
 

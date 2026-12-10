@@ -1,5 +1,5 @@
 /**
- * Prints the table of `.mdmd/layer-2/parity.mdmd.md` from the parity ledger
+ * Prints the table of `docs/parity.md` from the parity ledger
  * (`tests/integration/live-docs/parity-ledger.json`), so that the table a person reads is the one the ledger's test
  * holds to the commands (2026-11-22). The table stands between two comment lines of the document; the test fails when
  * it differs from what this prints.
@@ -78,7 +78,7 @@ export function withTable(document: string, table: string): string {
 /** The ledger, from the repository's root. */
 export const LEDGER_PATH = path.join("tests", "integration", "live-docs", "parity-ledger.json");
 /** The document whose table it prints, from the repository's root. */
-export const DOCUMENT_PATH = path.join(".mdmd", "layer-2", "parity.mdmd.md");
+export const DOCUMENT_PATH = path.join("docs", "parity.md");
 
 if (process.argv[1]?.endsWith("parity-table.ts")) {
   const root = process.cwd();

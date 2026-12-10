@@ -5,7 +5,7 @@
  *
  * @remarks
  * Written 2026-11-24 for Step 7 of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Keeps Node path resolution (`__dirname`, `require.resolve`)
+ * (`docs/architecture/engine-and-hosts.md`, section 6). Keeps Node path resolution (`__dirname`, `require.resolve`)
  * and disk reads (`node:fs/promises`) completely out of `adapters/treeSitter.ts` and out of the browser scan bundle.
  *
  * @module

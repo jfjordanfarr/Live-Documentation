@@ -765,7 +765,7 @@ function resolveTargetFragment(
 
 /**
  * Strips `<root>/<baseLayer>/` and `<extension>` from a workspace-relative Live Doc mirror path,
- * returning the underlying source path (e.g. `.mdmd/layer-4/src/a.ts.mdmd.md` -> `src/a.ts`).
+ * returning the underlying source path (e.g. `.live-documentation/source/src/a.ts.md` -> `src/a.ts`).
  */
 function mirrorCodePath(candidatePath: string, location: DocLocation): string | undefined {
   const folders = [location.root, location.baseLayer]

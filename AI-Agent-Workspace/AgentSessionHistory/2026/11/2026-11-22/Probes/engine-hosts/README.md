@@ -1,6 +1,6 @@
 # The engine reading through its host: what was measured
 
-Historical evidence, taken on November 22, 2026 by the builder of the road to one engine for a page and a command line, on branch `worktree-agent-ac72d8a99b54c2e5d` from `8bc5736cd`. These are the measurements that steps 3 and 4 of [that road](../../../../../../../.mdmd/layer-3/engine-and-hosts.mdmd.md#6-the-road) rest on: reading each file once (commit `27b2bf9de`), and answering a reader's probes from the listing. The design, which is current, cites the figures; the figures and how to take them again are here.
+Historical evidence, taken on November 22, 2026 by the builder of the road to one engine for a page and a command line, on branch `worktree-agent-ac72d8a99b54c2e5d` from `8bc5736cd`. These are the measurements that steps 3 and 4 of [that road](../../../../../../../docs/architecture/engine-and-hosts.md#6-the-road) rest on: reading each file once (commit `27b2bf9de`), and answering a reader's probes from the listing. The design, which is current, cites the figures; the figures and how to take them again are here.
 
 The machine was shared with up to seven other builders all day. Its load average is given beside each figure. Under that load a time is only a rough figure; a count of reads, a digest of what was written, and a peak of memory are not moved by it.
 

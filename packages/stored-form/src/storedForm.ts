@@ -2,7 +2,7 @@
  * A scan's facts in one stored form: a binary layout, a text form of one fact a line, and the graph both describe.
  *
  * @remarks
- * A proposal of 2026-11-22. The specification is `.mdmd/layer-3/stored-form.mdmd.md`; where this code and that text
+ * A proposal of 2026-11-22. The specification is `docs/architecture/stored-form.md`; where this code and that text
  * disagree, the text is meant and the code is wrong. The layout's name, its extension and its leading bytes are
  * provisional ({@link SIGNATURE}).
  *

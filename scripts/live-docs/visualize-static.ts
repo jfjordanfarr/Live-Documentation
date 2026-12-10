@@ -15,7 +15,7 @@
  * npm run live-docs:visualize -- --pretty
  *
  * # Carry a board for the World Map, in place of the one the configuration names as `board`
- * npm run live-docs:visualize -- --board .mdmd/layer-3/board.mdmd.md
+ * npm run live-docs:visualize -- --board board.md
  *
  * # Carry part of the history, or none (all of it by default when the history command has written one)
  * npm run live-docs:visualize -- --history last 50

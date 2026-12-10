@@ -43,7 +43,7 @@ jobs:
         id: history-cache
         uses: actions/cache/restore@v4
         with:
-          path: .mdmd/history
+          path: .live-documentation/history
           # Each run gets a new immutable cache, and the prefix restores the
           # newest. Which summaries are reused is the history command's lens's
           # to decide: it keys on the code that makes a summary and on the
@@ -78,10 +78,10 @@ jobs:
         if: ${{ always() && contains(fromJSON('["success", "failure", "cancelled"]'), steps.history.outcome) }}
         uses: actions/cache/save@v4
         with:
-          path: .mdmd/history
+          path: .live-documentation/history
           key: ${{ steps.history-cache.outputs.cache-primary-key }}
 
-      - name: Generate repository scan (.mdmd/scan.fpk)
+      - name: Generate repository scan (.live-documentation/scan.fpk)
         env:
           CI: "true"
         run: npm run live-docs:generate

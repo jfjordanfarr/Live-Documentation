@@ -1,6 +1,6 @@
 # The Explorer where WebGL is refused, after the mend
 
-_Historical evidence, taken on November 21, 2026 by the builder of the mend, on the built site of its branch. The defect is finding 3 of [the root's probe of that day](../../Probes/weak-machine/README.md): in a Chromium launched with `--disable-3d-apis`, a link to the 3D map opened "The Explorer stopped" over an empty map ([its picture](../../Probes/weak-machine/no-webgl--estate-3d--12s.png)). The rule the mend establishes is in [Interaction and Accessibility](../../../../../../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md), section 10.2._
+_Historical evidence, taken on November 21, 2026 by the builder of the mend, on the built site of its branch. The defect is finding 3 of [the root's probe of that day](../../Probes/weak-machine/README.md): in a Chromium launched with `--disable-3d-apis`, a link to the 3D map opened "The Explorer stopped" over an empty map ([its picture](../../Probes/weak-machine/no-webgl--estate-3d--12s.png)). The rule the mend establishes is in [Interaction and Accessibility](../../../../../../../docs/design-system/interaction-and-accessibility.md), section 10.2._
 
 ## How they were taken
 

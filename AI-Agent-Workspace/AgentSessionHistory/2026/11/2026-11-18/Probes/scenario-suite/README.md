@@ -1,6 +1,6 @@
 # The scenario suite's first slice: the count of today's cases, and what the table measured
 
-Historical record of a measurement, November 18, 2026, by the root of [the day's session](../../2026-11-18.1.record.md) and one builder. What the suite is now is in the Live Docs of `tests/e2e/scenarios/` and in [the tooling guide](../../../../../../../.mdmd/layer-2/internal-tooling.mdmd.md); nothing here is decided beyond what that code does, and the numbers are of this date.
+Historical record of a measurement, November 18, 2026, by the root of [the day's session](../../2026-11-18.1.record.md) and one builder. What the suite is now is in the Live Docs of `tests/e2e/scenarios/` and in [the tooling guide](../../../../../../../docs/internal-tooling.md); nothing here is decided beyond what that code does, and the numbers are of this date.
 
 ## What was asked
 

@@ -92,7 +92,7 @@ Add `--workspace <folder>` to ask them of your own, and `--json` for output a sc
 
 ## How the facts are kept
 
-Every scan — from the CLI or the in-browser scanner — writes one **compact binary stored form** (`<root>/scan.fpk`, derived and gitignored; [specification](.mdmd/layer-3/stored-form.mdmd.md)) with an integrity-checked frame layout and a lossless line-oriented text projection. File descriptions are read directly from each source file's top-level comment or docstring, Markdown documents (`.md`, `.markdown`) are scanned as first-class files, and every consumer derives the graph afresh from that single `.fpk` file with zero committed mirror churn.
+Every scan — from the CLI or the in-browser scanner — writes one **compact binary stored form** (`<root>/scan.fpk`, derived and gitignored; [specification](docs/architecture/stored-form.md)) with an integrity-checked frame layout and a lossless line-oriented text projection. File descriptions are read directly from each source file's top-level comment or docstring, Markdown documents (`.md`, `.markdown`) are scanned as first-class files, and every consumer derives the graph afresh from that single `.fpk` file with zero committed mirror churn.
 
 Whenever you want readable, grep-able, or archivable text, `npm run live-docs:export-markdown` (or Knowledge Center's download button) renders canonical **Live Doc Markdown** on demand from `.fpk` — one file per source file, where headings are public symbols and links are dependencies. Shortened, one exported doc looks like this:
 
@@ -151,7 +151,7 @@ None is required. To change where the derived scan (`scan.fpk`) goes, what is le
 }
 ```
 
-[Getting started](.mdmd/layer-1/guides/getting-started.mdmd.md) lists every setting.
+[Getting started](docs/guides/getting-started.md) lists every setting.
 
 ## Privacy
 
@@ -173,10 +173,10 @@ A map of code is an old idea, and many tools draw one. Google CodeWiki, Windsurf
 
 ## Guides
 
-- [Getting started](.mdmd/layer-1/guides/getting-started.mdmd.md): installation, configuration, and a first session.
-- [Tracing impact](.mdmd/layer-1/guides/tracing-impact.mdmd.md): what a change will touch, and how one file reaches another.
-- [Visualizing your codebase](.mdmd/layer-1/guides/visualizing-codebase.mdmd.md): the Explorer's views, sharing, and hosting.
-- [CLI reference](.mdmd/layer-1/guides/cli-reference.mdmd.md): every command and option.
+- [Getting started](docs/guides/getting-started.md): installation, configuration, and a first session.
+- [Tracing impact](docs/guides/tracing-impact.md): what a change will touch, and how one file reaches another.
+- [Visualizing your codebase](docs/guides/visualizing-codebase.md): the Explorer's views, sharing, and hosting.
+- [CLI reference](docs/guides/cli-reference.md): every command and option.
 
 ## Where it stands
 
@@ -187,7 +187,7 @@ The map of a single repository works today and is actively evolving. The World M
 - **The 3D view is actively being refined.** Large folders now pack into nested frosted-marble shells and emergent connectivity communities at the scan root, while node sizing, lighting, and vertical/outward Flow topology are being tuned for clarity on large codebases.
 - **The in-browser scanner works end-to-end on real repositories**, scanning in a background Web Worker and saving self-contained `.html` maps, though large-folder speed and Windows Edge edge cases are still being hardened.
 
-[The vision](.mdmd/layer-1/vision.mdmd.md) says where it is going.
+[The vision](docs/vision.md) says where it is going.
 
 This repository is built by one person working with AI coding agents, and the whole record of that work is kept in [AI-Agent-Workspace](AI-Agent-Workspace/README.md). It is not open to contributions yet.
 

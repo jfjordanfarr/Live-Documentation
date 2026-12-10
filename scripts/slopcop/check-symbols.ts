@@ -62,7 +62,7 @@ const DEFAULT_IGNORE = [
   "**/AI-Agent-Workspace/AgentSessionHistory/*/*/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/!(Probes|Research|Screenshots)/**"
 ];
 
-const DEFAULT_PATTERNS = ["**/*.md", "**/*.mdmd", "**/README", "**/README.md"];
+const DEFAULT_PATTERNS = ["**/*.md", "**/README", "**/README.md"];
 
 (async function main() {
   try {

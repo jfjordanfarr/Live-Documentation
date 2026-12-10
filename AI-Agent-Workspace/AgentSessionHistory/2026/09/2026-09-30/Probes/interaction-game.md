@@ -136,7 +136,7 @@ The second candidate is the agent's current first comparison to run because it s
 
 ### Apply the actual stretch goals as changes
 
-Sources: [vision](../../../../../../.mdmd/layer-1/vision.mdmd.md), [open ideas](../../../../../Memory/ideas.md), [board-file proposal](../../2026-09-28/Probes/board-file.md), and the owner's Turns 19–39. Historical proposals remain proposals. None of the following is a claim that the capability already works.
+Sources: [vision](../../../../../../docs/vision.md), [open ideas](../../../../../Memory/ideas.md), [board-file proposal](../../2026-09-28/Probes/board-file.md), and the owner's Turns 19–39. Historical proposals remain proposals. None of the following is a claim that the capability already works.
 
 | Change to apply to every candidate | Boundary it tests; avoidable redesign to expose |
 | --- | --- |

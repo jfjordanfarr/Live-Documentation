@@ -1,6 +1,6 @@
 /**
  * The command line's answers mended after the parity probe of 2026-11-22
- * (`.mdmd/layer-2/parity.mdmd.md`): the lint's report in one order, the orphans
+ * (`docs/parity.md`): the lint's report in one order, the orphans
  * command reading the docs where the configuration puts them, a file's
  * neighbours in place of every terminal path, and a path that runs only the
  * other way offered as the command to run. Each case was seen failing before

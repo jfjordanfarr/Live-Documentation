@@ -1,6 +1,6 @@
 # Marble Pattern: one pattern, or from its doc, how far it bends, and how its sketch turns
 
-_Historical evidence, taken 2026-11-18 and 19 by the builder of the trial. The trial is described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md); the owner's wish behind it is [Turn 20 of the November 18 record](../../2026-11-18.1.record.md#turn-20)._
+_Historical evidence, taken 2026-11-18 and 19 by the builder of the trial. The trial is described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md); the owner's wish behind it is [Turn 20 of the November 18 record](../../2026-11-18.1.record.md#turn-20)._
 
 **Removed, 2026-11-19.** The Marble Pattern trial and its sheet tool (`scripts/contact-sheet/marble-sheet.ts`) were taken out of the product in the commit "Take the Marble Pattern trial out of the product" (branch `marble-pattern-removed`), after the owner's verdict and the [text-shape probe](../../Probes/text-shape/README.md)'s blind reading. These pictures stay as historical evidence; the commands below no longer exist.
 

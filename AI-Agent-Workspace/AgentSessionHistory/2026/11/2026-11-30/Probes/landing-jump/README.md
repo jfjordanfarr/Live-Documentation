@@ -1,6 +1,6 @@
 # Why a landing on the 2D map ends with a jump
 
-This is a historical record of 2026-11-30, not a current document. A builder measured it for the root between 17:05 and 17:45 UTC, on a worktree's build of `fe239cec4`, after the first motion sheets ([main over mend](../../Screenshots/main-over-mend/README.md)) showed the landing ending in one late picture with no move. The motion sheet is `npm run motion:sheet` ([its section in internal tooling](../../../../../../../.mdmd/layer-2/internal-tooling.mdmd.md#motion-sheet)); the owner asked for it at [Turn 1](../../2026-11-30.1.record.md#turn-1).
+This is a historical record of 2026-11-30, not a current document. A builder measured it for the root between 17:05 and 17:45 UTC, on a worktree's build of `fe239cec4`, after the first motion sheets ([main over mend](../../Screenshots/main-over-mend/README.md)) showed the landing ending in one late picture with no move. The motion sheet is `npm run motion:sheet` ([its section in internal tooling](../../../../../../../docs/internal-tooling.md#motion-sheet)); the owner asked for it at [Turn 1](../../2026-11-30.1.record.md#turn-1).
 
 ## What was found, in short
 

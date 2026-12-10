@@ -5,7 +5,7 @@
  *
  * @remarks
  * Written 2026-11-24 for Step 8 of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Keeps `node:child_process`, `node:process`, and git's `lstatSync`
+ * (`docs/architecture/engine-and-hosts.md`, section 6). Keeps `node:child_process`, `node:process`, and git's `lstatSync`
  * / callback `readdir` calls out of the pure discovery/generator core and out of the browser scan bundle.
  *
  * @module

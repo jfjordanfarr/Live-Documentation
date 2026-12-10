@@ -60,10 +60,11 @@ describe("this repository's board", () => {
     const config = normalizeLiveDocumentationConfig(configInput);
     const graph = await readLiveDocGraph({ workspaceRoot: REPOSITORY, config });
 
-    const boardPath = ".mdmd/layer-3/board.mdmd.md";
-    const board = parseBoard(fs.readFileSync(path.join(REPOSITORY, boardPath), "utf8"));
+    const boardPath = config.board;
+    expect(boardPath, "configured board path").toBeDefined();
+    const board = parseBoard(fs.readFileSync(path.join(REPOSITORY, boardPath!), "utf8"));
     expect(lintBoard(board)).toEqual([]);
-    const derived = deriveBoardGraph(board, graph, boardPath);
+    const derived = deriveBoardGraph(board, graph, boardPath!);
     expect(derived.issues).toEqual([]);
     for (const entry of derived.things.filter((candidate) => candidate.thing.from !== undefined)) {
       expect(entry.files.length, entry.thing.name).toBeGreaterThan(0);

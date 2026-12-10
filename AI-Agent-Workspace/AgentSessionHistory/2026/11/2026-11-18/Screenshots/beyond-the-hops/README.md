@@ -1,6 +1,6 @@
 # Beyond the Hops: Everything and Next step at one, two and three hops
 
-_Historical evidence, taken 2026-11-18 by the builder of the trial. The trial is described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md); the owner's thought that asked for it is [Turn 10 of the November 18 record](../../2026-11-18.1.record.md#turn-10)._
+_Historical evidence, taken 2026-11-18 by the builder of the trial. The trial is described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md); the owner's thought that asked for it is [Turn 10 of the November 18 record](../../2026-11-18.1.record.md#turn-10)._
 
 **The setup.** This repository's Explorer at 1280 × 800, built from the trial's commit with the ring mend under it.
 - **Pin:** `packages/engine/src/live-docs/archetype.ts`, Connections.

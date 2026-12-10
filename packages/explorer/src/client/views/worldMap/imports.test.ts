@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The World Map reads a board and the graphs its things name, and never source: it knows what a person wrote and what
- * the docs know, and nothing else (the standing rule of 2026-10-09 in `.mdmd/layer-3/world-map.mdmd.md`). The rule said
+ * the docs know, and nothing else (the standing rule of 2026-10-09 in `docs/architecture/world-map.md`). The rule said
  * a test held the World Map's modules to that import list; on 2026-11-12 no such test was found, and this is it.
  *
  * Each of the folder's modules may import its siblings, the engine's board, the board's join, the graph and the doc

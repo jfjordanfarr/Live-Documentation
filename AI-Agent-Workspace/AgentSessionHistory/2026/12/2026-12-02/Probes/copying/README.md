@@ -1,6 +1,6 @@
 # Copying names and paths: where the page draws them, 2026-12-02
 
-_Historical record of 2026-12-02, written by the builder of copy by Ctrl+C and the menus' Copy entries, from the code at `4163fc659` and the build of that day's work. The current rule is in [Interaction and Accessibility](../../../../../../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md), under "A name on the page is copied with Ctrl+C"._
+_Historical record of 2026-12-02, written by the builder of copy by Ctrl+C and the menus' Copy entries, from the code at `4163fc659` and the build of that day's work. The current rule is in [Interaction and Accessibility](../../../../../../../docs/design-system/interaction-and-accessibility.md), under "A name on the page is copied with Ctrl+C"._
 
 The owner, 2026-11-30: "I am a copy-paste monster in most of my work, and it saves me tons of typo grief" ([Turn 5](../../../../11/2026-11-30/2026-11-30.1.record.md#turn-5)); 2026-12-02, on Copy name and Copy path in a card's More: "Bah, I guess. It really should be easier than that. The best softwares are the ones which are just copypaste heaven." ([Turn 2](../../2026-12-02.1.record.md#turn-2)).
 

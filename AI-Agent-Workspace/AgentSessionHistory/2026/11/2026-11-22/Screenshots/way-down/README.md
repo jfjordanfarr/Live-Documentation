@@ -13,7 +13,7 @@
 
 ## The trial
 
-**Historical evidence, 2026-11-22.** Taken by the trial's builder between 01:55 and 02:26 UTC on its branch's built site (the estate's pictures by 02:13, before two last changes that touch only a thing with more files than a picture holds; this repository's after them), 1,280 by 800, headless Chromium through the browser lane, each state in a fresh page with the continuing search off and Tuning → 2D Layout → **Way Down** set as named: *Folder Alone*, the default, or *Carries The Question*. The trial is described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md#independent-exploration), "The way down from the World Map, a trial". An arrival was taken 150 ms after the press, while the views cross-fade and the camera eases, and again at rest. The builder looked at every picture; the eye that decides is the owner's.
+**Historical evidence, 2026-11-22.** Taken by the trial's builder between 01:55 and 02:26 UTC on its branch's built site (the estate's pictures by 02:13, before two last changes that touch only a thing with more files than a picture holds; this repository's after them), 1,280 by 800, headless Chromium through the browser lane, each state in a fresh page with the continuing search off and Tuning → 2D Layout → **Way Down** set as named: *Folder Alone*, the default, or *Carries The Question*. The trial is described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md#independent-exploration), "The way down from the World Map, a trial". An arrival was taken 150 ms after the press, while the views cross-fade and the camera eases, and again at rest. The builder looked at every picture; the eye that decides is the owner's.
 
 ### A thing opens with its doors
 
@@ -50,7 +50,7 @@
 
 ### A path told as asked
 
-**Historical evidence, 2026-11-22, 03:33 UTC.** Not part of the trial: a default, for every path the page answers, by the owner's word of that day ("Let's go with your recommendation on it", Turn 5 of the day's record), the recommendation being that a route asked page first is told page first. Taken by the same builder on its branch's built site, 1,280 by 800, the lever at its default. The drawing is unchanged; what changed is that the question is answered and how it is told. It is described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md#pathfinding-rendering).
+**Historical evidence, 2026-11-22, 03:33 UTC.** Not part of the trial: a default, for every path the page answers, by the owner's word of that day ("Let's go with your recommendation on it", Turn 5 of the day's record), the recommendation being that a route asked page first is told page first. Taken by the same builder on its branch's built site, 1,280 by 800, the lever at its default. The drawing is unchanged; what changed is that the question is answered and how it is told. It is described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md#pathfinding-rendering).
 
 | Picture | What it shows | What the builder's eye sees |
 | --- | --- | --- |

@@ -722,7 +722,7 @@ function normalizeDocText(value?: string): string[] | undefined {
  * @param args.analysis - Analyzer output describing imported and re-exported modules.
  * @param args.docDir - Directory containing the Live Doc being written.
  * @param args.liveDocsRootAbsolute - Absolute path to the Live Docs mirror root.
- * @param args.docExtension - File extension for Live Docs (e.g., ".mdmd.md").
+ * @param args.docExtension - File extension for Live Docs (e.g., ".md").
  * @param args.headings - Symbol heading info for anchor resolution within the current file.
  * @param args.symbolIndex - The workspace symbol index, for anchors in other files.
  */

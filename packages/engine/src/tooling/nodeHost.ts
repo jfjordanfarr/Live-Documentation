@@ -4,7 +4,7 @@
  *
  * @remarks
  * Written 2026-11-22 for the third step of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`): the reads every reader and the generator made of Node for themselves,
+ * (`docs/architecture/engine-and-hosts.md`): the reads every reader and the generator made of Node for themselves,
  * gathered into the one host that answers them. The generator reads through it unless it is handed another host, as
  * the check that the engine runs in a page hands it one; a reader called with no run's reads (as a reader's own tests
  * call it) reads through it directly (`readSourceReading` in `sourceText.ts`).
@@ -145,7 +145,7 @@ export function childrenOnDisk(absoluteFolder: string): FolderChildren | undefin
 /** The disk, as Node reads it. */
 export const NODE_FILE_HOST: FileHost = { read: readFileBytes, head: readFileHead, size: readFileSize, stat: readFileStat, entries: listFolderEntries };
 
-/** Node's standalone disk fallback for readers called outside a run (Step 9 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`). */
+/** Node's standalone disk fallback for readers called outside a run (Step 9 of `docs/architecture/engine-and-hosts.md`). */
 export const NODE_DISK_FALLBACK: DiskFallback = {
   readFileBytes,
   kindOnDisk,

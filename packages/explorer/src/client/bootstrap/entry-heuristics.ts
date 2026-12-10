@@ -29,7 +29,6 @@ const EXCLUDED_PATH_FRAGMENTS = [
   "/coverage/",
   "/.git/",
   "/.live-documentation/",
-  "/.mdmd/",
   "/docs/",
   "/specs/",
   "/ai-agent-workspace/",

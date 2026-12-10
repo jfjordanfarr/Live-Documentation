@@ -1,6 +1,6 @@
 # Tone and hierarchy on the 2D map: milestone 1
 
-_Historical: a builder's evidence for the root's review and the owner's eye, taken 2026-11-15. The round is explained in [Turn 1 of the November 15 record](../../2026-11-15.1.record.md#turn-1); the design as it stands is in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md)._
+_Historical: a builder's evidence for the root's review and the owner's eye, taken 2026-11-15. The round is explained in [Turn 1 of the November 15 record](../../2026-11-15.1.record.md#turn-1); the design as it stands is in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md)._
 
 Milestone 1 changes tone only: no font size, line height, weight or box. Inside a card the file's name, a symbol's name and the prose are three tones where they were one grey. No wire glows, and a wire is drawn one way, 0.7 opaque as it always was: a hover fades the others and boosts nothing. An opened directory's outline can be seen, a step under a card's border. The legend's samples are drawn as the marks they name. Milestone 2 (rows drawn as faint bars at the overview, and names not broken inside words there) is not in these pictures: at seven presses out a card is still a name over a blank box.
 

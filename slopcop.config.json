@@ -11,9 +11,7 @@
   ],
   "markdown": {
     "includeGlobs": [
-      "**/*.md",
-      "**/*.mdmd",
-      ".live-documentation/**/*.md"
+      "**/*.md"
     ],
     "ignoreGlobs": [
       "AI-Agent-Workspace/tmp/**",
@@ -36,16 +34,13 @@
     ],
     "rootDirectories": [
       "public",
-      "static",
-      ".live-documentation"
+      "static"
     ]
   },
   "symbols": {
     "enabled": true,
     "includeGlobs": [
-      "**/*.md",
-      "**/*.mdmd",
-      "**/*.mdmd.md"
+      "**/*.md"
     ],
     "ignoreGlobs": [
       "tests/integration/fixtures/slopcop-symbols/workspace/**",

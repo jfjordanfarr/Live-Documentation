@@ -10,7 +10,7 @@ At the close-up, the labels that stand out are mostly the subject's actual neigh
 
 The selected-file arrival names the neighbourhood but does not by itself fade the rest of the network. In `updateAttention`, ordinary attention comes from pins, an explicit path or opened directories; hover supplies a temporary incident-edge view. Thus many bright wires across a labelled generator neighbourhood are expected under the current interaction model. Exercise Hover and Pin before treating every crossing as a missing attention feature. Changing Centre into a different attention operation would change semantics, not merely a visual coefficient.
 
-The sidebar still describes blue/green bodies as Offers/Uses and blue/green wires, whereas the current Connections picture uses file-archetype body colours and white code-reference wires. The [October 23 review](../../../2026-10-23/Screenshots/README.md) and [current remediation checklist](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md#remediation-work) already identify this mismatch. A truthful key would improve interpretation even if no geometry changes.
+The sidebar still describes blue/green bodies as Offers/Uses and blue/green wires, whereas the current Connections picture uses file-archetype body colours and white code-reference wires. The [October 23 review](../../../2026-10-23/Screenshots/README.md) and [current remediation checklist](../../../../../../../docs/architecture/live-documentation-explorer.md#remediation-work) already identify this mismatch. A truthful key would improve interpretation even if no geometry changes.
 
 ## Bounded comparisons worth making
 

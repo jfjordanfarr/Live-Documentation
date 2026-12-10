@@ -3,8 +3,8 @@
  * along with the extension and filename tables that tell supported source files,
  * media assets, and unsupported files apart.
  *
- * Defaults scan the entire workspace into `.live-documentation/source` rather
- * than hardcoding this repository's `.mdmd` layout. `parseLiveDocumentationConfigBytes`
+ * Defaults scan the entire workspace into `.live-documentation/source` without
+ * hardcoding any workspace-specific layout. `parseLiveDocumentationConfigBytes`
  * decodes UTF-8/UTF-16 byte-order marks from raw bytes instead of reading disk
  * so browser bundles can import config helpers without Node's filesystem.
  */
@@ -152,10 +152,8 @@ export interface LiveDocumentationConfig {
  */
 export type LiveDocumentationConfigInput = Partial<LiveDocumentationConfig>;
 
-// Consumer-friendly defaults.
-//
-// This repo often overrides these defaults to align with its internal MDMD convention
-// (e.g. root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md").
+// Consumer-friendly defaults (callers can override `root`, `baseLayer`, and `extension`
+// via `.live-docs.config.json` when integrating with a custom documentation tree).
 /** Default root directory for the Live Docs mirror (`".live-documentation"`). */
 export const LIVE_DOCUMENTATION_DEFAULT_ROOT = ".live-documentation";
 /** Default base-layer subdirectory within the root (`"source"`). */
@@ -287,10 +285,6 @@ export const LIVE_DOCUMENTATION_DEFAULT_GLOBS: readonly string[] = ["**/*"];
 /**
  * Fully-resolved default configuration used when no `.live-docs.config.json`
  * is present or when individual fields are omitted from the input.
- *
- * This workspace typically overrides `root`, `baseLayer`, and `extension` to
- * `".mdmd"`, `"layer-4"`, and `".mdmd.md"` respectively via its repo-local
- * config file.
  */
 export const DEFAULT_LIVE_DOCUMENTATION_CONFIG: LiveDocumentationConfig = {
   root: LIVE_DOCUMENTATION_DEFAULT_ROOT,

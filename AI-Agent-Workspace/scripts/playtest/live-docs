@@ -3,7 +3,7 @@
 # The tool has no installable command of its own yet: each command is an npm script of this checkout. This is the
 # smallest wrapper that offers them as one command on the path, run over the folder the caller stands in; it adds
 # no words of ours beyond the list of commands, and every command's own --help says the rest. Its existence is a
-# gap of the product, named in .mdmd/layer-2/parity.mdmd.md.
+# gap of the product, named in docs/parity.md.
 set -euo pipefail
 checkout="$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)"
 commands="generate lint inspect history board visualize"

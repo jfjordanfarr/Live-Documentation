@@ -112,7 +112,7 @@ Read as Live Docs, two examples:
 
 Each could be dropped from the end. The two in the middle that are the owner's to confirm stand alone.
 
-1. **`637a4752` Grade the SQL reader by Microsoft's T-SQL parser.** Adds the emitter, the comparison, `npm run oracle:sql`, the fixture, the two kept records, the integration test with its register, a unit test of the comparison, and a row in [internal tooling](../../../../../../../.mdmd/layer-2/internal-tooling.mdmd.md#oracle).
+1. **`637a4752` Grade the SQL reader by Microsoft's T-SQL parser.** Adds the emitter, the comparison, `npm run oracle:sql`, the fixture, the two kept records, the integration test with its register, a unit test of the comparison, and a row in [internal tooling](../../../../../../../docs/internal-tooling.md#oracle).
 2. **`b26cb98f` Read a bracketed or double-quoted SQL name as the name itself.** The comment and string blanking passes over a quoted name whole, with `]]` and `""` as escapes, and a string or comment left open runs to the end of the text. A written name is split only at the dots outside its quotes. It is written back bare, unless a part holds a dot, a bracket, a double quote or a space at either end; then that part is bracketed.
 3. **`27e53ad7` Count a SQL declaration's line past comments and strings that span lines.** The blanking keeps line breaks.
 4. **`fdf9533e` Read SQL from tokens, so that a name a statement defines is no object.** The reader moves to tokens. These are no longer read as objects:

@@ -290,7 +290,7 @@ export async function runLiveDocs(
   // A scan never lies inside another scan: say so when this one would, either way round, and write the scan all the
   // same, for the generator warns and the estate reader refuses (the World Map's first ticket, 2026-10-09). A host
   // that cannot inspect folders above the workspace (a browser page) answers `undefined`, and the run says so once
-  // without guessing (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 4).
+  // without guessing (`docs/architecture/engine-and-hosts.md`, section 4).
   const outerScans = host.scansAbove ? await host.scansAbove(workspaceRoot, normalizedConfig) : undefined;
   if (outerScans === undefined) {
     logger.warn("Whether this folder lies inside another scan cannot be seen from a page.");

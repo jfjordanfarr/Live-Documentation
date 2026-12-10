@@ -1,0 +1,27 @@
+# The Live Documentation Engine
+
+_Current as of 2026-12-09._
+
+## Purpose
+
+`packages/engine` is the host-neutral analysis engine shared by the CLI, the generator, the browser scanning page, and the Explorer: configuration, language adapters, source analysis, Live Doc Markdown grammar, document composition, graph derivation, pathfinding, Leiden community detection, openings, and World Map boards. The adapters have [their own specification](polyglot-adapters.md), and the `FileHost` browser/Node boundary is documented in [One Engine, Two Hosts](engine-and-hosts.md).
+
+## Core Modules (`packages/engine/src/live-docs/`)
+
+- [document.ts](../../packages/engine/src/live-docs/document.ts) — The Live Doc Markdown grammar (`renderLiveDoc` and `parseLiveDoc`), round-trip verified over every exported doc. Carries `Entry` lines, `Description` (from top-level source comments), `Unread Lines` (partial or whole-file), `Left Unlinked` reasons, symbol-attached `- Opening:` / `- Contract:` bindings (Third Way, 2026-12-06), `##### Name — Links` documentation references (`documentationReferenceLine` / `readDocumentationReference`), percent-encoded relative links, JSON-string escaping for arbitrary names/paths, and LF/CRLF tolerance.
+- [compose.ts](../../packages/engine/src/live-docs/compose.ts) — Transforms file analysis into a `LiveDocModel`: unique headings and anchors, relative links from dependencies/types/doc-references to exact declaration anchors, top-level file descriptions, entry reasons, and Third Way `openings` / `contracts` attached to symbols.
+- [fileDescription.ts](../../packages/engine/src/live-docs/fileDescription.ts) — Extracts top-level file comments and docstrings into normalized Markdown prose carried directly in `.fpk`.
+- [graph.ts](../../packages/engine/src/live-docs/graph.ts) — Pure, filesystem-free derived graph model (`deriveLiveDocGraph`): resolves dependencies and linked type references into `edges`, `outbound`, `inbound`, `openings`/`contracts` on symbols, and the separate author-word relation `documentation` / `documentedBy` (held apart from `edges` so reachability, paths, and dead-code reporting never follow doc comments).
+- [graphFiles.ts](../../packages/engine/src/live-docs/graphFiles.ts) — Node disk facade (`readStoredFormGraph`, `readLiveDocGraph`, `readEstateGraph`) that strictly reads `<root>/scan.fpk` (or an explicit `.fpk` file) through `@live-documentation/stored-form` with zero Markdown mirror fallback.
+- [discoveryCore.ts](../../packages/engine/src/live-docs/discoveryCore.ts) and [discovery.ts](../../packages/engine/src/live-docs/discovery.ts) — Host-neutral (`FileHost` + `leaveOut.ts`) and Node Git-aware workspace discovery and index building (file, symbol, and entry indexes).
+- [leftOutPaths.ts](../../packages/engine/src/live-docs/leftOutPaths.ts) and [leftUnlinked.ts](../../packages/engine/src/live-docs/leftUnlinked.ts) — Fail-safe scrubbing so unresolved references matching left-out patterns become anonymous `a file left out (left out)` lines (never leaking excluded filenames), plus structured `Left Unlinked` recording.
+- [pathfind.ts](../../packages/engine/src/live-docs/pathfind.ts) — Shared BFS engine behind both the CLI (`live-docs:inspect`) and Explorer Search/Path: shortest file and symbol paths, directory endpoints, reachability from a file or from declared entry points, and disconnected groups (`fileGroups`).
+- [communities.ts](../../packages/engine/src/live-docs/communities.ts) — Deterministic multi-level Leiden modularity community partitioning over weighted reference topology (zero directory bias, `Q >= 0.15`, recursive sub-communities with zero 1-cell embryos, internal-centrality hub naming), shared by the 3D Flow Scan-root view and `live-docs:inspect --communities`.
+- [openings.ts](../../packages/engine/src/live-docs/openings.ts) — External doors, route grammar and matching, home-and-away precedence, database-object binding, and `openings` / `contracts` vocabulary (see [Openings](openings.md)).
+- [board.ts](../../packages/engine/src/live-docs/board.ts), [boardGraph.ts](../../packages/engine/src/live-docs/boardGraph.ts), and [estateGraph.ts](../../packages/engine/src/live-docs/estateGraph.ts) — World Map board markdown grammar (`symbolDoors()` unifying standalone and symbol-attached openings), board linting, and multi-scan estate joining (see [Boards](boards.md)).
+- [core.ts](../../packages/engine/src/live-docs/core.ts) and [sourceAnalysis.ts](../../packages/engine/src/live-docs/sourceAnalysis.ts) — Analysis entry point coordinating TypeScript compiler extraction, dependency resolution, heuristics, and polyglot adapters.
+- [storedFormSink.ts](../../packages/generator/src/storedFormSink.ts) and [storedFormExport.ts](../../packages/generator/src/storedFormExport.ts) — Streaming writer emitting compact binary `.fpk` scans directly from the generator pipeline, and on-demand Markdown exporter verified through `parseLiveDoc` (see [Stored Form](stored-form.md)).
+
+## Who Reads the Facts
+
+Every live consumer — `live-docs:lint`, `inspect`, `export-markdown`, `link`, `board`, `oracle:compare`, and the Explorer — reads `<root>/scan.fpk` (or `--from-stored-form <file.fpk>`) directly through `@live-documentation/stored-form` (`readScan` → `graphViewOf` / `graphOf`) into the canonical `LiveDocGraph` model. Markdown Live Docs are rendered on demand via `renderLiveDoc` and round-trip checked by `parseLiveDoc` rather than stored on disk as a mirror.

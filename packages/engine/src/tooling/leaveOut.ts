@@ -43,7 +43,7 @@
  * evening ("The list the user sees for ignore patterns is the source of truth
  * for our software, and we can take that in from other ignore patterns as
  * needed"), and the design of one engine with two hosts
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+ * (`docs/architecture/engine-and-hosts.md`).
  *
  * @module
  */

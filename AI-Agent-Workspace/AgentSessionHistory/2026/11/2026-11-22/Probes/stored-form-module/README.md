@@ -20,7 +20,7 @@ The stored form of a scan's facts, built as one module that imports nothing. It 
   - It has no import and uses only `CompressionStream`, `DecompressionStream`, `crypto.subtle`, `TextEncoder` and `TextDecoder`.
   - Its build type-checks against the browser's library with no Node types, so a Node-only interface fails the build.
   - It is TypeScript that Node 26 runs unchanged by type stripping. The fuzzer's worker loads it that way.
-- **[The specification](../../../../../../../.mdmd/layer-3/stored-form.mdmd.md)**, marked a proposal. It covers:
+- **[The specification](../../../../../../../docs/architecture/stored-form.md)**, marked a proposal. It covers:
   - the frames and their limits;
   - every section's grammar, and the canonical rules a reader enforces;
   - the graph's derivation;
@@ -314,7 +314,7 @@ None.
 
 ## Third milestone, 2026-11-22: the second reader's findings answered, and the documentation relation
 
-[The second reader's record](../stored-form-second-reader/README.md) and both blind readers' `questions.md` were read whole. The day's tip, `201fdfcc7`, was merged in first. Each finding is answered below in that record's order. "The text" is [the specification](../../../../../../../.mdmd/layer-3/stored-form.mdmd.md).
+[The second reader's record](../stored-form-second-reader/README.md) and both blind readers' `questions.md` were read whole. The day's tip, `201fdfcc7`, was merged in first. Each finding is answered below in that record's order. "The text" is [the specification](../../../../../../../docs/architecture/stored-form.md).
 
 ### Finding by finding
 

@@ -196,8 +196,8 @@ test("the reader lists each dependency once, although a symbol's signature names
 });
 
 test("a real bundled section link uses its canonical punctuation-bearing anchor through reload and Back", async ({ page }) => {
-  const source = ".mdmd/layer-3/membrane-map.mdmd.md";
-  const targetDoc = ".mdmd/layer-3/architectural-decisions.mdmd.md";
+  const source = "docs/architecture/membrane-map.md";
+  const targetDoc = "docs/architecture/architectural-decisions.md";
   const symbol = "The Local Map's Many-File Layout: Ordered, Threaded, Honest About Cycles (Recorded 2026-10-05) (heading)";
   const fragment = "the-local-maps-many-file-layout-ordered-threaded-honest-about-cycles-recorded-2026-10-05";
   await page.goto(`/?s=${compressSnapshot({
@@ -269,7 +269,7 @@ test("a file's evidence reads Description, then its facts, and a jump list at it
 
 test("a bundled document reads like a file's description prose: their text size and colour, and no link in the browser's own colour", async ({ page }) => {
   const source = "packages/explorer/src/client/palette.ts";
-  const visualFoundations = ".mdmd/layer-2/design-system/visual-foundations.mdmd.md";
+  const visualFoundations = "docs/design-system/visual-foundations.md";
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "sources", inspection: { kind: "file", nodeId: source } })}`);
   const prose = (selector: string) => page.locator(selector).first().evaluate(element => {
     const style = getComputedStyle(element);
@@ -277,13 +277,13 @@ test("a bundled document reads like a file's description prose: their text size 
   });
   const authored = await prose("#detail-body .doc-authored p");
   await page.locator(`#detail-body a.node-link[data-node-id="${visualFoundations}"]`).first().click();
-  await expect(page.locator("#detail-title")).toHaveText("visual-foundations.mdmd.md");
+  await expect(page.locator("#detail-title")).toHaveText("visual-foundations.md");
   expect(await prose("#detail-body .doc-authored p"), "a scanned document's paragraphs match description prose").toEqual(authored);
   // Before 2026-10-21 a bundled document matched no rule: 16 px text and links in the browser's rgb(0, 0, 238) on the dark panel.
   // The decisions log carries links of every kind the reader draws.
-  const decisions = ".mdmd/layer-3/architectural-decisions.mdmd.md";
+  const decisions = "docs/architecture/architectural-decisions.md";
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "sources", inspection: { kind: "bundled-doc", path: decisions } })}`);
-  await expect(page.locator("#detail-title")).toHaveText("architectural-decisions.mdmd.md");
+  await expect(page.locator("#detail-title")).toHaveText("architectural-decisions.md");
   expect(await prose("#detail-body p"), "a bundled document's paragraphs match description prose").toEqual(authored);
   const links = await page.locator("#detail-body a").evaluateAll(anchors => {
     const bare = document.createElement("a");

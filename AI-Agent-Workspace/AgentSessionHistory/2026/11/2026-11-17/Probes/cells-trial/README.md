@@ -1,6 +1,6 @@
 # The cells trial: what a drawn directory hides, as cells in place of "+2 files"
 
-Historical record of a design probe, November 17, 2026, by the root of [the November 16 session](../../../Summarized/2026-11-16.1.SUMMARIZED.md). The trial itself is in the product (commit `7062d323`) behind Tuning → 2D Layout → Hidden Files, and its current behaviour is in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md). Nothing here is decided: the owner has not yet looked.
+Historical record of a design probe, November 17, 2026, by the root of [the November 16 session](../../../Summarized/2026-11-16.1.SUMMARIZED.md). The trial itself is in the product (commit `7062d323`) behind Tuning → 2D Layout → Hidden Files, and its current behaviour is in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md). Nothing here is decided: the owner has not yet looked.
 
 ## What was asked
 

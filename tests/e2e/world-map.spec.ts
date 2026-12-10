@@ -8,7 +8,7 @@ import { currentSnapshot } from "./search-bar";
  * The World Map, over this repository's own board.
  *
  * The bundle under test is built with `npm run live-docs:visualize`, which
- * carries `.mdmd/layer-3/board.mdmd.md`. These specs drive the view through
+ * carries `board.md`. These specs drive the view through
  * the handle it leaves at `window.__worldMap`, so they test what is drawn and
  * what a person can do, not pixels.
  */

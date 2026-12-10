@@ -1,6 +1,6 @@
 # A blind reading of the owner's values
 
-_Historical, written 2026-11-22 by a builder at the root's brief. It runs the test [the design philosophy](../../../../../../../.mdmd/layer-1/design-philosophy.mdmd.md#what-this-rests-on-and-what-would-correct-it) says it still owes: "an independent reader, who has not seen these five, listing every statement of value in the owner's own turns, to find one that fits none of them." Everything down to "The comparison" is measured. The comparison is the builder's reading and is labelled as such._
+_Historical, written 2026-11-22 by a builder at the root's brief. It runs the test [the design philosophy](../../../../../../../docs/design-philosophy.md#what-this-rests-on-and-what-would-correct-it) says it still owes: "an independent reader, who has not seen these five, listing every statement of value in the owner's own turns, to find one that fits none of them." Everything down to "The comparison" is measured. The comparison is the builder's reading and is labelled as such._
 
 ## Why it is done this way
 
@@ -165,7 +165,7 @@ Three more tensions are named in all three runs with different partners:
 
 ## The comparison (the builder's reading, not the judge's)
 
-This section is the builder's, written after the judge returned. It compares the judge's values with the five in [the design philosophy](../../../../../../../.mdmd/layer-1/design-philosophy.mdmd.md) and with its method, "the design is found between them". It does not defend the five. The most important findings come first.
+This section is the builder's, written after the judge returned. It compares the judge's values with the five in [the design philosophy](../../../../../../../docs/design-philosophy.md) and with its method, "the design is found between them". It does not defend the five. The most important findings come first.
 
 1. **A value of the owner's that fits none of the five: "Do it the right way — every mess is our mess."**
    - **How big and how stable.** Each run gives it 154 to 179 statements, about a tenth of all of them, under nearly the same name. Its own sentence, run 1: "Solve problems completely, with no workarounds, no corner-cutting and nothing swept under the rug, and own every mess". It holds the owner's refusals of "MVP", "prototype" and "minimal", their "it is only us in this repo, every mess is our mess", and the November 18 restatement "You have enough good judgment to build the right thing, fully" (S1681).

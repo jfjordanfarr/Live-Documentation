@@ -1,5 +1,5 @@
 // The stored form's second adversarial review, of 2026-12-03: each case is one attack on a guarantee the specification
-// (.mdmd/layer-3/stored-form.mdmd.md) states, built as the file, the text or the call that makes it. Every finding is
+// (docs/architecture/stored-form.md) states, built as the file, the text or the call that makes it. Every finding is
 // resolved in layout version 2 (direct canonical target paths, streaming text export, WHATWG-safe links, doc-path
 // collision refusal, and per-add MAX_SECTION rollback) and every case holds as a plain `it`. The review's record, with
 // the probes that measured each finding at larger sizes, is

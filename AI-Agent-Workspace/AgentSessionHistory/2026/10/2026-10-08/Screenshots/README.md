@@ -4,7 +4,7 @@ Pictures of the built Explorer taken by the agent after changing it, as [AGENTS.
 
 ## Directories open and close inside the Local Map
 
-The owner's grammar of [Turn 5](../../2026-10-07/2026-10-07.1.record.md#turn-5) and [Turn 6](../../2026-10-07/2026-10-07.1.record.md#turn-6), built: a directory is closed (a box without symbols), encasing (the membrane around the files party to the wires, the rest counted on its label) or open (every file compact, every subdirectory a closed box). The name opens, the X closes as far as the pins allow, a box opens in place. The decision is [in the log](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#directories-open-and-close-inside-the-local-map-three-states-on-one-scale-recorded-2026-10-08).
+The owner's grammar of [Turn 5](../../2026-10-07/2026-10-07.1.record.md#turn-5) and [Turn 6](../../2026-10-07/2026-10-07.1.record.md#turn-6), built: a directory is closed (a box without symbols), encasing (the membrane around the files party to the wires, the rest counted on its label) or open (every file compact, every subdirectory a closed box). The name opens, the X closes as far as the pins allow, a box opens in place. The decision is [in the log](../../../../../../docs/architecture/architectural-decisions.md#directories-open-and-close-inside-the-local-map-three-states-on-one-scale-recorded-2026-10-08).
 
 | Capture | State |
 | --- | --- |
@@ -19,7 +19,7 @@ The owner's grammar of [Turn 5](../../2026-10-07/2026-10-07.1.record.md#turn-5) 
 
 ## The Knowledge Sources panel, rebuilt from the sweep
 
-The panel before and after its rewrite in [Turn 4 of the October 8 session](../2026-10-08.1.record.md#turn-4), from [the dead code sweep](../Probes/dead-code-sweep.md)'s finding of what the software can say; the decision is [in the log](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#the-knowledge-sources-panel-says-what-the-graph-says-and-no-more-recorded-2026-10-08). Every picture is 1,400 by 1,000 CSS pixels of the viewport, by a disposable scratchpad script.
+The panel before and after its rewrite in [Turn 4 of the October 8 session](../2026-10-08.1.record.md#turn-4), from [the dead code sweep](../Probes/dead-code-sweep.md)'s finding of what the software can say; the decision is [in the log](../../../../../../docs/architecture/architectural-decisions.md#the-knowledge-sources-panel-says-what-the-graph-says-and-no-more-recorded-2026-10-08). Every picture is 1,400 by 1,000 CSS pixels of the viewport, by a disposable scratchpad script.
 
 | Capture | State |
 | --- | --- |

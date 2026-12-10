@@ -712,10 +712,10 @@ The brief for this mining asked for these to be said plainly. [The reader of dir
 **The readers' reports,** beside this file: [2025-10a](period-2025-10a.md), [2025-10b](period-2025-10b.md), [2025-11a](period-2025-11a.md), [2025-11b](period-2025-11b.md), [2025-12a](period-2025-12a.md), [2025-12b](period-2025-12b.md), [2026-01](period-2026-01.md), [2026-02](period-2026-02.md), [2026-03 and 04](period-2026-03-04.md), [2026-09-26 to 10-03](period-2026-09-26-to-10-03.md), [2026-10-05 to 10-15](period-2026-10-05-to-10-15.md), [2026-10-16 to 10-31](period-2026-10-16-to-10-31.md), [2026-11-01 to 11-08](period-2026-11-01-to-11-08.md), [2026-11-10 to 11-17](period-2026-11-10-to-11-17.md), [2026-11-18 to 11-19](period-2026-11-18-to-11-19.md), [2026-11-21 to 11-29](period-2026-11-21-to-11-29.md), [the paired scenarios](scenarios-paired.md), [the design system](current-design-system.md), [the Explorer design](current-explorer-design.md), [the decisions log](current-decisions-log.md), [the vision and architecture](current-vision-and-architecture.md), [the work items](current-work-items.md), [owner.md](current-owner-memory.md), [direction.md](current-direction.md), [ideas.md and the narrative](current-ideas-and-narrative.md).
 
 [mined]: ../../../../10/2026-10-09/Research/owner-scenarios-mined.md
-[philosophy]: ../../../../../../../.mdmd/layer-1/design-philosophy.mdmd.md
-[engine]: ../../../../../../../.mdmd/layer-3/engine-and-hosts.mdmd.md
-[cli]: ../../../../../../../.mdmd/layer-1/guides/cli-reference.mdmd.md
-[ds-interaction]: ../../../../../../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md
+[philosophy]: ../../../../../../../docs/design-philosophy.md
+[engine]: ../../../../../../../docs/architecture/engine-and-hosts.md
+[cli]: ../../../../../../../docs/guides/cli-reference.md
+[ds-interaction]: ../../../../../../../docs/design-system/interaction-and-accessibility.md
 [m-direction]: ../../../../../../Memory/direction.md
 [m-owner]: ../../../../../../Memory/owner.md
 [w-board]: ../../../../../../Work/README.md

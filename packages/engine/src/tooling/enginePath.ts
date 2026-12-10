@@ -1,5 +1,5 @@
 /**
- * Pure engine path arithmetic with zero Node imports (Step 9 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+ * Pure engine path arithmetic with zero Node imports (Step 9 of `docs/architecture/engine-and-hosts.md`).
  *
  * @remarks
  * Implements the POSIX path rules used across the engine and generator (`basename`, `dirname`, `extname`,

@@ -1,6 +1,6 @@
 # Copying: the "Copied" sign and the menu, 2026-12-02
 
-_Historical record of 2026-12-02: pictures of copy by Ctrl+C and the menus' Copy entries, taken by the builder of that work on its build. The rule is in [Interaction and Accessibility](../../../../../../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md); the audit of every place a name is drawn is in [Probes/copying](../../Probes/copying/README.md)._
+_Historical record of 2026-12-02: pictures of copy by Ctrl+C and the menus' Copy entries, taken by the builder of that work on its build. The rule is in [Interaction and Accessibility](../../../../../../../docs/design-system/interaction-and-accessibility.md); the audit of every place a name is drawn is in [Probes/copying](../../Probes/copying/README.md)._
 
 Each was taken by a Playwright case run once through the browser lane and then deleted, in Chromium at 1440 × 960 and a device scale of 1, as JPEG at quality 90, clipped around the subject. The Local Map was the Rosetta sample's `processor.ts` pinned on this repository's Explorer, at reading size (the seed `AT_READING_SIZE`, as `tests/e2e/still-picture.ts` gives it).
 

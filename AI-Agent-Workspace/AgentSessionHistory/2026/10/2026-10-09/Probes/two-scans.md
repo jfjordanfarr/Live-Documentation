@@ -1,6 +1,6 @@
 # Two scans, one board: the probe of the World Map's first ticket, October 9, 2026
 
-_A design probe by the root Claude Code agent (Fable 5.1) on 2026-10-09, at the owner's word in [Turn 7 of the October 9 session](../2026-10-09.1.record.md#turn-7): "I think we're aligned. I agree with this plan. Please proceed with it". It is the probe that ticket T1 of [the World Map's plan](../../../../../../.mdmd/layer-3/world-map.mdmd.md) calls for after its talk closed. The probe's script is disposable and not committed; this record keeps the brief, the numbers and the pictures under `two-scans/`. Nothing here changes product code; what it finds is the brief of the build that follows, once the owner has seen it._
+_A design probe by the root Claude Code agent (Fable 5.1) on 2026-10-09, at the owner's word in [Turn 7 of the October 9 session](../2026-10-09.1.record.md#turn-7): "I think we're aligned. I agree with this plan. Please proceed with it". It is the probe that ticket T1 of [the World Map's plan](../../../../../../docs/architecture/world-map.md) calls for after its talk closed. The probe's script is disposable and not committed; this record keeps the brief, the numbers and the pictures under `two-scans/`. Nothing here changes product code; what it finds is the brief of the build that follows, once the owner has seen it._
 
 ## The question
 

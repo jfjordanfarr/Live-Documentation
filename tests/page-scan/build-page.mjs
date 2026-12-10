@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the scanning page of the standing check that the engine runs in a browser page: the engine and generator core
 // as they stand, bundled by esbuild for a browser with ZERO Node stand-ins (Step 9 of
-// `.mdmd/layer-3/engine-and-hosts.mdmd.md`), the grammars the readers load inlined as gzip in base64 keyed by
+// `docs/architecture/engine-and-hosts.md`), the grammars the readers load inlined as gzip in base64 keyed by
 // `data-grammar`, and one inline script admitted by its hash. The page is test scaffolding, opened from disk by
 // `tests/e2e/page-scan.spec.ts`; nothing here is the product.
 //

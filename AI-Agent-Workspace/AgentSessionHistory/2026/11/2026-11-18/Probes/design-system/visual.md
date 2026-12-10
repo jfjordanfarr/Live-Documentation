@@ -1,10 +1,10 @@
 # Visual foundations: the findings as written, with the checker's verdicts
 
-_Historical record, dated 2026-11-18. The visual author's findings file exactly as that builder wrote it (the harness refused it the file, so it came back inside the builder's report; it was to have been `findings-visual.md`), with one line added after each numbered finding: the verdict of a second builder who checked it against the code and the record the same day. The verdicts in full, with their evidence, are in [verdicts.md](verdicts.md); what the findings came to after checking is in [the README](README.md). The author's text is not corrected here: where it is wrong, the verdict says so, and [Visual Foundations](../../../../../../../.mdmd/layer-2/design-system/visual-foundations.mdmd.md) carries the correction._
+_Historical record, dated 2026-11-18. The visual author's findings file exactly as that builder wrote it (the harness refused it the file, so it came back inside the builder's report; it was to have been `findings-visual.md`), with one line added after each numbered finding: the verdict of a second builder who checked it against the code and the record the same day. The verdicts in full, with their evidence, are in [verdicts.md](verdicts.md); what the findings came to after checking is in [the README](README.md). The author's text is not corrected here: where it is wrong, the verdict says so, and [Visual Foundations](../../../../../../../docs/design-system/visual-foundations.md) carries the correction._
 
 ## The author's text
 
-_Historical record, dated 2026-11-18. Written by a builder at the root's request, after the owner asked for design-system documentation of a professional standard, with an answer to "why?" for every standard ([Turns 14 to 16 of the November 18 record](../../2026-11-18.1.record.md#turn-14)). It reads the product at `4856acf3` and changes nothing in it. The standard itself is [Visual Foundations](../../../../../../../.mdmd/layer-2/design-system/visual-foundations.mdmd.md); this is the list of what it could not defend._
+_Historical record, dated 2026-11-18. Written by a builder at the root's request, after the owner asked for design-system documentation of a professional standard, with an answer to "why?" for every standard ([Turns 14 to 16 of the November 18 record](../../2026-11-18.1.record.md#turn-14)). It reads the product at `4856acf3` and changes nothing in it. The standard itself is [Visual Foundations](../../../../../../../docs/design-system/visual-foundations.md); this is the list of what it could not defend._
 
 ### What was read
 
@@ -22,7 +22,7 @@ _Historical record, dated 2026-11-18. Written by a builder at the root's request
 
 **In part:**
 - the header-order README (its six principles)
-- [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md): its paragraphs on 3D names, the card ladder, the far bands, the closed directory, the directory handle and tone
+- [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md): its paragraphs on 3D names, the card ladder, the far bands, the closed directory, the directory handle and tone
 - `views/forceGraphView.ts`, lines 1835–1914, and its camera motions
 - the head of `views/forceGraphEmphasis.ts`
 - `views/forceGraphAppearance.ts`, lines 1–80

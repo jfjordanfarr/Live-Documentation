@@ -1,6 +1,6 @@
 # A second reader of the stored form, written blind
 
-_Historical, written 2026-11-22 by a builder at the root's brief, on `day/2026-11-22` from `6c1a34554`. It tests a sentence that [the specification](../../../../../../../.mdmd/layer-3/stored-form.mdmd.md) says of itself: "Written so that a second reader can be written from this text alone. Where the module and this text disagree, this text is meant and the module is wrong." Until now every test of [the module](../../../../../../../packages/stored-form/src/storedForm.ts) was written by the one who wrote both the module and the text. Everything down to "Findings" is measured. The findings are the builder's reading of the specification against each disagreement and each question, and each names its section._
+_Historical, written 2026-11-22 by a builder at the root's brief, on `day/2026-11-22` from `6c1a34554`. It tests a sentence that [the specification](../../../../../../../docs/architecture/stored-form.md) says of itself: "Written so that a second reader can be written from this text alone. Where the module and this text disagree, this text is meant and the module is wrong." Until now every test of [the module](../../../../../../../packages/stored-form/src/storedForm.ts) was written by the one who wrote both the module and the text. Everything down to "Findings" is measured. The findings are the builder's reading of the specification against each disagreement and each question, and each names its section._
 
 ## Why it is done this way
 
@@ -202,7 +202,7 @@ Its only disagreements are the two files of the first finding. It prints their t
 
 ## Second reading, of the amended specification
 
-_Historical, written 2026-11-22 by a builder at the root's brief, on `day/2026-11-22` from `8cfd27b85`. Since the first reading, the specification was amended by every finding above, and the format grew: a symbol now carries its documentation references (section 4.3), the graph its `documentation` and `documentedBy` (section 5). The first readers cannot read today's files, so the claim was untested again. This repeats the reading on [the specification](../../../../../../../.mdmd/layer-3/stored-form.mdmd.md) as it stands at `3508a1895` (SHA-256 `2f773313…`), against [the module](../../../../../../../packages/stored-form/src/storedForm.ts) of the same commit. Everything down to "Findings of the second reading" is measured. The findings are the builder's reading of the text against each disagreement._
+_Historical, written 2026-11-22 by a builder at the root's brief, on `day/2026-11-22` from `8cfd27b85`. Since the first reading, the specification was amended by every finding above, and the format grew: a symbol now carries its documentation references (section 4.3), the graph its `documentation` and `documentedBy` (section 5). The first readers cannot read today's files, so the claim was untested again. This repeats the reading on [the specification](../../../../../../../docs/architecture/stored-form.md) as it stands at `3508a1895` (SHA-256 `2f773313…`), against [the module](../../../../../../../packages/stored-form/src/storedForm.ts) of the same commit. Everything down to "Findings of the second reading" is measured. The findings are the builder's reading of the text against each disagreement._
 
 ### What changed in the method
 

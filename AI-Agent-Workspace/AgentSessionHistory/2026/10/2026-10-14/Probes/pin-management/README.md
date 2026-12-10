@@ -1,6 +1,6 @@
 # Pin management: the gates, the first look and the measurements
 
-_Historical record, October 14, 2026, by the root Claude Code agent (Fable 5.1). It closes Turn 11 of the October 13–14 Codex session, whose implementation of [the owner's pin-management design](../../../2026-10-13/2026-10-13.1.record.md#turn-11--pin-management-approved-ancestor-disclosure-and-directory-hubs) was left uncommitted when that harness stopped at its usage limit; [the October 14 record](../../2026-10-14.1.record.md#turn-2) names the commit that carries the implementation together with this record. The behaviour itself is described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md); this report records what was verified and measured, not a universal verdict._
+_Historical record, October 14, 2026, by the root Claude Code agent (Fable 5.1). It closes Turn 11 of the October 13–14 Codex session, whose implementation of [the owner's pin-management design](../../../2026-10-13/2026-10-13.1.record.md#turn-11--pin-management-approved-ancestor-disclosure-and-directory-hubs) was left uncommitted when that harness stopped at its usage limit; [the October 14 record](../../2026-10-14.1.record.md#turn-2) names the commit that carries the implementation together with this record. The behaviour itself is described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md); this report records what was verified and measured, not a universal verdict._
 
 ## What the Codex session built
 

@@ -1,6 +1,6 @@
 # A landing before and after the day's third round
 
-This is a record of 2026-11-30. It is historical, not a current document. It holds the root's own real-clock motion sheets of one landing, drawn by `npm run motion:sheet` ([its section in internal tooling](../../../../../../../.mdmd/layer-2/internal-tooling.mdmd.md#motion-sheet)), after the third round's first handbacks were merged: the continuing search adopting a picture as it priced it ([what the search costs](../../Probes/search-steps/README.md)), and the look's change drawn in the frames the browser draws, with the wires read at identity ([the look's change and the wires](../../Probes/look-change-and-wires/README.md)). How a sheet is read is in [the first sheets' README](../motion-sheets/README.md#how-to-read-the-sheets).
+This is a record of 2026-11-30. It is historical, not a current document. It holds the root's own real-clock motion sheets of one landing, drawn by `npm run motion:sheet` ([its section in internal tooling](../../../../../../../docs/internal-tooling.md#motion-sheet)), after the third round's first handbacks were merged: the continuing search adopting a picture as it priced it ([what the search costs](../../Probes/search-steps/README.md)), and the look's change drawn in the frames the browser draws, with the wires read at identity ([the look's change and the wires](../../Probes/look-change-and-wires/README.md)). How a sheet is read is in [the first sheets' README](../motion-sheets/README.md#how-to-read-the-sheets).
 
 ## How these were made
 

@@ -67,7 +67,7 @@ Not detectable from the docs, and said so: a reachable file that repeats what an
 
 ## Correction, later on 2026-10-08
 
-The record above calls `scripts/live-docs/find-orphans.ts` dead by duplication. The origin check the owner asked for before any deletion ([Turn 4](../2026-10-08.1.record.md#turn-4)) found an intended use the hand had missed: the generator's prune skips a stale doc that has authored content ("Preserving … (authored content detected)"), and [the pipeline doc](../../../../../../.mdmd/layer-3/live-documentation-pipeline.mdmd.md) and [the internal tooling reference](../../../../../../.mdmd/layer-2/internal-tooling.mdmd.md) say to run `live-docs:orphans` after deleting source files for exactly those docs. So the script is reachable and useful, and it stays. The files table in the appendix carries the wrong class; this note corrects it. The lesson for the software is the one the record already draws: a reachable file's usefulness is a reading, not a measurement.
+The record above calls `scripts/live-docs/find-orphans.ts` dead by duplication. The origin check the owner asked for before any deletion ([Turn 4](../2026-10-08.1.record.md#turn-4)) found an intended use the hand had missed: the generator's prune skips a stale doc that has authored content ("Preserving … (authored content detected)"), and [the pipeline doc](../../../../../../docs/architecture/live-documentation-pipeline.md) and [the internal tooling reference](../../../../../../docs/internal-tooling.md) say to run `live-docs:orphans` after deleting source files for exactly those docs. So the script is reachable and useful, and it stays. The files table in the appendix carries the wrong class; this note corrects it. The lesson for the software is the one the record already draws: a reachable file's usefulness is a reading, not a measurement.
 
 ## Outcome, 2026-10-08
 
@@ -81,7 +81,7 @@ Deleted and repaired under the owner's standing grant of that day (dead code is 
 
 Not deleted: `find-orphans.ts`, by the correction above.
 
-And the panel, the same day: rebuilt from a pure module over the graph index with the four classes above as its sections, every file a button into the detail panel, every directory a door into the Local Map, the facts downloadable as JSON, and the stale text gone ([the decisions log](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#the-knowledge-sources-panel-says-what-the-graph-says-and-no-more-recorded-2026-10-08), [the pictures](../Screenshots/README.md#the-knowledge-sources-panel-rebuilt-from-the-sweep)).
+And the panel, the same day: rebuilt from a pure module over the graph index with the four classes above as its sections, every file a button into the detail panel, every directory a door into the Local Map, the facts downloadable as JSON, and the stale text gone ([the decisions log](../../../../../../docs/architecture/architectural-decisions.md#the-knowledge-sources-panel-says-what-the-graph-says-and-no-more-recorded-2026-10-08), [the pictures](../Screenshots/README.md#the-knowledge-sources-panel-rebuilt-from-the-sweep)).
 
 ## Proposed deletions and repairs, as first written
 

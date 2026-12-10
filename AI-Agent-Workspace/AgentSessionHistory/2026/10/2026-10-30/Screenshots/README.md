@@ -1,6 +1,6 @@
 # October 30, 2026 — the remediation passes
 
-Pictures of the Explorer built from the day's commits, taken by the root agent while playtesting the seven open items of the [Explorer remediation checklist](../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md#remediation-work), in the order the owner chose at [Turn 2](../2026-10-30.1.record.md#turn-2) and with the choices they made at [Turn 3](../2026-10-30.1.record.md#turn-3). Each pair shows the same address at 1440×900 in a fresh Chromium context, before from the bundle of `f61fbf16` and after from the pass's build. The builders' own pictures for the history panel and for search and the reader stand in their subfolders.
+Pictures of the Explorer built from the day's commits, taken by the root agent while playtesting the seven open items of the [Explorer remediation checklist](../../../../../../docs/architecture/live-documentation-explorer.md#remediation-work), in the order the owner chose at [Turn 2](../2026-10-30.1.record.md#turn-2) and with the choices they made at [Turn 3](../2026-10-30.1.record.md#turn-3). Each pair shows the same address at 1440×900 in a fresh Chromium context, before from the bundle of `f61fbf16` and after from the pass's build. The builders' own pictures for the history panel and for search and the reader stand in their subfolders.
 
 ## The 2D arrival framing
 

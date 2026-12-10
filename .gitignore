@@ -68,14 +68,9 @@ reports/
 **/target/
 **/bin/
 
-# The compact binary stored-form scan derived locally by live-docs:generate; never committed
-.mdmd/scan.fpk
-# The derived graph index; never committed
-.mdmd/index.json
-# The history command's cache and sequence, derived from this clone's history; never committed
-.mdmd/history/
-# The per-file extraction cache derived locally by live-docs:generate; never committed
-.mdmd/cache/
+# Derived Live Documentation outputs at the repository root (scan.fpk, index.json, history/, cache/);
+# anchored with a leading slash so committed sample fixtures under tests/ stay tracked.
+/.live-documentation/
 
 
 # The layout lab's captures of the page are rebuilt in seconds and weigh hundreds of kilobytes each; the runs' reports are the records.

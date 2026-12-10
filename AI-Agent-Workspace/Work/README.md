@@ -4,18 +4,18 @@ _Historical (retired 2026-12-07). This folder was a 2026-11-20 issue-board trial
 
 ## The board
 
-The single live tracker of open priorities and design forks is now [direction.md](../Memory/direction.md#next). Standing design values live in [Design Philosophy](../../.mdmd/layer-1/design-philosophy.mdmd.md).
+The single live tracker of open priorities and design forks is now [direction.md](../Memory/direction.md#next). Standing design values live in [Design Philosophy](../../docs/design-philosophy.md).
 
 Retired issue stubs and their new canonical homes:
 
-- [readers-on-main.md](readers-on-main.md) → [Polyglot Adapters](../../.mdmd/layer-3/polyglot-adapters.mdmd.md), [Openings](../../.mdmd/layer-3/openings.mdmd.md)
-- [stranger-follows-a-request.md](stranger-follows-a-request.md) → [Explorer 2D Local Map](../../.mdmd/layer-3/explorer-2d-local-map.mdmd.md), [World Map](../../.mdmd/layer-3/world-map.mdmd.md), [Sample Programs](../../.mdmd/layer-3/sample-programs.mdmd.md)
-- [tool-arrives-on-windows.md](tool-arrives-on-windows.md) → [Engine and Hosts](../../.mdmd/layer-3/engine-and-hosts.mdmd.md), [Stored Form](../../.mdmd/layer-3/stored-form.mdmd.md), [Interaction & Accessibility](../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md), [Internal Tooling](../../.mdmd/layer-2/internal-tooling.mdmd.md#proven-on-windows)
-- [scan-leaves-no-trace.md](scan-leaves-no-trace.md) → [Engine and Hosts](../../.mdmd/layer-3/engine-and-hosts.mdmd.md), [Live Documentation Pipeline](../../.mdmd/layer-3/live-documentation-pipeline.mdmd.md)
-- [explorer-holds-a-large-map.md](explorer-holds-a-large-map.md) → [Explorer 2D Local Map](../../.mdmd/layer-3/explorer-2d-local-map.mdmd.md), [Explorer 3D Local Map](../../.mdmd/layer-3/explorer-3d-local-map.mdmd.md)
-- [several-repositories-one-map.md](several-repositories-one-map.md) → [World Map](../../.mdmd/layer-3/world-map.mdmd.md#open-questions), [Boards](../../.mdmd/layer-3/boards.mdmd.md)
-- [proven-on-real-repositories.md](proven-on-real-repositories.md) → [Internal Tooling](../../.mdmd/layer-2/internal-tooling.mdmd.md#proven-on-real-repositories), [Polyglot Adapters](../../.mdmd/layer-3/polyglot-adapters.mdmd.md)
-- [showing-rehearsed.md](showing-rehearsed.md) → [Sample Programs](../../.mdmd/layer-3/sample-programs.mdmd.md), [owner.md](../Memory/owner.md)
+- [readers-on-main.md](readers-on-main.md) → [Polyglot Adapters](../../docs/architecture/polyglot-adapters.md), [Openings](../../docs/architecture/openings.md)
+- [stranger-follows-a-request.md](stranger-follows-a-request.md) → [Explorer 2D Local Map](../../docs/architecture/explorer-2d-local-map.md), [World Map](../../docs/architecture/world-map.md), [Sample Programs](../../docs/architecture/sample-programs.md)
+- [tool-arrives-on-windows.md](tool-arrives-on-windows.md) → [Engine and Hosts](../../docs/architecture/engine-and-hosts.md), [Stored Form](../../docs/architecture/stored-form.md), [Interaction & Accessibility](../../docs/design-system/interaction-and-accessibility.md), [Internal Tooling](../../docs/internal-tooling.md#proven-on-windows)
+- [scan-leaves-no-trace.md](scan-leaves-no-trace.md) → [Engine and Hosts](../../docs/architecture/engine-and-hosts.md), [Live Documentation Pipeline](../../docs/architecture/live-documentation-pipeline.md)
+- [explorer-holds-a-large-map.md](explorer-holds-a-large-map.md) → [Explorer 2D Local Map](../../docs/architecture/explorer-2d-local-map.md), [Explorer 3D Local Map](../../docs/architecture/explorer-3d-local-map.md)
+- [several-repositories-one-map.md](several-repositories-one-map.md) → [World Map](../../docs/architecture/world-map.md#open-questions), [Boards](../../docs/architecture/boards.md)
+- [proven-on-real-repositories.md](proven-on-real-repositories.md) → [Internal Tooling](../../docs/internal-tooling.md#proven-on-real-repositories), [Polyglot Adapters](../../docs/architecture/polyglot-adapters.md)
+- [showing-rehearsed.md](showing-rehearsed.md) → [Sample Programs](../../docs/architecture/sample-programs.md), [owner.md](../Memory/owner.md)
 - [work-items.md](work-items.md) → [direction.md](../Memory/direction.md#next)
 
 ## The form

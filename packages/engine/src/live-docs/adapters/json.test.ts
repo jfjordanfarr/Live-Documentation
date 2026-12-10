@@ -63,7 +63,7 @@ describe("JSON Adapter", () => {
   it("throws a failure of the machine's in reading the tsconfig beside a manifest, and reads one of the file's as no tsconfig", async () => {
     const failing = path.join(tempDir, "tsconfig.json");
     // The tsconfig is read ahead through the run's reads (`tooling/sourceText.ts`), falling back to the registered
-    // `DiskFallback` since 2026-11-24 (step 9 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`), when `sourceText.ts`
+    // `DiskFallback` since 2026-11-24 (step 9 of `docs/architecture/engine-and-hosts.md`), when `sourceText.ts`
     // stopped importing `nodeHost.ts` directly.
     const previous = getDiskFallback()!;
     setDiskFallback({

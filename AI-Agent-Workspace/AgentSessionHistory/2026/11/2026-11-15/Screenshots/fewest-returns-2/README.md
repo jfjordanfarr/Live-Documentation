@@ -1,6 +1,6 @@
 # A return as one term of the price: pictures
 
-_Historical evidence, taken 2026-11-16 for the second milestone of the round of [Turn 5 of the November 15 record](../../2026-11-15.1.record.md#turn-5): a cycle's order chosen by the ranking's own price, a return costing the Return Cost more than its columns ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md))._
+_Historical evidence, taken 2026-11-16 for the second milestone of the round of [Turn 5 of the November 15 record](../../2026-11-15.1.record.md#turn-5): a cycle's order chosen by the ranking's own price, a return costing the Return Cost more than its columns ([the decision](../../../../../../../docs/architecture/architectural-decisions.md))._
 
 Every picture is a file opened alone in the 2D Local Map (`/?view=local&node=<file>`) or the opened `localView` directory, at 1440 by 900 with the page's default tuning, after the Fit control, cropped to the map. "Greedy" is the bundle built at `3f734433`, the ranking's greedy order; "fewest" the first milestone's build, every cycle returning the fewest references; "cost 2" this milestone's ranking at a return cost of 2; "default" this milestone's ranking at the default, 0.25. Each sheet stands two pictures side by side, greedy on the left.
 

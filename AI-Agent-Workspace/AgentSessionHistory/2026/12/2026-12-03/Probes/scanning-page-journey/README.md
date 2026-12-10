@@ -280,7 +280,7 @@ Historical, added later on 2026-12-03 by the same builder at the root's word, fr
   - [`tests/e2e/scanner-same-bytes.spec.ts`](../../../../../../../tests/e2e/scanner-same-bytes.spec.ts) scans the estate sample twice in the page. Before the mend it gave 5,605 and 5,604 bytes.
   - [`tests/integration/live-docs/stored-form-same-bytes.test.ts`](../../../../../../../tests/integration/live-docs/stored-form-same-bytes.test.ts) runs `--stored-form-only` twice. Before the mend it gave 7,578 and 7,596 bytes.
   - Both failed before the mend and pass after it.
-- **The mend.** Where no earlier doc gives a time (`generatorCore.ts`, the stored-form-only branch), a file now carries no `generatedAt`. The Markdown road is untouched: there a file's time is its earlier doc's, kept until the doc changes. Section 8 of [the specification](../../../../../../../.mdmd/layer-3/stored-form.mdmd.md) now says what the field is and when it is absent.
+- **The mend.** Where no earlier doc gives a time (`generatorCore.ts`, the stored-form-only branch), a file now carries no `generatedAt`. The Markdown road is untouched: there a file's time is its earlier doc's, kept until the doc changes. Section 8 of [the specification](../../../../../../../docs/architecture/stored-form.md) now says what the field is and when it is absent.
 - **What the two readers of the field show then:**
   - The detail panel (`renderNodeMetadata`) shows no Generated row: no row, rather than an empty label.
   - Knowledge Sources (`sources-facts.ts`, then `sources-view.ts`) shows "Generated: unknown".

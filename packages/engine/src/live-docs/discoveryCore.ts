@@ -3,7 +3,7 @@
  *
  * @remarks
  * Written 2026-11-24 for Step 8 of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6): separates the pure host-driven discovery core from Node's
+ * (`docs/architecture/engine-and-hosts.md`, section 6): separates the pure host-driven discovery core from Node's
  * default disk and git hosts (`discovery.ts`). Every folder listing and `.gitignore` read goes through `host`, and
  * git is consulted only when `host.git` is supplied; when `host.git` is absent (as in a browser page), discovery
  * judges by the workspace's root `.gitignore` (through `leaveOut.ts`) or by an explicit `leaveOut` list, without
@@ -197,7 +197,7 @@ interface GeneratedOutputs {
 /**
  * The generated output folders (`<docsRoot>/<baseLayer>`, `<docsRoot>/history`, `<docsRoot>/cache`) and generated files
  * (`<docsRoot>/scan.fpk`, `<docsRoot>/index.json`) inside the workspace, excluding only generated outputs so
- * hand-authored Markdown files in sibling layers (such as `.mdmd/layer-1..3/`) are discovered as first-class documents.
+ * hand-authored Markdown files in sibling subfolders under `<docsRoot>` are discovered as first-class documents.
  */
 function generatedOutputsOf(workspaceRoot: string, config: LiveDocumentationConfig): GeneratedOutputs {
   const docsRoot = docsRootWithin(workspaceRoot, config);
@@ -248,7 +248,7 @@ function isNeverDocumented(relativePath: string, outputs: GeneratedOutputs): boo
 
 /**
  * The configured docs root as a workspace-relative path, however the
- * configuration spells it (`.mdmd`, `./.mdmd/`, an absolute path), or
+ * configuration spells it (`.live-documentation`, `./.live-documentation/`, an absolute path), or
  * `undefined` when it is not a folder within the workspace: the workspace
  * itself, or somewhere outside it.
  */

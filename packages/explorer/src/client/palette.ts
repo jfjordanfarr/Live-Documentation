@@ -1,6 +1,6 @@
 /**
  * Every colour the Explorer draws, keyed by what the colour means (the colour pass of 2026-11-16, specified in
- * [Visual Foundations](../../../../.mdmd/layer-2/design-system/visual-foundations.mdmd.md)). A palette is one
+ * [Visual Foundations](../../../../docs/design-system/visual-foundations.md)). A palette is one
  * table from meanings to colours; the stylesheets read it as custom properties, written at build into the page's first
  * stylesheet and, for a palette chosen by name, onto the page's root; the 3D map, the 2D wires, the World Map and the
  * transition's canvas read it here. Nothing else in the client writes a colour: a unit test keeps it so.

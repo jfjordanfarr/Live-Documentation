@@ -191,7 +191,7 @@ test("Case 4 card (hidden connected and unconnected) progresses cleanly L0 -> L1
 
 test("on the owner's 138-symbol file at default pull-back, +138 unconnected stands visible and clear of Internals, expands, and refolds", async ({ page }) => {
   const owners = "tests/integration/programs/powershell/rollout/expected/powershell-ast.json";
-  // Show Docs is off here so the extra citing doc (.mdmd/layer-3/sample-programs.mdmd.md) does not push the combined
+  // Show Docs is off here so the extra citing doc (docs/architecture/sample-programs.md) does not push the combined
   // height past arrival pull-back's connections-look floor, keeping all 6 PowerShell neighbours wholly in view.
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: owners, pinSet: { entries: [{ nodeId: owners, symbol: "*" }] }, filters: { ...DEFAULT_SNAPSHOT.filters, showDocs: false } })}`);
   const ownerCard = page.locator(`#map-container .node-card[data-id="${owners}"]`);

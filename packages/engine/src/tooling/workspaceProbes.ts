@@ -5,7 +5,7 @@
  *
  * @remarks
  * Written 2026-11-22, the fourth step of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). The fallback to the disk goes with the one for reads, at step
+ * (`docs/architecture/engine-and-hosts.md`, section 6). The fallback to the disk goes with the one for reads, at step
  * 9, when no reader can be called without a run.
  *
  * @module

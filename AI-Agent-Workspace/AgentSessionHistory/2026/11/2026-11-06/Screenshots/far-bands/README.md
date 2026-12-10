@@ -4,7 +4,7 @@ _Status: implementation evidence for the root's review and the owner's eye, not 
 
 ## What was built
 
-One principle, the root's: inside a box that never changes, a held thing is bounded by the room of the box it belongs to; where its room runs out it follows the map or leaves the picture; it never overflows its box, never lies over another part, and text is never drawn smaller than the map's own scale to make room for something else. The current design is in [the Explorer design's ladder section](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md#native-portrait-reading); in short:
+One principle, the root's: inside a box that never changes, a held thing is bounded by the room of the box it belongs to; where its room runs out it follows the map or leaves the picture; it never overflows its box, never lies over another part, and text is never drawn smaller than the map's own scale to make room for something else. The current design is in [the Explorer design's ladder section](../../../../../../../docs/architecture/live-documentation-explorer.md#native-portrait-reading); in short:
 
 - Name Growth defaults to 1: every symbol name on screen one size, every file name another. The lever stays, for symbol names.
 - A row's head (its name, its Pin and More, its dots' line) is held about the row's top edge and stops at the row's bottom. A dot grows from its edge beside the name and stops at its card's border, centred on its name's line.

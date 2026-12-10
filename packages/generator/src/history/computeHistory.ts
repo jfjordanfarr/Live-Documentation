@@ -1,7 +1,7 @@
 /**
  * The history command: a repository's history regenerated under one lens and
  * written as one sequence, `<docsRoot>/history/history.json`, for the CLI and
- * the Explorer to read (the plan's C1, in `.mdmd/layer-3/change-over-time.mdmd.md`).
+ * the Explorer to read (the plan's C1, in `docs/architecture/change-over-time.md`).
  *
  * @remarks
  * The mainline is read from the version control and sampled. Every sampled

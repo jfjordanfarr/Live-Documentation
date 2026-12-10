@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Command-line runner (`npm run slopcop:markdown`) that audits Markdown and
- * MDMD files for broken local links using `slopcop.config.json`.
+ * Command-line runner (`npm run slopcop:markdown`) that audits Markdown files
+ * for broken local links using `slopcop.config.json`.
  *
  * Discovers files through `auditedFiles` (pruning gitignored trees) and exits
  * `0` when clean, `3` when broken links exist, or `4` on runtime failure.
@@ -52,7 +52,7 @@ const DEFAULT_IGNORE = [
   "**/AI-Agent-Workspace/AgentSessionHistory/*/*/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/!(Probes|Research|Screenshots)/**"
 ];
 
-const DEFAULT_PATTERNS = ["**/*.md", "**/*.mdmd", "**/README", "**/README.md"];
+const DEFAULT_PATTERNS = ["**/*.md", "**/README", "**/README.md"];
 
 (async function main() {
   try {

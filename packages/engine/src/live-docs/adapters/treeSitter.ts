@@ -3,7 +3,7 @@
  *
  * The runtime is `web-tree-sitter`. Neither the runtime nor any grammar is fetched from the file system here: the host
  * running the engine hands in their bytes (`NODE_GRAMMAR_HOST` from disk under Node, or inlined bytes in a browser
- * page), keeping this module free of Node imports and globals (Step 7 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`).
+ * page), keeping this module free of Node imports and globals (Step 7 of `docs/architecture/engine-and-hosts.md`).
  */
 import { Language, Parser, type Node, type Tree } from "web-tree-sitter";
 

@@ -1,6 +1,6 @@
 # Which way a line runs: the Wire Answers and Direction Marks trials
 
-_Historical evidence, taken on November 21, 2026 by the builder of the two trials, on its branch's built site, at 1,280 by 800, with the continuing search off. The trials are described in [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md), "Which way a line runs, two trials". They answer strangers' top-ranked stumble of that day, [which way a line runs, and what it carries](../../Probes/line-direction/README.md)._
+_Historical evidence, taken on November 21, 2026 by the builder of the two trials, on its branch's built site, at 1,280 by 800, with the continuing search off. The trials are described in [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md), "Which way a line runs, two trials". They answer strangers' top-ranked stumble of that day, [which way a line runs, and what it carries](../../Probes/line-direction/README.md)._
 
 Both levers stand in Tuning → 2D Wires and are off by default:
 - **Wire Answers** (*Off*, *On*) makes a wire answer a rested pointer, a press and the keyboard's focus.

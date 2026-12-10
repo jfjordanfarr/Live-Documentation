@@ -1,6 +1,6 @@
 # The defaults round: Marbles on, Hidden Files at Cells under name
 
-_Historical evidence, taken 2026-11-18 by the builder of the defaults round, on the round's build before any browser case was adapted. The owner's decision is [Turn 13 of the November 17 record](../../../2026-11-17/2026-11-17.1.record.md#turn-13); what each Hidden Files value draws is in [the cells trial](../../../2026-11-17/Probes/cells-trial/README.md) and [the Explorer design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md)._
+_Historical evidence, taken 2026-11-18 by the builder of the defaults round, on the round's build before any browser case was adapted. The owner's decision is [Turn 13 of the November 17 record](../../../2026-11-17/2026-11-17.1.record.md#turn-13); what each Hidden Files value draws is in [the cells trial](../../../2026-11-17/Probes/cells-trial/README.md) and [the Explorer design](../../../../../../../docs/architecture/live-documentation-explorer.md)._
 
 **The setup.** This repository's Explorer and the estate sample (`/samples/estate/`), built by `npm run build`, `npm run live-docs:visualize` and `npm run live-docs:visualize:estate`, served at 1440 × 900, device scale 1. Every picture is a fresh visitor: no saved tuning, no setting in the address, so what is drawn is the defaults as a newcomer meets them. The 2D pictures are the page's own camera at the subject, then each press of Zoom Out to the next look (the three looks: reading, far, overview).
 

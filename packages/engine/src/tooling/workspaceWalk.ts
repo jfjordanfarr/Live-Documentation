@@ -3,7 +3,7 @@
  *
  * @remarks
  * Written 2026-11-24 for Step 5 of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6): replaces `glob` across discovery, the generator and
+ * (`docs/architecture/engine-and-hosts.md`, section 6): replaces `glob` across discovery, the generator and
  * `graphFiles.ts` with a top-down walk over `FileHost.entries()`. The walk asks `shouldEnter(relativeFolder)` before
  * entering each folder so ignored, excluded and never-documented subtrees are never listed, matches glob patterns in
  * memory, and records unreadable folders cleanly so a failure of the machine's is never mistaken for an empty folder.

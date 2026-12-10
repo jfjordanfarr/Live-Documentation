@@ -1,6 +1,6 @@
 # Parity, and the first scored runs of an agent given only the command line
 
-Historical, a probe of 2026-11-22, by a builder for the root. The table it produced is current, at [parity.mdmd.md](../../../../../../../.mdmd/layer-2/parity.mdmd.md).
+Historical, a probe of 2026-11-22, by a builder for the root. The table it produced is current, at [parity.mdmd.md](../../../../../../../docs/parity.md).
 
 ## Why
 

@@ -273,7 +273,7 @@ jobs:
         id: build
         run: npm run build
 
-      - name: Generate repository scan (.mdmd/scan.fpk)
+      - name: Generate repository scan (.live-documentation/scan.fpk)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run live-docs:generate
 

@@ -1,6 +1,6 @@
 # The old build above the mended one
 
-This is a record of 2026-11-30. It is historical, not a current document. It holds the root's own motion sheets of the 2D map before and after the day's cost mend, drawn by `npm run motion:sheet` ([its section in internal tooling](../../../../../../../.mdmd/layer-2/internal-tooling.mdmd.md#motion-sheet)) at the owner's word of [Turn 1](../../2026-11-30.1.record.md#turn-1): a speed-up of the 2D map comes with a check of its motion. How a sheet is read is in [the first sheets' README](../motion-sheets/README.md#how-to-read-the-sheets).
+This is a record of 2026-11-30. It is historical, not a current document. It holds the root's own motion sheets of the 2D map before and after the day's cost mend, drawn by `npm run motion:sheet` ([its section in internal tooling](../../../../../../../docs/internal-tooling.md#motion-sheet)) at the owner's word of [Turn 1](../../2026-11-30.1.record.md#turn-1): a speed-up of the 2D map comes with a check of its motion. How a sheet is read is in [the first sheets' README](../motion-sheets/README.md#how-to-read-the-sheets).
 
 The sheets here were captured twice. The first set, 16:22 to 16:33 UTC, was of the mend's first round and was shown to the owner at 16:36 UTC. The files now in this folder are the second set, 17:54 to 18:01 UTC, of both rounds together; what the first set showed is kept in words below.
 

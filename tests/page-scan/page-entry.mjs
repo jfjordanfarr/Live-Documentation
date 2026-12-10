@@ -1,5 +1,5 @@
 // The scanning page's script: the pure host-driven generator core (`generatorCore.ts`), bundled for a browser with
-// ZERO Node stand-ins (Step 9 of `.mdmd/layer-3/engine-and-hosts.mdmd.md`), run over a folder the page is handed
+// ZERO Node stand-ins (Step 9 of `docs/architecture/engine-and-hosts.md`), run over a folder the page is handed
 // through its `<input webkitdirectory>`. It loads the folder's files into an in-memory workspace tree at `/ws`, runs
 // `runLiveDocs` there with the page's own host (`PAGE_HOST`: file reads, folder listings, and inlined WebAssembly
 // grammar bytes, with no git or ancestor-scan access), and keeps the canonical stored-form text and read counts for

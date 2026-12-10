@@ -23,7 +23,7 @@ The history could not be stepped: the bundle carries none, and computing this re
 - [The structure layout](defaults-structure-first-picture.png): 1,153 spheres, 32 percent on screen; the camera sits among the amber hubs and the tree cannot be seen as a tree.
 - Both kinds of document on, pull one: 944 spheres, still at 841 ticks, 51 percent on screen; the long easing is the documents with their many springs settling among a wide picture.
 
-This is the first picture the motion of 2026-10-21 makes of the gravity the owner chose on 2026-10-17 under the old motion, whose rest was 1.8 times smaller ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#the-3d-picture-eases-until-still-one-motion-through-a-conservative-field-tethered-to-where-it-stood-recorded-2026-10-21)). The owner's reference for a picture they liked is [the connections picture of October 18](../../../2026-10-18/Screenshots/update-energy/connections-before-toggle.png): the whole galaxy in the frame, a dense core with knots and satellite constellations around it.
+This is the first picture the motion of 2026-10-21 makes of the gravity the owner chose on 2026-10-17 under the old motion, whose rest was 1.8 times smaller ([the decision](../../../../../../../docs/architecture/architectural-decisions.md#the-3d-picture-eases-until-still-one-motion-through-a-conservative-field-tethered-to-where-it-stood-recorded-2026-10-21)). The owner's reference for a picture they liked is [the connections picture of October 18](../../../2026-10-18/Screenshots/update-energy/connections-before-toggle.png): the whole galaxy in the frame, a dense core with knots and satellite constellations around it.
 
 ## The first picture, one or two levers at a time
 

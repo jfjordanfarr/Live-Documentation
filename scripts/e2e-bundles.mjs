@@ -138,7 +138,7 @@ export const SCANNING_PAGE = path.join(repoRoot, "dist", "page-scan");
 /** Builds every bundle of the suite, one npm script after another, then the scanning page; stops at the first that fails. */
 function buildAll() {
   try {
-    runNpmScript("Generate repository scan (.mdmd/scan.fpk)", ["run", "live-docs:generate"]);
+    runNpmScript("Generate repository scan (.live-documentation/scan.fpk)", ["run", "live-docs:generate"]);
     for (const bundle of SUITE_BUNDLES) runNpmScript(`Bundle: ${bundle.script}`, ["run", bundle.script]);
     runStep("Bundle: the scanning page", process.execPath, [path.join(repoRoot, "tests", "page-scan", "build-page.mjs"), "--out", SCANNING_PAGE]);
     runNpmScript("Bundle: live-docs:scanner", ["run", "live-docs:scanner"]);

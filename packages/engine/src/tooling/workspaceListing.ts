@@ -6,7 +6,7 @@
  *
  * @remarks
  * Written 2026-11-22, the fourth step of the road to one engine for a page and a command line
- * (`.mdmd/layer-3/engine-and-hosts.mdmd.md`, section 6). Before, each reader asked Node's disk for itself (`statSync`,
+ * (`docs/architecture/engine-and-hosts.md`, section 6). Before, each reader asked Node's disk for itself (`statSync`,
  * `fs.promises.stat`, `fs.promises.access`, `readdirSync`), and in a page the stand-ins had to hold the whole folder to
  * answer. Root's ruling of that day: what a scan leaves out, no reader sees ("The list the user sees for ignore patterns
  * is the source of truth for our software", the owner, 2026-11-21). Measured before any probe moved: on DNN's Library,

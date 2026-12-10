@@ -1,6 +1,6 @@
 # Motion sheets of 2026-11-30
 
-This is a record of 2026-11-30. It is historical, not a current document. It holds the first sheets drawn by `npm run motion:sheet` ([its section in internal tooling](../../../../../../../.mdmd/layer-2/internal-tooling.mdmd.md#motion-sheet)). The command was made because the owner asked that the 2D map's speed-up come with a way of checking the motion ([Turn 1](../../2026-11-30.1.record.md#turn-1)).
+This is a record of 2026-11-30. It is historical, not a current document. It holds the first sheets drawn by `npm run motion:sheet` ([its section in internal tooling](../../../../../../../docs/internal-tooling.md#motion-sheet)). The command was made because the owner asked that the 2D map's speed-up come with a way of checking the motion ([Turn 1](../../2026-11-30.1.record.md#turn-1)).
 
 Each sheet is a PNG with a JSON log of the same name beside it, and `numbers.json` collects every sheet's numbers. The pictures the sheets are made of are not kept. These are the "before" sheets: the build of the day's opening commit, before any mend of the 2D map.
 

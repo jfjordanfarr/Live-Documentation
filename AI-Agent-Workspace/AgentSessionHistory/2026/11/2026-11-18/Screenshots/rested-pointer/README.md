@@ -1,6 +1,6 @@
 # The pointer's rest: strips of frames before and after
 
-_Historical evidence, taken 2026-11-19 by the builder of the round. The rule is the design system's *hover intent*, in [Interaction and Accessibility](../../../../../../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md). The owner's words that asked for it are in [Turn 22 of the November 18 record](../../2026-11-18.1.record.md#turn-22): "What I don't want to have is an application which is shooting random text at me every which way as I scroll my mouse across the screen (which it most certainly does in the 3D local map ...)"._
+_Historical evidence, taken 2026-11-19 by the builder of the round. The rule is the design system's *hover intent*, in [Interaction and Accessibility](../../../../../../../docs/design-system/interaction-and-accessibility.md). The owner's words that asked for it are in [Turn 22 of the November 18 record](../../2026-11-18.1.record.md#turn-22): "What I don't want to have is an application which is shooting random text at me every which way as I scroll my mouse across the screen (which it most certainly does in the 3D local map ...)"._
 
 ## The setup
 
