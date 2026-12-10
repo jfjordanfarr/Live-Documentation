@@ -365,6 +365,7 @@ export function createNodeCard(
   controlsRoom.setAttribute("aria-hidden", "true");
   name.append(nameText, controlsRoom, held);
   name.setAttribute("aria-label", node.codeRelativePath);
+  name.title = `Open ${node.name} in Reader`;
   name.addEventListener("click", event => { event.stopPropagation(); void context.readNode(node); });
   header.append(name);
   card.appendChild(header);
@@ -1673,6 +1674,7 @@ function createSymbolSection(
     setSeamedText(labelText, displayLabel);
     label.append(labelText);
     label.setAttribute("aria-label", `${displayLabel} in ${node.name}`);
+    label.title = `Open ${displayLabel} in Reader`;
     if (doorwayInfo) label.setAttribute("aria-description", doorwayInfo.tooltip.replace(/\n/gu, "; "));
     label.addEventListener("click", event => { event.stopPropagation(); void context.readNode(node, symbol); });
     labelWrapper.appendChild(label);

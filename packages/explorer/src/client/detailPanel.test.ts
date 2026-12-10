@@ -4,10 +4,11 @@ import { renderSymbolBlocks, type SymbolBlock } from "@live-documentation/engine
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 
 import type { ExplorerNodePayload } from "../shared/types";
-import { inspectedSymbolHtml, renderBundledDocumentNode, renderDocumentation, unreadLinesRow } from "./detailPanel";
+import { renderBundledDocumentNode, renderDocumentation, symbolBlockHtml, unreadLinesRow } from "./detailPanel";
 import { renderMarkdown } from "./markdown";
 import { fileInspection, headingSlugsOf, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
 import { purposeOf } from "./views/localView/card-reading";
+import { INTERNAL_SYMBOL } from "./views/pin-state";
 
 const link = (href: string, text: string): string => `<a data-href="${href}">${text}</a>`;
 
@@ -23,29 +24,32 @@ const block: SymbolBlock = {
   ]
 };
 
-describe("the inspected symbol in the reader", () => {
-  it("shows the names the doc's reader reads, never the form the doc writes them in", () => {
-    const html = inspectedSymbolHtml(block, link);
-    expect(html).toContain("<h4><code>a\nb</code></h4>");
-    expect(html).toContain('Parameters: <code>x``y</code>: <a data-href="./plan.ts.md#symbol-plan"><code>Plan</code></a>[]');
-    expect(html).toContain('Source: <a data-href="../src/a.ts#L3">source</a>');
+describe("public symbols in the reader", () => {
+  it("shows the names the doc's reader reads, a non-circular L<line> badge, and omits redundant Summary headings", () => {
+    const html = symbolBlockHtml(block, link, { codePath: "src/a.ts" });
+    expect(html).toContain('<h4 class="reader-symbol-title"><code>a\nb</code></h4>');
+    expect(html).toContain('<span class="reader-symbol-kind">function</span>');
+    expect(html).toContain('<span class="reader-symbol-line" title="Defined at src/a.ts:3">L3</span>');
+    expect(html).toContain('<dt>Parameters</dt><dd><code>x``y</code>: <a data-href="./plan.ts.md#symbol-plan"><code>Plan</code></a>[]</dd>');
+    expect(html).not.toContain(">source</a>");
+    expect(html).not.toContain("— Summary");
     expect(html).not.toContain("&quot;");
     expect(html).not.toContain("\\");
   });
 
   it("ends a section's unclosed fence with its section, so the next section reads as itself", () => {
-    const html = inspectedSymbolHtml(block, link);
+    const html = symbolBlockHtml(block, link);
     expect(html).toContain('<pre><code class="language-ts">const x = 1;</code></pre>');
-    expect(html).toContain("<h5><code>a\nb</code> — Remarks</h5>\n<p>After the example, <em>read</em> as text.</p>");
+    expect(html).toContain('<h5 class="reader-symbol-subheading">Remarks</h5>\n<p>After the example, <em>read</em> as text.</p>');
   });
 
   it("differs from rendering the doc's written form, which showed the quoted name and swallowed what followed the fence", () => {
     const written = renderMarkdown(renderSymbolBlocks([block]).join("\n"), { linkHandler: link });
-    expect(written).not.toContain("<h4><code>a\nb</code></h4>");
-    expect(inspectedSymbolHtml(block, link)).not.toBe(written);
+    expect(written).not.toContain("<code>a\nb</code>");
+    expect(symbolBlockHtml(block, link)).not.toBe(written);
   });
 
-  it("renders attached external openings and contracts on inspected symbols", () => {
+  it("renders attached external openings and contracts on public symbols", () => {
     const doorway: SymbolBlock = {
       name: "GetAlive",
       kind: "method",
@@ -58,10 +62,213 @@ describe("the inspected symbol in the reader", () => {
       references: [],
       sections: []
     };
-    const html = inspectedSymbolHtml(doorway, link);
-    expect(html).toContain("Opening: <code>GET alive</code> (route)");
-    expect(html).toContain("Opening: <code>HEAD alive</code> (route)");
-    expect(html).toContain("Contract: <code>{urn:example}IHealth</code> (service-contract)");
+    const html = symbolBlockHtml(doorway, link);
+    expect(html).toContain('<dt>Opening</dt><dd><code>GET alive</code> <span class="reader-symbol-binding-kind">(route)</span></dd>');
+    expect(html).toContain('<dt>Opening</dt><dd><code>HEAD alive</code> <span class="reader-symbol-binding-kind">(route)</span></dd>');
+    expect(html).toContain('<dt>Contract</dt><dd><code>{urn:example}IHealth</code> <span class="reader-symbol-binding-kind">(service-contract)</span></dd>');
+  });
+
+  it("renders every public symbol in place without duplicating an Inspected symbol block at the top", () => {
+    const symbols: SymbolBlock[] = [
+      {
+        name: "encodeViewCode",
+        kind: "function",
+        flags: [],
+        source: { path: "../src/view-code.ts", line: 42 },
+        references: [{ role: "Returns", types: [{ name: "string" }] }],
+        sections: [{ title: "Summary", body: ["Encodes a snapshot into a shareable view code."] }]
+      },
+      {
+        name: "parseHashParams",
+        kind: "function",
+        flags: [],
+        source: { path: "../src/view-code.ts", line: 88 },
+        references: [],
+        sections: [{ title: "Summary", body: ["Parses hash-encoded parameters safely."] }]
+      },
+      {
+        name: "VIEW_CODE_PREFIX",
+        kind: "const",
+        flags: [],
+        source: { path: "../src/view-code.ts", line: 10 },
+        references: [],
+        sections: []
+      }
+    ];
+    const file: GraphFile = {
+      codePath: "src/view-code.ts",
+      docPath: ".mdmd/layer-4/src/view-code.ts.mdmd.md",
+      layer: 4,
+      archetype: "implementation",
+      entries: [],
+      authored: "",
+      description: "Shareable view code helpers.",
+      symbols,
+      dependencies: [],
+      edges: [],
+      outbound: [],
+      inbound: []
+    };
+    const node: ExplorerNodePayload = {
+      id: "src/view-code.ts",
+      name: "view-code.ts",
+      codePath: "src/view-code.ts",
+      codeRelativePath: "src/view-code.ts",
+      docPath: file.docPath,
+      docRelativePath: file.docPath,
+      archetype: "implementation",
+      publicSymbols: symbols.map(s => s.name),
+      dependencies: [],
+      dependents: [],
+      missingDependencies: []
+    };
+    const links: ReaderLinkContext = { nodesById: new Map([[node.id, node]]), files: { [file.codePath]: file } };
+
+    // File-level view shows all descriptions in one scroll, compact 1-line row for bare symbol, no Jump index (< 8).
+    const fileHtml = renderDocumentation(file, node, links);
+    expect(fileHtml).toContain("Encodes a snapshot into a shareable view code.");
+    expect(fileHtml).toContain("Parses hash-encoded parameters safely.");
+    expect(fileHtml).toContain('class="reader-symbol-row" data-reader-symbol="VIEW_CODE_PREFIX"');
+    expect(fileHtml).not.toContain("reader-symbol-index");
+
+    // Inspecting a public symbol highlights it in place without a duplicate top Inspected symbol section.
+    const inspectedHtml = renderDocumentation(file, node, links, "parseHashParams");
+    expect(inspectedHtml).not.toContain("Inspected symbol");
+    expect(inspectedHtml).toContain('class="reader-symbol-entry reader-prose is-inspected" data-reader-symbol="parseHashParams"');
+    expect(inspectedHtml).toContain('aria-current="true"');
+
+    // Inspecting Internals still renders Internal implementation; missing symbol renders fallback notice.
+    expect(renderDocumentation(file, node, links, INTERNAL_SYMBOL)).toContain("Internal implementation");
+    expect(renderDocumentation(file, node, links, "deletedSymbol")).toContain("Inspected symbol");
+  });
+
+  it("adds a collapsed Jump-to-symbol index for >= 8 detailed symbols, folds > 32 bare symbols, and auto-opens folded inspected targets", () => {
+    const detailedSymbols: SymbolBlock[] = Array.from({ length: 9 }, (_, i) => ({
+      name: `fn${i}`,
+      kind: "function",
+      flags: [],
+      source: { path: "../src/many.ts", line: i + 1 },
+      references: [],
+      sections: [{ title: "Summary", body: [`Documents fn${i}.`] }]
+    }));
+    const manyFile: GraphFile = {
+      codePath: "src/many.ts",
+      docPath: ".mdmd/layer-4/src/many.ts.mdmd.md",
+      layer: 4,
+      archetype: "implementation",
+      entries: [],
+      authored: "",
+      symbols: detailedSymbols,
+      dependencies: [],
+      edges: [],
+      outbound: [],
+      inbound: []
+    };
+    const manyNode: ExplorerNodePayload = {
+      id: "src/many.ts",
+      name: "many.ts",
+      codePath: "src/many.ts",
+      codeRelativePath: "src/many.ts",
+      docPath: manyFile.docPath,
+      docRelativePath: manyFile.docPath,
+      archetype: "implementation",
+      publicSymbols: detailedSymbols.map(s => s.name),
+      dependencies: [],
+      dependents: [],
+      missingDependencies: []
+    };
+    const manyHtml = renderDocumentation(manyFile, manyNode, { nodesById: new Map([[manyNode.id, manyNode]]), files: { [manyFile.codePath]: manyFile } });
+    expect(manyHtml).toContain('<details class="reader-symbol-index">');
+    expect(manyHtml).not.toContain('<details class="reader-symbol-index" open>');
+    expect(manyHtml).toContain('<span class="reader-symbol-index__count">9</span>');
+
+    const bareSymbols: SymbolBlock[] = Array.from({ length: 40 }, (_, i) => ({
+      name: `id-${i}`,
+      kind: "element",
+      flags: [],
+      source: { path: "../src/template.html", line: i + 1 },
+      references: [],
+      sections: []
+    }));
+    const bareFile: GraphFile = { ...manyFile, codePath: "src/template.html", docPath: ".mdmd/layer-4/src/template.html.mdmd.md", symbols: bareSymbols };
+    const bareNode: ExplorerNodePayload = { ...manyNode, id: "src/template.html", name: "template.html", codePath: "src/template.html", codeRelativePath: "src/template.html", docPath: bareFile.docPath, docRelativePath: bareFile.docPath, publicSymbols: bareSymbols.map(s => s.name) };
+    const bareLinks: ReaderLinkContext = { nodesById: new Map([[bareNode.id, bareNode]]), files: { [bareFile.codePath]: bareFile } };
+
+    const bareDefault = renderDocumentation(bareFile, bareNode, bareLinks);
+    expect(bareDefault).not.toContain("reader-symbol-index");
+    expect(bareDefault).toContain('<details class="reader-symbol-more-bare"><summary>Show 8 more symbols</summary>');
+
+    const bareTailInspected = renderDocumentation(bareFile, bareNode, bareLinks, "id-37");
+    expect(bareTailInspected).toContain('<details class="reader-symbol-more-bare" open>');
+    expect(bareTailInspected).toContain('data-reader-symbol="id-37"');
+  });
+
+  it("renders Re-Exports with navigable links to defining files and external fallbacks", () => {
+    const targetNode: ExplorerNodePayload = {
+      id: "src/tools.ts",
+      name: "tools.ts",
+      codePath: "src/tools.ts",
+      codeRelativePath: "src/tools.ts",
+      docPath: ".mdmd/layer-4/src/tools.ts.mdmd.md",
+      docRelativePath: ".mdmd/layer-4/src/tools.ts.mdmd.md",
+      archetype: "implementation",
+      publicSymbols: ["getTool"],
+      dependencies: [],
+      dependents: [],
+      missingDependencies: []
+    };
+    const targetFile: GraphFile = {
+      codePath: targetNode.codePath,
+      docPath: targetNode.docPath,
+      layer: 4,
+      archetype: "implementation",
+      entries: [],
+      authored: "",
+      symbols: [{ name: "getTool", slug: "symbol-gettool", kind: "function", flags: [], references: [], sections: [] }],
+      dependencies: [],
+      edges: [],
+      outbound: [],
+      inbound: []
+    };
+    const barrelNode: ExplorerNodePayload = {
+      id: "src/index.ts",
+      name: "index.ts",
+      codePath: "src/index.ts",
+      codeRelativePath: "src/index.ts",
+      docPath: ".mdmd/layer-4/src/index.ts.mdmd.md",
+      docRelativePath: ".mdmd/layer-4/src/index.ts.mdmd.md",
+      archetype: "implementation",
+      publicSymbols: [],
+      dependencies: [],
+      dependents: [],
+      missingDependencies: []
+    };
+    const barrelFile: GraphFile = {
+      codePath: barrelNode.codePath,
+      docPath: barrelNode.docPath,
+      layer: 4,
+      archetype: "implementation",
+      entries: [],
+      authored: "",
+      symbols: [],
+      reExports: [
+        { name: "getTool", slug: "symbol-gettool", from: { label: "tools.ts", link: "./tools.ts.mdmd.md#symbol-gettool" }, flags: [] },
+        { name: "ExternalType", flags: ["type-only"] }
+      ],
+      dependencies: [],
+      edges: [],
+      outbound: [],
+      inbound: []
+    };
+    const html = renderDocumentation(barrelFile, barrelNode, {
+      nodesById: new Map([[targetNode.id, targetNode], [barrelNode.id, barrelNode]]),
+      files: { [targetFile.codePath]: targetFile, [barrelFile.codePath]: barrelFile }
+    });
+    expect(html).toContain('data-reader-section="re-exports"');
+    expect(html).toContain('<code>getTool</code>');
+    expect(html).toContain('data-node-id="src/tools.ts"');
+    expect(html).toContain('data-symbol="getTool"');
+    expect(html).toContain('<code>ExternalType</code><span class="reader-symbol-kind">type-only</span><span class="reader-reexport-from">from external module</span>');
   });
 });
 

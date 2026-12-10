@@ -125,6 +125,15 @@ export class CardReading {
     this.cards.clear();
   }
 
+  /** Open the full file or symbol documentation in the shared reading dialog. */
+  private openReader(node: ExplorerNodePayload, symbol?: string): void {
+    if (node.archetype === "related-doc") {
+      this.options.inspect({ kind: "bundled-doc", path: node.docPath });
+      return;
+    }
+    this.options.inspect({ kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}), presentation: "reading" });
+  }
+
   /**
    * Open the full description in the reader when a name is tapped, or toggle inline description state when
    * invoked from an item's More menu. False when the card or symbol has no prose to open or toggle.
@@ -134,12 +143,12 @@ export class CardReading {
     if (!model) return false;
     if (control === "name") {
       if (model.node.archetype === "related-doc") {
-        this.options.inspect({ kind: "bundled-doc", path: model.node.docPath });
+        this.openReader(model.node);
         return true;
       }
       if (symbol === undefined ? !model.purpose && !model.symbols.size : !model.symbols.has(symbol)) return false;
       // A fixed slot never opens in the layout: the name opens the full text in the reader (the 2026-11-05 comparison).
-      this.options.inspect({ kind: "file", nodeId, ...(symbol ? { symbol } : {}), presentation: "reading" });
+      this.openReader(model.node, symbol);
       return true;
     }
     const current = this.descriptionState(nodeId, symbol);
@@ -171,8 +180,10 @@ export class CardReading {
     const file = this.options.links.files[node.id];
     if (!file) {
       if (node.archetype !== "related-doc") return;
-      const summary = documentSummaryOf(this.options.links.bundledMarkdown?.[node.docPath]);
-      const purpose = summary ? this.block(node, summary, false) : null;
+      const rawMarkdown = this.options.links.bundledMarkdown?.[node.docPath];
+      const summary = documentSummaryOf(rawMarkdown);
+      const hasMore = Boolean(rawMarkdown && summary && rawMarkdown.trim().length > summary.length);
+      const purpose = summary ? this.block(node, summary, hasMore) : null;
       purpose?.element.classList.add("local-reading-purpose");
       if (purpose) card.querySelector(".node-path")?.after(purpose.element);
       if (purpose && summary) {
@@ -235,7 +246,8 @@ export class CardReading {
         return { role: reference.role, html: values.join(" · ") };
       }).filter(reference => reference.html);
       const hasMore = symbol.sections.some(section => section.title !== "Summary" && section.body.some(line => line.trim()));
-      const block = this.block(node, text, hasMore);
+      const displayLabel = (row.querySelector(".symbol-label-text")?.textContent ?? name).trim() || name;
+      const block = this.block(node, text, hasMore, undefined, name, displayLabel);
       if (references.length) {
         const facts = document.createElement("div");
         facts.className = "local-reading-types";
@@ -353,6 +365,7 @@ export class CardReading {
     card.style.removeProperty("--refold-gap");
     card.classList.remove("local-file-kept-on");
     for (const count of card.querySelectorAll(":scope > button.local-disclosure")) count.classList.remove("local-foot-held");
+    for (const slot of card.querySelectorAll(".local-reading-slot")) slot.classList.remove("local-reading-truncated");
     for (const row of card.querySelectorAll(".symbol-row")) row.classList.remove(...HELD_LOOKS.map(look => `local-name-lines-${look}`), ...HELD_LOOKS.map(look => `local-name-clamped-${look}`), "local-row-kept-on");
   }
 
@@ -424,26 +437,59 @@ export class CardReading {
     return descriptionIsOpen(this.options.choices(), nodeId, symbol, this.options.defaultOpen());
   }
 
-  private block(node: ExplorerNodePayload, text: string, hasMore: boolean, definitions?: LinkDefinitions): ReadingBlock {
+  private block(
+    node: ExplorerNodePayload,
+    text: string,
+    hasMore: boolean,
+    definitions?: LinkDefinitions,
+    symbol?: string,
+    symbolDisplayLabel?: string
+  ): ReadingBlock {
     const element = document.createElement("div"), prose = document.createElement("div");
     element.className = "local-reading-block local-reading-slot";
     element.dataset.hasMore = String(hasMore);
     prose.className = "local-reading-prose";
     prose.innerHTML = renderMarkdown(text, { linkHandler: createReaderLinkHandler(node.docPath, this.options.links), definitions });
-    element.append(prose);
+    const openMore = document.createElement("button");
+    openMore.type = "button";
+    openMore.className = "local-reading-more";
+    const uniqueTarget = symbol ? `${symbol} in ${node.codeRelativePath}` : node.codeRelativePath;
+    const readableTarget = symbol ? `${symbolDisplayLabel ?? symbol} in ${node.name}` : node.name;
+    openMore.setAttribute("aria-label", `Read full description of ${uniqueTarget}`);
+    openMore.title = `Read full description of ${readableTarget} in Reader`;
+    openMore.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M6.5 5H11v4.5"/></svg>';
+    openMore.addEventListener("click", event => {
+      event.stopPropagation();
+      this.openReader(node, symbol);
+    });
+    element.append(prose, openMore);
+    let down: { x: number; y: number } | null = null;
+    element.addEventListener("pointerdown", event => {
+      down = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+    });
     element.addEventListener("click", event => {
       event.stopPropagation();
-      const link = (event.target as Element).closest<HTMLAnchorElement>("a");
-      if (!link) return;
-      let target: InspectionTarget | null = null;
-      if (link.dataset.nodeId) target = { kind: "file", nodeId: link.dataset.nodeId, ...(link.dataset.symbol ? { symbol: link.dataset.symbol } : {}) };
-      else if (link.dataset.docPath) target = { kind: "bundled-doc", path: link.dataset.docPath, ...(link.dataset.fragment ? { fragment: link.dataset.fragment } : {}) };
-      else if (link.dataset.directory !== undefined) target = { kind: "directory", directory: link.dataset.directory };
-      else if (link.classList.contains("reader-anchor")) target = { kind: "file", nodeId: node.id };
-      if (target) {
-        event.preventDefault();
-        this.options.inspect(target, link.classList.contains("reader-anchor") ? link.dataset.fragment : undefined);
+      const targetElement = event.target as Element;
+      if (targetElement.closest("button")) return;
+      const link = targetElement.closest<HTMLAnchorElement>("a");
+      if (link) {
+        let target: InspectionTarget | null = null;
+        if (link.dataset.nodeId) target = { kind: "file", nodeId: link.dataset.nodeId, ...(link.dataset.symbol ? { symbol: link.dataset.symbol } : {}) };
+        else if (link.dataset.docPath) target = { kind: "bundled-doc", path: link.dataset.docPath, ...(link.dataset.fragment ? { fragment: link.dataset.fragment } : {}) };
+        else if (link.dataset.directory !== undefined) target = { kind: "directory", directory: link.dataset.directory };
+        else if (link.classList.contains("reader-anchor")) target = { kind: "file", nodeId: node.id };
+        if (target) {
+          event.preventDefault();
+          this.options.inspect(target, link.classList.contains("reader-anchor") ? link.dataset.fragment : undefined);
+        }
+        return;
       }
+      if (!element.classList.contains("local-reading-truncated")) return;
+      if (event.detail > 1) return;
+      if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) return;
+      const selection = getSelection();
+      if (selection && !selection.isCollapsed) return;
+      this.openReader(node, symbol);
     });
     return { element, prose, hasMore, hasProse: !!text.trim() };
   }
@@ -518,6 +564,16 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
   // The card's content's bottom edge from its border box top, in untransformed CSS layout pixels (zoom-invariant).
   const cardStyle = getComputedStyle(card);
   const cardContentBottom = card.offsetHeight - parseFloat(cardStyle.borderBottomWidth) - parseFloat(cardStyle.paddingBottom);
+  // Mark slots whose prose actually clips inside the fixed slot height (or carries further sections in the Reader)
+  // in the same batched read pass, without changing any box geometry.
+  for (const slot of card.querySelectorAll<HTMLElement>(".local-reading-slot")) {
+    const prose = slot.querySelector<HTMLElement>(".local-reading-prose");
+    const open = slot.dataset.readingOpen !== "false";
+    const shortRow = slot.closest(".symbol-row")?.classList.contains("local-row-short") ?? false;
+    const truncated = open && !shortRow && !!prose && prose.clientHeight > 0
+      && (prose.scrollHeight > prose.clientHeight + 1 || slot.dataset.hasMore === "true");
+    writes.push([slot, "local-reading-truncated", truncated]);
+  }
   const rowsGrid = card.querySelector<HTMLElement>(".symbol-grid");
   const rowsGap = rowsGrid ? parseFloat(getComputedStyle(rowsGrid).rowGap) || 0 : 0;
   const filesOnly = card.closest(`[${OVERVIEW_FILES_ATTRIBUTE}]`) !== null;
@@ -599,6 +655,7 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
       // The name as the row draws it, which is also what its button's title says where a far look shortens it: the
       // Internals row's is its word, not the key it is stored under (the title said "__internals__", 2026-11-22).
       const name = row.dataset.symbol === "__internals__" ? "Internals" : row.dataset.symbol ?? "";
+      const displayName = (inner.textContent ?? "").trim() || name;
       const segments = rowSegments(name);
       // One line of the name as the layout draws it, its box over its lines, with its own scale undone.
       const line = laid(inner.getBoundingClientRect().height / (k * (new DOMMatrix(getComputedStyle(inner).transform).d || 1))) / Math.max(1, text.lines);
@@ -608,7 +665,7 @@ function measureRooms(card: HTMLElement): RoomWrite[] {
       writes.push([row, "--row-line", line.toFixed(3)], [row, "--row-label-x", labelX.toFixed(2)], [row, "--row-label-w", String(labelWidth)]);
       // A description shown at reading size, written and not folded, whose first line the connections look may keep.
       const described = !row.classList.contains("local-row-short") && !!row.querySelector(".local-row-kept")?.textContent;
-      heads.push({ row, label, text: inner, name, top: laid((rowRect.top - cardRect.top) / k), height: row.clientHeight, room: rowHeight, internals: row.classList.contains("internals-row"), doorway: row.classList.contains("symbol-doorway"), described,
+      heads.push({ row, label, text: inner, name, displayName, top: laid((rowRect.top - cardRect.top) / k), height: row.clientHeight, room: rowHeight, internals: row.classList.contains("internals-row"), doorway: row.classList.contains("symbol-doorway"), described,
         labelX, nameTop, nameHeight, line, moreTop, moreHeight: moreButton?.offsetHeight || 17, segments, measure: measureName,
         across: (control: number) => roomWidth - (more ? gap + more : 0) * control });
     }
@@ -755,6 +812,8 @@ interface LookHead {
   label: HTMLElement;
   text: HTMLElement;
   name: string;
+  /** The exact visible label text drawn inside the row's name button. */
+  displayName: string;
   /** Its top below the card's and its height as laid out, and the room its head has on its own (Internals: to the foot). */
   top: number;
   height: number;
@@ -881,6 +940,7 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
     writes.push([head.row, "--row-even-y", drawnAt >= 0 ? evenWritten[drawnAt] : even.shift.toFixed(2)], [head.row, "--row-even-h", even.height.toFixed(2)],
       [head.row, "--row-fill-even", nameFill(even.height, head.nameTop, head.nameHeight).toFixed(3)],
       [head.row, "data-head-h", even.lines ? headOf(drawn.indexOf(head), even.lines).toFixed(2) : ""]);
+    let shortenedFar = false;
     for (const look of HELD_LOOKS) {
       const kept = look === "connections" ? connectionsAt.get(head) : undefined;
       const { across, linesAt } = roomsOf(head, look);
@@ -896,12 +956,15 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
       // button says it whole then too. Rows that fit completely within `count` lines keep overflow-y visible so descenders
       // on the last line (such as "g" in "Config") are never clipped flat.
       const short = heldLineCount(head.segments, lineWidth, Number.MAX_SAFE_INTEGER, head.measure) > count;
+      if (short) shortenedFar = true;
       writes.push([head.row, `--row-lines-${look}`, String(count)], [head.row, `local-name-lines-${look}`, count > 1], [head.row, `local-name-clamped-${look}`, count > 1 && short]);
       if (look === "overview") writes.push([head.row, "--row-scale-overview", wantedScale.toFixed(3)]);
-      if (look === "connections") {
-        writes.push([head.label, "title", short ? head.name : ""]);
-      }
     }
+    writes.push([
+      head.label,
+      "title",
+      shortenedFar ? head.displayName : (head.internals ? "" : `Open ${head.displayName} in Reader`)
+    ]);
   });
   return writes;
 }

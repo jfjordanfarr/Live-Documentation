@@ -394,12 +394,14 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
   await pointAt(page, reachability, true);
   const reader = page.locator("#detail-panel"), body = page.locator("#detail-body");
   const atHeading = async (symbol: string): Promise<void> => {
-    const heading = body.locator("[data-reader-symbol] > h4");
+    const entry = body.locator("[data-reader-symbol].is-inspected");
+    const heading = entry.locator("a.reader-symbol-name");
     await expect(reader).toHaveClass(/visible/u);
+    await expect(entry).toHaveAttribute("aria-current", "true");
     await expect(heading).toHaveText(symbol);
     await expect(heading).toBeInViewport({ ratio: 1 });
-    // A short document may reach its end before its heading can reach the top. Require the nearest possible arrival.
-    await expect.poll(() => heading.evaluate(element => {
+    // A short document may reach its end before the entry can reach the top. Require the nearest possible arrival.
+    await expect.poll(() => entry.evaluate(element => {
       const reader = document.querySelector<HTMLElement>("#detail-body")!;
       const top = element.getBoundingClientRect().top - reader.getBoundingClientRect().top + reader.scrollTop;
       return Math.abs(reader.scrollTop - Math.min(top, reader.scrollHeight - reader.clientHeight));
@@ -415,8 +417,8 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
   expect(await body.evaluate(element => element.scrollTop)).toBe(scroll);
   const pins = state(page).pinSet;
 
-  // The long previous description puts Public Symbols well below its heading; its scroll must not hide the new one.
-  await body.locator('.symbol-badge[data-symbol="Walk (interface)"]').click();
+  // Navigating to another symbol inside Public Symbols highlights and reveals it cleanly without moving pins.
+  await body.locator('[data-reader-symbol="Walk (interface)"] a.reader-symbol-name').click();
   await atHeading("Walk (interface)");
   expect(state(page).pinSet).toEqual(pins);
   await page.keyboard.press("Escape");
@@ -445,7 +447,7 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
   await panIntoView(page, constructor);
   await pointAt(page, constructor, true);
   await atHeading("PaymentsContext (constructor)");
-  await body.locator('.symbol-badge[data-symbol="PaymentsContext (class)"]').click();
+  await body.locator('[data-reader-symbol="PaymentsContext (class)"] a.reader-symbol-name').click();
   await atHeading("PaymentsContext (class)");
 });
 

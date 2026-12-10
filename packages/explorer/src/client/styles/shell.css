@@ -877,6 +877,10 @@
     color: var(--link-code);
 }
 
+.reader-prose a > code {
+    color: inherit;
+}
+
 .reader-prose pre {
     background: rgba(var(--ground-shade-rgb), 0.3);
     padding: 12px;
@@ -1055,22 +1059,345 @@
     overflow-wrap: anywhere;
 }
 
-/* Symbol badges - horizontal wrapped badges */
+/* Public Symbols in the Reader: optional collapsible Jump-to-symbol index, full structured entries, compact bare runs */
+.reader-symbol-index {
+    margin-bottom: 12px;
+    border: 1px solid var(--line-border);
+    border-radius: 6px;
+    background: rgba(var(--ground-sheen-rgb), 0.03);
+}
+
+.reader-symbol-index__summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 5px 10px;
+    box-sizing: border-box;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-normal);
+    cursor: pointer;
+    list-style: none;
+}
+
+.reader-symbol-index__summary::-webkit-details-marker {
+    display: none;
+}
+
+.reader-symbol-index__summary::before {
+    content: "▶";
+    content: "▶" / "";
+    display: inline-block;
+    font-size: 8px;
+    color: var(--text-panel-muted);
+    transition: transform 0.15s ease;
+}
+
+.reader-symbol-index[open] > .reader-symbol-index__summary::before {
+    transform: rotate(90deg);
+}
+
+.reader-symbol-index__summary:hover {
+    color: var(--text-strong);
+}
+
+.reader-symbol-index__summary:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+.reader-symbol-index__count {
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(var(--ground-sheen-rgb), 0.07);
+    color: var(--text-panel-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reader-symbol-index__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px 10px 10px;
+    border-top: 1px solid var(--line-border);
+}
+
+.reader-symbols-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reader-symbol-entry {
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--line-border);
+    border-left: 2px solid var(--line-interactive);
+    background: rgba(var(--ground-sheen-rgb), 0.025);
+    scroll-margin-top: 8px;
+}
+
+.reader-symbol-entry.is-inspected {
+    border-color: rgba(var(--state-selected-rgb), 0.45);
+    border-left: 3px solid var(--state-selected);
+    background: var(--selected-subtle);
+}
+
+.reader-symbol-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.reader-symbol-entry .reader-symbol-title {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 600;
+    line-height: 1.4;
+    min-width: 0;
+    color: var(--text-strong);
+    overflow-wrap: anywhere;
+}
+
+.reader-symbol-name {
+    color: var(--link-file);
+    text-decoration: none;
+}
+
+.reader-symbol-name:hover,
+.reader-symbol-name:focus-visible {
+    color: var(--link-file-hover);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.reader-symbol-entry .reader-symbol-title code,
+.reader-symbol-row code {
+    background: none;
+    padding: 0;
+    border-radius: 0;
+    font-family: 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 0.96em;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+.reader-symbol-meta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--text-panel-muted);
+}
+
+.reader-symbol-kind {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(var(--ground-sheen-rgb), 0.06);
+    color: var(--text-panel-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.reader-symbol-line {
+    font-family: 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 11px;
+    color: var(--text-panel-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.reader-symbol-facts {
+    margin: 8px 0 0;
+    padding: 7px 0 0;
+    border-top: 1px solid var(--line-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.reader-symbol-fact {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+}
+
+.reader-symbol-fact dt {
+    flex: 0 0 auto;
+    min-width: 72px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-panel-muted);
+}
+
+.reader-symbol-fact dd {
+    margin: 0;
+    flex: 1 1 160px;
+    min-width: 0;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.reader-symbol-binding-kind {
+    color: var(--text-panel-muted);
+    font-size: 0.92em;
+}
+
+.reader-symbol-body {
+    margin-top: 8px;
+}
+
+.reader-symbol-body > :first-child {
+    margin-top: 0;
+}
+
+.reader-symbol-body > :last-child {
+    margin-bottom: 0;
+}
+
+.reader-symbol-entry .reader-symbol-subheading {
+    margin: 10px 0 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-panel-muted);
+}
+
+.reader-symbol-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--line-border);
+    border-left: 2px solid var(--line-border);
+    background: rgba(var(--ground-sheen-rgb), 0.02);
+    font-size: 12px;
+    scroll-margin-top: 8px;
+}
+
+.reader-symbol-row.is-inspected {
+    border-color: rgba(var(--state-selected-rgb), 0.45);
+    border-left: 3px solid var(--state-selected);
+    background: var(--selected-subtle);
+}
+
+.reader-symbol-bare-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.reader-symbol-more-bare > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 4px 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--line-border);
+    border-radius: 5px;
+    background: rgba(var(--ground-sheen-rgb), 0.03);
+    color: var(--text-normal);
+    font-size: 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.reader-symbol-more-bare > summary::-webkit-details-marker {
+    display: none;
+}
+
+.reader-symbol-more-bare > summary::before {
+    content: "▶";
+    content: "▶" / "";
+    display: inline-block;
+    font-size: 8px;
+    color: var(--text-panel-muted);
+    transition: transform 0.15s ease;
+}
+
+.reader-symbol-more-bare[open] > summary {
+    margin-bottom: 8px;
+}
+
+.reader-symbol-more-bare[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.reader-symbol-more-bare > summary:hover {
+    border-color: var(--state-selected);
+    color: var(--text-strong);
+}
+
+.reader-symbol-more-bare > summary:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
+
+/* Symbol badges - horizontal wrapped chips (Jump-to-symbol index and large bare-symbol runs) */
 .symbol-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 5px;
 }
 
 .symbol-badge {
     display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     background: var(--selected-subtle);
     color: var(--link-file);
+    text-decoration: none;
     padding: 3px 8px;
     border-radius: 4px;
     font-size: 11px;
+    line-height: 1.4;
     font-family: 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
     border: 1px solid rgba(var(--state-selected-rgb), 0.2);
+    transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.symbol-badge:hover,
+.symbol-badge:focus-visible {
+    border-color: var(--state-selected);
+    color: var(--link-file-hover);
+    text-decoration: none;
+}
+
+.symbol-badge:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 1px;
+}
+
+.symbol-badge.is-inspected {
+    border-color: var(--state-selected);
+    background: rgba(var(--state-selected-rgb), 0.22);
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
+.reader-reexport-item {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+
+.reader-reexport-from {
+    color: var(--text-panel-muted);
 }
 
 .doc-appendix {

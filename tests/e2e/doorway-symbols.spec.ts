@@ -131,18 +131,20 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
   expect(geom.badgeLeft, "badge stands cleanly right of the inbound port dot").toBeGreaterThan(geom.inDotRight + 2);
   expect(geom.outDotLeft, "outbound port dot stands cleanly right of the badge").toBeGreaterThan(geom.badgeRight + 2);
 
-  // Inspecting Post opens the detail reader with its Opening line; inspecting IPaymentHub shows Contract (no Opening).
+  // Inspecting Post opens the detail reader focused on Post with its Opening fact; inspecting IPaymentHub shows Contract (no Opening).
   await postRow.locator(".symbol-doorway-badge").click();
   await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/u);
-  await expect(page.locator("#detail-panel")).toContainText("Opening:");
-  await expect(page.locator("#detail-panel")).toContainText("POST api/payments");
+  const postEntry = page.locator('#detail-panel [data-reader-symbol="Post"].is-inspected');
+  await expect(postEntry.locator(".reader-symbol-facts dt")).toContainText(["Opening"]);
+  await expect(postEntry).toContainText("POST api/payments");
   await page.keyboard.press("Escape");
   await expect(page.locator("#detail-panel")).not.toHaveClass(/\bvisible\b/u);
 
   await contractRow.locator(".symbol-label").dispatchEvent("click");
   await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/u);
-  await expect(page.locator("#detail-panel")).toContainText("Contract:");
-  await expect(page.locator("#detail-panel")).not.toContainText("Opening:");
+  const hubEntry = page.locator('#detail-panel [data-reader-symbol="IPaymentHub"].is-inspected');
+  await expect(hubEntry.locator(".reader-symbol-facts dt")).toContainText(["Contract"]);
+  await expect(hubEntry.locator(".reader-symbol-facts dt")).not.toContainText(["Opening"]);
   await page.keyboard.press("Escape");
 
   const readBeam = (): Promise<string> =>

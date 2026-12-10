@@ -76,8 +76,42 @@
 /* A slot card is as wide as an ordinary card, its names, path and chips deciding: the slots' prose contributes nothing
    to the card's intrinsic width (Turn 12, when a 440 px minimum kept a directory from being framed whole) and wraps at
    whatever width the card has. The prose clips rather than hides, so that no reveal by the browser can scroll it. */
-.local-reading-slot { padding: 1px 2px 6px; font-size: 12px; line-height: 17px; contain: inline-size; }
+.local-reading-slot { position: relative; padding: 1px 2px 6px; font-size: 12px; line-height: 17px; contain: inline-size; }
+.local-reading-slot.local-reading-truncated { cursor: pointer; }
+.local-reading-slot.local-reading-truncated > .local-reading-prose { box-sizing: border-box; padding-right: 24px; }
+.local-reading-more {
+    display: none;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    padding: 0 0 4px 0;
+    border: 0;
+    border-radius: 4px;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    color: var(--text-panel-subtle);
+    cursor: pointer;
+    transition: color 0.12s ease, background-color 0.12s ease;
+}
+.local-reading-purpose > .local-reading-more { bottom: 2px; }
+.local-reading-slot.local-reading-truncated > .local-reading-more { display: inline-flex; }
+.local-reading-slot.local-reading-truncated:hover > .local-reading-more,
+.local-reading-more:hover {
+    color: var(--link-prose);
+    background: var(--selected-muted);
+}
+.local-reading-more:focus-visible {
+    color: var(--link-prose);
+    background: var(--selected-muted);
+    outline: 2px solid var(--state-selected);
+    outline-offset: 1px;
+}
 .local-reading-slot[data-reading-open="false"] { visibility: hidden; }
+.local-reading-slot[data-reading-open="false"] > .local-reading-more { pointer-events: none; }
 .local-reading-slot .local-reading-prose { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--slot-lines, 2); overflow: clip; height: calc(var(--slot-lines, 2) * 17px); max-height: none; }
 .local-reading-slot .local-reading-prose:empty { display: -webkit-box; }
 .local-reading-slot .local-reading-prose :is(p, ul, ol, h1, h2, h3) { margin: 0; }
@@ -291,6 +325,7 @@
 /* The slot is hidden rather than taken out, so that a row's children lay out alike in every band and a render or the layout
    search reads the same rows at any zoom (2026-11-06); the row's allotment holds its box either way. */
 :is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-row .local-reading-slot { visibility: hidden; }
+:is([data-lod="middle"], [data-lod="far"], [data-lod="overview"]) .local-slot-card .local-reading-more { visibility: hidden; pointer-events: none; }
 /* The middle band's tier: the descriptions and the type badges, and the header's path, directory line, test chips and
    counts, so that the file's name has the header's room (Turn 11); doorway route badges stay visible through the
    connections look and leave at overview; the far band's: the row's Pin, the cycle link and the disclosure, and every node control but More. */
@@ -790,6 +825,9 @@
 #detail-panel.reading-dialog .detail-scroll { font-size: 15px; line-height: 1.65; padding: 20px 26px; }
 #detail-panel.reading-dialog .detail-section { font-size: 15px; line-height: 1.65; }
 #detail-panel.reading-dialog .reader-prose, #detail-panel.reading-dialog .detail-content { font-size: 15px; line-height: 1.65; }
+#detail-panel.reading-dialog .reader-symbol-entry { padding: 13px 16px; }
+#detail-panel.reading-dialog .reader-symbol-facts { font-size: 13px; }
+#detail-panel.reading-dialog .reader-symbol-row { font-size: 14px; padding: 7px 12px; }
 #detail-panel.reading-dialog .reader-prose code { font-size: 0.95em; }
 #detail-panel.reading-dialog .metadata-row { flex-wrap: wrap; }
 #detail-panel.reading-dialog .metadata-label { flex-shrink: 0; }
