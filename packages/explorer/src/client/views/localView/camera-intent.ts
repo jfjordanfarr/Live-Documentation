@@ -234,6 +234,16 @@ export function pinsFrame<K>(targets: readonly FramingTarget<K>[], frame: Frame,
 export function keepFrame<K>(held: readonly FramingTarget<K>[], camera: MapTransform, frame: Frame, floor: number): PinsFraming<K> | null {
   if (!held.length) return null;
   const room = roomOf(frame);
+  if (held.length === 1 && held[0].card) {
+    // One card alone stays at the camera's current scale (never shrunk to fit a tall file like pathfind.ts),
+    // entering at its top when taller than the room, matching `pinsFrame`'s single-card rule.
+    const card = held[0].bounds;
+    const k = camera.k;
+    const visibleHeight = room.height / Math.max(1e-6, k);
+    const target = card.height > visibleHeight ? { ...card, bottom: card.top + visibleHeight, height: visibleHeight } : card;
+    const pan = revealPan(target, camera, frame);
+    return { transform: { x: camera.x + pan.x, y: camera.y + pan.y, k }, held: [held[0].key], left: [] };
+  }
   let kept = held, box = heldBox(held, room, floor);
   if (held.length > 1 && fitIn(box, room) < floor * (1 - 1e-9)) {
     kept = held.slice(-1);

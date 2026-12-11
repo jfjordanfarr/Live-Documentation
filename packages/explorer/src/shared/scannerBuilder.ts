@@ -35,6 +35,7 @@ import * as path from "node:path";
 import { gzipSync } from "node:zlib";
 
 import { DEFAULT_PALETTE, PALETTES, paletteStylesheet } from "../client/palette";
+import { bundleLayoutWorkerScript } from "./buildAssets";
 
 /** The id of the block carrying the scan's worker script, as the page's script reads it (`SCAN_WORKER_ELEMENT_ID`, `client/worker-block.ts`). */
 const SCAN_WORKER_ELEMENT_ID = "live-docs-scan-worker";
@@ -134,7 +135,7 @@ function grammarKeyOf(file: string): string {
 /** Formats the strict `file://`-verified Content-Security-Policy header for a given script SHA-256 hash. */
 export function scannerCspForHash(scriptHash: string, readOnly = false): string {
   if (readOnly) {
-    return `default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'`;
+    return `default-src 'none'; script-src 'sha256-${scriptHash}'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'`;
   }
   return `default-src 'none'; script-src 'sha256-${scriptHash}' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'`;
 }
@@ -338,12 +339,17 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
   let page: { script: string; metafile: Metafile };
   let metafile: Metafile;
 
+  const layoutWorkerScript = await bundleLayoutWorkerScript(minify);
+
   if (readOnly) {
     [css, explorerBody, page] = await Promise.all([
       buildInlinedStylesheet(),
       extractExplorerBodyMarkup(),
       bundleScannerScript("scanner-entry.ts", minify, {
-        define: { SCAN_BLOCK_HASHES: "{}" },
+        define: {
+          SCAN_BLOCK_HASHES: "{}",
+          LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
+        },
         inlineInHtml: true
       })
     ]);
@@ -368,7 +374,10 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
       ...grammars.hashes
     };
     page = await bundleScannerScript("scanner-entry.ts", minify, {
-      define: { SCAN_BLOCK_HASHES: JSON.stringify(blockHashes) },
+      define: {
+        SCAN_BLOCK_HASHES: JSON.stringify(blockHashes),
+        LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
+      },
       inlineInHtml: true
     });
     metafile = mergedMetafile(page.metafile, worker.metafile);

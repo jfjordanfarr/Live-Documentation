@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
+import { unconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
+import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import { askEveryCard, AT_READING_SIZE, displayNames, gesture, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreExpanded, scoreForeign, scoreOcclusion, symbolCounts } from "./still-picture";
 
 /** These journeys inspect symbol pins, labels, and controls at reading size rather than testing pull-back arrival.
@@ -246,10 +248,15 @@ test("file retention, individual pruning and close work by keyboard with reduced
   const other = pin(page, "helpers.ts", "validate");
   await expect(file.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
   await expect(row(page, "helpers.ts", "format")).toHaveClass(/symbol-pinned/);
-  await expect(row(page, "helpers.ts", "validate")).toHaveClass(/symbol-pinned/);
   await expect(symbol).toHaveAttribute("aria-pressed", "false");
-  await expect(other).toHaveAttribute("aria-pressed", "false");
   await expect(file.getByText(/connections? hidden by filters/)).toBeVisible();
+  // Unconnected `validate` is lazily omitted behind `+1 unconnected` until disclosed; expanding reveals it pinned with the file.
+  await expect(row(page, "helpers.ts", "validate")).toHaveCount(0);
+  const revealUnconnected = file.locator('button[data-symbol-disclosure][data-disclosure-target="all"]');
+  await expect(revealUnconnected).toHaveText("+1\u00a0unconnected");
+  await revealUnconnected.click();
+  await expect(row(page, "helpers.ts", "validate")).toHaveClass(/symbol-pinned/);
+  await expect(other).toHaveAttribute("aria-pressed", "false");
   // Space on a row of the whole file narrows the pin to it; Space again releases the last symbol, which leaves the file whole
   await symbol.focus();
   await page.keyboard.press("Space");
@@ -532,9 +539,9 @@ test("a card's rows stand where their wires lead by default, and Tuning offers t
   const settle = async (): Promise<void> => {
     await page.waitForSelector("#map-container .branch-mode");
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
-    await page.waitForTimeout(900);
+    await localMapSettled(page, 60_000);
   };
-  /** The card's symbol rows, top to bottom, Internals left out. */
+  /** The card's mounted symbol rows, top to bottom, Internals left out. */
   const rowsOf = async (): Promise<string[]> =>
     page.locator(`#map-container .node-card[data-id="${subject}"] .symbol-row:not(.internals-row)`).evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!));
   /** How far the card's rows are from the order their wires' far ends ask for: pairs of rows whose far ends stand the other way round. */
@@ -558,21 +565,43 @@ test("a card's rows stand where their wires lead by default, and Tuning offers t
     await page.locator("#tuning-symbol-order").selectOption(order);
     await settle();
   };
-  /** Every card keeps every symbol row whatever the order, including graph.ts's distinct LinkTarget and linkTarget declarations. */
+  /** Every card accounts for every public symbol (mounted rows + folded disclosure count === publicSymbols.length), keeping graph.ts's distinct LinkTarget and linkTarget declarations. */
   const everyRowKept = async (): Promise<void> => {
-    const cards = await page.locator("#map-container .node-card").evaluateAll(cards => cards.map(card => ({
-      id: (card as HTMLElement).dataset.id!,
-      rows: [...card.querySelectorAll<HTMLElement>(".symbol-row:not(.internals-row)")].map(row => row.dataset.symbol!)
-    })));
+    const cards = await page.locator("#map-container .node-card").evaluateAll(cards => cards.map(card => {
+      const el = card as HTMLElement;
+      const rows = [...el.querySelectorAll<HTMLElement>(".symbol-row:not(.internals-row)")].map(row => row.dataset.symbol!);
+      const pills = [...el.querySelectorAll<HTMLElement>('button[data-symbol-disclosure][data-disclosure-target]')].map(btn => ({
+        target: btn.dataset.disclosureTarget ?? "",
+        text: btn.textContent ?? ""
+      }));
+      const allPill = pills.find(p => p.target === "all");
+      const hiddenCount = allPill
+        ? Number(/\+(\d+)/u.exec(allPill.text)?.[1] ?? 0)
+        : pills.reduce((sum, p) => sum + Number(/\+(\d+)/u.exec(p.text)?.[1] ?? 0), 0);
+      return {
+        id: el.dataset.id!,
+        publicSymbolsAttr: Number(el.dataset.publicSymbols ?? -1),
+        rows,
+        hiddenCount
+      };
+    }));
     for (const card of cards) {
       const node = graph.nodes.find(node => node.id === card.id);
-      if (node) expect([...card.rows].sort(), card.id).toEqual([...node.publicSymbols].sort());
+      if (!node) continue;
+      expect(card.publicSymbolsAttr, `${card.id} data-public-symbols`).toBe(node.publicSymbols.length);
+      expect(card.rows.length + card.hiddenCount, `${card.id} mounted + folded symbols`).toBe(node.publicSymbols.length);
+      const allowed = new Set(node.publicSymbols);
+      expect(card.rows.every(sym => allowed.has(sym)), `${card.id} mounted rows belong to publicSymbols`).toBe(true);
     }
+    const graphCard = cards.find(c => c.id === "packages/engine/src/live-docs/graph.ts");
+    expect(graphCard?.rows).toEqual(expect.arrayContaining(["LinkTarget (interface)", "linkTarget (function)"]));
   };
   await page.goto(localRetainUrl("/", files));
   await settle();
   const graph = await loadGraph(page, "/");
-  const listed = graph.nodes.find(node => node.id === subject)!.publicSymbols;
+  const aloneOnSubject = unconnectedSymbols(graph).get(subject);
+  const listed = graph.nodes.find(node => node.id === subject)!.publicSymbols
+    .filter(sym => !aloneOnSubject?.has(normalizeSymbolIdentifier(sym) ?? ""));
   expect(listed.length).toBeGreaterThan(10);
   const byLayout = await rowsOf();
   const layoutDisorder = await disorder();
@@ -590,12 +619,12 @@ test("a card's rows stand where their wires lead by default, and Tuning offers t
   await everyRowKept();
   const graphRows = await page.locator('#map-container .node-card[data-id="packages/engine/src/live-docs/graph.ts"] .symbol-row:not(.internals-row)').evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!));
   expect(graphRows).toEqual([...graphRows].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }) || a.localeCompare(b)));
-  // The choice is kept across a reload, and every card ends with Internals whatever the order.
+  // The choice is kept across a reload, and every card carrying Internals ends with Internals whatever the order.
   await page.reload();
   await settle();
   expect(await rowsOf()).toEqual(alphabetical);
-  const lastRows = await page.locator("#map-container .node-card:not(.local-file-asset):not(.local-file-document):not(.local-file-unsupported)").evaluateAll(cards => cards.map(card => [...card.querySelectorAll<HTMLElement>(".symbol-row")].at(-1)?.dataset.symbol));
-  expect(lastRows.length).toBeGreaterThan(0);
+  const lastRows = await page.locator("#map-container .node-card:has(.internals-row)").evaluateAll(cards => cards.map(card => [...card.querySelectorAll<HTMLElement>(".symbol-row")].at(-1)?.dataset.symbol));
+  expect(lastRows.length).toBeGreaterThanOrEqual(files.length);
   expect(lastRows.every(symbol => symbol === "__internals__")).toBe(true);
   // Chosen again, the layout order stands the rows where their wires lead once more. It need not reproduce the first
   // picture: a re-render starts the order search from the picture on the page, under the churn cost, where a cold render

@@ -426,18 +426,86 @@
     cursor: pointer;
 }
 
-/* The strip of a drawn path's hops */
+/* The strip of a drawn path's hops beside the pinned Prev/Next stepper */
+.pathfind-strip-row {
+    display: flex;
+    align-items: center;
+    background: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground-surface) 100%);
+    border-bottom: 1px solid var(--line-border);
+}
+
+.pathfind-strip-row[hidden] {
+    display: none;
+}
+
+.pathfind-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    padding: 8px 10px 8px 16px;
+    border-right: 1px solid var(--line-border);
+}
+
+.pathfind-step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 1px solid var(--line-border);
+    border-radius: 6px;
+    background: var(--ground-surface);
+    color: var(--text-normal);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.pathfind-step-btn:hover:not(:disabled) {
+    border-color: var(--state-selected);
+    background: var(--selected-subtle);
+    color: var(--state-selected);
+}
+
+.pathfind-step-btn:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
+
+.pathfind-step-btn:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+.pathfind-step-counter {
+    min-width: 38px;
+    text-align: center;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    user-select: none;
+}
+
 .pathfind-path {
     display: flex;
+    flex: 1;
+    min-width: 0;
     align-items: center;
     gap: 4px;
     margin: 0;
-    padding: 12px 20px;
+    padding: 12px 20px 12px 14px;
     list-style: none;
-    background: linear-gradient(180deg, var(--ground-deep) 0%, var(--ground-surface) 100%);
-    border-bottom: 1px solid var(--line-border);
     overflow-x: auto;
     flex-wrap: nowrap;
+}
+
+.pathfind-path-hop.is-active-hop {
+    border-color: var(--state-selected);
+    background: var(--selected-subtle);
+    box-shadow: 0 0 0 1px var(--state-selected);
 }
 
 /* Soft horizontal fade masks whenever hops extend past either edge of the route strip (2026-11-24). */

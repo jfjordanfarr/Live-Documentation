@@ -3,16 +3,21 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { describe, expect, it } from "vitest";
 
 import {
+  applyOrbitPreservingDrift,
   cornerPanelInsets,
+  dampedFollowAlpha,
   focusedCameraPosition,
   frameCameraSpheres,
+  orbitCameraBy,
   OrbitStepper,
+  panCameraBy,
   screenAnchorTranslation,
   SPATIAL_MAX_POLAR_ANGLE,
   SPATIAL_MIN_POLAR_ANGLE,
   SPATIAL_REST_AZIMUTH,
   SPATIAL_REST_ELEVATION,
   spatialRestCameraPosition,
+  subjectCentroid,
   wheelZoomCamera
 } from "./forceGraphCamera";
 import { REST_ELEVATION } from "./worldMap/projection";
@@ -332,5 +337,51 @@ describe("OrbitStepper idle spherical round-trip guard", () => {
     while (tail < 50 && stepper.step()) tail++;
     expect(tail).toBe(12);
     expect(stepper.step()).toBe(false);
+  });
+});
+
+describe("orbit-preserving damped subject tracking and multi-surface camera steps", () => {
+  it("computes framerate-independent exponential damping factors and snaps under reduced motion", () => {
+    expect(dampedFollowAlpha(0, 140, false)).toBe(0);
+    expect(dampedFollowAlpha(16, 140, true)).toBe(1);
+    const a16 = dampedFollowAlpha(16, 140, false);
+    const a32 = dampedFollowAlpha(32, 140, false);
+    // Two 16 ms steps must match one 32 ms step identically: (1 - a16)^2 === (1 - a32).
+    expect((1 - a16) * (1 - a16)).toBeCloseTo(1 - a32, 10);
+  });
+
+  it("translates camera and orbit target together on subject drift, preserving exact orbit bearing and distance", () => {
+    const target = { x: 10, y: 20, z: 30 };
+    const camera = { x: 110, y: 80, z: 230 };
+    const beforeOffset = { x: camera.x - target.x, y: camera.y - target.y, z: camera.z - target.z };
+    const drifted = applyOrbitPreservingDrift(camera, target, target, { x: 50, y: -20, z: 90 }, 0.25);
+
+    expect(drifted.moved).toBe(true);
+    expect(drifted.camera.x - drifted.target.x).toBeCloseTo(beforeOffset.x, 10);
+    expect(drifted.camera.y - drifted.target.y).toBeCloseTo(beforeOffset.y, 10);
+    expect(drifted.camera.z - drifted.target.z).toBeCloseTo(beforeOffset.z, 10);
+    expect(drifted.target).toEqual({ x: 20, y: 10, z: 45 });
+  });
+
+  it("computes centroids cleanly, orbits at constant radius within polar bounds, and pans in screen space", () => {
+    expect(subjectCentroid([])).toBeNull();
+    expect(subjectCentroid([{ x: 0, y: 10, z: -20 }, { x: 20, y: 30, z: 40 }])).toEqual({ x: 10, y: 20, z: 10 });
+
+    const target = { x: 0, y: 0, z: 0 };
+    const cam = spatialRestCameraPosition(500, target);
+    const orbited = orbitCameraBy(cam, target, 0.3, -10);
+    const dist = Math.hypot(orbited.x - target.x, orbited.y - target.y, orbited.z - target.z);
+    expect(dist).toBeCloseTo(500, 6);
+    const polar = Math.acos(orbited.y / dist);
+    expect(polar).toBeGreaterThanOrEqual(SPATIAL_MIN_POLAR_ANGLE - 1e-6);
+    expect(polar).toBeLessThanOrEqual(SPATIAL_MAX_POLAR_ANGLE + 1e-6);
+
+    const persp = new PerspectiveCamera(50, 1.5, 0.1, 10000);
+    persp.position.set(0, 0, 500);
+    persp.lookAt(0, 0, 0);
+    persp.updateMatrixWorld();
+    const panned = panCameraBy(persp, target, 100, 0, 800);
+    expect(panned.camera.x - panned.target.x).toBeCloseTo(0, 8);
+    expect(panned.target.x).toBeLessThan(0);
   });
 });

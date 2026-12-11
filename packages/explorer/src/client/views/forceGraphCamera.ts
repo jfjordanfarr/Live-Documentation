@@ -150,6 +150,110 @@ export function screenAnchorTranslation(camera: Camera, point: CameraPoint, anch
 }
 
 /**
+ * Framerate-independent exponential damping factor `1 - exp(-dt / tau)` for smooth 3D
+ * subject tracking as the force-directed layout evolves. Returns `1` under reduced motion
+ * or non-positive `tauMs`, and `0` for non-positive `dtMs`.
+ */
+export function dampedFollowAlpha(dtMs: number, tauMs = 140, reducedMotion = false): number {
+  if (reducedMotion || tauMs <= 0) return 1;
+  if (!(dtMs > 0)) return 0;
+  return 1 - Math.exp(-Math.min(dtMs, 250) / tauMs);
+}
+
+/** Arithmetic centroid of one or more 3D points (e.g. a focused node or multi-pin / path cluster); null when empty. */
+export function subjectCentroid(points: readonly CameraPoint[]): CameraPoint | null {
+  if (!points.length) return null;
+  let x = 0, y = 0, z = 0;
+  for (let i = 0; i < points.length; i++) {
+    x += points[i].x;
+    y += points[i].y;
+    z += points[i].z;
+  }
+  const n = points.length;
+  return { x: x / n, y: y / n, z: z / n };
+}
+
+/**
+ * Apply exponentially damped drift of a moving subject/centroid to BOTH `camera` and `target`
+ * together, preserving the user's exact orbit bearing (azimuth, polar) and zoom distance while
+ * smoothly tracking an evolving force-directed graph.
+ */
+export function applyOrbitPreservingDrift(
+  camera: CameraPoint,
+  target: CameraPoint,
+  prevAnchor: CameraPoint,
+  nextAnchor: CameraPoint,
+  alpha: number
+): { camera: CameraPoint; target: CameraPoint; anchor: CameraPoint; moved: boolean } {
+  const clamped = Math.max(0, Math.min(1, alpha));
+  const dx = (nextAnchor.x - prevAnchor.x) * clamped;
+  const dy = (nextAnchor.y - prevAnchor.y) * clamped;
+  const dz = (nextAnchor.z - prevAnchor.z) * clamped;
+  const moved = Math.hypot(dx, dy, dz) > 1e-4;
+  return {
+    camera: { x: camera.x + dx, y: camera.y + dy, z: camera.z + dz },
+    target: { x: target.x + dx, y: target.y + dy, z: target.z + dz },
+    anchor: { x: prevAnchor.x + dx, y: prevAnchor.y + dy, z: prevAnchor.z + dz },
+    moved
+  };
+}
+
+/**
+ * Orbit a camera around `target` by `(deltaAzimuth, deltaPolar)` radians while keeping
+ * zoom distance constant and clamping polar tilt inside `[SPATIAL_MIN_POLAR_ANGLE, SPATIAL_MAX_POLAR_ANGLE]`.
+ */
+export function orbitCameraBy(
+  camera: CameraPoint,
+  target: CameraPoint,
+  deltaAzimuth: number,
+  deltaPolar: number
+): CameraPoint {
+  const ox = camera.x - target.x;
+  const oy = camera.y - target.y;
+  const oz = camera.z - target.z;
+  const radius = Math.hypot(ox, oy, oz);
+  if (radius < 1e-4) return { ...camera };
+  const polar = Math.acos(Math.max(-1, Math.min(1, oy / radius)));
+  const azimuth = Math.atan2(ox, oz);
+  const nextPolar = Math.max(SPATIAL_MIN_POLAR_ANGLE, Math.min(SPATIAL_MAX_POLAR_ANGLE, polar + deltaPolar));
+  const nextAzimuth = azimuth + deltaAzimuth;
+  const sinPolar = Math.sin(nextPolar);
+  return {
+    x: target.x + radius * sinPolar * Math.sin(nextAzimuth),
+    y: target.y + radius * Math.cos(nextPolar),
+    z: target.z + radius * sinPolar * Math.cos(nextAzimuth)
+  };
+}
+
+/**
+ * Translate a 3D perspective camera and its target together in screen space by `(dxPx, dyPx)` pixels,
+ * matching `OrbitControls.screenSpacePanning = true` for keyboard and Gamepad pan input.
+ */
+export function panCameraBy(
+  camera: PerspectiveCamera,
+  target: CameraPoint,
+  dxPx: number,
+  dyPx: number,
+  viewportHeight: number
+): { camera: CameraPoint; target: CameraPoint } {
+  if (!(viewportHeight > 0) || (!dxPx && !dyPx)) {
+    return {
+      camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+      target: { ...target }
+    };
+  }
+  const distance = Math.hypot(camera.position.x - target.x, camera.position.y - target.y, camera.position.z - target.z);
+  const worldPerPx = (2 * distance * Math.tan((camera.getEffectiveFOV() * Math.PI) / 360)) / viewportHeight;
+  const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  const up = new Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+  const shift = right.multiplyScalar(-dxPx * worldPerPx).addScaledVector(up, dyPx * worldPerPx);
+  return {
+    camera: { x: camera.position.x + shift.x, y: camera.position.y + shift.y, z: camera.position.z + shift.z },
+    target: { x: target.x + shift.x, y: target.y + shift.y, z: target.z + shift.z }
+  };
+}
+
+/**
  * Consecutive sub-threshold `OrbitControls.update()` frames after gesture release before
  * flushing microscopic residual damping inertia and parking idle spherical round-trips.
  * At `dampingFactor = 0.12`, 12 quiet frames absorb `1 - 0.88^12 ≈ 78%` of any remaining

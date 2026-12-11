@@ -103,18 +103,18 @@ Nothing in the repository is the published `live-documentation` npm package yet 
 - `samples` as sheet
 
 ## Layout
-- `registry` at 2, 3
-- `publish-workflow` at 8, 3
-- `ci-workflow` at 12, 3
-- `pages-workflow` at 16, 3
-- `pages` at 20, 3
-- `vscode-panel` at 3, 8
-- `live-documentation` at 7, 8
-- `action` at 11, 8
-- `engine` at 3, 13
-- `generator` at 7, 13
-- `explorer` at 11, 13
-- `scripts` at 15, 13
-- `tests` at 19, 13
-- `programs` at 23, 13
-- `fixtures` at 27, 13
+- `registry` at 2, 2
+- `publish-workflow` at 8, 2
+- `ci-workflow` at 12, 2
+- `pages-workflow` at 16, 2
+- `pages` at 20, 2
+- `vscode-panel` at 3, 9
+- `live-documentation` at 10, 9
+- `action` at 17, 9
+- `engine` at 3, 16
+- `generator` at 7, 16
+- `explorer` at 11, 16
+- `scripts` at 15, 16
+- `tests` at 19, 16
+- `programs` at 23, 16
+- `fixtures` at 27, 16

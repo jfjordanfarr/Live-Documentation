@@ -237,13 +237,16 @@ for (const layout of ["flow", "structure"] as const) test(`a closed box opens in
   // `All +T` beside `Connected +C` when both buckets exist, or `+T connected` / `+T unconnected` when only one exists);
   // a file with no public symbols, such as a test file, has no symbol disclosure pill since Internals is not a public symbol.
   const graphCard = page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.ts"]`);
-  const publicRows = await graphCard.locator(".symbol-row:not(.internals-row)").count();
+  // Compact cards lazily omit hidden `.symbol-row` DOM subtrees (2026-12-11) while exposing their public symbol count.
+  const publicRows = Number(await graphCard.getAttribute("data-public-symbols"));
   expect(publicRows).toBeGreaterThan(0);
+  await expect(graphCard.locator(".symbol-row")).toHaveCount(0);
   // The page joins a count and its unit by a no-break space (2026-10-30); `\s` reads it and a plain space alike.
   await expect(graphCard.locator(":scope > .local-symbol-disclosures button[data-symbol-disclosure], :scope > button[data-symbol-disclosure]").last())
     .toHaveText(new RegExp(`^(?:All\\s\\+${publicRows}|\\+${publicRows}\\s(?:connected|unconnected))$`));
   const testCard = page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.test.ts"]`);
   await expect(testCard).toHaveCount(1);
+  expect(Number(await testCard.getAttribute("data-public-symbols"))).toBe(0);
   await expect(testCard.locator(".symbol-row:not(.internals-row)")).toHaveCount(0);
   await expect(testCard.locator("[data-symbol-disclosure]")).toHaveCount(0);
   // The unfolding began at the clicked box (asserted above). The final camera may recover the expanded picture's

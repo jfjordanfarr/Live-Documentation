@@ -8,15 +8,17 @@
  *
  * @module layout-lab/measurer
  */
+import { unsupportedReason } from "../../packages/explorer/src/client/panels/sources-facts";
 import type { SymbolOrder } from "../../packages/explorer/src/client/types";
 import type { SceneMeasurer } from "../../packages/explorer/src/client/views/localView/branch-scene";
 import { compareSymbolNames, edgeKey, isClosedDirectory, type BranchGraph } from "../../packages/explorer/src/client/views/localView/branches";
+import { partitionRuntimeEntries } from "../../packages/explorer/src/client/views/localView/card-factory";
 import { HANDLE_STRIP } from "../../packages/explorer/src/client/views/localView/directory-handle";
 import { connectionCount, returningConnections } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import type { LocalEdge } from "../../packages/explorer/src/client/views/localView/types";
 import { symbolDisclosurePlan, unconnectedRow, type UnconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { countOf } from "../../packages/explorer/src/client/views/localView/word-seams";
-import type { PinSet } from "../../packages/explorer/src/client/views/pin-state";
+import { isSymbolPinned, type PinSet } from "../../packages/explorer/src/client/views/pin-state";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import type { Capture, CaptureUnconnected, CardCapture, RowCapture } from "./capture";
 import { cardMetrics, pinOffset, synthesizedHeight, textHeight, type CardFootNote, type CardMetrics, type CardView } from "./card-model";
@@ -41,24 +43,46 @@ export function cardViews(capture: Capture, branches: BranchGraph, options: Meas
   const pinnedWhole = new Set(options.pins.entries.filter(pin => pin.symbol === "*").map(pin => pin.nodeId));
   // Every card's rows are disclosed or hidden before any card counts its returns, as `dressCards` does since 2026-11-15:
   // a card's foot counts the returning references the picture draws at it, both rows shown, by the page's own function.
-  const dressed: Array<{ card: CardCapture; registration: RowCapture[]; shown: RowCapture[]; hiddenConnected: number; hiddenUnconnected: number }> = [];
+  const dressed: Array<{ card: CardCapture; registration: Array<Pick<RowCapture, "symbol">>; shown: RowCapture[]; hiddenConnected: number; hiddenUnconnected: number }> = [];
   /** Each card's rows by name, with whether the page would show them: a reference's end is drawn at a row shown. */
   const rowShown = new Map<string, Map<string, boolean>>();
   const views = new Map<string, CardView>();
   const nodes = new Map(branches.subgraph.nodes.map(node => [node.id, node]));
   for (const card of Object.values(capture.cards)) {
+    const node = nodes.get(card.id);
     const raw = new Map<string, RowCapture[]>();
     for (const row of card.rows) (raw.get(row.symbol) ?? raw.set(row.symbol, []).get(row.symbol)!).push(row);
-    const symbols = [...(nodes.get(card.id)?.publicSymbols ?? [])];
+    const symbols = [...(node?.publicSymbols ?? [])];
     if (options.symbolOrder === "alphabetical") symbols.sort(compareSymbolNames);
-    const registration: RowCapture[] = [];
+    const hasPublicSymbols = symbols.length > 0;
+    const archetype = (node?.archetype || "").toLowerCase();
+    const isAsset = archetype === "asset";
+    const isDocument = archetype === "related-doc" || archetype === "document";
+    const isUnsupported = node
+      ? (node.codePath ? unsupportedReason(node) !== null : archetype === "unsupported")
+      : false;
+    const isNoSymbolKind = isAsset || ((isDocument || isUnsupported) && !hasPublicSymbols);
+    const hasInternals = node ? !isNoSymbolKind : card.rows.some(row => row.symbol === "__internals__");
+    const registration: Array<Pick<RowCapture, "symbol">> = [];
+    const mountedInOrder: RowCapture[] = [];
     for (const symbol of symbols) {
       const row = raw.get(symbol)?.shift();
-      if (row) registration.push(row);
+      if (row) {
+        registration.push(row);
+        mountedInOrder.push(row);
+      } else {
+        registration.push({ symbol });
+      }
     }
-    for (const rows of raw.values()) registration.push(...rows);
+    for (const remaining of raw.values()) {
+      registration.push(...remaining);
+      mountedInOrder.push(...remaining);
+    }
+    if (hasInternals && !registration.some(entry => entry.symbol === "__internals__")) {
+      registration.push({ symbol: "__internals__" });
+    }
     const byName = new Map<string, RowCapture[]>();
-    for (const row of registration) {
+    for (const row of mountedInOrder) {
       const name = normalizeSymbolIdentifier(row.symbol) ?? "__internals__";
       (byName.get(name) ?? byName.set(name, []).get(name)!).push(row);
     }
@@ -73,22 +97,44 @@ export function cardViews(capture: Capture, branches: BranchGraph, options: Meas
     const all = pinnedWhole.has(card.id) || card.id === options.selected;
     const choice = options.unconnected?.choice ?? "shown";
     const alone = options.unconnected?.alone ?? null;
-    const isUnconnected = (row: RowCapture): boolean => {
-      const name = normalizeSymbolIdentifier(row.symbol);
-      return row.symbol !== "__internals__" && !!name && !!alone?.get(card.id)?.has(name);
+    const runtimeEntrySymbols = node ? partitionRuntimeEntries(node).bySymbol : undefined;
+    const isUnconnectedName = (symbol: string): boolean => {
+      const name = normalizeSymbolIdentifier(symbol);
+      return symbol !== "__internals__" && !!name && !!alone?.get(card.id)?.has(name);
     };
-    const visible = (row: RowCapture): boolean => {
-      const folded = choice === "folded" && unconnectedRow({ unconnected: isUnconnected(row), wholeCard: all, asked: false, revealed: false }) === "folded";
-      return !folded && (all || !options.collapseOnPin || connected.has(key(card.id, row.symbol)));
+    const visibleName = (symbol: string): boolean => {
+      if (symbol === "__internals__") {
+        return all || !options.collapseOnPin || connected.has(key(card.id, symbol));
+      }
+      const asked = isSymbolPinned(options.pins, card.id, symbol) || Boolean(runtimeEntrySymbols?.has(symbol));
+      const folded = choice === "folded" && unconnectedRow({ unconnected: isUnconnectedName(symbol), wholeCard: all, asked, revealed: false }) === "folded";
+      return !folded && (all || !options.collapseOnPin || connected.has(key(card.id, symbol)));
     };
-    const shown = rows.filter(visible);
-    const collapsed = rows.filter(row => !visible(row));
-    // The page's reveal counts the public symbols it folded, partitioned into connected-elsewhere vs globally unconnected (2026-11-25).
-    const hiddenPublic = collapsed.filter(row => row.symbol !== "__internals__");
-    const hiddenUnconnected = hiddenPublic.filter(isUnconnected).length;
-    const hiddenConnected = hiddenPublic.length - hiddenUnconnected;
+    const shown = rows.filter(row => visibleName(row.symbol));
+    // Mirror `branch-renderer.ts` (`dressCards`): count hidden public symbols from canonical `node.publicSymbols`
+    // because collapsed cards omit hidden `.symbol-row` DOM subtrees (excluding Internals).
+    const publicSymbols = symbols.length > 0 ? symbols : rows.filter(row => row.symbol !== "__internals__").map(row => row.symbol);
+    let hiddenConnected = 0;
+    let hiddenUnconnected = 0;
+    for (const symbol of publicSymbols) {
+      if (visibleName(symbol)) continue;
+      if (isUnconnectedName(symbol)) hiddenUnconnected++;
+      else hiddenConnected++;
+    }
     dressed.push({ card, registration, shown, hiddenConnected, hiddenUnconnected });
-    rowShown.set(card.id, new Map(rows.map(row => [normalizeSymbolIdentifier(row.symbol) ?? "__internals__", visible(row)] as const)));
+    const cardShown = new Map<string, boolean>();
+    for (const symbol of publicSymbols) {
+      const norm = normalizeSymbolIdentifier(symbol) ?? "__internals__";
+      cardShown.set(norm, (cardShown.get(norm) ?? false) || visibleName(symbol));
+    }
+    for (const row of rows) {
+      const norm = normalizeSymbolIdentifier(row.symbol) ?? "__internals__";
+      cardShown.set(norm, (cardShown.get(norm) ?? false) || visibleName(row.symbol));
+    }
+    if (hasInternals) {
+      cardShown.set("__internals__", visibleName("__internals__"));
+    }
+    rowShown.set(card.id, cardShown);
   }
   // A reference's end stands on its own row. One with no row of its own, no symbol or one the card does not list, stands
   // where the page's anchors fall back (`getAnchor` of runtime.ts): the offering end on the card's outbound hub, which no

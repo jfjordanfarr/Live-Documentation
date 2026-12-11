@@ -180,7 +180,7 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   const before = await ids();
   expect(before).toHaveLength(13);
   expect(before[0]).toBe(from); expect(before[12]).toBe(to);
-  expect(await page.locator("#map-container .branch-symbol-hidden").count()).toBeGreaterThan(0);
+  expect(await page.locator("#map-container .local-disclosure[data-symbol-disclosure]").count()).toBeGreaterThan(0);
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.locator("#view-graph")).toHaveClass(/active/);
   await expect(page.getByRole("button", { name: "3D", exact: true })).toBeEnabled();
@@ -197,6 +197,9 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
+  // At hop 1 of 13, Previous hop is disabled so Tab lands on Next hop before walking the hop chips.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Next hop in path", exact: true })).toBeFocused();
   for (let index = 0; index < before.length; index++) {
     await page.keyboard.press("Tab");
     const hop = page.getByRole("button", { name: `Inspect path file ${index + 1} of 13: ${before[index]}`, exact: true });
@@ -281,6 +284,13 @@ test("native symbol wires gather by file pair and directory shells reverse their
       expect(frames.some(frame => frame.root === 0 && frame.children.some(child => child > 0))).toBe(true);
     }
   }
+  await expect(card("symbolReferences.ts").locator('.symbol-row[data-symbol="SymbolIssueSeverity"]')).toHaveClass(/symbol-pinned/);
+  expect(await page.locator("#map-connections .connection-path").count()).toBe(nativeWires);
+  // Expanding folded unconnected symbols on the pinned card reveals `SymbolIssueKind` still pinned, without disturbing native wires.
+  const unfold = card("symbolReferences.ts").locator('button[data-symbol-disclosure][data-disclosure-target="all"]');
+  await panIntoView(page, unfold);
+  await unfold.click();
+  await localMapSettled(page);
   await expect(card("symbolReferences.ts").locator('.symbol-row[data-symbol="SymbolIssueKind"]')).toHaveClass(/symbol-pinned/);
   expect(await page.locator("#map-connections .connection-path").count()).toBe(nativeWires);
 });

@@ -453,6 +453,16 @@ describe("a re-frame the person did not cause (keepFrame)", () => {
     expect(kept.transform.k, "and still does not zoom in").toBeLessThanOrEqual(reading);
     expect(within(held[1].bounds, kept.transform)).toBe(true);
   });
+
+  it("keeps a single tall card at reading scale without shrinking it when background layout refinement shifts it", () => {
+    const camera = { x: 0, y: 0, k: reading };
+    const tall = target("tall", box(100, -400, 300, 2000), true);
+    const kept = keepFrame([tall], camera, frame, floor)!;
+    expect(kept.transform.k, "a single tall card is never shrunk to fit").toBe(reading);
+    expect(onScreen(tall.bounds, kept.transform).top).toBeCloseTo(vertical, 6);
+    expect(kept.held).toEqual(["tall"]);
+    expect(kept.left).toEqual([]);
+  });
 });
 
 describe("the smooth zoom's path for a long re-frame (van Wijk and Nuij)", () => {

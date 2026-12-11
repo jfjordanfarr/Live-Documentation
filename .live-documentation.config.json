@@ -6,7 +6,8 @@
     "packages/explorer/src/client/scan-worker-entry.ts",
     "packages/explorer/src/client/scanner-entry.ts",
     "packages/explorer/src/client/styles.css",
-    "packages/explorer/src/client/styles/scanner.css"
+    "packages/explorer/src/client/styles/scanner.css",
+    "packages/explorer/src/client/views/localView/layout-worker-entry.ts"
   ],
   "exclude": [
     "AI-Agent-Workspace/**"

@@ -17,6 +17,7 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     tryRefreshReading: () => controller.tryRefreshReading(),
     isShown: () => controller.isShown(),
     show: () => controller.show(),
+    setVisible: visible => controller.setVisible(visible),
     capturePinChange: (nodeId, symbol, nextSubjectId, closeExpansion) => controller.capturePinChange(nodeId, symbol, nextSubjectId, closeExpansion),
     captureDirectoryChange: directory => controller.captureDirectoryChange(directory),
     captureReadingChange: (nodeId, symbol, control) => controller.captureReadingChange(nodeId, symbol, control),
@@ -45,6 +46,10 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     getActivePath: () => controller.getActivePath(),
     getEffectiveLayout: () => controller.getEffectiveLayout(),
     setEffectiveLayout: layout => controller.setEffectiveLayout(layout),
+    isRefiningFlow: () => controller.isRefiningFlow(),
+    cancelFlowRefinement: () => controller.cancelFlowRefinement(),
+    panBy: (dx, dy) => controller.panBy(dx, dy),
+    zoomByFactor: factor => controller.zoomByFactor(factor),
     dispose: () => controller.dispose()
   };
 }

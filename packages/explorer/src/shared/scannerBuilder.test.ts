@@ -211,15 +211,15 @@ describe("buildScannerHtml", () => {
     expect(readOnlyResult.sizeBytes).toBeLessThan(filledResult.sizeBytes - 3_000_000);
     expect(readOnlyResult.sizeBytes).toBeLessThan(Math.floor(filledResult.sizeBytes * 0.5));
 
-    // Strict CSP matching exact script SHA-256 hash, zero WASM/worker allowances, connect-src 'none'.
+    // Strict CSP matching exact script SHA-256 hash (covering the inlined layout Blob Worker), zero WASM allowances, connect-src 'none'.
     const executable = extractExecutableScript(readOnlyHtml);
     const actualHash = createHash("sha256").update(executable, "utf8").digest("base64");
     expect(actualHash).toBe(readOnlyResult.scriptHash);
     const cspMatch = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/>/u.exec(readOnlyHtml);
     expect(cspMatch?.[1]).toBe(scannerCspForHash(actualHash, true));
     expect(cspMatch?.[1]).toContain("connect-src 'none'");
+    expect(cspMatch?.[1]).toContain("worker-src blob:");
     expect(cspMatch?.[1]).not.toContain("wasm-unsafe-eval");
-    expect(cspMatch?.[1]).not.toContain("worker-src");
 
     // Embedded scan metadata records readOnly: true and preserves folders.
     const metaMatch = /<script id="live-docs-scan-meta" type="application\/json">([\s\S]*?)<\/script>/u.exec(readOnlyHtml);

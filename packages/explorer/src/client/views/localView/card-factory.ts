@@ -103,7 +103,7 @@ export function hasCloseAction(presentation: Pick<CardPresentation, "retained" |
 /** Only the facts and actions a card needs; navigation targets are looked up when their event occurs. */
 export interface CardContext {
   presentation(node: ExplorerNodePayload): CardPresentation;
-  registerAnchor(nodeId: string, role: ColumnRole, key: string, element: HTMLElement): void;
+  registerAnchor(nodeId: string, role: ColumnRole, key: string, element: HTMLElement | null): void;
   closeNode(nodeId: string): void;
   /** The pressed file Pin pressed again: its pins go, the subject and the card stay. */
   unpinNode(nodeId: string): void;
@@ -265,12 +265,14 @@ const actionAnchor = (element: HTMLElement): { x: number; y: number } => {
 export function createNodeCard(
   context: CardContext,
   node: ExplorerNodePayload,
-  columnRole: ColumnRole
+  columnRole: ColumnRole,
+  shouldRenderSymbol?: (symbol: string) => boolean
 ): HTMLElement {
   const card = document.createElement("div");
   card.className = "node-card";
   card.dataset.id = node.id;
   card.dataset.columnRole = columnRole;
+  card.dataset.publicSymbols = String(node.publicSymbols?.length ?? 0);
   card.title = node.codeRelativePath;
   card.tabIndex = -1;
   card.setAttribute("role", "group");
@@ -297,7 +299,7 @@ export function createNodeCard(
   // A hand-authored documentation card, styled via `palette.ts` `kind.document` tokens (local.css).
   card.classList.toggle("local-file-document", isDocument);
 
-  const registerAnchor = (key: string, element: HTMLElement) => context.registerAnchor(node.id, columnRole, key, element);
+  const registerAnchor = (key: string, element: HTMLElement | null) => context.registerAnchor(node.id, columnRole, key, element);
 
   registerAnchor("card", card);
 
@@ -438,7 +440,7 @@ export function createNodeCard(
     card.appendChild(badge);
   }
 
-  card.appendChild(createSymbolSection(context, presentation, node, columnRole, partitionedEntries.bySymbol));
+  card.appendChild(createSymbolSection(context, presentation, node, columnRole, partitionedEntries.bySymbol, shouldRenderSymbol));
 
   // A card whose file tests use wears the tests' ring whatever the sidebar's switches say (the owner, 2026-11-27: "those
   // rings are exactly what should make the user _want_ to enable 'Show Tests' ... The test-backed and doc-backed nodes
@@ -1499,12 +1501,13 @@ function createSymbolSection(
   presentation: CardPresentation,
   node: ExplorerNodePayload,
   columnRole: ColumnRole,
-  symbolEntries?: ReadonlyMap<string, readonly ExplorerEntryPoint[]>
+  symbolEntries?: ReadonlyMap<string, readonly ExplorerEntryPoint[]>,
+  shouldRenderSymbol?: (symbol: string) => boolean
 ): HTMLElement {
   const wrapper = document.createElement("div");
   wrapper.className = "node-symbols";
 
-  const registerAnchor = (key: string, element: HTMLElement) => context.registerAnchor(node.id, columnRole, key, element);
+  const registerAnchor = (key: string, element: HTMLElement | null) => context.registerAnchor(node.id, columnRole, key, element);
 
   const hasPublicSymbols = node.publicSymbols && node.publicSymbols.length > 0;
   // A file at a past moment of the history: its count is known, its rows as they were are not kept (2026-11-19).
@@ -1552,6 +1555,12 @@ function createSymbolSection(
     bareCounts.set(key, (bareCounts.get(key) ?? 0) + 1);
   }
   symbols.forEach(symbol => {
+    if (shouldRenderSymbol && !shouldRenderSymbol(symbol)) {
+      // Register explicit null anchors so hidden symbols never fall back to card/wildcard anchors (`runtime.ts`).
+      registerAnchor(`inbound:${symbol}`, null);
+      registerAnchor(`outbound:${symbol}`, null);
+      return;
+    }
     const displayLabel = displaySymbolLabel(symbol, bareCounts);
     const extended = extendedByName.get(symbol);
     const typeRefs = extended?.typeReferences;
@@ -1654,55 +1663,60 @@ function createSymbolSection(
   // This row only has an inbound anchor (data flows IN but doesn't flow OUT to other files)
   // Skip for assets and documents — they use the node-wide hubs instead (no internal logic to represent)
   if (!isNoSymbolKind) {
-    // Wrapper element for hover targeting (uses display: contents to preserve grid layout)
-    const internalsRow = document.createElement("div");
-    internalsRow.className = "symbol-row internals-row";
-    internalsRow.dataset.nodeId = node.id;
-    internalsRow.dataset.symbol = "__internals__";
-    internalsRow.classList.toggle("symbol-pinned", presentation.isPinned("__internals__"));
-    internalsRow.classList.toggle("symbol-pinned-named", presentation.isDirectlyPinned("__internals__"));
+    if (shouldRenderSymbol && !shouldRenderSymbol("__internals__")) {
+      registerAnchor("inbound:__internals__", null);
+      registerAnchor("inbound:*", null);
+    } else {
+      // Wrapper element for hover targeting (uses display: contents to preserve grid layout)
+      const internalsRow = document.createElement("div");
+      internalsRow.className = "symbol-row internals-row";
+      internalsRow.dataset.nodeId = node.id;
+      internalsRow.dataset.symbol = "__internals__";
+      internalsRow.classList.toggle("symbol-pinned", presentation.isPinned("__internals__"));
+      internalsRow.classList.toggle("symbol-pinned-named", presentation.isDirectlyPinned("__internals__"));
 
-    // Add hover handlers for connection highlighting
-    internalsRow.addEventListener("mouseenter", () => {
-      context.highlightSymbolConnections(node.id, "__internals__");
-    });
-    internalsRow.addEventListener("mouseleave", () => {
-      context.clearSymbolHighlight();
-    });
-    // Internals is inspectable like a public row, with a separate pin action.
-    internalsRow.addEventListener("click", (event) => {
-      event.stopPropagation();
-      void context.inspectNode(node, "__internals__");
-    });
-    const internalsInbound = document.createElement("div");
-    internalsInbound.className = "symbol-anchor dot inbound internals-anchor";
-    internalsInbound.dataset.symbol = "__internals__";
-    internalsRow.appendChild(internalsInbound);
-    registerAnchor("inbound:__internals__", internalsInbound);
-    registerAnchor("inbound:*", internalsInbound);
+      // Add hover handlers for connection highlighting
+      internalsRow.addEventListener("mouseenter", () => {
+        context.highlightSymbolConnections(node.id, "__internals__");
+      });
+      internalsRow.addEventListener("mouseleave", () => {
+        context.clearSymbolHighlight();
+      });
+      // Internals is inspectable like a public row, with a separate pin action.
+      internalsRow.addEventListener("click", (event) => {
+        event.stopPropagation();
+        void context.inspectNode(node, "__internals__");
+      });
+      const internalsInbound = document.createElement("div");
+      internalsInbound.className = "symbol-anchor dot inbound internals-anchor";
+      internalsInbound.dataset.symbol = "__internals__";
+      internalsRow.appendChild(internalsInbound);
+      registerAnchor("inbound:__internals__", internalsInbound);
+      registerAnchor("inbound:*", internalsInbound);
 
-    const internalsLabel = document.createElement("div");
-    internalsLabel.className = "symbol-label-wrapper internals-label";
-    const internalsName = document.createElement("button");
-    internalsName.type = "button";
-    internalsName.className = "symbol-label internals-text";
-    const internalsText = document.createElement("span");
-    internalsText.className = "symbol-label-text";
-    internalsText.textContent = "Internals";
-    internalsName.append(internalsText);
-    internalsName.setAttribute("aria-label", `Inspect Internals in ${node.name}`);
-    internalsName.addEventListener("click", event => { event.stopPropagation(); void context.inspectNode(node, "__internals__"); });
-    internalsLabel.append(internalsName);
-    internalsLabel.title = "Internal/private implementation — data flows in but isn't exposed as public symbols";
-    appendSymbolActions(context, presentation, node, "__internals__", internalsLabel);
-    internalsRow.appendChild(internalsLabel);
+      const internalsLabel = document.createElement("div");
+      internalsLabel.className = "symbol-label-wrapper internals-label";
+      const internalsName = document.createElement("button");
+      internalsName.type = "button";
+      internalsName.className = "symbol-label internals-text";
+      const internalsText = document.createElement("span");
+      internalsText.className = "symbol-label-text";
+      internalsText.textContent = "Internals";
+      internalsName.append(internalsText);
+      internalsName.setAttribute("aria-label", `Inspect Internals in ${node.name}`);
+      internalsName.addEventListener("click", event => { event.stopPropagation(); void context.inspectNode(node, "__internals__"); });
+      internalsLabel.append(internalsName);
+      internalsLabel.title = "Internal/private implementation — data flows in but isn't exposed as public symbols";
+      appendSymbolActions(context, presentation, node, "__internals__", internalsLabel);
+      internalsRow.appendChild(internalsLabel);
 
-    // Empty placeholder for the outbound column (internals don't have outbound connections)
-    const internalsOutboundPlaceholder = document.createElement("div");
-    internalsOutboundPlaceholder.className = "symbol-anchor-placeholder";
-    internalsRow.appendChild(internalsOutboundPlaceholder);
+      // Empty placeholder for the outbound column (internals don't have outbound connections)
+      const internalsOutboundPlaceholder = document.createElement("div");
+      internalsOutboundPlaceholder.className = "symbol-anchor-placeholder";
+      internalsRow.appendChild(internalsOutboundPlaceholder);
 
-    grid.appendChild(internalsRow);
+      grid.appendChild(internalsRow);
+    }
   }
 
   wrapper.appendChild(grid);

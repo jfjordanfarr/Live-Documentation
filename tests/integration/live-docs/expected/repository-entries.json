@@ -46,6 +46,9 @@
     "packages/explorer/src/client/tsconfig.json": [
       "tooling"
     ],
+    "packages/explorer/src/client/views/localView/layout-worker-entry.ts": [
+      "declared"
+    ],
     "packages/explorer/tsconfig.json": [
       "tooling"
     ],

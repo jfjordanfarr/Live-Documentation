@@ -62,6 +62,7 @@ for (const run of DECK_SCOPES) {
     });
     await page.goto(localRetainUrl(run.base, run.scope));
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 30_000 });
+    await localMapSettled(page, 60_000);
     const chosen = await readRoot();
     const seeds = getDefaultTuning().localMap.orderStarts;
     // The page draws the picture more than once on load, and from the second drawing the previous picture is a start too.

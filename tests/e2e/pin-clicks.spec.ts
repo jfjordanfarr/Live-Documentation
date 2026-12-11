@@ -109,12 +109,16 @@ test("a symbol pin discloses the rows its own file's references join to it, with
   await expect(symbolRow(page, PY_MODELS, "create_record"), "connected: neither folded nor muted").not.toHaveClass(/branch-symbol-(hidden|muted)/);
   await expect(page.locator(`#map-connections .connection-path.self-loop[data-source-id="${PY_MODELS}"][data-source-symbol="create_record"][data-target-symbol="Record"]`),
     "and both laces of the reference drawn").toHaveCount(2);
-  // A row no pin needs is folded behind the reveal, which counts the six fields of Record and Report.
-  await expect(symbolRow(page, PY_MODELS, "value")).toHaveClass(/branch-symbol-hidden/);
-  await expect(row(page, PY_MODELS, "value")).toBeHidden();
-  await expect(card(page, PY_MODELS).locator('button[data-symbol-disclosure][data-disclosure-target="all"]')).toHaveText("+6\u00a0unconnected");
-  expect(await card(page, PY_MODELS).locator(".symbol-row:not(.branch-symbol-hidden)").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!).sort()),
+  // A row no pin needs is omitted from the DOM behind the reveal, which counts the six fields of Record and Report.
+  await expect(symbolRow(page, PY_MODELS, "value")).toHaveCount(0);
+  const revealUnconnected = card(page, PY_MODELS).locator('button[data-symbol-disclosure][data-disclosure-target="all"]');
+  await expect(revealUnconnected).toHaveText("+6\u00a0unconnected");
+  expect(await card(page, PY_MODELS).locator(".symbol-row").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!).sort()),
     "the pin, the rows the subject's links reach, the partner and Internals").toEqual(["Record", "Report", "__internals__", "create_record", "validate_config"]);
+  await panIntoView(page, revealUnconnected);
+  await revealUnconnected.click();
+  await localMapSettled(page);
+  await expect(row(page, PY_MODELS, "value"), "expanding reveals folded rows cleanly").toBeVisible();
 });
 
 test("Centre makes a neighbour the subject without a pin; double-clicking another file only inspects it", async ({ page }) => {

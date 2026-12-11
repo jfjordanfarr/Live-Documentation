@@ -300,9 +300,17 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
     expect(contrastRatio(parseColour(cardContrast.colour), backdrop(cardContrast.layers)), `${palette} 2D card parse-error contrast`)
       .toBeGreaterThanOrEqual(AA_SMALL_TEXT);
 
-    // Validly parsed public symbols and connected SQL procedure remain intact.
-    await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"]')).toHaveCount(1);
-    await expect(card.locator('.symbol-row[data-symbol="Run"]')).toHaveCount(1);
+    // Validly parsed public symbols and connected SQL procedure remain intact (the file-level SQL link anchors on
+    // Internals, so both unconnected public symbols fold cleanly behind `+2 unconnected` and reveal on click).
+    await expect(card).toHaveAttribute("data-public-symbols", "2");
+    await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"]')).toHaveCount(0);
+    await expect(card.locator('.symbol-row[data-symbol="Run"]')).toHaveCount(0);
+    const revealUnconnected = card.locator('button[data-symbol-disclosure][data-disclosure-target="all"]');
+    await expect(revealUnconnected).toHaveText("+2\u00a0unconnected");
+    await revealUnconnected.click();
+    await localMapStill(page);
+    await expect(card.locator('.symbol-row[data-symbol="LineSeparatorDirective"]')).toBeVisible();
+    await expect(card.locator('.symbol-row[data-symbol="Run"]')).toBeVisible();
     await expect(page.locator('#map-container .node-card[data-id="tests/integration/programs/csharp/procedures-review-2/Database/dbo.LineSeparatorRun.sql"]')).toHaveCount(1);
 
     // Detail panel surfaces archetype unsupported and crisp parse-error callout with >= 4.5:1 AA contrast.

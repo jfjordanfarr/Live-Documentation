@@ -22,8 +22,42 @@ export interface ExplorerAssets {
 }
 
 const moduleDirectory = __dirname;
+const explorerPackageRoot = path.resolve(moduleDirectory, "..", "..");
 const explorerRoot = path.resolve(moduleDirectory, "..", "");
 const clientRoot = path.join(explorerRoot, "client");
+const clientSourceRoot = path.join(explorerPackageRoot, "src", "client");
+
+const layoutWorkerCache = new Map<boolean, Promise<string>>();
+
+/**
+ * Bundles the pure-math 2D Local Map layout worker (`layout-worker-entry.ts`)
+ * as a single browser IIFE string so Hosted, Portable Workbench, and Read-Only
+ * HTML all inline the exact same SHA-256-covered Blob Worker payload.
+ */
+export function bundleLayoutWorkerScript(minify = true): Promise<string> {
+    const cached = layoutWorkerCache.get(minify);
+    if (cached) return cached;
+    const pending = build({
+        entryPoints: [path.join(clientSourceRoot, "views", "localView", "layout-worker-entry.ts")],
+        bundle: true,
+        write: false,
+        format: "iife",
+        platform: "browser",
+        target: "es2022",
+        minify,
+        tsconfig: path.join(clientSourceRoot, "tsconfig.json"),
+        logLevel: "silent",
+        loader: { ".ts": "ts" }
+    }).then(
+        result => result?.outputFiles?.[0]?.text ?? "",
+        error => {
+            layoutWorkerCache.delete(minify);
+            throw error;
+        }
+    );
+    layoutWorkerCache.set(minify, pending);
+    return pending;
+}
 
 /**
  * Builds the client assets in a temporary directory and keeps them available
@@ -35,6 +69,7 @@ export async function withExplorerAssets(consume: (assets: ExplorerAssets) => Pr
     try {
         const entryPoint = path.join(clientRoot, "index.ts");
         const outFile = path.join(outDir, "index.js");
+        const layoutWorkerScript = await bundleLayoutWorkerScript(true);
 
         await build({
             entryPoints: [entryPoint],
@@ -46,6 +81,9 @@ export async function withExplorerAssets(consume: (assets: ExplorerAssets) => Pr
             sourcemap: true,
             // The force graph brings three.js, which unminified makes the bundle several times larger.
             minify: true,
+            define: {
+                LAYOUT_WORKER_SCRIPT: JSON.stringify(layoutWorkerScript)
+            },
             target: "es2022",
             logLevel: "silent",
             loader: { ".ts": "ts" }

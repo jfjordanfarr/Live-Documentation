@@ -319,4 +319,43 @@ describe("the lab's card model, the parts that need no page", () => {
     expect(insidePolygon(polygon, 150, 75)).toBe(true);
     expect(insidePolygon(polygon, 250, 75)).toBe(false);
   });
+
+  it("counts hidden public symbols and hidden Internals from canonical node data even when omitted from captured DOM rows", () => {
+    const shown = { symbol: "used" };
+    const capture = {
+      fonts: { row: { font: "12px sans-serif", letterSpacing: 0, lineHeight: 16, glyphs: { a: 7, " ": 4, "\u00a0": 4, "+": 7 } } },
+      cards: {
+        // Card "b" is an unpinned code card whose hidden public symbols ("elsewhere", "dead") and "__internals__" were omitted from DOM.
+        b: { id: "b", rows: [shown], notes: [], directory: { font: "row" } }
+      }
+    } as unknown as Capture;
+    const branches = {
+      subgraph: {
+        nodes: [{ id: "b", codePath: "b.ts", archetype: "implementation", publicSymbols: ["used", "elsewhere", "dead"] }],
+        // A returning file-level link to "b" whose Internals row is hidden must NOT count as drawn.
+        links: [{ sourceId: "b", targetId: "a", direction: "outbound", kind: "dependency", targetSymbol: "used" }]
+      },
+      rows: new Map([["b", ["used"]]]),
+      relevantSymbols: new Map([["b", new Set(["used"])]]),
+      back: new Set(["b\0a\0\0used"])
+    } as unknown as BranchGraph;
+    const alone = { get: (id: string) => id === "b" ? new Set(["dead"]) : undefined, has: (id: string) => id === "b" };
+    const view = cardViews(capture, branches, {
+      pins: EMPTY_PIN_SET,
+      selected: "a",
+      collapseOnPin: true,
+      symbolOrder: "layout",
+      unconnected: { choice: "folded", alone }
+    }).get("b")!;
+    // Visible rows stay strictly the captured shown row, while disclosure pill group accounts for 1 connected + 1 unconnected hidden symbol.
+    expect(view.rows).toEqual([shown]);
+    expect(view.footNotes).toHaveLength(1);
+    expect(view.footNotes![0].kind).toBe("pill-group");
+    // Registration includes omitted hidden symbols and omitted __internals__ so registerPins marks them hidden rather than falling back to hub.
+    expect(view.registration.map(entry => entry.symbol)).toEqual(["used", "elsewhere", "dead", "__internals__"]);
+    const metrics = registerPins(view.registration, new Map([[shown, 50]]), 120);
+    expect(resolvePin(metrics, "outbound", "used").offset).toBe(50);
+    expect(resolvePin(metrics, "outbound", "elsewhere").offset).toBeNull();
+    expect(resolvePin(metrics, "inbound", undefined).offset).toBeNull();
+  });
 });

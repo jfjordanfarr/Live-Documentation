@@ -20,7 +20,7 @@ for (const searching of [false, true]) {
     // (`membraneSimplicity: 0` avoids animating unrelated boundary joins at moveMs=1500).
     const search = searching
       ? { searchStarts: 32, orderStarts: 0, searchLeastGain: 0, membraneSimplicity: 0 }
-      : { searchStarts: 0 };
+      : { orderStarts: 0, searchStarts: 0 };
     await page.addInitScript(({ key, version, search, subject }) => {
       localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", ...search, moveMs: 1500 } } }));
       const frames: RowFrame[] = [];

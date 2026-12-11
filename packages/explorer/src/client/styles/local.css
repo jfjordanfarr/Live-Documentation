@@ -466,6 +466,42 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
     background: var(--text-panel-muted);
     pointer-events: none;
 }
+/* Quiet refinement cue on the Flow dock button while the off-thread Blob Worker improves the Flow layout. */
+@keyframes flow-refining-pulse {
+    0%, 100% { opacity: 0.95; transform: scale(1.1); }
+    50% { opacity: 0.38; transform: scale(0.8); }
+}
+@keyframes flow-refining-ring {
+    0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-selected) 38%, transparent); }
+    50% { box-shadow: 0 0 0 0px color-mix(in srgb, var(--state-selected) 8%, transparent); }
+}
+.perspective-controls button[data-refining="true"] {
+    position: relative;
+    animation: flow-refining-ring 1.2s ease-in-out infinite;
+}
+.perspective-controls button[data-refining="true"]::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--state-selected);
+    box-shadow: 0 0 6px var(--state-selected);
+    pointer-events: none;
+    animation: flow-refining-pulse 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .perspective-controls button[data-refining="true"] {
+        animation: none;
+        box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--state-selected) 38%, transparent);
+    }
+    .perspective-controls button[data-refining="true"]::after {
+        animation: none;
+        opacity: 0.95;
+    }
+}
 .perspective-controls button:disabled { cursor: default; opacity: .55; }
 /* Not offered by this browser, and kept as a focus stop that says why (the 3D control where WebGL is refused, 2026-11-21):
    the same faded label, by its colour rather than the element's opacity, which would fade its focus ring too: in Today's
@@ -578,6 +614,44 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .local-directory-row > .local-directory-handle { position: relative; isolation: isolate; flex: 0 1 auto; min-width: 0; height: 100%; justify-content: flex-start; text-align: left; line-height: inherit; }
 .local-directory-row > .local-directory-handle::before { content: ""; position: absolute; z-index: -1; left: calc(var(--dir-inset, 0) * -0.5px / var(--dir-scale)); right: -2px; top: calc(var(--dir-inset, 0) * -1px / var(--dir-scale)); height: calc((var(--dir-inset, 0) + var(--dir-strip, 0)) * 1px / var(--dir-scale)); }
 .local-directory-chevron { flex: none; }
+/* Delayed (100 ms) hairline ring spinner replacing a clicked folder's chevron while a heavy open/close prepares its first paint. */
+@keyframes folder-busy-reveal {
+    to { opacity: 1; }
+}
+@keyframes folder-busy-hide {
+    to { opacity: 0; }
+}
+@keyframes folder-busy-spin {
+    to { transform: rotate(360deg); }
+}
+.local-directory-handle.is-busy {
+    position: relative;
+}
+.local-directory-handle.is-busy .local-directory-chevron {
+    animation: folder-busy-hide 0.08s linear 100ms forwards;
+}
+.local-directory-handle.is-busy::after {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    margin-top: -5.5px;
+    border-radius: 50%;
+    border: 1.5px solid color-mix(in srgb, var(--state-selected) 28%, transparent);
+    border-top-color: var(--state-selected);
+    box-sizing: border-box;
+    opacity: 0;
+    pointer-events: none;
+    animation: folder-busy-reveal 0.08s linear 100ms forwards, folder-busy-spin 0.72s linear 100ms infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .local-directory-handle.is-busy::after {
+        border-color: var(--state-selected);
+        animation: folder-busy-reveal 0.08s linear 100ms forwards;
+    }
+}
 .local-directory-label { --dir-clip: 2px; }
 .local-directory-caption { display: flex; flex-wrap: nowrap; align-items: center; align-content: flex-start; flex: 0 1 auto; min-width: 0; height: calc(var(--dir-line, 15) * 1px); padding-block: var(--dir-clip); margin-block: calc(-1 * var(--dir-clip)); overflow: clip; }
 .local-directory-caption > .local-directory-chevron { height: calc(var(--dir-line, 15) * 1px); margin-right: 4px; }
@@ -1298,6 +1372,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .map-edges { position: absolute; z-index: 30; pointer-events: none; overflow: hidden; }
 /* The map ends above its persistent controls, so tall cards can be panned clear of the toolbar. */
 body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-room)); border-bottom: 1px solid var(--line-border); }
+#view-map:focus { outline: none; }
+#view-map:focus-visible { outline: 2px solid var(--state-selected); outline-offset: -2px; }
 @media (max-width: 600px) {
   body.zoom-controls-active #view-map { height: calc(100% - 128px - var(--history-room)); }
 }

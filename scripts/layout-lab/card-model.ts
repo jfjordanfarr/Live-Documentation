@@ -26,7 +26,7 @@ export type CardFootNote =
 export interface CardView {
   rows: RowCapture[];
   /** Original card construction order: moving rows does not re-register their endpoint names. */
-  registration: RowCapture[];
+  registration: ReadonlyArray<Pick<RowCapture, "symbol">>;
   /** Each note's height at a content width. */
   notes: Array<(width: number) => number>;
   /** Parallel role metadata for each entry in `notes`, used to recompute `--foot-gap` on slot cards. */

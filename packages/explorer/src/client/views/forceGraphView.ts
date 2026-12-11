@@ -72,7 +72,19 @@ import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, ty
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
-import { cornerPanelInsets, focusedCameraPosition, frameCameraSpheres, screenAnchorTranslation, wheelZoomCamera, type CameraPoint } from "./forceGraphCamera";
+import {
+  applyOrbitPreservingDrift,
+  cornerPanelInsets,
+  dampedFollowAlpha,
+  focusedCameraPosition,
+  frameCameraSpheres,
+  orbitCameraBy,
+  panCameraBy,
+  screenAnchorTranslation,
+  subjectCentroid,
+  wheelZoomCamera,
+  type CameraPoint
+} from "./forceGraphCamera";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
@@ -236,6 +248,8 @@ export interface ForceGraphViewOptions {
   onCloseDirectory: (directory: string) => void;
   /** The drawn path's files as the picture shown names them: a moment's names while a moment is shown, asked over its wires (2026-10-30). */
   getPath?: () => readonly string[] | undefined;
+  /** Step along an active FROM/TO path from keyboard or gamepad input (`-1` = previous hop, `1` = next hop). */
+  onStepPath?: (delta: -1 | 1) => void;
   /** World Map primitive shape (`cube`, `tile`, `drum`) owning a directory, when the bundle carries a board (2026-12-07). */
   worldShapeOfDirectory?: (directory: string) => ChamberShape | undefined;
   /** Whether the bundle carries a valid World Map board that Terrarium wall doors can step outside to (2026-12-07). */
@@ -283,6 +297,12 @@ export interface ForceGraphViewApi {
   focusDirectory(directory: string): void;
   /** Fit the current path or retained scope without changing the exploration. */
   fit(): void;
+  /** Orbit around the current pivot by `(deltaAzimuth, deltaPolar)` radians (preserves damped subject tracking). */
+  orbitBy(deltaAzimuth: number, deltaPolar: number): void;
+  /** Pan the 3D camera in screen space by `(dxPx, dyPx)` pixels (releases subject tracking cleanly). */
+  panBy(dxPx: number, dyPx: number): void;
+  /** Dolly/zoom the 3D camera toward or away from the active focus/pivot (`delta > 0` zooms out, `< 0` zooms in). */
+  dollyBy(delta: number): void;
   /** Keep newly opened evidence from covering the file being inspected, without changing its selected identity. */
   keepInspectionVisible(): void;
   /** The room the camera frames the picture in, within the view: beside the reader and clear of the history's controls. */
@@ -397,6 +417,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let lastWasFilterToggle = false;
   /** The focused id of the last completed render, to frame a subject that changes at zero hops (2026-12-01). */
   let previousFocusedId: string | null = null;
+  /** Pin signature of the last completed render so pinning a neighbor never steers or drift-tracks an idle camera. */
+  let previousPinsKey = "";
   let wireWidth: number | undefined;
   let shownVeilFrost = -1;
   let shownChamberStyle: ChamberStyleChoice | null = null;
@@ -423,6 +445,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let animation = 0;
   let focusMotion: { started: number; camera: CameraPoint; target: CameraPoint } | null = null;
   let following = false;
+  /** Orbit-preserving damped tracking of the active subject or pinned/path centroid while physics evolves. */
+  let trackingLocked = false;
+  let trackingAnchor: CameraPoint | null = null;
+  let lastFocusFrameAt = 0;
   let historyCameraIntent: "scope" | "subject" | null = null;
   let framedPicture = "";
   let fittingScope = false;
@@ -734,8 +760,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let suppressLabelContextMenu = false;
   let clearContextMenuSuppressionTimer = 0;
   const activePointers = new Set<number>();
+  const pointerCoords = new Map<number, { x: number; y: number }>();
+  let touchMidStart: { x: number; y: number } | null = null;
   let cancelPress = (): void => {};
-  let interrupt = (): void => {};
+  let interrupt: (releaseTracking?: boolean) => void = () => {};
   let cancelGesture = (): void => {};
   let hideActionsTimer = 0;
   let primaryAction: HTMLButtonElement | null = null;
@@ -1091,8 +1119,44 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     fittingScope = false;
     explicitNodeFocus = false;
     following = true;
+    trackingLocked = true;
+    trackingAnchor = null;
     wheelTracksFocus = focusedId !== null;
     if (active) updateFocus(performance.now());
+  }
+
+  /** Current live 3D world point to track across physics ticks: focused subject, else centroid of pins/path. */
+  function trackedSubjectPoint(): CameraPoint | null {
+    const pointOf = (id: string | null | undefined): CameraPoint | null => {
+      if (!id) return null;
+      const n = nodeCache.get(id);
+      return n && Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z)
+        ? { x: n.x!, y: n.y!, z: n.z! }
+        : null;
+    };
+    if (explicitNodeFocus && focusedId) return pointOf(focusedId);
+    const pinPoints: CameraPoint[] = [];
+    const seen = new Set<string>();
+    for (const pin of (state.pins ?? EMPTY_PIN_SET).entries) {
+      const id = fileAt(pin.nodeId);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const pt = pointOf(id);
+      if (pt) pinPoints.push(pt);
+    }
+    if (focusedId && !seen.has(focusedId)) {
+      const pt = pointOf(focusedId);
+      if (pt) {
+        if (pinPoints.length === 0) return pt;
+        pinPoints.push(pt);
+      }
+    }
+    if (pinPoints.length > 0) return subjectCentroid(pinPoints);
+    if (pathScope.length > 0) {
+      const pathPts = pathScope.map(id => pointOf(id)).filter((p): p is CameraPoint => p !== null);
+      if (pathPts.length > 0) return subjectCentroid(pathPts);
+    }
+    return null;
   }
 
   function setActive(value: boolean): void {
@@ -1190,6 +1254,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         emptyHint.style.maxWidth = `${Math.max(0, Math.min(440, width - 40))}px`;
       }
     }
+    const dtMs = lastFocusFrameAt > 0 ? Math.min(100, Math.max(1, now - lastFocusFrameAt)) : 16;
+    lastFocusFrameAt = now;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const framingKey = following ? JSON.stringify([pictureRevision, focusedId, focusedDirectory, fittingScope, insets,
       pathScope, [...retainedScope], state.tuning.forceGraph.nodeZoomResistance, forceGraphInstance.width(), forceGraphInstance.height(),
       forceGraphInstance.camera().matrixWorld.elements.map(Math.fround)]) : "";
@@ -1246,12 +1313,46 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (!focusMotion) focusMotion = { started: now, camera: { ...instance.cameraPosition() },
           target: { x: controls.target.x, y: controls.target.y, z: controls.target.z } };
         const motion = focusMotion;
-        const t = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (now - motion.started) / 650);
-        const k = 1 - Math.pow(1 - t, 3);
-        const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
-        instance.cameraPosition(mix(motion.camera, framing.camera), mix(motion.target, framing.target));
-        if (t === 1 && !simulationRunning && reveal.shown >= reveal.order.length && !packing.size) following = false;
+        const t = reducedMotion ? 1 : Math.min(1, (now - motion.started) / 650);
+        if (t < 1) {
+          const k = 1 - Math.pow(1 - t, 3);
+          const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
+          instance.cameraPosition(mix(motion.camera, framing.camera), mix(motion.target, framing.target));
+        } else {
+          // Past the initial 650 ms flight, smoothly track evolving live physics with framerate-independent
+          // exponential damping, while locking exact framing (`alpha = 1`) once physics stops or during a
+          // deterministic filter/packing glide so cached straight-line glides never suffer damping overshoot.
+          const curCam = instance.cameraPosition();
+          const curTgt: CameraPoint = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
+          const settleStill = !simulationRunning && reveal.shown >= reveal.order.length && !packing.size;
+          const deterministicGlide = !simulationRunning || lastWasFilterToggle || packing.size > 0;
+          const alpha = settleStill || deterministicGlide ? 1 : dampedFollowAlpha(dtMs, 140, reducedMotion);
+          const mix = (a: CameraPoint, b: CameraPoint): CameraPoint => ({ x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha, z: a.z + (b.z - a.z) * alpha });
+          instance.cameraPosition(mix(curCam, framing.camera), mix(curTgt, framing.target));
+          if (settleStill) following = false;
+        }
+        const liveTracked = trackedSubjectPoint();
+        if (liveTracked) trackingAnchor = liveTracked;
       } else if (!spheres.length) following = false;
+    } else if (!following && trackingLocked && advanceCamera && !draggingNode && !zoomMotion) {
+      // Orbit-preserving damped tracking: carry camera + orbit target together as the focused subject or pinned
+      // centroid drifts during force simulation so users can freely orbit and zoom around moving points.
+      const liveTracked = trackedSubjectPoint();
+      if (liveTracked) {
+        if (!trackingAnchor) {
+          trackingAnchor = { ...liveTracked };
+        } else {
+          const controls = forceGraphInstance.controls() as { target: Vector3 };
+          const curCam = forceGraphInstance.cameraPosition();
+          const curTgt: CameraPoint = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
+          const alpha = dampedFollowAlpha(dtMs, 140, reducedMotion);
+          const drifted = applyOrbitPreservingDrift(curCam, curTgt, trackingAnchor, liveTracked, alpha);
+          if (drifted.moved) {
+            trackingAnchor = drifted.anchor;
+            forceGraphInstance.cameraPosition(drifted.camera, drifted.target);
+          }
+        }
+      }
     }
     const node = focusedId ? nodeCache.get(focusedId) : undefined;
     if (node && Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z)) {
@@ -1572,6 +1673,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     subjectAnchor = null;
     fittingScope = false;
     following = !!node;
+    trackingLocked = Boolean(node || (state.pins ?? EMPTY_PIN_SET).entries.length || pathScope.length);
+    trackingAnchor = null;
     historyCameraIntent = node ? "subject" : null;
     focusMotion = null;
     if (focusLabel) {
@@ -1613,6 +1716,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     fittingScope = false;
     following = true;
+    trackingLocked = true;
+    trackingAnchor = null;
     updateAttention();
   }
 
@@ -1629,6 +1734,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     wheelTracksFocus = true;
     fittingScope = false;
     following = true;
+    trackingLocked = true;
+    trackingAnchor = null;
     subjectAnchor = null;
     zoomMotion = null;
     focusMotion = null;
@@ -1684,7 +1791,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const canvas = forceGraphInstance?.renderer().domElement;
     if (!canvas || !active) return;
     wheelTracksFocus = false;
-    interrupt();
+    interrupt(gesture.button === 2);
     cancelPress();
     draggingCamera = true;
     overFocusLabel = false;
@@ -2115,9 +2222,50 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     explicitNodeFocus = false;
     wheelTracksFocus = false;
     following = true;
+    trackingLocked = true;
+    trackingAnchor = null;
     focusMotion = null;
     subjectAnchor = null;
     zoomMotion = null;
+  }
+
+  function orbitBy(deltaAzimuth: number, deltaPolar: number): void {
+    const instance = forceGraphInstance;
+    if (!active || !instance || (!deltaAzimuth && !deltaPolar)) return;
+    interrupt(false);
+    const controls = instance.controls() as { target: Vector3 };
+    const tgt: CameraPoint = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
+    const nextCam = orbitCameraBy(instance.cameraPosition(), tgt, deltaAzimuth, deltaPolar);
+    instance.cameraPosition(nextCam, tgt);
+    pictureChanged();
+  }
+
+  function panBy(dxPx: number, dyPx: number): void {
+    const instance = forceGraphInstance;
+    if (!active || !instance || (!dxPx && !dyPx)) return;
+    interrupt(true);
+    const camera = instance.camera();
+    const controls = instance.controls() as { target: Vector3 };
+    const tgt: CameraPoint = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const moved = panCameraBy(camera, tgt, dxPx, dyPx, instance.height());
+    instance.cameraPosition(moved.camera, moved.target);
+    pictureChanged();
+  }
+
+  function dollyBy(delta: number): void {
+    const instance = forceGraphInstance;
+    if (!active || !instance || !delta) return;
+    interrupt(false);
+    const camera = instance.camera();
+    const controls = instance.controls() as { target: Vector3 };
+    const node = wheelTracksFocus && focusedId ? nodeCache.get(focusedId) : null;
+    const pivot: CameraPoint = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
+    const point = node && Number.isFinite(node.x) ? { x: node.x!, y: node.y!, z: node.z! } : pivot;
+    const next = wheelZoomCamera(instance.cameraPosition(), pivot, point, delta);
+    instance.cameraPosition(next.camera, next.target);
+    void camera;
+    pictureChanged();
   }
 
   /**
@@ -3450,7 +3598,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       forceGraphInstance?.linkVisibility((link: ForceGraphLink) => isReferenceVisible(link, hovered, hoveredDirectory));
     };
 
+    const nextPinsKey = JSON.stringify(pins.entries.map(pin => [pin.nodeId, pin.symbol]));
     if (forceGraphInstance) {
+      const pinsChanged = nextPinsKey !== previousPinsKey;
+      previousPinsKey = nextPinsKey;
       membership = nextMembership;
       // Cached data objects can carry new sizes or archetypes even when attention is unchanged.
       forceGraphInstance.invalidateAppearance();
@@ -3468,6 +3619,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         fittingScope = false;
         subjectAnchor = null;
         zoomMotion = null;
+      }
+      // Pinning a neighbor or toggling a Display filter without an explicit focus/step/fit gesture must never
+      // steer or lag-drift an idle camera (preserves exact Show Tests straight-line glide & Pin camera stillness).
+      if (!following && (pinsChanged || pureFilterToggle)) {
+        trackingLocked = false;
+        trackingAnchor = null;
       }
       previousFocusedId = focusedId;
       syncInspectionAction();
@@ -3501,7 +3658,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pendingLabelPress?.cancel();
       pendingLabelPress = null;
     };
-    interrupt = (): void => { following = false; historyCameraIntent = null; focusMotion = null; subjectAnchor = null; zoomMotion = null; };
+    interrupt = (releaseTracking = false): void => {
+      following = false;
+      historyCameraIntent = null;
+      focusMotion = null;
+      subjectAnchor = null;
+      zoomMotion = null;
+      if (releaseTracking) {
+        trackingLocked = false;
+        trackingAnchor = null;
+      }
+    };
     cancelGesture = (): void => {
       cancelPress();
       window.clearTimeout(clearContextMenuSuppressionTimer);
@@ -3509,6 +3676,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       activeLabelRightPointer = null;
       suppressLabelContextMenu = false;
       activePointers.clear();
+      pointerCoords.clear();
+      touchMidStart = null;
       draggingNode = false;
       draggingCamera = false;
       releasePointerHover();
@@ -3549,7 +3718,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           link.backward ? uses(nameOf(link.target), nameOf(link.source), link.backward) : ""].filter(Boolean).join("; ");
       },
       onDrag: () => {
-        pictureChanged(); cancelPress(); interrupt();
+        pictureChanged(); cancelPress(); interrupt(true);
         filterPoseCache.clear();
         if (!draggingNode) move(1, "hold");
         draggingNode = true;
@@ -3565,7 +3734,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // when it returns, and the next frame draws, since a restore clears the last frame's record. Meanwhile the picture and
     // its names are hidden, so that nothing invisible takes a press, and the page is told.
     const canvas = forceGraphInstance.renderer().domElement;
-    // Any manual camera orbit, pan, dolly, or touch gesture hands wheel-zoom back to the active orbit pivot.
+    // Allow canvas focus for WCAG 2.1.1 keyboard orbit/pan/zoom without adding a surprise focus ring on mouse click.
+    if (!container.hasAttribute("tabindex")) container.tabIndex = 0;
+    // Manual camera orbit/dolly hands wheel-zoom back to the orbit pivot while preserving damped subject tracking.
     forceGraphInstance.controls().addEventListener("start", () => { wheelTracksFocus = false; });
     canvas.addEventListener("webglcontextlost", () => {
       container.dataset.contextLost = "true";
@@ -3596,6 +3767,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     lastFilterKey = nextFilterKey;
     lastWasFilterToggle = false;
     previousFocusedId = focusedId;
+    previousPinsKey = nextPinsKey;
     focusLabel = document.createElement("button");
     focusLabel.type = "button";
     focusLabel.className = "force-graph-focus";
@@ -3677,12 +3849,18 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         pending.startOrbit();
       }
       activePointers.add(event.pointerId);
+      pointerCoords.set(event.pointerId, { x: event.clientX, y: event.clientY });
       cancelPress();
       if (activePointers.size > 1) {
         draggingCamera = true;
         wheelTracksFocus = false;
         clearApertureHover();
-        interrupt();
+        // Record the two-finger midpoint so pure pinch keeps subject tracking while deliberate two-finger pan releases it.
+        const pts = [...pointerCoords.values()];
+        if (pts.length >= 2) {
+          touchMidStart = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        }
+        interrupt(false);
         refreshActionStrip();
         return;
       }
@@ -3712,8 +3890,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     container.addEventListener("pointermove", event => {
       pointerPosition = { x: event.clientX, y: event.clientY };
       pointerPickNeeded = true;
+      if (pointerCoords.has(event.pointerId)) {
+        pointerCoords.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (touchMidStart && pointerCoords.size >= 2) {
+          const pts = [...pointerCoords.values()];
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          if (Math.hypot(midX - touchMidStart.x, midY - touchMidStart.y) > 18) {
+            interrupt(true);
+            touchMidStart = null;
+          }
+        }
+      }
       if (press && event.pointerId === press.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > SPATIAL_DRAG_SLOP) {
-        wheelTracksFocus = false; interrupt(); cancelPress(); draggingCamera = true; clearApertureHover(); refreshActionStrip();
+        const isExplicitPan = press.button === 2 || event.shiftKey || event.ctrlKey || event.metaKey;
+        wheelTracksFocus = false; interrupt(isExplicitPan); cancelPress(); draggingCamera = true; clearApertureHover(); refreshActionStrip();
       }
       // The offer is kept while the pointer crosses the small gap above a sphere to its actions: `settleRest`.
     });
@@ -3754,6 +3945,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         activeLabelRightPointer = null;
         if (suppressLabelContextMenu) scheduleContextMenuSuppressionReset();
       }
+      pointerCoords.delete(event.pointerId);
+      if (pointerCoords.size < 2) touchMidStart = null;
       if (!activePointers.delete(event.pointerId)) return;
       cancelPress();
       if (activePointers.size === 0) { draggingCamera = false; draggingNode = false; }
@@ -3775,14 +3968,98 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     });
     container.addEventListener("keydown", event => {
-      if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
-      const targetLabel = event.target instanceof Element ? event.target.closest<HTMLElement>(".force-graph-focus, .force-graph-label") : null;
-      const id = actionStrip?.contains(event.target as Node) ? actionTargetId : targetLabel ? targetLabel.dataset.nodeId : null;
-      if (!id) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const rect = (event.target as HTMLElement).getBoundingClientRect();
-      showActions(id, { x: rect.left + rect.width / 2, y: rect.bottom });
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target && (target.matches("input, textarea, select") || target.isContentEditable || target.closest('[role="menu"], [role="dialog"]'))) return;
+      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+        const targetLabel = event.target instanceof Element ? event.target.closest<HTMLElement>(".force-graph-focus, .force-graph-label") : null;
+        const id = actionStrip?.contains(event.target as Node) ? actionTargetId : targetLabel ? targetLabel.dataset.nodeId : null;
+        if (!id) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const rect = (event.target as HTMLElement).getBoundingClientRect();
+        showActions(id, { x: rect.left + rect.width / 2, y: rect.bottom });
+        return;
+      }
+      // Canvas-scoped keyboard orbit/pan/zoom/fit/path-step (WCAG 2.1.1 / 2.1.4 safe: active only inside #graph-svg focus).
+      if (!active || event.ctrlKey || event.metaKey) return;
+      if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        if (options.getPath?.()?.length) {
+          event.preventDefault();
+          options.onStepPath?.(event.key === "ArrowLeft" ? -1 : 1);
+        }
+        return;
+      }
+      if (event.altKey) return;
+      const onInteractiveControl = Boolean(target?.closest("button, a, [role='button'], [role='menuitem']"));
+      const orbitStep = 0.14;
+      const panStep = 90;
+      switch (event.key) {
+        case "ArrowLeft":
+          event.preventDefault();
+          if (event.shiftKey) panBy(panStep, 0);
+          else orbitBy(-orbitStep, 0);
+          return;
+        case "ArrowRight":
+          event.preventDefault();
+          if (event.shiftKey) panBy(-panStep, 0);
+          else orbitBy(orbitStep, 0);
+          return;
+        case "ArrowUp":
+          event.preventDefault();
+          if (event.shiftKey) panBy(0, panStep);
+          else orbitBy(0, -orbitStep);
+          return;
+        case "ArrowDown":
+          event.preventDefault();
+          if (event.shiftKey) panBy(0, -panStep);
+          else orbitBy(0, orbitStep);
+          return;
+        case "+":
+        case "=":
+          event.preventDefault();
+          dollyBy(-140);
+          return;
+        case "-":
+        case "_":
+          event.preventDefault();
+          dollyBy(140);
+          return;
+        case "[":
+          if (options.getPath?.()?.length) {
+            event.preventDefault();
+            options.onStepPath?.(-1);
+          }
+          return;
+        case "]":
+          if (options.getPath?.()?.length) {
+            event.preventDefault();
+            options.onStepPath?.(1);
+          }
+          return;
+        case "f":
+        case "F":
+          if (!onInteractiveControl) {
+            event.preventDefault();
+            fit();
+          }
+          return;
+        case "a":
+        case "A":
+          if (!onInteractiveControl) { event.preventDefault(); orbitBy(-orbitStep, 0); }
+          return;
+        case "d":
+        case "D":
+          if (!onInteractiveControl) { event.preventDefault(); orbitBy(orbitStep, 0); }
+          return;
+        case "w":
+        case "W":
+          if (!onInteractiveControl) { event.preventDefault(); orbitBy(0, -orbitStep); }
+          return;
+        case "s":
+        case "S":
+          if (!onInteractiveControl) { event.preventDefault(); orbitBy(0, orbitStep); }
+          return;
+      }
     });
     container.addEventListener("wheel", event => {
       if (!forceGraphInstance) return;
@@ -4278,5 +4555,5 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     container.setAttribute("aria-busy", "true");
   }
 
-  return { render, setActive, focusNode, focusDirectory, fit, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
+  return { render, setActive, focusNode, focusDirectory, fit, orbitBy, panBy, dollyBy, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
 }

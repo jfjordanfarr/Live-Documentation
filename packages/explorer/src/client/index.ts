@@ -28,6 +28,7 @@ import { historicalDirectories, historicalNode } from "./history/file-identity";
 import { createHistoryControl, isHistorySequence } from "./history/history-control";
 import type { HistoryMoment } from "./history/moment";
 import { endFiles, momentGround, todayGround, type PathGround } from "./history/moment-paths";
+import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
@@ -431,6 +432,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // Unshown inter-file connections in either map's Structure, for the neutral dot cue (2026-11-25).
   let localUnshownConnections = 0;
   let spatialUnshownConnections = 0;
+  let localRefiningFlow = false;
   /** Today's graph as the scan trial has it so far, while it plays: the counts are then of the files arrived, not of a scan not yet done. */
   let scanGraph: ExplorerGraphPayload | null = null;
   /** Filtered-count suffix for 2D Local Map whenever any Display filter is unchecked, matching 3D's phrasing. */
@@ -528,6 +530,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       localUnshownConnections = count;
       syncPerspectiveControls();
     },
+    onRefiningChange: refining => {
+      if (refining === localRefiningFlow) return;
+      localRefiningFlow = refining;
+      syncPerspectiveControls();
+    },
+    onStepPath: delta => stepActivePath(delta),
     // A Zoom button that can do no more says so: disabled, which a reader of the page is told (2026-11-06).
     onFollowing: () => syncPerspectiveControls(),
     onFramingLeftOut: () => syncRetainedWords(),
@@ -553,6 +561,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   const forceGraphView = createForceGraphView({
     getPath: () => localView.getActivePath()?.nodeIds,
+    onStepPath: delta => stepActivePath(delta),
     worldShapeOfDirectory: directory => worldShapeLookup(directory),
     hasWorldMap: () => hasWorldMapBoard(),
     resolveWorldDoorExit: (fileIds, openDirs) => resolveWorldDoorExitFn(fileIds, openDirs),
@@ -1076,7 +1085,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   });
   const directoryFlowButton = iconButton("Flow", FLOW_ICON);
   directoryFlowButton.addEventListener("click", () => {
-    if (!localView.getActivePath()) changeDirectoryLayout("flow");
+    if (localView.getActivePath()) return;
+    if (localView.getEffectiveLayout() === "flow" && localView.isRefiningFlow()) {
+      localView.cancelFlowRefinement();
+      return;
+    }
+    changeDirectoryLayout("flow");
   });
   const spatialStructureButton = iconButton("Structure", STRUCTURE_ICON);
   spatialStructureButton.addEventListener("click", () => changeSpatialLayout("structure"));
@@ -1230,11 +1244,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     },
     onClearDestination: () => { leavePath(); persistExploration(); },
     // A hop is inspected at the moment that supplies the path, even when the file is gone today.
-    onHopClick: node => {
+    onHopClick: (node, index) => {
+      activePathHopIndex = index;
+      searchBar.setActiveHop(index);
+      framePathHop(index);
       const today = shownMoment ? shownMoment.fileReference(node.id) : node.id;
       const now = today === null ? undefined : nodesById.get(today);
       if (now) handleNodeClick(now);
     },
+    onStepPath: delta => stepActivePath(delta),
     onOpenSharedView: applySharedCode
   });
   for (const input of document.querySelectorAll<HTMLInputElement>("#search-subject, #search-destination")) {
@@ -1739,16 +1757,28 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (!pathActive2D) directoryStructureButton.removeAttribute("aria-disabled");
     else directoryStructureButton.setAttribute("aria-disabled", "true");
     const localUnshown = state.perspective === "2d" && !pathActive2D && !isFlow2D ? localUnshownConnections : 0;
-    directoryFlowButton.classList.toggle("has-unshown-connections", localUnshown > 0);
+    const refining2D = state.perspective === "2d" && isFlow2D && localRefiningFlow;
+    directoryFlowButton.classList.toggle("has-unshown-connections", localUnshown > 0 && !refining2D);
+    if (refining2D) {
+      directoryFlowButton.dataset.refining = "true";
+      directoryFlowButton.setAttribute("aria-busy", "true");
+    } else {
+      delete directoryFlowButton.dataset.refining;
+      directoryFlowButton.removeAttribute("aria-busy");
+    }
     if (pathActive2D) {
-      directoryFlowButton.title = "Flow: paths stand in flow order";
+      directoryFlowButton.title = refining2D ? "Refining Flow layout… click to stop" : "Flow: paths stand in flow order";
       directoryFlowButton.removeAttribute("aria-description");
       const unavailable = "Structure is unavailable while a path is shown; paths always stand in flow order";
       directoryStructureButton.title = unavailable;
       directoryStructureButton.setAttribute("aria-description", unavailable);
     } else {
-      directoryFlowButton.title = localUnshown > 0 ? unshownWords(localUnshown) : FLOW_WORDS;
-      if (localUnshown > 0) directoryFlowButton.setAttribute("aria-description", directoryFlowButton.title);
+      directoryFlowButton.title = refining2D
+        ? "Refining Flow layout… click to stop"
+        : localUnshown > 0
+          ? unshownWords(localUnshown)
+          : FLOW_WORDS;
+      if (localUnshown > 0 && !refining2D) directoryFlowButton.setAttribute("aria-description", directoryFlowButton.title);
       else directoryFlowButton.removeAttribute("aria-description");
       directoryStructureButton.title = STRUCTURE_WORDS;
       directoryStructureButton.removeAttribute("aria-description");
@@ -1990,6 +2020,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
           syncPerspectiveControls();
           returnFocus();
           forceGraphView.setActive(state.view === "map" && state.perspective === "3d");
+    if (!localView.isShown()) localView.setVisible(false);
           // Back in 2D, the subject was held where its sphere stood through the motion; the picture now slides into
           // the frame where it fits, one motion the eye can follow (the owner's choice, 2026-10-30).
           // In 3D, release the 2D screen anchor and smoothly frame the subject and its neighborhood in the viewport.
@@ -2075,6 +2106,41 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   let restoringPath = false;
   let activePathKey: string | null = null;
+  let activePathHops: readonly PathHop[] = [];
+  let activePathHopIndex = 0;
+
+  /** Smoothly frame the given hop index on whichever Local Map perspective is active (2D or 3D). */
+  function framePathHop(index: number): void {
+    const hop = activePathHops[index];
+    if (!hop || state.view !== "map") return;
+    if (state.perspective === "2d") {
+      localView.focusNode(hop.node.id, hop.symbol);
+    } else if (state.perspective === "3d") {
+      const today = shownMoment ? shownMoment.fileReference(hop.node.id) : hop.node.id;
+      forceGraphView.focusNode(today ?? hop.node.id);
+    }
+  }
+
+  /** Step backward (`-1`) or forward (`+1`) along the active FROM/TO path, centering camera and syncing an already-open Reader. */
+  function stepActivePath(delta: -1 | 1): void {
+    if (!activePathHops.length) return;
+    const next = Math.max(0, Math.min(activePathHops.length - 1, activePathHopIndex + delta));
+    if (next === activePathHopIndex && activePathHops.length > 1) {
+      framePathHop(next);
+      return;
+    }
+    activePathHopIndex = next;
+    searchBar.setActiveHop(next);
+    framePathHop(next);
+    // Only sync the Detail Reader when it is already open (never pop it open on a smooth map step).
+    const readerVisible = Boolean(document.querySelector("#detail-panel.visible"));
+    if (readerVisible) {
+      const hop = activePathHops[next];
+      const today = shownMoment ? shownMoment.fileReference(hop.node.id) : hop.node.id;
+      const now = today === null ? undefined : nodesById.get(today);
+      if (now) void handleNodeClick(now);
+    }
+  }
   /** What the report's tooltip says of a path between two things of the board: it is a shortest connection, not a request's route. */
   const SHORTEST_CONNECTION_HELP = "The fewest files that join the two folders, one of perhaps several such routes. What runs between them may pass through other files.";
 
@@ -2123,13 +2189,17 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       // Draw routes from their asked start by reflecting offers-first layout when asked from the consumer end.
       // Preserve an explicit Mirror click when the exact same path merely re-renders (e.g. history scrubber move).
       const pathKey = `${against ? "usesFirst" : "offersFirst"}:${drawn[0].nodeId}->${drawn[drawn.length - 1].nodeId}`;
-      if (state.pathReads == null || activePathKey !== pathKey) {
+      const pathChanged = activePathKey !== pathKey;
+      if (state.pathReads == null || pathChanged) {
         state.pathReads = against ? "usesFirst" : "offersFirst";
       }
       activePathKey = pathKey;
 
       // Told from the end asked from to the end asked for; drawn in the matching reading direction.
-      searchBar.showPath(against ? [...drawn].reverse() : drawn, against ? "uses" : "used-by");
+      const toldHops = against ? [...drawn].reverse() : drawn;
+      activePathHops = toldHops;
+      activePathHopIndex = pathChanged ? 0 : Math.max(0, Math.min(toldHops.length - 1, activePathHopIndex));
+      searchBar.showPath(toldHops, against ? "uses" : "used-by", activePathHopIndex);
 
       const nodeIds = drawn.map(hop => hop.nodeId);
       const backward = referencesAgainstPath(nodeIds, ground.links);
@@ -2173,6 +2243,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   /** Take the path's report off the page and the path out of the Local Map; the destination asked is kept by the caller. `draw` redraws the 3D picture and syncs the toolbar. */
   const clearPathResult = (draw = true): void => {
     activePathKey = null;
+    activePathHops = [];
+    activePathHopIndex = 0;
     state.pathReads = null;
     searchBar.clearPath();
     localView.setActivePath(null);
@@ -2627,6 +2699,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       else forceGraphView.keepInspectionVisible();
     } else if (state.view === "map" && state.perspective === "2d" && !readingDialog()) {
       localView.keepInspectionVisible(validated);
+    } else if (state.view === "map" && state.perspective === "2d" && validated.presentation === "reading") {
+      localView.setVisible(false);
     }
     persistExploration();
   }
@@ -2846,6 +2920,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     syncPerspectiveControls();
     syncTuningControls();
     forceGraphView.setActive(state.view === "map" && state.perspective === "3d");
+    if (!localView.isShown()) localView.setVisible(false);
     // The 3D map opened or left: the scan trial plays from its start, or ends.
     const threeD = state.view === "map" && state.perspective === "3d" && graphData.nodes.length > 0;
     if (threeD !== threeDShown) {
@@ -2932,7 +3007,70 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
   }
 
+  // Lazy Gamepad API support: zero polling when no controller is connected; activates on `gamepadconnected`.
+  const gamepad = createGamepadController({
+    isActive: () => state.view === "map",
+    onLeftStick: (x, y, dtSec) => {
+      if (state.perspective === "2d") {
+        localView.panBy(-x * 780 * dtSec, -y * 780 * dtSec);
+      } else if (state.perspective === "3d") {
+        forceGraphView.orbitBy(x * 2.1 * dtSec, y * 1.6 * dtSec);
+      }
+    },
+    onRightStick: (x, y, dtSec) => {
+      if (state.perspective === "2d") {
+        if (Math.abs(y) > 0) localView.zoomByFactor(Math.exp(-y * 1.4 * dtSec));
+        if (Math.abs(x) > 0) localView.panBy(-x * 420 * dtSec, 0);
+      } else if (state.perspective === "3d") {
+        if (Math.abs(y) > 0) forceGraphView.dollyBy(y * 720 * dtSec);
+        if (Math.abs(x) > 0) forceGraphView.panBy(-x * 480 * dtSec, 0);
+      }
+    },
+    onStepShoulder: delta => {
+      if (activePathHops.length > 0) {
+        stepActivePath(delta);
+      } else if (historyControl.isOpen()) {
+        const btn = document.querySelector<HTMLButtonElement>(
+          delta < 0 ? ".history-scrubber button[aria-label*='Previous']" : ".history-scrubber button[aria-label*='Next']"
+        );
+        btn?.click();
+      }
+    },
+    onDpad: (dx, dy) => {
+      if (activePathHops.length > 0 && dx !== 0) {
+        stepActivePath(dx > 0 ? 1 : -1);
+      } else if (state.perspective === "2d") {
+        localView.panBy(-dx * 160, -dy * 160);
+      } else if (state.perspective === "3d") {
+        forceGraphView.orbitBy(dx * 0.2, dy * 0.2);
+      }
+    },
+    onPrimary: () => {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && focused !== document.body && focused.matches("button, a, [role='button']")) {
+        focused.click();
+        return;
+      }
+      if (activePathHops.length > 0) {
+        const hop = activePathHops[activePathHopIndex];
+        const today = hop ? (shownMoment ? shownMoment.fileReference(hop.node.id) : hop.node.id) : null;
+        const now = today ? nodesById.get(today) : undefined;
+        if (now) void handleNodeClick(now);
+      } else if (state.selectedNode) {
+        void handleNodeClick(state.selectedNode);
+      }
+    },
+    onBack: () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    },
+    onFit: () => {
+      if (state.perspective === "2d") localView.fitWhole();
+      else if (state.perspective === "3d") forceGraphView.fit();
+    }
+  });
+
   return (): void => {
+    gamepad.dispose();
     lifecycle.abort();
     clearTimeout(lossTimer);
     scanPlay.stop();

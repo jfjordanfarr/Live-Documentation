@@ -119,6 +119,10 @@ interface Virtual {
 
 const LANE_FRACTION = 0.5;
 
+/** Cached default collator matching `String.prototype.localeCompare` without per-comparison locale lookup overhead. */
+const DEFAULT_COLLATOR = new Intl.Collator();
+const compareStrings = (a: string, b: string): number => DEFAULT_COLLATOR.compare(a, b);
+
 /** The directory of a lane's own band in a directory of directories; never a real directory's name. */
 const LANE_BAND = "\0lane";
 
@@ -138,29 +142,40 @@ export function orderBranches(input: OrderInput): BranchOrder {
   const flow = new Map<string, FlowNode>();
   input.columns.forEach((files, column) => files.forEach(id => flow.set(id, { id, column, directory: input.directoryOf(id) })));
 
+  // Precompute integer node indices and exact localeCompare ranks once so hot sweep loops use O(1) typed arrays.
+  const index = buildNodeIndex(input.columns, virtuals, input.leading);
+  const compareId = (a: string, b: string): number => {
+    const ia = index.idToInt.get(a), ib = index.idToInt.get(b);
+    return ia !== undefined && ib !== undefined ? index.localeRank[ia] - index.localeRank[ib] : compareStrings(a, b);
+  };
+
   // The starting order: each column as a previous picture stood it, or shuffled by the seed, or as the ranking gave it; each stand-in at the mean place of its wires' ends.
   const start = new Map<string, number>();
   const startColumns = input.start ? alignedStart(input.columns, input.start) : input.seed === undefined ? input.columns : shuffledColumns(input.columns, input.seed);
-  startColumns.forEach(files => files.forEach((id, index) => start.set(id, index + 0.5)));
+  startColumns.forEach(files => files.forEach((id, idx) => start.set(id, idx + 0.5)));
   for (const virtual of virtuals) {
-    const ends = [virtual.provider, ...virtual.members.map(member => member.consumer)].map(id => start.get(id) ?? 0);
-    start.set(virtual.id, ends.reduce((sum, value) => sum + value, 0) / ends.length);
+    let sum = 0;
+    sum += start.get(virtual.provider) ?? 0;
+    for (const member of virtual.members) sum += start.get(member.consumer) ?? 0;
+    start.set(virtual.id, sum / (virtual.members.length + 1));
   }
   const startKey = (id: string): number => start.get(id) ?? 0;
   let bands = placeVirtuals(computeDirectoryBands(flow, "", input.kept), virtuals, input.directoryOf);
-  for (let column = 0; column < columnCount; column++) bands = reorderColumn(bands, column, startKey, input.leading);
-  bands = repackRows(bands, startKey);
+  for (let column = 0; column < columnCount; column++) bands = reorderColumn(bands, column, startKey, input.leading, compareId);
+  bands = repackRows(bands, startKey, compareId);
 
   const sweeps = input.sweeps ?? 4;
-  let best = sweepColumns(bands, segments, columnCount, sweeps, input.leading);
+  let best = sweepColumns(bands, segments, columnCount, sweeps, index, compareId);
   let rows = given;
-  if (input.movable) {
+  if (input.movable && hasMovableRows(given, input.movable)) {
     // The rows of each card, by where their wires lead at the settled order; then the columns once more at the new heights.
     const merged = walkColumns(best.bands, columnCount);
-    const moved = orderRows(given, merged, positionsOf(merged), segments, input.movable, input.internal ?? new Map());
-    const resegmented = bundleWires(input.edges, columnOf, fractionsOf(moved)).segments;
-    const next = sweepColumns(best.bands, resegmented, columnCount, sweeps, input.leading);
-    if (next.crossings <= best.crossings) { best = next; rows = moved; }
+    const { rows: moved, changed } = orderRows(given, merged, positionsOf(merged), segments, input.movable, input.internal ?? new Map());
+    if (changed) {
+      const resegmented = bundleWires(input.edges, columnOf, fractionsOf(moved)).segments;
+      const next = sweepColumns(best.bands, resegmented, columnCount, sweeps, index, compareId);
+      if (next.crossings <= best.crossings) { best = next; rows = moved; }
+    }
   }
 
   const lanes = new Map<string, Lane>();
@@ -168,7 +183,7 @@ export function orderBranches(input: OrderInput): BranchOrder {
   const reserve = (key: string, column: number, host: string, after: string | null, row: number | null, ids: readonly string[]): void => {
     const bundles = ids.map(id => { const virtual = virtualById.get(id)!; return { pin: virtual.pin, edges: virtual.members.map(member => member.key) }; });
     lanes.set(key, { key, column, host, after, row, bundles });
-    ids.forEach((id, index) => { for (const member of virtualById.get(id)!.members) passages.set(`${member.key}\0${column}`, { lane: key, index }); });
+    ids.forEach((id, idx) => { for (const member of virtualById.get(id)!.members) passages.set(`${member.key}\0${column}`, { lane: key, index: idx }); });
   };
   const collect = (siblings: readonly DirectoryBand[], host: string): void => {
     for (const band of siblings) {
@@ -208,6 +223,101 @@ export function orderBranches(input: OrderInput): BranchOrder {
   return { bands: stripped, columns: walkColumns(stripped, columnCount), rows, lanes, passages, crossings: best.crossings };
 }
 
+/** Compact integer table of every node and virtual stand-in for O(1) sweep lookups with exact localeCompare tie-breaking. */
+interface NodeIndex {
+  readonly count: number;
+  readonly idToInt: Map<string, number>;
+  readonly localeRank: Int32Array;
+  readonly follows: Uint8Array;
+}
+
+function buildNodeIndex(columns: readonly (readonly string[])[], virtuals: readonly Virtual[], leading?: ReadonlySet<string>): NodeIndex {
+  const unique = new Set<string>();
+  for (const files of columns) for (const id of files) unique.add(id);
+  for (const virtual of virtuals) unique.add(virtual.id);
+  const sorted = [...unique].sort(compareStrings);
+  const count = sorted.length;
+  const idToInt = new Map<string, number>();
+  const localeRank = new Int32Array(count);
+  const follows = new Uint8Array(count);
+  let rank = 0;
+  for (let i = 0; i < count; i++) {
+    const id = sorted[i];
+    if (i > 0 && compareStrings(sorted[i - 1], id) !== 0) rank = i;
+    idToInt.set(id, i);
+    localeRank[i] = rank;
+    follows[i] = leading?.has(id) ? 0 : 1;
+  }
+  return { count, idToInt, localeRank, follows };
+}
+
+function hasMovableRows(rows: ReadonlyMap<string, readonly string[]>, movable: (row: string) => boolean): boolean {
+  for (const list of rows.values()) {
+    let movableCount = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (movable(list[i])) {
+        movableCount++;
+        if (movableCount > 1) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Deep-clone a band tree (including each column's node array) so in-place sweep sorting never aliases saved best snapshots. */
+function cloneBands(siblings: readonly DirectoryBand[]): DirectoryBand[] {
+  return siblings.map(band => ({
+    ...band,
+    nodesByColumn: new Map([...band.nodesByColumn].map(([column, ids]) => [column, [...ids]])),
+    children: band.children.length ? cloneBands(band.children) : []
+  }));
+}
+
+/** Pre-indexed numeric segments per column pair for O(1) barycenter and crossing evaluation. */
+interface ColumnSegments {
+  readonly a: Int32Array;
+  readonly b: Int32Array;
+  readonly aRow: Float64Array;
+  readonly bRow: Float64Array;
+  readonly length: number;
+}
+
+function indexSegmentsByColumn(segments: readonly Segment[], columnCount: number, idToInt: ReadonlyMap<string, number>): ColumnSegments[] {
+  const buckets: Segment[][] = Array.from({ length: columnCount }, () => []);
+  for (const segment of segments) {
+    if (segment.column >= 0 && segment.column < columnCount) buckets[segment.column].push(segment);
+  }
+  return buckets.map(list => {
+    const len = list.length;
+    const a = new Int32Array(len);
+    const b = new Int32Array(len);
+    const aRow = new Float64Array(len);
+    const bRow = new Float64Array(len);
+    for (let i = 0; i < len; i++) {
+      const s = list[i];
+      a[i] = idToInt.get(s.a) ?? -1;
+      b[i] = idToInt.get(s.b) ?? -1;
+      aRow[i] = s.aRow;
+      bRow[i] = s.bRow;
+    }
+    return { a, b, aRow, bRow, length: len };
+  });
+}
+
+/** Collect mutable references to each cloned band's column lists in exact `walkColumns` DFS bandRow order. */
+function collectColumnLists(bands: readonly DirectoryBand[], columnCount: number): string[][][] {
+  const lists: string[][][] = Array.from({ length: columnCount }, () => []);
+  const walk = (siblings: readonly DirectoryBand[]): void => {
+    const ordered = siblings.length > 1 ? [...siblings].sort((x, y) => x.bandRow - y.bandRow) : siblings;
+    for (const band of ordered) {
+      if (band.children.length) walk(band.children);
+      for (const [column, ids] of band.nodesByColumn) lists[column]?.push(ids as string[]);
+    }
+  };
+  walk(bands);
+  return lists;
+}
+
 /** Each column in the order its start names its files, the files it does not name after them as given. */
 function alignedStart(columns: readonly (readonly string[])[], start: readonly (readonly string[])[]): string[][] {
   return columns.map((files, column) => {
@@ -237,33 +347,205 @@ function shuffledColumns(columns: readonly (readonly string[])[], seed: number):
   });
 }
 
+/** Reusable scratch buffers for zero-allocation indexed bilayer crossing counting. */
+interface CrossingScratch {
+  l0: Float64Array;
+  r0: Float64Array;
+  l1: Float64Array;
+  r1: Float64Array;
+}
+
+function ensureScratch(scratch: CrossingScratch, needed: number): void {
+  if (scratch.l0.length >= needed) return;
+  const cap = Math.max(needed, scratch.l0.length * 2, 64);
+  scratch.l0 = new Float64Array(cap);
+  scratch.r0 = new Float64Array(cap);
+  scratch.l1 = new Float64Array(cap);
+  scratch.r1 = new Float64Array(cap);
+}
+
+/** Count crossings directly from pre-indexed numeric column segments and Int32Array positions. */
+function countCrossingsIndexed(byColumn: readonly ColumnSegments[], positions: Int32Array, scratch: CrossingScratch): number {
+  let crossings = 0;
+  for (let c = 0; c < byColumn.length; c++) {
+    const segs = byColumn[c];
+    if (segs.length < 2) continue;
+    ensureScratch(scratch, segs.length);
+    const { a, b, aRow, bRow, length } = segs;
+    let n = 0;
+    const l0 = scratch.l0, r0 = scratch.r0;
+    for (let i = 0; i < length; i++) {
+      const ia = a[i], ib = b[i];
+      if (ia < 0 || ib < 0) continue;
+      const pa = positions[ia], pb = positions[ib];
+      if (pa < 0 || pb < 0) continue;
+      l0[n] = pa + aRow[i];
+      r0[n] = pb + bRow[i];
+      n++;
+    }
+    if (n < 2) continue;
+    // Bottom-up stable merge sort of (l, r) lexicographically by (l, r), then count strict inversions in r.
+    let srcL = l0, srcR = r0, dstL = scratch.l1, dstR = scratch.r1;
+    for (let width = 1; width < n; width *= 2) {
+      for (let low = 0; low < n; low += 2 * width) {
+        const mid = Math.min(low + width, n), high = Math.min(low + 2 * width, n);
+        let left = low, right = mid, out = low;
+        while (left < mid && right < high) {
+          const dl = srcL[left] - srcL[right];
+          if (dl < 0 || (dl === 0 && srcR[left] <= srcR[right])) {
+            dstL[out] = srcL[left]; dstR[out] = srcR[left]; out++; left++;
+          } else {
+            dstL[out] = srcL[right]; dstR[out] = srcR[right]; out++; right++;
+          }
+        }
+        while (left < mid) { dstL[out] = srcL[left]; dstR[out] = srcR[left]; out++; left++; }
+        while (right < high) { dstL[out] = srcL[right]; dstR[out] = srcR[right]; out++; right++; }
+      }
+      const tl = srcL; srcL = dstL; dstL = tl;
+      const tr = srcR; srcR = dstR; dstR = tr;
+    }
+    // Count strict inversions on srcR[0..n-1] using dstR as scratch.
+    let vals = srcR, tmp = dstR;
+    for (let width = 1; width < n; width *= 2) {
+      for (let low = 0; low < n; low += 2 * width) {
+        const mid = Math.min(low + width, n), high = Math.min(low + 2 * width, n);
+        let left = low, right = mid, out = low;
+        while (left < mid && right < high) {
+          if (vals[right] < vals[left]) { crossings += mid - left; tmp[out++] = vals[right++]; }
+          else tmp[out++] = vals[left++];
+        }
+        while (left < mid) tmp[out++] = vals[left++];
+        while (right < high) tmp[out++] = vals[right++];
+      }
+      const tv = vals; vals = tmp; tmp = tv;
+    }
+  }
+  return crossings;
+}
+
 /** A barycenter sweep from a starting band tree: the order with the fewest crossings seen, the start included; the leading items keep their columns' heads. */
-function sweepColumns(start: readonly DirectoryBand[], segments: readonly Segment[], columnCount: number, sweeps: number, leading?: ReadonlySet<string>): { bands: DirectoryBand[]; crossings: number } {
-  let bands = [...start];
-  const keys = new Map<string, number>();
-  const keyOf = (id: string): number | undefined => keys.get(id);
-  let merged = walkColumns(bands, columnCount);
-  let positions = positionsOf(merged);
-  let best = { bands, crossings: countCrossings(segments, positions) };
+function sweepColumns(
+  start: readonly DirectoryBand[],
+  segments: readonly Segment[],
+  columnCount: number,
+  sweeps: number,
+  index: NodeIndex,
+  compareId: (a: string, b: string) => number
+): { bands: DirectoryBand[]; crossings: number } {
+  const { count, idToInt, localeRank, follows } = index;
+  const byColumn = indexSegmentsByColumn(segments, columnCount, idToInt);
+  const positions = new Int32Array(count);
+  const keys = new Float64Array(count);
+  const sums = new Float64Array(count);
+  const counts = new Int32Array(count);
+  const scratch: CrossingScratch = { l0: new Float64Array(64), r0: new Float64Array(64), l1: new Float64Array(64), r1: new Float64Array(64) };
+
+  const compareInColumn = (a: string, b: string): number => {
+    const ia = idToInt.get(a)!, ib = idToInt.get(b)!;
+    const fa = follows[ia], fb = follows[ib];
+    return fa - fb || (fa ? keys[ia] - keys[ib] : 0) || localeRank[ia] - localeRank[ib];
+  };
+
+  let bands = cloneBands(start);
+  let columnLists = collectColumnLists(bands, columnCount);
+  const syncPositions = (): void => {
+    positions.fill(-1);
+    for (let c = 0; c < columnCount; c++) {
+      let pos = 0;
+      const lists = columnLists[c];
+      for (let li = 0; li < lists.length; li++) {
+        const ids = lists[li];
+        for (let i = 0; i < ids.length; i++) {
+          const idx = idToInt.get(ids[i]);
+          if (idx !== undefined) positions[idx] = pos;
+          pos++;
+        }
+      }
+    }
+  };
+  syncPositions();
+  let best = { bands: cloneBands(bands), crossings: countCrossingsIndexed(byColumn, positions, scratch) };
+  if (sweeps <= 0) return best;
+
+  const leftOrder = Array.from({ length: Math.max(0, columnCount - 1) }, (_, i) => i + 1);
+  const rightOrder = Array.from({ length: Math.max(0, columnCount - 1) }, (_, i) => columnCount - 2 - i);
+  const touched: number[] = [];
+
   for (let sweep = 0; sweep < sweeps; sweep++) {
-    for (const side of ["left", "right"] as const) {
-      const order = side === "left"
-        ? Array.from({ length: Math.max(0, columnCount - 1) }, (_, i) => i + 1)
-        : Array.from({ length: Math.max(0, columnCount - 1) }, (_, i) => columnCount - 2 - i);
-      for (const column of order) {
-        const bary = barycenters(segments, positions, side, column);
-        for (const id of merged[column]) keys.set(id, bary.get(id) ?? positions.get(id) ?? 0);
-        bands = reorderColumn(bands, column, keyOf, leading);
-        merged[column] = walkColumns(bands, columnCount)[column];
-        merged[column].forEach((id, index) => positions.set(id, index));
+    for (let s = 0; s < 2; s++) {
+      const isLeft = s === 0;
+      const order = isLeft ? leftOrder : rightOrder;
+      for (let oi = 0; oi < order.length; oi++) {
+        const column = order[oi];
+        const lists = columnLists[column];
+        if (!lists.length) continue;
+        // Accumulate barycenters from only the adjacent column's segments.
+        const segs = byColumn[isLeft ? column - 1 : column];
+        touched.length = 0;
+        if (segs && segs.length) {
+          const { a, b, aRow, bRow, length } = segs;
+          for (let i = 0; i < length; i++) {
+            const node = isLeft ? b[i] : a[i];
+            const neighbour = isLeft ? a[i] : b[i];
+            if (node < 0 || neighbour < 0) continue;
+            const pos = positions[neighbour];
+            if (pos < 0) continue;
+            if (counts[node] === 0) touched.push(node);
+            sums[node] += pos + (isLeft ? aRow[i] : bRow[i]);
+            counts[node]++;
+          }
+        }
+        // Set sorting keys for all nodes in this column and sort each band's list in place.
+        for (let li = 0; li < lists.length; li++) {
+          const ids = lists[li];
+          for (let i = 0; i < ids.length; i++) {
+            const idx = idToInt.get(ids[i])!;
+            keys[idx] = counts[idx] > 0 ? sums[idx] / counts[idx] : (positions[idx] >= 0 ? positions[idx] : 0);
+          }
+          if (ids.length > 1) ids.sort(compareInColumn);
+        }
+        // Clear only touched accumulators.
+        for (let ti = 0; ti < touched.length; ti++) {
+          const idx = touched[ti];
+          sums[idx] = 0;
+          counts[idx] = 0;
+        }
+        // Refresh positions for this column in place.
+        let pos = 0;
+        for (let li = 0; li < lists.length; li++) {
+          const ids = lists[li];
+          for (let i = 0; i < ids.length; i++) {
+            positions[idToInt.get(ids[i])!] = pos++;
+          }
+        }
       }
       // Band rows are shared by every column, so they are settled once per pass, from where every member's wires lead.
-      const neighbours = neighbourMeans(segments, positions);
-      bands = repackRows(bands, id => neighbours.get(id) ?? positions.get(id) ?? 0);
-      merged = walkColumns(bands, columnCount);
-      positions = positionsOf(merged);
-      const crossings = countCrossings(segments, positions);
-      if (crossings < best.crossings) best = { bands, crossings };
+      sums.fill(0);
+      counts.fill(0);
+      for (let c = 0; c < byColumn.length; c++) {
+        const segs = byColumn[c];
+        const { a, b, aRow, bRow, length } = segs;
+        for (let i = 0; i < length; i++) {
+          const ia = a[i], ib = b[i];
+          if (ia < 0 || ib < 0) continue;
+          const pa = positions[ia], pb = positions[ib];
+          if (pb >= 0) { sums[ia] += pb + bRow[i]; counts[ia]++; }
+          if (pa >= 0) { sums[ib] += pa + aRow[i]; counts[ib]++; }
+        }
+      }
+      for (let i = 0; i < count; i++) {
+        keys[i] = counts[i] > 0 ? sums[i] / counts[i] : (positions[i] >= 0 ? positions[i] : 0);
+      }
+      sums.fill(0);
+      counts.fill(0);
+      bands = repackRows(bands, id => {
+        const idx = idToInt.get(id);
+        return idx !== undefined ? keys[idx] : 0;
+      }, compareId);
+      columnLists = collectColumnLists(bands, columnCount);
+      syncPositions();
+      const crossings = countCrossingsIndexed(byColumn, positions, scratch);
+      if (crossings < best.crossings) best = { bands: cloneBands(bands), crossings };
     }
   }
   return best;
@@ -271,11 +553,16 @@ function sweepColumns(start: readonly DirectoryBand[], segments: readonly Segmen
 
 /** A wire's height on a card: its row's place among the card's rows, from the top; the middle when the row is unknown. */
 function fractionsOf(rows: ReadonlyMap<string, readonly string[]>): (id: string, row: string) => number {
-  return (id, row) => {
-    const list = rows.get(id) ?? [];
-    const index = list.indexOf(row);
-    return index < 0 || !list.length ? 0.5 : (index + 0.5) / list.length;
-  };
+  const byCard = new Map<string, Map<string, number>>();
+  for (const [id, list] of rows) {
+    if (!list.length) continue;
+    const map = new Map<string, number>();
+    for (let i = 0; i < list.length; i++) {
+      if (!map.has(list[i])) map.set(list[i], (i + 0.5) / list.length);
+    }
+    byCard.set(id, map);
+  }
+  return (id, row) => byCard.get(id)?.get(row) ?? 0.5;
 }
 
 /**
@@ -297,8 +584,22 @@ function orderRows(
   segments: readonly Segment[],
   movable: (row: string) => boolean,
   internal: ReadonlyMap<string, readonly (readonly [string, string])[]>
-): Map<string, string[]> {
-  const current = new Map([...rows].map(([id, list]) => [id, [...list]]));
+): { rows: Map<string, string[]>; changed: boolean } {
+  const current = new Map<string, string[]>();
+  const fractions = new Map<string, Map<string, number>>();
+  let changed = false;
+  const rebuildFraction = (id: string, list: readonly string[]): void => {
+    const map = new Map<string, number>();
+    for (let i = 0; i < list.length; i++) {
+      if (!map.has(list[i])) map.set(list[i], (i + 0.5) / list.length);
+    }
+    fractions.set(id, map);
+  };
+  for (const [id, list] of rows) {
+    const copy = [...list];
+    current.set(id, copy);
+    rebuildFraction(id, copy);
+  }
   const partnersOf = new Map<string, string[]>();
   for (const [id, pairs] of internal) for (const [provider, consumer] of pairs) {
     for (const [name, partner] of [[provider, consumer], [consumer, provider]]) {
@@ -308,9 +609,7 @@ function orderRows(
   }
   const fraction = (id: string, name: string | null): number => {
     if (name === null) return LANE_FRACTION;
-    const list = current.get(id) ?? [];
-    const index = list.indexOf(name);
-    return index < 0 || !list.length ? 0.5 : (index + 0.5) / list.length;
+    return fractions.get(id)?.get(name) ?? 0.5;
   };
   const touching = new Map<string, Array<{ neighbour: string; name: string | null }>>();
   const touch = (id: string, name: string | null, neighbour: string, neighbourName: string | null): void => {
@@ -322,23 +621,58 @@ function orderRows(
   const settle = (id: string): void => {
     const list = current.get(id);
     if (!list) return;
+    const ownMap = fractions.get(id)!;
     const keyOf = (name: string): number | undefined => {
-      const ends = (touching.get(`${id}\0${name}`) ?? []).filter(end => positions.has(end.neighbour));
-      if (!ends.length) return undefined;
-      return ends.reduce((sum, end) => sum + positions.get(end.neighbour)! + fraction(end.neighbour, end.name), 0) / ends.length;
+      const raw = touching.get(`${id}\0${name}`);
+      if (!raw) return undefined;
+      let sum = 0, cnt = 0;
+      for (let i = 0; i < raw.length; i++) {
+        const end = raw[i];
+        const pos = positions.get(end.neighbour);
+        if (pos === undefined) continue;
+        sum += pos + fraction(end.neighbour, end.name);
+        cnt++;
+      }
+      return cnt ? sum / cnt : undefined;
     };
     const tieOf = (name: string): number => {
-      const partners = (partnersOf.get(`${id}\0${name}`) ?? []).filter(partner => partner !== name && list.includes(partner));
-      return [name, ...partners].reduce((sum, row) => sum + fraction(id, row), 0) / (partners.length + 1);
+      const raw = partnersOf.get(`${id}\0${name}`);
+      let sum = ownMap.get(name) ?? 0.5;
+      let cnt = 1;
+      if (raw) {
+        for (let i = 0; i < raw.length; i++) {
+          const partner = raw[i];
+          if (partner !== name && ownMap.has(partner)) {
+            sum += ownMap.get(partner)!;
+            cnt++;
+          }
+        }
+      }
+      return sum / cnt;
     };
-    const moving = list.map((name, index) => ({ name, index, key: keyOf(name), tie: tieOf(name) })).filter(row => movable(row.name));
-    const wired = moving.filter(row => row.key !== undefined).sort((x, y) => x.key! - y.key! || x.tie - y.tie || x.index - y.index);
-    const unwired = moving.filter(row => row.key === undefined).sort((x, y) => x.tie - y.tie || x.index - y.index);
-    const queue = [...wired, ...unwired].map(row => row.name);
-    current.set(id, list.map(name => (movable(name) ? queue.shift()! : name)));
+    const wired: Array<{ name: string; index: number; key: number; tie: number }> = [];
+    const unwired: Array<{ name: string; index: number; tie: number }> = [];
+    for (let i = 0; i < list.length; i++) {
+      const name = list[i];
+      if (!movable(name)) continue;
+      const k = keyOf(name);
+      const tie = tieOf(name);
+      if (k !== undefined) wired.push({ name, index: i, key: k, tie });
+      else unwired.push({ name, index: i, tie });
+    }
+    wired.sort((x, y) => x.key - y.key || x.tie - y.tie || x.index - y.index);
+    unwired.sort((x, y) => x.tie - y.tie || x.index - y.index);
+    let wi = 0, ui = 0;
+    const next = list.map((name, idx) => {
+      const picked = !movable(name) ? name : (wi < wired.length ? wired[wi++].name : unwired[ui++].name);
+      if (picked !== list[idx]) changed = true;
+      return picked;
+    });
+    current.set(id, next);
+    rebuildFraction(id, next);
   };
   for (const sweep of [merged, [...merged].reverse()]) for (const column of sweep) for (const id of column) settle(id);
-  return current;
+  return { rows: current, changed };
 }
 
 /**
@@ -353,22 +687,39 @@ function bundleWires(edges: readonly ForwardReference[], columnOf: ReadonlyMap<s
     if (a === undefined || b === undefined || b <= a) continue;
     (byPin.get(edge.pin) ?? byPin.set(edge.pin, []).get(edge.pin)!).push(edge);
   }
-  const byKey = (x: ForwardReference, y: ForwardReference): number => x.key.localeCompare(y.key);
+  const byKey = (x: ForwardReference, y: ForwardReference): number => compareStrings(x.key, y.key);
   const virtuals: Virtual[] = [];
   const segments: Segment[] = [];
-  for (const [pin, wires] of [...byPin].sort(([x], [y]) => x.localeCompare(y))) {
+  for (const [pin, wires] of [...byPin].sort(([x], [y]) => compareStrings(x, y))) {
+    // Pre-sort once by key so per-column arriving and passing slices preserve exact key order without re-sorting.
+    wires.sort(byKey);
     const provider = wires[0].provider;
     const a = columnOf.get(provider)!;
-    const far = Math.max(...wires.map(wire => columnOf.get(wire.consumer)!));
+    let far = a;
+    for (let i = 0; i < wires.length; i++) {
+      const col = columnOf.get(wires[i].consumer)!;
+      if (col > far) far = col;
+    }
     let previous = provider, previousRow = fraction(provider, wires[0].providerRow), previousName: string | null = wires[0].providerRow;
     for (let column = a + 1; column <= far; column++) {
-      for (const wire of wires.filter(wire => columnOf.get(wire.consumer) === column).sort(byKey)) {
-        segments.push({ a: previous, b: wire.consumer, aRow: previousRow, bRow: fraction(wire.consumer, wire.consumerRow), aName: previousName, bName: wire.consumerRow, column: column - 1 });
+      let passingCount = 0;
+      for (let i = 0; i < wires.length; i++) {
+        const wire = wires[i];
+        const col = columnOf.get(wire.consumer)!;
+        if (col === column) {
+          segments.push({ a: previous, b: wire.consumer, aRow: previousRow, bRow: fraction(wire.consumer, wire.consumerRow), aName: previousName, bName: wire.consumerRow, column: column - 1 });
+        } else if (col > column) {
+          passingCount++;
+        }
       }
-      const passing = wires.filter(wire => columnOf.get(wire.consumer)! > column).sort(byKey);
-      if (!passing.length) break;
+      if (!passingCount) break;
+      const members: Array<{ key: string; consumer: string }> = [];
+      for (let i = 0; i < wires.length; i++) {
+        const wire = wires[i];
+        if (columnOf.get(wire.consumer)! > column) members.push({ key: wire.key, consumer: wire.consumer });
+      }
       const id = `\0${pin}\0${column}`;
-      virtuals.push({ id, column, pin, provider, members: passing.map(wire => ({ key: wire.key, consumer: wire.consumer })) });
+      virtuals.push({ id, column, pin, provider, members });
       segments.push({ a: previous, b: id, aRow: previousRow, bRow: LANE_FRACTION, aName: previousName, bName: null, column: column - 1 });
       previous = id;
       previousRow = LANE_FRACTION;
@@ -443,16 +794,22 @@ export function walkColumns(bands: readonly DirectoryBand[], columnCount: number
  * The bands with one column's lists sorted by key, ties alphabetical; rows untouched. The leading items, when any are
  * given, stand before every other item of their list, alphabetical among themselves whatever their keys.
  */
-function reorderColumn(bands: readonly DirectoryBand[], column: number, key: (id: string) => number | undefined, leading?: ReadonlySet<string>): DirectoryBand[] {
+function reorderColumn(
+  bands: readonly DirectoryBand[],
+  column: number,
+  key: (id: string) => number | undefined,
+  leading?: ReadonlySet<string>,
+  compareId: (a: string, b: string) => number = compareStrings
+): DirectoryBand[] {
   const value = (id: string): number => key(id) ?? 0;
   const follows = (id: string): number => (leading?.has(id) ? 0 : 1);
   const compare = (a: string, b: string): number =>
-    follows(a) - follows(b) || (follows(a) ? value(a) - value(b) : 0) || a.localeCompare(b);
+    follows(a) - follows(b) || (follows(a) ? value(a) - value(b) : 0) || compareId(a, b);
   return bands.map(band => {
     const ids = band.nodesByColumn.get(column);
     return {
       ...band,
-      children: band.children.length ? reorderColumn(band.children, column, key, leading) : band.children,
+      children: band.children.length ? reorderColumn(band.children, column, key, leading, compareId) : band.children,
       nodesByColumn: ids
         ? new Map([...band.nodesByColumn, [column, [...ids].sort(compare)]])
         : band.nodesByColumn
@@ -469,16 +826,37 @@ function reorderColumn(bands: readonly DirectoryBand[], column: number, key: (id
  * lane goes where its wires lead and no row is spent that another lane can
  * share.
  */
-export function repackRows(bands: readonly DirectoryBand[], key: (id: string) => number): DirectoryBand[] {
-  const mean = (ids: readonly string[]): number => ids.reduce((sum, id) => sum + key(id), 0) / Math.max(1, ids.length);
-  const byKey = (a: string, b: string): number => key(a) - key(b) || a.localeCompare(b);
-  const sorted = bands
-    .flatMap(band => band.directory === LANE_BAND ? band.allNodeIds.map(id => laneBand(band.minColumn, [id])) : [band])
-    .map(band => ({ ...band, children: band.children.length ? repackRows(band.children, key) : band.children }))
-    .sort((x, y) => mean(x.allNodeIds) - mean(y.allNodeIds) || x.directory.localeCompare(y.directory) || (x.allNodeIds[0] ?? "").localeCompare(y.allNodeIds[0] ?? ""));
+export function repackRows(
+  bands: readonly DirectoryBand[],
+  key: (id: string) => number,
+  compareId: (a: string, b: string) => number = compareStrings
+): DirectoryBand[] {
+  const meanOf = (ids: readonly string[]): number => {
+    let sum = 0;
+    for (let i = 0; i < ids.length; i++) sum += key(ids[i]);
+    return sum / Math.max(1, ids.length);
+  };
+  const byKey = (a: string, b: string): number => key(a) - key(b) || compareId(a, b);
+  const expanded: Array<{ band: DirectoryBand; mean: number; first: string }> = [];
+  for (let i = 0; i < bands.length; i++) {
+    const band = bands[i];
+    if (band.directory === LANE_BAND) {
+      for (let j = 0; j < band.allNodeIds.length; j++) {
+        const id = band.allNodeIds[j];
+        expanded.push({ band: laneBand(band.minColumn, [id]), mean: key(id), first: id });
+      }
+    } else {
+      const nextBand = band.children.length ? { ...band, children: repackRows(band.children, key, compareId) } : band;
+      expanded.push({ band: nextBand, mean: meanOf(nextBand.allNodeIds), first: nextBand.allNodeIds[0] ?? "" });
+    }
+  }
+  expanded.sort((x, y) => x.mean - y.mean || compareStrings(x.band.directory, y.band.directory) || compareId(x.first, y.first));
+
   const ordered: DirectoryBand[] = [];
   const open = new Map<number, number>();
-  for (const band of sorted) {
+  const mergedLanes = new Map<number, string[]>();
+  for (let i = 0; i < expanded.length; i++) {
+    const band = expanded[i].band;
     if (band.directory !== LANE_BAND) {
       for (let column = band.minColumn; column <= band.maxColumn; column++) open.delete(column);
       ordered.push(band);
@@ -490,8 +868,17 @@ export function repackRows(bands: readonly DirectoryBand[], key: (id: string) =>
       open.set(column, ordered.length);
       ordered.push(band);
     } else {
-      ordered[at] = laneBand(column, [...ordered[at].allNodeIds, ...band.allNodeIds].sort(byKey));
+      let bucket = mergedLanes.get(at);
+      if (!bucket) {
+        bucket = [...ordered[at].allNodeIds];
+        mergedLanes.set(at, bucket);
+      }
+      bucket.push(...band.allNodeIds);
     }
+  }
+  for (const [at, ids] of mergedLanes) {
+    ids.sort(byKey);
+    ordered[at] = laneBand(ordered[at].minColumn, ids);
   }
   const rows: Array<Array<[number, number]>> = [];
   return ordered.map(band => {
@@ -500,35 +887,6 @@ export function repackRows(bands: readonly DirectoryBand[], key: (id: string) =>
     rows[row].push([band.minColumn, band.maxColumn]);
     return { ...band, bandRow: row };
   });
-}
-
-/** For the nodes of one column, the mean position of what they are wired to in the column on the given side. */
-function barycenters(segments: readonly Segment[], positions: ReadonlyMap<string, number>, side: "left" | "right", column: number): Map<string, number> {
-  const sums = new Map<string, { sum: number; count: number }>();
-  for (const segment of segments) {
-    if (segment.column !== (side === "left" ? column - 1 : column)) continue;
-    const [node, neighbour, neighbourRow] = side === "left" ? [segment.b, segment.a, segment.aRow] : [segment.a, segment.b, segment.bRow];
-    const position = positions.get(neighbour);
-    if (position === undefined) continue;
-    const entry = sums.get(node) ?? sums.set(node, { sum: 0, count: 0 }).get(node)!;
-    entry.sum += position + neighbourRow;
-    entry.count += 1;
-  }
-  return new Map([...sums].map(([id, { sum, count }]) => [id, sum / count]));
-}
-
-/** Every node's mean neighbour position over all its wires, on both sides. */
-function neighbourMeans(segments: readonly Segment[], positions: ReadonlyMap<string, number>): Map<string, number> {
-  const sums = new Map<string, { sum: number; count: number }>();
-  const add = (node: string, neighbour: string, row: number): void => {
-    const position = positions.get(neighbour);
-    if (position === undefined) return;
-    const entry = sums.get(node) ?? sums.set(node, { sum: 0, count: 0 }).get(node)!;
-    entry.sum += position + row;
-    entry.count += 1;
-  };
-  for (const segment of segments) { add(segment.a, segment.b, segment.bRow); add(segment.b, segment.a, segment.aRow); }
-  return new Map([...sums].map(([id, { sum, count }]) => [id, sum / count]));
 }
 
 function positionsOf(merged: readonly (readonly string[])[]): Map<string, number> {

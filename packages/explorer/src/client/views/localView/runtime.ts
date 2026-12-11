@@ -15,12 +15,16 @@ import type { ColumnRole, LocalSubgraph, MapTransform } from "./types";
 
 /**
  * Two-level map used to store DOM anchor elements keyed by
- * `registryKey → symbolKey → HTMLElement`.
+ * `registryKey → symbolKey → HTMLElement | null`.
+ *
+ * A `null` entry explicitly marks a collapsed/hidden symbol whose DOM row was
+ * lazily omitted so anchor resolution returns `null` rather than falling back
+ * to card-level wildcards (`*` / `card`).
  *
  * The outer key is produced by {@link buildRegistryKey}; the inner key is a
  * direction-qualified symbol identifier (e.g. `"inbound:MyClass"`).
  */
-export type AnchorRegistry = Map<string, Map<string, HTMLElement>>;
+export type AnchorRegistry = Map<string, Map<string, HTMLElement | null>>;
 
 /**
  * Builds the composite registry key for anchor storage.
@@ -124,18 +128,19 @@ export function createRuntime(
 }
 
 /**
- * Registers a DOM element as an anchor point for connection drawing.
+ * Registers a DOM element (or `null` for an omitted hidden symbol row) as an
+ * anchor point for connection drawing.
  *
- * The element is stored under both its raw `key` and a normalised
- * variant (produced by `normalize`) so that callers can look up anchors
- * by either original or canonical symbol name.
+ * The entry is stored under both its raw `key` and a normalised variant
+ * (produced by `normalize`) so that callers can look up anchors by either
+ * original or canonical symbol name.
  */
 export function registerAnchor(
   registry: AnchorRegistry,
   nodeId: string,
   columnRole: ColumnRole,
   key: string,
-  element: HTMLElement,
+  element: HTMLElement | null,
   normalize: (key: string) => string | null
 ): void {
   const registryKey = buildRegistryKey(columnRole, nodeId);

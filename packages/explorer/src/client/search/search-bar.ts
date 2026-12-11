@@ -42,7 +42,9 @@ export interface SearchBarOptions {
   onChooseDestination: (hit: SearchHit) => void;
   onClearDestination: () => void;
   /** A hop of the strip clicked. */
-  onHopClick: (node: ExplorerNodePayload) => void;
+  onHopClick: (node: ExplorerNodePayload, index: number) => void;
+  /** Step to the previous (`-1`) or next (`+1`) hop along the active path. */
+  onStepPath?: (delta: -1 | 1) => void;
   /**
    * Called when a person pastes or types a valid `ld:...` view code or Live Docs `?s=`/`#s=` URL
    * into `#search-subject` and chooses the "Open shared view" row; returns true when applied.
@@ -87,7 +89,9 @@ export interface SearchBar {
    * empty path hides it. `told` says what joins each hop to the next, and the hops are parted by it in words:
    * "used-by", the drawing's own order, "is used by"; or "uses", a path told against the drawing (2026-11-22).
    */
-  showPath(hops: readonly PathHop[], told?: "used-by" | "uses"): void;
+  showPath(hops: readonly PathHop[], told?: "used-by" | "uses", activeIndex?: number): void;
+  /** Highlight and scroll to the active hop index in the path stepper without rebuilding the strip. */
+  setActiveHop(index: number | null): void;
   /** Write the status line; `tone` colours it, and `at` names the commit it was asked at when that is not today. Returns the element so that a link can be appended. */
   setStatus(text: string, tone: StatusTone, at?: string | null): HTMLElement;
   /** Hide the status and the strip. */
@@ -111,6 +115,62 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   const strip = requireElement("pathfind-path");
   const localMap = requireElement("view-map");
   const askWords = destinationInput.placeholder;
+
+  // Compact `‹ 1 / N ›` stepper pinned cleanly at the left of `#pathfind-path` so long scrollable paths never hide it.
+  const stripRow = document.createElement("div");
+  stripRow.className = "pathfind-strip-row";
+  stripRow.hidden = true;
+  const stepper = document.createElement("div");
+  stepper.className = "pathfind-stepper";
+  stepper.setAttribute("role", "group");
+  stepper.setAttribute("aria-label", "Step through path");
+  const prevStepBtn = document.createElement("button");
+  prevStepBtn.type = "button";
+  prevStepBtn.className = "pathfind-step-btn";
+  prevStepBtn.dataset.step = "-1";
+  prevStepBtn.setAttribute("aria-label", "Previous hop in path");
+  prevStepBtn.title = "Previous hop ([ or Alt+Left)";
+  prevStepBtn.textContent = "‹";
+  const stepCounter = document.createElement("span");
+  stepCounter.className = "pathfind-step-counter";
+  stepCounter.setAttribute("aria-live", "polite");
+  const nextStepBtn = document.createElement("button");
+  nextStepBtn.type = "button";
+  nextStepBtn.className = "pathfind-step-btn";
+  nextStepBtn.dataset.step = "1";
+  nextStepBtn.setAttribute("aria-label", "Next hop in path");
+  nextStepBtn.title = "Next hop (] or Alt+Right)";
+  nextStepBtn.textContent = "›";
+  stepper.append(prevStepBtn, stepCounter, nextStepBtn);
+  strip.parentElement?.insertBefore(stripRow, strip);
+  stripRow.append(stepper, strip);
+
+  let hopButtons: HTMLButtonElement[] = [];
+  let activeHopIndex: number | null = null;
+
+  const syncStepperUi = (): void => {
+    const total = hopButtons.length;
+    if (total === 0) {
+      stripRow.hidden = true;
+      stepCounter.textContent = "";
+      prevStepBtn.disabled = true;
+      nextStepBtn.disabled = true;
+      return;
+    }
+    const idx = activeHopIndex !== null ? Math.max(0, Math.min(total - 1, activeHopIndex)) : 0;
+    stepCounter.textContent = `${idx + 1} / ${total}`;
+    prevStepBtn.disabled = idx <= 0;
+    nextStepBtn.disabled = idx >= total - 1;
+    hopButtons.forEach((btn, i) => {
+      const current = activeHopIndex !== null && i === idx;
+      btn.classList.toggle("is-active-hop", current);
+      if (current) btn.setAttribute("aria-current", "step");
+      else btn.removeAttribute("aria-current");
+    });
+  };
+
+  prevStepBtn.addEventListener("click", () => options.onStepPath?.(-1));
+  nextStepBtn.addEventListener("click", () => options.onStepPath?.(1));
 
   const syncStripFade = scrollFades(strip, "x");
 
@@ -286,10 +346,14 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       sayAbsence(destinationInput, destinationAbsence, asked);
     },
 
-    showPath(hops, told = "used-by"): void {
+    showPath(hops, told = "used-by", activeIndex = 0): void {
       strip.innerHTML = "";
+      hopButtons = [];
       if (hops.length === 0) {
+        activeHopIndex = null;
         strip.hidden = true;
+        stripRow.hidden = true;
+        syncStepperUi();
         localMap.classList.remove("has-path");
         return;
       }
@@ -335,12 +399,28 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
         }
         // Native Tab may leave a partly visible button clipped. Reveal the complete hop without moving the map.
         element.addEventListener("focus", () => element.scrollIntoView({ block: "nearest", inline: "nearest" }));
-        element.addEventListener("click", () => options.onHopClick(hop.node));
+        element.addEventListener("click", () => options.onHopClick(hop.node, index));
+        hopButtons.push(element);
         item.append(element);
         strip.append(item);
       });
+      activeHopIndex = Math.max(0, Math.min(hops.length - 1, activeIndex));
+      stripRow.hidden = false;
       strip.hidden = false;
+      syncStepperUi();
       localMap.classList.add("has-path");
+      syncStripFade();
+    },
+
+    setActiveHop(index): void {
+      if (index === null || !hopButtons.length) {
+        activeHopIndex = null;
+        syncStepperUi();
+        return;
+      }
+      activeHopIndex = Math.max(0, Math.min(hopButtons.length - 1, index));
+      syncStepperUi();
+      hopButtons[activeHopIndex]?.scrollIntoView({ block: "nearest", inline: "nearest" });
       syncStripFade();
     },
 
@@ -364,8 +444,12 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       status.textContent = "";
       status.removeAttribute("title");
       note = null;
+      hopButtons = [];
+      activeHopIndex = null;
       strip.innerHTML = "";
       strip.hidden = true;
+      stripRow.hidden = true;
+      syncStepperUi();
       syncStripFade();
       localMap.classList.remove("has-path");
     },

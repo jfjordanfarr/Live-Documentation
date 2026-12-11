@@ -18,7 +18,7 @@ import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startN
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
 import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration } from "./branches";
-import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, describeJoinedCounts, hasCloseAction, PIN_GLYPH } from "./card-factory";
+import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, describeJoinedCounts, hasCloseAction, partitionRuntimeEntries, PIN_GLYPH } from "./card-factory";
 import { textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
@@ -28,6 +28,8 @@ import { conduitKey } from "./directory-conduits";
 import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ShapeSearch } from "./directory-flow";
 import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, type Standing } from "./directory-handle";
 import { onLayoutGrid } from "./layout-grid";
+import { reconstructBranchGraph, serializeExploration, type LayoutWorkerUpdate } from "./layout-worker";
+import { createLayoutWorkerClient, type LayoutWorkerClient } from "./layout-worker-client";
 import { membranePath } from "./membrane-outline";
 import { connectionCount, returningConnections } from "./returning-connections";
 import { attendConnections, releaseConnections } from "./symbol-highlight";
@@ -47,9 +49,21 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  * belongs instead of being redrawn (the owner's ask, 2026-10-07). The stage
  * also carries the continuing search that runs after each picture.
  */
+/** Recorded card or closed-box DOM state enabling in-place reuse across folder toggles and async refinements. */
+interface CachedCardEntry {
+  kind: "card" | "closed";
+  signature: string;
+  /** Exact node payload identity (invalidates automatically across History moments or rescans). */
+  nodeRef?: ExplorerNodePayload;
+  /** Recorded `(key, element | null)` anchor registrations replayed into the anchor registry on reuse. */
+  anchors: Array<[string, HTMLElement | null]>;
+}
+
+/** Live DOM stage, card cache, motion state, and async layout worker/search handles for the 2D branch view. */
 export interface BranchStage {
   root: HTMLElement;
   wrappers: Map<string, HTMLElement>;
+  cardCache: Map<string, CachedCardEntry>;
   boxes: Map<string, HTMLElement>;
   shapes: Map<string, SVGPathElement>;
   /** Subtle top-left corner depth accents drawn on nested directory membranes (`depth >= 1`). */
@@ -65,6 +79,28 @@ export interface BranchStage {
   search: Search | null;
   /** The flow shape chosen for each set of opened directories under its filters and tuning, kept while the page lives. */
   flowShapes: Map<string, ShapeSearch>;
+  /** Unified inline Blob Worker client (lazily booted on first Flow/multi-start job). */
+  worker: LayoutWorkerClient | null;
+  /** Monotonic job epoch cancelling stale worker replies whenever a new render or user cancel occurs. */
+  workerJobId: number;
+  /** Whether an off-thread layout worker job is actively running (gates main-thread idle search from racing it). */
+  workerActive: boolean;
+  /** Whether off-thread layout refinement (or post-worker cycle trials) is currently active. */
+  workerRefining: boolean;
+  /** Latest deferred worker update buffered while an active move or anti-yank pointer gesture is running. */
+  pendingWorkerUpdate: {
+    jobId: number;
+    update: LayoutWorkerUpdate;
+    commit: (merged: LayoutWorkerUpdate) => void;
+    shouldDeferPointer: () => boolean;
+  } | null;
+  /** Keep restored pre-path exploration camera exact across the initial post-restore Worker settlement. */
+  preserveRestoredCamera: boolean;
+  antiYankTimer: number;
+  pointerDown: boolean;
+  lastPointerMoveMs: number;
+  pointerCleanup: (() => void) | null;
+  onRefiningChange?: (refining: boolean) => void;
 }
 
 /** One move of the picture from one pose to the next, running. */
@@ -87,7 +123,78 @@ interface Move {
   held?: HTMLElement | null;
 }
 
-/** What the page answered the scene's measurer that no start changes, kept so that the search can price a start without the page. */
+/** Compute a deterministic signature for a mounted file card so unchanged cards can be reused in place across renders. */
+function fileCardSignature(
+  controller: LocalViewController,
+  node: ExplorerNodePayload,
+  explored: Exploration,
+  presentRow: (id: string, symbol?: string) => RowPresentationState,
+  pathEndSymbol: string | undefined,
+  readingKey: string
+): string {
+  const presentation = controller.cardContext.presentation(node);
+  const level: CardExpansionLevel = controller.expandedCards.get(node.id) ?? "collapsed";
+  const parts: string[] = [
+    presentation.subject ? "1" : "0",
+    presentation.retained ? "1" : "0",
+    presentation.filePinned ? "1" : "0",
+    presentation.expanded ? "1" : "0",
+    level,
+    presentation.showTests ? `T:${presentation.testBacking.map(t => t.id).join(",")}` : `t:${presentation.testBacking.length}`,
+    `d:${presentation.docBacking.length}`,
+    presentation.symbolOrder,
+    explored.members.has(node.id) ? "M" : "P",
+    pathEndSymbol ?? "",
+    readingKey
+  ];
+  for (const sym of node.publicSymbols ?? []) {
+    const st = presentRow(node.id, sym);
+    if (st.hidden) continue;
+    parts.push(`${sym}:${presentation.isPinned(sym) ? 1 : 0}${presentation.isDirectlyPinned(sym) ? 1 : 0}${st.muted ? 1 : 0}${st.dimmedUnconnected ? 1 : 0}${st.expandedUnconnected ? 1 : 0}`);
+  }
+  const intState = presentRow(node.id, "__internals__");
+  parts.push(`I:${intState.hidden ? 0 : 1}${presentation.isPinned("__internals__") ? 1 : 0}${presentation.isDirectlyPinned("__internals__") ? 1 : 0}${intState.muted ? 1 : 0}`);
+  return parts.join("\0");
+}
+
+/** Compute a deterministic signature for a closed directory box so unchanged closed boxes can be reused in place. */
+function closedBoxSignature(closed: ClosedDirectory, filterKey: string): string {
+  const joined = closed.joined ? `${closed.joined.used}/${closed.joined.users}` : "";
+  const joinedNames = closed.joinedFiles?.length ? closed.joinedFiles.join(",") : "";
+  const cellFlags = (closed.contents?.files ?? []).map(file => `${file.name}:${file.kind ?? ""}:${file.joined ? 1 : 0}`).join("|");
+  const subFlags = (closed.contents?.subdirectories ?? []).map(sub => `${sub.name}:${sub.total}`).join("|");
+  return `${closed.path}\0${closed.files}\0${closed.directories}\0${joined}\0${closed.directJoined ?? 0}\0${joinedNames}\0${filterKey}\0${cellFlags}\0${subFlags}`;
+}
+
+/** Whether an exploration is a pure zero-wire 2D Structure folder grid eligible for deterministic top-packed fast layout. */
+function isZeroWireStructure(explored: Exploration): boolean {
+  return Boolean(
+    explored.structure
+    && explored.order.edges.length === 0
+    && explored.subgraph.links.length === 0
+    && (explored.conduits?.length ?? 0) === 0
+  );
+}
+
+/** Clear per-render foot controls on a reused card before `dressCards` attaches fresh disclosure pills and cycle notes. */
+function stripTransientCardControls(card: HTMLElement): void {
+  card.querySelectorAll(":scope > .local-disclosure, :scope > .local-symbol-disclosures, :scope > .local-back-references").forEach(el => el.remove());
+}
+
+/** Build a recording CardContext wrapper so every anchor registered while constructing a card is captured for fast reuse. */
+function recordingCardContext(
+  controller: LocalViewController,
+  recorded: Array<[string, HTMLElement | null]>
+): typeof controller.cardContext {
+  const base = controller.cardContext;
+  return {
+    ...base,
+    registerAnchor(nodeId, role, key, element) {
+      recorded.push([key, element]);
+      base.registerAnchor(nodeId, role, key, element);
+    }
+  };
+}
 interface PageAnswers {
   natural: Map<string, number>;
   heights: Map<string, number>;
@@ -158,14 +265,144 @@ interface Search {
 }
 
 /** A stage for a root that holds nothing yet. */
-export function createStage(root: HTMLElement): BranchStage {
-  return { root, wrappers: new Map(), boxes: new Map(), shapes: new Map(), corners: new Map(), labels: new Map(), disclosures: new Map(), closed: new Map(), pose: null, move: null, search: null, flowShapes: new Map() };
+export function createStage(root: HTMLElement, onRefiningChange?: (refining: boolean) => void): BranchStage {
+  return {
+    root, wrappers: new Map(), cardCache: new Map(), boxes: new Map(), shapes: new Map(), corners: new Map(),
+    labels: new Map(), disclosures: new Map(), closed: new Map(), pose: null, move: null, search: null,
+    flowShapes: new Map(), worker: null, workerJobId: 0, workerActive: false, workerRefining: false,
+    pendingWorkerUpdate: null, preserveRestoredCamera: false, antiYankTimer: 0, pointerDown: false, lastPointerMoveMs: 0,
+    pointerCleanup: null, onRefiningChange
+  };
+}
+
+/** Notify listeners when Flow refinement starts or settles. */
+function setRefining(stage: BranchStage, refining: boolean): void {
+  if (stage.workerRefining === refining) return;
+  stage.workerRefining = refining;
+  stage.onRefiningChange?.(refining);
+}
+
+/** Cancel any active off-thread layout job and buffered anti-yank adoption without tearing down the worker. */
+function cancelWorkerJob(stage: BranchStage): void {
+  const prevId = stage.workerJobId;
+  stage.workerJobId++;
+  stage.workerActive = false;
+  stage.pendingWorkerUpdate = null;
+  stage.preserveRestoredCamera = false;
+  if (stage.antiYankTimer) {
+    window.clearTimeout(stage.antiYankTimer);
+    stage.antiYankTimer = 0;
+  }
+  stage.worker?.cancel(prevId);
+  setRefining(stage, false);
+}
+
+/** Flush any deferred worker update once an in-progress layout move ends or the anti-yank pointer window clears. */
+function flushPendingWorkerUpdate(stage: BranchStage): void {
+  const pending = stage.pendingWorkerUpdate;
+  if (!pending) return;
+  if (stage.workerJobId !== pending.jobId) {
+    stage.pendingWorkerUpdate = null;
+    return;
+  }
+  if (stage.move) return;
+  if (pending.update.adopted && pending.shouldDeferPointer()) {
+    if (!stage.antiYankTimer) {
+      const waitMs = stage.pointerDown
+        ? 400
+        : Math.max(60, 360 - (performance.now() - stage.lastPointerMoveMs));
+      stage.antiYankTimer = window.setTimeout(() => {
+        stage.antiYankTimer = 0;
+        const current = stage.pendingWorkerUpdate;
+        if (!current || stage.workerJobId !== current.jobId || stage.move) return;
+        if (current.update.adopted && current.shouldDeferPointer()) {
+          // Never starve: commit after one bounded grace wait even if pointer stays resting/nudging.
+          stage.antiYankTimer = window.setTimeout(() => {
+            stage.antiYankTimer = 0;
+            const delayed = stage.pendingWorkerUpdate;
+            if (!delayed || stage.workerJobId !== delayed.jobId || stage.move) return;
+            stage.pendingWorkerUpdate = null;
+            delayed.commit(delayed.update);
+          }, 250);
+          return;
+        }
+        stage.pendingWorkerUpdate = null;
+        current.commit(current.update);
+      }, waitMs);
+    }
+    return;
+  }
+  stage.pendingWorkerUpdate = null;
+  if (stage.antiYankTimer) {
+    window.clearTimeout(stage.antiYankTimer);
+    stage.antiYankTimer = 0;
+  }
+  pending.commit(pending.update);
+}
+
+/** Stop further Flow refinement immediately (e.g. clicking the Flow dock button while refining) while keeping the drawn picture. */
+export function cancelFlowRefinement(stage: BranchStage): void {
+  cancelWorkerJob(stage);
+  stopSearch(stage);
+  stage.root.dataset.searchStatus = "settled";
+  stage.root.dataset.layoutSettled = "true";
+}
+
+/** Whether the stage is currently refining its Flow layout off-thread or in continuing search. */
+export function isRefiningFlow(stage: BranchStage | null): boolean {
+  return Boolean(stage?.workerRefining);
+}
+
+/** Pause both the active off-thread layout worker and any main-thread idle search without discarding progress. */
+export function pauseStageSearch(stage: BranchStage | null): void {
+  if (!stage) return;
+  if (stage.search) pauseSearch(stage.search);
+  if (stage.workerActive) stage.worker?.pause(stage.workerJobId);
+}
+
+/** Resume a paused layout worker or main-thread idle search from its exact saved search state. */
+export function resumeStageSearch(controller: LocalViewController, stage: BranchStage | null): void {
+  if (!stage) return;
+  if (stage.workerActive) {
+    stage.worker?.resume(stage.workerJobId);
+    flushPendingWorkerUpdate(stage);
+    return;
+  }
+  stage.search?.resume();
+  void controller;
 }
 
 /** Ends whatever move the stage runs, where it stands, and its search; the stage's elements are the caller's to remove. */
 export function dropStage(stage: BranchStage): void {
+  cancelWorkerJob(stage);
+  stage.worker?.dispose();
+  stage.worker = null;
+  stage.pointerCleanup?.();
+  stage.pointerCleanup = null;
   stopSearch(stage);
   endMove(stage, false);
+}
+
+/** Track live pointer activity on the map container so async Worker refinements never yank cards out from under an active hand. */
+function attachAntiYankListeners(controller: LocalViewController, stage: BranchStage): void {
+  if (stage.pointerCleanup) return;
+  const target = controller.runtime.container;
+  const onDown = (): void => { stage.pointerDown = true; };
+  const onUp = (): void => {
+    stage.pointerDown = false;
+    flushPendingWorkerUpdate(stage);
+  };
+  const onMove = (): void => { stage.lastPointerMoveMs = performance.now(); };
+  target.addEventListener("pointerdown", onDown, { passive: true });
+  window.addEventListener("pointerup", onUp, { passive: true });
+  window.addEventListener("pointercancel", onUp, { passive: true });
+  target.addEventListener("pointermove", onMove, { passive: true });
+  stage.pointerCleanup = () => {
+    target.removeEventListener("pointerdown", onDown);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+    target.removeEventListener("pointermove", onMove);
+  };
 }
 
 /**
@@ -235,17 +472,29 @@ export function refreshReadingPresentation(controller: LocalViewController, stag
   if (!sameReadingScope(search.exploration, next)) return false;
   const presentRow = rowPresentation(controller, next);
   const rows: Array<{ row: HTMLElement; muted: boolean; dimmedUnconnected: boolean }> = [];
+  const nodeById = new Map(next.subgraph.nodes.map(node => [node.id, node]));
   for (const card of cardsOf(stage)) {
     if (!card.classList.contains("node-card")) continue;
-    const node = controller.options.nodesById.get(card.dataset.id!);
+    const node = nodeById.get(card.dataset.id!) ?? controller.options.nodesById.get(card.dataset.id!);
     const closes = card.querySelector(".local-file-close") !== null;
     if (!node || closes !== hasCloseAction(controller.cardContext.presentation(node))) return false;
+    const mounted = new Map<string, HTMLElement>();
     for (const row of card.querySelectorAll<HTMLElement>(".symbol-row")) {
-      const state = presentRow(node.id, row.dataset.symbol);
+      const sym = row.dataset.symbol ?? "__internals__";
+      const state = presentRow(node.id, sym);
+      if (state.hidden) return false;
       if (row.classList.contains("branch-symbol-hidden") !== state.hidden) return false;
       if (row.classList.contains("branch-symbol-expanded-unconnected") !== state.expandedUnconnected) return false;
+      mounted.set(sym, row);
       rows.push({ row, muted: state.muted, dimmedUnconnected: state.dimmedUnconnected });
     }
+    // Any previously omitted hidden row that just became visible requires a structural rebuild to mount its DOM.
+    for (const sym of node.publicSymbols ?? []) {
+      if (!presentRow(node.id, sym).hidden && !mounted.has(sym)) return false;
+    }
+    const archetype = (node.archetype || "").toLowerCase();
+    const isNoSymbol = archetype === "asset" || ((archetype === "related-doc" || archetype === "document") && !(node.publicSymbols?.length));
+    if (!isNoSymbol && !presentRow(node.id, "__internals__").hidden && !mounted.has("__internals__")) return false;
   }
   // Every structural check precedes every write. The current row order, measured answers and search counters survive.
   const change = (): void => {
@@ -310,6 +559,11 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
   if (!path) for (const pin of controller.pins.entries) connected.add(key(pin.nodeId, pin.symbol));
   const alone = unconnectedOf(controller.graph);
   const inspected = state.inspection?.kind === "file" ? state.inspection : null;
+  const runtimeEntrySymbols = new Map<string, ReadonlySet<string>>();
+  for (const node of exploration.subgraph.nodes) {
+    const { bySymbol } = partitionRuntimeEntries(node);
+    if (bySymbol.size > 0) runtimeEntrySymbols.set(node.id, new Set(bySymbol.keys()));
+  }
   return (id, symbol) => {
     const level: CardExpansionLevel = controller.expandedCards.get(id) ?? "collapsed";
     const isInternals = !symbol || symbol === "__internals__";
@@ -320,7 +574,11 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
     const joined = connected.has(key(id, symbol));
     const name = normalizeSymbolIdentifier(symbol);
     const globallyUnconnected = !isInternals && !!name && !!alone.get(id)?.has(name);
+    // A symbol-matched runtime entry doorway (e.g. Java `main`, CLI command) is an active external boundary
+    // and stays visible on its card rather than being folded behind `+N unconnected`.
+    const runtimeDoorway = !isInternals && !!symbol && Boolean(runtimeEntrySymbols.get(id)?.has(symbol));
     const asked = read
+      || runtimeDoorway
       || (!isInternals && !!symbol && isSymbolPinned(controller.pins, id, symbol))
       || (inspected?.nodeId === id && normalizeSymbolIdentifier(inspected.symbol) === name);
 
@@ -408,10 +666,12 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const scale = controller.runtime.mapTransform.k || 1;
   // Capture the visible rows before ending an interrupted move removes their current displacement.
   const oldRows = stage.pose ? rowOffsets(stage, scale) : null;
-  // A move still running ends where it stands, and the search for the previous picture ends: the new picture starts
-  // from the frame the page shows and searches anew.
+  // A move still running ends where it stands, and any previous search or worker job is cancelled immediately.
+  cancelWorkerJob(stage);
+  controller.clearWorkerRefiningStep();
   stopSearch(stage);
   endMove(stage, false);
+  attachAntiYankListeners(controller, stage);
   const previous = stage.pose;
 
   const explored = explorationOf(controller);
@@ -428,12 +688,54 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   root.classList.toggle("path-mode", !!path);
   root.style.gridTemplateColumns = "";
   root.style.alignItems = "";
-  const sceneTuning = sceneTuningOf(tuning, explored.flow);
+  const zeroWireStructure = isZeroWireStructure(explored);
+  const sceneTuning = sceneTuningOf(tuning, explored.flow || zeroWireStructure);
+  const presentRow = rowPresentation(controller, explored);
+  const filterKey = `${state.filters.showCode !== false ? 1 : 0}${state.filters.showTests ? 1 : 0}${state.filters.showAssets ? 1 : 0}${state.filters.showDocs !== false ? 1 : 0}${state.filters.showUnsupported !== false ? 1 : 0}`;
+  const defaultReadingOpen = state.showDescriptions !== false ? "1" : "0";
+  const readingChoicesByNode = new Map<string, string>();
+  for (const choice of state.reading ?? []) {
+    const prev = readingChoicesByNode.get(choice.nodeId) ?? "";
+    readingChoicesByNode.set(choice.nodeId, `${prev}|${choice.symbol ?? ""}:${choice.open ? 1 : 0}`);
+  }
+  const pathEndSymbolOf = (id: string): string | undefined => {
+    if (!path) return undefined;
+    if (path.nodeIds[0] === id) return path.fromSymbol;
+    if (path.nodeIds[path.nodeIds.length - 1] === id) return path.toSymbol;
+    return undefined;
+  };
 
-  // The cards, once per render, each built afresh for this render's state inside the wrapper that stood for its file
-  // before, or a new one; in the root to be measured, hosted by the chosen scene's boxes after. Each card keeps its
-  // column wrapper: the page's hover rules, the router and the deck find a card through it. A closed directory's box
-  // takes a wrapper of the same kind, by its path, and no card.
+  // First pass: decide which mounted cards/boxes can be reused in place so `CardReading.retain` runs before new attaches.
+  const reusePlan = new Map<string, { reuse: boolean; signature: string }>();
+  const reusedReadingIds = new Set<string>();
+  for (const node of explored.subgraph.nodes) {
+    const wrapper = stage.wrappers.get(node.id);
+    const cached = stage.cardCache.get(node.id);
+    if (isRootUnsupported(node)) {
+      reusePlan.set(node.id, { reuse: false, signature: "" });
+    } else if (isClosedDirectory(node)) {
+      const closed = explored.closed.get(node.id)!;
+      const sig = closedBoxSignature(closed, filterKey);
+      const reuse = Boolean(wrapper?.firstElementChild?.classList.contains("local-directory-closed") && cached?.kind === "closed" && cached.signature === sig);
+      reusePlan.set(node.id, { reuse, signature: sig });
+    } else {
+      const readingKey = `${defaultReadingOpen}${readingChoicesByNode.get(node.id) ?? ""}`;
+      const sig = fileCardSignature(controller, node, explored, presentRow, pathEndSymbolOf(node.id), readingKey);
+      const existing = wrapper?.firstElementChild as HTMLElement | null;
+      const reuse = Boolean(
+        existing?.classList.contains("node-card")
+        && !existing.querySelector(".node-symbols-unconnected")
+        && cached?.kind === "card"
+        && cached.nodeRef === node
+        && cached.signature === sig
+      );
+      reusePlan.set(node.id, { reuse, signature: sig });
+      if (reuse) reusedReadingIds.add(node.id);
+    }
+  }
+  controller.reading?.retain(reusedReadingIds);
+
+  // Build only new or state-changed cards/closed boxes; reuse unchanged DOM in place and replay recorded anchors.
   const entering: HTMLElement[] = [];
   const kept = new Set<string>();
   const refocusDisclosure = new Map<string, string | null>();
@@ -448,23 +750,46 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       stage.wrappers.set(node.id, wrapper);
       if (previous) entering.push(wrapper);
     }
+    const planEntry = reusePlan.get(node.id)!;
     if (isRootUnsupported(node)) {
+      stage.cardCache.delete(node.id);
       wrapper.replaceChildren(createRootUnsupported(controller.cardContext, explored.rootUnsupported!));
     } else if (isClosedDirectory(node)) {
-      // A render builds the box anew; the keyboard's focus on its handle or its More passes to the new one, so that a
-      // render the person did not ask for (the continuing search's, a look's) does not take the handle from under them.
-      const focused = wrapper.contains(document.activeElement) ? document.activeElement : null;
-      wrapper.replaceChildren(createClosedDirectory(controller.cardContext, explored.closed.get(node.id)!));
-      if (focused) wrapper.querySelector<HTMLElement>(focused.classList.contains("local-directory-actions") ? ".local-directory-actions" : ".local-directory-handle")?.focus({ preventScroll: true });
+      if (planEntry.reuse) {
+        const cached = stage.cardCache.get(node.id)!;
+        for (const [key, element] of cached.anchors) controller.registerAnchor(node.id, "center", key, element);
+      } else {
+        // A render builds a changed box anew; keyboard focus passes to the new handle or More button.
+        const focused = wrapper.contains(document.activeElement) ? document.activeElement : null;
+        const anchors: Array<[string, HTMLElement | null]> = [];
+        wrapper.replaceChildren(createClosedDirectory(recordingCardContext(controller, anchors), explored.closed.get(node.id)!));
+        stage.cardCache.set(node.id, { kind: "closed", signature: planEntry.signature, anchors });
+        if (focused) wrapper.querySelector<HTMLElement>(focused.classList.contains("local-directory-actions") ? ".local-directory-actions" : ".local-directory-handle")?.focus({ preventScroll: true });
+      }
     } else {
       const activeEl = document.activeElement as HTMLElement | null;
       if (wrapper.contains(activeEl) && activeEl?.matches("[data-symbol-disclosure]")) {
         refocusDisclosure.set(node.id, activeEl.dataset.disclosureTarget ?? null);
       }
-      const card = createNodeCard(controller.cardContext, node, "center");
-      card.classList.add("focus-node");
-      card.classList.toggle("branch-member", explored.members.has(node.id));
-      wrapper.replaceChildren(card);
+      if (planEntry.reuse) {
+        const card = wrapper.firstElementChild as HTMLElement;
+        const cached = stage.cardCache.get(node.id)!;
+        for (const [key, element] of cached.anchors) controller.registerAnchor(node.id, "center", key, element);
+        stripTransientCardControls(card);
+        card.classList.toggle("branch-member", explored.members.has(node.id));
+      } else {
+        const anchors: Array<[string, HTMLElement | null]> = [];
+        const card = createNodeCard(
+          recordingCardContext(controller, anchors),
+          node,
+          "center",
+          symbol => !presentRow(node.id, symbol).hidden
+        );
+        card.classList.add("focus-node");
+        card.classList.toggle("branch-member", explored.members.has(node.id));
+        wrapper.replaceChildren(card);
+        stage.cardCache.set(node.id, { kind: "card", signature: planEntry.signature, nodeRef: node, anchors });
+      }
     }
     const hop = path?.nodeIds.indexOf(node.id) ?? -1;
     wrapper.classList.toggle("path-node", hop >= 0);
@@ -479,9 +804,10 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   for (const [id, wrapper] of stage.wrappers) {
     if (kept.has(id)) continue;
     stage.wrappers.delete(id);
+    stage.cardCache.delete(id);
     leaving.push(wrapper);
   }
-  dressCards(controller, cardsOf(stage), explored);
+  dressCards(controller, cardsOf(stage), explored, presentRow);
   for (const [id, symbol] of [[path?.nodeIds[0], path?.fromSymbol], [path?.nodeIds[path.nodeIds.length - 1], path?.toSymbol]]) {
     if (!id || !symbol) continue;
     stage.wrappers.get(id)?.querySelectorAll<HTMLElement>(".symbol-row").forEach(row => {
@@ -493,52 +819,67 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   // changes are kept for the search.
   const answers: PageAnswers = { natural: new Map(), heights: new Map(), labelHeights: new Map() };
   const costs = startCostsOf(tuning);
-  // In flow order the opened directories stand in the shape the price chooses (2026-11-13), on the directories alone:
-  // their own files unpinned under the filters, the lines among them and the tuning, every card at the nominal model's
-  // size (`nominalMeasurer`), churn aside since no picture came before. No pin, no path the person took and no font
-  // enters it, so the same link shows the same shape on every screen. It is chosen once for those directories, filters
-  // and tuning, and reused while the page lives: a pin prices no shape, and the picture is then drawn and measured as ever.
+  const oracleStartMode = Boolean((window as StartOracleWindow).__localMapStartOracle);
+  const oracleAdoptMode = Boolean((window as AdoptionOracleWindow).__localMapAdoptionOracle);
+  const synchronous = zeroWireStructure || tuning.orderSeed !== null || oracleStartMode;
+  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
+
   let exploration = explored;
   let shape: FlowShape | null = null;
+  let shapeKey: string | null = null;
+  let cachedShape: ShapeSearch | undefined;
   delete root.dataset.flowShape;
   delete root.dataset.flowShapes;
   delete root.dataset.flowShapeMs;
   if (explored.arrangement) {
-    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showCode !== false, state.filters.showTests, state.filters.showAssets, state.filters.showDocs !== false, state.filters.showUnsupported !== false, tuning]);
-    let chosenShape = stage.flowShapes.get(key);
-    if (!chosenShape) {
+    shapeKey = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showCode !== false, state.filters.showTests, state.filters.showAssets, state.filters.showDocs !== false, state.filters.showUnsupported !== false, tuning]);
+    cachedShape = stage.flowShapes.get(shapeKey);
+    if (cachedShape) {
+      shape = cachedShape.shape;
+      exploration = arrangeExploration(explored, shape);
+      root.dataset.flowShape = JSON.stringify(shapeRecord(cachedShape.shape));
+      root.dataset.flowShapes = JSON.stringify(cachedShape.priced.map(({ shape: s, price }) => ({ ...shapeRecord(s), price: Math.round(price) })));
+    } else if (synchronous) {
       const shaping = performance.now();
-      chosenShape = shapeOfDirectories(controller, sceneTuning, costs);
-      stage.flowShapes.set(key, chosenShape);
+      cachedShape = shapeOfDirectories(controller, sceneTuning, costs);
+      stage.flowShapes.set(shapeKey, cachedShape);
       root.dataset.flowShapeMs = String(Math.round(performance.now() - shaping));
+      shape = cachedShape.shape;
+      exploration = arrangeExploration(explored, shape);
+      root.dataset.flowShape = JSON.stringify(shapeRecord(cachedShape.shape));
+      root.dataset.flowShapes = JSON.stringify(cachedShape.priced.map(({ shape: s, price }) => ({ ...shapeRecord(s), price: Math.round(price) })));
     }
-    shape = chosenShape.shape;
-    exploration = arrangeExploration(explored, shape);
-    root.dataset.flowShape = JSON.stringify(shapeRecord(chosenShape.shape));
-    root.dataset.flowShapes = JSON.stringify(chosenShape.priced.map(({ shape, price }) => ({ ...shapeRecord(shape), price: Math.round(price) })));
   }
+
+  const needUncachedShape = Boolean(!synchronous && explored.arrangement && !cachedShape);
+  // Tiny graphs (<= 16 cards, no uncached directory shape) evaluate all multi-starts in ~2 ms synchronously
+  // (faster than a Worker round-trip and eliminating any provisional first-frame jump).
+  const synchronousStarts = synchronous || (!needUncachedShape && exploration.subgraph.nodes.length <= 16);
+
   const ranked = exploration.ranking.columns.map(column => column.map(node => node.id));
-  const starts = candidateStarts(tuning.orderStarts, tuning.orderSeed, controller.previousTops, ranked);
-  if ((window as StartOracleWindow).__localMapStartOracle) startOracle(controller, stage, exploration, starts, sceneTuning, scale);
-  // The first start is measured on the page; its answers and each card's rows as they then stand price every other start
-  // as the continuing search prices its trials (2026-11-30): what a start changes is the order of the files in their
-  // columns and of the rows on each card, which moves the pins and no card's size. The browser case
-  // `first-draw-pricing.spec.ts` holds the two pricings to one picture on every start of real pictures. Before, every
-  // start was measured on the page, each a layout of the whole page several times over (3 to 5 s a press on this
-  // repository's map).
+  const allStarts = zeroWireStructure
+    ? candidateStarts(0, tuning.orderSeed, null, ranked)
+    : candidateStarts(tuning.orderStarts, tuning.orderSeed, controller.previousTops, ranked);
+  if (oracleStartMode) startOracle(controller, stage, exploration, allStarts, sceneTuning, scale);
+
+  // When deferring multi-start search to the Worker on larger graphs, prefer the `"previous"` start (index 1)
+  // if available so existing cards stay calm in their prior order while the Worker explores alternatives.
+  const initialStartIndex = !synchronousStarts && controller.previousTops && allStarts.length > 1 && allStarts[1].kind === "previous" ? 1 : 0;
+  const initialStarts = synchronousStarts ? allStarts : [allStarts[initialStartIndex]];
   const measured: KeptAnswers = { answers, rows: new Map() };
-  const { chosen, outcomes } = layoutStarts(starts, start => {
+  const { chosen, outcomes } = layoutStarts(initialStarts, start => {
     const branches = orderExploration(exploration, { sweeps: tuning.orderSweeps, ...startOrder(start) });
     const plan = planBranches(branches, sceneTuning.bandPadding);
-    if (start !== starts[0]) return { branches, scene: layoutScene(plan, branches, answersMeasurer(measured, plan, branches), sceneTuning) };
+    if (start !== initialStarts[0]) return { branches, scene: layoutScene(plan, branches, answersMeasurer(measured, plan, branches), sceneTuning) };
     orderRows(cardsOf(stage), branches.rows);
     const scene = layoutScene(plan, branches, pageMeasurer(controller, stage, plan, scale, answers), sceneTuning);
     measured.rows = rowsOf(controller, stage, scale, branches);
     return { branches, scene };
   }, costs, tuning.returnCost, controller.previousTops);
   const { branches, scene } = chosen;
-  // The chosen start's rows stand on the cards; its pins are where its price put them.
   if (chosen !== outcomes[0]) orderRows(cardsOf(stage), branches.rows);
+  const previousTopsForJob = controller.previousTops ? new Map(controller.previousTops) : null;
   controller.branches = branches;
   controller.currentSubgraph = branches.subgraph;
   controller.previousTops = scene.tops;
@@ -550,11 +891,6 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   root.dataset.orderSignals = JSON.stringify(chosen.signals);
   root.dataset.layoutMs = String(Math.round(performance.now() - started));
 
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
-  // The rows as the first start measured them serve the search for the chosen start too: its trials are priced from them
-  // for every order (`answersMeasurer`), as the chosen start itself was. Until 2026-12-03 a chosen start other than the
-  // first read every card's rows again, a layout of the page and about 30 ms of a pin of 25 cards' first task.
   const measuredRows = measured.rows;
   showScene(controller, stage, scene, sceneTuning, previous ? moveMs : 0, leaving, entering, oldRows);
   for (const [id, target] of refocusDisclosure) {
@@ -564,13 +900,14 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
     button?.focus({ preventScroll: true });
   }
 
-  // The search over the seeds the first paint did not try, priced from the page's answers and each card's rows as they
-  // now stand; a forced seed, the lab's lever, searches nothing.
-  const from = tuning.orderSeed !== null ? 1 : Math.max(0, Math.floor(tuning.orderStarts)) + 1;
-  const to = tuning.orderSeed !== null ? 0 : from - 1 + Math.max(0, Math.floor(tuning.searchStarts));
+  const from = (tuning.orderSeed !== null || zeroWireStructure) ? 1 : Math.max(0, Math.floor(tuning.orderStarts)) + 1;
+  const to = (tuning.orderSeed !== null || zeroWireStructure) ? 0 : from - 1 + Math.max(0, Math.floor(tuning.searchStarts));
   const alignmentEnabled = to >= from && tuning.searchPatience > 0 && costs.steps > 0;
+  const baseScore = pictureScore(chosen.signals, { ...costs, churn: 0 }, tuning.returnCost, scene, branches);
+
+  // Build Search state (always present so `refreshReadingPresentation` & `refreshReadingGeometry` continue working!).
   const search: Search = {
-    state: beginSearch({ from, to, patience: Math.floor(tuning.searchPatience), leastGain: leastGainOf(tuning) }, pictureScore(chosen.signals, { ...costs, churn: 0 }, tuning.returnCost, scene, branches)),
+    state: beginSearch({ from, to, patience: Math.floor(tuning.searchPatience), leastGain: leastGainOf(tuning) }, baseScore),
     cycleOrders: cycleOrdersOf(exploration.ranking.cycles), cycleNext: 0, cyclesEnabled: to >= from, cycleTried: 0, cycleAdopted: 0, returnCost: tuning.returnCost,
     shape, everyEndpoint: false, cycleRecords: [],
     incumbent: { branches, scene }, alignmentEnabled, alignments: alignmentEnabled ? alignmentCandidates(scene) : [],
@@ -579,8 +916,355 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
     resume: () => scheduleSearch(controller, stage)
   };
   stage.search = search;
-  writeSearch(stage);
-  if (!stage.move) scheduleSearch(controller, stage);
+
+  const hasCycles = to >= from && cyclePending(search);
+  const needWorkerStarts = !synchronousStarts && allStarts.length > 1;
+  const needWorkerSearch = !synchronous && to >= from && !hasCycles;
+
+  if (synchronous || (!needUncachedShape && !needWorkerStarts && !needWorkerSearch)) {
+    writeSearch(stage);
+    root.dataset.layoutSettled = root.dataset.searchStatus === "running" ? "false" : "true";
+    if (!stage.move && !synchronous) scheduleSearch(controller, stage);
+    else if (synchronous && to >= from && !zeroWireStructure && tuning.orderSeed === null) {
+      if (!stage.move) scheduleSearch(controller, stage);
+    }
+    return true;
+  }
+
+  // Off-thread Worker path: keep main thread 100% interactive while resolving uncached shape, starts[1..N], and search.
+  const jobId = ++stage.workerJobId;
+  stage.workerActive = true;
+  root.dataset.searchStatus = "running";
+  root.dataset.layoutSettled = "false";
+  root.dataset.searchTried = "0";
+  root.dataset.searchNext = String(from);
+  root.dataset.searchAdopted = "0";
+  root.dataset.searchShown = String(baseScore);
+  root.dataset.searchBest = String(baseScore);
+  root.dataset.searchCycleTried = "0";
+  root.dataset.searchCycleAdopted = "0";
+  root.dataset.searchAlignmentTried = "0";
+  root.dataset.searchAlignmentAdopted = "0";
+  delete root.dataset.searchPriced;
+  setRefining(stage, true);
+
+  const worker = (stage.worker ??= createLayoutWorkerClient());
+
+  /** Quietly re-measure exact DOM heights & row pins for a newly chosen shape without disturbing visible card widths. */
+  const measureShapeSilently = (arranged: Exploration): {
+    answers: PageAnswers;
+    rows: Map<string, CardRows>;
+    branches: BranchGraph;
+    scene: Scene;
+    score: number;
+    baseScore: number;
+    startLabel: string;
+  } => {
+    const nextRanked = arranged.ranking.columns.map(col => col.map(node => node.id));
+    const nextStarts = candidateStarts(tuning.orderStarts, tuning.orderSeed, previousTopsForJob, nextRanked);
+    const first = nextStarts[0];
+    const nextBranches = orderExploration(arranged, { sweeps: tuning.orderSweeps, ...startOrder(first) });
+    const nextPlan = planBranches(nextBranches, sceneTuning.bandPadding);
+    const savedWrapperStyles = new Map<HTMLElement, { width: string; maxWidth: string }>();
+    for (const wrapper of stage.wrappers.values()) {
+      savedWrapperStyles.set(wrapper, { width: wrapper.style.width, maxWidth: wrapper.style.maxWidth });
+    }
+    const savedLabelStyles = new Map<HTMLElement, { left: string; width: string }>();
+    for (const label of stage.labels.values()) {
+      savedLabelStyles.set(label, { left: label.style.left, width: label.style.width });
+    }
+    const nextAnswers: PageAnswers = { natural: new Map(), heights: new Map(), labelHeights: new Map() };
+    let nextScene: Scene;
+    let nextRows: Map<string, CardRows>;
+    const currentScale = controller.runtime.mapTransform.k || 1;
+    try {
+      orderRows(cardsOf(stage), nextBranches.rows);
+      nextScene = layoutScene(nextPlan, nextBranches, pageMeasurer(controller, stage, nextPlan, currentScale, nextAnswers), sceneTuning);
+      nextRows = rowsOf(controller, stage, currentScale, nextBranches);
+    } finally {
+      for (const [wrapper, saved] of savedWrapperStyles) {
+        wrapper.style.width = saved.width;
+        wrapper.style.maxWidth = saved.maxWidth;
+      }
+      for (const [label, saved] of savedLabelStyles) {
+        label.style.left = saved.left;
+        label.style.width = saved.width;
+      }
+      // Restore current painted row order until the calm glide applies the worker's settled winner.
+      orderRows(cardsOf(stage), search.incumbent.branches.rows);
+    }
+    const nextSignals = signalsOf(nextBranches, nextScene, previousTopsForJob);
+    return {
+      answers: nextAnswers,
+      rows: nextRows,
+      branches: nextBranches,
+      scene: nextScene,
+      score: pictureScore(nextSignals, costs, tuning.returnCost, nextScene, nextBranches),
+      baseScore: pictureScore(nextSignals, { ...costs, churn: 0 }, tuning.returnCost, nextScene, nextBranches),
+      startLabel: startName(first)
+    };
+  };
+
+  /** Apply one settled/coalesced worker adoption cleanly (deferred cleanly behind active moves and anti-yank). */
+  const applyWorkerUpdate = (
+    update: LayoutWorkerUpdate,
+    activeExploration: Exploration,
+    activeAnswers: PageAnswers,
+    activeRows: Map<string, CardRows>
+  ): void => {
+    if (stage.workerJobId !== jobId) return;
+
+    const commit = (effective: LayoutWorkerUpdate): void => {
+      if (stage.workerJobId !== jobId) return;
+      root.dataset.orderStarts = String(effective.stats.orderStarts);
+      root.dataset.searchTried = String(effective.stats.tried);
+      root.dataset.searchNext = String(effective.stats.next);
+      root.dataset.searchAdopted = String(effective.stats.adopted);
+      root.dataset.searchShown = String(effective.stats.shown);
+      root.dataset.searchBest = String(effective.stats.best);
+      root.dataset.searchAlignmentTried = String(effective.stats.alignmentTried);
+      root.dataset.searchAlignmentAdopted = String(effective.stats.alignmentAdopted);
+
+      if (effective.adopted) {
+        const adopted = effective.adopted;
+        const nextBranches = reconstructBranchGraph(activeExploration, adopted.order);
+        search.exploration = activeExploration;
+        search.answers = activeAnswers;
+        search.rows = activeRows;
+        search.cycleOrders = cycleOrdersOf(activeExploration.ranking.cycles);
+        if (oracleAdoptMode && (adopted.kind === "seed" || adopted.kind === "alignment")) {
+          adoptionOracle(controller, stage, search, nextBranches, adopted.scene, adopted.startName, adopted.alignments);
+        }
+        const liveScale = controller.runtime.mapTransform.k || 1;
+        const prevRows = rowOffsets(stage, liveScale);
+        orderRows(cardsOf(stage), nextBranches.rows);
+        root.dataset.orderSignals = JSON.stringify(adopted.signals);
+        search.incumbent = { branches: nextBranches, scene: adopted.scene };
+        controller.branches = nextBranches;
+        controller.currentSubgraph = nextBranches.subgraph;
+        controller.previousTops = adopted.scene.tops;
+        root.dataset.placementCost = String(adopted.scene.placement.cost);
+        root.dataset.placementOptimal = String(adopted.scene.placement.optimal);
+        root.dataset.orderStart = adopted.startName;
+        root.dataset.orderScore = String(adopted.score);
+        root.dataset.searchPriced = String(adopted.score);
+        const holdOverride = stage.preserveRestoredCamera ? { held: null } : {};
+        const rearmedStep = !stage.preserveRestoredCamera && controller.rearmWorkerRefiningStep();
+        showScene(controller, stage, adopted.scene, sceneTuning, moveMs, [], [], prevRows, holdOverride);
+        if (rearmedStep && !stage.move) controller.settleArrival();
+        // Keep the focused subject or newest pinned anchor inside the unobstructed frame after async refinement
+        // without fighting deliberate user panning/zooming, restored pre-path cameras, or an active step re-frame.
+        if (!rearmedStep && !stage.preserveRestoredCamera && !controller.runtime.mapUserAdjusted) {
+          const anchorId = controller.lastInteracted
+            ?? controller.options.state.selectedNode?.id
+            ?? controller.pins.entries.at(-1)?.nodeId
+            ?? null;
+          if (anchorId) {
+            const delay = moveMs > 0 ? moveMs + 24 : 0;
+            window.setTimeout(() => {
+              if (stage.workerJobId === jobId && !stage.preserveRestoredCamera && !controller.runtime.mapUserAdjusted) {
+                controller.keepTargetInFrame(anchorId);
+              }
+            }, delay);
+          }
+        }
+      }
+
+      if (effective.stats.settled) {
+        stage.workerActive = false;
+        stage.preserveRestoredCamera = false;
+        controller.clearWorkerRefiningStep();
+        const finalStatus = effective.stats.status === "capped" ? "capped" : "settled";
+        // If dependency cycles exist in this scope and search is enabled, Phase 1 ran off-thread and cycle-first
+        // continuing search now runs on the main thread (preserving exact cycle -> seed/alignment parity with refine.ts).
+        const runCyclesFirst = !needWorkerSearch && search.cyclesEnabled && cyclePending(search);
+        if (runCyclesFirst) {
+          search.state = beginSearch(
+            { from, to, patience: Math.floor(tuning.searchPatience), leastGain: leastGainOf(tuning) },
+            effective.stats.shown
+          );
+          search.alignmentEnabled = alignmentEnabled;
+          search.alignments = alignmentEnabled ? alignmentCandidates(search.incumbent.scene) : [];
+          search.alignmentIndex = 0;
+          search.alignmentTried = 0;
+          search.alignmentAdopted = 0;
+          writeSearch(stage);
+          if (!stage.move) scheduleSearch(controller, stage);
+        } else {
+          search.state = {
+            ...search.state,
+            status: finalStatus,
+            tried: effective.stats.tried,
+            adopted: effective.stats.adopted,
+            next: effective.stats.next,
+            shown: effective.stats.shown,
+            best: effective.stats.best
+          };
+          search.alignmentEnabled = false;
+          search.alignments = [];
+          search.alignmentIndex = 0;
+          search.alignmentTried = effective.stats.alignmentTried;
+          search.alignmentAdopted = effective.stats.alignmentAdopted;
+          root.dataset.searchStatus = finalStatus;
+          root.dataset.layoutSettled = "true";
+          setRefining(stage, false);
+        }
+      }
+    };
+
+    // Merge with any previously buffered update for this job so a settled status message never drops an unapplied adoption.
+    const prior = stage.pendingWorkerUpdate?.jobId === jobId ? stage.pendingWorkerUpdate.update : null;
+    const merged: LayoutWorkerUpdate = prior && !update.adopted && prior.adopted
+      ? { ...update, adopted: prior.adopted }
+      : update;
+
+    const shouldDeferPointer = (): boolean => !oracleAdoptMode
+      && controller.isShown()
+      && (controller.runtime.isDragging || stage.pointerDown || (performance.now() - stage.lastPointerMoveMs < 350));
+
+    // Defer visual card glides while an opening/closing layout move (`stage.move`) is actively animating OR
+    // while the pointer is actively dragging/sweeping over the map (< 350 ms).
+    if (merged.adopted && (stage.move !== null || shouldDeferPointer())) {
+      stage.pendingWorkerUpdate = { jobId, update: merged, commit, shouldDeferPointer };
+      if (!stage.move) flushPendingWorkerUpdate(stage);
+      return;
+    }
+
+    stage.pendingWorkerUpdate = null;
+    if (stage.antiYankTimer) {
+      window.clearTimeout(stage.antiYankTimer);
+      stage.antiYankTimer = 0;
+    }
+    commit(merged);
+  };
+
+  /** Dispatch Phase 2 (starts[1..N] + continuing search) with exact measured answers for `activeExploration`. */
+  const submitPhase2 = (
+    activeExploration: Exploration,
+    activeAnswers: PageAnswers,
+    activeRows: Map<string, CardRows>,
+    incumbentBranches: BranchGraph,
+    incumbentScene: Scene,
+    incumbentStartName: string,
+    incumbentScore: number,
+    incumbentBaseScore: number,
+    forceEmitInitial: boolean,
+    skipInitialStarts = false,
+    phaseInitialStartIndex = 0
+  ): void => {
+    if (stage.workerJobId !== jobId) return;
+    worker.submit(
+      {
+        jobId,
+        forceEmitInitial,
+        skipInitialStarts,
+        initialStartIndex: phaseInitialStartIndex,
+        exploration: serializeExploration(activeExploration),
+        answers: activeAnswers,
+        rows: activeRows,
+        sceneTuning,
+        costs,
+        returnCost: tuning.returnCost,
+        orderSweeps: tuning.orderSweeps,
+        orderStarts: tuning.orderStarts,
+        orderSeed: tuning.orderSeed,
+        previousTops: previousTopsForJob,
+        incumbent: {
+          order: incumbentBranches.order,
+          scene: incumbentScene,
+          startName: incumbentStartName,
+          score: incumbentScore,
+          baseScore: incumbentBaseScore
+        },
+        search: {
+          from,
+          to: needWorkerSearch ? to : from - 1,
+          patience: Math.floor(tuning.searchPatience),
+          leastGain: leastGainOf(tuning),
+          alignmentEnabled: needWorkerSearch && alignmentEnabled
+        },
+        emitEveryAdoption: oracleAdoptMode
+      },
+      update => applyWorkerUpdate(update, activeExploration, activeAnswers, activeRows)
+    );
+    if (document.visibilityState === "hidden" || !controller.isShown() || state.inspection?.presentation === "reading") {
+      worker.pause(jobId);
+    }
+  };
+
+  if (needUncachedShape) {
+    // Reuse `explored` directly when unpinned with no subject/reading (the common folder-browsing case), avoiding a
+    // redundant `exploreBranches` call on the main thread!
+    const isPureDirectoryScope = !controller.subject && !controller.pins.entries.length && !controller.readingFiles.size && !path;
+    const own = isPureDirectoryScope
+      ? explored
+      : exploreBranches(null, controller.graph, EMPTY_PIN_SET, node => fileAllowedByFilters(node.archetype, state.filters), {
+          symbolOrder: tuning.symbolOrder,
+          ranking: { pull: tuning.rankingPull, tie: tuning.rankingTie },
+          membraneDepth: tuning.membraneDepth,
+          openDirectories: controller.openDirectories,
+          directoryFlow: true
+        });
+    worker.submit(
+      {
+        jobId,
+        stopAfterShape: true,
+        shapeJob: {
+          ownExploration: serializeExploration(own),
+          orderStarts: tuning.orderStarts,
+          orderSeed: tuning.orderSeed,
+          orderSweeps: tuning.orderSweeps,
+          sceneTuning,
+          costs
+        },
+        exploration: serializeExploration(explored),
+        answers,
+        rows: measuredRows,
+        sceneTuning,
+        costs,
+        returnCost: tuning.returnCost,
+        orderSweeps: tuning.orderSweeps,
+        orderStarts: tuning.orderStarts,
+        orderSeed: tuning.orderSeed,
+        previousTops: previousTopsForJob,
+        incumbent: {
+          order: branches.order,
+          scene,
+          startName: startName(chosen.start),
+          score: chosen.score,
+          baseScore
+        },
+        search: { from, to: needWorkerSearch ? to : from - 1, patience: Math.floor(tuning.searchPatience), leastGain: leastGainOf(tuning), alignmentEnabled: needWorkerSearch && alignmentEnabled },
+        emitEveryAdoption: oracleAdoptMode
+      },
+      update => {
+        if (stage.workerJobId !== jobId || !update.shapeResult) return;
+        const found = update.shapeResult;
+        if (shapeKey) stage.flowShapes.set(shapeKey, found);
+        shape = found.shape;
+        search.shape = shape;
+        root.dataset.flowShape = JSON.stringify(shapeRecord(found.shape));
+        root.dataset.flowShapes = JSON.stringify(found.priced.map(({ shape: s, price }) => ({ ...shapeRecord(s), price: Math.round(price) })));
+        if (update.shapeMs !== undefined) root.dataset.flowShapeMs = String(Math.round(update.shapeMs));
+        const beforeCols = JSON.stringify(exploration.order.columns);
+        const arranged = arrangeExploration(explored, found.shape);
+        const changed = JSON.stringify(arranged.order.columns) !== beforeCols;
+        if (changed) {
+          // Shape changed column layout: measure start 0 silently so answers/rows match exact new column widths (0 px drift).
+          const fresh = measureShapeSilently(arranged);
+          submitPhase2(arranged, fresh.answers, fresh.rows, fresh.branches, fresh.scene, fresh.startLabel, fresh.score, fresh.baseScore, true, false, 0);
+        } else {
+          submitPhase2(arranged, answers, measuredRows, branches, scene, startName(chosen.start), chosen.score, baseScore, false, false, initialStartIndex);
+        }
+      }
+    );
+    if (document.visibilityState === "hidden" || !controller.isShown() || state.inspection?.presentation === "reading") {
+      worker.pause(jobId);
+    }
+  } else {
+    submitPhase2(exploration, answers, measuredRows, branches, scene, startName(chosen.start), chosen.score, baseScore, false, synchronousStarts, initialStartIndex);
+  }
+
   return true;
 }
 
@@ -671,6 +1355,7 @@ export function refreshReadingGeometry(controller: LocalViewController, stage: B
   const search = stage.search;
   const previous = stage.pose;
   if (!search || !previous) { change(); return; }
+  if (stage.workerActive) cancelWorkerJob(stage);
   pauseSearch(search);
   const scale = controller.mapTransform.k || 1;
   const rows = rowOffsets(stage, scale);
@@ -761,9 +1446,9 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   const joined = disclosure?.hidden.joined;
   const foldConnectedOnHandle = !open && !!asked;
   const toggle = (): void => {
-    if (open) controller.options.onCloseDirectory(directory);
+    if (open) controller.requestDirectoryToggle(directory, () => controller.options.onCloseDirectory(directory));
     else if (foldConnectedOnHandle) controller.options.onToggleOpenConnected(directory);
-    else controller.options.onOpenDirectory(directory);
+    else controller.requestDirectoryToggle(directory, () => controller.options.onOpenDirectory(directory));
   };
   const handle = document.createElement("button");
   handle.type = "button";
@@ -1106,6 +1791,8 @@ function answersMeasurer(kept: KeptAnswers, plan: ScenePlan, branches: BranchGra
  * no picture was shown, else moved to from the pose the page shows.
  */
 function showScene(controller: LocalViewController, stage: BranchStage, scene: Scene, sceneTuning: SceneTuning, moveMs: number, leavingCards: HTMLElement[], enteringCards: HTMLElement[], oldRows: Map<string, Map<string, number>> | null, reading: Pick<Move, "heights" | "anchor" | "held"> = {}, footFlows: ReadonlySet<HTMLElement | null> = new Set()): void {
+  // Always clean up any active move before installing a new one so leaving DOM nodes are never leaked.
+  if (stage.move) endMove(stage, false);
   const { root } = stage;
   const previous = stage.pose;
   const pose = scenePose(scene);
@@ -1398,6 +2085,7 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
       const hovered = controller.localMapState.getState().hoveredSymbol;
       if (hovered) controller.highlightSymbolConnections(hovered.nodeId, hovered.symbol);
       stage.search?.resume();
+      flushPendingWorkerUpdate(stage);
     }
   };
   move.frame = requestAnimationFrame(step);
@@ -1443,7 +2131,8 @@ function endMove(stage: BranchStage, finished: boolean): void {
  * element that enters or leaves cannot be held.
  */
 function elementHeld(controller: LocalViewController, stage: BranchStage, from: Pose, to: Pose): HTMLElement | null {
-  for (const id of [controller.lastInteracted, controller.options.state.selectedNode?.id]) {
+  const newestPin = controller.pins.entries.at(-1)?.nodeId ?? null;
+  for (const id of [controller.lastInteracted, controller.options.state.selectedNode?.id, newestPin]) {
     if (!id) continue;
     const membrane = `directory\0${id}`;
     if (!(from.items.has(id) || from.boxes.has(membrane)) || !(to.items.has(id) || to.boxes.has(membrane))) continue;
@@ -1479,12 +2168,12 @@ function elementHeld(controller: LocalViewController, stage: BranchStage, from: 
  */
 function scheduleSearch(controller: LocalViewController, stage: BranchStage): void {
   const search = stage.search;
-  if (!search || !nextTrialKind(search.state, search.alignmentIndex < search.alignments.length, search.preferAlignment, cyclePending(search)) || stage.move || search.handle) return;
+  if (!search || stage.workerActive || !nextTrialKind(search.state, search.alignmentIndex < search.alignments.length, search.preferAlignment, cyclePending(search)) || stage.move || search.handle) return;
   if (!searchAllowed(controller)) return;
   const run = (): void => {
     search.handle = 0;
-    // A step whose moment comes after the map was hidden does nothing; the controller's resume schedules the next.
-    if (stage.search !== search || !searchAllowed(controller)) return;
+    // A step whose moment comes after the map was hidden or a worker job started does nothing.
+    if (stage.search !== search || stage.workerActive || !searchAllowed(controller)) return;
     searchStep(controller, stage, search);
     scheduleSearch(controller, stage);
   };
@@ -1862,7 +2551,10 @@ function writeSearch(stage: BranchStage): void {
   const search = stage.search;
   if (!search) return;
   const { state } = search;
-  stage.root.dataset.searchStatus = search.alignmentIndex < search.alignments.length || cyclePending(search) ? "running" : state.status;
+  const running = search.alignmentIndex < search.alignments.length || cyclePending(search) || state.status === "running";
+  stage.root.dataset.searchStatus = running ? "running" : state.status;
+  stage.root.dataset.layoutSettled = running ? "false" : "true";
+  if (!running && stage.workerRefining) setRefining(stage, false);
   stage.root.dataset.searchCycleTried = String(search.cycleTried);
   stage.root.dataset.searchCycleAdopted = String(search.cycleAdopted);
   stage.root.dataset.searchEndpoints = search.everyEndpoint ? "every" : "drawn";
@@ -2126,9 +2818,14 @@ function orderRows(cards: readonly HTMLElement[], rows: ReadonlyMap<string, read
  * comes from (2026-11-15): a returning reference whose rows the disclosure
  * hides draws no lace, and is told by the card's "+N symbols" until shown.
  */
-function dressCards(controller: LocalViewController, cards: readonly HTMLElement[], exploration: Exploration): void {
-  const presentRow = rowPresentation(controller, exploration);
+function dressCards(
+  controller: LocalViewController,
+  cards: readonly HTMLElement[],
+  exploration: Exploration,
+  presentRow: (id: string, symbol?: string) => RowPresentationState = rowPresentation(controller, exploration)
+): void {
   // Every card's rows are disclosed or hidden before any card counts its returns, since a return has a row on two cards.
+  const nodeById = new Map(exploration.subgraph.nodes.map(node => [node.id, node]));
   const countsByCard = new Map<HTMLElement, { hiddenConnected: number; hiddenUnconnected: number; expandedConnected: number; expandedUnconnected: number }>();
   for (const card of cards) {
     // A closed directory's box has no rows and no notes.
@@ -2141,14 +2838,17 @@ function dressCards(controller: LocalViewController, cards: readonly HTMLElement
       row.classList.toggle("branch-symbol-muted", state.muted);
       row.classList.toggle("branch-symbol-unconnected", state.dimmedUnconnected);
       row.classList.toggle("branch-symbol-expanded-unconnected", state.expandedUnconnected);
-      // The Internals row stands for the file's private contents, not for a symbol: it is not counted on the reveal.
-      if (!row.classList.contains("internals-row")) {
-        if (state.hiddenConnected) counts.hiddenConnected++;
-        if (state.hiddenUnconnected) counts.hiddenUnconnected++;
-        if (state.expandedConnected) counts.expandedConnected++;
-        if (state.expandedUnconnected) counts.expandedUnconnected++;
-      }
     });
+    // Count hidden and expanded public symbols directly from canonical node data so collapsed cards need not mount
+    // hidden `.symbol-row` DOM subtrees (excluding Internals, which is private implementation, not a public symbol).
+    const node = nodeById.get(id);
+    for (const symbol of node?.publicSymbols ?? []) {
+      const state = presentRow(id, symbol);
+      if (state.hiddenConnected) counts.hiddenConnected++;
+      if (state.hiddenUnconnected) counts.hiddenUnconnected++;
+      if (state.expandedConnected) counts.expandedConnected++;
+      if (state.expandedUnconnected) counts.expandedUnconnected++;
+    }
     countsByCard.set(card, counts);
   }
   for (const card of cards) {

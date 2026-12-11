@@ -51,6 +51,10 @@ interface ReadingCard {
   node: ExplorerNodePayload;
   purpose: ReadingBlock | null;
   symbols: Map<string, ReadingBlock>;
+  /** Whether the underlying file has any symbols in canonical docs (even when compact cards omit hidden rows). */
+  hasSymbolDocs: boolean;
+  /** Whether any symbol in canonical docs carries Summary prose (so card More → Show descriptions still works on compact cards). */
+  hasSymbolProse: boolean;
   /** The file's name and each symbol's name: tapping opens full prose in the reader. */
   names: Map<string | undefined, HTMLElement>;
 }
@@ -115,6 +119,15 @@ export class CardReading {
     this.cards.clear();
   }
 
+  /** Retain reading models for reused cards across incremental structural renders, pruning only removed or rebuilt cards. */
+  retain(reusedIds: ReadonlySet<string>): void {
+    this.connectionsMenu.close();
+    this.backReferences.clear();
+    for (const id of [...this.cards.keys()]) {
+      if (!reusedIds.has(id)) this.cards.delete(id);
+    }
+  }
+
   /** Open the full file or symbol documentation in the shared reading dialog. */
   private openReader(node: ExplorerNodePayload, symbol?: string): void {
     if (node.archetype === "related-doc") {
@@ -136,7 +149,7 @@ export class CardReading {
         this.openReader(model.node);
         return true;
       }
-      if (symbol === undefined ? !model.purpose && !model.symbols.size : !model.symbols.has(symbol)) return false;
+      if (symbol === undefined ? !model.purpose && !model.symbols.size && !model.hasSymbolDocs : !model.symbols.has(symbol)) return false;
       this.openReader(model.node, symbol);
       return true;
     }
@@ -159,7 +172,7 @@ export class CardReading {
       return { shown: this.held(nodeId, symbol) };
     }
     const describedSymbols = [...model.symbols.entries()].filter(([, block]) => block.hasProse).map(([name]) => name);
-    if (!model.purpose && describedSymbols.length === 0) return null;
+    if (!model.purpose && describedSymbols.length === 0 && !model.hasSymbolProse) return null;
     const shown = this.held(nodeId) && describedSymbols.every(name => this.held(nodeId, name));
     return { shown };
   }
@@ -178,7 +191,7 @@ export class CardReading {
       const names = new Map<string | undefined, HTMLElement>();
       const title = card.querySelector<HTMLElement>(".local-file-name");
       if (title) names.set(undefined, title);
-      const model: ReadingCard = { card, node, purpose, symbols: new Map(), names };
+      const model: ReadingCard = { card, node, purpose, symbols: new Map(), hasSymbolDocs: false, hasSymbolProse: false, names };
       this.cards.set(node.id, model);
       this.updateCard(model);
       return;
@@ -194,7 +207,11 @@ export class CardReading {
     }
     const symbols = new Map<string, ReadingBlock>();
     const names = new Map<string | undefined, HTMLElement>();
-    const model = { card, node, purpose, symbols, names };
+    const hasSymbolDocs = file.symbols.length > 0;
+    const hasSymbolProse = file.symbols.some(entry =>
+      (entry.sections.find(section => section.title === "Summary")?.body.join("\n").trim() ?? "").length > 0
+    );
+    const model: ReadingCard = { card, node, purpose, symbols, hasSymbolDocs, hasSymbolProse, names };
     this.cards.set(node.id, model);
 
     const title = card.querySelector<HTMLElement>(".local-file-name");

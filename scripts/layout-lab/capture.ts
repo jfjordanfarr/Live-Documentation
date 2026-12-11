@@ -18,7 +18,7 @@ import path from "node:path";
 import { LAYOUT_PRESETS, type LayoutPreset } from "../../packages/explorer/src/client/layout-presets";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { ExplorerFilters } from "../../packages/explorer/src/client/types";
-import { EVERY_CARD, localRetainUrl } from "../../tests/e2e/still-picture";
+import { EVERY_CARD, localMapSettled, localRetainUrl } from "../../tests/e2e/still-picture";
 import { TEXT_TOLERANCE, titleHeight, type TitleRoom } from "./card-model";
 import type { ReadingFlow } from "./reading-model";
 import { admitCompiledFunctions, ORIGIN, serveBundle, type ScopeRun } from "./scopes";
@@ -264,7 +264,8 @@ export async function captureScope(run: ScopeRun, preset: LayoutPreset = "relaxe
 export async function captureFromPage(page: Page, run: ScopeRun): Promise<Capture> {
   await page.waitForSelector("#map-container .branch-mode", { timeout: 30_000 });
   await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 15_000 });
-  await page.waitForTimeout(500);
+  // Wait for off-thread Phase 1 multi-start ordering and any arrival glide to settle before measuring card truth.
+  await localMapSettled(page, 30_000);
   await page.route("**/__pretext/**", async route => {
     const name = new URL(route.request().url()).pathname.replace(/^.*\/__pretext\//u, "");
     const body = name === PRETEXT_ENTRY ? `import * as pretext from "./layout.js"; import * as rich from "./rich-inline.js"; window.__pretext = {...pretext, ...rich};` : await fs.readFile(path.join(PRETEXT_DIST, name));

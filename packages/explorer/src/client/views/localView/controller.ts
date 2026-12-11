@@ -24,7 +24,7 @@ import {
   tryBuildNormalizedKeyFromAnchorKey
 } from "../symbolAnchors";
 import { easeInOutCubic } from "./branch-motion";
-import { createStage, dropStage, refreshReadingGeometry, refreshReadingPresentation, renderBranches, type BranchStage } from "./branch-renderer";
+import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, isRefiningFlow as stageIsRefiningFlow, pauseStageSearch, refreshReadingGeometry, refreshReadingPresentation, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
 import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
@@ -222,7 +222,7 @@ export class LocalViewController implements LocalViewApi {
     registerAnchor: (nodeId, role, key, element) => this.registerAnchor(nodeId, role, key, element),
     closeNode: nodeId => this.options.onCloseNode(nodeId),
     unpinNode: nodeId => this.options.onUnpinNode(nodeId),
-    openDirectory: directory => this.options.onOpenDirectory(directory),
+    openDirectory: directory => this.requestDirectoryToggle(directory, () => this.options.onOpenDirectory(directory)),
     toggleOpenConnected: directory => this.options.onToggleOpenConnected(directory),
     recenterNode: node => this.recenterNode(node),
     togglePinnedSymbol: (nodeId, symbol) => this.options.onPressPin(nodeId, symbol),
@@ -264,6 +264,8 @@ export class LocalViewController implements LocalViewApi {
    * of a file pinned from a cell or a card, or the label of a directory opened (camera-intent.ts).
    */
   private stepNewcomer: { card: string } | { directory: string } | null = null;
+  /** Preserves an active step newcomer across provisional start-0 → off-thread Worker shape/layout refinement. */
+  private workerRefiningStep: { card: string } | { directory: string } | null = null;
   /**
    * An arrival from the World Map that carries its question (Tuning's Way Down, a trial of 2026-11-22): what it brought,
    * framed with the cards its lines reach once the picture has settled, whatever Tuning's Step says ({@link arriveWithLines}).
@@ -509,9 +511,14 @@ export class LocalViewController implements LocalViewApi {
    * nothing.
    */
   private renderOwed = false;
-  /** The continuing search runs only while the page is visible; a tab brought back resumes it. */
+  /** The continuing search and off-thread worker run only while the page is visible; hiding pauses and returning resumes them. */
   private readonly handleVisibilityChange = (): void => {
-    if (document.visibilityState === "visible" && this.isShown()) this.stage?.search?.resume();
+    if (!this.stage) return;
+    if (document.visibilityState === "hidden") {
+      pauseStageSearch(this.stage);
+    } else if (this.isShown()) {
+      resumeStageSearch(this, this.stage);
+    }
   };
 
   /** The pointers pressed on the viewport, by id: one drags, two pinch. */
@@ -602,6 +609,7 @@ export class LocalViewController implements LocalViewApi {
       navigate: node => { void this.recenterNode(node); }
     }) : null;
     this.localMapState = createStateStore(createInitialState());
+    if (!this.viewport.hasAttribute("tabindex")) this.viewport.tabIndex = 0;
     this.container.classList.add("cluster-host", "local-map-host");
     this.edgeSigns = createEdgeSigns(this.viewport);
     // A sign's press brings the nearest card cut at its edge wholly into view, in the following camera's ease, which any
@@ -661,14 +669,23 @@ export class LocalViewController implements LocalViewApi {
 
   /**
    * The map shown again after another view: an owed render runs now; otherwise the picture stands as it was and its
-   * search, paused while the map was hidden, goes on from where it stopped.
+   * search/worker, paused while the map was hidden, goes on from where it stopped.
    */
   show(): void {
     if (this.renderOwed || !this.stage) {
       this.render();
       return;
     }
-    this.stage.search?.resume();
+    resumeStageSearch(this, this.stage);
+  }
+
+  /** Pause or resume background layout work when the 2D Local Map is hidden behind another view or brought back. */
+  setVisible(visible: boolean): void {
+    if (visible) {
+      this.show();
+      return;
+    }
+    pauseStageSearch(this.stage);
   }
 
   /**
@@ -780,9 +797,149 @@ export class LocalViewController implements LocalViewApi {
     }
     this.layerObserver?.disconnect();
     this.layerObserver = null;
+    this.clearBusyDirectory();
     this.disposeItemEvents();
     this.exitPortals.dispose();
     this.dropStage();
+  }
+
+  private pendingDirectoryToggleFrame = 0;
+  private pendingDirectoryToggleTimer = 0;
+  private busyDirectoryHandle: HTMLElement | null = null;
+
+  /**
+   * Run a folder open/close action with immediate non-blocking busy feedback:
+   * marks the clicked folder handle `aria-busy="true"` (CSS delays the chevron spinner
+   * by 100 ms so instant folders never flicker) and yields 1 animation frame ONLY when
+   * estimated work is non-trivial so the UI never freezes silently before first paint.
+   */
+  requestDirectoryToggle(directory: string, action: () => void): void {
+    this.clearBusyDirectory();
+    const sel = `.local-directory-closed[data-directory="${CSS.escape(directory)}"] .local-directory-handle, .local-directory-label[data-directory="${CSS.escape(directory)}"] .local-directory-handle`;
+    const handle = this.container.querySelector<HTMLElement>(sel);
+    const closedInfo = this.stage?.closed.get(directory);
+    const mountedCards = this.stage?.wrappers.size ?? 0;
+    const isFlow = this.getEffectiveLayout() === "flow";
+    const heavy = Boolean(
+      (closedInfo && closedInfo.files > 25)
+      || (isFlow && mountedCards + (closedInfo?.files ?? 0) > 30)
+    );
+    if (handle) {
+      handle.classList.add("is-busy");
+      handle.setAttribute("aria-busy", "true");
+      this.busyDirectoryHandle = handle;
+    }
+    if (!heavy) {
+      action();
+      this.clearBusyDirectory();
+      return;
+    }
+    // Yield one paint (rAF → macrotask) so the compositor commits `.is-busy` before heavy DOM work starts.
+    this.container.dataset.directoryBusy = "true";
+    this.pendingDirectoryToggleFrame = requestAnimationFrame(() => {
+      this.pendingDirectoryToggleFrame = 0;
+      this.pendingDirectoryToggleTimer = window.setTimeout(() => {
+        this.pendingDirectoryToggleTimer = 0;
+        action();
+        this.clearBusyDirectory();
+      }, 0);
+    });
+  }
+
+  private clearBusyDirectory(): void {
+    delete this.container.dataset.directoryBusy;
+    if (this.pendingDirectoryToggleFrame) {
+      cancelAnimationFrame(this.pendingDirectoryToggleFrame);
+      this.pendingDirectoryToggleFrame = 0;
+    }
+    if (this.pendingDirectoryToggleTimer) {
+      window.clearTimeout(this.pendingDirectoryToggleTimer);
+      this.pendingDirectoryToggleTimer = 0;
+    }
+    if (this.busyDirectoryHandle) {
+      this.busyDirectoryHandle.classList.remove("is-busy");
+      this.busyDirectoryHandle.removeAttribute("aria-busy");
+      this.busyDirectoryHandle = null;
+    }
+  }
+
+  /** Whether an off-thread Flow layout refinement job is currently running on the active stage. */
+  isRefiningFlow(): boolean {
+    return stageIsRefiningFlow(this.stage);
+  }
+
+  /** Stop any in-flight Flow layout refinement immediately while preserving the visible layout. */
+  cancelFlowRefinement(): void {
+    if (this.stage) stopFlowRefinement(this.stage);
+  }
+
+  /** Pan the 2D viewport by `(dx, dy)` screen pixels (keyboard / gamepad navigation). */
+  panBy(dx: number, dy: number): void {
+    if (!this.isShown() || (!dx && !dy)) return;
+    this.cancelInertia();
+    this.cancelArrival();
+    this.runtime.mapUserAdjusted = true;
+    this.mapTransform = { ...this.mapTransform, x: this.mapTransform.x + dx, y: this.mapTransform.y + dy };
+    this.updateMapTransform();
+    this.drawConnections();
+    this.syncFarZoomOverlay();
+  }
+
+  /** Zoom the 2D viewport by `factor` around the unobstructed frame center (keyboard / gamepad navigation). */
+  zoomByFactor(factor: number): void {
+    if (!this.isShown() || !(factor > 0) || factor === 1) return;
+    this.cancelInertia();
+    this.cancelArrival();
+    this.runtime.mapUserAdjusted = true;
+    const frame = this.frameRect();
+    const viewRect = this.viewport.getBoundingClientRect();
+    const cx = frame.left - viewRect.left + frame.width / 2;
+    const cy = frame.top - viewRect.top + frame.height / 2;
+    const { x, y, k } = this.mapTransform;
+    const floor = this.runtime.zoomFloor ?? 0.05;
+    const nextK = Math.max(floor, Math.min(CLOSEST_SCALE, k * factor));
+    if (nextK === k) return;
+    const ratio = nextK / k;
+    this.mapTransform = { x: cx - (cx - x) * ratio, y: cy - (cy - y) * ratio, k: nextK };
+    this.updateMapTransform();
+    this.drawConnections();
+    this.syncFarZoomOverlay();
+  }
+
+  /**
+   * Gently nudge the active subject, newest pin, or opened folder back inside the unobstructed frame
+   * after an async Worker refinement shifts cards, yielding immediately if the user moved the camera manually.
+   */
+  keepTargetInFrame(id: string): void {
+    if (!this.isShown() || this.runtime.mapUserAdjusted || this.runtime.isDragging || this.runtime.mapAnimationTarget) return;
+    const target = this.stage?.wrappers.get(id)
+      ?? this.stage?.labels.get(id)
+      ?? this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(id)}"]`);
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    if (!rect.width && !rect.height) return;
+    const frame = this.frameRect();
+    const pad = 16;
+    const innerLeft = frame.left + pad, innerRight = frame.left + frame.width - pad;
+    const innerTop = frame.top + pad, innerBottom = frame.top + frame.height - pad;
+    let dx = 0, dy = 0;
+    if (rect.right < innerLeft || rect.left > innerRight) {
+      dx = (frame.left + frame.width / 2) - (rect.left + rect.width / 2);
+    } else if (rect.left < frame.left) {
+      dx = innerLeft - rect.left;
+    } else if (rect.right > frame.left + frame.width && rect.width <= frame.width - pad * 2) {
+      dx = innerRight - rect.right;
+    }
+    if (rect.bottom < innerTop || rect.top > innerBottom) {
+      dy = (frame.top + frame.height / 2) - (rect.top + rect.height / 2);
+    } else if (rect.top < frame.top) {
+      dy = innerTop - rect.top;
+    } else if (rect.bottom > frame.top + frame.height && rect.height <= frame.height - pad * 2) {
+      dy = innerBottom - rect.bottom;
+    }
+    if (Math.hypot(dx, dy) < 8) return;
+    const next: MapTransform = { ...this.mapTransform, x: this.mapTransform.x + dx, y: this.mapTransform.y + dy };
+    animateMapTransformFn(this.runtime, next, () => this.updateMapTransform(), !prefersReducedMotion());
   }
 
   /** Lets the branch picture's stage go, ending any move it runs; its elements are the container's to clear. */
@@ -825,6 +982,7 @@ export class LocalViewController implements LocalViewApi {
       this.layerTop = layerTop;
       this.updateMapTransform();
       this.drawConnections();
+      if (this.stage) this.stage.preserveRestoredCamera = true;
       this.restoreExplorationCamera = false;
       this.explorationCamera = null;
     } else if (id && changedSubject && !path && this.stage?.move) {
@@ -847,7 +1005,6 @@ export class LocalViewController implements LocalViewApi {
   private drawScene(): void {
     const { state } = this.options, graphData = this.graph;
     const tuning = state.tuning.localMap;
-    this.reading?.reset();
     const frame = this.frameRect();
     this.configureReadingFrame(frame);
     this.container.style.setProperty("--local-column-gap", `${tuning.columnGap}px`);
@@ -865,6 +1022,7 @@ export class LocalViewController implements LocalViewApi {
     const keepStage = this.stage?.root.parentElement === this.container
       && this.stage.root.classList.contains("path-mode") === !!path;
     if (!keepStage) {
+      this.reading?.reset();
       this.dropStage();
       this.previousTops = null;
       this.container.innerHTML = "";
@@ -910,7 +1068,7 @@ export class LocalViewController implements LocalViewApi {
     this.contentRoot = root;
     this.container.style.setProperty("--slot-lines", String(Math.max(1, Math.round(this.options.state.tuning.localMap.slotLines))));
     this.reading?.updatePresentation();
-    const stage = this.stage ?? (this.stage = createStage(root));
+    const stage = this.stage ?? (this.stage = createStage(root, refining => this.options.onRefiningChange?.(refining)));
     // Every full render applies the effective reading direction synchronously before branches and fit measure the page;
     // Mirror Turn animations run only on in-place applyReads() calls when the scene itself stays put.
     const layer = this.container.parentElement;
@@ -1646,6 +1804,9 @@ export class LocalViewController implements LocalViewApi {
     const step = this.stepNewcomer, settle = this.directoryArrivalPending;
     this.stepNewcomer = null;
     this.directoryArrivalPending = false;
+    if (step && this.stage?.workerRefining) {
+      this.workerRefiningStep = step;
+    }
     // What the last step opened, measured again once the picture has settled, since the layout may have moved it.
     const cut = step ?? this.cutStep?.step;
     let opened = cut ? this.stepProduced(cut) : null;
@@ -2330,8 +2491,8 @@ export class LocalViewController implements LocalViewApi {
     this.runtime.contentRoot = value;
   }
 
-  /** Registers a DOM element as a connection anchor for a given node/column/direction slot. */
-  registerAnchor(nodeId: string, columnRole: ColumnRole, key: string, element: HTMLElement): void {
+  /** Registers a DOM element (or explicit null for an omitted hidden symbol) as a connection anchor. */
+  registerAnchor(nodeId: string, columnRole: ColumnRole, key: string, element: HTMLElement | null): void {
     storeAnchor(this.runtime.anchorRegistry, nodeId, columnRole, key, element, keyValue =>
       this.tryBuildNormalizedKey(keyValue)
     );
@@ -3202,13 +3363,91 @@ export class LocalViewController implements LocalViewApi {
     };
     const keyDown = (event: KeyboardEvent): void => {
       const target = htmlTarget(event.target);
-      if (!target?.closest(entitySelector)) return;
-      if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
-      event.preventDefault();
-      event.stopPropagation();
-      cancel();
-      const rect = target.getBoundingClientRect();
-      context(target, { x: rect.left + rect.width / 2, y: rect.bottom });
+      if (target && (target.matches("input, textarea, select") || target.isContentEditable || target.closest('[role="menu"], [role="dialog"]'))) return;
+      if (target?.closest(entitySelector) && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
+        event.preventDefault();
+        event.stopPropagation();
+        cancel();
+        const rect = target.getBoundingClientRect();
+        context(target, { x: rect.left + rect.width / 2, y: rect.bottom });
+        return;
+      }
+      // Canvas-scoped keyboard pan/zoom/fit/path-step (WCAG 2.1.1 / 2.1.4 safe: active only inside #view-map focus).
+      if (!this.isShown() || event.ctrlKey || event.metaKey) return;
+      const panStep = event.shiftKey ? 240 : 120;
+      if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        if (this.getActivePath()) {
+          event.preventDefault();
+          this.options.onStepPath?.(event.key === "ArrowLeft" ? -1 : 1);
+        }
+        return;
+      }
+      if (event.altKey) return;
+      // Only hijack bare WASD/F/[ ] when focus is on the viewport or a non-button card surface.
+      const onInteractiveControl = Boolean(target?.closest("button, a, [role='button'], [role='menuitem']"));
+      switch (event.key) {
+        case "ArrowLeft":
+          event.preventDefault();
+          this.panBy(panStep, 0);
+          return;
+        case "ArrowRight":
+          event.preventDefault();
+          this.panBy(-panStep, 0);
+          return;
+        case "ArrowUp":
+          event.preventDefault();
+          this.panBy(0, panStep);
+          return;
+        case "ArrowDown":
+          event.preventDefault();
+          this.panBy(0, -panStep);
+          return;
+        case "+":
+        case "=":
+          event.preventDefault();
+          this.zoomByFactor(1.2);
+          return;
+        case "-":
+        case "_":
+          event.preventDefault();
+          this.zoomByFactor(1 / 1.2);
+          return;
+        case "[":
+          if (this.getActivePath()) {
+            event.preventDefault();
+            this.options.onStepPath?.(-1);
+          }
+          return;
+        case "]":
+          if (this.getActivePath()) {
+            event.preventDefault();
+            this.options.onStepPath?.(1);
+          }
+          return;
+        case "f":
+        case "F":
+          if (!onInteractiveControl) {
+            event.preventDefault();
+            this.fitWhole();
+          }
+          return;
+        case "a":
+        case "A":
+          if (!onInteractiveControl) { event.preventDefault(); this.panBy(panStep, 0); }
+          return;
+        case "d":
+        case "D":
+          if (!onInteractiveControl) { event.preventDefault(); this.panBy(-panStep, 0); }
+          return;
+        case "w":
+        case "W":
+          if (!onInteractiveControl) { event.preventDefault(); this.panBy(0, panStep); }
+          return;
+        case "s":
+        case "S":
+          if (!onInteractiveControl) { event.preventDefault(); this.panBy(0, -panStep); }
+          return;
+      }
     };
     const escape = (event: KeyboardEvent): void => { if (event.key === "Escape") cancel(); };
     const focusIn = (event: FocusEvent): void => {
@@ -3399,11 +3638,25 @@ export class LocalViewController implements LocalViewApi {
     return (this.bareNameCountsCache.get(name.toLowerCase()) ?? 0) > 1;
   }
 
+  /** Re-arm a step newcomer captured before an off-thread Worker layout refinement settles. */
+  rearmWorkerRefiningStep(): boolean {
+    if (!this.workerRefiningStep) return false;
+    this.stepNewcomer = this.workerRefiningStep;
+    return true;
+  }
+
+  /** Clear any saved step newcomer once off-thread Worker refinement settles or is cancelled. */
+  clearWorkerRefiningStep(): void {
+    this.workerRefiningStep = null;
+  }
+
   /** A movement, rather than a tap on readable prose, takes ownership of the camera. */
   private beginCameraGesture(): void {
     this.endArrivalByHand();
+    if (this.stage) this.stage.preserveRestoredCamera = false;
     if (this.portalSource === "none") this.exitPortals.clear();
     this.stepNewcomer = null;
+    this.workerRefiningStep = null;
     this.fitWholePending = false;
     this.directoryArrivalPending = false;
     this.focusRequest = null;

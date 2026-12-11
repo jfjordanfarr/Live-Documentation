@@ -49,6 +49,10 @@ export interface LocalViewOptions {
   onBackwardConnections?: (count: number) => void;
   /** How many distinct inter-file pair connections exist among shown file cards while 2D Structure (grid) suppresses Flow lines (2026-11-24). */
   onUnshownConnections?: (count: number) => void;
+  /** Whether the off-thread Flow layout worker is currently refining the active 2D picture. */
+  onRefiningChange?: (refining: boolean) => void;
+  /** Step along an active FROM/TO path from keyboard or gamepad input (`-1` = previous hop, `1` = next hop). */
+  onStepPath?: (delta: -1 | 1) => void;
   /** Whether the camera stands at its farthest or its closest zoom, said when either changes, for the Zoom buttons. */
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
   /** Whether the camera follows the pins (Tuning's Framing, Follows Pins), said when it changes, for Fit's pressed state. */
@@ -103,6 +107,8 @@ export interface LocalViewApi {
   isShown(): boolean;
   /** The map shown again: an owed render runs; else the picture stands and its search resumes. */
   show(): void;
+  /** Pause or resume background layout work when the 2D Local Map leaves or returns to the screen. */
+  setVisible(visible: boolean): void;
   capturePinChange(nodeId: string, symbol: string, nextSubjectId: string | null, closeExpansion?: boolean): LocalExplorationFrame;
   captureDirectoryChange(directory: string): LocalExplorationFrame;
   captureReadingChange(nodeId: string, symbol?: string, control?: ReadingControl): LocalExplorationFrame;
@@ -152,7 +158,19 @@ export interface LocalViewApi {
 
   /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
   setEffectiveLayout(layout: DirectoryLayout | null): void;
-  
+
+  /** Whether off-thread Flow layout refinement is currently active. */
+  isRefiningFlow(): boolean;
+
+  /** Stop further off-thread Flow refinement while keeping the currently displayed layout. */
+  cancelFlowRefinement(): void;
+
+  /** Smoothly pan the 2D camera by screen-pixel deltas (used by canvas keyboard and Gamepad controls). */
+  panBy(dx: number, dy: number): void;
+
+  /** Smoothly zoom the 2D camera by a relative scale multiplier centered on the unobstructed viewport. */
+  zoomByFactor(factor: number): void;
+
   /** Cleanup method to unsubscribe from state store. */
   dispose(): void;
 }

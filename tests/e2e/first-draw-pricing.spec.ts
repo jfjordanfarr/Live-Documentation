@@ -123,11 +123,12 @@ for (const picture of PICTURES) {
     expect(record, "the page laid its starts out both ways").not.toBeNull();
     test.info().annotations.push({ type: "compared", description: JSON.stringify({ ...record, differences: record!.differences.length }) });
     expect(record!.renders, "every press drew the picture anew").toBeGreaterThanOrEqual(4);
-    expect(record!.starts, "more starts than renders: the ranking's order and the seeds").toBeGreaterThan(record!.renders);
     expect(record!.cards).toBeGreaterThan(0);
     if (picture.wires === false) {
+      expect(record!.starts, "zero-wire Structure runs one deterministic start per render").toBe(record!.renders);
       expect(record!.wires, "2D Structure draws zero permanent wires even when a file is pinned").toBe(0);
     } else {
+      expect(record!.starts, "more starts than renders: the ranking's order and the seeds").toBeGreaterThan(record!.renders);
       expect(record!.wires, "wires, and so the pins at their ends, were compared").toBeGreaterThan(0);
     }
     expect(record!.differences, "the two pricings of a start are one picture").toEqual([]);

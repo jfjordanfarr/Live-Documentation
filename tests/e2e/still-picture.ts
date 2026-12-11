@@ -220,6 +220,7 @@ export async function localMapSettled(page: Page, timeout = 30_000): Promise<voi
     const root = map?.querySelector<HTMLElement>(".local-placed");
     if (!map || !(root || map.querySelector(".empty-hint"))) return false;
     return map.dataset.camera !== "moving"
+      && map.dataset.directoryBusy !== "true"
       && !map.classList.contains("local-look-fading")
       && (!root || (root.dataset.moving !== "true" && root.dataset.searchStatus !== "running"));
   }, undefined, { timeout });
