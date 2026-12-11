@@ -62,7 +62,7 @@ const quiet = { info: (): undefined => undefined, warn: (): undefined => undefin
 
 describe("the history's tree, every name standing and an excluded image, font or recording empty, against the whole tree", () => {
   for (const workspace of workspaces()) {
-    it(`gives the same docs over ${workspace} with each top-level folder excluded in turn`, async () => {
+    it.concurrent(`gives the same docs over ${workspace} with each top-level folder excluded in turn`, async () => {
       const source = path.join(repoRoot, "tests", "integration", workspace);
       const repository = fs.mkdtempSync(path.join(privateTemporary, "repo-"));
       fs.cpSync(source, repository, { recursive: true, verbatimSymlinks: true });
@@ -108,7 +108,7 @@ describe("the history's tree, every name standing and an excluded image, font or
     }, 600_000);
   }
 
-  it("wrote some file empty, so that the equality above held over the rule and not around it", () => {
+  it.sequential("wrote some file empty, so that the equality above held over the rule and not around it", () => {
     expect(emptiedInAll).toBeGreaterThan(0);
   });
 });

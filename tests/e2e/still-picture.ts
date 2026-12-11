@@ -1096,7 +1096,12 @@ export async function dragBy(page: Page, view: ViewReading, dx: number, dy: numb
   await page.waitForTimeout(160);
   await page.mouse.move(toX, toY);
   await page.mouse.up();
-  await page.waitForTimeout(700);
+  if (view === LOCAL_MAP) {
+    await localMapSettled(page);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  } else {
+    await page.waitForTimeout(700);
+  }
   return { dx: toX - spot.x, dy: toY - spot.y };
 }
 

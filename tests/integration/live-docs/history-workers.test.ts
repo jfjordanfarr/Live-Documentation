@@ -8,7 +8,7 @@
  * without that flag; the two caches must agree byte for byte, summaries and texts, but for the lens's key each summary
  * names, which keeps the two apart (the record of 2026-11-20, `Probes/history-rebuild-fast`).
  */
-import { fork, spawn, spawnSync } from "node:child_process";
+import { fork, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -41,14 +41,23 @@ afterAll(() => {
 const tempEnv = (folder: string): Record<string, string> => ({ TMPDIR: folder, TMP: folder, TEMP: folder });
 
 /** The history command over `workspace` with `jobs` workers, kept from change to change where `keep` says (`--keep-workers`); what it said. */
-function history(workspace: string, jobs: number, keep?: "keep workers"): string {
-  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", workspace, "--jobs", String(jobs), ...(keep ? ["--keep-workers"] : [])], {
-    encoding: "utf8",
+async function history(workspace: string, jobs: number, keep?: "keep workers"): Promise<string> {
+  const child = spawn(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", workspace, "--jobs", String(jobs), ...(keep ? ["--keep-workers"] : [])], {
+    stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, ...tempEnv(privateTemporary) }
   });
-  if (result.error) throw result.error;
-  expect(result.status, result.stderr).toBe(0);
-  return result.stderr + result.stdout;
+  let stdout = "";
+  let stderr = "";
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  child.stdout.on("data", (chunk: string) => { stdout += chunk; });
+  child.stderr.on("data", (chunk: string) => { stderr += chunk; });
+  const status = await new Promise<number | null>((resolve, reject) => {
+    child.on("error", reject);
+    child.on("close", resolve);
+  });
+  expect(status, stderr).toBe(0);
+  return stderr + stdout;
 }
 
 /** The lens keys of the workspace's cache folders, sorted. */
@@ -109,21 +118,23 @@ describe("a worker's summaries, change after change in one process", () => {
   // fresh folder, so each tree's git environment differs from the last's, and a worker that kept an earlier tree's
   // would ask the wrong index (the second review of 2026-11-20 found no other case holding that guard by itself).
   const LONG_NAME = { [`long/${"x".repeat(300)}.txt`]: "a name no disk here holds\n" };
-  it.each([
+  it.concurrent.each([
     ["the scripted repository", SCRIPT, "brought forward"],
     ["the repository with a file tracked and ignored", CHECKED_SCRIPT, "brought forward"],
     ["the repository of renames onto a dead file's path", COLLISION_SCRIPT, "brought forward"],
     ["the scripted repository with a name no disk here holds", SCRIPT.map((commit) => ({ ...commit, indexOnly: LONG_NAME })), "written anew"]
-  ])("are those of a fresh process for each change, byte for byte: %s", (name, script, trees) => {
+  ])("are those of a fresh process for each change, byte for byte: %s", async (name, script, trees) => {
     const together = fs.mkdtempSync(path.join(privateTemporary, "together-"));
     const apart = fs.mkdtempSync(path.join(privateTemporary, "apart-"));
     const commits = buildRepository(together, script);
     expect(buildRepository(apart, script), name).toEqual(commits);
-    const one = history(together, 1, "keep workers");
+    const [one] = await Promise.all([
+      history(together, 1, "keep workers"),
+      history(apart, commits.length)
+    ]);
     // One worker, its tree brought forward at every change after the first, or written anew at every one.
     expect(one.match(/\d+\/\d+ regenerated: /gu)).toHaveLength(commits.length);
     expect(one.match(/its tree written anew/gu)).toHaveLength(trees === "brought forward" ? 1 : commits.length);
-    history(apart, commits.length);
     const a = cacheOf(together);
     expectSameButTheLens({ lens: lensFolders(together)[0], files: a }, { lens: lensFolders(apart)[0], files: cacheOf(apart) });
     expect([...a.keys()].filter((file) => file.endsWith(".json.gz"))).toHaveLength(commits.length);
@@ -134,16 +145,16 @@ describe("a worker's summaries, change after change in one process", () => {
  * Since a ruling of 2026-11-20 the command gives every change a process of its own unless asked to keep its workers
  * (`--keep-workers`), which is not yet shown to make the summaries a fresh process makes and so keys a lens of its own.
  */
-describe("the history without workers kept and with them, over one repository", () => {
-  it("makes the same summaries byte for byte, each naming its own lens, in two cache folders", () => {
+describe.concurrent("the history without workers kept and with them, over one repository", () => {
+  it("makes the same summaries byte for byte, each naming its own lens, in two cache folders", async () => {
     const workspace = fs.mkdtempSync(path.join(privateTemporary, "both-"));
     const commits = buildRepository(workspace, SCRIPT);
-    const apart = history(workspace, 2);
+    const apart = await history(workspace, 2);
     // Each change a process of its own, said once, and no tree brought forward.
     expect(apart).toContain("each change is summarized by a process of its own, which writes the change's tree anew and is ended after it");
     expect(apart).not.toContain("its tree written anew");
     const [fresh] = lensFolders(workspace);
-    const kept = history(workspace, 1, "keep workers");
+    const kept = await history(workspace, 1, "keep workers");
     expect(kept).toContain("workers are kept from change to change (--keep-workers)");
     // A cache of its own: every change regenerated again, none read from the other lens's folder.
     expect(kept).toContain(`0 in the cache under lens ${lensFolders(workspace).find((lens) => lens !== fresh)}, ${commits.length} to regenerate`);
@@ -170,18 +181,18 @@ describe("the history without workers kept and with them, over one repository", 
 
   // The pool's own line that workers are kept is said only where it regenerates, so a run over a whole cache made with
   // workers kept wrote the history from those summaries without a word (the reviewer of 2026-11-20).
-  it("says so on its closing line whenever its summaries were made with workers kept, a run that regenerates nothing too", () => {
+  it("says so on its closing line whenever its summaries were made with workers kept, a run that regenerates nothing too", async () => {
     const workspace = fs.mkdtempSync(path.join(privateTemporary, "said-"));
     buildRepository(workspace, SCRIPT.slice(0, 2));
     const said = "Its summaries were made by workers kept from commit to commit (--keep-workers), not yet shown to be those a process of its own makes.";
-    const made = history(workspace, 1, "keep workers");
+    const made = await history(workspace, 1, "keep workers");
     expect(made).toContain(said);
-    const again = history(workspace, 1, "keep workers");
+    const again = await history(workspace, 1, "keep workers");
     expect(again).toContain("0 regenerated");
     expect(again).not.toContain("workers are kept from change to change");
     expect(again).toContain(said);
     // Without workers kept the closing line says nothing of them.
-    expect(history(workspace, 1)).not.toContain(said);
+    expect(await history(workspace, 1)).not.toContain(said);
   }, 300_000);
 });
 
@@ -448,7 +459,7 @@ describe("a file nested between a fresh process's limit and a warm one's", () =>
   // A worker that has summarized earlier changes has more stack to spare than a fresh process, since V8 has compiled
   // more: a table nested 1,000 deep is read warm and not fresh (the independent review of 2026-11-20 at `e1e27e33a`).
   // A file beyond the reading depth marks the worker, so that a fresh process decides the change.
-  it("gives the summary a fresh process makes of the change alone, byte for byte, whichever worker meets it", () => {
+  it("gives the summary a fresh process makes of the change alone, byte for byte, whichever worker meets it", async () => {
     // Forty tables nested just within the reading depth (a table's module adds five levels above its arrays) warm a
     // worker's parser, which V8 then compiles to smaller frames; the last change removes them, so that a fresh process
     // given it alone is not warmed by them within its own generation.
@@ -462,8 +473,10 @@ describe("a file nested between a fresh process's limit and a warm one's", () =>
     const apart = fs.mkdtempSync(path.join(privateTemporary, "deep-apart-"));
     const commits = buildRepository(together, script);
     expect(buildRepository(apart, script)).toEqual(commits);
-    const one = history(together, 1, "keep workers");
-    history(apart, commits.length);
+    const [one] = await Promise.all([
+      history(together, 1, "keep workers"),
+      history(apart, commits.length)
+    ]);
     const a = cacheOf(together);
     const b = cacheOf(apart);
     const last = `${commits[3]}.json.gz`;

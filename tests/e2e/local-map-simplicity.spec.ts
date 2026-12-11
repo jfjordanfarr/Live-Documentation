@@ -190,6 +190,8 @@ const runs: Array<ScopeRun & { adopts: boolean; rowLevelness?: number }> = [
 
 for (const run of runs) {
   test(`continuing geometry competition agrees with the headless command: ${run.scopeName}`, async ({ page }) => {
+    // Repository scopes load the full repo bundle twice plus capture and headless refinement (matching layout-lab.spec.ts).
+    if (run.bundle === "repository") test.setTimeout(60_000);
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     const config = { ...baselineConfig(), membraneSimplicity: 50 };

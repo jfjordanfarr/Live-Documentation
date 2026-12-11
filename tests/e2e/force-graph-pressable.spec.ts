@@ -69,12 +69,18 @@ async function bubbles(page: Page): Promise<Array<{ id: string; x: number; y: nu
   return found;
 }
 
-/** Whether the canvas shows the hand with the pointer at this point. */
+/** Whether the canvas shows the hand with the pointer at this point (returns as soon as pointer shows, or waits 250 ms before saying none). */
 async function handAt(page: Page, point: { x: number; y: number }): Promise<boolean> {
   await page.mouse.move(point.x + 3, point.y + 3);
   await page.mouse.move(point.x, point.y);
-  await page.waitForTimeout(250);
-  return page.evaluate(() => getComputedStyle(document.querySelector("#graph-svg canvas")!).cursor === "pointer");
+  const deadline = Date.now() + 250;
+  for (;;) {
+    const pointer = await page.evaluate(() => getComputedStyle(document.querySelector("#graph-svg canvas")!).cursor === "pointer");
+    if (pointer) return true;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return false;
+    await page.waitForTimeout(Math.min(35, remaining));
+  }
 }
 
 for (const [name, picture] of [["the owner's picture, tests opened", ownersPicture], ["types.ts at one hop", typesPicture]] as const) {
@@ -105,9 +111,27 @@ for (const [name, picture] of [["the owner's picture, tests opened", ownersPictu
         }
         await page.mouse.down();
         await page.mouse.up();
-        await page.waitForTimeout(400);
-        await atRest(page);
-        const after = { url: page.url(), drawn: (await renderedNodes(page)).map(node => node.id).sort().join("\n") };
+        // Once both the address and drawn nodes have changed, no need to wait out the full 3D physics cool-down
+        // on a picture we immediately navigate away from; otherwise wait for full rest before concluding.
+        let after: { url: string; drawn: string };
+        let calmSince: number | null = null;
+        const deadline = Date.now() + 120_000;
+        for (;;) {
+          await page.waitForTimeout(150);
+          after = { url: page.url(), drawn: (await renderedNodes(page)).map(node => node.id).sort().join("\n") };
+          if (after.url !== before.url && after.drawn !== before.drawn) break;
+          const calm = await page.evaluate(() => {
+            const map = document.getElementById("graph-svg");
+            return map?.getAttribute("aria-busy") === "false" && !map.dataset.building;
+          });
+          if (calm) {
+            calmSince ??= Date.now();
+            if (Date.now() - calmSince >= 500) break;
+          } else {
+            calmSince = null;
+          }
+          if (Date.now() >= deadline) break;
+        }
         changed = after.url !== before.url || after.drawn !== before.drawn;
         report.push(`${bubble.id}: hand; pressed, ${after.url !== before.url ? "the address changed" : "the address kept"}, ${after.drawn !== before.drawn ? "what is drawn changed" : "what is drawn kept"}`);
         expect.soft(after.url !== before.url || after.drawn !== before.drawn, `${bubble.id} shows the hand, so a press on it changes the picture`).toBe(true);

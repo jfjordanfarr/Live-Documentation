@@ -28,6 +28,7 @@ import { windowOf, type HistorySelection } from "@live-documentation/engine/live
 import { wordsStore, type WordsPart } from "@live-documentation/engine/live-docs/history/words";
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 
+import type { ExplorerAssets } from "./buildAssets";
 import { bundleRelatedDocs } from "./bundledMarkdownScanner";
 import type { StaticExplorerData } from "./staticExplorerData";
 
@@ -80,6 +81,12 @@ export interface BuildStaticExplorerOptions {
      */
     blankScannerHref?: string;
 
+    /**
+     * Pre-built Explorer client assets from {@link withExplorerAssets}, reused
+     * across batch sample builds so esbuild runs once instead of once per sample.
+     */
+    prebuiltAssets?: ExplorerAssets;
+
     /** Logger for progress output. */
     logger?: Pick<Console, "log" | "error">;
 }
@@ -119,6 +126,7 @@ export async function buildStaticExplorer(
         boardPath = workspaceRoot ? config.board : undefined,
         history,
         blankScannerHref,
+        prebuiltAssets,
         logger = console
     } = options;
 
@@ -220,15 +228,20 @@ export async function buildStaticExplorer(
     logger.log("Building HTML viewer...");
     const viewerFile = path.join(outputDir, "index.html");
     const assetsDir = path.join(outputDir, "static");
-    const withExplorerAssets = await withExplorerAssetsModule();
-    await withExplorerAssets(async (assets) => {
+    const writeViewerAssets = async (assets: ExplorerAssets): Promise<void> => {
         await fs.writeFile(viewerFile, assets.htmlTemplate, "utf-8");
         logger.log(`Wrote ${viewerFile}`);
 
         await fs.rm(assetsDir, { recursive: true, force: true });
         await copyDirectory(assets.outDir, assetsDir);
         logger.log(`Copied static assets to ${assetsDir}`);
-    });
+    };
+    if (prebuiltAssets) {
+        await writeViewerAssets(prebuiltAssets);
+    } else {
+        const withExplorerAssets = await withExplorerAssetsModule();
+        await withExplorerAssets(writeViewerAssets);
+    }
 
     // What this build wrote, and nothing else the output folder holds: other builds, as the samples under
     // dist/explorer/samples, made the count of the whole folder 708.7 MB beside a bundle of 16 (2026-11-12).

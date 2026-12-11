@@ -11,12 +11,13 @@
 
 import { spawnSync } from 'node:child_process';
 
-import { runNpmScript } from './steps.mjs';
+import { runNpmScript, runNpmScriptAsync, runParallelSteps } from './steps.mjs';
 
 const gitCommand = 'git';
 
-function runSafeCommitCheck() {
+async function runSafeCommitCheck() {
   const flags = parseFlags(process.argv.slice(2));
+  const started = performance.now();
 
   try {
     // Local and CI runs derive a fresh `<root>/scan.fpk` and lint it before tests
@@ -26,9 +27,11 @@ function runSafeCommitCheck() {
       flags.checkLiveDocs ? ['run', 'live-documentation', '--', '--check'] : ['run', 'live-documentation']
     );
     runNpmScript('Verify (lint + build + unit + integration)', ['run', 'verify']);
-    runNpmScript('SlopCop markdown audit', ['run', 'slopcop:markdown']);
-    runNpmScript('SlopCop asset audit', ['run', 'slopcop:assets']);
-    runNpmScript('SlopCop symbol audit', ['run', 'slopcop:symbols']);
+    await runParallelSteps([
+      () => runNpmScriptAsync('SlopCop markdown audit', ['run', 'slopcop:markdown']),
+      () => runNpmScriptAsync('SlopCop asset audit', ['run', 'slopcop:assets']),
+      () => runNpmScriptAsync('SlopCop symbol audit', ['run', 'slopcop:symbols'])
+    ]);
 
     if (flags.includeE2E) {
       runNpmScript('Playwright E2E tests, over the bundles built first', ['run', 'test:e2e']);
@@ -41,8 +44,9 @@ function runSafeCommitCheck() {
     process.exit(1);
   }
 
+  const elapsed = ((performance.now() - started) / 1000).toFixed(1);
   if (flags.skipGitStatus) {
-    console.log('\nSkipping git status summary (CI mode).');
+    console.log(`\nSkipping git status summary (CI mode). Completed in ${elapsed}s.`);
     console.log('Safe to commit? Tests and lint gates passed.');
     return;
   }
@@ -62,14 +66,14 @@ function runSafeCommitCheck() {
   console.log('\n=== git status -sb ===');
   if (output.length === 0) {
     console.log('Working tree clean.');
-    console.log('\nSafe to commit? YES — tests passed and the working tree is clean.');
+    console.log(`\nSafe to commit? YES — tests passed in ${elapsed}s and the working tree is clean.`);
   } else {
     console.log(output);
-    console.log('\nSafe to commit? Tests passed. Review the working tree above before committing.');
+    console.log(`\nSafe to commit? Tests passed in ${elapsed}s. Review the working tree above before committing.`);
   }
 }
 
-runSafeCommitCheck();
+void runSafeCommitCheck();
 
 function parseFlags(argv) {
   let skipGitStatus = coerceBoolean(process.env.npm_config_skip_git_status) ?? false;

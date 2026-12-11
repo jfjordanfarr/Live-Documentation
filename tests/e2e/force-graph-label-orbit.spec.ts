@@ -97,6 +97,9 @@ test("dragging starting on a .force-graph-label or .force-graph-focus orbits the
   await page.mouse.up();
   await page.waitForTimeout(250);
   expect(currentSnapshot(page).pinSet.entries, "returning over the label after dragging still suppresses click").toEqual(pinsBefore);
+  // Clear pointer hover off `label` so hover emphasis does not hide `focus` before step 3.
+  await page.mouse.move(10, 10);
+  await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-hovered-node", "true");
 
   // 3. Dragging starting directly on .force-graph-focus also orbits the 3D camera without pinning the subject.
   const poseBeforeFocusDrag = await cameraPose(page);

@@ -1,5 +1,11 @@
+import os from "node:os";
 import path from "node:path";
 import { defaultExclude, defineConfig } from "vitest/config";
+
+// Cap Vitest worker pools to physical core / I/O budgets so CPU- and disk-heavy
+// suites do not hyperthread-thrash or starve five-second unit deadlines.
+const unitWorkers = Math.min(10, Math.max(2, Math.floor(os.cpus().length / 2)));
+const integrationWorkers = Math.min(8, Math.max(2, Math.floor(os.cpus().length / 2.5)));
 
 const engineSrc = path.resolve(__dirname, "packages/engine/src");
 const explorerSrc = path.resolve(__dirname, "packages/explorer/src");
@@ -18,10 +24,11 @@ const serialUnitFiles = [
   // 200 names held to the reference CommonMark parser: 3.3 s alone, past five seconds under the same load. The
   // property is not trimmed and the bound not raised; the suite runs alone.
   "packages/engine/src/live-docs/document.fuzz.test.ts",
-  // The stored form's suites: going on from four cuts of a scan of 773 files took 4.3 s at a load of 39, and 6.0 s
-  // beside the fuzzer (2026-11-22); the fuzzer holds two 256 MiB buffers and a worker for 22 s. All cases remain.
-  "packages/stored-form/test/storedForm.test.ts",
-  "packages/stored-form/test/storedForm.fuzz.test.ts"
+  // The stored form's main suite has a five-second deadline; going on from four cuts of a scan of 773 files took 4.3 s
+  // at a load of 39 and 6.0 s beside the fuzzer (2026-11-22). The fuzzer itself (`storedForm.fuzz.test.ts`, 32 s, 180 s
+  // timeout) has no five-second deadline and stays in `unit` so it never runs beside `storedForm.test.ts` and never
+  // strands the other cores idle in `unit-serial`.
+  "packages/stored-form/test/storedForm.test.ts"
 ];
 
 const toPosix = (value: string): string => value.split(path.sep).join("/");
@@ -64,6 +71,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
+          maxWorkers: unitWorkers,
+          sequence: { groupOrder: 0 },
           include: [
             "packages/engine/src/**/*.test.ts",
             "packages/generator/src/**/*.test.ts",
@@ -81,7 +90,7 @@ export default defineConfig({
         test: {
           name: "unit-serial",
           include: serialUnitFiles,
-          // One worker, in a later group than every other project's files, so that nothing runs beside these
+          // One worker, in a later group than `unit` and before `integration`, so nothing runs beside these
           // suites: parallel runs exceeded their unchanged deadlines. The measurements are in this file's Live Doc.
           maxWorkers: 1,
           sequence: { groupOrder: 1 }
@@ -91,6 +100,11 @@ export default defineConfig({
         extends: true,
         test: {
           name: "integration",
+          // Runs in its own group after `unit` and `unit-serial` so heavy git/filesystem integration loops never
+          // starve unit suites' five-second deadlines, and caps worker/test concurrency to prevent I/O thrashing.
+          maxWorkers: integrationWorkers,
+          maxConcurrency: 4,
+          sequence: { groupOrder: 2 },
           // With the first, browserless level of the check that the engine runs in a page, which bundles the engine.
           include: ["tests/integration/live-docs/**/*.test.ts", "tests/page-scan/**/*.test.ts"],
           // Every suite here runs the generator over a fixture workspace or spawns

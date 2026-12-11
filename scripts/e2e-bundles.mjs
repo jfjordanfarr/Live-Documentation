@@ -6,10 +6,11 @@
 // differs from the Explorer's was built at another time. On 2026-11-19 a check rebuilt the Explorer and the estate
 // sample but not the history or Rosetta samples, and the history's cases then failed on a page hours old.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { runNpmScript, runStep } from "./steps.mjs";
+import { runNpmScript, runNpmScriptAsync, runParallelSteps, runStepAsync } from "./steps.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -135,13 +136,41 @@ function check() {
  */
 export const SCANNING_PAGE = path.join(repoRoot, "dist", "page-scan");
 
-/** Builds every bundle of the suite, one npm script after another, then the scanning page; stops at the first that fails. */
-function buildAll() {
+/**
+ * Builds every bundle of the suite after refreshing `<root>/scan.fpk`: runs the
+ * independent sample bundles and the page-scan harness concurrently (longest
+ * sample first so shorter builds finish behind it), then copies the identical
+ * blank scanner HTML written beside the main Explorer to `dist/scanner/` instead
+ * of bundling esbuild and all 9 tree-sitter WASM grammars a second time.
+ */
+async function buildAll() {
+  const started = performance.now();
   try {
     runNpmScript("Generate repository scan (.live-documentation/scan.fpk)", ["run", "live-documentation:generate"]);
-    for (const bundle of SUITE_BUNDLES) runNpmScript(`Bundle: ${bundle.script}`, ["run", bundle.script]);
-    runStep("Bundle: the scanning page", process.execPath, [path.join(repoRoot, "tests", "page-scan", "build-page.mjs"), "--out", SCANNING_PAGE]);
-    runNpmScript("Bundle: live-documentation:scanner", ["run", "live-documentation:scanner"]);
+
+    // Start the slowest bundle (`history-sample`) first so every smaller bundle finishes alongside it.
+    const ordered = [
+      ...SUITE_BUNDLES.filter(bundle => bundle.script === "live-documentation:visualize:history-sample"),
+      ...SUITE_BUNDLES.filter(bundle => bundle.script !== "live-documentation:visualize:history-sample")
+    ];
+    const concurrency = Math.max(2, Math.min(6, Math.floor(os.cpus().length / 2)));
+    await runParallelSteps([
+      ...ordered.map(bundle => () => runNpmScriptAsync(`Bundle: ${bundle.script}`, ["run", bundle.script])),
+      () => runStepAsync("Bundle: the scanning page", process.execPath, [path.join(repoRoot, "tests", "page-scan", "build-page.mjs"), "--out", SCANNING_PAGE])
+    ], concurrency);
+
+    // `live-documentation:visualize` emits `dist/explorer/live-documentation-scanner.html` via the exact same
+    // `buildScannerHtml` call as `live-documentation:scanner`, producing bit-for-bit identical bytes.
+    const builtScanner = path.join(SITE, "live-documentation-scanner.html");
+    const standaloneScanner = path.join(repoRoot, "dist", "scanner", "live-documentation-scanner.html");
+    if (fs.existsSync(builtScanner)) {
+      fs.mkdirSync(path.dirname(standaloneScanner), { recursive: true });
+      fs.copyFileSync(builtScanner, standaloneScanner);
+      console.log(`\n=== Bundle: standalone scanner (copied identical blank scanner to ${path.relative(repoRoot, standaloneScanner)}) ===`);
+    } else {
+      runNpmScript("Bundle: live-documentation:scanner", ["run", "live-documentation:scanner"]);
+    }
+    console.log(`\nAll E2E bundles built in ${((performance.now() - started) / 1000).toFixed(1)}s.`);
   } catch (error) {
     console.error(`\nThe suite's bundles could not be built: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
@@ -150,5 +179,5 @@ function buildAll() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   if (process.argv[2] === "--check") check();
-  else buildAll();
+  else await buildAll();
 }

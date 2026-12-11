@@ -311,14 +311,13 @@ test("wheel zoom stays anchored on the orbit pivot after manually panning away f
   await expect(page.locator(".force-graph-focus")).toHaveAttribute("data-node-id", framed.id);
   await page.waitForTimeout(600);
 
-  // Manually pan away from the framed directory, then let OrbitControls damping settle.
+  // Manually pan away from the framed directory, then wait until OrbitControls damping actually settles.
   const canvas = (await page.locator("#graph-svg canvas").boundingBox())!;
   const cx = canvas.x + canvas.width * 0.55, cy = canvas.y + canvas.height * 0.5;
   await page.mouse.move(cx, cy);
   await page.mouse.down({ button: "right" });
   await page.mouse.move(cx - 260, cy + 120, { steps: 10 });
   await page.mouse.up({ button: "right" });
-  await page.waitForTimeout(800);
 
   const cameraPose = () => page.evaluate(() => {
     type Vec = { x: number; y: number; z: number; clone(): Vec };
@@ -326,6 +325,13 @@ test("wheel zoom stays anchored on the orbit pivot after manually panning away f
     const dir = cam.getWorldDirection(cam.position.clone());
     return { pos: { x: cam.position.x, y: cam.position.y, z: cam.position.z }, dir: { x: dir.x, y: dir.y, z: dir.z } };
   });
+  await expect.poll(async () => {
+    const first = await cameraPose();
+    await page.waitForTimeout(120);
+    const second = await cameraPose();
+    return Math.hypot(second.pos.x - first.pos.x, second.pos.y - first.pos.y, second.pos.z - first.pos.z);
+  }, { timeout: 10_000, intervals: [50], message: "OrbitControls pan damping settles before wheel zoom" }).toBeLessThan(1e-4);
+
   const before = await cameraPose();
   await page.mouse.move(cx, cy);
   await page.mouse.wheel(0, 240);

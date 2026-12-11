@@ -326,8 +326,13 @@ async function localMapChainJourney(page: Page, run: Run, graph: ExplorerGraphPa
   };
 }
 
-for (const run of RUNS) {
-  test.describe(`still pictures of the ${run.bundle}, ${run.scopeName}`, () => {
+// Every test merges its row into the shared `reports/still-picture/scoreboard.json`, so keep this file's cases
+// sequential inside one worker even when the suite runs with `fullyParallel: true`.
+test.describe("still-picture scoreboard", () => {
+  test.describe.configure({ mode: "default" });
+
+  for (const run of RUNS) {
+    test.describe(`still pictures of the ${run.bundle}, ${run.scopeName}`, () => {
     test.use({ viewport: { width: 1600, height: 1000 } });
     // One test takes every measure of one view: a tour, six pans and a journey, so it needs more than the suite's half minute.
     test.describe.configure({ timeout: 180_000 });
@@ -480,4 +485,5 @@ for (const run of RUNS) {
       expect(drawn, "the Force Graph drew a canvas").not.toBeNull();
     });
   });
-}
+  }
+});

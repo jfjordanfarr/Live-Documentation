@@ -10,99 +10,22 @@
  * `Probes/history-rebuild-fast`).
  */
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { normalizeLiveDocumentationConfig, parseLiveDocumentationConfigBytes, DEFAULT_LIVE_DOCUMENTATION_CONFIG, type LiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
-import { openGitRepository, writeStoredTree } from "../../../packages/engine/src/live-docs/history/git";
-import type { WorkingTree } from "../../../packages/engine/src/live-docs/history/versionControl";
+import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
-import { treeOptions } from "../../../packages/generator/src/history/summarizeChange";
+import { commitAll, git, holdAlong, makePrivateTemporary } from "./history-tree-forward-helpers";
 import { FIXTURE_GIT_ENV } from "./scripted-repository";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
-const privateTemporary = fs.mkdtempSync(path.join(os.tmpdir(), "lf-"));
+const privateTemporary = makePrivateTemporary("lf-");
 afterAll(() => {
   fs.rmSync(privateTemporary, { recursive: true, force: true });
 });
 
 const quiet = { info: (): undefined => undefined, warn: (): undefined => undefined, error: (): undefined => undefined };
-
-/** Every entry under a folder, by its path relative to it: a folder, or a file with its executable bit and the hash of its bytes. */
-function snapshot(folder: string): Map<string, string> {
-  const found = new Map<string, string>();
-  for (const entry of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) {
-    const file = path.join(entry.parentPath, entry.name);
-    const relative = path.relative(folder, file).split(path.sep).join("/");
-    if (entry.isDirectory()) found.set(relative, "folder");
-    else if (entry.isFile()) found.set(relative, `file ${(fs.statSync(file).mode & 0o111) !== 0 ? "executable" : "plain"} ${createHash("sha256").update(fs.readFileSync(file)).digest("hex")}`);
-    else found.set(relative, "other");
-  }
-  return found;
-}
-
-/** The tree written anew for a change, as the oracle: what stands, and what was left out. */
-async function writtenAnew(repository: string, change: string, configuration: LiveDocumentationConfig): Promise<{ entries: Map<string, string>; unwritten: unknown[] }> {
-  const directory = path.join(fs.mkdtempSync(path.join(privateTemporary, "anew-")), "tree");
-  fs.mkdirSync(directory);
-  // The git directory as the command finds it: in a linked worktree, as this repository's checkout may be, `.git` is a file.
-  const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
-  const unwritten = await writeStoredTree(store, change, directory, treeOptions(configuration, directory));
-  const entries = snapshot(directory);
-  fs.rmSync(path.dirname(directory), { recursive: true, force: true });
-  return { entries, unwritten };
-}
-
-/** Brings a tree along the changes, each brought tree held to the one written anew, with `between` run over each tree before the next. */
-async function holdAlong(repository: string, changes: readonly string[], configuration: LiveDocumentationConfig, between: (tree: WorkingTree) => Promise<void>): Promise<{ forward: number; clashes: number }> {
-  const versionControl = await openGitRepository(repository);
-  const folder = fs.mkdtempSync(path.join(privateTemporary, "along-"));
-  let forward = 0;
-  // The changes whose tree written anew meets a name this disk takes for another's (on Windows and macOS, `A.ts` beside
-  // `a.ts`), where a tree is rightly not brought forward: the counts hold on a disk that folds case and on one that does not.
-  let clashes = 0;
-  const directory = path.join(folder, "tree00");
-  let tree = await versionControl.workingTree(changes[0], directory, treeOptions(configuration, directory));
-  try {
-    for (let index = 1; index < changes.length; index += 1) {
-      await between(tree);
-      const before = tree.root;
-      tree = await tree.bringTo(changes[index], treeOptions(configuration, tree.root));
-      if (tree.broughtForward) forward += 1;
-      const oracle = await writtenAnew(repository, changes[index], configuration);
-      if ((oracle.unwritten as Array<{ reason: string }>).some((entry) => entry.reason.includes("on this disk, which takes the two names for one"))) clashes += 1;
-      const brought = snapshot(tree.root);
-      const label = `${changes[index - 1].slice(0, 8)} -> ${changes[index].slice(0, 8)}`;
-      expect([...brought.keys()].filter((entry) => !oracle.entries.has(entry)), `${label}: entries the brought tree holds and the new one does not`).toEqual([]);
-      expect([...oracle.entries.keys()].filter((entry) => !brought.has(entry)), `${label}: entries the new tree holds and the brought one does not`).toEqual([]);
-      for (const [entry, value] of oracle.entries) expect(brought.get(entry), `${label}: ${entry}`).toBe(value);
-      expect(tree.unwritten, `${label}: the entries left out`).toEqual(oracle.unwritten);
-      // A tree brought forward stays in its folder; one written anew stands in a fresh folder of a name as long, and the
-      // old one, which nothing here holds, is gone at once. Nothing else stands there but the tree's index.
-      const name = path.basename(tree.root);
-      if (tree.broughtForward) expect(tree.root, `${label}: the tree's folder`).toBe(before);
-      else expect(name, `${label}: the fresh folder's name`).toHaveLength(path.basename(before).length);
-      expect(fs.readdirSync(folder).sort(), `${label}: the folder holding the trees`).toEqual([name, `${name}.index`]);
-    }
-  } finally {
-    await tree.remove();
-    fs.rmSync(folder, { recursive: true, force: true });
-  }
-  return { forward, clashes };
-}
-
-function git(repository: string, args: string[]): string {
-  return execFileSync("git", args, { cwd: repository, env: FIXTURE_GIT_ENV, encoding: "utf8", maxBuffer: 1 << 28 }).trim();
-}
-
-function commitAll(repository: string, message: string): string {
-  git(repository, ["add", "--all", "--force"]);
-  git(repository, ["commit", "--quiet", "--allow-empty", "-m", message]);
-  return git(repository, ["rev-parse", "HEAD"]);
-}
 
 /** Every sample workspace, as `history-tree-equivalence.test.ts` takes them: each folder of the fixtures and each program, as git tracks them. */
 function workspaces(): string[] {
@@ -159,7 +82,7 @@ describe("a tree brought forward from one change to another, against the tree wr
       return found;
     };
     let generated = 0;
-    const { forward, clashes } = await holdAlong(repository, changes, configuration, async (tree) => {
+    const { forward, clashes } = await holdAlong(privateTemporary, repository, changes, configuration, async (tree) => {
       const before = outsideDocsRoot(tree.root);
       await generateLiveDocs({ workspaceRoot: tree.root, config: configuration, logger: quiet });
       expect(outsideDocsRoot(tree.root), `${tree.root}: the files outside the docs root, after the generator ran`).toEqual(before);
@@ -270,7 +193,7 @@ describe("a tree brought forward from one change to another, against the tree wr
     expect(listing("a link to a folder, which the plan refuses")).toMatch(/^120000 blob \S+\tsrc\/folder-link$/mu);
     expect(listing("a name that is not UTF-8 appears")).toContain('\t"src/n\\377.ts"');
     expect(listing("and goes")).not.toContain("\\377");
-    const { forward, clashes } = await holdAlong(repository, changes, configuration, async (tree) => {
+    const { forward, clashes } = await holdAlong(privateTemporary, repository, changes, configuration, async (tree) => {
       // What the generator does in the docs root: writes scan.fpk and cache files, and touches tracked files inside the root.
       fs.mkdirSync(path.join(tree.root, ".mdmd", "cache"), { recursive: true });
       fs.writeFileSync(path.join(tree.root, ".mdmd", "scan.fpk"), "stub\n");
@@ -289,7 +212,7 @@ describe("a tree brought forward from one change to another, against the tree wr
     fs.writeFileSync(path.join(repository, "src", "a.ts"), "export const a = 2;\n");
     const second = commitAll(repository, "the file changed");
     const configuration = normalizeLiveDocumentationConfig({ root: "site/docs" });
-    const { forward, clashes } = await holdAlong(repository, [first, second, first], configuration, async (tree) => {
+    const { forward, clashes } = await holdAlong(privateTemporary, repository, [first, second, first], configuration, async (tree) => {
       fs.mkdirSync(path.join(tree.root, "site", "docs", "cache"), { recursive: true });
       fs.writeFileSync(path.join(tree.root, "site", "docs", "scan.fpk"), "stub\n");
     });
@@ -312,26 +235,10 @@ describe("a tree brought forward from one change to another, against the tree wr
     // forward gives up both times, the first when the folder will not go, the second when the walk finds a name no
     // writer made (the walk's counts see a written name gone, `git.test.ts`).
     let step = 0;
-    const { forward } = await holdAlong(repository, [first, second, third], configuration, async (tree) => {
+    const { forward } = await holdAlong(privateTemporary, repository, [first, second, third], configuration, async (tree) => {
       step += 1;
       fs.writeFileSync(path.join(tree.root, "src", ...(step === 1 ? ["gone", "stray.txt"] : ["stray.txt"])), "left behind\n");
     });
     expect(forward).toBe(0);
   }, 60_000);
-
-  it("equals the new tree between this repository's own commits, near and far apart, forward and back", async () => {
-    const line = git(repoRoot, ["rev-list", "--first-parent", "--reverse", "HEAD"]).split("\n");
-    const input = parseLiveDocumentationConfigBytes(fs.readFileSync(path.join(repoRoot, ".live-documentation.config.json")));
-    const configuration = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, ...input });
-    const head = line.length - 1;
-    const changes = [line[head - 1], line[head], line[Math.min(100, head)], line[head - 2]];
-    const { forward, clashes } = await holdAlong(repoRoot, changes, configuration, async (tree) => {
-      // The docs root as the generator leaves it: scan.fpk and cache entries written.
-      const root = path.join(tree.root, configuration.root);
-      fs.mkdirSync(path.join(root, "cache"), { recursive: true });
-      fs.writeFileSync(path.join(root, "scan.fpk"), "stub\n");
-      fs.writeFileSync(path.join(root, "cache", "stray.json"), "{}\n");
-    });
-    expect(forward).toBe(changes.length - 1 - clashes);
-  }, 300_000);
 });

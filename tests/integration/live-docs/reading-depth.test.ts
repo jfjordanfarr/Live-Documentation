@@ -304,7 +304,7 @@ function lanes(count: number): <T>(run: () => Promise<T>) => Promise<T> {
     }
   };
 }
-const lane = lanes(4);
+const lane = lanes(Math.min(6, Math.max(4, Math.floor(os.cpus().length / 3))));
 
 /**
  * What a worker started as the pool starts one (`regenerate.ts`: tsx's loader, the pool's environment) reports of its

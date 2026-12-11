@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { runStep } from "./steps.mjs";
+import { runParallelSteps, runStep, runStepAsync } from "./steps.mjs";
 
 /** A step that runs one line of JavaScript in a child node. */
 const node = (script: string): [string, string[]] => [process.execPath, ["-e", script]];
@@ -34,5 +34,25 @@ describe("runStep", () => {
       capture.restore();
     }
     expect(capture.printed()).toContain("=== clean ===");
+  });
+});
+
+describe("runStepAsync and runParallelSteps", () => {
+  it("buffers each async step's output cleanly and surfaces every failing step in parallel", async () => {
+    const capture = capturePrinted();
+    try {
+      await expect(runStepAsync("async-ok", ...node("process.stdout.write('hello\\n')"))).resolves.toBeUndefined();
+      await expect(
+        runParallelSteps([
+          () => runStepAsync("ok-a", ...node("process.exit(0)")),
+          () => runStepAsync("bad-b", ...node("process.exit(3)")),
+          () => runStepAsync("bad-c", ...node("process.exit(4)"))
+        ], 3)
+      ).rejects.toThrow(/bad-b failed with exit code 3[\s\S]*bad-c failed with exit code 4|bad-c failed with exit code 4[\s\S]*bad-b failed with exit code 3/u);
+    } finally {
+      capture.restore();
+    }
+    expect(capture.printed()).toContain("=== async-ok (");
+    expect(capture.printed()).toContain("hello\n");
   });
 });

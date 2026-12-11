@@ -553,20 +553,29 @@ const follow = (page: Page) => page.locator(".perspective-controls button[aria-l
  */
 let farCell: Promise<number> | undefined;
 const farCellIndex = (browser: Browser): Promise<number> => farCell ??= (async () => {
-  for (let index = 0; index < 8; index += 1) {
-    const { context, page } = await visitFraming(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, "hand");
-    const readingK = await scaleOf(page), target = (await openHistoryFiles(page)).nth(index);
-    const path = (await target.getAttribute("data-path"))!;
-    await target.click();
-    await expect(page.locator(card(path))).toHaveCount(1);
-    await still(page);
-    const k = await scaleOf(page), frame = await frameOf(page);
-    const name = (await boxOf(page, `${card(SUBJECT)} .node-title`))!, drawn = (await boxOf(page, card(path)))!;
+  const address = `/?view=local&node=${encodeURIComponent(SUBJECT)}`;
+  const { context, page } = await visitFraming(browser, address, "hand");
+  try {
+    for (let index = 0; index < 8; index += 1) {
+      if (index > 0) {
+        await page.goto(address);
+        await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
+        await still(page);
+      }
+      const readingK = await scaleOf(page), target = (await openHistoryFiles(page)).nth(index);
+      const path = (await target.getAttribute("data-path"))!;
+      await target.click();
+      await expect(page.locator(card(path))).toHaveCount(1);
+      await still(page);
+      const k = await scaleOf(page), frame = await frameOf(page);
+      const name = (await boxOf(page, `${card(SUBJECT)} .node-title`))!, drawn = (await boxOf(page, card(path)))!;
+      const across = (Math.max(name.right, drawn.right) - Math.min(name.left, drawn.left)) / k, down = (Math.max(name.bottom, drawn.bottom) - Math.min(name.top, drawn.top)) / k;
+      if (Math.min((frame.right - frame.left) / across, (frame.bottom - frame.top) / down) < readingK * ARRIVAL_FLOOR_RATIO * 0.95) return index;
+    }
+    throw new Error("none of history's first eight files lands too far from pathfind.ts to be framed with it");
+  } finally {
     await context.close();
-    const across = (Math.max(name.right, drawn.right) - Math.min(name.left, drawn.left)) / k, down = (Math.max(name.bottom, drawn.bottom) - Math.min(name.top, drawn.top)) / k;
-    if (Math.min((frame.right - frame.left) / across, (frame.bottom - frame.top) / down) < readingK * ARRIVAL_FLOOR_RATIO * 0.95) return index;
   }
-  throw new Error("none of history's first eight files lands too far from pathfind.ts to be framed with it");
 })();
 
 test("following, the owner's two pinned symbols are framed with their cards' names; by hand they are not", async ({ browser }) => {
@@ -585,60 +594,65 @@ test("following, the owner's two pinned symbols are framed with their cards' nam
   expect(seen.hand, "by hand, the arrival frames the subject's card alone").toBe(false);
 });
 
-test("following, a cell's press far from the subject frames the new card and says the subject is left out; by hand it pans at its scale and says nothing", async ({ browser }) => {
-  test.setTimeout(120_000);
-  // The owner's case: a history file whose card lands farther from pathfind.ts's name than the floor can hold beside it
-  // in a 900 px window (about 2,700 map px below it, when this was written, for the first file), so the newest is framed
-  // alone and the subject said left out. Which file that is today is found by measure (farCellIndex). After the hold
-  // of the pressed handle the rest of the move is under a frame's diagonal at this size, so it eases flat; at 390 px it
-  // takes the smooth zoom's path (the evidence's README), which camera-intent.test.ts holds to its shape.
-  const far = await farCellIndex(browser);
-  for (const framing of ["hand", "follows"] as const) {
-    const { context, page } = await visitFraming(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, framing);
+// Both far-cell tests share the memoized `farCellIndex` lookup, so keep them together on one worker.
+test.describe("far cell framing", () => {
+  test.describe.configure({ mode: "default" });
+
+  test("following, a cell's press far from the subject frames the new card and says the subject is left out; by hand it pans at its scale and says nothing", async ({ browser }) => {
+    test.setTimeout(120_000);
+    // The owner's case: a history file whose card lands farther from pathfind.ts's name than the floor can hold beside it
+    // in a 900 px window (about 2,700 map px below it, when this was written, for the first file), so the newest is framed
+    // alone and the subject said left out. Which file that is today is found by measure (farCellIndex). After the hold
+    // of the pressed handle the rest of the move is under a frame's diagonal at this size, so it eases flat; at 390 px it
+    // takes the smooth zoom's path (the evidence's README), which camera-intent.test.ts holds to its shape.
+    const far = await farCellIndex(browser);
+    for (const framing of ["hand", "follows"] as const) {
+      const { context, page } = await visitFraming(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, framing);
+      const before = await scaleOf(page);
+      const target = (await openHistoryFiles(page)).nth(far);
+      const path = (await target.getAttribute("data-path"))!;
+      await target.click();
+      await expect(page.locator(card(path))).toHaveCount(1);
+      await still(page);
+      const frame = await frameOf(page), map = page.locator("#map-container");
+      expect(inside(await boxOf(page, `${card(path)} .node-title`), frame), "the new card's name in view").toBe(true);
+      if (framing === "follows") {
+        await expect(map).toHaveAttribute("data-framing-path", /^(smooth|flat)$/);
+        expect((await map.getAttribute("data-framing-left-out"))?.split(" ")).toContain(SUBJECT);
+      } else {
+        expect(await scaleOf(page), "a step keeps the camera's scale").toBeCloseTo(before, 6);
+        expect(await map.getAttribute("data-framing-path"), "by hand there is no following path").toBeNull();
+      }
+      await context.close();
+    }
+  });
+
+  test("the person's wheel takes the camera: a new pin then only pans at the same scale, and Fit gives the following back", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const far = await farCellIndex(browser);
+    const { context, page } = await visitFraming(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, "follows");
+    await expect(follow(page)).toHaveAttribute("aria-pressed", "true");
+    const frame = await frameOf(page), map = page.locator("#map-container");
+    await page.mouse.move((frame.left + frame.right) / 2, (frame.top + frame.bottom) / 2);
+    await page.mouse.wheel(0, 200);
+    await still(page);
+    await expect(follow(page)).toHaveAttribute("aria-pressed", "false");
     const before = await scaleOf(page);
+    // A file too far to be framed with the subject, found by measure: Fit then says the subject is left out.
     const target = (await openHistoryFiles(page)).nth(far);
     const path = (await target.getAttribute("data-path"))!;
     await target.click();
     await expect(page.locator(card(path))).toHaveCount(1);
     await still(page);
-    const frame = await frameOf(page), map = page.locator("#map-container");
-    expect(inside(await boxOf(page, `${card(path)} .node-title`), frame), "the new card's name in view").toBe(true);
-    if (framing === "follows") {
-      await expect(map).toHaveAttribute("data-framing-path", /^(smooth|flat)$/);
-      expect((await map.getAttribute("data-framing-left-out"))?.split(" ")).toContain(SUBJECT);
-    } else {
-      expect(await scaleOf(page), "a step keeps the camera's scale").toBeCloseTo(before, 6);
-      expect(await map.getAttribute("data-framing-path"), "by hand there is no following path").toBeNull();
-    }
+    expect(await scaleOf(page), "the person's frame keeps its scale").toBeCloseTo(before, 6);
+    expect(await map.getAttribute("data-framing-left-out"), "nothing is said left out while the person holds the camera").toBeNull();
+    await follow(page).click();
+    await expect(follow(page)).toHaveAttribute("aria-pressed", "true");
+    await still(page);
+    expect(inside(await boxOf(page, `${card(path)} .node-title`), await frameOf(page)), "Fit frames the newest pin again").toBe(true);
+    expect((await map.getAttribute("data-framing-left-out"))?.split(" ")).toContain(SUBJECT);
     await context.close();
-  }
-});
-
-test("the person's wheel takes the camera: a new pin then only pans at the same scale, and Fit gives the following back", async ({ browser }) => {
-  test.setTimeout(120_000);
-  const far = await farCellIndex(browser);
-  const { context, page } = await visitFraming(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, "follows");
-  await expect(follow(page)).toHaveAttribute("aria-pressed", "true");
-  const frame = await frameOf(page), map = page.locator("#map-container");
-  await page.mouse.move((frame.left + frame.right) / 2, (frame.top + frame.bottom) / 2);
-  await page.mouse.wheel(0, 200);
-  await still(page);
-  await expect(follow(page)).toHaveAttribute("aria-pressed", "false");
-  const before = await scaleOf(page);
-  // A file too far to be framed with the subject, found by measure: Fit then says the subject is left out.
-  const target = (await openHistoryFiles(page)).nth(far);
-  const path = (await target.getAttribute("data-path"))!;
-  await target.click();
-  await expect(page.locator(card(path))).toHaveCount(1);
-  await still(page);
-  expect(await scaleOf(page), "the person's frame keeps its scale").toBeCloseTo(before, 6);
-  expect(await map.getAttribute("data-framing-left-out"), "nothing is said left out while the person holds the camera").toBeNull();
-  await follow(page).click();
-  await expect(follow(page)).toHaveAttribute("aria-pressed", "true");
-  await still(page);
-  expect(inside(await boxOf(page, `${card(path)} .node-title`), await frameOf(page)), "Fit frames the newest pin again").toBe(true);
-  expect((await map.getAttribute("data-framing-left-out"))?.split(" ")).toContain(SUBJECT);
-  await context.close();
+  });
 });
 
 /**

@@ -19,6 +19,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { withExplorerAssets } from "@live-documentation/explorer/shared/buildAssets";
+
 import { optionValue, runCommand, UsageError } from "./cli";
 import { buildSample } from "./sample-build";
 
@@ -67,11 +69,13 @@ async function main(): Promise<void> {
     const unknown = options.languages.filter(language => !known.has(language));
     if (unknown.length > 0) throw new UsageError(`The manifest names no ${unknown.join(" or ")} program.`);
     const chosen = manifest.variants.filter(variant => options.languages.length === 0 || options.languages.includes(variant.language));
-    for (const variant of chosen) {
-        const outputDir = path.join(options.outputDir, variant.language);
-        const built = await buildSample(path.join(PROGRAMS, variant.path), outputDir);
-        console.log(`Built Rosetta in ${variant.language}: ${built.fileCount} files, ${built.edgeCount} edges, at ${path.resolve(outputDir)}`);
-    }
+    await withExplorerAssets(async (assets) => {
+        await Promise.all(chosen.map(async (variant) => {
+            const outputDir = path.join(options.outputDir, variant.language);
+            const built = await buildSample(path.join(PROGRAMS, variant.path), outputDir, undefined, assets);
+            console.log(`Built Rosetta in ${variant.language}: ${built.fileCount} files, ${built.edgeCount} edges, at ${path.resolve(outputDir)}`);
+        }));
+    });
 }
 
 runCommand("live-documentation:visualize:rosetta", main);

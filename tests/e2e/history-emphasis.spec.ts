@@ -79,11 +79,51 @@ async function drawnSphere(page: Page, id: string): Promise<{ colour: Colour; ma
 const drawnColour = async (page: Page, id: string): Promise<Colour> => (await drawnSphere(page, id)).colour;
 
 /**
+ * Worker-scoped cache of read-only base colours at Changed Files = None (`emphasis("none")`).
+ * Each bundle address is immutable, so reading its base colours once per worker and batching
+ * uncached addresses onto a single `emphasis("none")` browser context avoids 16+ duplicate cold
+ * WebGL context loads while reading the exact same rendered instance buffers.
+ */
+const plainColoursCache = new Map<string, unknown>();
+
+/**
+ * Reads one or more read-only base-colour entries at Changed Files = None, serving cache hits
+ * immediately and batching any misses through a single fresh `emphasis("none")` browser context.
+ */
+async function ownColoursBatch<T>(
+  browser: Browser,
+  queries: ReadonlyArray<{ key: string; address: string; ready: (page: Page) => Promise<void>; read: (page: Page) => Promise<T> }>
+): Promise<T[]> {
+  const misses = queries.filter(query => !plainColoursCache.has(query.key));
+  if (misses.length > 0) {
+    const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    try {
+      await emphasis("none")({ context });
+      const page = await context.newPage();
+      await observeGraph(page);
+      for (const query of misses) {
+        if (plainColoursCache.has(query.key)) continue;
+        await page.goto(query.address);
+        await query.ready(page);
+        plainColoursCache.set(query.key, await query.read(page));
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  return queries.map(query => plainColoursCache.get(query.key) as T);
+}
+
+/**
  * Each file's own colour at a moment, read by a second visitor at the same address with Changed Files at None, where
  * nothing stands out. A file's own colour is its own: a marble's is its kind's glass tinted by its own veins at that
  * moment (these cases draw marbles, see {@link emphasis}), so another file of its kind cannot stand for it.
  */
-async function ownColours<T>(browser: Browser, address: string, ready: (page: Page) => Promise<void>, read: (page: Page) => Promise<T>): Promise<T> {
+async function ownColours<T>(browser: Browser, address: string, ready: (page: Page) => Promise<void>, read: (page: Page) => Promise<T>, cacheKey?: string): Promise<T> {
+  if (cacheKey !== undefined) {
+    const [value] = await ownColoursBatch(browser, [{ key: cacheKey, address, ready, read }]);
+    return value;
+  }
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   try {
     await emphasis("none")({ context });
@@ -97,7 +137,13 @@ async function ownColours<T>(browser: Browser, address: string, ready: (page: Pa
 
 /** Each named sphere's own colour at a moment of the plain sample. */
 const ownSpheres = (browser: Browser, address: string, ids: readonly string[]): Promise<Record<string, Colour>> =>
-  ownColours(browser, address, settled, async page => Object.fromEntries(await Promise.all(ids.map(async id => [id, await drawnColour(page, id)] as const))));
+  ownColours(
+    browser,
+    address,
+    settled,
+    async page => Object.fromEntries(await Promise.all(ids.map(async id => [id, await drawnColour(page, id)] as const))),
+    `spheres:${address}:${ids.join(",")}`
+  );
 
 /**
  * A visitor with the given Changed Files choice, the files drawn as marbles: these cases are the history's emphasis among
@@ -140,10 +186,15 @@ for (const mode of ["glow", "dim"] as const) for (const rate of [1, 0.5]) {
     const main = "src/app/main.ts", util = "src/engine/util.ts", model = "src/engine/model.ts";
     // Each file's own colour at the step shown, at the next, at the last and today: the colours to return to.
     const [at, next, last] = await Promise.all([commitWith(page, "Retire the legacy helper"), commitWith(page, "Retire the legacy helper", "history", 1), lastCommit(page)]);
-    const own = {
-      at: await ownSpheres(browser, entry(at), [main, util]), next: await ownSpheres(browser, entry(next), [main, util]),
-      last: await ownSpheres(browser, entry(last), [model]), today: await ownSpheres(browser, entry(null), [model])
-    };
+    const readSpheres = (ids: readonly string[]) => async (plain: Page): Promise<Record<string, Colour>> =>
+      Object.fromEntries(await Promise.all(ids.map(async id => [id, await drawnColour(plain, id)] as const)));
+    const [ownAt, ownNext, ownLast, ownToday] = await ownColoursBatch(browser, [
+      { key: `spheres:${entry(at)}:${main},${util}`, address: entry(at), ready: settled, read: readSpheres([main, util]) },
+      { key: `spheres:${entry(next)}:${main},${util}`, address: entry(next), ready: settled, read: readSpheres([main, util]) },
+      { key: `spheres:${entry(last)}:${model}`, address: entry(last), ready: settled, read: readSpheres([model]) },
+      { key: `spheres:${entry(null)}:${model}`, address: entry(null), ready: settled, read: readSpheres([model]) }
+    ]);
+    const own = { at: ownAt, next: ownNext, last: ownLast, today: ownToday };
     await page.goto(entry(at));
     await settled(page);
     const backgroundAlpha = mode === "glow" ? 0.94 : 0.2 * 0.94;
@@ -247,10 +298,11 @@ for (const mode of ["dim", "both"] as const) {
       }, { timeout: 60_000, message: "the pinned file and the changed file are drawn" }).toBe(true);
     };
     const [at, next] = await Promise.all([commitWith(page, "Retire the legacy helper"), commitWith(page, "Retire the legacy helper", "history", 1)]);
-    const own = {
-      at: await ownColours(browser, pinned(at), drawn, async plain => drawnColour(plain, util)),
-      next: await ownColours(browser, pinned(next), drawn, async plain => drawnColour(plain, util))
-    };
+    const [ownAt, ownNext] = await ownColoursBatch(browser, [
+      { key: `pinned:${pinned(at)}:${util}`, address: pinned(at), ready: drawn, read: async plain => drawnColour(plain, util) },
+      { key: `pinned:${pinned(next)}:${util}`, address: pinned(next), ready: drawn, read: async plain => drawnColour(plain, util) }
+    ]);
+    const own = { at: ownAt, next: ownNext };
     await page.goto(pinned(at));
     await drawn(page);
     const nodes = await renderedNodes(page);
@@ -347,9 +399,14 @@ test.describe("inside the wrappers", () => {
     const dots = ["src/app/main.ts", "src/engine/util.ts"];
     const [at, next] = await Promise.all([commitWith(page, "Retire the legacy helper"), commitWith(page, "Retire the legacy helper", "history", 1)]);
     // Each dot's own colour at the step, at the next and today, read where nothing stands out.
-    const ownDots = (address: string) => ownColours(browser, address, plain => bubblesDrawn(plain, dots, ["directory:src"]),
-      async plain => { const drawn = await drawnBubbles(plain); return Object.fromEntries(dots.map(id => [id, unit(drawn.files, id).color])); });
-    const own = { at: await ownDots(wrapped(at)), next: await ownDots(wrapped(next)), today: await ownDots(wrapped(null)) };
+    const dotQuery = (address: string) => ({
+      key: `dots:${address}:${dots.join(",")}`,
+      address,
+      ready: (plain: Page) => bubblesDrawn(plain, dots, ["directory:src"]),
+      read: async (plain: Page) => { const drawn = await drawnBubbles(plain); return Object.fromEntries(dots.map(id => [id, unit(drawn.files, id).color])); }
+    });
+    const [ownAt, ownNext, ownToday] = await ownColoursBatch(browser, [dotQuery(wrapped(at)), dotQuery(wrapped(next)), dotQuery(wrapped(null))]);
+    const own = { at: ownAt, next: ownNext, today: ownToday };
     await page.goto(wrapped(at));
     await bubblesDrawn(page, dots, ["directory:src"]);
     const first = await drawnBubbles(page);
@@ -408,7 +465,8 @@ test.describe("inside the wrappers", () => {
     await observeGraph(page);
     const dots = ["src/app/main.ts", "src/engine/util.ts"], address = wrapped(await commitWith(page, "Retire the legacy helper"));
     const own = await ownColours(browser, address, plain => bubblesDrawn(plain, dots, ["directory:src"]),
-      async plain => { const shown = await drawnBubbles(plain); return Object.fromEntries(dots.map(id => [id, unit(shown.files, id).color])); });
+      async plain => { const shown = await drawnBubbles(plain); return Object.fromEntries(dots.map(id => [id, unit(shown.files, id).color])); },
+      `dots:${address}:${dots.join(",")}`);
     await page.goto(address);
     await bubblesDrawn(page, dots, ["directory:src"]);
     const drawn = await drawnBubbles(page);

@@ -22,6 +22,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { withExplorerAssets, type ExplorerAssets } from "@live-documentation/explorer/shared/buildAssets";
 import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticBuilder";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
 
@@ -94,17 +95,23 @@ function usage(): string {
 }
 
 /** Builds a script's repository in a temporary folder, computes its history and writes the bundles asked for. */
-async function buildSample(script: ScriptedCommit[], configInput: typeof SCRIPTED_CONFIG, outputs: Array<{ dir: string; history: Parameters<typeof buildStaticExplorer>[0]["history"]; label: string }>): Promise<void> {
+async function buildSample(
+    script: ScriptedCommit[],
+    configInput: typeof SCRIPTED_CONFIG,
+    outputs: Array<{ dir: string; history: Parameters<typeof buildStaticExplorer>[0]["history"]; label: string }>,
+    prebuiltAssets: ExplorerAssets,
+    jobs: number
+): Promise<void> {
     const repository = fs.mkdtempSync(path.join(os.tmpdir(), "history-sample-"));
     try {
         const commits = buildRepository(repository, script);
         const quiet = { info: () => undefined, warn: () => undefined, error: (message: string) => console.error(message) };
-        const run = await computeHistory({ workspace: repository, sampling: { rule: "every-commit" }, jobs: 1, keepIndex: false, authors: true, progress: () => undefined });
+        const run = await computeHistory({ workspace: repository, sampling: { rule: "every-commit" }, jobs, keepIndex: false, authors: true, progress: () => undefined });
         const config = normalizeLiveDocumentationConfig(configInput);
         await generateLiveDocs({ workspaceRoot: repository, config, logger: quiet });
         const logger = { log: () => undefined, error: (message: string) => console.error(message) };
         for (const output of outputs) {
-            const built = await buildStaticExplorer({ workspaceRoot: repository, outputDir: path.resolve(output.dir), config, history: output.history, logger });
+            const built = await buildStaticExplorer({ workspaceRoot: repository, outputDir: path.resolve(output.dir), config, history: output.history, prebuiltAssets, logger });
             console.log(`Built ${output.label}: ${commits.length} commits, ${run.sequence.steps.length} steps, ${built.stats.historyCommits ?? 0} carried, ${built.stats.fileCount} files today, at ${path.resolve(output.dir)}`);
         }
     } finally {
@@ -118,19 +125,25 @@ async function main(): Promise<void> {
         console.log(usage());
         return;
     }
+    const jobs = Math.max(1, Math.min(4, Math.floor(os.cpus().length / 4)));
     const outputs = [{ dir: options.outputDir, history: { rule: "all" } as const, label: "the scripted repository" }];
     if (options.windowOutputDir) outputs.push({ dir: options.windowOutputDir, history: { rule: "last", count: options.window } as const, label: `its window of the last ${options.window}` });
-    await buildSample(SCRIPT, SCRIPTED_CONFIG, outputs);
-    if (options.collisionOutputDir) {
-        await buildSample(COLLISION_SCRIPT, COLLISION_CONFIG, [{ dir: options.collisionOutputDir, history: { rule: "all" } as const, label: "the rename onto a deleted file's path" }]);
-    }
-    if (options.growthOutputDir) {
-        await buildSample(GROWTH_SCRIPT, GROWTH_CONFIG, [{ dir: options.growthOutputDir, history: { rule: "all" } as const, label: "the two-to-sixty-five-document growth" }]);
-    }
-    if (options.veilOutputDir) {
-        // Sized from the product's own budget of files drawn within skins, so that it veils whatever that becomes.
-        await buildSample(veilScript(DRAWN_FILES), VEIL_CONFIG, [{ dir: options.veilOutputDir, history: { rule: "all" } as const, label: "the picture that veils" }]);
-    }
+    await withExplorerAssets(async (assets) => {
+        const tasks: Array<Promise<void>> = [
+            buildSample(SCRIPT, SCRIPTED_CONFIG, outputs, assets, jobs)
+        ];
+        if (options.collisionOutputDir) {
+            tasks.push(buildSample(COLLISION_SCRIPT, COLLISION_CONFIG, [{ dir: options.collisionOutputDir, history: { rule: "all" } as const, label: "the rename onto a deleted file's path" }], assets, jobs));
+        }
+        if (options.growthOutputDir) {
+            tasks.push(buildSample(GROWTH_SCRIPT, GROWTH_CONFIG, [{ dir: options.growthOutputDir, history: { rule: "all" } as const, label: "the two-to-sixty-five-document growth" }], assets, jobs));
+        }
+        if (options.veilOutputDir) {
+            // Sized from the product's own budget of files drawn within skins, so that it veils whatever that becomes.
+            tasks.push(buildSample(veilScript(DRAWN_FILES), VEIL_CONFIG, [{ dir: options.veilOutputDir, history: { rule: "all" } as const, label: "the picture that veils" }], assets, jobs));
+        }
+        await Promise.all(tasks);
+    });
 }
 
 runCommand("live-documentation:visualize:history-sample", main);

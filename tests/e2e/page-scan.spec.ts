@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { spawnSync } from "node:child_process";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import * as readline from "node:readline";
 import { pathToFileURL } from "node:url";
 
 import { textOf } from "@live-documentation/stored-form";
@@ -90,18 +91,102 @@ async function filesUnder(folder: string, leaving: ReadonlySet<string>): Promise
   return found;
 }
 
+interface NodeScanOutcome {
+  ms: number;
+  processed: number;
+  failed: Array<{ sourcePath: string; reason: string }>;
+  warnings: string[];
+}
+
+/**
+ * One persistent `node-scan.ts --stdio` child process per Playwright worker, without `GIT_*` variables, so all
+ * fixtures share one `tsx` startup while still scanning in a separate Node process as the CLI does.
+ */
+class NodeScannerProcess {
+  private child: ChildProcessWithoutNullStreams | undefined;
+  private lines: readline.Interface | undefined;
+  private stderr = "";
+  private pending: Array<{ resolve: (value: NodeScanOutcome) => void; reject: (error: Error) => void }> = [];
+
+  private ensureStarted(): ChildProcessWithoutNullStreams {
+    if (this.child && this.child.exitCode === null && !this.child.killed) {
+      return this.child;
+    }
+    this.stderr = "";
+    const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+    const child = spawn(
+      process.execPath,
+      [TSX, "--tsconfig", path.join(REPO, "tsconfig.base.json"), path.join(REPO, "tests", "page-scan", "node-scan.ts"), "--stdio"],
+      { cwd: REPO, env: environment, stdio: ["pipe", "pipe", "pipe"] }
+    );
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk: string) => {
+      this.stderr += chunk;
+    });
+    const rl = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
+    rl.on("line", (line) => {
+      const next = this.pending.shift();
+      if (!next) return;
+      try {
+        const parsed = JSON.parse(line) as ({ ok: true } & NodeScanOutcome) | { ok: false; error: string };
+        if (parsed.ok) next.resolve({ ms: parsed.ms, processed: parsed.processed, failed: parsed.failed, warnings: parsed.warnings });
+        else next.reject(new Error(`Node's scan failed: ${parsed.error}`));
+      } catch (error) {
+        next.reject(new Error(`Node's scan returned unreadable output (${line}): ${error instanceof Error ? error.message : String(error)}`));
+      }
+    });
+    const failAll = (reason: string): void => {
+      while (this.pending.length > 0) {
+        this.pending.shift()!.reject(new Error(reason));
+      }
+      this.child = undefined;
+      this.lines = undefined;
+    };
+    child.on("error", (error) => failAll(`Node's scan process failed: ${error.message}`));
+    child.on("close", (code) => {
+      if (this.pending.length > 0) {
+        failAll(`Node's scan exited early (code ${code}): ${this.stderr.trim()}`);
+      }
+      this.child = undefined;
+      this.lines = undefined;
+    });
+    this.child = child;
+    this.lines = rl;
+    return child;
+  }
+
+  scan(folder: string): Promise<NodeScanOutcome> {
+    const child = this.ensureStarted();
+    return new Promise((resolve, reject) => {
+      this.pending.push({ resolve, reject });
+      child.stdin.write(`${folder}\n`);
+    });
+  }
+
+  close(): void {
+    this.lines?.close();
+    this.child?.stdin.end();
+    this.child?.kill();
+    this.child = undefined;
+    this.lines = undefined;
+  }
+}
+
+const nodeScanner = new NodeScannerProcess();
+
 /** Node's generator over the folder, in a process of its own as the command line runs it, without git's variables. */
-function scanUnderNode(folder: string): { ms: number; processed: number; failed: Array<{ sourcePath: string; reason: string }>; warnings: string[] } {
-  const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
-  const run = spawnSync(process.execPath, [TSX, "--tsconfig", path.join(REPO, "tsconfig.base.json"), path.join(REPO, "tests", "page-scan", "node-scan.ts"), folder, NOW], { cwd: REPO, env: environment, encoding: "utf8", maxBuffer: 1 << 26 });
-  if (run.status !== 0) throw new Error(`Node's scan failed: ${run.stderr || run.error?.message}`);
-  return JSON.parse(run.stdout.trim().split("\n").pop() ?? "{}") as ReturnType<typeof scanUnderNode>;
+function scanUnderNode(folder: string): Promise<NodeScanOutcome> {
+  return nodeScanner.scan(folder);
 }
 
 test.describe("the engine in a page", () => {
   test.beforeAll(() => {
     const stale = stalePage();
     if (stale.length > 0) throw new Error(`The scanning page was not built from the sources on disk (${stale.slice(0, 5).join("; ")}${stale.length > 5 ? `; and ${stale.length - 5} more` : ""}). Run \`npm run e2e:bundles\`.`);
+  });
+
+  test.afterAll(() => {
+    nodeScanner.close();
   });
 
   for (const fixture of FIXTURES) {
@@ -125,7 +210,7 @@ test.describe("the engine in a page", () => {
         expect(errors, "the page threw").toEqual([]);
         const inPage = scanned.result!;
 
-        const underNode = scanUnderNode(copy);
+        const underNode = await scanUnderNode(copy);
         const nodeWrote = await filesUnder(copy, given);
         const found = differencesBetween(inPage.written, nodeWrote);
 
